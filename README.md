@@ -22,6 +22,9 @@
 
 > 赞助商招募中，欢迎联系合作。
 
+> **推广 · 想开通 ChatGPT Plus 或 Claude Pro？**
+> WildAI 提供第三方订阅与续费代办。[查看套餐与价格 →](https://bewild.ai/?code=COOLOK)
+
 ### 关注公众号
 想获得技术交流群（QQ群/微信群/钉钉群）等信息，请扫码关注 `WxJava` 公众号：
 
