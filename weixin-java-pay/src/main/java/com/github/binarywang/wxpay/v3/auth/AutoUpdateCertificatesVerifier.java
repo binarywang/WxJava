@@ -124,12 +124,25 @@ public class AutoUpdateCertificatesVerifier implements Verifier {
 
   @Override
   public boolean verify(String serialNumber, byte[] message, String signature) {
+    return verifyByType(serialNumber, message, signature, WechatPaySignature.RSA_TYPE);
+  }
+
+  /** {@inheritDoc} */
+  @Override
+  public boolean verify(String serialNumber, byte[] message, String signature, String signatureType) {
+    if (WechatPaySignature.isRsa(signatureType)) {
+      return verify(serialNumber, message, signature);
+    }
+    return verifyByType(serialNumber, message, signature, signatureType);
+  }
+
+  private boolean verifyByType(String serialNumber, byte[] message, String signature, String signatureType) {
     checkAndAutoUpdateCert();
     if (verifier == null) {
       log.warn("No valid certificate available for verification");
       return false;
     }
-    return verifier.verify(serialNumber, message, signature);
+    return verifier.verify(serialNumber, message, signature, signatureType);
   }
 
   /**

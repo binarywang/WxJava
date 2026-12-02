@@ -34,9 +34,13 @@ public class PemUtils {
           .replace("-----END PRIVATE KEY-----", "")
           .replaceAll("\\s+", "");
 
-      KeyFactory kf = KeyFactory.getInstance("RSA");
-      return kf.generatePrivate(
-          new PKCS8EncodedKeySpec(Base64.getDecoder().decode(privateKey)));
+      byte[] encodedKey = Base64.getDecoder().decode(privateKey);
+      try {
+        return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(encodedKey));
+      } catch (InvalidKeySpecException e) {
+        return KeyFactory.getInstance("EC", Sm2Provider.get())
+          .generatePrivate(new PKCS8EncodedKeySpec(encodedKey));
+      }
     } catch (NoSuchAlgorithmException e) {
       throw new WxRuntimeException("当前Java环境不支持RSA", e);
     } catch (InvalidKeySpecException e) {
@@ -74,8 +78,13 @@ public class PemUtils {
         .replace("-----BEGIN PUBLIC KEY-----", "")
         .replace("-----END PUBLIC KEY-----", "")
         .replaceAll("\\s+", "");
-      return KeyFactory.getInstance("RSA")
-        .generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKey)));
+      byte[] encodedKey = Base64.getDecoder().decode(publicKey);
+      try {
+        return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encodedKey));
+      } catch (InvalidKeySpecException e) {
+        return KeyFactory.getInstance("EC", Sm2Provider.get())
+          .generatePublic(new X509EncodedKeySpec(encodedKey));
+      }
     } catch (NoSuchAlgorithmException e) {
       throw new WxRuntimeException("当前Java环境不支持RSA", e);
     } catch (InvalidKeySpecException e) {
