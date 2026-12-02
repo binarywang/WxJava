@@ -48,6 +48,7 @@
       <class name="com.github.binarywang.wxpay.service.LegacyEcommerceApiCompatibilityTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.BaseWxPayServiceGlobalImplTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.ConnectionPoolUsageExampleTest"/>
+      <class name="com.github.binarywang.wxpay.service.impl.EntPayBankEncryptionTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.MultiAppIdSwitchoverTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.PartnerInvoiceServiceImplTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.TransferAuthorizationApiCompatibilityTest"/>
