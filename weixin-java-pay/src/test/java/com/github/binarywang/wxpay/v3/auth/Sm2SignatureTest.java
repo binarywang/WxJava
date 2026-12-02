@@ -4,6 +4,7 @@ import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.v3.WxPayV3HttpClientBuilder;
 import com.github.binarywang.wxpay.v3.util.PemUtils;
 import com.sun.net.httpserver.HttpServer;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import org.apache.http.HttpRequestInterceptor;
 import org.apache.http.ProtocolVersion;
 import org.apache.http.client.config.RequestConfig;
@@ -45,6 +46,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.expectThrows;
 
 public class Sm2SignatureTest {
   private static final String SIGNATURE_TYPE = "WECHATPAY2-SM2-WITH-SM3";
@@ -205,6 +207,34 @@ public class Sm2SignatureTest {
 
     assertTrue(validator.validate(signedResponse("1", null, signature, RESPONSE_BODY)));
     assertTrue(validator.validate(signedResponse("1", RSA_SIGNATURE_TYPE, signature, RESPONSE_BODY)));
+  }
+
+  @Test
+  public void testRsaResponsesUseOverriddenLegacyVerifier() throws Exception {
+    CertificatesVerifier legacy = new CertificatesVerifier(Collections.emptyList()) {
+      @Override
+      public boolean verify(String serialNumber, byte[] message, String signature) {
+        return "legacy-signature".equals(signature);
+      }
+    };
+    PublicCertificateVerifier hybrid = new PublicCertificateVerifier(newSm2KeyPair().getPublic(), PUBLIC_KEY_ID);
+    hybrid.setOtherVerifier(legacy);
+
+    for (Verifier verifier : new Verifier[] {legacy, hybrid}) {
+      WxPayValidator validator = new WxPayValidator(verifier, 0);
+      assertTrue(validator.validate(signedResponse("1", null, "legacy-signature", RESPONSE_BODY)));
+      assertTrue(validator.validate(signedResponse("1", RSA_SIGNATURE_TYPE, "legacy-signature", RESPONSE_BODY)));
+    }
+  }
+
+  @Test
+  public void testSignerRejectsNonSm2EcPrivateKey() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("EC", BOUNCY_CASTLE_PROVIDER);
+    generator.initialize(new ECGenParameterSpec("secp256r1"));
+    PrivateKeySigner signer = new PrivateKeySigner("serial", generator.generateKeyPair().getPrivate());
+
+    expectThrows(WxRuntimeException.class, signer::getSchema);
+    expectThrows(WxRuntimeException.class, () -> signer.sign(new byte[] {1}));
   }
 
   @Test

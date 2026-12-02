@@ -22,7 +22,7 @@ final class WechatPaySignature {
 
   static Signature create(String signatureType)
     throws NoSuchAlgorithmException, InvalidAlgorithmParameterException {
-    if (signatureType == null || RSA_TYPE.equals(signatureType)) {
+    if (isRsa(signatureType)) {
       return Signature.getInstance("SHA256withRSA");
     }
     if (SM2_TYPE.equals(signatureType)) {
@@ -34,6 +34,10 @@ final class WechatPaySignature {
   }
 
   static boolean isSupported(String signatureType) {
-    return signatureType == null || RSA_TYPE.equals(signatureType) || SM2_TYPE.equals(signatureType);
+    return isRsa(signatureType) || SM2_TYPE.equals(signatureType);
+  }
+
+  static boolean isRsa(String signatureType) {
+    return signatureType == null || RSA_TYPE.equals(signatureType);
   }
 }

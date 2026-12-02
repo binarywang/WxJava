@@ -26,15 +26,25 @@ public class PublicCertificateVerifier implements Verifier{
 
     @Override
     public boolean verify(String serialNumber, byte[] message, String signature) {
-        return verify(serialNumber, message, signature, WechatPaySignature.RSA_TYPE);
+        return verifyByType(serialNumber, message, signature, WechatPaySignature.RSA_TYPE);
     }
 
     @Override
     public boolean verify(String serialNumber, byte[] message, String signature, String signatureType) {
+        if (WechatPaySignature.isRsa(signatureType)) {
+            return verify(serialNumber, message, signature);
+        }
+        return verifyByType(serialNumber, message, signature, signatureType);
+    }
+
+    private boolean verifyByType(String serialNumber, byte[] message, String signature, String signatureType) {
         // 如果序列号不为空且不包含"PUB_KEY_ID"且有证书验证器，先尝试证书验证
         if (serialNumber != null && !serialNumber.contains("PUB_KEY_ID") && this.certificateVerifier != null) {
             try {
-                if (this.certificateVerifier.verify(serialNumber, message, signature, signatureType)) {
+                boolean verified = WechatPaySignature.isRsa(signatureType)
+                    ? this.certificateVerifier.verify(serialNumber, message, signature)
+                    : this.certificateVerifier.verify(serialNumber, message, signature, signatureType);
+                if (verified) {
                     return true;
                 }
             } catch (Exception e) {

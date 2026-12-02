@@ -16,8 +16,7 @@ public interface Verifier {
    * @return 验签成功时返回 true
    */
   default boolean verify(String serialNumber, byte[] message, String signature, String signatureType) {
-    return (signatureType == null || WechatPaySignature.RSA_TYPE.equals(signatureType))
-      && verify(serialNumber, message, signature);
+    return WechatPaySignature.isRsa(signatureType) && verify(serialNumber, message, signature);
   }
 
   X509Certificate getValidCertificate();

@@ -45,11 +45,18 @@ public class CertificatesVerifier implements Verifier {
 
   @Override
   public boolean verify(String serialNumber, byte[] message, String signature) {
-    return verify(serialNumber, message, signature, WechatPaySignature.RSA_TYPE);
+    return verifyByType(serialNumber, message, signature, WechatPaySignature.RSA_TYPE);
   }
 
   @Override
   public boolean verify(String serialNumber, byte[] message, String signature, String signatureType) {
+    if (WechatPaySignature.isRsa(signatureType)) {
+      return verify(serialNumber, message, signature);
+    }
+    return verifyByType(serialNumber, message, signature, signatureType);
+  }
+
+  private boolean verifyByType(String serialNumber, byte[] message, String signature, String signatureType) {
     BigInteger val = new BigInteger(serialNumber, 16);
     return certificates.containsKey(val) && verify(certificates.get(val), message, signature, signatureType);
   }
