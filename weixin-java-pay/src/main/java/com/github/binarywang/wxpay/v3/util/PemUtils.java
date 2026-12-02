@@ -17,7 +17,6 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 import me.chanjar.weixin.common.error.WxRuntimeException;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 public class PemUtils {
 
@@ -39,7 +38,7 @@ public class PemUtils {
       try {
         return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(encodedKey));
       } catch (InvalidKeySpecException e) {
-        return KeyFactory.getInstance("EC", new BouncyCastleProvider())
+        return KeyFactory.getInstance("EC", Sm2Provider.get())
           .generatePrivate(new PKCS8EncodedKeySpec(encodedKey));
       }
     } catch (NoSuchAlgorithmException e) {
@@ -83,7 +82,7 @@ public class PemUtils {
       try {
         return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encodedKey));
       } catch (InvalidKeySpecException e) {
-        return KeyFactory.getInstance("EC", new BouncyCastleProvider())
+        return KeyFactory.getInstance("EC", Sm2Provider.get())
           .generatePublic(new X509EncodedKeySpec(encodedKey));
       }
     } catch (NoSuchAlgorithmException e) {

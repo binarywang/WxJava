@@ -4,6 +4,8 @@
 
 ## 使用预加载的国密平台证书
 
+应用使用国密时，需要显式引入 Maven 依赖 `org.bouncycastle:bcprov-jdk18on`。该依赖在 `weixin-java-pay` 中是可选的，仅使用 RSA 的应用无需引入。
+
 参照[微信支付官方 SDK 国密示例](https://github.com/wechatpay-apiv3/wechatpay-java/blob/main/shangmi/README.md#使用国密-sdk)，在可信渠道取得对应的微信支付 **SM2 平台证书**，在应用启动时预加载。商户 SM2 私钥用于签名，微信支付平台证书用于验签，两者不可混用。
 
 下面是 WxJava 手动构造 HTTP 客户端的入口。示例只使用本地预加载证书，不触发自动下载。生产环境应在证书到期前从可信渠道更新本地证书并重建客户端；不要关闭默认的响应时间戳检查。
