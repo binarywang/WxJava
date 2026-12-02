@@ -339,6 +339,11 @@ cp -R skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
 
 </details>
 
+### 小程序解密与 Bouncy Castle 依赖迁移
+
+- `weixin-java-miniapp` 已移除公开方法 `WxMaCryptUtils.decryptAnotherWay`。解密微信小程序标准会话数据时，使用 `WxMaCryptUtils.decrypt(sessionKey, encryptedData, ivStr)`。旧方法会将密钥补零至 16 字节的整数倍，并按 AES 的 16 字节分组处理 PKCS#7 填充。`decrypt` 使用原始 AES 密钥和微信的 32 字节填充规则。若业务依赖旧方法的补零或填充行为，应在应用侧保留等价实现，并用历史密文验证。
+- `weixin-java-miniapp`、`weixin-java-pay`、`weixin-java-channel` 和 `weixin-java-store` 不再传递引入 Bouncy Castle。应用直接使用 BC API 时，请显式声明需要的 `org.bouncycastle` 依赖。若应用原先依赖 WxJava 注册名为 `BC` 的 JCA Provider，请改为在应用初始化时注册。
+
 ---
 
 ## 社区交流

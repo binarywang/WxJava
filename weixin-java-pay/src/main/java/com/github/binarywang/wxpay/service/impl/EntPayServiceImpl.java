@@ -10,19 +10,22 @@ import com.github.binarywang.wxpay.service.EntPayService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
 import lombok.RequiredArgsConstructor;
-import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
-import org.bouncycastle.openssl.PEMParser;
-import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 
 import javax.crypto.Cipher;
+import javax.crypto.spec.OAEPParameterSpec;
+import javax.crypto.spec.PSource;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileReader;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.KeyFactory;
 import java.security.PublicKey;
-import java.security.Security;
+import java.security.spec.MGF1ParameterSpec;
+import java.security.spec.X509EncodedKeySpec;
 import java.util.Base64;
 
 /**
@@ -34,6 +37,14 @@ import java.util.Base64;
  */
 @RequiredArgsConstructor
 public class EntPayServiceImpl implements EntPayService {
+  // DER AlgorithmIdentifier for rsaEncryption (1.2.840.113549.1.1.1), with NULL parameters.
+  private static final byte[] RSA_ALGORITHM_IDENTIFIER = {
+    0x30, 0x0d, 0x06, 0x09, 0x2a, (byte) 0x86, 0x48, (byte) 0x86, (byte) 0xf7, 0x0d, 0x01, 0x01, 0x01, 0x05, 0x00
+  };
+
+  private static final OAEPParameterSpec BANK_OAEP_PARAMETERS =
+    new OAEPParameterSpec("SHA-1", "MGF1", MGF1ParameterSpec.SHA1, PSource.PSpecified.DEFAULT);
+
   private final WxPayService payService;
 
   @Override
@@ -174,21 +185,103 @@ public class EntPayServiceImpl implements EntPayService {
     return result;
   }
 
+  /**
+   * 读取付款公钥并按照微信支付 V2 的 OAEP 规则加密字段。
+   *
+   * @param publicKeyFile 微信支付返回的 PEM 公钥文件，支持 PKCS#1 和 SPKI
+   * @param srcString     原始银行卡号或姓名
+   * @return Base64 编码的密文
+   * @throws WxPayException 公钥读取或字段加密失败时
+   */
   private String encryptRSA(File publicKeyFile, String srcString) throws WxPayException {
     try {
-      Security.addProvider(new BouncyCastleProvider());
-      Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA1AndMGF1Padding");
-      try (PEMParser reader = new PEMParser(new FileReader(publicKeyFile))) {
-        final PublicKey publicKey = new JcaPEMKeyConverter().setProvider("BC")
-          .getPublicKey((SubjectPublicKeyInfo) reader.readObject());
-
-        cipher.init(Cipher.ENCRYPT_MODE, publicKey);
-        byte[] encrypt = cipher.doFinal(srcString.getBytes(StandardCharsets.UTF_8));
-        return Base64.getEncoder().encodeToString(encrypt);
-      }
+      PublicKey publicKey = loadBankPublicKey(publicKeyFile.toPath());
+      Cipher cipher = Cipher.getInstance("RSA/ECB/OAEPWithSHA-1AndMGF1Padding");
+      cipher.init(Cipher.ENCRYPT_MODE, publicKey, BANK_OAEP_PARAMETERS);
+      byte[] encrypt = cipher.doFinal(srcString.getBytes(StandardCharsets.UTF_8));
+      return Base64.getEncoder().encodeToString(encrypt);
     } catch (Exception e) {
       throw new WxPayException("加密出错", e);
     }
+  }
+
+  /**
+   * 读取第一个 PEM 对象，兼容微信支付默认的 PKCS#1 公钥和 SPKI 公钥。
+   *
+   * @param path PEM 公钥文件路径
+   * @return RSA 公钥
+   * @throws IOException              文件无法读取或 PEM 边界无效时
+   * @throws GeneralSecurityException 公钥无法加载时
+   * @throws IllegalArgumentException PEM 内容不是有效的 Base64 时
+   */
+  private PublicKey loadBankPublicKey(Path path) throws IOException, GeneralSecurityException {
+    try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+      String line;
+      do {
+        line = reader.readLine();
+      } while (line != null && !line.startsWith("-----BEGIN "));
+
+      String header = line == null ? "" : line.trim();
+      boolean pkcs1 = "-----BEGIN RSA PUBLIC KEY-----".equals(header);
+      if (!pkcs1 && !"-----BEGIN PUBLIC KEY-----".equals(header)) {
+        throw new IOException("无效的 RSA 公钥 PEM 头");
+      }
+      String footer = pkcs1 ? "-----END RSA PUBLIC KEY-----" : "-----END PUBLIC KEY-----";
+      StringBuilder encoded = new StringBuilder();
+      while ((line = reader.readLine()) != null && !line.startsWith(footer)) {
+        if (line.indexOf(':') < 0) {
+          encoded.append(line);
+        }
+      }
+      if (line == null) {
+        throw new IOException("缺少 RSA 公钥 PEM 结束标记");
+      }
+      byte[] der = Base64.getDecoder().decode(encoded.toString().replaceAll("\\s+", ""));
+      return KeyFactory.getInstance("RSA")
+        .generatePublic(new X509EncodedKeySpec(pkcs1 ? wrapPkcs1PublicKey(der) : der));
+    }
+  }
+
+  /**
+   * 将 PKCS#1 公钥放入 JDK 所需的 SubjectPublicKeyInfo 结构。
+   *
+   * @param pkcs1 DER 编码的 PKCS#1 公钥
+   * @return DER 编码的 SubjectPublicKeyInfo
+   */
+  private byte[] wrapPkcs1PublicKey(byte[] pkcs1) {
+    byte[] bits = new byte[pkcs1.length + 1];
+    // DER BIT STRING 的首字节是未使用的位数，整字节数据的该值为零。
+    System.arraycopy(pkcs1, 0, bits, 1, pkcs1.length);
+
+    ByteArrayOutputStream content = new ByteArrayOutputStream();
+    content.write(RSA_ALGORITHM_IDENTIFIER, 0, RSA_ALGORITHM_IDENTIFIER.length);
+    writeDer(content, 0x03, bits);
+
+    ByteArrayOutputStream spki = new ByteArrayOutputStream();
+    writeDer(spki, 0x30, content.toByteArray());
+    return spki.toByteArray();
+  }
+
+  /**
+   * 写入一个 DER 标签及其定长内容。
+   *
+   * @param output 编码输出
+   * @param tag    单字节 DER 标签
+   * @param value  待写入的内容
+   */
+  private void writeDer(ByteArrayOutputStream output, int tag, byte[] value) {
+    output.write(tag);
+    int length = value.length;
+    if (length < 128) {
+      output.write(length);
+    } else {
+      int bytes = (Integer.SIZE - Integer.numberOfLeadingZeros(length) + 7) / 8;
+      output.write(0x80 | bytes);
+      for (int shift = (bytes - 1) * 8; shift >= 0; shift -= 8) {
+        output.write(length >>> shift);
+      }
+    }
+    output.write(value, 0, length);
   }
 
   private File buildPublicKeyFile() throws WxPayException {
