@@ -9,7 +9,7 @@ import java.util.List;
  * <pre>
  *  任务卡片管理接口.
  *  Created by Jeff on 2019-05-16.
- *  Updted by HeXiao on 2022-03-09.
+ *  Updated by HeXiao on 2022-03-09.
  * </pre>
  *
  * @author <a href="https://github.com/domainname">Jeff</a> created on  2019-05-16
