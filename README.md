@@ -89,7 +89,7 @@
 
 ## 快速开始
 
-最新稳定版为 **4.8.6**（[GitHub Releases](https://github.com/binarywang/WxJava/releases) · [![Maven Central](https://img.shields.io/maven-central/v/com.github.binarywang/wx-java.svg)](https://central.sonatype.com/artifact/com.github.binarywang/wx-java/versions)）。
+最新稳定版为 **4.8.0**（[GitHub Releases](https://github.com/binarywang/WxJava/releases) · [![Maven Central](https://img.shields.io/maven-central/v/com.github.binarywang/wx-java.svg)](https://central.sonatype.com/artifact/com.github.binarywang/wx-java/versions)）。
 
 ### 1. 引入依赖
 
@@ -99,7 +99,7 @@
 
 ```xml
 <properties>
-  <wx-java.version>4.8.6</wx-java.version>
+  <wx-java.version>4.8.6.B</wx-java.version>
 </properties>
 
 <dependencyManagement>
@@ -135,7 +135,7 @@
   <groupId>com.github.binarywang</groupId>
   <artifactId>wx-java-mp-spring-boot-starter</artifactId>
   <!-- 如不使用 Spring Boot Starter，可替换为对应的核心模块，如 weixin-java-mp -->
-  <version>4.8.6</version>
+  <version>4.8.0</version>
 </dependency>
 ```
 
@@ -156,7 +156,7 @@ dependencies {
 
 ```kotlin
 dependencies {
-  implementation(platform("com.github.binarywang:wx-java-bom:4.8.6"))
+  implementation(platform("com.github.binarywang:wx-java-bom:4.8.0"))
   implementation("com.github.binarywang:wx-java-mp-spring-boot-starter")
   implementation("com.github.binarywang:wx-java-pay-spring-boot-starter")
 }
@@ -331,7 +331,7 @@ cp -R skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
 <details>
 <summary>点此展开查看版本发布规则与各模块最新版本</summary>
 
-1. 正式版按需定期发布（如 `4.8.0`～`4.8.6`），发布时将 `develop` 分支合并至 `release` 分支并打正式版本号（`X.Y.Z`）；遇到重大问题修复会及时发布新版本，欢迎提交 PR。
+1. 正式版按需不定期发布（如 `4.1.0`～`4.8.0`），发布时将 `develop` 分支合并至 `release` 分支并打正式版本号（`X.Y.Z`）；遇到重大问题修复会及时发布新版本，欢迎提交 PR。
 2. 测试版版本号带 `.B` 后缀（如 `4.8.6.B`），对应 `develop` 分支中的开发版本。
 3. 普通 `develop` 提交仅执行测试，不自动发布；需要提前验证修复时，维护者可在 GitHub Actions 手动发布 `x.x.x-时间戳` 版本。
 4. 总包最新版本为 [![Maven Central](https://img.shields.io/maven-central/v/com.github.binarywang/wx-java.svg)](https://central.sonatype.com/artifact/com.github.binarywang/wx-java/versions)，也可直接查看各主要模块的 Central 仓库版本：
