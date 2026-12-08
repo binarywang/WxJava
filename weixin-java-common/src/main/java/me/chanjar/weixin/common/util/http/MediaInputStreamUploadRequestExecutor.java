@@ -39,10 +39,19 @@ public abstract class MediaInputStreamUploadRequestExecutor<H, P> implements Req
         return new ApacheMediaInputStreamUploadRequestExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp);
       case JODD_HTTP:
+        if (!HttpClientAvailability.JODD) {
+          throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
+        }
         return new JoddHttpMediaInputStreamUploadRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp);
       case OK_HTTP:
+        if (!HttpClientAvailability.OKHTTP) {
+          throw new NoClassDefFoundError("okhttp3.OkHttpClient");
+        }
         return new OkHttpMediaInputStreamUploadRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp);
       case HTTP_COMPONENTS:
+        if (!HttpClientAvailability.HTTP_COMPONENTS) {
+          throw new NoClassDefFoundError("org.apache.hc.client5.http.impl.classic.CloseableHttpClient");
+        }
         return new HttpComponentsMediaInputStreamUploadRequestExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
       default:
