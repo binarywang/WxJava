@@ -7,6 +7,7 @@ import jodd.http.HttpConnectionProvider;
 import jodd.http.ProxyInfo;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.HttpClientAvailability;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.ResponseHandler;
@@ -38,10 +39,19 @@ public abstract class QrCodeRequestExecutor<H, P> implements RequestExecutor<Fil
         return new QrCodeApacheHttpRequestExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp);
       case JODD_HTTP:
+        if (!HttpClientAvailability.JODD) {
+          throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
+        }
         return new QrCodeJoddHttpRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp);
       case OK_HTTP:
+        if (!HttpClientAvailability.OKHTTP) {
+          throw new NoClassDefFoundError("okhttp3.OkHttpClient");
+        }
         return new QrCodeOkhttpRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp);
       case HTTP_COMPONENTS:
+        if (!HttpClientAvailability.HTTP_COMPONENTS) {
+          throw new NoClassDefFoundError("org.apache.hc.client5.http.impl.classic.CloseableHttpClient");
+        }
         return new QrCodeHttpComponentsRequestExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
       default:

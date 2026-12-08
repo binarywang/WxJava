@@ -4,6 +4,7 @@
   <test name="API_Test">
     <classes>
       <class name="me.chanjar.weixin.mp.api.WxMpBusyRetryTest"/>
+      <class name="me.chanjar.weixin.mp.util.requestexecuter.MpHttpRequestExecutorFactoryTest"/>
       <class name="me.chanjar.weixin.mp.api.WxMpMessageRouterTest"/>
       <class name="me.chanjar.weixin.mp.api.WxMpJsAPITest"/>
     </classes>
