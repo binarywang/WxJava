@@ -28,6 +28,7 @@
       <class name="com.github.binarywang.wxpay.bean.request.WxPayPartnerRefundV3RequestTest"/>
       <class name="com.github.binarywang.wxpay.bean.request.WxPayRefundRequestTest"/>
       <class name="com.github.binarywang.wxpay.bean.request.WxPayRefundV3RequestTest"/>
+      <class name="com.github.binarywang.wxpay.bean.request.WxPayRequestFastModeTest"/>
       <class name="com.github.binarywang.wxpay.bean.result.BaseWxPayResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.result.WxPayBillResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.result.WxPayOrderQueryResultTest"/>

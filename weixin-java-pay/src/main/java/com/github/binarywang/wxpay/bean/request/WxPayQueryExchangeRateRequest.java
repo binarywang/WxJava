@@ -51,7 +51,8 @@ public class WxPayQueryExchangeRateRequest extends BaseWxPayRequest {
 
   @Override
   protected void storeMap(Map<String, String> map) {
-
+    map.put("fee_type", feeType);
+    map.put("date", date);
   }
 
   @Override
