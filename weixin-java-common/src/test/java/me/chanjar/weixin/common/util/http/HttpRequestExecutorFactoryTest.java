@@ -5,11 +5,26 @@ import me.chanjar.weixin.common.requestexecuter.ocr.OcrDiscernRequestExecutor;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import java.net.URL;
+import java.net.URLClassLoader;
+
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 
 public class HttpRequestExecutorFactoryTest {
+  @Test
+  public void detectsMissingOptionalClients() throws Exception {
+    URL classes = HttpClientAvailability.class.getProtectionDomain().getCodeSource().getLocation();
+    try (URLClassLoader loader = new URLClassLoader(new URL[]{classes}, null)) {
+      Class<?> availability = loader.loadClass(HttpClientAvailability.class.getName());
+      assertFalse(availability.getField("JODD").getBoolean(null));
+      assertFalse(availability.getField("OKHTTP").getBoolean(null));
+      assertFalse(availability.getField("HTTP_COMPONENTS").getBoolean(null));
+    }
+  }
+
   @DataProvider
   public Object[][] implementations() {
     return new Object[][]{
