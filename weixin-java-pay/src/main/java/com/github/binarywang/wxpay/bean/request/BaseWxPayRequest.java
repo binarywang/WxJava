@@ -325,6 +325,7 @@ public abstract class BaseWxPayRequest implements Serializable {
     map.put("sub_mch_id", subMchId);
     map.put("nonce_str", nonceStr);
     map.put("sign_type", signType);
+    map.put("workwx_sign", workWxSign);
 
     storeMap(map);
     return map;
