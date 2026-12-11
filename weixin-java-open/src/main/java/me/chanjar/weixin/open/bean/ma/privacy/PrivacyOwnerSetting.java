@@ -60,4 +60,27 @@ public class PrivacyOwnerSetting {
   @SerializedName("store_expire_timestamp")
   private String storeExpireTimestamp;
 
+  /**
+   * 存储地区，境外主体小程序需要补充此信息。
+   * 可选地区编码见<a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/privacy-management/api_setprivacysetting.html">微信官方文档</a>。
+   */
+  @SerializedName("store_region")
+  private Integer storeRegion;
+
+  /**
+   * 创建未指定存储地区的收集方配置。
+   *
+   * @param contactEmail 邮箱地址
+   * @param contactPhone 手机号
+   * @param contactQq QQ号
+   * @param contactWeixin 微信号
+   * @param extFileMediaId 自定义隐私保护指引文件的 media_id
+   * @param noticeMethod 通知方式
+   * @param storeExpireTimestamp 存储期限
+   */
+  public PrivacyOwnerSetting(String contactEmail, String contactPhone, String contactQq, String contactWeixin,
+                             String extFileMediaId, String noticeMethod, String storeExpireTimestamp) {
+    this(contactEmail, contactPhone, contactQq, contactWeixin, extFileMediaId, noticeMethod, storeExpireTimestamp, null);
+  }
+
 }
