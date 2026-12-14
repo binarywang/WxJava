@@ -15,6 +15,7 @@
       <class name="com.github.binarywang.wxpay.bean.marketing.FavorStocksGetResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.marketing.transfer.BatchDetailsResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.notify.WxPayNotifyResponseTest"/>
+      <class name="com.github.binarywang.wxpay.bean.notify.WxPayNotifySignCheckTest"/>
       <class name="com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyUnknownFieldTest"/>
       <class name="com.github.binarywang.wxpay.bean.notify.WxPayRefundNotifyV3ResultTest"/>
