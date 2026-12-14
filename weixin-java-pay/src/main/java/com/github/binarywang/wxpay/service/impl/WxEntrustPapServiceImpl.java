@@ -171,9 +171,19 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
     return wxWithholdOrderQueryResult;
   }
 
+  /**
+   * 解析签约回调通知并强制校验签名.
+   *
+   * @param xmlData 回调通知 XML 报文
+   * @return 解析并验签后的签约结果
+   * @throws WxPayException 签名缺失、签名校验失败或业务结果异常时抛出
+   */
   @Override
   public WxSignQueryResult parseSignNotifyResult(String xmlData) throws WxPayException {
     WxSignQueryResult result = BaseWxPayResult.fromXML(xmlData, WxSignQueryResult.class);
+    if (StringUtils.isBlank(result.getSign())) {
+      throw new WxPayException("伪造的通知！");
+    }
     result.checkResult(payService, WxPayConstants.SignType.MD5, true);
     return result;
   }
