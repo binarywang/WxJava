@@ -47,12 +47,17 @@ public class MockWeixinServer implements AutoCloseable {
     "open.work.weixin.qq.com",
     "open.weixin.qq.com",
     "file.api.weixin.qq.com",
-    "api.mch.weixin.qq.com"
+    "api.mch.weixin.qq.com",
+    "api2.mch.weixin.qq.com",
+    "apihk.mch.weixin.qq.com",
+    "fraud.mch.weixin.qq.com",
+    "payapp.weixin.qq.com"
   )));
 
   private final Map<String, Function<RecordedRequest, MockResponse>> routes = new ConcurrentHashMap<>();
   private final List<RecordedRequest> recordedRequests = new CopyOnWriteArrayList<>();
   private volatile MockResponse defaultResponse = MockResponse.json(200, "{\"errcode\":0,\"errmsg\":\"ok\"}");
+  private volatile Function<RecordedRequest, MockResponse> defaultHandler;
   private HttpServer server;
 
   public MockWeixinServer() {
@@ -113,6 +118,11 @@ public class MockWeixinServer implements AutoCloseable {
     return this;
   }
 
+  public MockWeixinServer setDefaultHandler(Function<RecordedRequest, MockResponse> handler) {
+    this.defaultHandler = handler;
+    return this;
+  }
+
   public List<RecordedRequest> getRecordedRequests() {
     return new ArrayList<>(this.recordedRequests);
   }
@@ -136,7 +146,14 @@ public class MockWeixinServer implements AutoCloseable {
     this.recordedRequests.add(recorded);
 
     Function<RecordedRequest, MockResponse> handler = this.routes.get(path);
-    MockResponse resp = handler != null ? handler.apply(recorded) : this.defaultResponse;
+    MockResponse resp;
+    if (handler != null) {
+      resp = handler.apply(recorded);
+    } else if (this.defaultHandler != null) {
+      resp = this.defaultHandler.apply(recorded);
+    } else {
+      resp = this.defaultResponse;
+    }
     byte[] bodyBytes = resp.getBody() != null ? resp.getBody() : new byte[0];
     if (resp.getContentType() != null) {
       exchange.getResponseHeaders().set("Content-Type", resp.getContentType());

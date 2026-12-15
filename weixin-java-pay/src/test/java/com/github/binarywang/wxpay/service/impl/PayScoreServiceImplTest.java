@@ -60,7 +60,10 @@ public class PayScoreServiceImplTest {
       "total_amount":0
     }*/
 
-    this.payService.getPayScoreService().createServiceOrder(WxPayScoreRequest.builder().build());
+    this.payService.getPayScoreService().createServiceOrder(WxPayScoreRequest.builder()
+      .outOrderNo("QLS202005201058000201")
+      .needUserConfirm(true)
+      .build());
   }
 
   @Test

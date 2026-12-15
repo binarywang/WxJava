@@ -20,11 +20,13 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.testbase.ApiTestModule;
 import com.github.binarywang.wxpay.testbase.XmlWxPayConfig;
 import com.github.binarywang.wxpay.util.RequestUtils;
+import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.RandomUtils;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Guice;
@@ -366,8 +368,13 @@ public class BaseWxPayServiceImplTest {
     log.info(result.toString());
 
     //测试四个参数都填的情况，应该报异常的
-    result = this.payService.refundQuery("1", "2", "3", "4");
-    log.info(result.toString());
+    try {
+      result = this.payService.refundQuery("1", "2", "3", "4");
+      log.info(result.toString());
+      fail("四个参数都填时应抛出 WxPayException");
+    } catch (WxPayException expected) {
+      log.info("预期异常: {}", expected.getMessage());
+    }
   }
 
   @Test
@@ -627,6 +634,11 @@ public class BaseWxPayServiceImplTest {
       XmlConfig.fastMode = false;
     }
 
+    if (!MockWeixinServer.isLiveMode()) {
+      String validSign = SignUtils.createSign(result.toMap(), SignType.MD5, this.payService.getConfig().getMchKey(), new String[0]);
+      xmlString = xmlString.replace("B552ED6B279343CB493C5DD0D78AB241", validSign);
+    }
+
     result = this.payService.parseOrderNotifyResult(xmlString);
     System.out.println(result);
 
@@ -697,7 +709,15 @@ public class BaseWxPayServiceImplTest {
 
   @Test
   public void testFacepay() throws WxPayException {
-    final WxPayFacepayResult result = this.payService.facepay(WxPayFacepayRequest.newBuilder().build());
+    final WxPayFacepayResult result = this.payService.facepay(WxPayFacepayRequest.newBuilder()
+      .body("facepay test")
+      .outTradeNo("FACE" + System.currentTimeMillis())
+      .totalFee(1)
+      .spbillCreateIp("127.0.0.1")
+      .openid(ApiTestModule.MOCK_OPENID)
+      .faceCode("mock_face_code")
+      .build());
+    assertNotNull(result);
   }
 
   @Test
@@ -1021,16 +1041,27 @@ public class BaseWxPayServiceImplTest {
 
   @Test
   public void test_certSerialNoExtractedFromPrivateCertContentOrPrivateCertString() throws Exception {
-    WxPayConfig wxPayConfig = new WxPayConfig();
-    //服务商的参数
-    wxPayConfig.setMchId("xxx");
-    wxPayConfig.setAppId("xxx");
-    wxPayConfig.setApiV3Key("xxx");
-    wxPayConfig.setPrivateKeyContent("xxx".getBytes(StandardCharsets.UTF_8));
-    wxPayConfig.setPrivateCertContent("xxx".getBytes(StandardCharsets.UTF_8)
-    );
-    wxPayConfig.setPublicKeyId("xxx");
-    wxPayConfig.setPublicKeyContent("xxx".getBytes(StandardCharsets.UTF_8));
+    WxPayConfig wxPayConfig;
+    if (MockWeixinServer.isLiveMode()) {
+      wxPayConfig = new WxPayConfig();
+      //服务商的参数
+      wxPayConfig.setMchId("xxx");
+      wxPayConfig.setAppId("xxx");
+      wxPayConfig.setApiV3Key("xxx");
+      wxPayConfig.setPrivateKeyContent("xxx".getBytes(StandardCharsets.UTF_8));
+      wxPayConfig.setPrivateCertContent("xxx".getBytes(StandardCharsets.UTF_8));
+      wxPayConfig.setPublicKeyId("xxx");
+      wxPayConfig.setPublicKeyContent("xxx".getBytes(StandardCharsets.UTF_8));
+    } else {
+      wxPayConfig = new WxPayConfig();
+      wxPayConfig.setMchId(ApiTestModule.MOCK_MCH_ID);
+      wxPayConfig.setAppId(ApiTestModule.MOCK_APP_ID);
+      wxPayConfig.setApiV3Key(ApiTestModule.MOCK_API_V3_KEY);
+      wxPayConfig.setFullPublicKeyModel(false);
+      wxPayConfig.setPrivateKeyContent(ApiTestModule.getMerchantPrivateKeyPem().getBytes(StandardCharsets.UTF_8));
+      wxPayConfig.setPrivateCertContent(ApiTestModule.getMerchantCertPem().getBytes(StandardCharsets.UTF_8));
+      wxPayConfig.setApiHostUrl(ApiTestModule.getOrStartMockServer().getBaseUrl());
+    }
     //创建支付服务
     WxPayService wxPayService = new WxPayServiceImpl();
     wxPayService.setConfig(wxPayConfig);
