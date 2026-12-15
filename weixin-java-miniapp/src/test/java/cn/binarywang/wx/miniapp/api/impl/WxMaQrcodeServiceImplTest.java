@@ -58,19 +58,22 @@ public class WxMaQrcodeServiceImplTest {
 
   @Test
   public void testCreateQrcodeByFile() throws WxErrorException {
-    final File qrCode = this.wxService.getQrcodeService().createQrcode("111", "/opt/logs");
+    final String tmpDir = System.getProperty("java.io.tmpdir");
+    final File qrCode = this.wxService.getQrcodeService().createQrcode("111", tmpDir);
     assertThat(qrCode).isNotNull();
   }
 
   @Test
   public void testCreateWxaCodeByFile() throws WxErrorException {
-    final File wxCode = this.wxService.getQrcodeService().createWxaCode("111", "/opt/logs");
+    final String tmpDir = System.getProperty("java.io.tmpdir");
+    final File wxCode = this.wxService.getQrcodeService().createWxaCode("111", tmpDir);
     assertThat(wxCode).isNotNull();
   }
 
   @Test
   public void testCreateQrcodeUnlimitByFile() throws WxErrorException {
-    final File wxCode = this.wxService.getQrcodeService().createWxaCodeUnlimit("111", null, "/opt/logs");
+    final String tmpDir = System.getProperty("java.io.tmpdir");
+    final File wxCode = this.wxService.getQrcodeService().createWxaCodeUnlimit("111", null, tmpDir);
     assertThat(wxCode).isNotNull();
   }
 }

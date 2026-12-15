@@ -9,6 +9,7 @@ import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
 import java.io.File;
+import java.net.URISyntaxException;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,15 +24,15 @@ public class WxMaShopImgServiceImplTest {
   private WxMaService wxService;
 
   @Test
-  public void testUploadImg() throws WxErrorException {
-    File file = new File("/Users/liming/Desktop/test.jpeg");
+  public void testUploadImg() throws WxErrorException, URISyntaxException {
+    File file = new File(ClassLoader.getSystemResource("tmp.png").toURI());
     WxMinishopImageUploadCustomizeResult result = wxService.getShopImgService().uploadImg(file);
     assertThat(result).isNotNull();
   }
 
   @Test
-  public void testUploadImg2() throws WxErrorException {
-    File file = new File("/Users/liming/Desktop/test.jpeg");
+  public void testUploadImg2() throws WxErrorException, URISyntaxException {
+    File file = new File(ClassLoader.getSystemResource("tmp.png").toURI());
     WxMinishopImageUploadCustomizeResult result = wxService.getShopImgService().uploadImg(file, "1");
     assertThat(result).isNotNull();
   }

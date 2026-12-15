@@ -17,7 +17,7 @@ public class WxMaPluginServiceImplTest {
 
   @Test
   public void testApplyPlugin() throws Exception {
-    this.wxService.getPluginService().applyPlugin("wx4418e3e031e551be", null);
+    this.wxService.getPluginService().applyPlugin("wx4418e3e031e551be", "test reason");
   }
 
   @Test

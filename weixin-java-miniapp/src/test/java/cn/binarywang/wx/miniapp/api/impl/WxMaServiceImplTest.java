@@ -44,6 +44,7 @@ public class WxMaServiceImplTest {
   public void testRefreshAccessToken() throws WxErrorException {
     WxMaConfig configStorage = this.wxService.getWxMaConfig();
     String before = configStorage.getAccessToken();
+    configStorage.expireAccessToken();
     this.wxService.getAccessToken(false);
 
     String after = configStorage.getAccessToken();
@@ -67,17 +68,21 @@ public class WxMaServiceImplTest {
 //    });
     //第二种方式
     config.setUpdateAccessTokenBefore(this::updateAccessTokenBefore);
-    this.wxService.setWxMaConfig(config);
+    try {
+      this.wxService.setWxMaConfig(config);
 
-    String before = config.getAccessToken();
-    this.wxService.getAccessToken(true);
-    String after = config.getAccessToken();
-    assertNotEquals(before, after);
-    assertTrue(StringUtils.isNotBlank(after));
-    config.enableUpdateAccessTokenBefore(false);
-    this.wxService.getAccessToken(true);
-    after = config.getAccessToken();
-    System.out.println(after);
+      String before = config.getAccessToken();
+      this.wxService.getAccessToken(true);
+      String after = config.getAccessToken();
+      assertNotEquals(before, after);
+      assertTrue(StringUtils.isNotBlank(after));
+      config.enableUpdateAccessTokenBefore(false);
+      this.wxService.getAccessToken(true);
+      after = config.getAccessToken();
+      System.out.println(after);
+    } finally {
+      this.wxService.setWxMaConfig(configStorage);
+    }
   }
 
   public void testStableRefreshAccessToken() throws WxErrorException {
@@ -193,7 +198,7 @@ public class WxMaServiceImplTest {
   @SneakyThrows
   @Test
   public void upload() {
-    CommonUploadParam param = CommonUploadParam.fromFile("media", new File("./static/1.jpg"));
+    CommonUploadParam param = CommonUploadParam.fromFile("media", new File(ClassLoader.getSystemResource("tmp.png").toURI()));
     String result = wxService.upload("https://api.weixin.qq.com/wxa/sec/uploadauthmaterial", param);
     System.out.println(result);
   }

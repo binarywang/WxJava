@@ -3,14 +3,17 @@ package cn.binarywang.wx.miniapp.api.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.promoter.request.*;
 import cn.binarywang.wx.miniapp.bean.promoter.response.*;
+import cn.binarywang.wx.miniapp.test.ApiTestModule;
 import com.google.inject.Inject;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@Guice(modules = ApiTestModule.class)
 public class WxMaPromotionServiceTest {
 
   @Inject

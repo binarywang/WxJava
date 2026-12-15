@@ -51,9 +51,16 @@ public class WxMaSecurityServiceImplTest {
 
   @Test(dataProvider = "secData")
   public void testCheckMessage(String msg, boolean result) throws WxErrorException {
-    assertThat(this.wxService.getSecurityService()
-      .checkMessage(msg))
-      .isEqualTo(result);
+    if (result) {
+      assertThat(this.wxService.getSecurityService().checkMessage(msg)).isTrue();
+    } else {
+      try {
+        this.wxService.getSecurityService().checkMessage(msg);
+        org.testng.Assert.fail("Expected WxErrorException for sensitive message: " + msg);
+      } catch (WxErrorException e) {
+        assertThat(e.getError().getErrorCode()).isEqualTo(87014);
+      }
+    }
   }
 
   @Test(dataProvider = "secData")

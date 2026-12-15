@@ -4,6 +4,7 @@ import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.apache.commons.io.IOUtils;
+import org.apache.http.Header;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -22,7 +23,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,6 +67,7 @@ public class MockWeixinServer implements AutoCloseable {
 
   private void registerDefaultWxRoutes() {
     stubJson("/cgi-bin/token", "{\"access_token\":\"mock_access_token\",\"expires_in\":7200}");
+    stubJson("/cgi-bin/stable_token", "{\"access_token\":\"mock_stable_access_token\",\"expires_in\":7200}");
     stubJson("/cgi-bin/ticket/getticket", "{\"errcode\":0,\"errmsg\":\"ok\",\"ticket\":\"mock_jsapi_ticket\",\"expires_in\":7200}");
     stubJson("/cgi-bin/component/api_component_token", "{\"component_access_token\":\"mock_component_access_token\",\"expires_in\":7200}");
   }
@@ -135,6 +139,9 @@ public class MockWeixinServer implements AutoCloseable {
     if (resp.getContentType() != null) {
       exchange.getResponseHeaders().set("Content-Type", resp.getContentType());
     }
+    if (resp.getHeaders() != null) {
+      resp.getHeaders().forEach((k, v) -> exchange.getResponseHeaders().set(k, v));
+    }
     exchange.sendResponseHeaders(resp.getStatus(), bodyBytes.length);
     try (OutputStream out = exchange.getResponseBody()) {
       out.write(bodyBytes);
@@ -185,7 +192,16 @@ public class MockWeixinServer implements AutoCloseable {
           wrapper.setURI(URI.create(rewritten.toString()));
           effectiveRequest = wrapper;
         }
-        return delegate.execute(effectiveTarget, effectiveRequest, context);
+        CloseableHttpResponse response = delegate.execute(effectiveTarget, effectiveRequest, context);
+        Header appidHdr = response.getFirstHeader("Wechatmp-appid");
+        if (appidHdr != null) {
+          response.addHeader("Wechatmp-Appid", appidHdr.getValue());
+        }
+        Header tsHdr = response.getFirstHeader("Wechatmp-timestamp");
+        if (tsHdr != null) {
+          response.addHeader("Wechatmp-TimeStamp", tsHdr.getValue());
+        }
+        return response;
       }
 
       @Override
@@ -255,6 +271,7 @@ public class MockWeixinServer implements AutoCloseable {
     private final int status;
     private final String contentType;
     private final byte[] body;
+    private final Map<String, String> headers = new LinkedHashMap<>();
 
     public MockResponse(int status, String contentType, byte[] body) {
       this.status = status;
@@ -264,6 +281,15 @@ public class MockWeixinServer implements AutoCloseable {
 
     public static MockResponse json(int status, String json) {
       return new MockResponse(status, "application/json; charset=UTF-8", json.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public MockResponse withHeader(String name, String value) {
+      this.headers.put(name, value);
+      return this;
+    }
+
+    public Map<String, String> getHeaders() {
+      return headers;
     }
 
     public int getStatus() {

@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.test.ApiTestModule;
 import cn.binarywang.wx.miniapp.test.TestConstants;
 import me.chanjar.weixin.common.bean.ocr.*;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
@@ -19,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -74,7 +76,7 @@ public class WxMaOcrServiceImplTest {
 
   @Test
   public void testDriving2() throws Exception {
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("mm.jpeg");
+    InputStream inputStream = ClassLoader.getSystemResourceAsStream("tmp.png");
     File tempFile = FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), TestConstants.FILE_JPG);
     final WxOcrDrivingResult result = this.service.getOcrService().driving(tempFile);
     assertThat(result).isNotNull();
@@ -106,7 +108,7 @@ public class WxMaOcrServiceImplTest {
 
   @Test
   public void testBizLicense2() throws Exception {
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("mm.jpeg");
+    InputStream inputStream = ClassLoader.getSystemResourceAsStream("tmp.png");
     File tempFile = FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), TestConstants.FILE_JPG);
     final WxOcrBizLicenseResult result = this.service.getOcrService().bizLicense(tempFile);
     assertThat(result).isNotNull();
@@ -122,7 +124,7 @@ public class WxMaOcrServiceImplTest {
 
   @Test
   public void testComm2() throws Exception {
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("mm.jpeg");
+    InputStream inputStream = ClassLoader.getSystemResourceAsStream("tmp.png");
     File tempFile = FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), TestConstants.FILE_JPG);
     final WxOcrCommResult result = this.service.getOcrService().comm(tempFile);
     assertThat(result).isNotNull();
@@ -130,6 +132,9 @@ public class WxMaOcrServiceImplTest {
   }
 
   private InputStream getImageStream(String url) {
+    if (!MockWeixinServer.isLiveMode()) {
+      return ClassLoader.getSystemResourceAsStream("tmp.png");
+    }
     try {
       HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
       connection.setReadTimeout(5000);
@@ -151,7 +156,7 @@ public class WxMaOcrServiceImplTest {
     public void testIdCard() throws Exception {
       String returnJson = "{\"type\":\"Back\",\"name\":\"张三\",\"id\":\"110101199909090099\",\"valid_date\":\"20110101-20210201\"}";
 
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl wxMpOcrService = new WxMaOcrServiceImpl(wxService);
 
       final WxOcrIdCardResult result = wxMpOcrService.idCard("abc");
@@ -163,7 +168,7 @@ public class WxMaOcrServiceImplTest {
     public void testBankCard() throws Exception {
       String returnJson = "{\"number\":\"24234234345234\"}";
 
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl ocrService = new WxMaOcrServiceImpl(wxService);
       final WxOcrBankCardResult result = ocrService.bankCard("abc");
       assertThat(result).isNotNull();
@@ -237,7 +242,7 @@ public class WxMaOcrServiceImplTest {
         "    }\n" +
         "}";
 
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl ocrService = new WxMaOcrServiceImpl(wxService);
 
       final WxOcrDrivingResult result = ocrService.driving("abc");
@@ -262,7 +267,7 @@ public class WxMaOcrServiceImplTest {
         "    \"valid_to\": \"2020-07-01\", //有效期限终止日\n" +
         "    \"official_seal\": \"xx市公安局公安交通管理局\" //印章文字\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl wxMpOcrService = new WxMaOcrServiceImpl(wxService);
 
       final WxOcrDrivingLicenseResult result = wxMpOcrService.drivingLicense("abc");
@@ -312,7 +317,7 @@ public class WxMaOcrServiceImplTest {
         "        \"h\": 728\n" +
         "    }\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl ocrService = new WxMaOcrServiceImpl(wxService);
 
       final WxOcrBizLicenseResult result = ocrService.bizLicense("abc");
@@ -374,7 +379,7 @@ public class WxMaOcrServiceImplTest {
         "        \"h\": 720\n" +
         "    }\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMaOcrServiceImpl ocrService = new WxMaOcrServiceImpl(wxService);
 
       final WxOcrCommResult result = ocrService.comm("abc");
