@@ -1,5 +1,4 @@
 <!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd" >
-<!-- 不再维护 -->
 <suite name="WxJava-suite" verbose="1">
   <test name="API_Test">
     <classes>
@@ -12,6 +11,18 @@
       <class name="me.chanjar.weixin.cp.api.impl.BaseWxCpServiceImplLogTest"/>
       <class name="me.chanjar.weixin.cp.api.impl.WxCpIntelligentRobotApiModeServiceTest"/>
       <class name="me.chanjar.weixin.cp.api.impl.WxCpTmpFileCleanupTest"/>
+      <class name="me.chanjar.weixin.cp.api.WxCpTpMessageRouterTest"/>
+      <class name="me.chanjar.weixin.cp.api.impl.WxCpOaWeDocServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.api.impl.WxCpSchoolUserServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.api.impl.WxCpServiceGetContactAccessTokenTest"/>
+      <class name="me.chanjar.weixin.cp.api.impl.WxCpServiceGetMsgAuditAccessTokenTest"/>
+      <class name="me.chanjar.weixin.cp.config.impl.AbstractWxCpInRedisConfigImplTest"/>
+      <class name="me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImplTest"/>
+      <class name="me.chanjar.weixin.cp.tp.service.impl.WxCpTpCustomizedServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.tp.service.impl.WxCpTpEditionServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.tp.service.impl.WxCpTpLicenseServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.tp.service.impl.WxCpTpOrderServiceImplTest"/>
+      <class name="me.chanjar.weixin.cp.tp.service.impl.WxCpTpUserServiceImplTest"/>
     </classes>
   </test>
 
@@ -26,6 +37,20 @@
       <class name="me.chanjar.weixin.cp.bean.message.WxCpXmlOutTextMessageTest"/>
       <class name="me.chanjar.weixin.cp.util.crypto.WxCpIntelligentRobotCryptUtilTest"/>
       <class name="me.chanjar.weixin.cp.bean.kf.WxCpKfKnowledgeTest"/>
+      <class name="me.chanjar.weixin.cp.bean.WxCpTpXmlPackageTest"/>
+      <class name="me.chanjar.weixin.cp.bean.external.WxCpUpdateRemarkRequestTest"/>
+      <class name="me.chanjar.weixin.cp.bean.external.WxCpUserExternalContactInfoTest"/>
+      <class name="me.chanjar.weixin.cp.bean.external.contact.WxCpGroupMsgResultTest"/>
+      <class name="me.chanjar.weixin.cp.bean.intelligentrobot.WxCpIntelligentRobotMessageTest"/>
+      <class name="me.chanjar.weixin.cp.bean.message.TemplateCardMessageTest"/>
+      <class name="me.chanjar.weixin.cp.bean.message.WxCpLinkedCorpMessageTest"/>
+      <class name="me.chanjar.weixin.cp.bean.message.WxCpXmlOutTaskCardMessageTest"/>
+      <class name="me.chanjar.weixin.cp.bean.oa.WxCpOaApplyEventRequestTest"/>
+      <class name="me.chanjar.weixin.cp.bean.oa.WxCpOaApprovalTemplateResultTest"/>
+      <class name="me.chanjar.weixin.cp.bean.oa.calendar.WxCpOaCalendarTest"/>
+      <class name="me.chanjar.weixin.cp.bean.oa.doc.WxCpOaWeDocJsonTest"/>
+      <class name="me.chanjar.weixin.cp.util.json.WxCpUserGsonAdapterForPrivatizedVersionTest"/>
+      <class name="me.chanjar.weixin.cp.util.json.WxCpUserGsonAdapterTest"/>
     </classes>
   </test>
 </suite>
