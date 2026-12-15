@@ -44,6 +44,7 @@ public class MockWeixinServer implements AutoCloseable {
     "mp.weixin.qq.com",
     "api.qidian.qq.com",
     "qyapi.weixin.qq.com",
+    "open.work.weixin.qq.com",
     "open.weixin.qq.com",
     "file.api.weixin.qq.com",
     "api.mch.weixin.qq.com"

@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
 import me.chanjar.weixin.cp.bean.article.MpnewsArticle;
@@ -50,12 +51,8 @@ public class WxCpSchoolContactMessageTest {
   @Test
   public void testSendSchoolContactMessage() throws WxErrorException {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
 
     // 获取可使用的家长范围 返回的数据
     WxCpAllowScope allowScope = cpService.getSchoolUserService().getAllowScope(1000002);
@@ -143,12 +140,10 @@ public class WxCpSchoolContactMessageTest {
       "\t\t\"content\" : \"你的快递已到，请携带工卡前往邮件中心领取。\\n出发前可查看<a href=\\\"http://work.weixin.qq" +
       ".com\\\">邮件中心视频实况</a>，聪明避开排队。\"\n" +
       "\t},\n" +
-      "\t\"enable_id_trans\": 0,\n" +
-      "\t\"enable_duplicate_check\": 0,\n" +
       "\t\"duplicate_check_interval\": 1800\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -178,12 +173,10 @@ public class WxCpSchoolContactMessageTest {
       "\t\"agentid\" : 1,\n" +
       "\t\"image\" : {\n" +
       "\t\t\"media_id\" : \"MEDIA_ID\"\n" +
-      "\t},\n" +
-      "\t\"enable_duplicate_check\": 0,\n" +
-      "\t\"duplicate_check_interval\": 1800\n" +
+      "\t}\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -213,12 +206,10 @@ public class WxCpSchoolContactMessageTest {
       "\t\"agentid\" : 1,\n" +
       "\t\"voice\" : {\n" +
       "\t\t\"media_id\" : \"MEDIA_ID\"\n" +
-      "\t},\n" +
-      "\t\"enable_duplicate_check\": 0,\n" +
-      "\t\"duplicate_check_interval\": 1800\n" +
+      "\t}\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -252,12 +243,10 @@ public class WxCpSchoolContactMessageTest {
       "        \"media_id\" : \"MEDIA_ID\",\n" +
       "        \"title\" : \"Title\",\n" +
       "       \"description\" : \"Description\"\n" +
-      "\t},\n" +
-      "\t\"enable_duplicate_check\": 0,\n" +
-      "\t\"duplicate_check_interval\": 1800\n" +
+      "\t}\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -287,12 +276,10 @@ public class WxCpSchoolContactMessageTest {
       "\t\"agentid\" : 1,\n" +
       "\t\"file\" : {\n" +
       "        \"media_id\" : \"1Yv-zXfHjSjU-7LH-GwtYqDGS-zz6w22KmWAT5COgP7o\"\n" +
-      "\t},\n" +
-      "\t\"enable_duplicate_check\": 0,\n" +
-      "\t\"duplicate_check_interval\": 1800\n" +
+      "\t}\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -335,13 +322,10 @@ public class WxCpSchoolContactMessageTest {
       ".png\"\n" +
       "           }\n" +
       "\t\t]\n" +
-      "   },\n" +
-      "   \"enable_id_trans\": 0,\n" +
-      "   \"enable_duplicate_check\": 0,\n" +
-      "   \"duplicate_check_interval\": 1800\n" +
+      "   }\n" +
       "}";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
 
@@ -388,13 +372,10 @@ public class WxCpSchoolContactMessageTest {
       "               \"digest\": \"Digest description\"\n" +
       "            }\n" +
       "       ]\n" +
-      "   },\n" +
-      "   \"enable_id_trans\": 0,\n" +
-      "   \"enable_duplicate_check\": 0,\n" +
-      "   \"duplicate_check_interval\": 1800\n" +
+      "   }\n" +
       "}\n";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
   /**
@@ -430,13 +411,10 @@ public class WxCpSchoolContactMessageTest {
       "       \"title\": \"欢迎报名夏令营\",\n" +
       "       \"thumb_media_id\": \"MEDIA_ID\",\n" +
       "       \"pagepath\": \"PAGE_PATH\"\n" +
-      "   },\n" +
-      "   \"enable_id_trans\": 0,\n" +
-      "   \"enable_duplicate_check\": 0,\n" +
-      "   \"duplicate_check_interval\": 1800\n" +
+      "   }\n" +
       "}\n";
 
-    assertThat(json).isEqualTo(GsonParser.parse(expectedJson).toString());
+    assertThat(GsonParser.parse(json)).isEqualTo(GsonParser.parse(expectedJson));
   }
 
 }

@@ -37,12 +37,8 @@ public class WxCpOaWeDriveServiceTest {
   @Test
   public void test() throws Exception {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
 
     String createSpace = "{\"userid\":\"USERID\",\"space_name\":\"SPACE_NAME\",\"auth_info\":[{\"type\":1," +
       "\"userid\":\"USERID\",\"auth\":2},{\"type\":2,\"departmentid\":2,\"auth\":1}]}";
@@ -151,7 +147,7 @@ public class WxCpOaWeDriveServiceTest {
     fileUploadRequest.setFileName("第一个文件");
 
     // 将文件转成base64字符串
-    File file = new File("D:/info.log.2022-05-07.0.log");
+    File file = new File(ClassLoader.getSystemResource("mm.jpeg").toURI());
 //    File file = new File("D:/16.png");
     FileInputStream inputFile = new FileInputStream(file);
     byte[] buffer = new byte[(int) file.length()];

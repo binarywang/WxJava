@@ -38,12 +38,8 @@ public class WxCpLivingTest {
   @Test
   public void test() throws WxErrorException {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    wxCpService = new WxCpServiceImpl();
-    wxCpService.setWxCpConfigStorage(config);
+    wxCpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = wxCpService.getWxCpConfigStorage();
 
 
     /**

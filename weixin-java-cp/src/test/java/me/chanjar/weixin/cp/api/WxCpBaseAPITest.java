@@ -31,6 +31,7 @@ public class WxCpBaseAPITest {
    */
   public void testRefreshAccessToken() throws WxErrorException {
     WxCpConfigStorage configStorage = this.wxService.getWxCpConfigStorage();
+    configStorage.expireAccessToken();
     String before = configStorage.getAccessToken();
     this.wxService.getAccessToken(false);
 
