@@ -1,6 +1,7 @@
 package me.chanjar.weixin.mp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.test.ApiTestModule;
@@ -26,6 +27,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -155,6 +157,9 @@ public class WxMpOcrServiceImplTest {
   }
 
   private InputStream getImageStream(String url) {
+    if (!MockWeixinServer.isLiveMode()) {
+      return ClassLoader.getSystemResourceAsStream("mm.jpeg");
+    }
     try {
       HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
       connection.setReadTimeout(5000);
@@ -176,7 +181,7 @@ public class WxMpOcrServiceImplTest {
     public void testIdCard() throws Exception {
       String returnJson = "{\"type\":\"Back\",\"name\":\"张三\",\"id\":\"110101199909090099\",\"valid_date\":\"20110101-20210201\"}";
 
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrIdCardResult result = wxMpOcrService.idCard("abc");
@@ -188,7 +193,7 @@ public class WxMpOcrServiceImplTest {
     public void testBankCard() throws Exception {
       String returnJson = "{\"number\":\"24234234345234\"}";
 
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrBankCardResult result = wxMpOcrService.bankCard("abc");
@@ -263,7 +268,7 @@ public class WxMpOcrServiceImplTest {
         "    }\n" +
         "}";
 
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrDrivingResult result = wxMpOcrService.driving("abc");
@@ -288,7 +293,7 @@ public class WxMpOcrServiceImplTest {
         "    \"valid_to\": \"2020-07-01\", //有效期限终止日\n" +
         "    \"official_seal\": \"xx市公安局公安交通管理局\" //印章文字\n" +
         "}";
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrDrivingLicenseResult result = wxMpOcrService.drivingLicense("abc");
@@ -338,7 +343,7 @@ public class WxMpOcrServiceImplTest {
         "        \"h\": 728\n" +
         "    }\n" +
         "}";
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrBizLicenseResult result = wxMpOcrService.bizLicense("abc");
@@ -400,7 +405,7 @@ public class WxMpOcrServiceImplTest {
         "        \"h\": 720\n" +
         "    }\n" +
         "}";
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrCommResult result = wxMpOcrService.comm("abc");
@@ -441,7 +446,7 @@ public class WxMpOcrServiceImplTest {
         "        \"h\": 720\n" +
         "    }\n" +
         "}";
-      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxMpOcrServiceImpl wxMpOcrService = new WxMpOcrServiceImpl(wxService);
 
       final WxOcrMenuResult result = wxMpOcrService.menu("abc");

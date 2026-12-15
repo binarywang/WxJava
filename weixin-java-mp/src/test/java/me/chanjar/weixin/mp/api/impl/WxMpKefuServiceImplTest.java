@@ -117,8 +117,8 @@ public class WxMpKefuServiceImplTest {
   }
 
   @Test(dependsOnMethods = {"testKfAccountUpdate", "testKfAccountAdd"}, dataProvider = "getKfAccount")
-  public void testKfAccountUploadHeadImg(String kfAccount) throws WxErrorException {
-    File imgFile = new File("src\\test\\resources\\mm.jpeg");
+  public void testKfAccountUploadHeadImg(String kfAccount) throws Exception {
+    File imgFile = new File(ClassLoader.getSystemResource("mm.jpeg").toURI());
     boolean result = this.wxService.getKefuService().kfAccountUploadHeadImg(kfAccount, imgFile);
     assertThat(result).isTrue();
   }

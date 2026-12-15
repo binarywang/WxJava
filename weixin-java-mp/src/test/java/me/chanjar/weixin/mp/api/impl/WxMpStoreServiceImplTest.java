@@ -42,6 +42,10 @@ public class WxMpStoreServiceImplTest {
         .latitude(new BigDecimal("25.097486"))
         .city("aaa")
         .build());
+  }
+
+  @Test(expectedExceptions = WxErrorException.class)
+  public void testAddWithoutRequiredFields() throws WxErrorException {
     // 以下运行会抛异常
     this.wxMpService.getStoreService().add(WxMpStoreBaseInfo.builder().build());
   }

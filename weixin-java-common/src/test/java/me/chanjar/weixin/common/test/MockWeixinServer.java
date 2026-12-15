@@ -41,6 +41,7 @@ public class MockWeixinServer implements AutoCloseable {
 
   private static final Set<String> WX_HOSTS = Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
     "api.weixin.qq.com",
+    "mp.weixin.qq.com",
     "api.qidian.qq.com",
     "qyapi.weixin.qq.com",
     "open.weixin.qq.com",
