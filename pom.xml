@@ -146,6 +146,7 @@
     <spring-data-redis.version>2.3.3.RELEASE</spring-data-redis.version>
     <!-- Binding used by log-capture tests against the production SLF4J 1.7 API. -->
     <logback-slf4j1-test.version>1.2.13</logback-slf4j1-test.version>
+    <argLine></argLine>
   </properties>
   <dependencyManagement>
     <dependencies>
@@ -430,6 +431,7 @@
             <artifactId>maven-surefire-plugin</artifactId>
             <configuration>
               <argLine>
+                @{argLine}
                 --add-opens java.base/java.lang=ALL-UNNAMED
                 --add-opens java.base/java.lang.reflect=ALL-UNNAMED
                 --add-opens java.base/java.io=ALL-UNNAMED
@@ -439,6 +441,36 @@
                 --add-opens java.naming/javax.naming=ALL-UNNAMED
               </argLine>
             </configuration>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <profile>
+      <id>coverage</id>
+      <activation>
+        <activeByDefault>false</activeByDefault>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.jacoco</groupId>
+            <artifactId>jacoco-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>prepare-agent</id>
+                <goals>
+                  <goal>prepare-agent</goal>
+                </goals>
+              </execution>
+              <execution>
+                <id>report</id>
+                <phase>test</phase>
+                <goals>
+                  <goal>report</goal>
+                </goals>
+              </execution>
+            </executions>
           </plugin>
         </plugins>
       </build>
@@ -455,7 +487,17 @@
           <version>3.2.5</version>
           <configuration>
             <skip>${maven.test.skip}</skip>
+            <includes>
+              <include>**/*Test.java</include>
+              <include>**/*Tests.java</include>
+              <include>**/*TestCase.java</include>
+            </includes>
           </configuration>
+        </plugin>
+        <plugin>
+          <groupId>org.jacoco</groupId>
+          <artifactId>jacoco-maven-plugin</artifactId>
+          <version>0.8.12</version>
         </plugin>
       </plugins>
     </pluginManagement>

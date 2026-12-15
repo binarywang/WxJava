@@ -17,14 +17,23 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java-version: ['8', '17']
     steps:
       - name: Checkout Code
         uses: actions/checkout@v5
-      - name: Set up Java
+      - name: Set up Java ${{ matrix.java-version }}
         uses: actions/setup-java@v5
         with:
-          java-version: '17'
+          java-version: ${{ matrix.java-version }}
           distribution: 'temurin'
           cache: maven
       - name: Run Maven tests
-        run: mvn clean test -Dmaven.test.skip=false --no-transfer-progress
+        run: |
+          if [[ "${{ matrix.java-version }}" == "17" ]]; then
+            ./mvnw clean test -Pcoverage --no-transfer-progress
+          else
+            ./mvnw clean test --no-transfer-progress
+          fi

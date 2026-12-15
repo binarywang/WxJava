@@ -5,7 +5,7 @@ import org.testng.annotations.Test;
 
 import java.util.concurrent.TimeUnit;
 
-public class CommonWxRedisOpsTest {
+public abstract class CommonWxRedisOpsTest {
 
   protected WxRedisOps wxRedisOps;
   private String key = "access_token";

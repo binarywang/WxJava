@@ -38,12 +38,7 @@
       <class name="com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3ResultTest"/>
       <class name="com.github.binarywang.wxpay.bean.result.WxSignQueryResultTest"/>
       <class name="com.github.binarywang.wxpay.config.WxPayConfigPrivateKeyTest"/>
-      <class name="com.github.binarywang.wxpay.config.WxPayConfigTest">
-        <methods>
-          <!-- These examples require a merchant certificate or external URL. -->
-          <exclude name="testInitSSLContext.*"/>
-        </methods>
-      </class>
+      <class name="com.github.binarywang.wxpay.config.WxPayConfigTest"/>
       <class name="com.github.binarywang.wxpay.service.BusinessOperationTransferServiceTest"/>
       <class name="com.github.binarywang.wxpay.service.LegacyEcommerceApiCompatibilityTest"/>
       <class name="com.github.binarywang.wxpay.service.impl.BaseWxPayServiceGlobalImplTest"/>

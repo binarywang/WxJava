@@ -1,5 +1,6 @@
 package me.chanjar.weixin.common.util.http.apache;
 
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.apache.http.HttpRequestInterceptor;
 import org.apache.http.HttpResponseInterceptor;
 import org.apache.http.client.methods.CloseableHttpResponse;
@@ -7,13 +8,14 @@ import org.apache.http.client.methods.HttpGet;
 import org.apache.http.client.methods.HttpUriRequest;
 import org.apache.http.client.protocol.HttpClientContext;
 import org.apache.http.impl.client.CloseableHttpClient;
-import org.apache.http.protocol.BasicHttpContext;
 import org.apache.http.protocol.HttpContext;
-import org.apache.http.protocol.HttpCoreContext;
 import org.testng.Assert;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -21,6 +23,22 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public class DefaultApacheHttpClientBuilderTest {
+  private static MockWeixinServer mockServer;
+  private static String testUrl;
+
+  @BeforeClass
+  public void startMockServer() throws IOException {
+    mockServer = new MockWeixinServer().start();
+    testUrl = mockServer.getBaseUrl() + "/ok";
+  }
+
+  @AfterClass(alwaysRun = true)
+  public void stopMockServer() {
+    if (mockServer != null) {
+      mockServer.close();
+    }
+  }
+
   @Test
   public void testBuild() throws Exception {
     DefaultApacheHttpClientBuilder builder1 = DefaultApacheHttpClientBuilder.get();
@@ -50,7 +68,9 @@ public class DefaultApacheHttpClientBuilderTest {
 
   @Test
   void testHttpClientWithInterceptor() throws Exception {
-    DefaultApacheHttpClientBuilder builder = DefaultApacheHttpClientBuilder.get();
+    Constructor<DefaultApacheHttpClientBuilder> ctor = DefaultApacheHttpClientBuilder.class.getDeclaredConstructor();
+    ctor.setAccessible(true);
+    DefaultApacheHttpClientBuilder builder = ctor.newInstance();
 
 
     List<String> interceptorOrder = new ArrayList<>();
@@ -76,7 +96,7 @@ public class DefaultApacheHttpClientBuilderTest {
     builder.setResponseInterceptors(Stream.of(responseInterceptor1, responseInterceptor2).collect(Collectors.toList()));
 
     try (CloseableHttpClient client = builder.build()) {
-      HttpUriRequest request = new HttpGet("http://localhost:8080");
+      HttpUriRequest request = new HttpGet(testUrl);
       HttpContext context = HttpClientContext.create();
       try (CloseableHttpResponse resp = client.execute(request, context)) {
         Assert.assertEquals(context.getAttribute("interceptor_called"), "requestInterceptor1", "成功调用 requestInterceptor1 并向 content 中写入了数据");
@@ -86,6 +106,10 @@ public class DefaultApacheHttpClientBuilderTest {
         Assert.assertEquals(interceptorOrder.get(1), "requestInterceptor2");
         Assert.assertEquals(interceptorOrder.get(2), "responseInterceptor1");
         Assert.assertEquals(interceptorOrder.get(3), "responseInterceptor2");
+      }
+    } finally {
+      if (builder.getIdleConnectionMonitorThread() != null) {
+        builder.getIdleConnectionMonitorThread().shutdown();
       }
     }
   }
@@ -97,7 +121,7 @@ public class DefaultApacheHttpClientBuilderTest {
     @Override
     public void run() {
       client = DefaultApacheHttpClientBuilder.get().build();
-      HttpGet httpGet = new HttpGet("http://www.sina.com.cn/");
+      HttpGet httpGet = new HttpGet(testUrl);
       try (CloseableHttpResponse resp = client.execute(httpGet)) {
         respState = resp.getStatusLine().getStatusCode();
       } catch (IOException ignored) {

@@ -1,5 +1,7 @@
 package me.chanjar.weixin.open.api.impl;
 
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
 import me.chanjar.weixin.open.bean.WxOpenAuthorizerAccessToken;
 import me.chanjar.weixin.open.bean.WxOpenComponentAccessToken;
@@ -8,23 +10,36 @@ import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
 import org.redisson.config.TransportMode;
 import org.testng.Assert;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 public class WxOpenInRedissonConfigStorageTest {
 
   private WxOpenConfigStorage wxOpenConfigStorage;
+  private RedissonClient redisson;
 
   @BeforeClass
   public void setWxOpenConfigStorage(){
-    Config config = new Config();
-    config.useSingleServer().setAddress("redis://127.0.0.1:6379")
-      .setDatabase(0);
-    config.setTransportMode(TransportMode.NIO);
-    RedissonClient redisson = Redisson.create(config);
+    if (MockWeixinServer.isLiveMode()) {
+      Config config = new Config();
+      config.useSingleServer().setAddress("redis://127.0.0.1:6379")
+        .setDatabase(0);
+      config.setTransportMode(TransportMode.NIO);
+      redisson = Redisson.create(config);
+    } else {
+      redisson = MockRedisSupport.mockRedissonClient();
+    }
     this.wxOpenConfigStorage = new WxOpenInRedissonConfigStorage(redisson);
     this.wxOpenConfigStorage.setWxOpenInfo("ComponentAppId", "ComponentAppSecret", "ComponentToken","ComponentAesKey");
     this.wxOpenConfigStorage.setComponentVerifyTicket("ComponentVerifyTicket");
+  }
+
+  @AfterClass(alwaysRun = true)
+  public void clearResource() {
+    if (redisson != null) {
+      redisson.shutdown();
+    }
   }
 
   @Test
@@ -33,7 +48,7 @@ public class WxOpenInRedissonConfigStorageTest {
     Assert.assertEquals(componentVerifyTicket, "ComponentVerifyTicket");
   }
 
-  @Test
+  @Test(dependsOnMethods = "testGetComponentVerifyTicket")
   public void testSetComponentVerifyTicket() {
     this.wxOpenConfigStorage.setComponentVerifyTicket("new ComponentVerifyTicket");
     String componentVerifyTicket = this.wxOpenConfigStorage.getComponentVerifyTicket();
@@ -127,7 +142,7 @@ public class WxOpenInRedissonConfigStorageTest {
     Assert.assertEquals(expired, true);
   }
 
-  @Test
+  @Test(dependsOnMethods = "testSetComponentVerifyTicket")
   public void testComponentVerifyTicketExpiration() {
     // Test that ComponentVerifyTicket is set correctly
     this.wxOpenConfigStorage.setComponentVerifyTicket("test_ticket_for_expiration");

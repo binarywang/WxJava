@@ -81,13 +81,17 @@ public class BaseWxQidianServiceImplTest {
   public void refreshAccessTokenDuplicatelyTest() throws InterruptedException {
     // 测试多线程刷新accessToken时是否重复刷新
     wxService.getWxMpConfigStorage().expireAccessToken();
+    final String appId = wxService.getWxMpConfigStorage().getAppId();
     final Set<String> set = Sets.newConcurrentHashSet();
     Runnable r = () -> {
+      WxQidianConfigStorageHolder.set(appId);
       try {
         String accessToken = wxService.getAccessToken();
         set.add(accessToken);
       } catch (WxErrorException e) {
         e.printStackTrace();
+      } finally {
+        WxQidianConfigStorageHolder.remove();
       }
     };
 

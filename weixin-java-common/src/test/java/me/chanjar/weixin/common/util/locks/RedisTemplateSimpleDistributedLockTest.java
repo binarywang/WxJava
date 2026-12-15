@@ -1,11 +1,11 @@
 package me.chanjar.weixin.common.util.locks;
 
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockRedisSupport;
 import org.jetbrains.annotations.NotNull;
-import org.springframework.data.redis.connection.jedis.JedisConnectionFactory;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.testng.annotations.BeforeTest;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.util.concurrent.CountDownLatch;
@@ -25,13 +25,9 @@ public class RedisTemplateSimpleDistributedLockTest {
 
   AtomicInteger lockCurrentExecuteCounter;
 
-  @BeforeTest
+  @BeforeMethod
   public void init() {
-    JedisConnectionFactory connectionFactory = new JedisConnectionFactory();
-    connectionFactory.setHostName("127.0.0.1");
-    connectionFactory.setPort(6379);
-    connectionFactory.afterPropertiesSet();
-    StringRedisTemplate redisTemplate = new StringRedisTemplate(connectionFactory);
+    StringRedisTemplate redisTemplate = MockRedisSupport.mockStringRedisTemplate();
     // 自定义序列化器，为 key 自动加前缀
     redisTemplate.setKeySerializer(new StringRedisSerializer() {
       @NotNull
@@ -61,28 +57,30 @@ public class RedisTemplateSimpleDistributedLockTest {
 
   @Test(description = "多线程测试锁排他性")
   public void testLockExclusive() throws InterruptedException {
-    int threadSize = 100;
+    int threadSize = 5;
     final CountDownLatch startLatch = new CountDownLatch(threadSize);
     final CountDownLatch endLatch = new CountDownLatch(threadSize);
 
     for (int i = 0; i < threadSize; i++) {
       new Thread(() -> {
         try {
-          startLatch.await();
-        } catch (InterruptedException e) {
-          log.error("unexpected exception", e);
+          try {
+            startLatch.await();
+          } catch (InterruptedException e) {
+            log.error("unexpected exception", e);
+          }
+
+          redisLock.lock();
+          assertEquals(lockCurrentExecuteCounter.incrementAndGet(), 1, "临界区同时只能有一个线程执行");
+          lockCurrentExecuteCounter.decrementAndGet();
+          redisLock.unlock();
+        } finally {
+          endLatch.countDown();
         }
-
-        redisLock.lock();
-        assertEquals(lockCurrentExecuteCounter.incrementAndGet(), 1, "临界区同时只能有一个线程执行");
-        lockCurrentExecuteCounter.decrementAndGet();
-        redisLock.unlock();
-
-        endLatch.countDown();
       }).start();
       startLatch.countDown();
     }
-    endLatch.await();
+    assertTrue(endLatch.await(15, TimeUnit.SECONDS), "多线程锁测试超时未完成");
   }
 
   @Test

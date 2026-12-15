@@ -24,6 +24,7 @@
       <class name="me.chanjar.weixin.mp.bean.card.membercard.WxMpMemberCardUserInfoResultTest"/>
       <class name="me.chanjar.weixin.mp.bean.kefu.result.WxMpKfListTest"/>
       <class name="me.chanjar.weixin.mp.bean.kefu.result.WxMpKfOnlineListTest"/>
+      <class name="me.chanjar.weixin.mp.bean.marketing.WxMpUserActionTest"/>
       <class name="me.chanjar.weixin.mp.bean.menu.WxMpGetSelfMenuInfoResultTest"/>
       <class name="me.chanjar.weixin.mp.bean.menu.WxMpMenuTest"/>
       <class name="me.chanjar.weixin.mp.bean.message.WxMpXmlOutTransferBizAiIvrMessageTest"/>

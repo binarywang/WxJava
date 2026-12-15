@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * 手动验证多appId切换功能
  */
-public class MultiAppIdSwitchoverManualTest {
+public class MultiAppIdSwitchoverManualDemo {
 
   public static void main(String[] args) {
     WxPayService payService = new WxPayServiceImpl();

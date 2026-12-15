@@ -20,6 +20,7 @@
       <class name="cn.binarywang.wx.miniapp.bean.analysis.WxMaRetainInfoTest"/>
       <class name="cn.binarywang.wx.miniapp.bean.analysis.WxMaUserPortraitTest"/>
       <class name="cn.binarywang.wx.miniapp.bean.analysis.WxMaVisitDistributionTest"/>
+      <class name="cn.binarywang.wx.miniapp.bean.code.WxMaCodeCommitRequestTest"/>
       <class name="cn.binarywang.wx.miniapp.bean.code.WxMaCodeSubmitAuditRequestTest"/>
       <class name="cn.binarywang.wx.miniapp.bean.code.WxMaCodeVersionDistributionTest"/>
       <class name="cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressOrderInsuredTest"/>
