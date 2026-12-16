@@ -22,6 +22,7 @@ public class ApiTestModule implements Module {
 
   private final Logger log = LoggerFactory.getLogger(this.getClass());
   private static final String TEST_CONFIG_XML = "test-config.xml";
+  private static volatile MockWeixinServer sharedMockServer;
 
   @Override
   public void configure(Binder binder) {
@@ -39,7 +40,7 @@ public class ApiTestModule implements Module {
         }
         service = new WxChannelServiceImpl();
       } else {
-        MockWeixinServer mockServer = startMockServer();
+        MockWeixinServer mockServer = getOrStartMockServer();
         config = createMockConfig(mockServer.getBaseUrl());
         service = new WxChannelServiceImpl() {
           private CloseableHttpClient redirectingClient;
@@ -67,7 +68,10 @@ public class ApiTestModule implements Module {
     }
   }
 
-  private static MockWeixinServer startMockServer() throws IOException {
+  private static synchronized MockWeixinServer getOrStartMockServer() throws IOException {
+    if (sharedMockServer != null) {
+      return sharedMockServer;
+    }
     MockWeixinServer mockServer = new MockWeixinServer().start();
     Runtime.getRuntime().addShutdownHook(new Thread(mockServer::close));
 
@@ -90,6 +94,7 @@ public class ApiTestModule implements Module {
     String leadUserDataJson = "{\"errcode\":0,\"errmsg\":\"ok\",\"user_data\":[\"{\\\"leads_data\\\":\\\"[]\\\"}\"]}";
     mockServer.stubJson("/channels/leads/get_leads_info_by_component_id", leadUserDataJson);
     mockServer.stubJson("/channels/leads/get_leads_info_by_request_id", leadUserDataJson);
+    sharedMockServer = mockServer;
     return mockServer;
   }
 
