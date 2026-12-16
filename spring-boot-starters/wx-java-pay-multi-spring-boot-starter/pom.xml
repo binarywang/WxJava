@@ -14,22 +14,10 @@
   <description>微信支付开发的 Spring Boot Starter::支持多公众号关联配置</description>
 
   <dependencies>
-    <!-- Spring Boot 2.5's test context uses the SLF4J 1.7 Logback binding. -->
-    <dependency>
-      <groupId>ch.qos.logback</groupId>
-      <artifactId>logback-classic</artifactId>
-      <scope>test</scope>
-    </dependency>
     <dependency>
       <groupId>com.github.binarywang</groupId>
       <artifactId>weixin-java-pay</artifactId>
       <version>${project.version}</version>
-    </dependency>
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-test</artifactId>
-      <version>${spring.boot.version}</version>
-      <scope>test</scope>
     </dependency>
   </dependencies>
 
