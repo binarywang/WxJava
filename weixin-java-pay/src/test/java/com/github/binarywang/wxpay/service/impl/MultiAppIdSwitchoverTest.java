@@ -1,8 +1,10 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.config.WxPayConfigHolder;
 import com.github.binarywang.wxpay.service.WxPayService;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -50,6 +52,11 @@ public class MultiAppIdSwitchoverTest {
     configMap.put(testMchId + "_" + testAppId3, config3);
 
     payService.setMultiConfig(configMap);
+  }
+
+  @AfterMethod
+  public void tearDown() {
+    WxPayConfigHolder.remove();
   }
 
   /**

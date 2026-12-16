@@ -39,16 +39,34 @@ public class BaseWxQidianServiceImplTest {
 
   @Test
   public void testSwitchover() {
-    assertTrue(this.wxService.switchover("another"));
-    assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
-    assertFalse(this.wxService.switchover("whatever"));
-    assertFalse(this.wxService.switchover("default"));
+    String prev = WxQidianConfigStorageHolder.get();
+    try {
+      assertTrue(this.wxService.switchover("another"));
+      assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
+      assertFalse(this.wxService.switchover("whatever"));
+      assertFalse(this.wxService.switchover("default"));
+    } finally {
+      if (prev == null) {
+        WxQidianConfigStorageHolder.remove();
+      } else {
+        WxQidianConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test
   public void testSwitchoverTo() throws WxErrorException {
-    assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
-    assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
+    String prev = WxQidianConfigStorageHolder.get();
+    try {
+      assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
+      assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
+    } finally {
+      if (prev == null) {
+        WxQidianConfigStorageHolder.remove();
+      } else {
+        WxQidianConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test

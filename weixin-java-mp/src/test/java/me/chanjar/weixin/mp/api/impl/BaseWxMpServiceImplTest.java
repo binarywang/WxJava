@@ -47,16 +47,34 @@ public class BaseWxMpServiceImplTest {
 
   @Test
   public void testSwitchover() {
-    assertTrue(this.wxService.switchover("another"));
-    assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
-    assertFalse(this.wxService.switchover("whatever"));
-    assertFalse(this.wxService.switchover("default"));
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      assertTrue(this.wxService.switchover("another"));
+      assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+      assertFalse(this.wxService.switchover("whatever"));
+      assertFalse(this.wxService.switchover("default"));
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test
   public void testSwitchoverTo() throws WxErrorException {
-    assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
-    assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
+      assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test

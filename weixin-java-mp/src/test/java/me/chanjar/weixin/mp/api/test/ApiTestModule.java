@@ -392,7 +392,6 @@ public class ApiTestModule implements Module {
     config.setHostConfig(WxMpHostConfig.builder()
       .apiHost(baseUrl)
       .mpHost(baseUrl)
-      .openHost(baseUrl)
       .build());
     return config;
   }
