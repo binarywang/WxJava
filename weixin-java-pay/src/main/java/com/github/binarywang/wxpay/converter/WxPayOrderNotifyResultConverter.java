@@ -17,6 +17,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.beans.PropertyDescriptor;
 import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -124,7 +125,14 @@ public class WxPayOrderNotifyResultConverter extends AbstractReflectionConverter
   }
 
   private Map<String, Field> getFieldMap(List<Field> fields) {
-    return Maps.uniqueIndex(fields, field -> {
+    List<Field> filteredFields = new ArrayList<>(fields.size());
+    for (Field field : fields) {
+      if (field.isSynthetic() || Modifier.isStatic(field.getModifiers())) {
+        continue;
+      }
+      filteredFields.add(field);
+    }
+    return Maps.uniqueIndex(filteredFields, field -> {
       if (field.isAnnotationPresent(XStreamAlias.class)) {
         return field.getAnnotation(XStreamAlias.class).value();
       }

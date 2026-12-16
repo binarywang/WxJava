@@ -4,6 +4,7 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.test.ApiTestModule;
+import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.google.inject.Inject;
 import lombok.SneakyThrows;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
@@ -175,23 +176,32 @@ public class WxMaServiceImplTest {
         return "模拟一个过期的access token:" + System.currentTimeMillis();
       }
     };
-    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
-    config.setAppid("1");
-    service.setWxMaConfig(config);
-    RequestExecutor<Object, Object> re = mock(RequestExecutor.class);
-
-    AtomicInteger counter = new AtomicInteger();
-    Mockito.when(re.execute(Mockito.anyString(), Mockito.any(), Mockito.any())).thenAnswer((invocation) -> {
-      counter.incrementAndGet();
-      WxError error = WxError.builder().errorCode(WxMpErrorMsgEnum.CODE_40001.getCode()).errorMsg(WxMpErrorMsgEnum.CODE_40001.getMsg()).build();
-      throw new WxErrorException(error);
-    });
+    String prev = WxMaConfigHolder.get();
     try {
-      Object execute = service.execute(re, "http://baidu.com", new HashMap<>());
-      Assert.fail("代码应该不会执行到这里");
-    } catch (WxErrorException e) {
-      Assert.assertEquals(WxMpErrorMsgEnum.CODE_40001.getCode(), e.getError().getErrorCode());
-      Assert.assertEquals(2, counter.get());
+      WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+      config.setAppid("1");
+      service.setWxMaConfig(config);
+      RequestExecutor<Object, Object> re = mock(RequestExecutor.class);
+
+      AtomicInteger counter = new AtomicInteger();
+      Mockito.when(re.execute(Mockito.anyString(), Mockito.any(), Mockito.any())).thenAnswer((invocation) -> {
+        counter.incrementAndGet();
+        WxError error = WxError.builder().errorCode(WxMpErrorMsgEnum.CODE_40001.getCode()).errorMsg(WxMpErrorMsgEnum.CODE_40001.getMsg()).build();
+        throw new WxErrorException(error);
+      });
+      try {
+        Object execute = service.execute(re, "http://baidu.com", new HashMap<>());
+        Assert.fail("代码应该不会执行到这里");
+      } catch (WxErrorException e) {
+        Assert.assertEquals(WxMpErrorMsgEnum.CODE_40001.getCode(), e.getError().getErrorCode());
+        Assert.assertEquals(2, counter.get());
+      }
+    } finally {
+      if (prev == null) {
+        WxMaConfigHolder.remove();
+      } else {
+        WxMaConfigHolder.set(prev);
+      }
     }
   }
 

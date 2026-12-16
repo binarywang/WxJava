@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
+import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.sun.net.httpserver.HttpServer;
 import me.chanjar.weixin.common.bean.result.WxMediaUploadResult;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
@@ -44,6 +45,7 @@ public class WxMaTmpFileCleanupTest {
       }
     });
     server.start();
+    String prev = WxMaConfigHolder.get();
     WxMaServiceImpl service = spy(new WxMaServiceImpl());
     try {
       WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
@@ -71,6 +73,11 @@ public class WxMaTmpFileCleanupTest {
     } finally {
       service.getRequestHttpClient().close();
       server.stop(0);
+      if (prev == null) {
+        WxMaConfigHolder.remove();
+      } else {
+        WxMaConfigHolder.set(prev);
+      }
     }
   }
 

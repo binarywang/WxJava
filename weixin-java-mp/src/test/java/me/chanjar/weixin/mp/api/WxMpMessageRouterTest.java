@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import org.testng.*;
 import org.testng.annotations.*;
 
@@ -24,11 +25,20 @@ import java.util.Map;
 public class WxMpMessageRouterTest {
 
   private WxMpService newTestService() {
-    WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
-    config.setAppId("test-app-id");
-    WxMpService service = new WxMpServiceImpl();
-    service.setWxMpConfigStorage(config);
-    return service;
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
+      config.setAppId("test-app-id");
+      WxMpService service = new WxMpServiceImpl();
+      service.setWxMpConfigStorage(config);
+      return service;
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   private void prepare(boolean async, StringBuffer sb, WxMpMessageRouter router) {

@@ -21,6 +21,7 @@ import static org.testng.Assert.*;
 public class MultiAppIdSwitchoverTest {
 
   private WxPayService payService;
+  private String prevMchId;
   private final String testMchId = "1234567890";
   private final String testAppId1 = "wx1111111111111111";
   private final String testAppId2 = "wx2222222222222222";
@@ -28,6 +29,7 @@ public class MultiAppIdSwitchoverTest {
 
   @BeforeMethod
   public void setup() {
+    prevMchId = WxPayConfigHolder.get();
     payService = new WxPayServiceImpl();
 
     // 配置同一个商户号，三个不同的appId
@@ -56,7 +58,11 @@ public class MultiAppIdSwitchoverTest {
 
   @AfterMethod
   public void tearDown() {
-    WxPayConfigHolder.remove();
+    if (prevMchId == null) {
+      WxPayConfigHolder.remove();
+    } else {
+      WxPayConfigHolder.set(prevMchId);
+    }
   }
 
   /**
