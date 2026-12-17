@@ -35,12 +35,8 @@ public class WxCpSchoolHealthTest {
   @Test
   public void test() throws WxErrorException {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
     String currDate = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
 
 
@@ -127,7 +123,7 @@ public class WxCpSchoolHealthTest {
      * 获取健康上报任务详情
      * https://developer.work.weixin.qq.com/document/path/93678
      */
-    WxCpGetReportJobInfo reportJobInfo = cpService.getSchoolHealthService().getReportJobInfo(null, currDate);
+    WxCpGetReportJobInfo reportJobInfo = cpService.getSchoolHealthService().getReportJobInfo(reportJobids.getJobIds().get(0), currDate);
     log.info("返回的reportJobInfo为：{}", reportJobInfo.toJson());
 
     /**

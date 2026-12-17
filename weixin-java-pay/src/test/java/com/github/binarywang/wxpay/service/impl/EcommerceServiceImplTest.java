@@ -14,6 +14,7 @@ import com.github.binarywang.wxpay.testbase.ApiTestModule;
 import com.google.common.collect.Lists;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.RandomUtils;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
@@ -34,15 +35,15 @@ public class EcommerceServiceImplTest {
   @Test
   public void testNotifySign() {
     //通知报文主体
-    String notifyData = "";
+    String notifyData = MockWeixinServer.isLiveMode() ? "" : "{\"id\":\"EV-MOCK-0001\"}";
     //请求头  Wechatpay-Timestamp
-    String timeStamp = "";
+    String timeStamp = MockWeixinServer.isLiveMode() ? "" : String.valueOf(System.currentTimeMillis() / 1000L);
     //请求头  Wechatpay-Nonce
-    String nonce = "";
-    //请求头  Wechatpay-Signature
-    String signed = "";
+    String nonce = MockWeixinServer.isLiveMode() ? "" : "mocknonce123";
     //请求头  Wechatpay-Serial
-    String serialNo = "";
+    String serialNo = MockWeixinServer.isLiveMode() ? "" : ApiTestModule.getPlatformCertSerial();
+    //请求头  Wechatpay-Signature
+    String signed = MockWeixinServer.isLiveMode() ? "" : ApiTestModule.signV3Message(timeStamp + "\n" + nonce + "\n" + notifyData + "\n");
 
     SignatureHeader header = new SignatureHeader();
     header.setNonce(nonce);
@@ -57,6 +58,9 @@ public class EcommerceServiceImplTest {
     boolean signResult = wxPayService.getConfig().getVerifier().verify(header.getSerial(),
       beforeSign.getBytes(StandardCharsets.UTF_8), header.getSignature());
     log.info("签名结果:{} \nheader:{} \ndata:{}", signResult, header, notifyData);
+    if (!MockWeixinServer.isLiveMode()) {
+      org.testng.Assert.assertTrue(signResult);
+    }
   }
 
   @Test
@@ -173,8 +177,11 @@ public class EcommerceServiceImplTest {
 
   @Test
   public void testUploadMediaAccountCancelApplication() throws WxPayException, IOException {
+    File tmpImg = java.nio.file.Files.createTempFile("wxpay-ecom-", ".jpeg").toFile();
+    tmpImg.deleteOnExit();
+    java.nio.file.Files.write(tmpImg.toPath(), new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
     AccountCancelApplicationsMediaResult result = wxPayService.getEcommerceService()
-      .uploadMediaAccountCancelApplication(new File("src\\test\\resources\\mm.jpeg"));
+      .uploadMediaAccountCancelApplication(tmpImg);
     log.info("响应结果:{}", result);
   }
 }

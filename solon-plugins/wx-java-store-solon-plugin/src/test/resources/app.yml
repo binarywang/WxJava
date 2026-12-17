@@ -1,0 +1,7 @@
+wx:
+  store:
+    appid: appId
+    secret: secret
+    configStorage:
+      type: Memory
+      httpClientType: HttpClient

@@ -18,7 +18,7 @@ import org.testng.annotations.Test;
  *
  * @author Binary Wang
  */
-@Test(enabled = false) // 默认关闭，需要实际环境配置才能测试
+@Test
 @Guice(modules = ApiTestModule.class)
 public class SubscriptionBillingServiceImplTest {
 

@@ -31,7 +31,7 @@ public class WxMaLiveGoodsServiceImplTest {
   public void addGoods() throws Exception {
     //上传临时素材
     WxMediaUploadResult mediaUpload = this.wxService.getMediaService()
-      .uploadMedia("image", new File("./static/temp.jpg"));
+      .uploadMedia("image", new File(ClassLoader.getSystemResource("tmp.png").toURI()));
 
     WxMaLiveGoodInfo goods = new WxMaLiveGoodInfo();
     goods.setCoverImgUrl(mediaUpload.getMediaId());

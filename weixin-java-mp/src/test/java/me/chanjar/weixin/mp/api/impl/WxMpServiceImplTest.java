@@ -61,6 +61,7 @@ public class WxMpServiceImplTest {
 
   public void testRefreshAccessToken() throws WxErrorException {
     WxMpConfigStorage configStorage = this.wxService.getWxMpConfigStorage();
+    configStorage.expireAccessToken();
     String before = configStorage.getAccessToken();
     this.wxService.getAccessToken(false);
 
@@ -71,12 +72,17 @@ public class WxMpServiceImplTest {
 
   public void testStableRefreshAccessToken() throws WxErrorException {
     WxMpConfigStorage configStorage = this.wxService.getWxMpConfigStorage();
-    configStorage.useStableAccessToken(true);
-    String before = configStorage.getAccessToken();
-    this.wxService.getAccessToken(false);
+    try {
+      configStorage.useStableAccessToken(true);
+      configStorage.expireAccessToken();
+      String before = configStorage.getAccessToken();
+      this.wxService.getAccessToken(false);
 
-    String after = configStorage.getAccessToken();
-    Assert.assertNotEquals(before, after);
-    Assert.assertTrue(StringUtils.isNotBlank(after));
+      String after = configStorage.getAccessToken();
+      Assert.assertNotEquals(before, after);
+      Assert.assertTrue(StringUtils.isNotBlank(after));
+    } finally {
+      configStorage.useStableAccessToken(false);
+    }
   }
 }

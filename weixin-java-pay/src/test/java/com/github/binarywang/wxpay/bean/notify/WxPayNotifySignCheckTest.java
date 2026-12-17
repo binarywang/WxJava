@@ -10,6 +10,9 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.service.impl.WxEntrustPapServiceImpl;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceImpl;
 import com.github.binarywang.wxpay.util.SignUtils;
+import org.testng.ITestContext;
+import org.testng.Reporter;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -49,6 +52,15 @@ public class WxPayNotifySignCheckTest {
     WxPayServiceImpl service = new WxPayServiceImpl();
     service.setConfig(config);
     this.wxPayService = service;
+  }
+
+  // Surefire 默认只输出 TestSuite 汇总，单独记录验签用例的执行结果供 CI 核对。
+  @AfterClass
+  public void reportPassedTests(ITestContext context) {
+    long passed = context.getPassedTests().getAllResults().stream()
+      .filter(result -> result.getInstance() == this)
+      .count();
+    Reporter.log(getClass().getSimpleName() + " passed: " + passed, true);
   }
 
   @Test

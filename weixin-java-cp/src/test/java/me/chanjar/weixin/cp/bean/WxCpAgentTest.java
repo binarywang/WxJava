@@ -25,7 +25,7 @@ public class WxCpAgentTest {
 
     Assert.assertEquals(9, wxCpAgent.getAgentId().intValue());
 
-    Assert.assertEquals(new Integer[]{42762742}, wxCpAgent.getAllowParties().getPartyIds().toArray());
+    Assert.assertEquals(new Long[]{42762742L}, wxCpAgent.getAllowParties().getPartyIds().toArray());
 
     Assert.assertEquals(new Integer[]{23, 22, 35, 19, 32, 125, 133, 46, 150, 38, 183, 9, 7},
       wxCpAgent.getAllowTags().getTagIds().toArray());

@@ -40,12 +40,8 @@ public class WxCpOaAgentTest {
   @Test
   public void test() throws WxErrorException {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
 
 
     /**

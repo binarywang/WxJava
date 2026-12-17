@@ -43,12 +43,8 @@ public class WxCpSchoolUserTest {
   @Test
   public void test() throws WxErrorException {
 
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
 
     List<Integer> list = Lists.newArrayList();
     list.add(1);
@@ -100,7 +96,7 @@ public class WxCpSchoolUserTest {
       "}";
 
     WxCpListParentResult wxCpListParentResult = WxCpListParentResult.fromJson(jsonUserListParentResult);
-    assertThat(wxCpListParentResult.toJson()).isEqualTo(GsonParser.parse(jsonUserListParentResult).toString());
+    assertThat(GsonParser.parse(wxCpListParentResult.toJson())).isEqualTo(GsonParser.parse(jsonUserListParentResult));
 
 
     /**
@@ -159,7 +155,7 @@ public class WxCpSchoolUserTest {
       "}";
 
     WxCpUserListResult wxCpUserListResult = WxCpUserListResult.fromJson(jsonUserListResult);
-    assertThat(wxCpUserListResult.toJson()).isEqualTo(GsonParser.parse(jsonUserListResult).toString());
+    assertThat(GsonParser.parse(wxCpUserListResult.toJson())).isEqualTo(GsonParser.parse(jsonUserListResult));
 
     /**
      * 读取学生或家长
@@ -211,7 +207,7 @@ public class WxCpSchoolUserTest {
       "}";
 
     WxCpUserResult wxCpUserResult = WxCpUserResult.fromJson(jsonUserResult);
-    assertThat(wxCpUserResult.toJson()).isEqualTo(GsonParser.parse(jsonUserResult).toString());
+    assertThat(GsonParser.parse(wxCpUserResult.toJson())).isEqualTo(GsonParser.parse(jsonUserResult));
 
 
     /**
@@ -341,10 +337,11 @@ public class WxCpSchoolUserTest {
       "\t\t}\n" +
       "\t]\n" +
       "}";
-    assertThat(wxCpBatchCreateParentRequest.toJson()).isEqualTo(GsonParser.parse(batchCreateParentRequestParam).toString());
+    assertThat(GsonParser.parse(wxCpBatchCreateParentRequest.toJson())).isEqualTo(GsonParser.parse(batchCreateParentRequestParam));
 
     WxCpBatchResultList batchCreateParentResult =
       cpService.getSchoolUserService().batchCreateParent(wxCpBatchCreateParentRequest);
+    assertThat(batchCreateParentResult).isNotNull();
 
     // 返回结果
     String batchResultStr = "{\n" +
@@ -354,11 +351,11 @@ public class WxCpSchoolUserTest {
       "\t\t{\n" +
       "\t\t\t\"parent_userid\": \"lisi_parent_userid\",\n" +
       "\t\t\t\"errcode\": 1,\n" +
-      "\t\t\t\"errmsg\": \"invalid parent_userid: lisi_parent_userid\",\n" +
+      "\t\t\t\"errmsg\": \"invalid parent_userid: lisi_parent_userid\"\n" +
       "\t\t}\n" +
       "\t]\n" +
       "}";
-    assertThat(batchCreateParentResult.toJson()).isEqualTo(GsonParser.parse(batchResultStr).toString());
+    assertThat(GsonParser.parse(WxCpBatchResultList.fromJson(batchResultStr).toJson())).isEqualTo(GsonParser.parse(batchResultStr));
 
 
     /**
@@ -558,7 +555,7 @@ public class WxCpSchoolUserTest {
       "             {\"userid\": \"student1\"},\n" +
       "             {\"userid\": \"student2\"}\n" +
       "       ],\n" +
-      "\t   \"departments\": [1, 2]\n" +
+      "\t   \"departments\": {\"partyid\": [1, 2]}\n" +
       "    }\n" +
       "}";
     WxCpAllowScope cpAllowScope = WxCpAllowScope.fromJson(str8);

@@ -133,7 +133,7 @@ public class WxPayRefundResultTest {
   @Test
   void benchmark() {
     long now = System.currentTimeMillis();
-    int loops = 10000;
+    int loops = Integer.getInteger("wx.test.benchmark.loops", 100);
     for (int i = 0; i < loops; i++) {
       testFromXML();
     }

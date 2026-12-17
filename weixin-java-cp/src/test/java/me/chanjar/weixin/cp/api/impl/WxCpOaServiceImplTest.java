@@ -673,17 +673,17 @@ public class WxCpOaServiceImplTest {
       "                \"options\": [\n" +
       "                    {\n" +
       "                        \"key\": \"option-1\", \n" +
-      "                        \"value\":{\n" +
+      "                        \"value\":[{\n" +
       "                            \"text\":\"选项1\",\n" +
       "                            \"lang\":\"zh_CN\"\n" +
-      "                        }\n" +
+      "                        }]\n" +
       "                    },\n" +
       "                    {\n" +
       "                        \"key\": \"option-2\",\n" +
-      "                        \"value\":{\n" +
+      "                        \"value\":[{\n" +
       "                            \"text\":\"选项2\",\n" +
       "                            \"lang\":\"zh_CN\"\n" +
-      "                        }\n" +
+      "                        }]\n" +
       "                    }\n" +
       "                ]\n" +
       "                }\n" +

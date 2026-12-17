@@ -13,6 +13,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.assertj.core.util.Lists;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
@@ -285,7 +286,10 @@ public class MarketingBusiFavorServiceImplTest {
     request.setEventType("COUPON.SEND");
     request.setResourceType("encrypt-resource");
 
-    BusiFavorNotifyResult result = wxPayService.getMarketingBusiFavorService().notifyBusiFavor("https://www.yujam.com", request);
+    String notifyUrl = MockWeixinServer.isLiveMode()
+      ? "https://www.yujam.com"
+      : ApiTestModule.getMockServer().getBaseUrl() + "/v3/marketing/busifavor/notify";
+    BusiFavorNotifyResult result = wxPayService.getMarketingBusiFavorService().notifyBusiFavor(notifyUrl, request);
 
     log.info("result: {}", result);
   }

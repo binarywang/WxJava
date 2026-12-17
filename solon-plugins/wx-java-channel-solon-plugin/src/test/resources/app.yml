@@ -1,0 +1,7 @@
+wx:
+  channel:
+    appid: appId
+    secret: secret
+    configStorage:
+      type: Memory
+      httpClientType: HttpClient

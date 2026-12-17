@@ -1,9 +1,15 @@
 package me.chanjar.weixin.common.bean;
 
 import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -15,10 +21,24 @@ import java.util.Map;
 @Test
 public class CommonUploadParamTest {
 
+  private File tempFile;
+
+  @BeforeMethod
+  public void setUp() throws IOException {
+    this.tempFile = Files.createTempFile("wxjava-upload-test-", ".txt").toFile();
+    Files.write(this.tempFile.toPath(), "test content".getBytes(StandardCharsets.UTF_8));
+  }
+
+  @AfterMethod(alwaysRun = true)
+  public void tearDown() throws IOException {
+    if (this.tempFile != null) {
+      Files.deleteIfExists(this.tempFile.toPath());
+    }
+  }
+
   @Test
   public void testFromFile() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file);
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile);
 
     Assert.assertNotNull(param);
     Assert.assertEquals(param.getName(), "media");
@@ -40,8 +60,7 @@ public class CommonUploadParamTest {
 
   @Test
   public void testAddFormField() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file);
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile);
 
     // 添加单个表单字段
     param.addFormField("title", "测试标题");
@@ -59,8 +78,7 @@ public class CommonUploadParamTest {
 
   @Test
   public void testAddFormFieldChaining() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file)
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile)
       .addFormField("title", "测试标题")
       .addFormField("introduction", "测试介绍");
 
@@ -72,7 +90,7 @@ public class CommonUploadParamTest {
 
   @Test
   public void testConstructorWithFormFields() {
-    CommonUploadData data = new CommonUploadData("test.txt", null, 0);
+    CommonUploadData data = new CommonUploadData("test.txt", new ByteArrayInputStream(new byte[0]), 0);
     Map<String, String> formFields = new HashMap<>();
     formFields.put("title", "测试标题");
     formFields.put("introduction", "测试介绍");
@@ -87,8 +105,7 @@ public class CommonUploadParamTest {
 
   @Test
   public void testToString() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file)
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile)
       .addFormField("title", "测试标题");
 
     String str = param.toString();
@@ -98,22 +115,19 @@ public class CommonUploadParamTest {
 
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testAddFormFieldWithNullFieldName() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file);
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile);
     param.addFormField(null, "value");
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testAddFormFieldWithEmptyFieldName() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file);
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile);
     param.addFormField("", "value");
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testAddFormFieldWithNullFieldValue() {
-    File file = new File("test.txt");
-    CommonUploadParam param = CommonUploadParam.fromFile("media", file);
+    CommonUploadParam param = CommonUploadParam.fromFile("media", this.tempFile);
     param.addFormField("fieldName", null);
   }
 }

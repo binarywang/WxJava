@@ -1,9 +1,9 @@
 package me.chanjar.weixin.common.util.locks;
 
-import org.springframework.data.redis.connection.jedis.JedisConnectionFactory;
+import me.chanjar.weixin.common.test.MockRedisSupport;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
-import org.testng.annotations.BeforeTest;
+import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -13,21 +13,15 @@ import static org.testng.Assert.*;
  * 
  * 这个测试验证修复后的实现确保 tryLock 和 unlock 使用一致的键序列化方式
  */
-@Test(enabled = false) // 默认禁用，需要Redis实例才能运行
 public class RedisTemplateSimpleDistributedLockSerializationTest {
 
   private RedisTemplateSimpleDistributedLock redisLock;
   private StringRedisTemplate redisTemplate;
 
-  @BeforeTest
+  @BeforeMethod
   public void init() {
-    JedisConnectionFactory connectionFactory = new JedisConnectionFactory();
-    connectionFactory.setHostName("127.0.0.1");
-    connectionFactory.setPort(6379);
-    connectionFactory.afterPropertiesSet();
-    
-    // 创建一个带自定义键序列化的 StringRedisTemplate
-    StringRedisTemplate redisTemplate = new StringRedisTemplate(connectionFactory);
+    // 创建一个带自定义键序列化的 StringRedisTemplate（使用内存 Mock）
+    StringRedisTemplate redisTemplate = MockRedisSupport.mockStringRedisTemplate();
     
     // 使用自定义键序列化器，模拟在键前面添加前缀的场景
     redisTemplate.setKeySerializer(new StringRedisSerializer() {

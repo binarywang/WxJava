@@ -14,10 +14,25 @@ import java.util.ArrayList;
 import java.util.List;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Test
 @Guice(modules = ApiTestModule.class)
@@ -25,6 +40,161 @@ public class WxMaIntracityServiceImpleTest {
   private static final Logger logger = LoggerFactory.getLogger(WxMaIntracityServiceImpleTest.class);
 
   @Inject private WxMaService wxService;
+
+  private String prevWechatMpAppid;
+  private String prevAesKey;
+  private String prevAesKeySn;
+  private String prevRsaPrivateKey;
+  private String prevRsaPrivateKeySn;
+  private boolean mockConfigured;
+
+  @BeforeClass
+  public void setupMockSignature() throws Exception {
+    if (MockWeixinServer.isLiveMode()) {
+      return;
+    }
+    MockWeixinServer server = ApiTestModule.getMockServer();
+    if (server == null) {
+      return;
+    }
+    TestConfig config = (TestConfig) this.wxService.getWxMaConfig();
+    this.prevWechatMpAppid = config.getWechatMpAppid();
+    this.prevAesKey = config.getApiSignatureAesKey();
+    this.prevAesKeySn = config.getApiSignatureAesKeySn();
+    this.prevRsaPrivateKey = config.getApiSignatureRsaPrivateKey();
+    this.prevRsaPrivateKeySn = config.getApiSignatureRsaPrivateKeySn();
+
+    byte[] aesBytes = new byte[32];
+    new SecureRandom().nextBytes(aesBytes);
+    final String aesKeyB64 = Base64.getEncoder().encodeToString(aesBytes);
+    final String aesKeySn = "mock_aes_sn";
+    final String appId = config.getAppid();
+
+    KeyPairGenerator kpg = KeyPairGenerator.getInstance("RSA");
+    kpg.initialize(2048);
+    KeyPair kp = kpg.generateKeyPair();
+    String pkcs8Pem = "-----BEGIN PRIVATE KEY-----\n"
+      + Base64.getMimeEncoder(64, "\n".getBytes(StandardCharsets.UTF_8)).encodeToString(kp.getPrivate().getEncoded())
+      + "\n-----END PRIVATE KEY-----";
+
+    config.setWechatMpAppid(appId);
+    config.setApiSignatureAesKey(aesKeyB64);
+    config.setApiSignatureAesKeySn(aesKeySn);
+    config.setApiSignatureRsaPrivateKey(pkcs8Pem);
+    config.setApiSignatureRsaPrivateKeySn("mock_rsa_sn");
+    this.mockConfigured = true;
+
+    final AtomicBoolean storeCreated = new AtomicBoolean(false);
+    final AtomicReference<String> payModeRef = new AtomicReference<>("PAY_MODE_STORE");
+    final AtomicBoolean orderCanceled = new AtomicBoolean(false);
+
+    server.stubJson("/cgi-bin/express/intracity/apply", "{\"errcode\":0,\"errmsg\":\"ok\"}");
+    server.stubHandler("/cgi-bin/express/intracity/createstore", req -> {
+      storeCreated.set(true);
+      return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"wx_store_id\":\"mock_wx_store_001\"}");
+    });
+    server.stubHandler("/cgi-bin/express/intracity/querystore", req -> {
+      if (!storeCreated.get()) {
+        return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+          "{\"errcode\":0,\"errmsg\":\"ok\",\"store_list\":[]}");
+      }
+      return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"store_list\":[{\"wx_store_id\":\"mock_wx_store_001\",\"out_store_id\":\"test_out_store_001\",\"store_name\":\"MockStore\"}]}");
+    });
+    server.stubHandler("/cgi-bin/express/intracity/updatestore", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn, "{\"errcode\":0,\"errmsg\":\"ok\"}"));
+    server.stubHandler("/cgi-bin/express/intracity/getpaymode", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"pay_mode\":\"" + payModeRef.get() + "\"}"));
+    server.stubHandler("/cgi-bin/express/intracity/setpaymode", req -> {
+      payModeRef.set(PayMode.STORE == PayMode.valueOf(payModeRef.get().replace("PAY_MODE_", "")) ? "PAY_MODE_APP" : "PAY_MODE_STORE");
+      return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn, "{\"errcode\":0,\"errmsg\":\"ok\"}");
+    });
+    server.stubHandler("/cgi-bin/express/intracity/storecharge", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"payurl\":\"weixin://wxpay/bizpayurl?pr=mock\"}"));
+    server.stubHandler("/cgi-bin/express/intracity/balancequery", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"balance\":10000}"));
+    server.stubHandler("/cgi-bin/express/intracity/storerefund", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"refund_amount\":100}"));
+    server.stubHandler("/cgi-bin/express/intracity/queryflow", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"flow_list\":[]}"));
+    server.stubHandler("/cgi-bin/express/intracity/getcity", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"support_list\":[{\"service_trans_id\":\"SFTC\",\"city_list\":[{\"city_name\":\"北京市\",\"city_code\":\"110000\"}]}]}"));
+    server.stubHandler("/cgi-bin/express/intracity/preaddorder", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"est_fee\":1200}"));
+    server.stubHandler("/cgi-bin/express/intracity/addorder", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"wx_order_id\":\"mock_wx_order_001\"}"));
+    server.stubHandler("/cgi-bin/express/intracity/queryorder", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"wx_order_id\":\"mock_wx_order_001\",\"store_order_id\":\"store-order-001\"}"));
+    server.stubHandler("/cgi-bin/express/intracity/cancelorder", req -> {
+      if (orderCanceled.compareAndSet(false, true)) {
+        return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+          "{\"errcode\":0,\"errmsg\":\"ok\",\"deductfee\":100}");
+      }
+      return encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":934011,\"errmsg\":\"order already canceled\"}");
+    });
+    server.stubHandler("/cgi-bin/openapi/quota/get", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"quota\":{\"daily_limit\":100000,\"used\":1,\"remain\":99999}}"));
+    server.stubHandler("/cgi-bin/clear_quota", req ->
+      encryptedJson(req.getPath(), appId, aesBytes, aesKeySn,
+        "{\"errcode\":0,\"errmsg\":\"ok\"}"));
+  }
+
+  @AfterClass(alwaysRun = true)
+  public void cleanupMockSignature() {
+    if (!this.mockConfigured) {
+      return;
+    }
+    TestConfig config = (TestConfig) this.wxService.getWxMaConfig();
+    config.setWechatMpAppid(this.prevWechatMpAppid);
+    config.setApiSignatureAesKey(this.prevAesKey);
+    config.setApiSignatureAesKeySn(this.prevAesKeySn);
+    config.setApiSignatureRsaPrivateKey(this.prevRsaPrivateKey);
+    config.setApiSignatureRsaPrivateKeySn(this.prevRsaPrivateKeySn);
+    MockWeixinServer server = ApiTestModule.getMockServer();
+    if (server != null) {
+      server.stubJson("/cgi-bin/openapi/quota/get",
+        "{\"errcode\":0,\"errmsg\":\"ok\",\"quota\":{\"daily_limit\":100000,\"used\":1,\"remain\":99999}}");
+      server.stubJson("/cgi-bin/clear_quota", "{\"errcode\":0,\"errmsg\":\"ok\"}");
+    }
+  }
+
+  private static MockWeixinServer.MockResponse encryptedJson(
+      String path, String appId, byte[] aesBytes, String aesKeySn, String plainJson) {
+    try {
+      String respTs = String.valueOf(System.currentTimeMillis() / 1000);
+      String urlPath = "https://api.weixin.qq.com" + path;
+      String aad = urlPath + "|" + appId + "|" + respTs + "|" + aesKeySn;
+      byte[] iv = new byte[12];
+      new SecureRandom().nextBytes(iv);
+      Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+      cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(aesBytes, "AES"), new GCMParameterSpec(128, iv));
+      cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+      byte[] out = cipher.doFinal(plainJson.getBytes(StandardCharsets.UTF_8));
+      byte[] enc = Arrays.copyOfRange(out, 0, out.length - 16);
+      byte[] tag = Arrays.copyOfRange(out, out.length - 16, out.length);
+      Base64.Encoder b64 = Base64.getEncoder();
+      String body = "{\"iv\":\"" + b64.encodeToString(iv)
+        + "\",\"data\":\"" + b64.encodeToString(enc)
+        + "\",\"authtag\":\"" + b64.encodeToString(tag) + "\"}";
+      return MockWeixinServer.MockResponse.json(200, body)
+        .withHeader("Wechatmp-Appid", appId)
+        .withHeader("Wechatmp-TimeStamp", respTs);
+    } catch (Exception e) {
+      throw new RuntimeException(e);
+    }
+  }
 
   @Test
   public void testApiSignature() throws Exception {

@@ -1,15 +1,15 @@
 <configuration>
-
   <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-    <!-- encoders are assigned the type
-         ch.qos.logback.classic.encoder.PatternLayoutEncoder by default -->
     <encoder>
       <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
     </encoder>
   </appender>
 
-  <root level="debug">
+  <logger name="org.apache.http" level="warn"/>
+  <logger name="org.springframework" level="warn"/>
+  <logger name="io.netty" level="warn"/>
+
+  <root level="info">
     <appender-ref ref="STDOUT"/>
   </root>
-
 </configuration>

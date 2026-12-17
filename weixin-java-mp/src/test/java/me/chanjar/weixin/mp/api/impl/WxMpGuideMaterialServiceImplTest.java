@@ -34,9 +34,9 @@ public class WxMpGuideMaterialServiceImplTest {
 
 
   @Test
-  public void testSetGuideCardMaterial() throws WxErrorException {
+  public void testSetGuideCardMaterial() throws Exception {
     WxMediaUploadResult wxMediaUploadResult = this.wxService.getMaterialService()
-      .mediaUpload(WxConsts.MediaFileType.IMAGE, new File(IMG_URL));
+      .mediaUpload(WxConsts.MediaFileType.IMAGE, new File(ClassLoader.getSystemResource("mm.jpeg").toURI()));
     this.wxService.getGuideMaterialService().setGuideCardMaterial(wxMediaUploadResult.getMediaId(), 0, "小程序素材标题", "pages/login-type/index.html", "wx4f793c04fd3be5a8");
   }
 
@@ -52,9 +52,9 @@ public class WxMpGuideMaterialServiceImplTest {
   }
 
   @Test
-  public void testSetGuideImageMaterial() throws WxErrorException {
+  public void testSetGuideImageMaterial() throws Exception {
     WxMediaUploadResult wxMediaUploadResult = this.wxService.getMaterialService()
-      .mediaUpload(WxConsts.MediaFileType.IMAGE, new File(IMG_URL));
+      .mediaUpload(WxConsts.MediaFileType.IMAGE, new File(ClassLoader.getSystemResource("mm.jpeg").toURI()));
     this.wxService.getGuideMaterialService().setGuideImageMaterial(wxMediaUploadResult.getMediaId(), 0);
   }
 

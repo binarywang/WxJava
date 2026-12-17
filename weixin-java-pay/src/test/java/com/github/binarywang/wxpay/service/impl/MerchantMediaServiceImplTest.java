@@ -34,17 +34,16 @@ public class MerchantMediaServiceImplTest {
 
     MerchantMediaService merchantMediaService=new MerchantMediaServiceImpl(wxPayService);
 
-      String filePath="你的图片文件的路径地址";
-//    String filePath="WxJava/images/banners/wiki.jpg";
-
-    File file=new File(filePath);
+      File file = java.nio.file.Files.createTempFile("wxpay-mch-", ".jpg").toFile();
+      file.deleteOnExit();
+      java.nio.file.Files.write(file.toPath(), new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
 
     ImageUploadResult imageUploadResult = merchantMediaService.imageUploadV3(file);
     String mediaId = imageUploadResult.getMediaId();
 
     log.info("mediaId1：[{}]",mediaId);
 
-    File file2=new File(filePath);
+    File file2 = file;
 
     ImageUploadResult imageUploadResult2 = merchantMediaService.imageUploadV3(file2);
     String mediaId2 = imageUploadResult2.getMediaId();
@@ -58,10 +57,9 @@ public class MerchantMediaServiceImplTest {
 
     MerchantMediaService merchantMediaService = new MerchantMediaServiceImpl(wxPayService);
 
-    String filePath = "你的视频文件的路径地址";
-//    String filePath = "WxJava/test-video.mp4";
-
-    File file = new File(filePath);
+    File file = java.nio.file.Files.createTempFile("wxpay-vid-", ".mp4").toFile();
+    file.deleteOnExit();
+    java.nio.file.Files.write(file.toPath(), new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'});
 
     VideoUploadResult videoUploadResult = merchantMediaService.videoUploadV3(file);
     String mediaId = videoUploadResult.getMediaId();
@@ -80,10 +78,9 @@ public class MerchantMediaServiceImplTest {
 
     MerchantMediaService merchantMediaService = new MerchantMediaServiceImpl(wxPayService);
 
-    String filePath = "你的视频文件的路径地址";
-//    String filePath = "WxJava/test-video.mp4";
-
-    File file = new File(filePath);
+    File file = java.nio.file.Files.createTempFile("wxpay-vid2-", ".mp4").toFile();
+    file.deleteOnExit();
+    java.nio.file.Files.write(file.toPath(), new byte[]{0x00, 0x00, 0x00, 0x18, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'});
 
     try (java.io.FileInputStream inputStream = new java.io.FileInputStream(file)) {
       VideoUploadResult videoUploadResult = merchantMediaService.videoUploadV3(inputStream, file.getName());

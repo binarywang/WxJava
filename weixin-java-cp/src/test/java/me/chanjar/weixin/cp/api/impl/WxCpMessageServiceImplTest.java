@@ -6,6 +6,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.inject.Inject;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.message.WxCpLinkedCorpMessage;
@@ -48,9 +49,11 @@ public class WxCpMessageServiceImplTest {
    */
   @BeforeTest
   public void setup() {
-    HttpServer mockServer = jsonHttpServer(mockServerPort, file("src/test/resources/moco/message.json"));
-    this.mockRunner = Runner.runner(mockServer);
-    this.mockRunner.start();
+    if (MockWeixinServer.isLiveMode()) {
+      HttpServer mockServer = jsonHttpServer(mockServerPort, file("src/test/resources/moco/message.json"));
+      this.mockRunner = Runner.runner(mockServer);
+      this.mockRunner.start();
+    }
     this.configStorage = (ApiTestModule.WxXmlCpInMemoryConfigStorage) this.wxService.getWxCpConfigStorage();
   }
 
@@ -59,7 +62,9 @@ public class WxCpMessageServiceImplTest {
    */
   @AfterTest
   public void stopMockServer() {
-    this.mockRunner.stop();
+    if (this.mockRunner != null) {
+      this.mockRunner.stop();
+    }
   }
 
   /**

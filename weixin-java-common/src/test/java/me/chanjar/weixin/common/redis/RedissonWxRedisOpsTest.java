@@ -1,27 +1,24 @@
 package me.chanjar.weixin.common.redis;
 
-import org.redisson.Redisson;
+import me.chanjar.weixin.common.test.MockRedisSupport;
 import org.redisson.api.RedissonClient;
-import org.redisson.config.Config;
-import org.redisson.config.TransportMode;
-import org.testng.annotations.AfterTest;
-import org.testng.annotations.BeforeTest;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 
 public class RedissonWxRedisOpsTest extends CommonWxRedisOpsTest {
 
   RedissonClient redissonClient;
 
-  @BeforeTest
+  @BeforeClass
   public void init() {
-    Config config = new Config();
-    config.useSingleServer().setAddress("redis://127.0.0.1:6379");
-    config.setTransportMode(TransportMode.NIO);
-    this.redissonClient = Redisson.create(config);
+    this.redissonClient = MockRedisSupport.mockRedissonClient();
     this.wxRedisOps = new RedissonWxRedisOps(this.redissonClient);
   }
 
-  @AfterTest
+  @AfterClass(alwaysRun = true)
   public void destroy() {
-    this.redissonClient.shutdown();
+    if (this.redissonClient != null) {
+      this.redissonClient.shutdown();
+    }
   }
 }

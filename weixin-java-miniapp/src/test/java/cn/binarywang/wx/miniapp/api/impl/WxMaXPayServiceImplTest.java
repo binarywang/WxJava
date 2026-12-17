@@ -27,8 +27,8 @@ public class WxMaXPayServiceImplTest {
       .userIp("127.0.0.1")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryUserBalanceResponse response = this.wxService.getWxMaXPayService().queryUserBalance(request, sigParams);
     assertNotNull(response);
   }
@@ -41,8 +41,8 @@ public class WxMaXPayServiceImplTest {
       .userIp("127.0.0.1")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayCurrencyPayResponse response = this.wxService.getWxMaXPayService().currencyPay(request, sigParams);
     assertNotNull(response);
   }
@@ -55,8 +55,8 @@ public class WxMaXPayServiceImplTest {
       .orderId("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryOrderResponse response = this.wxService.getWxMaXPayService().queryOrder(request, sigParams);
     assertNotNull(response);
   }
@@ -73,8 +73,8 @@ public class WxMaXPayServiceImplTest {
       .deviceType(WxMaConstants.XPayDeviceType.ANDROID)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayCancelCurrencyPayResponse response = this.wxService.getWxMaXPayService().cancelCurrencyPay(request, sigParams);
     assertNotNull(response);
   }
@@ -86,8 +86,8 @@ public class WxMaXPayServiceImplTest {
       .orderId("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     boolean response = this.wxService.getWxMaXPayService().notifyProvideGoods(request, sigParams);
     assertNotNull(response);
   }
@@ -101,8 +101,8 @@ public class WxMaXPayServiceImplTest {
       .amount(100L)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayPresentCurrencyResponse response = this.wxService.getWxMaXPayService().presentCurrency(request, sigParams);
     assertNotNull(response);
   }
@@ -115,8 +115,8 @@ public class WxMaXPayServiceImplTest {
       .endDs(20230810)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayDownloadBillResponse response = this.wxService.getWxMaXPayService().downloadBill(request, sigParams);
     assertNotNull(response);
   }
@@ -133,8 +133,8 @@ public class WxMaXPayServiceImplTest {
       .bizMeta("").refundReason("").reqFrom("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayRefundOrderResponse response = this.wxService.getWxMaXPayService().refundOrder(request, sigParams);
     assertNotNull(response);
   }
@@ -147,8 +147,8 @@ public class WxMaXPayServiceImplTest {
       .withdrawAmount("0.01")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayCreateWithdrawOrderResponse response = this.wxService.getWxMaXPayService().createWithdrawOrder(request, sigParams);
     assertNotNull(response);
   }
@@ -161,8 +161,8 @@ public class WxMaXPayServiceImplTest {
       .env(WxMaConstants.XPayEnv.PRODUCT)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryWithdrawOrderResponse response = this.wxService.getWxMaXPayService().queryWithdrawOrder(request, sigParams);
     assertNotNull(response);
   }
@@ -175,8 +175,8 @@ public class WxMaXPayServiceImplTest {
       .uploadItem(new ArrayList<>())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     boolean response = this.wxService.getWxMaXPayService().startUploadGoods(request, sigParams);
     assertNotNull(response);
   }
@@ -187,8 +187,8 @@ public class WxMaXPayServiceImplTest {
       .env(WxMaConstants.XPayEnv.PRODUCT)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryUploadGoodsResponse response = this.wxService.getWxMaXPayService().queryUploadGoods(request, sigParams);
     assertNotNull(response);
   }
@@ -201,8 +201,8 @@ public class WxMaXPayServiceImplTest {
       .publishItem(new ArrayList<>())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     boolean response = this.wxService.getWxMaXPayService().startPublishGoods(request, sigParams);
     assertNotNull(response);
   }
@@ -213,8 +213,8 @@ public class WxMaXPayServiceImplTest {
       .env(WxMaConstants.XPayEnv.PRODUCT)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setSessionKey("");
-    sigParams.setAppKey("");
+    sigParams.setSessionKey("mock_session_key");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryPublishGoodsResponse response = this.wxService.getWxMaXPayService().queryPublishGoods(request, sigParams);
     assertNotNull(response);
   }
@@ -225,7 +225,7 @@ public class WxMaXPayServiceImplTest {
       .env(WxMaConstants.XPayEnv.PRODUCT)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryBizBalanceResponse response = this.wxService.getWxMaXPayService().queryBizBalance(request, sigParams);
     assertNotNull(response);
   }
@@ -236,7 +236,7 @@ public class WxMaXPayServiceImplTest {
       .env(WxMaConstants.XPayEnv.PRODUCT)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryTransferAccountResponse response = this.wxService.getWxMaXPayService().queryTransferAccount(request, sigParams);
     assertNotNull(response);
   }
@@ -250,7 +250,7 @@ public class WxMaXPayServiceImplTest {
       .filter(new WxMaXPayQueryAdverFundsRequest.Filter())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryAdverFundsResponse response = this.wxService.getWxMaXPayService().queryAdverFunds(request, sigParams);
     assertNotNull(response);
   }
@@ -270,7 +270,7 @@ public class WxMaXPayServiceImplTest {
       .fundType(0)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayCreateFundsBillResponse response = this.wxService.getWxMaXPayService().createFundsBill(request, sigParams);
     assertNotNull(response);
   }
@@ -283,7 +283,7 @@ public class WxMaXPayServiceImplTest {
       .transferAccountUid(0L)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaBaseResponse response = this.wxService.getWxMaXPayService().bindTransferAccount(request, sigParams);
     assertNotNull(response);
   }
@@ -297,7 +297,7 @@ public class WxMaXPayServiceImplTest {
       .filter(new WxMaXPayQueryFundsBillRequest.Filter())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryFundsBillResponse response = this.wxService.getWxMaXPayService().queryFundsBill(request, sigParams);
     assertNotNull(response);
   }
@@ -312,7 +312,7 @@ public class WxMaXPayServiceImplTest {
       .filter(new WxMaXPayQueryRecoverBillRequest.Filter())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayQueryRecoverBillResponse response = this.wxService.getWxMaXPayService().queryRecoverBill(request, sigParams);
     assertNotNull(response);
   }
@@ -327,7 +327,7 @@ public class WxMaXPayServiceImplTest {
       .limit(10)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayGetComplaintListResponse response = this.wxService.getWxMaXPayService().getComplaintList(request, sigParams);
     assertNotNull(response);
   }
@@ -339,7 +339,7 @@ public class WxMaXPayServiceImplTest {
       .complaintId("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayGetComplaintDetailResponse response = this.wxService.getWxMaXPayService().getComplaintDetail(request, sigParams);
     assertNotNull(response);
   }
@@ -353,7 +353,7 @@ public class WxMaXPayServiceImplTest {
       .complaintId("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayGetNegotiationHistoryResponse response = this.wxService.getWxMaXPayService().getNegotiationHistory(request, sigParams);
     assertNotNull(response);
   }
@@ -367,7 +367,7 @@ public class WxMaXPayServiceImplTest {
       .responseImages(new ArrayList<>())
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaBaseResponse response = this.wxService.getWxMaXPayService().responseComplaint(request, sigParams);
     assertNotNull(response);
   }
@@ -379,7 +379,7 @@ public class WxMaXPayServiceImplTest {
       .complaintId("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaBaseResponse response = this.wxService.getWxMaXPayService().completeComplaint(request, sigParams);
     assertNotNull(response);
   }
@@ -393,7 +393,7 @@ public class WxMaXPayServiceImplTest {
       .imgUrl("")
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayUploadVpFileResponse response = this.wxService.getWxMaXPayService().uploadVpFile(request, sigParams);
     assertNotNull(response);
   }
@@ -407,7 +407,7 @@ public class WxMaXPayServiceImplTest {
       .convertCos(true)
       .build();
     WxMaXPaySigParams sigParams = new WxMaXPaySigParams();
-    sigParams.setAppKey("");
+    sigParams.setAppKey("mock_app_key");
     WxMaXPayGetUploadFileSignResponse response = this.wxService.getWxMaXPayService().getUploadFileSign(request, sigParams);
     assertNotNull(response);
   }

@@ -3,6 +3,9 @@ package me.chanjar.weixin.cp.tp.service.impl;
 import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.redis.RedissonWxRedisOps;
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import me.chanjar.weixin.common.test.MockWeixinServer;
+import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.bean.WxCpTpAuthInfo;
 import me.chanjar.weixin.cp.bean.WxCpTpCorp;
 import me.chanjar.weixin.cp.bean.WxCpTpPermanentCodeInfo;
@@ -21,6 +24,7 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
@@ -71,9 +75,19 @@ public class BaseWxCpTpServiceImplTest {
    * @return the wx cp tp config storage
    */
   public WxCpTpConfigStorage wxCpTpConfigStorage() {
-    WxCpTpRedissonConfigImpl wxCpTpRedissonConfig=new WxCpTpRedissonConfigImpl(redissonClient(),"");
+    WxCpTpRedissonConfigImpl wxCpTpRedissonConfig = new WxCpTpRedissonConfigImpl(redissonClient(), "");
+    if (!MockWeixinServer.isLiveMode()) {
+      try {
+        wxCpTpRedissonConfig.setBaseApiUrl(ApiTestModule.getOrStartMockServer().getBaseUrl());
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+      wxCpTpRedissonConfig.updateSuiteTicket("mock_suite_ticket", 7200);
+    }
     wxCpTpRedissonConfig.setCorpId(PROVIDER_CORP_ID);
     wxCpTpRedissonConfig.setProviderSecret(PROVIDER_SECRET);
+    wxCpTpRedissonConfig.setSuiteId("mock_suite_id");
+    wxCpTpRedissonConfig.setSuiteSecret("mock_suite_secret");
     return wxCpTpRedissonConfig;
   }
 
@@ -83,6 +97,9 @@ public class BaseWxCpTpServiceImplTest {
    * @return the redisson client
    */
   public RedissonClient redissonClient() {
+    if (!MockWeixinServer.isLiveMode()) {
+      return MockRedisSupport.mockRedissonClient();
+    }
     Config config = new Config();
     config.useSingleServer().setAddress(REDIS_ADDR).setConnectTimeout(10 * 1000).setDatabase(6)
       .setPassword(REDIS_PASSWD).setConnectionMinimumIdleSize(2).setConnectionPoolSize(2);
