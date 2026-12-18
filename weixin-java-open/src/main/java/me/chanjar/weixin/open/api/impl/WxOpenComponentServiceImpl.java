@@ -807,7 +807,7 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     categories.setErrcode(respJson.get(WxConsts.ERR_CODE).getAsInt());
     if (categories.getErrcode() == 0) {
       JsonArray catListJson = respJson.getAsJsonArray("cat_list");
-      if (catListJson != null || !catListJson.isEmpty()) {
+      if (catListJson != null && !catListJson.isEmpty()) {
         List<MinishopCategory> categoryList = new ArrayList<>();
         for (int i = 0; i < catListJson.size(); i++) {
           JsonObject catJson = catListJson.get(i).getAsJsonObject();
