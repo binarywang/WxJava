@@ -1,9 +1,13 @@
 package me.chanjar.weixin.open.util.json;
 
 import com.google.gson.Gson;
+import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.open.bean.WxOpenAuthorizerAccessToken;
 import me.chanjar.weixin.open.bean.WxOpenComponentAccessToken;
 import me.chanjar.weixin.open.bean.auth.WxOpenAuthorizationInfo;
+import me.chanjar.weixin.open.bean.ma.privacy.GetPrivacySettingResult;
+import me.chanjar.weixin.open.bean.ma.privacy.PrivacyOwnerSetting;
+import me.chanjar.weixin.open.bean.ma.privacy.SetPrivacySetting;
 import me.chanjar.weixin.open.bean.result.WxOpenQueryAuthResult;
 import org.testng.annotations.Test;
 
@@ -11,6 +15,7 @@ import java.util.Arrays;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertSame;
 import static org.testng.Assert.assertTrue;
 
@@ -88,5 +93,24 @@ public class WxOpenGsonBuilderTest {
   public void testHtmlEscapingDisabled() {
     Gson gson = WxOpenGsonBuilder.create();
     assertEquals(gson.toJson("a&b"), "\"a&b\"");
+  }
+
+  @Test
+  public void testPrivacyStoreRegion() {
+    PrivacyOwnerSetting owner = PrivacyOwnerSetting.builder().storeRegion(1074).build();
+    SetPrivacySetting request = SetPrivacySetting.builder().ownerSetting(owner).build();
+    assertEquals(WxGsonBuilder.create().toJson(request), "{\"owner_setting\":{\"store_region\":1074}}");
+
+    GetPrivacySettingResult result = WxOpenGsonBuilder.create().fromJson(
+      "{\"owner_setting\":{\"store_region\":1074}}", GetPrivacySettingResult.class);
+    assertEquals(result.getOwnerSetting().getStoreRegion(), Integer.valueOf(1074));
+  }
+
+  @Test
+  public void testPrivacyStoreRegionOmittedByDefault() {
+    PrivacyOwnerSetting owner = new PrivacyOwnerSetting(null, null, null, null, null, null, null);
+    SetPrivacySetting request = SetPrivacySetting.builder().ownerSetting(owner).build();
+    assertNull(owner.getStoreRegion());
+    assertEquals(WxGsonBuilder.create().toJson(request), "{\"owner_setting\":{}}");
   }
 }
