@@ -9,6 +9,7 @@ import com.thoughtworks.xstream.XStream;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.http.HttpRequestInterceptor;
 import org.slf4j.Logger;
@@ -23,13 +24,36 @@ public class CustomizedApiTestModule implements Module {
 
   @Override
   public void configure(Binder binder) {
-    try (InputStream inputStream = ClassLoader.getSystemResourceAsStream(TEST_CONFIG_XML)) {
-      if (inputStream == null) {
-        throw new WxRuntimeException("测试配置文件【" + TEST_CONFIG_XML + "】未找到，请参照test-config-sample.xml文件生成");
-      }
+    try {
+      XmlWxPayConfig config;
+      if (MockWeixinServer.isLiveMode()) {
+        try (InputStream inputStream = ClassLoader.getSystemResourceAsStream(TEST_CONFIG_XML)) {
+          if (inputStream == null) {
+            throw new WxRuntimeException("测试配置文件【" + TEST_CONFIG_XML + "】未找到，请参照test-config-sample.xml文件生成");
+          }
 
-      XmlWxPayConfig config = this.fromXml(XmlWxPayConfig.class, inputStream);
-      config.setIfSaveApiData(true);
+          config = this.fromXml(XmlWxPayConfig.class, inputStream);
+          config.setIfSaveApiData(true);
+
+          try (FileInputStream fis = new FileInputStream(config.getPrivateKeyPath());
+               InputStreamReader isr = new InputStreamReader(fis, StandardCharsets.UTF_8);
+               BufferedReader reader = new BufferedReader(isr)) {
+
+            StringBuilder stringBuilder = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+              stringBuilder.append(line);
+              stringBuilder.append(System.lineSeparator());
+            }
+
+            String fileContent = stringBuilder.toString();
+            config.setPrivateKeyString(fileContent);
+            System.out.println(fileContent);
+          }
+        }
+      } else {
+        config = ApiTestModule.createMockConfig();
+      }
 
       config.setApiV3HttpClientBuilderCustomizer((builder) -> {
         builder.addInterceptorLast((HttpRequestInterceptor) (r, c) -> System.out.println("--------> V3 HttpRequestInterceptor ..."));
@@ -38,22 +62,7 @@ public class CustomizedApiTestModule implements Module {
       config.setHttpClientBuilderCustomizer((builder) -> {
         builder.addInterceptorLast((HttpRequestInterceptor) (r, c) -> System.out.println("--------> HttpRequestInterceptor ..."));
       });
-      try (FileInputStream fis = new FileInputStream(config.getPrivateKeyPath());
-           InputStreamReader isr = new InputStreamReader(fis, StandardCharsets.UTF_8);
-           BufferedReader reader = new BufferedReader(isr)) {
 
-        StringBuilder stringBuilder = new StringBuilder();
-        String line;
-        while ((line = reader.readLine()) != null) {
-          stringBuilder.append(line);
-          stringBuilder.append(System.lineSeparator());
-        }
-
-        String fileContent = stringBuilder.toString();
-        config.setPrivateKeyString(fileContent);
-        System.out.println(fileContent);
-
-      }
       WxPayService wxService = new WxPayServiceImpl();
       wxService.setConfig(config);
 
@@ -61,6 +70,7 @@ public class CustomizedApiTestModule implements Module {
       binder.bind(WxPayConfig.class).toInstance(config);
     } catch (IOException e) {
       this.log.error(e.getMessage(), e);
+      throw new WxRuntimeException("初始化微信支付自定义测试模块失败", e);
     }
   }
 

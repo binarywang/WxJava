@@ -1,0 +1,7 @@
+wx:
+  qidian:
+    appId: appId
+    secret: secret
+    configStorage:
+      type: Memory
+      httpClientType: HttpClient

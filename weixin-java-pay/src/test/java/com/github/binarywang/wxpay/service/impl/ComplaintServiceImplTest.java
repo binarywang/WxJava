@@ -167,10 +167,9 @@ public class ComplaintServiceImplTest {
    */
   @Test
   public void testUploadResponseImage() throws WxPayException, IOException {
-    String filePath = "你的图片文件的路径地址";
-//    String filePath="WxJava/images/banners/wiki.jpg";
-
-    File file = new File(filePath);
+    File file = java.nio.file.Files.createTempFile("wxpay-complaint-", ".jpg").toFile();
+    file.deleteOnExit();
+    java.nio.file.Files.write(file.toPath(), new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
 
     ImageUploadResult imageUploadResult = this.payService.getComplaintsService().uploadResponseImage(file);
     imageUploadResult.getMediaId();

@@ -26,15 +26,15 @@ public class WxMessageInMemoryDuplicateCheckerSingletonTest {
       assertFalse(result);
     }
 
-    // 初始化后1S进行检查 每五秒检查一次，过期时间为15秒，过15秒再检查
-    TimeUnit.SECONDS.sleep(15);
+    // 初始化后1S进行检查 每五秒检查一次，过期时间为15秒；10秒内尚未过期，过15秒+清理周期后再检查
+    TimeUnit.SECONDS.sleep(10);
     for (Long msgId : msgIds) {
       boolean result = checkerSingleton.isDuplicate(String.valueOf(msgId));
       assertTrue(result);
     }
 
-    // 过6秒再检查
-    TimeUnit.SECONDS.sleep(6);
+    // 再过11秒（累计超过15秒过期时间+5秒清理周期）再检查
+    TimeUnit.SECONDS.sleep(11);
     for (Long msgId : msgIds) {
       boolean result = checkerSingleton.isDuplicate(String.valueOf(msgId));
       assertFalse(result);

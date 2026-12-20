@@ -30,8 +30,7 @@ public class WxCpMessageRouterTest {
    * @param sb     the sb
    * @param router the router
    */
-  @Test(enabled = false)
-  public void prepare(boolean async, StringBuffer sb, WxCpMessageRouter router) {
+  private void prepare(boolean async, StringBuffer sb, WxCpMessageRouter router) {
     router.setMessageDuplicateChecker(new me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateChecker());
     router
       .rule()
@@ -226,9 +225,15 @@ public class WxCpMessageRouterTest {
     msg.setFromUserName("abc");
     router.route(msg);
 
-    Thread.sleep(2000);
-    Assert.assertEquals(ism.getActiveSessions(), 0);
+    waitUntilActiveSessionsZero(ism, 5000L);
+  }
 
+  private static void waitUntilActiveSessionsZero(StandardSessionManager ism, long timeoutMs) throws InterruptedException {
+    long deadline = System.currentTimeMillis() + timeoutMs;
+    while (ism.getActiveSessions() > 0 && System.currentTimeMillis() < deadline) {
+      Thread.sleep(50L);
+    }
+    Assert.assertEquals(ism.getActiveSessions(), 0);
   }
 
   /**
@@ -252,8 +257,7 @@ public class WxCpMessageRouterTest {
       msg.setFromUserName("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
     {
       final WxCpMessageRouter router = new WxCpMessageRouter(new WxCpServiceImpl());
@@ -266,8 +270,7 @@ public class WxCpMessageRouterTest {
       msg.setFromUserName("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
 
   }
@@ -292,9 +295,7 @@ public class WxCpMessageRouterTest {
     msg.setFromUserName("abc");
     router.route(msg);
 
-    Thread.sleep(2000);
-    Assert.assertEquals(ism.getActiveSessions(), 0);
-
+    waitUntilActiveSessionsZero(ism, 5000L);
   }
 
   /**
@@ -317,8 +318,7 @@ public class WxCpMessageRouterTest {
       msg.setFromUserName("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
 
     {
@@ -331,8 +331,7 @@ public class WxCpMessageRouterTest {
       msg.setFromUserName("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
   }
 

@@ -21,7 +21,7 @@ public class WxCpTpDefaultConfigImplTest {
     final String testAccessToken = "5O_32IEDOib99RliaF301vzGiZaAJw3CsaNb4QXyQ" +
       "-07KJ0UDQ8nxq9vs66jNLIZ4TvYs3QFlYZag1WfG8i4gNu_dYQj2Ff89xznZPquv7EFMAZha_faYZrE0uCFRqkV";
     final long testExpireTime = 7200L;
-    final long restTime = 10L;
+    final long restTime = 1L;
     WxCpTpDefaultConfigImpl storage = new WxCpTpDefaultConfigImpl();
     storage.setSuiteAccessToken(testAccessToken);
     storage.setSuiteAccessTokenExpiresTime(System.currentTimeMillis() + (testExpireTime - 200) * 1000L);

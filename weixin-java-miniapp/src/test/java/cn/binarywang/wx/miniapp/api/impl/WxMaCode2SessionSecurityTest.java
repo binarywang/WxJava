@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
+import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.sun.net.httpserver.HttpServer;
 import java.io.Closeable;
 import java.io.IOException;
@@ -22,6 +23,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import org.slf4j.LoggerFactory;
+import org.testng.annotations.AfterMethod;
 import org.testng.annotations.Test;
 
 import static org.mockito.ArgumentMatchers.*;
@@ -33,6 +35,11 @@ public class WxMaCode2SessionSecurityTest {
   private static final String TOKEN = "FAKE_ACCESS_TOKEN";
   private static final String SESSION = "FAKE_SESSION_KEY";
   private static final String RESULT = "{\"openid\":\"FAKE_OPENID\",\"session_key\":\"" + SESSION + "\"}";
+
+  @AfterMethod
+  public void tearDown() {
+    WxMaConfigHolder.remove();
+  }
 
   @Test
   public void allHttpClientsSendEncodedValuesAndPreserveSession() throws Exception {

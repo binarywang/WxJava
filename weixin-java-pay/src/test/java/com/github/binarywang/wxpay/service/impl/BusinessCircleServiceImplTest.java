@@ -12,6 +12,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
@@ -52,11 +53,22 @@ public class BusinessCircleServiceImplTest {
   @Test
   public void testDecryptPaidNotifyDataResource() throws WxPayException {
     SignatureHeader header = new SignatureHeader();
-    header.setSerial("Wechatpay-Serial");
-    header.setTimeStamp("Wechatpay-Timestamp");
-    header.setNonce("Wechatpay-Nonce");
-    header.setSignature("Wechatpay-Signature");
-    String data = "body";
+    String data;
+    if (MockWeixinServer.isLiveMode()) {
+      header.setSerial("Wechatpay-Serial");
+      header.setTimeStamp("Wechatpay-Timestamp");
+      header.setNonce("Wechatpay-Nonce");
+      header.setSignature("Wechatpay-Signature");
+      data = "body";
+    } else {
+      data = ApiTestModule.buildEncryptedV3Notify("transaction", "{\"mchid\":\"1900000109\",\"transaction_id\":\"4200000001\"}");
+      String ts = String.valueOf(System.currentTimeMillis() / 1000L);
+      String nonce = "mocknonce123";
+      header.setSerial(ApiTestModule.getPlatformCertSerial());
+      header.setTimeStamp(ts);
+      header.setNonce(nonce);
+      header.setSignature(ApiTestModule.signV3Message(ts + "\n" + nonce + "\n" + data + "\n"));
+    }
     BusinessCircleNotifyData notifyData = wxPayService.getBusinessCircleService().parseNotifyData(data, header);
     PaidResult result = wxPayService.getBusinessCircleService().decryptPaidNotifyDataResource(notifyData);
 
@@ -66,11 +78,22 @@ public class BusinessCircleServiceImplTest {
   @Test
   public void testDecryptRefundNotifyDataResource() throws WxPayException {
     SignatureHeader header = new SignatureHeader();
-    header.setSerial("Wechatpay-Serial");
-    header.setTimeStamp("Wechatpay-Timestamp");
-    header.setNonce("Wechatpay-Nonce");
-    header.setSignature("Wechatpay-Signature");
-    String data = "body";
+    String data;
+    if (MockWeixinServer.isLiveMode()) {
+      header.setSerial("Wechatpay-Serial");
+      header.setTimeStamp("Wechatpay-Timestamp");
+      header.setNonce("Wechatpay-Nonce");
+      header.setSignature("Wechatpay-Signature");
+      data = "body";
+    } else {
+      data = ApiTestModule.buildEncryptedV3Notify("refund", "{\"mchid\":\"1900000109\",\"refund_id\":\"5000000001\"}");
+      String ts = String.valueOf(System.currentTimeMillis() / 1000L);
+      String nonce = "mocknonce123";
+      header.setSerial(ApiTestModule.getPlatformCertSerial());
+      header.setTimeStamp(ts);
+      header.setNonce(nonce);
+      header.setSignature(ApiTestModule.signV3Message(ts + "\n" + nonce + "\n" + data + "\n"));
+    }
     BusinessCircleNotifyData notifyData = wxPayService.getBusinessCircleService().parseNotifyData(data, header);
     RefundResult result = wxPayService.getBusinessCircleService().decryptRefundNotifyDataResource(notifyData);
 

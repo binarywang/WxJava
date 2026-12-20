@@ -47,16 +47,34 @@ public class BaseWxMpServiceImplTest {
 
   @Test
   public void testSwitchover() {
-    assertTrue(this.wxService.switchover("another"));
-    assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
-    assertFalse(this.wxService.switchover("whatever"));
-    assertFalse(this.wxService.switchover("default"));
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      assertTrue(this.wxService.switchover("another"));
+      assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+      assertFalse(this.wxService.switchover("whatever"));
+      assertFalse(this.wxService.switchover("default"));
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test
   public void testSwitchoverTo() throws WxErrorException {
-    assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
-    assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
+      assertThat(WxMpConfigStorageHolder.get()).isEqualTo("another");
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
   @Test
@@ -89,13 +107,17 @@ public class BaseWxMpServiceImplTest {
   public void refreshAccessTokenDuplicatelyTest() throws InterruptedException {
     // 测试多线程刷新accessToken时是否重复刷新
     wxService.getWxMpConfigStorage().expireAccessToken();
+    final String appId = wxService.getWxMpConfigStorage().getAppId();
     final Set<String> set = Sets.newConcurrentHashSet();
     Runnable r = () -> {
+      WxMpConfigStorageHolder.set(appId);
       try {
         String accessToken = wxService.getAccessToken();
         set.add(accessToken);
       } catch (WxErrorException e) {
         e.printStackTrace();
+      } finally {
+        WxMpConfigStorageHolder.remove();
       }
     };
 
@@ -241,23 +263,28 @@ public class BaseWxMpServiceImplTest {
         return null;
       }
     };
-    WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
-    config.setAppId("1");
-    service.setWxMpConfigStorage(config);
-    RequestExecutor<Object, Object> re = mock(RequestExecutor.class);
-
-    AtomicInteger counter = new AtomicInteger();
-    Mockito.when(re.execute(Mockito.anyString(), Mockito.any(), Mockito.any())).thenAnswer(invocation -> {
-      counter.incrementAndGet();
-      WxError error = WxError.builder().errorCode(WxMpErrorMsgEnum.CODE_40001.getCode()).errorMsg(WxMpErrorMsgEnum.CODE_40001.getMsg()).build();
-      throw new WxErrorException(error);
-    });
+    String prev = WxMpConfigStorageHolder.get();
     try {
-      Object execute = service.execute(re, "http://baidu.com", new HashMap<>());
-      Assert.assertTrue(false, "代码应该不会执行到这里");
-    } catch (WxErrorException e) {
-      Assert.assertEquals(WxMpErrorMsgEnum.CODE_40001.getCode(), e.getError().getErrorCode());
-      Assert.assertEquals(2, counter.get());
+      WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
+      config.setAppId("1");
+      service.setWxMpConfigStorage(config);
+      RequestExecutor<Object, Object> re = mock(RequestExecutor.class);
+
+      AtomicInteger counter = new AtomicInteger();
+      Mockito.when(re.execute(Mockito.anyString(), Mockito.any(), Mockito.any())).thenAnswer(invocation -> {
+        counter.incrementAndGet();
+        WxError error = WxError.builder().errorCode(WxMpErrorMsgEnum.CODE_40001.getCode()).errorMsg(WxMpErrorMsgEnum.CODE_40001.getMsg()).build();
+        throw new WxErrorException(error);
+      });
+      try {
+        Object execute = service.execute(re, "http://baidu.com", new HashMap<>());
+        Assert.assertTrue(false, "代码应该不会执行到这里");
+      } catch (WxErrorException e) {
+        Assert.assertEquals(WxMpErrorMsgEnum.CODE_40001.getCode(), e.getError().getErrorCode());
+        Assert.assertEquals(2, counter.get());
+      }
+    } finally {
+      WxMpConfigStorageHolder.set(prev);
     }
   }
 

@@ -1,21 +1,24 @@
 package me.chanjar.weixin.common.redis;
 
-import org.testng.annotations.AfterTest;
-import org.testng.annotations.BeforeTest;
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 import redis.clients.jedis.JedisPool;
 
 public class JedisWxRedisOpsTest extends CommonWxRedisOpsTest {
 
   JedisPool jedisPool;
 
-  @BeforeTest
+  @BeforeClass
   public void init() {
-    this.jedisPool = new JedisPool("127.0.0.1", 6379);
+    this.jedisPool = MockRedisSupport.mockJedisPool();
     this.wxRedisOps = new JedisWxRedisOps(jedisPool);
   }
 
-  @AfterTest
+  @AfterClass(alwaysRun = true)
   public void destroy() {
-    this.jedisPool.close();
+    if (this.jedisPool != null) {
+      this.jedisPool.close();
+    }
   }
 }

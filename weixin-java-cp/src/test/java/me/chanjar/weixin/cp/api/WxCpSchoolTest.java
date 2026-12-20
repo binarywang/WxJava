@@ -39,12 +39,8 @@ public class WxCpSchoolTest {
      * 注意：
      * 权限说明：仅复学码应用可以调用
      */
-    InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-    WxCpDemoInMemoryConfigStorage config = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-
-    wxCpConfigStorage = config;
-    cpService = new WxCpServiceImpl();
-    cpService.setWxCpConfigStorage(config);
+    cpService = ApiTestModule.createTestService();
+    wxCpConfigStorage = cpService.getWxCpConfigStorage();
     String date = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
 
 

@@ -237,9 +237,9 @@ public class WxCpTpXmlMessageTest {
     assertEquals(wxXmlMessage.getEvent(), "open_approval_change");
 
     assertNotNull(wxXmlMessage.getApprovalInfo());
-    assertEquals(wxXmlMessage.getApprovalInfo().getThirdNo(), Long.valueOf(201806010001L));
+    assertEquals(wxXmlMessage.getApprovalInfo().getThirdNo(), "201806010001");
     assertEquals(wxXmlMessage.getApprovalInfo().getOpenSpName(), "付款");
-    assertEquals(wxXmlMessage.getApprovalInfo().getThirdNo(), Long.valueOf(201806010001L));
+    assertEquals(wxXmlMessage.getApprovalInfo().getThirdNo(), "201806010001");
     assertEquals(wxXmlMessage.getApprovalInfo().getApplyTime(), Long.valueOf(1527837645));
     assertEquals(wxXmlMessage.getApprovalInfo().getApplyUserName(), "xiaoming");
 
@@ -255,7 +255,7 @@ public class WxCpTpXmlMessageTest {
 
     assertNotNull(wxXmlMessage.getApprovalInfo().getNotifyNodes().get(0));
     assertEquals(wxXmlMessage.getApprovalInfo().getNotifyNodes().get(0).getItemImage(), "http://www.qq.com/xxx.png");
-    assertEquals(wxXmlMessage.getApprovalInfo().getNotifyNodes().get(0).getItemUserId(), Integer.valueOf(3));
+    assertEquals(wxXmlMessage.getApprovalInfo().getNotifyNodes().get(0).getItemUserId(), "3");
   }
 
   /**

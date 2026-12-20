@@ -96,7 +96,7 @@ public class MiPayServiceImplTest {
     String signature = "test_signature";
     String timestamp = "1234567890";
     String nonce = "test_nonce";
-    String serial = "test_serial";
+    String serial = "1234ABCD";
 
     MiPayService miPayService = wxPayService.getMiPayService();
 

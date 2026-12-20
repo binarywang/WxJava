@@ -21,7 +21,7 @@ public class WxChannelInMemoryConfigStorageConfiguration extends AbstractWxChann
   private final WxChannelProperties properties;
 
   @Bean
-  @ConditionalOnMissingBean(WxChannelProperties.class)
+  @ConditionalOnMissingBean(WxChannelConfig.class)
   public WxChannelConfig wxChannelConfig() {
     WxChannelDefaultConfigImpl config = new WxChannelDefaultConfigImpl();
     return this.config(config, properties);

@@ -12,8 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
-import java.util.concurrent.TimeUnit;
-
 /**
  * <pre>
  *  企业付款测试类.
@@ -105,7 +103,7 @@ public class EntPayServiceImplTest {
    * @throws Exception the exception
    */
   @Test
-  public void testSendEnterpriseRedpack() {
+  public void testSendEnterpriseRedpack() throws WxPayException {
     EntPayRedpackRequest request = new EntPayRedpackRequest();
     request.setMchId("1");
     //商户单号
@@ -122,11 +120,7 @@ public class EntPayServiceImplTest {
     request.setActName("1");
     request.setRemark("1");
 
-    EntPayRedpackResult redpackResult = null;
-    try {
-      redpackResult = this.payService.getEntPayService().sendEnterpriseRedpack(request);
-    } catch (WxPayException e) {
-    }
+    EntPayRedpackResult redpackResult = this.payService.getEntPayService().sendEnterpriseRedpack(request);
     log.info(redpackResult.toString());
   }
 
@@ -137,18 +131,12 @@ public class EntPayServiceImplTest {
    */
   @Test
   public void testQueryEnterpriseRedpack() throws Exception {
-    while (true) {
-      EntPayRedpackQueryRequest request = new EntPayRedpackQueryRequest();
-      request.setAppid("1");
-      request.setMchId("1");
-      request.setMchBillNo("1");
+    EntPayRedpackQueryRequest request = new EntPayRedpackQueryRequest();
+    request.setAppid("1");
+    request.setMchId("1");
+    request.setMchBillNo("1");
 
-      try {
-        EntPayRedpackQueryResult result = this.payService.getEntPayService().queryEnterpriseRedpack(request);
-        log.info(result.toString());
-      } catch (Exception e) {
-      }
-      TimeUnit.SECONDS.sleep(3);
-    }
+    EntPayRedpackQueryResult result = this.payService.getEntPayService().queryEnterpriseRedpack(request);
+    log.info(result.toString());
   }
 }

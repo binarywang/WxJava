@@ -128,7 +128,7 @@ public class WxCpAgentServiceImplTest {
 
       assertEquals(9, wxCpAgent.getAgentId().intValue());
 
-      assertEquals(new Integer[]{42762742}, wxCpAgent.getAllowParties().getPartyIds().toArray());
+      assertEquals(new Long[]{42762742L}, wxCpAgent.getAllowParties().getPartyIds().toArray());
 
       assertEquals(new Integer[]{23, 22, 35, 19, 32, 125, 133, 46, 150, 38, 183, 9, 7},
         wxCpAgent.getAllowTags().getTagIds().toArray());

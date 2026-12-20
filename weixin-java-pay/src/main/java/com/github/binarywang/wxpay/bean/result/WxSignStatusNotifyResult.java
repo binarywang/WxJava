@@ -10,6 +10,7 @@ import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.common.util.xml.XStreamInitializer;
+import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
 /**
@@ -83,10 +84,19 @@ public class WxSignStatusNotifyResult extends BaseWxPayResult {
   @XStreamAlias("request_serial")
   private Long requestSerial;
 
+  /**
+   * 校验返回结果签名.
+   * 签约/解约异步通知必须携带非空签名，防止去掉 sign 并置空 return_code 时绕过验签.
+   *
+   * @param wxPayService 微信支付服务
+   * @param signType     签名类型
+   * @param checkSuccess 是否同时检查结果是否成功
+   * @throws WxPayException 签名缺失、签名校验失败或业务结果异常时抛出
+   */
   @Override
   public void checkResult(WxPayService wxPayService, String signType, boolean checkSuccess) throws WxPayException {
-    //防止伪造成功通知
-    if (WxPayConstants.ResultCode.SUCCESS.equals(getReturnCode()) && getSign() == null) {
+    // 防止伪造通知：异步通知必须包含签名，避免去掉 sign 且置空 return_code 时跳过验签
+    if (StringUtils.isBlank(getSign())) {
       throw new WxPayException("伪造的通知！");
     }
 

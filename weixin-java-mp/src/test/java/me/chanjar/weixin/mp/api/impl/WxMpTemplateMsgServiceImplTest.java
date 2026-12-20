@@ -6,8 +6,10 @@ import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.test.ApiTestModule;
 import me.chanjar.weixin.mp.api.test.TestConfigStorage;
 import me.chanjar.weixin.mp.bean.template.*;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.testng.Assert;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
@@ -26,22 +28,34 @@ import java.util.List;
 public class WxMpTemplateMsgServiceImplTest {
   @Inject
   protected WxMpService wxService;
+  private String appId;
+
+  @BeforeClass
+  public void setup() {
+    this.appId = this.wxService.getWxMpConfigStorage().getAppId();
+  }
 
   @Test(invocationCount = 5, threadPoolSize = 3)
   public void testSendTemplateMsg() throws WxErrorException {
-    SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
-    TestConfigStorage configStorage = (TestConfigStorage) this.wxService.getWxMpConfigStorage();
-    WxMpTemplateMessage templateMessage = WxMpTemplateMessage.builder()
-      .toUser(configStorage.getOpenid())
-      .templateId(configStorage.getTemplateId())
-      .url(" ")
-      .build();
+    String prev = WxMpConfigStorageHolder.get();
+    WxMpConfigStorageHolder.set(this.appId);
+    try {
+      SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+      TestConfigStorage configStorage = (TestConfigStorage) this.wxService.getWxMpConfigStorage();
+      WxMpTemplateMessage templateMessage = WxMpTemplateMessage.builder()
+        .toUser(configStorage.getOpenid())
+        .templateId(configStorage.getTemplateId())
+        .url(" ")
+        .build();
 
-    templateMessage.addData(new WxMpTemplateData("first", dateFormat.format(new Date()), "#FF00FF"))
-      .addData(new WxMpTemplateData("remark", RandomStringUtils.randomAlphanumeric(100), "#FF00FF"));
-    String msgId = this.wxService.getTemplateMsgService().sendTemplateMsg(templateMessage);
-    Assert.assertNotNull(msgId);
-    System.out.println(msgId);
+      templateMessage.addData(new WxMpTemplateData("first", dateFormat.format(new Date()), "#FF00FF"))
+        .addData(new WxMpTemplateData("remark", RandomStringUtils.randomAlphanumeric(100), "#FF00FF"));
+      String msgId = this.wxService.getTemplateMsgService().sendTemplateMsg(templateMessage);
+      Assert.assertNotNull(msgId);
+      System.out.println(msgId);
+    } finally {
+      WxMpConfigStorageHolder.set(prev);
+    }
   }
 
   @Test

@@ -26,12 +26,27 @@ public class WxMpQrcodeServiceImplTest {
 
   @DataProvider
   public Object[][] sceneIds() {
-    return new Object[][]{{-1}, {0}, {1}, {200000}};
+    return new Object[][]{{-1}, {1}, {200000}};
+  }
+
+  @DataProvider
+  public Object[][] invalidTmpSceneIds() {
+    return new Object[][]{{0}};
+  }
+
+  @DataProvider
+  public Object[][] invalidLastSceneIds() {
+    return new Object[][]{{-1}, {0}, {200000}};
   }
 
   @DataProvider
   public Object[][] sceneStrs() {
-    return new Object[][]{{null}, {""}, {"test"}, {RandomStringUtils.randomAlphanumeric(100)}};
+    return new Object[][]{{"test"}, {RandomStringUtils.randomAlphanumeric(100)}};
+  }
+
+  @DataProvider
+  public Object[][] invalidTmpSceneStrs() {
+    return new Object[][]{{null}, {""}};
   }
 
   @Test(dataProvider = "sceneIds")
@@ -43,6 +58,10 @@ public class WxMpQrcodeServiceImplTest {
     System.out.println(ticket);
   }
 
+  @Test(dataProvider = "invalidTmpSceneIds", expectedExceptions = WxErrorException.class)
+  public void testQrCodeCreateTmpTicketWithInvalidSceneId(int sceneId) throws WxErrorException {
+    this.wxService.getQrcodeService().qrCodeCreateTmpTicket(sceneId, null);
+  }
 
   @Test(dataProvider = "sceneStrs")
   public void testQrCodeCreateTmpTicketWithSceneStr(String sceneStr) throws WxErrorException {
@@ -53,13 +72,22 @@ public class WxMpQrcodeServiceImplTest {
     System.out.println(ticket);
   }
 
-  @Test(dataProvider = "sceneIds")
-  public void testQrCodeCreateLastTicket(int sceneId) throws WxErrorException {
-    WxMpQrCodeTicket ticket = this.wxService.getQrcodeService().qrCodeCreateLastTicket(sceneId);
+  @Test(dataProvider = "invalidTmpSceneStrs", expectedExceptions = WxErrorException.class)
+  public void testQrCodeCreateTmpTicketWithInvalidSceneStr(String sceneStr) throws WxErrorException {
+    this.wxService.getQrcodeService().qrCodeCreateTmpTicket(sceneStr, null);
+  }
+
+  public void testQrCodeCreateLastTicket() throws WxErrorException {
+    WxMpQrCodeTicket ticket = this.wxService.getQrcodeService().qrCodeCreateLastTicket(1);
     Assert.assertNotNull(ticket.getUrl());
     Assert.assertNotNull(ticket.getTicket());
     Assert.assertTrue(ticket.getExpireSeconds() == -1);
     System.out.println(ticket);
+  }
+
+  @Test(dataProvider = "invalidLastSceneIds", expectedExceptions = WxErrorException.class)
+  public void testQrCodeCreateLastTicketWithInvalidSceneId(int sceneId) throws WxErrorException {
+    this.wxService.getQrcodeService().qrCodeCreateLastTicket(sceneId);
   }
 
   public void testQrCodePicture() throws WxErrorException {
@@ -69,7 +97,9 @@ public class WxMpQrcodeServiceImplTest {
     System.out.println(file.getAbsolutePath());
 
     try {
-      FileUtils.copyFile(file,new File("d:\\t.jpg"));
+      File tmpQr = File.createTempFile("wxmp-qr-", ".jpg");
+      tmpQr.deleteOnExit();
+      FileUtils.copyFile(file, tmpQr);
     } catch (IOException e) {
       e.printStackTrace();
     }

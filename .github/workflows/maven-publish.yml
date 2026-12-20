@@ -140,7 +140,6 @@ jobs:
       - name: Publish to Maven Central
         run: |
           ./mvnw clean deploy -P release \
-            -Dmaven.test.skip=true \
             -Dgpg.args="--batch --yes --pinentry-mode loopback" \
             --no-transfer-progress
         env:
