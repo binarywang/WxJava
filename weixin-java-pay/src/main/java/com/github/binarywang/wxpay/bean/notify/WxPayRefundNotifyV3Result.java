@@ -184,7 +184,7 @@ public class WxPayRefundNotifyV3Result implements Serializable, WxPayBaseNotifyV
      *  示例值：999
      * </pre>
      */
-    @SerializedName(value = "refund_fee", alternate = {"refund"})
+    @SerializedName(value = "refund_fee")
     private Integer refundFee;
     /**
      * <pre>
@@ -277,15 +277,17 @@ public class WxPayRefundNotifyV3Result implements Serializable, WxPayBaseNotifyV
     @SerializedName(value = "from")
     private List<FromItem> from;
 
-    @Deprecated
-    public Integer getRefund() {
-      return this.refundFee;
-    }
-
-    @Deprecated
-    public void setRefund(Integer refund) {
-      this.refundFee = refund;
-    }
+    /**
+     * <pre>
+     * 字段名：退款金额
+     * 变量名：refund
+     * 是否必填：是
+     * 类型：int
+     * 描述：
+     *  退款金额，币种的最小单位，只能为整数，不能超过原订单支付金额。
+     * </pre>
+     */
+    private Integer refund;
   }
 
   @Data
