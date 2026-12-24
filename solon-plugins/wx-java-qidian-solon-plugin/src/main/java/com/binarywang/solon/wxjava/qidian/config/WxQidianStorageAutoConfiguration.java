@@ -40,10 +40,10 @@ public class WxQidianStorageAutoConfiguration {
 
   private final WxQidianProperties wxQidianProperties;
 
-  @Inject("${wx.mp.config-storage.redis.host:")
+  @Inject(value = "${wx.qidian.config-storage.redis.host:}", required = false)
   private String redisHost;
 
-  @Inject("${wx.mp.configStorage.redis.host:")
+  @Inject(value = "${wx.qidian.configStorage.redis.host:}", required = false)
   private String redisHost2;
 
   @Bean

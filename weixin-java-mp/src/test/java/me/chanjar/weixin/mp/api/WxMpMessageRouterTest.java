@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import org.testng.*;
 import org.testng.annotations.*;
 
@@ -24,15 +25,23 @@ import java.util.Map;
 public class WxMpMessageRouterTest {
 
   private WxMpService newTestService() {
-    WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
-    config.setAppId("test-app-id");
-    WxMpService service = new WxMpServiceImpl();
-    service.setWxMpConfigStorage(config);
-    return service;
+    String prev = WxMpConfigStorageHolder.get();
+    try {
+      WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl();
+      config.setAppId("test-app-id");
+      WxMpService service = new WxMpServiceImpl();
+      service.setWxMpConfigStorage(config);
+      return service;
+    } finally {
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 
-  @Test(enabled = false)
-  public void prepare(boolean async, StringBuffer sb, WxMpMessageRouter router) {
+  private void prepare(boolean async, StringBuffer sb, WxMpMessageRouter router) {
     router.setMessageDuplicateChecker(new WxMessageInMemoryDuplicateChecker());
     router
       .rule()
@@ -205,9 +214,15 @@ public class WxMpMessageRouterTest {
     msg.setFromUser("abc");
     router.route(msg);
 
-    Thread.sleep(2000);
-    Assert.assertEquals(ism.getActiveSessions(), 0);
+    waitUntilActiveSessionsZero(ism, 5000L);
+  }
 
+  private static void waitUntilActiveSessionsZero(StandardSessionManager ism, long timeoutMs) throws InterruptedException {
+    long deadline = System.currentTimeMillis() + timeoutMs;
+    while (ism.getActiveSessions() > 0 && System.currentTimeMillis() < deadline) {
+      Thread.sleep(50L);
+    }
+    Assert.assertEquals(ism.getActiveSessions(), 0);
   }
 
   @Test(dataProvider = "standardSessionManager")
@@ -225,8 +240,7 @@ public class WxMpMessageRouterTest {
       msg.setFromUser("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
     {
       final WxMpMessageRouter router = new WxMpMessageRouter(newTestService());
@@ -239,8 +253,7 @@ public class WxMpMessageRouterTest {
       msg.setFromUser("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
 
   }
@@ -259,9 +272,7 @@ public class WxMpMessageRouterTest {
     msg.setFromUser("abc");
     router.route(msg);
 
-    Thread.sleep(2000);
-    Assert.assertEquals(ism.getActiveSessions(), 0);
-
+    waitUntilActiveSessionsZero(ism, 5000L);
   }
 
   @Test(dataProvider = "standardSessionManager")
@@ -278,8 +289,7 @@ public class WxMpMessageRouterTest {
       msg.setFromUser("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
 
     {
@@ -292,8 +302,7 @@ public class WxMpMessageRouterTest {
       msg.setFromUser("abc");
       router.route(msg);
 
-      Thread.sleep(2000);
-      Assert.assertEquals(ism.getActiveSessions(), 0);
+      waitUntilActiveSessionsZero(ism, 5000L);
     }
   }
 

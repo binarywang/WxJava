@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.corpgroup.service.impl;
 import com.google.gson.JsonObject;
 import com.google.inject.Inject;
 import me.chanjar.weixin.common.bean.WxAccessToken;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceApacheHttpClientImpl;
@@ -58,6 +59,9 @@ public class WxCpCgServiceApacheHttpClientImplTest {
     wxCpCorpGroupConfigStorage = new WxCpCorpGroupDefaultConfigImpl();
     wxCpCorpGroupConfigStorage.setCorpId(wxCpService.getWxCpConfigStorage().getCorpId());
     wxCpCorpGroupConfigStorage.setAgentId(wxCpService.getWxCpConfigStorage().getAgentId());
+    if (!MockWeixinServer.isLiveMode()) {
+      wxCpCorpGroupConfigStorage.setBaseApiUrl(wxCpService.getWxCpConfigStorage().getApiUrl(""));
+    }
     return wxCpCorpGroupConfigStorage;
   }
 

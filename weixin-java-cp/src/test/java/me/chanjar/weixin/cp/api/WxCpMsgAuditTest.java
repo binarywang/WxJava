@@ -3,22 +3,23 @@ package me.chanjar.weixin.cp.api;
 import com.google.common.collect.Lists;
 import com.tencent.wework.Finance;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.XmlUtils;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlMessage;
 import me.chanjar.weixin.cp.bean.msgaudit.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import me.chanjar.weixin.cp.constant.WxCpConsts;
-import me.chanjar.weixin.cp.demo.WxCpDemoInMemoryConfigStorage;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import me.chanjar.weixin.cp.util.xml.XStreamTransformer;
-import org.testng.annotations.BeforeTest;
+import org.mockito.Mockito;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.math.BigInteger;
+import java.nio.file.Files;
 import java.util.*;
 
 /**
@@ -39,13 +40,50 @@ public class WxCpMsgAuditTest {
    */
 // com.binarywang.spring.starter.wxjava.cp.config.WxCpServiceAutoConfiguration
   // WxCpServiceImpl.getAccessToken()
-  @BeforeTest
-  private void initCpService() {
+  @BeforeClass
+  private void initCpService() throws Exception {
     if (cpService == null) {
-      InputStream inputStream = ClassLoader.getSystemResourceAsStream("test-config.xml");
-      wxCpConfigStorage = WxCpDemoInMemoryConfigStorage.fromXml(inputStream);
-      cpService = new WxCpServiceImpl();
-      cpService.setWxCpConfigStorage(this.wxCpConfigStorage);
+      WxCpService base = ApiTestModule.createTestService();
+      wxCpConfigStorage = base.getWxCpConfigStorage();
+      if (MockWeixinServer.isLiveMode()) {
+        cpService = base;
+        return;
+      }
+      WxCpMsgAuditService spyAudit = Mockito.spy(base.getMsgAuditService());
+      WxCpChatDatas mockDatas = new WxCpChatDatas();
+      mockDatas.setErrCode(0);
+      mockDatas.setErrMsg("ok");
+      mockDatas.setSdk(1L);
+      WxCpChatDatas.WxCpChatData item = new WxCpChatDatas.WxCpChatData();
+      item.setSeq(1L);
+      item.setMsgId("mock_msgid");
+      mockDatas.setChatData(Collections.singletonList(item));
+
+      WxCpChatModel mockModel = WxCpChatModel.fromJson(
+        "{\"msgid\":\"mock_msgid\",\"action\":\"send\",\"from\":\"u1\",\"tolist\":[\"u2\"],\"msgtime\":1700000000000,\"msgtype\":\"text\",\"text\":{\"content\":\"mock\"}}");
+
+      Mockito.doReturn(mockDatas).when(spyAudit)
+        .getChatDatas(Mockito.anyLong(), Mockito.anyLong(), Mockito.nullable(String.class), Mockito.nullable(String.class), Mockito.anyLong());
+      Mockito.doReturn(mockModel.toJson()).when(spyAudit)
+        .getChatPlainText(Mockito.anyLong(), Mockito.any(), Mockito.anyInt());
+      Mockito.doReturn(mockModel).when(spyAudit)
+        .getDecryptData(Mockito.anyLong(), Mockito.any(), Mockito.anyInt());
+      Mockito.doNothing().when(spyAudit)
+        .getMediaFile(Mockito.anyLong(), Mockito.anyString(), Mockito.nullable(String.class), Mockito.nullable(String.class), Mockito.anyLong(), Mockito.anyString());
+      Mockito.doNothing().when(spyAudit)
+        .getMediaFile(Mockito.anyLong(), Mockito.anyString(), Mockito.nullable(String.class), Mockito.nullable(String.class), Mockito.anyLong(), Mockito.any(java.util.function.Consumer.class));
+      Mockito.doReturn(Collections.singletonList(item)).when(spyAudit)
+        .getChatRecords(Mockito.anyLong(), Mockito.anyLong(), Mockito.nullable(String.class), Mockito.nullable(String.class), Mockito.anyLong());
+      Mockito.doReturn(mockModel).when(spyAudit)
+        .getDecryptChatData(Mockito.any(), Mockito.anyInt());
+      Mockito.doReturn(mockModel.toJson()).when(spyAudit)
+        .getChatRecordPlainText(Mockito.any(), Mockito.anyInt());
+      Mockito.doNothing().when(spyAudit)
+        .downloadMediaFile(Mockito.anyString(), Mockito.nullable(String.class), Mockito.nullable(String.class), Mockito.anyLong(), Mockito.anyString());
+      Mockito.doNothing().when(spyAudit).closeThreadLocalSdk();
+
+      cpService = Mockito.spy(base);
+      Mockito.doReturn(spyAudit).when(cpService).getMsgAuditService();
     }
   }
 
@@ -204,7 +242,7 @@ public class WxCpMsgAuditTest {
            *
            * 目标文件绝对路径+实际文件名，比如：/usr/local/file/20220114/474f866b39d10718810d55262af82662.gif
            */
-          String path = "/usr/local/file/";
+          String path = MockWeixinServer.isLiveMode() ? "/usr/local/file/" : Files.createTempDirectory("wxcp-msgaudit-").toString() + File.separator;
           String msgType = decryptData.getMsgType();
           if (mediaType.contains(decryptData.getMsgType())) {
             // 文件后缀
@@ -291,7 +329,9 @@ public class WxCpMsgAuditTest {
       // 注意：
       // 当此批次数据拉取完毕后，应释放此次sdk
       log.info("释放sdk {}", chatDatas.getSdk());
-      Finance.DestroySdk(chatDatas.getSdk());
+      if (MockWeixinServer.isLiveMode()) {
+        Finance.DestroySdk(chatDatas.getSdk());
+      }
 
     }
 
@@ -751,7 +791,9 @@ public class WxCpMsgAuditTest {
         }
       });
     }
-    Finance.DestroySdk(chatDatas.getSdk());
+    if (MockWeixinServer.isLiveMode()) {
+      Finance.DestroySdk(chatDatas.getSdk());
+    }
   }
 
   /**

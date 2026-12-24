@@ -79,7 +79,7 @@ public class WxMaPromotionServiceImpl implements WxMaPromotionService {
     String responseContent = this.wxMaService.post(PROMOTION_GET_PROMOTER, request);
     JsonObject jsonObject = GsonParser.parse(responseContent);
 
-    if (jsonObject.get(ERR_CODE).getAsInt() != 0 || jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
+    if (jsonObject.get(ERR_CODE).getAsInt() != 0 && jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
 
@@ -175,7 +175,7 @@ public class WxMaPromotionServiceImpl implements WxMaPromotionService {
     String responseContent = this.wxMaService.post(PROMOTION_GET_RELATION, request);
     JsonObject jsonObject = GsonParser.parse(responseContent);
 
-    if (jsonObject.get(ERR_CODE).getAsInt() != 0 || jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
+    if (jsonObject.get(ERR_CODE).getAsInt() != 0 && jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
 
@@ -187,7 +187,7 @@ public class WxMaPromotionServiceImpl implements WxMaPromotionService {
     String responseContent = this.wxMaService.post(PROMOTION_GET_ORDER, request);
     JsonObject jsonObject = GsonParser.parse(responseContent);
 
-    if (jsonObject.get(ERR_CODE).getAsInt() != 0 || jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
+    if (jsonObject.get(ERR_CODE).getAsInt() != 0 && jsonObject.get(ERR_CODE).getAsInt() != ERR_CODE_OF_EMPTY_LIST) {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
 

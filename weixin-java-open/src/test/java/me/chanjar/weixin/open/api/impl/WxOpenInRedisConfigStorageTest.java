@@ -1,5 +1,7 @@
 package me.chanjar.weixin.open.api.impl;
 
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
 import me.chanjar.weixin.open.bean.WxOpenAuthorizerAccessToken;
 import me.chanjar.weixin.open.bean.WxOpenComponentAccessToken;
@@ -17,15 +19,21 @@ public class WxOpenInRedisConfigStorageTest {
 
   @BeforeClass
   public void setWxOpenConfigStorage(){
-    pool = new JedisPool("127.0.0.1", 6379);
+    if (MockWeixinServer.isLiveMode()) {
+      pool = new JedisPool("127.0.0.1", 6379);
+    } else {
+      pool = MockRedisSupport.mockJedisPool();
+    }
     this.wxOpenConfigStorage = new WxOpenInRedisConfigStorage(pool);
     this.wxOpenConfigStorage.setWxOpenInfo("ComponentAppId", "ComponentAppSecret", "ComponentToken","ComponentAesKey");
     this.wxOpenConfigStorage.setComponentVerifyTicket("ComponentVerifyTicket");
   }
 
-  @AfterClass
+  @AfterClass(alwaysRun = true)
   public void clearResource(){
-    pool.close();
+    if (pool != null) {
+      pool.close();
+    }
   }
 
   @Test
@@ -34,7 +42,7 @@ public class WxOpenInRedisConfigStorageTest {
     Assert.assertEquals(componentVerifyTicket, "ComponentVerifyTicket");
   }
 
-  @Test
+  @Test(dependsOnMethods = "testGetComponentVerifyTicket")
   public void testSetComponentVerifyTicket() {
     this.wxOpenConfigStorage.setComponentVerifyTicket("new ComponentVerifyTicket");
     String componentVerifyTicket = this.wxOpenConfigStorage.getComponentVerifyTicket();
@@ -129,7 +137,7 @@ public class WxOpenInRedisConfigStorageTest {
     Assert.assertEquals(expired, true);
   }
 
-  @Test
+  @Test(dependsOnMethods = "testSetComponentVerifyTicket")
   public void testComponentVerifyTicketExpiration() {
     // Test that ComponentVerifyTicket is set correctly
     this.wxOpenConfigStorage.setComponentVerifyTicket("test_ticket_for_expiration");

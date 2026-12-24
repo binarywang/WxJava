@@ -260,6 +260,7 @@ public class WxPayMicropayRequest extends BaseWxPayRequest {
 
   @Override
   protected void storeMap(Map<String, String> map) {
+    map.put("device_info", deviceInfo);
     map.put("version", version);
     map.put("body", body);
     map.put("detail", detail);
@@ -272,6 +273,7 @@ public class WxPayMicropayRequest extends BaseWxPayRequest {
     map.put("limit_pay", limitPay);
     map.put("time_start", timeStart);
     map.put("time_expire", timeExpire);
+    map.put("receipt", receipt);
     map.put("auth_code", authCode);
     map.put("scene_info", sceneInfo);
     map.put("profit_sharing",profitSharing);

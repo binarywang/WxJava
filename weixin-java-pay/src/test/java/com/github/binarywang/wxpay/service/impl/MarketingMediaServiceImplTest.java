@@ -29,16 +29,16 @@ public class MarketingMediaServiceImplTest {
 
   @Test
   public void testMarketingImageUploadV3() throws WxPayException, IOException {
-    String filePath = "你的图片文件的路径地址";
-
-    File file = new File(filePath);
+    File file = java.nio.file.Files.createTempFile("wxpay-mkt-", ".jpg").toFile();
+    file.deleteOnExit();
+    java.nio.file.Files.write(file.toPath(), new byte[]{(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9});
 
     MarketingImageUploadResult imageUploadResult = wxPayService.getMarketingMediaService().imageUploadV3(file);
     String mediaUrl = imageUploadResult.getMediaUrl();
 
     log.info("mediaUrl：[{}]", mediaUrl);
 
-    File file2 = new File(filePath);
+    File file2 = file;
 
     MarketingImageUploadResult imageUploadResult2 = wxPayService.getMarketingMediaService().imageUploadV3(file2);
     String mediaUrl2 = imageUploadResult2.getMediaUrl();

@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.bean.notify;
 
 import com.google.gson.Gson;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -37,7 +38,7 @@ public class WxPayRefundNotifyV3ResultTest {
       GSON.fromJson(json, WxPayRefundNotifyV3Result.DecryptNotifyResult.class);
 
     assertThat(result.getAmount().getRefundFee()).isEqualTo(10);
-    assertThat(result.getAmount().getRefund()).isEqualTo(10);
+    assertThat(result.getAmount().getRefund()).isNull();
     assertThat(result.getAmount().getSettlementRefund()).isEqualTo(9);
     assertThat(result.getAmount().getTotal()).isEqualTo(100);
     assertThat(result.getAmount().getCurrency()).isEqualTo("CNY");
@@ -51,11 +52,29 @@ public class WxPayRefundNotifyV3ResultTest {
   }
 
   @Test
-  public void shouldKeepBackwardCompatibilityForRefundAlias() {
+  public void shouldDeserializeRefundIndependently() {
     WxPayRefundNotifyV3Result.Amount amount =
       GSON.fromJson("{\"refund\":88}", WxPayRefundNotifyV3Result.Amount.class);
 
-    assertThat(amount.getRefundFee()).isEqualTo(88);
+    assertThat(amount.getRefundFee()).isNull();
     assertThat(amount.getRefund()).isEqualTo(88);
+  }
+
+  @DataProvider(name = "independentRefundFields")
+  public Object[][] independentRefundFields() {
+    return new Object[][] {
+      {"{\"refund\":88,\"refund_fee\":10}"},
+      {"{\"refund_fee\":10,\"refund\":88}"}
+    };
+  }
+
+  @Test(dataProvider = "independentRefundFields")
+  public void shouldKeepDifferentRefundFieldsWithoutOverwriting(String amountJson) {
+    String json = "{\"amount\":" + amountJson + "}";
+    WxPayRefundNotifyV3Result.DecryptNotifyResult result =
+      GSON.fromJson(json, WxPayRefundNotifyV3Result.DecryptNotifyResult.class);
+
+    assertThat(result.getAmount().getRefund()).isEqualTo(88);
+    assertThat(result.getAmount().getRefundFee()).isEqualTo(10);
   }
 }

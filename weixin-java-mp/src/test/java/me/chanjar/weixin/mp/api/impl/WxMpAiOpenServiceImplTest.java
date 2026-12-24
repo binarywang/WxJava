@@ -26,17 +26,17 @@ public class WxMpAiOpenServiceImplTest {
   protected WxMpService wxService;
 
   @Test
-  public void testUploadVoice() throws WxErrorException {
+  public void testUploadVoice() throws Exception {
     String voiceId = System.currentTimeMillis() + "a";
     AiLangType lang = AiLangType.zh_CN;
-    this.wxService.getAiOpenService().uploadVoice(voiceId, lang, new File("d:\\t.mp3"));
+    this.wxService.getAiOpenService().uploadVoice(voiceId, lang, new File(ClassLoader.getSystemResource("mm.mp3").toURI()));
   }
 
   @Test
-  public void testRecogniseVoice() throws WxErrorException {
+  public void testRecogniseVoice() throws Exception {
     String voiceId = System.currentTimeMillis() + "a";
     AiLangType lang = AiLangType.zh_CN;
-    final String result = this.wxService.getAiOpenService().recogniseVoice(voiceId, lang, new File("d:\\t.mp3"));
+    final String result = this.wxService.getAiOpenService().recogniseVoice(voiceId, lang, new File(ClassLoader.getSystemResource("mm.mp3").toURI()));
     assertThat(result).isNotEmpty();
   }
 

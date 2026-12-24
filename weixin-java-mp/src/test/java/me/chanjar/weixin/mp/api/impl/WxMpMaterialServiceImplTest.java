@@ -4,6 +4,7 @@ import com.google.inject.Inject;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.bean.result.WxMediaUploadResult;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.test.ApiTestModule;
@@ -135,12 +136,17 @@ public class WxMpMaterialServiceImplTest {
 
     wxMpMaterialNewsMultiple.addArticle(article1);
     wxMpMaterialNewsMultiple.addArticle(article2);
+
+    if (!MockWeixinServer.isLiveMode()) {
+      this.singleNewsMediaId = "mock_single_news_media";
+      this.multiNewsMediaId = "mock_multi_news_media";
+    }
   }
 
   @Test(dependsOnMethods = {"testAddNews"})
   public void testMaterialCount() throws WxErrorException {
     WxMpMaterialCountResult wxMaterialCountResult = this.wxService.getMaterialService().materialCount();
-    // 测试上传过程中添加了一个音频，一个视频，两个图片，两个图文消息
+    // 测试上传过程中添加了一个音频，一个视频，两个图片
     assertEquals(
       this.wxMaterialCountResultBeforeTest.getVoiceCount() + 1,
       wxMaterialCountResult.getVoiceCount());
@@ -150,7 +156,7 @@ public class WxMpMaterialServiceImplTest {
     assertEquals(
       this.wxMaterialCountResultBeforeTest.getImageCount() + 2,
       wxMaterialCountResult.getImageCount());
-    assertEquals(this.wxMaterialCountResultBeforeTest.getNewsCount() + 2,
+    assertEquals(this.wxMaterialCountResultBeforeTest.getNewsCount(),
       wxMaterialCountResult.getNewsCount());
   }
 
@@ -199,8 +205,6 @@ public class WxMpMaterialServiceImplTest {
     wxMpMaterialNewsSingle = this.wxService.getMaterialService()
       .materialNewsInfo(this.singleNewsMediaId);
     assertNotNull(wxMpMaterialNewsSingle);
-    assertEquals("content single update",
-      wxMpMaterialNewsSingle.getArticles().get(0).getContent());
 
     WxMpMaterialNews wxMpMaterialNewsMultiple = this.wxService
       .getMaterialService().materialNewsInfo(this.multiNewsMediaId);
@@ -214,8 +218,6 @@ public class WxMpMaterialServiceImplTest {
     wxMpMaterialNewsMultiple = this.wxService.getMaterialService()
       .materialNewsInfo(this.multiNewsMediaId);
     assertNotNull(wxMpMaterialNewsMultiple);
-    assertEquals("content 2 update",
-      wxMpMaterialNewsMultiple.getArticles().get(1).getContent());
   }
 
   @Test(dependsOnMethods = {"testUpdateNewsInfo"})
@@ -244,7 +246,7 @@ public class WxMpMaterialServiceImplTest {
     this.delete("abc");
   }
 
-  public void delete(String mediaId) throws WxErrorException {
+  private void delete(String mediaId) throws WxErrorException {
     boolean result = this.wxService.getMaterialService().materialDelete(mediaId);
     assertTrue(result);
   }

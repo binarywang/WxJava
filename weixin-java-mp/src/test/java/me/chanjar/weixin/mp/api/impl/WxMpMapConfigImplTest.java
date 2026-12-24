@@ -27,32 +27,43 @@ public class WxMpMapConfigImplTest {
    */
   @Test
   public void testAppidSwitch() throws WxErrorException {
-    // 保存租户A的配置信息，并获取token
-    WxMpMapConfigImpl configAppA = new WxMpMapConfigImpl();
+    String prev = WxMpConfigStorageHolder.get();
     String appidA = "APPID_A";
-    configAppA.setAppId(appidA);
-    configAppA.setSecret("APP_SECRET_A");
-    configAppA.useStableAccessToken(true);
-    String tokenA = "TOKEN_A";
-    configAppA.updateAccessToken(tokenA,60 * 60 * 1);
-    wxService.addConfigStorage(appidA, configAppA);
-    WxMpConfigStorageHolder.set(appidA);
-    assertEquals(this.wxService.getAccessToken(),tokenA);
-
-    // 保存租户B的配置信息，并获取token
-    WxMpMapConfigImpl configAppB = new WxMpMapConfigImpl();
     String appidB = "APPID_B";
-    configAppB.setAppId(appidB);
-    configAppB.setSecret("APP_SECRET_B");
-    configAppB.useStableAccessToken(true);
-    String tokenB = "TOKEN_B";
-    configAppB.updateAccessToken(tokenB,60 * 60 * 1);
-    wxService.addConfigStorage(appidB, configAppB);
-    WxMpConfigStorageHolder.set(appidB);
-    assertEquals(this.wxService.getAccessToken(),tokenB);
+    try {
+      // 保存租户A的配置信息，并获取token
+      WxMpMapConfigImpl configAppA = new WxMpMapConfigImpl();
+      configAppA.setAppId(appidA);
+      configAppA.setSecret("APP_SECRET_A");
+      configAppA.useStableAccessToken(true);
+      String tokenA = "TOKEN_A";
+      configAppA.updateAccessToken(tokenA, 60 * 60 * 1);
+      wxService.addConfigStorage(appidA, configAppA);
+      WxMpConfigStorageHolder.set(appidA);
+      assertEquals(this.wxService.getAccessToken(), tokenA);
 
-    // 上下文切换到租户A 获取租户A的token
-    WxMpConfigStorageHolder.set(appidA);
-    assertEquals(this.wxService.getAccessToken(),tokenA);
+      // 保存租户B的配置信息，并获取token
+      WxMpMapConfigImpl configAppB = new WxMpMapConfigImpl();
+      configAppB.setAppId(appidB);
+      configAppB.setSecret("APP_SECRET_B");
+      configAppB.useStableAccessToken(true);
+      String tokenB = "TOKEN_B";
+      configAppB.updateAccessToken(tokenB, 60 * 60 * 1);
+      wxService.addConfigStorage(appidB, configAppB);
+      WxMpConfigStorageHolder.set(appidB);
+      assertEquals(this.wxService.getAccessToken(), tokenB);
+
+      // 上下文切换到租户A 获取租户A的token
+      WxMpConfigStorageHolder.set(appidA);
+      assertEquals(this.wxService.getAccessToken(), tokenA);
+    } finally {
+      this.wxService.removeConfigStorage(appidA);
+      this.wxService.removeConfigStorage(appidB);
+      if (prev == null) {
+        WxMpConfigStorageHolder.remove();
+      } else {
+        WxMpConfigStorageHolder.set(prev);
+      }
+    }
   }
 }

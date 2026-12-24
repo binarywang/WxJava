@@ -3,6 +3,9 @@ package me.chanjar.weixin.cp.tp.service.impl;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.redis.RedissonWxRedisOps;
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import me.chanjar.weixin.common.test.MockWeixinServer;
+import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.bean.WxCpProviderToken;
 import me.chanjar.weixin.cp.bean.WxCpTpCorpId2OpenCorpId;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
@@ -17,6 +20,8 @@ import org.redisson.config.Config;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
+
+import java.io.IOException;
 
 /**
  * 测试用参数请在自己的企业微信第三方开发者后台查找匹配
@@ -83,14 +88,25 @@ public class WxCpTpServiceApacheHttpClientImplTest {
    * @return the wx cp tp config storage
    */
   public WxCpTpConfigStorage wxCpTpConfigStorage() {
-    WxCpTpRedissonConfigImpl wxCpTpRedissonConfig=new WxCpTpRedissonConfigImpl(redissonClient(),"");
-    wxCpTpRedissonConfig.setBaseApiUrl(API_URL);
+    WxCpTpRedissonConfigImpl wxCpTpRedissonConfig = new WxCpTpRedissonConfigImpl(redissonClient(), "");
+    String apiUrl = API_URL;
+    if (!MockWeixinServer.isLiveMode()) {
+      try {
+        apiUrl = ApiTestModule.getOrStartMockServer().getBaseUrl();
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      }
+    }
+    wxCpTpRedissonConfig.setBaseApiUrl(apiUrl);
     wxCpTpRedissonConfig.setSuiteId(SUITE_ID);
     wxCpTpRedissonConfig.setSuiteSecret(SUITE_SECRET);
     wxCpTpRedissonConfig.setToken(TOKEN);
     wxCpTpRedissonConfig.setEncodingAESKey(AES_KEY);
     wxCpTpRedissonConfig.setCorpId(PROVIDER_CORP_ID);
     wxCpTpRedissonConfig.setProviderSecret(PROVIDER_SECRET);
+    if (!MockWeixinServer.isLiveMode()) {
+      wxCpTpRedissonConfig.updateSuiteTicket("mock_suite_ticket", 7200);
+    }
     return wxCpTpRedissonConfig;
   }
 
@@ -100,6 +116,9 @@ public class WxCpTpServiceApacheHttpClientImplTest {
    * @return the redisson client
    */
   public RedissonClient redissonClient() {
+    if (!MockWeixinServer.isLiveMode()) {
+      return MockRedisSupport.mockRedissonClient();
+    }
     Config config = new Config();
     config.useSingleServer().setAddress(REDIS_ADDR).setConnectTimeout(10 * 1000).setDatabase(6)
       .setPassword(REDIS_PASSWD).setConnectionMinimumIdleSize(2).setConnectionPoolSize(2);

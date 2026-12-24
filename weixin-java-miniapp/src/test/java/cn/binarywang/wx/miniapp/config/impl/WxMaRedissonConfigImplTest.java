@@ -1,11 +1,14 @@
 package cn.binarywang.wx.miniapp.config.impl;
 
 import lombok.SneakyThrows;
+import me.chanjar.weixin.common.test.MockRedisSupport;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
 import org.redisson.config.TransportMode;
 import org.testng.Assert;
+import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -16,19 +19,32 @@ import org.testng.annotations.Test;
 public class WxMaRedissonConfigImplTest {
 
   WxMaDefaultConfigImpl wxMaConfig;
+  private RedissonClient redisson;
 
   @BeforeMethod
   public void setUp() {
-    Config config = new Config();
-    config.useSingleServer().setAddress("redis://127.0.0.1:6379")
-      .setDatabase(0);
-    config.setTransportMode(TransportMode.NIO);
-    RedissonClient redisson = Redisson.create(config);
+    if (MockWeixinServer.isLiveMode()) {
+      Config config = new Config();
+      config.useSingleServer().setAddress("redis://127.0.0.1:6379")
+        .setDatabase(0);
+      config.setTransportMode(TransportMode.NIO);
+      redisson = Redisson.create(config);
+    } else {
+      redisson = MockRedisSupport.mockRedissonClient();
+    }
     wxMaConfig = new WxMaRedissonConfigImpl(redisson);
     wxMaConfig.setAppid("appid12345678");
-    wxMaConfig.updateAccessToken("accessToken", 5); //有效期5秒
-    wxMaConfig.updateJsapiTicket("jsapiTicket", 5);
-    wxMaConfig.updateCardApiTicket("cardApiTicket", 5);
+    int ttl = MockWeixinServer.isLiveMode() ? 5 : 4;
+    wxMaConfig.updateAccessToken("accessToken", ttl);
+    wxMaConfig.updateJsapiTicket("jsapiTicket", ttl);
+    wxMaConfig.updateCardApiTicket("cardApiTicket", ttl);
+  }
+
+  @AfterMethod(alwaysRun = true)
+  public void tearDown() {
+    if (redisson != null) {
+      redisson.shutdown();
+    }
   }
 
   @SneakyThrows
@@ -37,7 +53,7 @@ public class WxMaRedissonConfigImplTest {
     String accessToken = wxMaConfig.getAccessToken();
     Assert.assertEquals(accessToken, "accessToken");
     Assert.assertFalse(wxMaConfig.isAccessTokenExpired());
-    Thread.sleep(6000);//休眠6s
+    Thread.sleep(MockWeixinServer.isLiveMode() ? 6000 : 2200);
     Assert.assertTrue(wxMaConfig.isAccessTokenExpired());
   }
 
@@ -47,7 +63,7 @@ public class WxMaRedissonConfigImplTest {
     String jsapiTicket = wxMaConfig.getJsapiTicket();
     Assert.assertEquals(jsapiTicket, "jsapiTicket");
     Assert.assertFalse(wxMaConfig.isJsapiTicketExpired());
-    Thread.sleep(6000);//休眠6s
+    Thread.sleep(MockWeixinServer.isLiveMode() ? 6000 : 2200);
     Assert.assertTrue(wxMaConfig.isJsapiTicketExpired());
   }
 
@@ -57,7 +73,7 @@ public class WxMaRedissonConfigImplTest {
     String cardApiTicket = wxMaConfig.getCardApiTicket();
     Assert.assertEquals(cardApiTicket, "cardApiTicket");
     Assert.assertFalse(wxMaConfig.isCardApiTicketExpired());
-    Thread.sleep(6000);//休眠6s
+    Thread.sleep(MockWeixinServer.isLiveMode() ? 6000 : 2200);
     Assert.assertTrue(wxMaConfig.isCardApiTicketExpired());
   }
 

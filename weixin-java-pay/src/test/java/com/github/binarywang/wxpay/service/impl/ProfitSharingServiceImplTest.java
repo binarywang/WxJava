@@ -12,6 +12,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.testbase.ApiTestModule;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
@@ -148,12 +149,23 @@ public class ProfitSharingServiceImplTest {
   @Test
   public void testProfitSharingNotifyData() throws WxPayException {
     SignatureHeader header = new SignatureHeader();
-    header.setSerial("Wechatpay-Serial");
-    header.setTimeStamp("Wechatpay-Timestamp");
-    header.setNonce("Wechatpay-Nonce");
-    header.setSignature("Wechatpay-Signature");
-    String data = "body";
-    log.info(this.payService.getProfitSharingService().parseProfitSharingNotifyResult(data,header).toString());
+    String data;
+    if (MockWeixinServer.isLiveMode()) {
+      header.setSerial("Wechatpay-Serial");
+      header.setTimeStamp("Wechatpay-Timestamp");
+      header.setNonce("Wechatpay-Nonce");
+      header.setSignature("Wechatpay-Signature");
+      data = "body";
+    } else {
+      data = ApiTestModule.buildEncryptedV3Notify("profitsharing", "{\"transaction_id\":\"4200000431201910234736634272\",\"order_id\":\"3008450740201411110007820472\"}");
+      String ts = String.valueOf(System.currentTimeMillis() / 1000L);
+      String nonce = "mocknonce123";
+      header.setSerial(ApiTestModule.getPlatformCertSerial());
+      header.setTimeStamp(ts);
+      header.setNonce(nonce);
+      header.setSignature(ApiTestModule.signV3Message(ts + "\n" + nonce + "\n" + data + "\n"));
+    }
+    log.info(this.payService.getProfitSharingService().parseProfitSharingNotifyResult(data, header).toString());
   }
 
 }

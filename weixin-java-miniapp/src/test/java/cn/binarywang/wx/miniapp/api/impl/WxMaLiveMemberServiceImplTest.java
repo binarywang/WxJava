@@ -34,7 +34,7 @@ public class WxMaLiveMemberServiceImplTest {
 
   @Test
   public void testListByRole() throws WxErrorException {
-    final JsonArray result = this.wxService.getLiveMemberService().listByRole(null, null, null, null);
+    final JsonArray result = this.wxService.getLiveMemberService().listByRole(1, 0, 10, "");
     System.out.println(result);
   }
 }

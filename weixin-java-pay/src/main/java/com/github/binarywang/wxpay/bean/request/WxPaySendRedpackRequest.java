@@ -195,6 +195,11 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
     map.put("client_ip", clientIp);
     map.put("act_name", actName);
     map.put("remark", remark);
+    map.put("wxappid", wxAppid);
+    map.put("msgappid", msgAppid);
+    map.put("scene_id", sceneId);
+    map.put("risk_info", riskInfo);
+    map.put("consume_mch_id", consumeMchId);
   }
 
 }

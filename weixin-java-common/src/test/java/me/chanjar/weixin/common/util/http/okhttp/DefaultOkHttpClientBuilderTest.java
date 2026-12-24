@@ -1,9 +1,12 @@
 package me.chanjar.weixin.common.util.http.okhttp;
 
+import me.chanjar.weixin.common.test.MockWeixinServer;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.testng.Assert;
+import org.testng.annotations.AfterClass;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -11,6 +14,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class DefaultOkHttpClientBuilderTest {
+  private static MockWeixinServer mockServer;
+  private static String testUrl;
+
+  @BeforeClass
+  public void startMockServer() throws IOException {
+    mockServer = new MockWeixinServer().start();
+    testUrl = mockServer.getBaseUrl() + "/ok";
+  }
+
+  @AfterClass(alwaysRun = true)
+  public void stopMockServer() {
+    if (mockServer != null) {
+      mockServer.close();
+    }
+  }
+
   @Test
   public void testBuild() throws Exception {
     DefaultOkHttpClientBuilder builder1 = DefaultOkHttpClientBuilder.get();
@@ -46,7 +65,7 @@ public class DefaultOkHttpClientBuilderTest {
     public void run() {
       client = DefaultOkHttpClientBuilder.get().build();
       Request request = new Request.Builder()
-        .url("http://www.sina.com.cn/")
+        .url(testUrl)
         .build();
       try (Response response = client.newCall(request).execute()) {
         respState = response.code();

@@ -19,6 +19,8 @@ import java.io.InputStream;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.*;
 
 @Test
@@ -158,7 +160,7 @@ public class WxMpImgProcServiceImplTest {
         "        \"h\": 900\n" +
         "    }\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.get(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxImgProcService wxMpImgProcService = new WxMpImgProcServiceImpl(wxService);
       final WxImgProcQrCodeResult result = wxMpImgProcService.qrCode("abc");
       assertThat(result).isNotNull();
@@ -172,7 +174,7 @@ public class WxMpImgProcServiceImplTest {
         "    \"errmsg\": \"ok\", \n" +
         "    \"media_id\": \"6WXsIXkG7lXuDLspD9xfm5dsvHzb0EFl0li6ySxi92ap8Vl3zZoD9DpOyNudeJGB\"\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.get(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxImgProcService wxMpImgProcService = new WxMpImgProcServiceImpl(wxService);
       final WxImgProcSuperResolutionResult result = wxMpImgProcService.superResolution("abc");
       assertThat(result).isNotNull();
@@ -203,7 +205,7 @@ public class WxMpImgProcServiceImplTest {
         "        \"h\": 728\n" +
         "    }\n" +
         "}";
-      when(wxService.get(anyString(), anyString())).thenReturn(returnJson);
+      when(wxService.post(anyString(), anyString())).thenReturn(returnJson);
       final WxImgProcService wxMpImgProcService = new WxMpImgProcServiceImpl(wxService);
       final WxImgProcAiCropResult result = wxMpImgProcService.aiCrop("abc");
       assertThat(result).isNotNull();
