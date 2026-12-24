@@ -2,6 +2,7 @@ package me.chanjar.weixin.mp.util.requestexecuter.voice;
 
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.HttpClientAvailability;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.ResponseHandler;
@@ -35,6 +36,9 @@ public abstract class VoiceUploadRequestExecutor<H, P> implements RequestExecuto
         return new VoiceUploadApacheHttpRequestExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp);
       case HTTP_COMPONENTS:
+        if (!HttpClientAvailability.HTTP_COMPONENTS) {
+          throw new NoClassDefFoundError("org.apache.hc.client5.http.impl.classic.CloseableHttpClient");
+        }
         return new VoiceUploadHttpComponentsRequestExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
       default:

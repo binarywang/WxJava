@@ -44,10 +44,19 @@ public abstract class MinishopUploadRequestCustomizeExecutor<H, P> implements Re
         return new ApacheMinishopMediaUploadRequestCustomizeExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp, respType, imgUrl);
       case JODD_HTTP:
+        if (!HttpClientAvailability.JODD) {
+          throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
+        }
         return new JoddHttpMinishopMediaUploadRequestCustomizeExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp, respType, imgUrl);
       case OK_HTTP:
+        if (!HttpClientAvailability.OKHTTP) {
+          throw new NoClassDefFoundError("okhttp3.OkHttpClient");
+        }
         return new OkHttpMinishopMediaUploadRequestCustomizeExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp, respType, imgUrl);
       case HTTP_COMPONENTS:
+        if (!HttpClientAvailability.HTTP_COMPONENTS) {
+          throw new NoClassDefFoundError("org.apache.hc.client5.http.impl.classic.CloseableHttpClient");
+        }
         return new HttpComponentsMinishopMediaUploadRequestCustomizeExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp, respType, imgUrl);
       default:

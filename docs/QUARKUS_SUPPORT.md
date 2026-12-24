@@ -34,6 +34,7 @@ The culprit object has been instantiated by the 'org.apache.http.impl.auth.NTLME
 
 - `META-INF/native-image/com.github.binarywang/weixin-java-common/native-image.properties`
   - 配置 Apache HttpClient 相关类在运行时初始化，避免在构建时创建 SecureRandom 实例
+  - 将 `DefaultApacheHttpClientBuilder` 和其单例持有类延迟到运行时初始化，避免将 SSL 对象写入镜像堆
 
 - `META-INF/native-image/com.github.binarywang/weixin-java-common/reflect-config.json`
   - 配置反射访问的类和方法
@@ -77,6 +78,10 @@ native-image --no-fallback \
 ```
 
 WxJava 的配置文件会自动被 Native Image 工具识别和应用。
+
+公共 HTTP 执行器及公众号执行器会根据构建时类路径中的 HTTP 客户端依赖裁剪不可用的实现。
+例如，使用默认 Apache HttpClient 4 时，无需为这些执行器额外引入 HttpClient 5、Jodd 或 OkHttp。
+如需使用其他客户端，应在构建原生镜像时加入相应依赖；原生镜像生成后不能再通过添加依赖启用新的实现。
 
 ## 测试验证
 

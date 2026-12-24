@@ -42,10 +42,19 @@ public abstract class BaseMediaDownloadRequestExecutor<H, P> implements RequestE
         return new ApacheMediaDownloadRequestExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp, tmpDirFile);
       case JODD_HTTP:
+        if (!HttpClientAvailability.JODD) {
+          throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
+        }
         return new JoddHttpMediaDownloadRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp, tmpDirFile);
       case OK_HTTP:
+        if (!HttpClientAvailability.OKHTTP) {
+          throw new NoClassDefFoundError("okhttp3.OkHttpClient");
+        }
         return new OkHttpMediaDownloadRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp, tmpDirFile);
       case HTTP_COMPONENTS:
+        if (!HttpClientAvailability.HTTP_COMPONENTS) {
+          throw new NoClassDefFoundError("org.apache.hc.client5.http.impl.classic.CloseableHttpClient");
+        }
         return new HttpComponentsMediaDownloadRequestExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp, tmpDirFile);
       default:

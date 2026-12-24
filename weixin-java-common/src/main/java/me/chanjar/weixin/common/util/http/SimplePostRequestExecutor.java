@@ -40,12 +40,21 @@ public abstract class SimplePostRequestExecutor<H, P> implements RequestExecutor
         return new ApacheSimplePostRequestExecutor(
           (RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost>) requestHttp);
       case JODD_HTTP:
-        return new JoddHttpSimplePostRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp);
+        if (HttpClientAvailability.JODD) {
+          return new JoddHttpSimplePostRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp);
+        }
+        throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
       case OK_HTTP:
-        return new OkHttpSimplePostRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp);
+        if (HttpClientAvailability.OKHTTP) {
+          return new OkHttpSimplePostRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp);
+        }
+        throw new NoClassDefFoundError("okhttp3.OkHttpClient");
       case HTTP_COMPONENTS:
-        return new HttpComponentsSimplePostRequestExecutor(
-          (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
+        if (HttpClientAvailability.HTTP_COMPONENTS) {
+          return new HttpComponentsSimplePostRequestExecutor(
+            (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
+        }
+        throw new NoClassDefFoundError("org.apache.hc.core5.http.HttpEntity");
       default:
         throw new IllegalArgumentException("不支持的http执行器类型：" + requestHttp.getRequestType());
     }
