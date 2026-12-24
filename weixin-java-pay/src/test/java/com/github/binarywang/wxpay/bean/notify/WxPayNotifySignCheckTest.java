@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.bean.notify;
 
 import com.github.binarywang.wxpay.bean.result.WxSignStatusNotifyResult;
+import com.github.binarywang.wxpay.bean.result.WxSignQueryResult;
 import com.github.binarywang.wxpay.bean.result.WxWithholdNotifyResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
@@ -204,15 +205,22 @@ public class WxPayNotifySignCheckTest {
     assertThatThrownBy(() -> papService.parseSignNotifyResult(toXml(params)))
       .isInstanceOf(WxPayException.class)
       .hasMessageContaining("伪造的通知");
+    assertThatThrownBy(() -> papService.parseSignStatusNotifyResult(toXml(params)))
+      .isInstanceOf(WxPayException.class)
+      .hasMessageContaining("伪造的通知");
 
     params.put("return_code", "SUCCESS");
     params.put("sign", "INVALID_SIGN_VALUE");
     assertThatThrownBy(() -> papService.parseSignNotifyResult(toXml(params)))
       .isInstanceOf(WxPayException.class);
+    assertThatThrownBy(() -> papService.parseSignStatusNotifyResult(toXml(params)))
+      .isInstanceOf(WxPayException.class);
 
     params.remove("sign");
     params.put("sign", SignUtils.createSign(params, WxPayConstants.SignType.MD5, TEST_MCH_KEY, new String[0]));
-    WxSignStatusNotifyResult valid = papService.parseSignNotifyResult(toXml(params));
+    WxSignQueryResult legacy = papService.parseSignNotifyResult(toXml(params));
+    assertThat(legacy.getContractCode()).isEqualTo(TEST_CONTRACT_CODE);
+    WxSignStatusNotifyResult valid = papService.parseSignStatusNotifyResult(toXml(params));
     assertThat(valid.getContractCode()).isEqualTo(TEST_CONTRACT_CODE);
     assertThat(valid.getContractId()).isEqualTo("test_contract_id");
     assertThat(valid.getChangeType()).isEqualTo("DELETE");
@@ -223,9 +231,28 @@ public class WxPayNotifySignCheckTest {
     params.remove("contract_termination_mode");
     params.put("change_type", "ADD");
     params.put("sign", SignUtils.createSign(params, WxPayConstants.SignType.MD5, TEST_MCH_KEY, new String[0]));
-    valid = papService.parseSignNotifyResult(toXml(params));
+    valid = papService.parseSignStatusNotifyResult(toXml(params));
     assertThat(valid.getChangeType()).isEqualTo("ADD");
     assertThat(valid.getContractTerminationMode()).isNull();
+  }
+
+  @Test
+  public void testParseSignStatusNotifyResultUsesExistingImplementation() throws WxPayException {
+    WxEntrustPapService papService = new WxEntrustPapServiceImpl(this.wxPayService) {
+      @Override
+      public WxSignQueryResult parseSignNotifyResult(String xmlData) throws WxPayException {
+        if (xmlData.contains("rejected")) {
+          throw new WxPayException("rejected");
+        }
+        return new WxSignQueryResult();
+      }
+    };
+
+    assertThat(papService.parseSignStatusNotifyResult("<xml><change_type>ADD</change_type></xml>").getChangeType())
+      .isEqualTo("ADD");
+    assertThatThrownBy(() -> papService.parseSignStatusNotifyResult("<xml><rejected/></xml>"))
+      .isInstanceOf(WxPayException.class)
+      .hasMessageContaining("rejected");
   }
 
   private Map<String, String> buildBaseOrderNotifyParams(String returnCode) {

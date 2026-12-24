@@ -179,9 +179,21 @@ public interface WxEntrustPapService {
    *    2、当收到通知进行处理时，首先检查对应业务数据的状态，判断该通知是否已经处理过，如果没有处理过再进行处理，如果处理过直接返回结果成功。在对业务数据进行状态检查和处理之前，要采用数据锁进行并发控制，以避免函数重入造成的数据混乱。
    * </pre>
    *
-   * @param xmlData 签约、解约通知 XML
-   * @return 解析并验签后的签约、解约通知结果
+   * @param xmlData the wx withhold order query request
+   * @return wx sign result
    * @throws WxPayException the wx pay exception
    */
-  WxSignStatusNotifyResult parseSignNotifyResult(String xmlData) throws WxPayException;
+  WxSignQueryResult parseSignNotifyResult(String xmlData) throws WxPayException;
+
+  /**
+   * 解析签约、解约通知，并通过原有通知解析方法进行校验。
+   *
+   * @param xmlData 签约、解约通知 XML
+   * @return 签约、解约通知结果
+   * @throws WxPayException 通知校验失败时抛出
+   */
+  default WxSignStatusNotifyResult parseSignStatusNotifyResult(String xmlData) throws WxPayException {
+    parseSignNotifyResult(xmlData);
+    return BaseWxPayResult.fromXML(xmlData, WxSignStatusNotifyResult.class);
+  }
 }

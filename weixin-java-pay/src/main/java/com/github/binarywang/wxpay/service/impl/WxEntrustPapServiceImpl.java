@@ -179,8 +179,8 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
    * @throws WxPayException 签名缺失、签名校验失败或业务结果异常时抛出
    */
   @Override
-  public WxSignStatusNotifyResult parseSignNotifyResult(String xmlData) throws WxPayException {
-    WxSignStatusNotifyResult result = BaseWxPayResult.fromXML(xmlData, WxSignStatusNotifyResult.class);
+  public WxSignQueryResult parseSignNotifyResult(String xmlData) throws WxPayException {
+    WxSignQueryResult result = BaseWxPayResult.fromXML(xmlData, WxSignQueryResult.class);
     if (StringUtils.isBlank(result.getSign())) {
       throw new WxPayException("伪造的通知！");
     }
