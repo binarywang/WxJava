@@ -1,11 +1,11 @@
 package com.github.binarywang.wxpay.bean.notify;
 
-import com.github.binarywang.wxpay.bean.result.WxSignQueryResult;
 import com.github.binarywang.wxpay.bean.result.WxSignStatusNotifyResult;
 import com.github.binarywang.wxpay.bean.result.WxWithholdNotifyResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.WxEntrustPapService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.service.impl.WxEntrustPapServiceImpl;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceImpl;
@@ -187,7 +187,7 @@ public class WxPayNotifySignCheckTest {
 
   @Test
   public void testParseSignNotifyResultRequiresSign() throws WxPayException {
-    WxEntrustPapServiceImpl papService = new WxEntrustPapServiceImpl(this.wxPayService);
+    WxEntrustPapService papService = new WxEntrustPapServiceImpl(this.wxPayService);
     Map<String, String> params = new LinkedHashMap<>();
     params.put("return_code", "");
     params.put("result_code", "SUCCESS");
@@ -196,15 +196,36 @@ public class WxPayNotifySignCheckTest {
     params.put("contract_code", TEST_CONTRACT_CODE);
     params.put("plan_id", TEST_PLAN_ID);
     params.put("openid", TEST_OPEN_ID);
+    params.put("contract_id", "test_contract_id");
+    params.put("change_type", "DELETE");
+    params.put("operate_time", "20240101120000");
+    params.put("contract_termination_mode", "2");
 
     assertThatThrownBy(() -> papService.parseSignNotifyResult(toXml(params)))
       .isInstanceOf(WxPayException.class)
       .hasMessageContaining("伪造的通知");
 
     params.put("return_code", "SUCCESS");
+    params.put("sign", "INVALID_SIGN_VALUE");
+    assertThatThrownBy(() -> papService.parseSignNotifyResult(toXml(params)))
+      .isInstanceOf(WxPayException.class);
+
+    params.remove("sign");
     params.put("sign", SignUtils.createSign(params, WxPayConstants.SignType.MD5, TEST_MCH_KEY, new String[0]));
-    WxSignQueryResult valid = papService.parseSignNotifyResult(toXml(params));
+    WxSignStatusNotifyResult valid = papService.parseSignNotifyResult(toXml(params));
     assertThat(valid.getContractCode()).isEqualTo(TEST_CONTRACT_CODE);
+    assertThat(valid.getContractId()).isEqualTo("test_contract_id");
+    assertThat(valid.getChangeType()).isEqualTo("DELETE");
+    assertThat(valid.getOperateTime()).isEqualTo("20240101120000");
+    assertThat(valid.getContractTerminationMode()).isEqualTo(2);
+
+    params.remove("sign");
+    params.remove("contract_termination_mode");
+    params.put("change_type", "ADD");
+    params.put("sign", SignUtils.createSign(params, WxPayConstants.SignType.MD5, TEST_MCH_KEY, new String[0]));
+    valid = papService.parseSignNotifyResult(toXml(params));
+    assertThat(valid.getChangeType()).isEqualTo("ADD");
+    assertThat(valid.getContractTerminationMode()).isNull();
   }
 
   private Map<String, String> buildBaseOrderNotifyParams(String returnCode) {
