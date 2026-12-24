@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.notify;
 
-import com.github.binarywang.wxpay.bean.result.WxSignStatusNotifyResult;
 import com.github.binarywang.wxpay.bean.result.WxSignQueryResult;
+import com.github.binarywang.wxpay.bean.result.WxSignStatusNotifyResult;
 import com.github.binarywang.wxpay.bean.result.WxWithholdNotifyResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
@@ -17,6 +17,7 @@ import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -187,7 +188,7 @@ public class WxPayNotifySignCheckTest {
   }
 
   @Test
-  public void testParseSignNotifyResultRequiresSign() throws WxPayException {
+  public void testParseSignNotifyResultRequiresSign() throws Exception {
     WxEntrustPapService papService = new WxEntrustPapServiceImpl(this.wxPayService);
     Map<String, String> params = new LinkedHashMap<>();
     params.put("return_code", "");
@@ -226,6 +227,24 @@ public class WxPayNotifySignCheckTest {
     assertThat(valid.getChangeType()).isEqualTo("DELETE");
     assertThat(valid.getOperateTime()).isEqualTo("20240101120000");
     assertThat(valid.getContractTerminationMode()).isEqualTo(2);
+
+    // Java 8 客户端使用修复前的支付 SDK JAR 编译，分别通过接口和实现类调用旧方法。
+    String legacyClass = "yv66vgAAADQAGwoABQASCwATABQKAAUAFAcAFQcAFgEABjxpbml0PgEANShMY29tL2dpdGh1Yi9iaW5hcnl3YW5nL3d4cGF5L3NlcnZpY2UvV3hQYXlTZXJ2aWNlOylWAQAEQ29kZQEAD0xpbmVOdW1iZXJUYWJsZQEADWNhbGxJbnRlcmZhY2UBAIgoTGNvbS9naXRodWIvYmluYXJ5d2FuZy93eHBheS9zZXJ2aWNlL1d4RW50cnVzdFBhcFNlcnZpY2U7TGphdmEvbGFuZy9TdHJpbmc7KUxjb20vZ2l0aHViL2JpbmFyeXdhbmcvd3hwYXkvYmVhbi9yZXN1bHQvV3hTaWduUXVlcnlSZXN1bHQ7AQAKRXhjZXB0aW9ucwcAFwEADGNhbGxDb25jcmV0ZQEAkShMY29tL2dpdGh1Yi9iaW5hcnl3YW5nL3d4cGF5L3NlcnZpY2UvaW1wbC9XeEVudHJ1c3RQYXBTZXJ2aWNlSW1wbDtMamF2YS9sYW5nL1N0cmluZzspTGNvbS9naXRodWIvYmluYXJ5d2FuZy93eHBheS9iZWFuL3Jlc3VsdC9XeFNpZ25RdWVyeVJlc3VsdDsBAApTb3VyY2VGaWxlAQAbTGVnYWN5U2lnbk5vdGlmeUNhbGxlci5qYXZhDAAGAAcHABgMABkAGgEAFkxlZ2FjeVNpZ25Ob3RpZnlDYWxsZXIBAEBjb20vZ2l0aHViL2JpbmFyeXdhbmcvd3hwYXkvc2VydmljZS9pbXBsL1d4RW50cnVzdFBhcFNlcnZpY2VJbXBsAQA0Y29tL2dpdGh1Yi9iaW5hcnl3YW5nL3d4cGF5L2V4Y2VwdGlvbi9XeFBheUV4Y2VwdGlvbgEAN2NvbS9naXRodWIvYmluYXJ5d2FuZy93eHBheS9zZXJ2aWNlL1d4RW50cnVzdFBhcFNlcnZpY2UBABVwYXJzZVNpZ25Ob3RpZnlSZXN1bHQBAE8oTGphdmEvbGFuZy9TdHJpbmc7KUxjb20vZ2l0aHViL2JpbmFyeXdhbmcvd3hwYXkvYmVhbi9yZXN1bHQvV3hTaWduUXVlcnlSZXN1bHQ7ACEABAAFAAAAAAADAAEABgAHAAEACAAAAB4AAgACAAAABiortwABsQAAAAEACQAAAAYAAQAAAAgAAQAKAAsAAgAIAAAAIAACAAMAAAAIKyy5AAICALAAAAABAAkAAAAGAAEAAAAKAAwAAAAEAAEADQABAA4ADwACAAgAAAAeAAIAAwAAAAYrLLYAA7AAAAABAAkAAAAGAAEAAAANAAwAAAAEAAEADQABABAAAAACABE=";
+    byte[] bytecode = Base64.getDecoder().decode(legacyClass);
+    Class<?> callerClass = new ClassLoader(getClass().getClassLoader()) {
+      Class<?> loadLegacyClass() {
+        return defineClass(null, bytecode, 0, bytecode.length);
+      }
+    }.loadLegacyClass();
+    WxEntrustPapServiceImpl caller = (WxEntrustPapServiceImpl) callerClass.getConstructor(WxPayService.class)
+      .newInstance(this.wxPayService);
+    WxSignQueryResult interfaceResult = (WxSignQueryResult) callerClass
+      .getMethod("callInterface", WxEntrustPapService.class, String.class).invoke(caller, caller, toXml(params));
+    WxSignQueryResult concreteResult = (WxSignQueryResult) callerClass
+      .getMethod("callConcrete", WxEntrustPapServiceImpl.class, String.class).invoke(caller, caller, toXml(params));
+    assertThat(interfaceResult.getContractCode()).isEqualTo(TEST_CONTRACT_CODE);
+    assertThat(concreteResult.getContractCode()).isEqualTo(TEST_CONTRACT_CODE);
+    assertThat(caller.parseSignStatusNotifyResult(toXml(params)).getChangeType()).isEqualTo("DELETE");
 
     params.remove("sign");
     params.remove("contract_termination_mode");
