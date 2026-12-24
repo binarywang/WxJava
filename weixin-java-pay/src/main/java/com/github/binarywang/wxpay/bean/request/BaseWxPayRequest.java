@@ -151,10 +151,13 @@ public abstract class BaseWxPayRequest implements Serializable {
   }
 
   /**
-   * 元转分
+   * 元转分，不足一分的部分四舍五入（与 {@link #yuanToFen(String)} 一致）.
+   *
+   * @param yuan 将要转换的元的数值
+   * @return 分
    */
   public static Integer yuan2Fen(BigDecimal yuan) {
-    return yuan.multiply(BigDecimal.valueOf(100)).setScale(2, RoundingMode.HALF_UP).intValue();
+    return yuan.multiply(BigDecimal.valueOf(100)).setScale(0, RoundingMode.HALF_UP).intValue();
   }
 
   /**
