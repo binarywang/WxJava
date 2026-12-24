@@ -263,6 +263,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
     map.put("refund_account", refundAccount);
     map.put("refund_desc", refundDesc);
     map.put("notify_url", notifyUrl);
+    map.put("detail", detail);
   }
 
 }
