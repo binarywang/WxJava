@@ -6,6 +6,7 @@ import com.binarywang.spring.starter.wxjava.open.service.WxOpenMultiServices;
 import com.binarywang.spring.starter.wxjava.open.service.WxOpenMultiServicesImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.apache.DefaultApacheHttpClientBuilder;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
@@ -15,10 +16,8 @@ import me.chanjar.weixin.open.api.impl.WxOpenServiceApacheHttpClientImpl;
 import me.chanjar.weixin.open.api.impl.WxOpenServiceHttpComponentsImpl;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * WxOpenConfigStorage 抽象配置类
@@ -38,17 +37,8 @@ public abstract class AbstractWxOpenConfiguration {
     /**
      * 校验 appId 是否唯一，避免使用 redis 缓存 token、ticket 时错乱。
      */
-    Collection<WxOpenSingleProperties> apps = appsMap.values();
-    if (apps.size() > 1) {
-      // 校验 appId 是否唯一
-      String nullAppIdPlaceholder = "__NULL_APP_ID__";
-      boolean multi = apps.stream()
-        // 没有 appId，如果不判断是否为空，这里会报 NPE 异常
-        .collect(Collectors.groupingBy(c -> c.getAppId() == null ? nullAppIdPlaceholder : c.getAppId(), Collectors.counting()))
-        .entrySet().stream().anyMatch(e -> e.getValue() > 1);
-      if (multi) {
-        throw new RuntimeException("请确保微信开放平台配置 appId 的唯一性");
-      }
+    if (DataUtils.hasDuplicateAppId(appsMap.values(), WxOpenSingleProperties::getAppId)) {
+      throw new RuntimeException("请确保微信开放平台配置 appId 的唯一性");
     }
     WxOpenMultiServicesImpl services = new WxOpenMultiServicesImpl();
 
