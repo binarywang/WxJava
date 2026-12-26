@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -30,12 +31,7 @@ public class MaQrCodeOkhttpRequestExecutor extends MaQrCodeRequestExecutor<OkHtt
   @Override
   public File execute(String uri, WxMaQrcodeParam qrcodeParam, WxType wxType) throws WxErrorException, IOException {
     if (qrcodeParam != null && StringUtils.isNotBlank(qrcodeParam.getPagePath())) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?")
-        ? "path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8")
-        : "&path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8");
+      uri = URIUtil.appendQuery(uri, "path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8"));
     }
 
     OkHttpClient client = requestHttp.getRequestHttpClient();
