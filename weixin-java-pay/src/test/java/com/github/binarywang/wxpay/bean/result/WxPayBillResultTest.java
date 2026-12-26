@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.github.binarywang.wxpay.constant.WxPayConstants;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -80,5 +81,65 @@ public class WxPayBillResultTest {
     assertEquals(result.getBillInfoList().get(0).getTotalAmount(), "0.01");
     assertEquals(result.getBillInfoList().get(0).getFeeRemark(), "");
 
+  }
+
+  @DataProvider
+  public Object[][] billSamples() {
+    return new Object[][]{
+      {"ALL", PAY_BILL_RESULT_ALL_CONTENT},
+      {"SUCCESS", PAY_BILL_RESULT_SUCCESS_CONTENT},
+      {"REFUND", PAY_BILL_RESULT_REFUND_CONTENT},
+      {"RECHARGE_REFUND", PAY_BILL_RESULT_REFUND_CONTENT}
+    };
+  }
+
+  @Test(dataProvider = "billSamples")
+  public void testIncompleteBill(String type, String sample) {
+    assertEquals(WxPayBillResult.fromRawBillResultString(sample, type).getBillInfoList().size(), 1);
+    String details = sample.substring(0, sample.indexOf("总交易单数"));
+    String summary = sample.substring(details.length());
+    for (String input : new String[]{null, "", details, details + "总交易单数\n`1",
+      details + "`partial,`row\n" + summary, "a,b\n`1,`2\n" + summary}) {
+      try {
+        WxPayBillResult.fromRawBillResultString(input, type);
+        org.testng.Assert.fail("应拒绝残缺账单");
+      } catch (IllegalArgumentException expected) {
+        org.testng.Assert.assertTrue(expected.getMessage().contains(type));
+      }
+    }
+  }
+
+  @Test
+  public void testMultipleRechargeRefundRows() {
+    String[] lines = PAY_BILL_RESULT_REFUND_CONTENT.split("\n");
+    String second = lines[1].replace("`0.00,`0.01,`", "`1.23,`0.45,`");
+    String input = String.join("\r\n", lines[0], lines[1], second, lines[2], lines[3]);
+    WxPayBillResult result = WxPayBillResult.fromRawBillResultString(input, "RECHARGE_REFUND");
+    assertEquals(result.getBillInfoList().size(), 2);
+    assertEquals(result.getBillInfoList().get(0).getAppliedRefundAmount(), "0.01");
+    assertEquals(result.getBillInfoList().get(1).getTotalAmount(), "1.23");
+    assertEquals(result.getBillInfoList().get(1).getAppliedRefundAmount(), "0.45");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class, expectedExceptionsMessageRegExp = ".*第 1 条.*")
+  public void testUnbalancedRows() {
+    String[] lines = PAY_BILL_RESULT_SUCCESS_CONTENT.split("\n");
+    int split = lines[1].lastIndexOf(",`");
+    String input = String.join("\n", lines[0], lines[1].substring(0, split),
+      lines[1] + lines[1].substring(split), lines[2], lines[3]);
+    WxPayBillResult.fromRawBillResultString(input, "SUCCESS");
+  }
+
+  @Test
+  public void testManyRowsAndTrailingEmptyField() {
+    String[] lines = PAY_BILL_RESULT_SUCCESS_CONTENT.split("\n");
+    StringBuilder input = new StringBuilder(lines[0]).append('\n');
+    for (int i = 0; i < 10000; i++) {
+      input.append(lines[1]).append('\n');
+    }
+    input.append(lines[2]).append('\n').append(lines[3]);
+    WxPayBillResult result = WxPayBillResult.fromRawBillResultString(input.toString(), "SUCCESS");
+    assertEquals(result.getBillInfoList().size(), 10000);
+    assertEquals(result.getBillInfoList().get(9999).getFeeRemark(), "");
   }
 }
