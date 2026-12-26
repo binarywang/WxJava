@@ -257,11 +257,18 @@ public class WxMpMessageRouter {
         String appId = mpService.getWxMpConfigStorage().getAppId();
         futures.add(
           this.executorService.submit(() -> {
-            //传入父线程的appId
-            mpService.switchoverTo(appId);
-            rule.service(wxMessage, context, mpService, WxMpMessageRouter.this.sessionManager,
-              WxMpMessageRouter.this.exceptionHandler);
-            WxMpConfigStorageHolder.remove();
+            String previous = WxMpConfigStorageHolder.get();
+            try {
+              mpService.switchoverTo(appId);
+              rule.service(wxMessage, context, mpService, WxMpMessageRouter.this.sessionManager,
+                WxMpMessageRouter.this.exceptionHandler);
+            } finally {
+              if (previous == null || "default".equals(previous)) {
+                WxMpConfigStorageHolder.remove();
+              } else {
+                WxMpConfigStorageHolder.set(previous);
+              }
+            }
           })
         );
       } else {
