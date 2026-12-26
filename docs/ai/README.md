@@ -1,6 +1,6 @@
 # 在已有 Java 系统中接入微信
 
-[统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
+[业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
 [扩展场景表](business.md)列出小程序、公众号、企业微信、支付、开放平台、小店和通用配置的 28 个示例。[组合流程](workflows.md)说明登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 
@@ -24,7 +24,7 @@
 ## Agent 执行顺序
 
 1. 检查启动模块、依赖树、激活的配置、认证与持久化实现。识别单账号或多账号、单节点或集群。仅询问仓库无法判断且影响实现的业务选择，例如首次登录能否自动注册。
-2. 用 Maven 的 `mvn dependency:tree -Dincludes=com.github.binarywang` 或 Gradle 的 `./gradlew dependencies --configuration runtimeClasspath` 确认实际版本。示例基于本仓库 4.8.7.B，优先核对已解析依赖的源码、同版本标签和 Javadoc。不要默认升级或照搬开发分支。
+2. 用 Maven 的 `mvn dependency:tree -Dincludes=com.github.binarywang` 或 Gradle 的 `./gradlew dependencies --configuration runtimeClasspath` 确认实际版本。示例基于本仓库对应提交，使用文档包时先核对 manifest.json，优先核对已解析依赖的源码、同版本标签和 Javadoc。不要默认升级或照搬开发分支。
 3. 复用现有 Bean、用户绑定、订单、异常转换和日志脱敏策略。只提交配置占位符，不记录原始请求、令牌、手机号或支付密钥。
 4. 在业务模块编译，按每篇验收项写 Mock 测试。没有真实凭据也可验证请求参数、失败分支和幂等。单独列出微信后台配置、待联调项和实际运行结果，未经授权不向真实用户发消息或发起支付、退款。
 

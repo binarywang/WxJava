@@ -18,6 +18,8 @@ description: 在 Java 业务项目或 WxJava 源码仓库中处理微信相关�
 | 切换版本、迁移旧接口 | [wxjava-upgrade-guide](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-upgrade-guide/SKILL.md) | 对比版本、兼容风险与回退步骤 |
 | 给 WxJava 本身增加或修复接口 | [wxjava-api-contributor](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-api-contributor/SKILL.md) | 接口、实现、Bean、文档与回归测试 |
 
+业务描述没有明确产品时，先查[能力索引](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)的 clarifications 和 aliases。若本地有 WxJava 源码或 AI 文档包，可在其根目录执行 `python3 scripts/ai-docs/wxjava.py search "微信收款"`。按实际入口和前置条件筛选，不能把网站扫码登录直接当作公众号网页授权。
+
 跨场景时按需继续，例如小程序登录后支付，先确认 miniapp 与 pay 的组合，再分别读取[业务场景表](https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md)中的登录和下单指南。业务项目缺少方法时先[核对版本](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)，不要直接修改 SDK 或升级依赖。
 
 只提供脱敏配置。说明版本依据、验证结果和未完成的真实联调。未经授权不发消息、下单或退款。

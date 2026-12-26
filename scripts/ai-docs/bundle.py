@@ -1,0 +1,91 @@
+"""Package the verified checkout and its generated method/bean indexes."""
+import argparse
+import json
+from pathlib import Path
+import posixpath
+import re
+import subprocess
+from zipfile import ZipFile, ZIP_DEFLATED
+
+ROOT = Path(__file__).resolve().parents[2]
+REPO = "https://github.com/binarywang/WxJava"
+
+
+def version_for(tag, pom):
+  if not tag:
+    return pom
+  if not re.fullmatch(r"v\d+\.\d+\.\d+", tag) or pom not in (tag[1:], tag[1:] + ".B"):
+    raise ValueError(f"正式标签 {tag} 与源码版本 {pom} 不匹配")
+  return tag[1:]
+
+
+def render(name, text, files, ref):
+  def link(match):
+    address = match[1]
+    if address.startswith(("https:", "http:", "#", "mailto:")):
+      return match[0]
+    path, _, anchor = address.partition("#")
+    target = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
+    if target in files:
+      return match[0]
+    kind = "blob" if Path(target).suffix else "tree"
+    suffix = "#" + anchor if anchor else ""
+    return f"]({REPO}/{kind}/{ref}/{target}{suffix})"
+
+  text = text.replace("/blob/develop/", f"/blob/{ref}/").replace("/tree/develop/", f"/tree/{ref}/")
+  if name == "llms.txt":
+    text = text.replace("指向 develop", f"指向 {ref}")
+  return re.sub(r"\]\(([^)]+)\)", link, text)
+
+
+def bundle(tag=None, directory=ROOT / "target"):
+  def revision(value):
+    return subprocess.check_output(["git", "rev-parse", "--verify", value], cwd=ROOT, text=True).strip()
+
+  api = ROOT / "target/ai-reference"
+  pom = (api / "version.txt").read_text().strip()
+  version = version_for(tag, pom)
+  commit = revision("HEAD")
+  dirty = bool(subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"],
+                                      cwd=ROOT, text=True).strip())
+  if tag and dirty:
+    raise ValueError("正式发布需要干净的工作区")
+  if tag and revision(f"refs/tags/{tag}^{{commit}}") != commit:
+    raise ValueError("当前提交与标签不一致")
+  ref = tag or commit
+  sources = ["llms.txt", "LICENSE", "scripts/ai-docs/wxjava.py", "docs/ai", "skills"]
+  files = {}
+  for item in sources:
+    source = ROOT / item
+    if source.is_file():
+      files[item] = source
+    else:
+      for path in source.rglob("*"):
+        if path.is_file() and path.suffix in (".java", ".json", ".md", ".yaml") and not path.is_symlink():
+          files[path.relative_to(ROOT).as_posix()] = path
+  for path in api.rglob("*.json"):
+    files["api/" + path.relative_to(api).as_posix()] = path
+  output = directory / f"wxjava-ai-{version}.zip"
+  metadata = {"version": version, "sourcePom": pom, "commit": commit, "tag": tag, "dirty": dirty}
+  with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
+    archive.writestr("manifest.json", json.dumps(metadata, indent=2) + "\n")
+    archive.writestr("api/version.txt", version + "\n")
+    for name, path in sorted(files.items()):
+      if name.endswith(".md") or name == "llms.txt":
+        text = render(name, path.read_text(encoding="utf-8"), files, ref)
+        if name == "llms.txt" and dirty:
+          text = text.replace(f"指向 {ref}", "优先指向包内文件，预览包含本地变更")
+          for file in files:
+            if file.startswith(("docs/ai/", "skills/")):
+              text = text.replace(f"{REPO}/blob/{ref}/{file}", file)
+        archive.writestr(name, text)
+      else:
+        archive.write(path, name)
+  print(output)
+  return output
+
+
+if __name__ == "__main__":
+  parser = argparse.ArgumentParser()
+  parser.add_argument("--tag")
+  bundle(parser.parse_args().tag or None)

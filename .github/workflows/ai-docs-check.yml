@@ -1,6 +1,8 @@
 name: AI docs
 
 on:
+  release:
+    types: [published]
   pull_request:
   push:
     branches: [develop]
@@ -14,10 +16,13 @@ concurrency:
 
 jobs:
   verify:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -30,3 +35,29 @@ jobs:
           name: wxjava-api-index
           path: target/ai-reference/
           if-no-files-found: error
+      - name: Bundle versioned guides and Skills
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: python3 scripts/ai-docs/bundle.py --tag "$RELEASE_TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wxjava-ai-docs
+          path: target/wxjava-ai-*.zip
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wxjava-ai-docs
+          path: bundle
+      - name: Attach verified bundle to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" "bundle/wxjava-ai-${RELEASE_TAG#v}.zip" --repo "$GITHUB_REPOSITORY"

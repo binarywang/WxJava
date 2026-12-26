@@ -1,0 +1,51 @@
+# 按业务需求使用 WxJava
+
+使用 Python 3.9+，在可信的 WxJava 源码或解压后的文档包根目录运行。搜索和安装仅使用本地文件，不读取业务项目配置，不连接微信。
+
+## 查找接口
+
+```shell
+python3 scripts/ai-docs/wxjava.py search "小程序登录和 JSAPI 支付"
+python3 scripts/ai-docs/wxjava.py search "给用户打款"
+python3 scripts/ai-docs/wxjava.py search "微信扫码登录"
+```
+
+前两条分别匹配两个场景和新版商家转账。第三条返回 question 和候选 ID，先澄清入口，避免给网站扫码登录套用公众号代码。搜索按[能力索引](capabilities.json)中的标题、ID 和同义词匹配，忽略大小写、空白、连字符和下划线。未命中时换用产品名和短语，或直接查[服务目录](reference/modules.json)。
+
+Agent 读取 capabilities 时先核对 requires，按 module 查[依赖及配置](configuration.md)，再打开相对 docs/ai 的 guide。遇到 clarifications 时先检查项目已有信息，只追问尚未确定的分支。组合需求可查[跨模块示例](workflows.md)。
+
+## 安装、更新与卸载
+
+每条命令单独使用。把 /path/to/my-app 换成业务项目根目录。更新时从选定的新版本源码或文档包运行，沿用初次安装的目标。安装后重新打开智能体会话并试用 `$wxjava`。
+
+```shell
+python3 scripts/ai-docs/wxjava.py install --agent codex --project /path/to/my-app
+python3 scripts/ai-docs/wxjava.py update --agent codex --project /path/to/my-app
+python3 scripts/ai-docs/wxjava.py uninstall --agent codex --project /path/to/my-app
+```
+
+将 `--project /path/to/my-app` 换为 `--user` 可使用用户目录。以下为脚本提供的目录预设。客户端识别路径不同时，改用 `--dest /path/to/skills` 指定实际的 skills 父目录。
+
+| --agent | --project 下的相对路径 | --user 默认目录 |
+|---|---|---|
+| codex | .agents/skills | $CODEX_HOME/skills，未设置时为 ~/.codex/skills |
+| claude | .claude/skills | ~/.claude/skills |
+| cursor | .cursor/skills | ~/.cursor/skills |
+| copilot | .github/skills | ~/.copilot/skills |
+
+安装全部 wxjava 系列目录，并在每项内保存 .wxjava-installed.json 文件指纹。重复安装同版不会改写文件。update 会补装缺失项。更新与卸载前检查整组目录，遇到同名未托管目录、符号链接或手动修改时停止。此前手工复制的版本请先移到其他位置备份。卸载请使用包含原有 Skill 的版本。
+
+## 版本化文档包
+
+从 [GitHub Releases](https://github.com/binarywang/WxJava/releases) 选择业务项目实际使用的版本，查找 `wxjava-ai-X.Y.Z.zip`。旧版本可能没有附件。若缺失，请按[同版依赖](compatibility.md)核对源码。开发分支和 PR 的预览包位于 [AI docs 工作流](https://github.com/binarywang/WxJava/actions/workflows/ai-docs-check.yml) 的 wxjava-ai-docs 构件中。
+
+解压后从 manifest.json 确认 version、sourcePom、tag 和 commit。正式版构建可能在打标签后才去掉 .B，因此以标签版本为准。预览包的 tag 为空。dirty 为 true 表示含本地变更，此时 commit 仅代表基础提交，新增内容以包内文件为准。llms.txt 指向对应源码，docs/ai 内含指南与能力索引，api 内含服务、方法和 Bean 路径，skills 和 scripts/ai-docs/wxjava.py 可直接用于本地安装。运行 Java 示例需另取对应提交的完整源码。
+
+维护者在源码根目录执行以下命令生成预览包。
+
+```shell
+scripts/ai-docs/check.sh
+python3 scripts/ai-docs/bundle.py
+```
+
+正式发布由 GitHub Release 的 published 事件触发，仅处理非预发布的 vX.Y.Z 标签。工作流先校验文档、运行测试，再核对标签、提交和 POM，最后上传 ZIP。仅推送 Git 标签或部署 Maven 不会触发附件上传。已存在的同名附件不会被自动覆盖。

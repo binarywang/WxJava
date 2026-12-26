@@ -32,6 +32,8 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
+[按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
+
 [更多 28 个场景](docs/ai/business.md)覆盖订阅消息、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
 
 [运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
@@ -69,7 +71,7 @@
 - **主流框架开箱即用**：内置官方 Spring Boot Starters（支持单账号与多账号）和 Solon Plugins，同时提供 [Quarkus 集成指南](docs/QUARKUS_SUPPORT.md) 与 GraalVM Native Image 辅助支持（`weixin-graal`）。
 - **灵活的存储与 HTTP 适配**：支持 Memory、Jedis、RedisTemplate、Redisson 等多配置存储，支持 Apache HttpClient 4.x / 5.x、OkHttp、Jodd-Http 切换。
 - **统一版本管理**：提供 `wx-java-bom` 统一管理多模块依赖版本，基础环境要求 `JDK 8+`。
-- **原生 AI 编程支持**：内置面向 AI 编程智能体的 5 个标准 `SKILL`，辅助模块选型、项目接入、故障排查、接口贡献与升级迁移。
+- **原生 AI 编程支持**：提供统一入口和 6 个专项 Skill，覆盖模块选型、业务接入、接入检查、排障、贡献和升级。
 
 ---
 
@@ -297,25 +299,15 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 
 重启或新建智能体会话后，即可按需触发，例如：`使用 wxjava-integration-guide 为我的 Spring Boot 项目接入微信支付。`
 
-<details>
-<summary>不支持远程安装？查看本地复制安装方式</summary>
+### 一键安装全部 Skill
 
-可将统一入口 `skills/wxjava` 和所需的 `skills/wxjava-*` 目录复制到智能体的 SKILL 目录或工作区配置目录（具体目录请以其官方文档为准）。以 Codex 为例：
-
-```shell
-git clone https://github.com/binarywang/WxJava.git
-mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R WxJava/skills/wxjava WxJava/skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
-```
-
-如果已在本仓库根目录，可直接执行：
+在可信的 WxJava 源码或同版 AI 文档包根目录运行。以下命令将 7 个 Skill 安装到指定业务项目。请将路径换成实际项目目录。
 
 ```shell
-mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R skills/wxjava skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
+python3 scripts/ai-docs/wxjava.py install --agent codex --project /path/to/my-app
 ```
 
-</details>
+支持 Codex、Claude Code、Cursor、GitHub Copilot 的目录预设及自定义目录。见[搜索、更新、卸载与版本选择](docs/ai/tools.md)。
 
 ---
 
