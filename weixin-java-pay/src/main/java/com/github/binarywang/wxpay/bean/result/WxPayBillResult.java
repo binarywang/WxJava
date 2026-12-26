@@ -62,7 +62,8 @@ public class WxPayBillResult implements Serializable {
    *
    * @param responseContent 原始对账单字符串
    * @param billType        账单类型
-   * @return WxPayBillResult对象
+   * @return WxPayBillResult对象，未知类型返回 null
+   * @throws IllegalArgumentException 已知类型的账单缺少汇总信息或明细列数不完整
    */
   public static WxPayBillResult fromRawBillResultString(String responseContent, String billType) {
     switch (billType) {
@@ -84,16 +85,41 @@ public class WxPayBillResult implements Serializable {
     }
   }
 
+  private static int summaryIndex(String content, String type) {
+    int index = content == null ? -1 : content.lastIndexOf(TOTAL_DEAL_COUNT);
+    if (index <= 0) {
+      throw new IllegalArgumentException(type + " 账单缺少明细或汇总行");
+    }
+    return index;
+  }
+
+  private static String[] summaryFields(String summary, String type) {
+    String[] fields = summary.replace(',', ' ').split("`");
+    if (fields.length < 6) {
+      throw new IllegalArgumentException(type + " 账单汇总字段不足");
+    }
+    return fields;
+  }
+
+  private static int detailCount(String[] fields, int columns, String type, int minimum) {
+    if (columns < minimum || ("ALL".equals(type) && columns > 24 && columns < 27)) {
+      throw new IllegalArgumentException(type + " 账单明细表头字段不足");
+    }
+    int count = fields.length - 1;
+    if (count % columns != 0) {
+      throw new IllegalArgumentException(type + " 账单明细第 " + (count / columns + 1) + " 条字段不完整");
+    }
+    return count / columns;
+  }
+
   /**
    * 从原始对账单字符串里构造出WxPayBillResult对象，用于构建当日所有订单信息
    */
   private static WxPayBillResult fromRawBillResultString(String responseContent) {
-    String listStr = "";
-    String objStr = "";
-    if (responseContent.contains(TOTAL_DEAL_COUNT)) {
-      listStr = responseContent.substring(0, responseContent.indexOf(TOTAL_DEAL_COUNT));
-      objStr = responseContent.substring(responseContent.indexOf(TOTAL_DEAL_COUNT));
-    }
+    String type = "ALL";
+    int index = summaryIndex(responseContent, type);
+    String listStr = responseContent.substring(0, index);
+    String[] totalTempStr = summaryFields(responseContent.substring(index), type);
 
     List<WxPayBillInfo> results = new ArrayList<>();
     // 去空格
@@ -103,7 +129,7 @@ public class WxPayBillResult implements Serializable {
     // 分组标题
     String[] t = tempStr[0].split(" ");
     // 计算循环次数
-    int j = tempStr.length / t.length;
+    int j = detailCount(tempStr, t.length, type, 24);
     // 纪录数组下标
     int k = 1;
     // 交易时间,公众账号ID,商户号,特约商户号,设备号,微信订单号,商户订单号,用户标识,交易类型,交易状态,付款银行,货币种类,
@@ -154,7 +180,6 @@ public class WxPayBillResult implements Serializable {
      * 总交易单数,应结订单总金额,退款总金额,充值券退款总金额,手续费总金额,订单总金额,申请退款总金额 `48,`5.76,`1.42,`0.00,`0.01000,`5.76,`1.42
      * 参考以上格式进行取值
      */
-    String[] totalTempStr = objStr.replaceAll(",", " ").split("`");
     billResult.setTotalRecord(totalTempStr[1].trim());
     billResult.setTotalFee(totalTempStr[2].trim());
     billResult.setTotalRefundFee(totalTempStr[3].trim());
@@ -170,12 +195,10 @@ public class WxPayBillResult implements Serializable {
    * 从原始对账单字符串里构造出WxPayBillResult对象，用于构建当日成功支付的订单
    */
   private static WxPayBillResult fromRawBillResultStringToSuccess(String responseContent) {
-    String listStr = "";
-    String objStr = "";
-    if (responseContent.contains(TOTAL_DEAL_COUNT)) {
-      listStr = responseContent.substring(0, responseContent.indexOf(TOTAL_DEAL_COUNT));
-      objStr = responseContent.substring(responseContent.indexOf(TOTAL_DEAL_COUNT));
-    }
+    String type = "SUCCESS";
+    int index = summaryIndex(responseContent, type);
+    String listStr = responseContent.substring(0, index);
+    String[] totalTempStr = summaryFields(responseContent.substring(index), type);
 
     List<WxPayBillInfo> results = new ArrayList<>();
     // 去空格
@@ -185,7 +208,7 @@ public class WxPayBillResult implements Serializable {
     // 分组标题
     String[] t = tempStr[0].split(" ");
     // 计算循环次数
-    int j = tempStr.length / t.length;
+    int j = detailCount(tempStr, t.length, type, 20);
     // 纪录数组下标
     int k = 1;
     // 交易时间,公众账号ID,商户号,特约商户号,设备号,微信订单号,商户订单号,用户标识,交易类型,交易状态,付款银行,货币种类,
@@ -223,7 +246,6 @@ public class WxPayBillResult implements Serializable {
      * 总交易单数,应结订单总金额,退款总金额,充值券退款总金额,手续费总金额,订单总金额,申请退款总金额 `31,`3.05,`0.00,`0.00,`0.02000,`3.05,`0.00
      * 参考以上格式进行取值
      */
-    String[] totalTempStr = objStr.replaceAll(",", " ").split("`");
     billResult.setTotalRecord(totalTempStr[1].trim());
     billResult.setTotalFee(totalTempStr[2].trim());
     billResult.setTotalRefundFee(totalTempStr[3].trim());
@@ -238,12 +260,10 @@ public class WxPayBillResult implements Serializable {
    * 从原始对账单字符串里构造出WxPayBillResult对象，用于构建当日退款的订单
    */
   private static WxPayBillResult fromRawBillResultStringToRefund(String responseContent) {
-    String listStr = "";
-    String objStr = "";
-    if (responseContent.contains(TOTAL_DEAL_COUNT)) {
-      listStr = responseContent.substring(0, responseContent.indexOf(TOTAL_DEAL_COUNT));
-      objStr = responseContent.substring(responseContent.indexOf(TOTAL_DEAL_COUNT));
-    }
+    String type = "REFUND";
+    int index = summaryIndex(responseContent, type);
+    String listStr = responseContent.substring(0, index);
+    String[] totalTempStr = summaryFields(responseContent.substring(index), type);
 
     List<WxPayBillInfo> results = new ArrayList<>();
     // 去空格
@@ -253,7 +273,7 @@ public class WxPayBillResult implements Serializable {
     // 分组标题
     String[] t = tempStr[0].split(" ");
     // 计算循环次数
-    int j = tempStr.length / t.length;
+    int j = detailCount(tempStr, t.length, type, 26);
     // 纪录数组下标
     int k = 1;
     // 交易时间,公众账号ID,商户号,子商户号,设备号,微信订单号,商户订单号,用户标识,交易类型,交易状态,付款银行,货币种类,总金额,代金券或立减优惠金额,
@@ -297,7 +317,6 @@ public class WxPayBillResult implements Serializable {
      * 总交易单数,应结订单总金额,退款总金额,充值券退款总金额,手续费总金额,订单总金额,申请退款总金额 `2,`0.02,`0.0,`0.0,`0
      * 参考以上格式进行取值
      */
-    String[] totalTempStr = objStr.replaceAll(",", " ").split("`");
     billResult.setTotalRecord(totalTempStr[1].trim());
     billResult.setTotalFee(totalTempStr[2].trim());
     billResult.setTotalRefundFee(totalTempStr[3].trim());
@@ -313,12 +332,10 @@ public class WxPayBillResult implements Serializable {
    * 从原始对账单字符串里构造出WxPayBillResult对象，用于构建当日充值退款订单
    */
   private static WxPayBillResult fromRawBillResultStringToRechargeRefund(String responseContent) {
-    String listStr = "";
-    String objStr = "";
-    if (responseContent.contains(TOTAL_DEAL_COUNT)) {
-      listStr = responseContent.substring(0, responseContent.indexOf(TOTAL_DEAL_COUNT));
-      objStr = responseContent.substring(responseContent.indexOf(TOTAL_DEAL_COUNT));
-    }
+    String type = "RECHARGE_REFUND";
+    int index = summaryIndex(responseContent, type);
+    String listStr = responseContent.substring(0, index);
+    String[] totalTempStr = summaryFields(responseContent.substring(index), type);
 
     List<WxPayBillInfo> results = new ArrayList<>();
     // 去空格
@@ -328,7 +345,7 @@ public class WxPayBillResult implements Serializable {
     // 分组标题
     String[] t = tempStr[0].split(" ");
     // 计算循环次数
-    int j = tempStr.length / t.length;
+    int j = detailCount(tempStr, t.length, type, 26);
     // 纪录数组下标
     int k = 1;
     // 交易时间,公众账号ID,商户号,子商户号,设备号,微信订单号,商户订单号,用户标识,交易类型,交易状态,付款银行,货币种类,应结订单金额,代金券金额,
@@ -374,7 +391,6 @@ public class WxPayBillResult implements Serializable {
      * 总交易单数,应结订单总金额,退款总金额,充值券退款总金额,手续费总金额,订单总金额,申请退款总金额 `2,`0.02,`0.0,`0.0,`0
      * 参考以上格式进行取值
      */
-    String[] totalTempStr = objStr.replaceAll(",", " ").split("`");
     billResult.setTotalRecord(totalTempStr[1].trim());
     billResult.setTotalFee(totalTempStr[2].trim());
     billResult.setTotalRefundFee(totalTempStr[3].trim());

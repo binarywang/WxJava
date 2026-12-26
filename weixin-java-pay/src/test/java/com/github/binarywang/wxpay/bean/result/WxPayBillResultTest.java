@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.github.binarywang.wxpay.constant.WxPayConstants;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -80,5 +81,31 @@ public class WxPayBillResultTest {
     assertEquals(result.getBillInfoList().get(0).getTotalAmount(), "0.01");
     assertEquals(result.getBillInfoList().get(0).getFeeRemark(), "");
 
+  }
+
+  @DataProvider
+  public Object[][] billSamples() {
+    return new Object[][]{
+      {"ALL", PAY_BILL_RESULT_ALL_CONTENT},
+      {"SUCCESS", PAY_BILL_RESULT_SUCCESS_CONTENT},
+      {"REFUND", PAY_BILL_RESULT_REFUND_CONTENT},
+      {"RECHARGE_REFUND", PAY_BILL_RESULT_REFUND_CONTENT}
+    };
+  }
+
+  @Test(dataProvider = "billSamples")
+  public void testIncompleteBill(String type, String sample) {
+    assertEquals(WxPayBillResult.fromRawBillResultString(sample, type).getBillInfoList().size(), 1);
+    String details = sample.substring(0, sample.indexOf("总交易单数"));
+    String summary = sample.substring(details.length());
+    for (String input : new String[]{null, "", details, details + "总交易单数\n`1",
+      details + "`partial,`row\n" + summary, "a,b\n`1,`2\n" + summary}) {
+      try {
+        WxPayBillResult.fromRawBillResultString(input, type);
+        org.testng.Assert.fail("应拒绝残缺账单");
+      } catch (IllegalArgumentException expected) {
+        org.testng.Assert.assertTrue(expected.getMessage().contains(type));
+      }
+    }
   }
 }
