@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -112,6 +113,7 @@ def manage(action, dest, root=ROOT):
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  actions.add_parser("doctor").add_argument("project", type=Path)
   actions.add_parser("search").add_argument("query")
   for action in ("install", "update", "uninstall"):
     command = actions.add_parser(action)
@@ -121,6 +123,14 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "doctor":
+    sys.dont_write_bytecode = True
+    from doctor import diagnose
+    try:
+      print(json.dumps(diagnose(args.project), ensure_ascii=False, indent=2))
+    except (ValueError, OSError) as error:
+      parser.error(str(error))
+    return
   if args.action == "search":
     print(json.dumps(search(args.query), ensure_ascii=False, indent=2))
     return

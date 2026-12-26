@@ -26,10 +26,18 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
+          java-version: '17'
+      - name: Remember Java 17 for the Boot 3 exercise
+        run: echo "JAVA17_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
           java-version: '8'
           cache: maven
       - name: Verify examples and generate API index
         run: scripts/ai-docs/check.sh
+      - name: Run reference integrations
+        run: python3 -B scripts/ai-docs/evaluate.py baseline
       - uses: actions/upload-artifact@v4
         with:
           name: wxjava-api-index

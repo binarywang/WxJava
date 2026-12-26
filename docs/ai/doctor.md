@@ -1,0 +1,31 @@
+# 只读诊断业务项目
+
+在 WxJava 源码或解压后的 AI 文档包根目录运行，参数是业务项目路径。需要 Python 3.9+。
+
+```shell
+python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
+```
+
+工具只读取本地文件，不执行目标项目的构建、插件或 Java 代码。输出 JSON，按最近的构建文件归属模块。每个项目列出 Java、框架、WxJava 依赖、模块及接入模式。报告不回显配置值或源码行，外发报告前仍应检查项目路径和版本信息。
+
+## 如何解读
+
+- analysis 为 declared-only。java 和 frameworks 来自构建声明。null 表示没有识别出具体版本，不代表依赖不存在。运行版本按[兼容性指南](compatibility.md)核实。
+- modules 中 sdk 表示直接依赖核心模块，single 和 multi 表示单账号与多账号的 Starter 或插件。
+- findings 提供相对文件、行号和提示。发现候选问题时命令仍成功退出。没有可识别的 Maven 或 Gradle 构建文件时退出并给出错误。
+- indexVersion 为 null 时不会检查弃用调用。源码仓库先运行 scripts/ai-docs/check.sh 生成索引。文档包自带索引，若版本与业务应用不同，请按实际版本确认。
+
+| code | 核对方法 |
+|---|---|
+| mixed_declared_versions | 版本声明不一致，检查 BOM 管理与最终依赖树 |
+| mixed_account_modes | 同产品引用两种账号模式，核对条件装配与启动模块 |
+| miniapp_prefix_mismatch | 小程序单账号通常用 wx.miniapp，多账号用 wx.ma；按[配置样例](configuration.md)核对激活的 profile |
+| manual_service_with_starter | 同时发现框架集成和手动创建服务。检查是否有意覆盖、是否在不同条件生效 |
+| deprecated_in_index | 在索引中该服务的同名方法均已弃用。确认实际调用的类型和版本后再迁移 |
+| unreadable_build / unreadable_source | 检查 XML 语法及 UTF-8 编码，报告不完整 |
+
+## 检查边界
+
+识别 Maven 直接依赖、本 POM 中的简单版本属性、BOM 声明、Gradle 常见字符串坐标及 Spring Boot 插件声明。不会还原父 POM、动态脚本、版本目录或传递依赖。扫描 application 或 app 开头的常规 properties、分层 YAML 配置，不解析配置中心、运行参数或 YAML 合并。Java 调用检查基于文本，不能替代编译器类型分析。跳过隐藏目录、构建输出、符号链接和 test 目录下的源码。结果仅供定位，不能据此自动删除 Bean 或升级依赖。
+
+确定现象后可转到[排障知识库](troubleshooting/README.md)或[业务接入检查 Skill](../../skills/wxjava-integration-review/SKILL.md)。

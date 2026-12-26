@@ -4,6 +4,8 @@
 
 ## Integration
 
+- [本地项目诊断](https://github.com/binarywang/WxJava/blob/develop/docs/ai/doctor.md)
+- [Agent 接入评测](https://github.com/binarywang/WxJava/blob/develop/docs/ai/evaluation.md)
 - [按业务意图查找能力](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)
 - [搜索、安装与版本化文档](https://github.com/binarywang/WxJava/blob/develop/docs/ai/tools.md)
 - [统一 Skill](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava/SKILL.md)

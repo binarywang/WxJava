@@ -53,7 +53,7 @@ def bundle(tag=None, directory=ROOT / "target"):
   if tag and revision(f"refs/tags/{tag}^{{commit}}") != commit:
     raise ValueError("当前提交与标签不一致")
   ref = tag or commit
-  sources = ["llms.txt", "LICENSE", "scripts/ai-docs/wxjava.py", "docs/ai", "skills"]
+  sources = ["llms.txt", "LICENSE", "scripts/ai-docs/wxjava.py", "scripts/ai-docs/doctor.py", "docs/ai", "skills"]
   files = {}
   for item in sources:
     source = ROOT / item

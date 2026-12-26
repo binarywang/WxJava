@@ -1,6 +1,6 @@
 # 在已有 Java 系统中接入微信
 
-[业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
+[本地项目诊断](doctor.md) · [Agent 接入评测](evaluation.md) · [业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
 [扩展场景表](business.md)列出小程序、公众号、企业微信、支付、开放平台、小店和通用配置的 28 个示例。[组合流程](workflows.md)说明登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 

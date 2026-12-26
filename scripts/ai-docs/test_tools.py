@@ -96,6 +96,7 @@ class GuideToolsTest(unittest.TestCase):
       self.assertIn("api/modules.json", archive.namelist())
       self.assertIn("api/weixin-java-pay/beans.json", archive.namelist())
       self.assertIn("scripts/ai-docs/wxjava.py", archive.namelist())
+      self.assertIn("scripts/ai-docs/doctor.py", archive.namelist())
       with tempfile.TemporaryDirectory() as tmp:
         archive.extractall(tmp)
         root = Path(tmp)

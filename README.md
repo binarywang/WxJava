@@ -32,7 +32,7 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
-[按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
+[本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
 
 [更多 28 个场景](docs/ai/business.md)覆盖订阅消息、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
 
