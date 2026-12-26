@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.mp.bean.result.WxMpQrCodeTicket;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -36,12 +37,7 @@ public class QrCodeOkhttpRequestExecutor extends QrCodeRequestExecutor<OkHttpCli
     logger.debug("QrCodeOkhttpRequestExecutor is running");
 
     if (ticket != null) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?")
-        ? "ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8")
-        : "&ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8");
+      uri = URIUtil.appendQuery(uri, "ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8"));
     }
 
     OkHttpClient client = requestHttp.getRequestHttpClient();

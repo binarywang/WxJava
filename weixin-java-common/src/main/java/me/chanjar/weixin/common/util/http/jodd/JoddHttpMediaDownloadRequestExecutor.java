@@ -11,6 +11,7 @@ import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.BaseMediaDownloadRequestExecutor;
 import me.chanjar.weixin.common.util.http.HttpResponseProxy;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -33,12 +34,7 @@ public class JoddHttpMediaDownloadRequestExecutor extends BaseMediaDownloadReque
 
   @Override
   public File execute(String uri, String queryParam, WxType wxType) throws WxErrorException, IOException {
-    if (queryParam != null) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?") ? queryParam : '&' + queryParam;
-    }
+    uri = URIUtil.appendQuery(uri, queryParam);
 
     HttpRequest request = HttpRequest.get(uri);
     if (requestHttp.getRequestHttpProxy() != null) {
