@@ -5,9 +5,8 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 
 /**
  * 批量查询用户信息查询参数 <br>
@@ -17,6 +16,7 @@ import java.util.Map;
  */
 @Data
 public class WxMpUserQuery implements Serializable {
+  private static final Gson GSON = new Gson();
   private static final long serialVersionUID = -1344224837373149313L;
 
   private List<WxMpUserQueryParam> queryParamList = new ArrayList<>();
@@ -107,9 +107,7 @@ public class WxMpUserQuery implements Serializable {
   }
 
   public String toJsonString() {
-    Map<String, Object> map = new HashMap<>();
-    map.put("user_list", this.queryParamList);
-    return new Gson().toJson(map);
+    return GSON.toJson(Collections.singletonMap("user_list", this.queryParamList));
   }
 
   // 查询参数封装
