@@ -70,7 +70,7 @@ public interface WxChannelCategoryService {
    * @param level2      二级类目ID
    * @param level3      三级类目ID
    * @param certificate 资质材料，图片mediaid，图片类型，最多不超过10张
-   * @return 审核id
+   * @return 审核结果，类目 ID 无法解析为整数时返回本地错误，不发送请求
    *
    * @throws WxErrorException 异常
    * @see WxChannelBasicService#uploadQualificationFile(File)
