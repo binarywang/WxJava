@@ -4,6 +4,10 @@
 
 ## Integration
 
+- [统一 Skill](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava/SKILL.md)
+- [版本核对](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)
+- [API 索引](https://github.com/binarywang/WxJava/blob/develop/docs/ai/reference/README.md)
+- [Service 源码目录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/reference/modules.json)
 - [业务需求与服务映射](https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md)
 - [依赖、账号与配置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/configuration.md)
 - [模块选择](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md)

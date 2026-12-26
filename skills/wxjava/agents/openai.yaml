@@ -1,0 +1,4 @@
+interface:
+  display_name: "WxJava"
+  short_description: "按业务需求选择 WxJava 模块、接入场景、故障排查或升级路径"
+  default_prompt: "使用 $wxjava 分析当前项目并接入微信功能。"

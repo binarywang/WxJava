@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+modules=(spring-boot-starters/wx-java-{mp,miniapp,pay,cp}-spring-boot-starter)
+projects=$(IFS=,; echo "${modules[*]}")
+"${MVN:-./mvnw}" -B -ntp -pl "$projects" -am -DskipTests package \
+  org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath \
+  -Dmdep.outputFile=target/ai-classpath.txt
+python3 scripts/ai-docs/check.py "$@"

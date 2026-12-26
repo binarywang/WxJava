@@ -1,5 +1,7 @@
 # 在已有 Java 系统中接入微信
 
+[统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
+
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 
 | 业务场景 | 模块简称 | 服务 | 调用入口 |

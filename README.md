@@ -32,7 +32,7 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
-[依赖与配置](docs/ai/configuration.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
+[依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 
 ## 特别赞助
 
@@ -281,10 +281,11 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 
 支持远程安装 SKILL 的智能体，可直接使用自然语言指令安装，例如：
 
-> 安装 https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide 中的技能。
+> 安装 https://github.com/binarywang/WxJava/tree/develop/skills/wxjava 中的技能。
 
 可安装的 SKILL 包括：
 
+- [统一入口（wxjava）](skills/wxjava/SKILL.md) · 例如 `使用 $wxjava 为当前项目接入小程序登录`
 - [模块选择（wxjava-module-selector）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-module-selector)
 - [接入指南（wxjava-integration-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide)
 - [故障排查（wxjava-troubleshooter）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-troubleshooter)
@@ -296,19 +297,19 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 <details>
 <summary>不支持远程安装？查看本地复制安装方式</summary>
 
-可将所需的 `skills/wxjava-*` 目录复制到智能体的 SKILL 目录或工作区配置目录（具体目录请以其官方文档为准）。以 Codex 为例：
+可将统一入口 `skills/wxjava` 和所需的 `skills/wxjava-*` 目录复制到智能体的 SKILL 目录或工作区配置目录（具体目录请以其官方文档为准）。以 Codex 为例：
 
 ```shell
 git clone https://github.com/binarywang/WxJava.git
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R WxJava/skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
+cp -R WxJava/skills/wxjava WxJava/skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
 
 如果已在本仓库根目录，可直接执行：
 
 ```shell
 mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
+cp -R skills/wxjava skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
 ```
 
 </details>

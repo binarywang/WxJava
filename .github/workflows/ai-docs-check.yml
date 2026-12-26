@@ -1,0 +1,32 @@
+name: AI docs
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+      - name: Verify examples and generate API index
+        run: scripts/ai-docs/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wxjava-api-index
+          path: target/ai-reference/
+          if-no-files-found: error
