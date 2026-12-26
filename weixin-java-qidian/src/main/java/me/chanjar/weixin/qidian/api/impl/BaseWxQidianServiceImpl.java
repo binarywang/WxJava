@@ -14,7 +14,6 @@ import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.executor.CommonUploadRequestExecutor;
-import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.common.util.RandomUtils;
 import me.chanjar.weixin.common.util.crypto.SHA1;
 import me.chanjar.weixin.common.util.http.*;
@@ -259,18 +258,17 @@ public abstract class BaseWxQidianServiceImpl<H, P> implements WxQidianService, 
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException {
-    E dataForLog = DataUtils.handleDataWithSecret(data);
-
     if (uri.contains("access_token=")) {
-      throw new IllegalArgumentException("uri参数中不允许有access_token: " + uri);
+      throw new IllegalArgumentException("uri参数中不允许有access_token");
     }
 
     String accessToken = getAccessToken(false);
+    String logUri = StringUtils.substringBefore(uri, "?");
     String uriWithAccessToken = uri + (uri.contains("?") ? "&" : "?") + "access_token=" + accessToken;
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.MP);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken, dataForLog, result);
+      log.debug("请求成功，地址 {}", logUri);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -288,18 +286,18 @@ public abstract class BaseWxQidianServiceImpl<H, P> implements WxQidianService, 
           lock.unlock();
         }
         if (this.getWxMpConfigStorage().autoRefreshToken()) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+          log.warn("即将重新获取新的access_token，错误代码：{}", error.getErrorCode());
           return this.execute(executor, uri, data);
         }
       }
 
       if (error.getErrorCode() != 0) {
-        log.error("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+        log.error("请求失败，地址 {}，错误码 {}", logUri, error.getErrorCode());
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.error("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken, dataForLog, e.getMessage());
+      log.error("请求失败，地址 {}，异常类型 {}", logUri, e.getClass().getSimpleName());
       throw new WxErrorException(e);
     }
   }
