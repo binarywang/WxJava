@@ -95,6 +95,7 @@ import com.binarywang.wxjava.store.bean.product.link.ProductTagLinkResponse;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 微信小店商品服务
@@ -246,21 +247,21 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public ProductH5UrlResponse getProductH5Url(String productId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
     String resJson = shopService.post(SPU_H5URL_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductH5UrlResponse.class);
   }
 
   @Override
   public ProductQrCodeResponse getProductQrCode(String productId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
     String resJson = shopService.post(SPU_QRCODE_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductQrCodeResponse.class);
   }
 
   @Override
   public ProductTagLinkResponse getProductTagLink(String productId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
     String resJson = shopService.post(SPU_TAGLINK_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductTagLinkResponse.class);
   }
