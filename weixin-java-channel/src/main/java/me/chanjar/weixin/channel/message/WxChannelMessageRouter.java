@@ -42,10 +42,19 @@ public class WxChannelMessageRouter {
   /** 消息重复检查器 */
   private WxMessageDuplicateChecker messageDuplicateChecker;
 
+  /**
+   * 默认最多缓存 1000 个任务，队列满后扩容至 100 个线程，饱和时由调用线程执行。
+   */
   public WxChannelMessageRouter() {
     ThreadFactory namedThreadFactory = new ThreadFactoryBuilder().setNameFormat("WxChMsgRouter-pool-%d").build();
     this.executorService = new ThreadPoolExecutor(2, 100,
-      0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), namedThreadFactory);
+      60L, TimeUnit.SECONDS, new LinkedBlockingQueue<>(1000), namedThreadFactory,
+      (task, pool) -> {
+        if (pool.isShutdown()) {
+          throw new java.util.concurrent.RejectedExecutionException("消息路由线程池已关闭");
+        }
+        task.run();
+      });
     //this.sessionManager = new StandardSessionManager();
     this.exceptionHandler = new LogExceptionHandler();
     this.messageDuplicateChecker = WxMessageInMemoryDuplicateCheckerSingleton.getInstance();
