@@ -6,7 +6,7 @@
 scripts/ai-docs/check.sh
 ```
 
-已有本机 Maven 时也可运行 `MVN=mvn scripts/ai-docs/check.sh`。成功时 TestNG 输出 6 个测试通过，随后显示索引统计。只修改示例且已经完成过构建时，可以直接运行 `python3 scripts/ai-docs/check.py`。
+已有本机 Maven 时也可运行 `MVN=mvn scripts/ai-docs/check.sh`。成功时 TestNG 输出 11 个测试通过，随后显示索引统计。只修改示例且已经完成过构建时，可以直接运行 `python3 scripts/ai-docs/check.py`。
 
 脚本提取[场景指南](../README.md)中的 Java 类，再编译下面的业务代码和 TestNG 用例。每个用例都是一个入口，按实际调用顺序展示输入、SDK 返回值和应满足的业务条件。复制到自己的项目时需要同时带上对应指南的类。
 
@@ -15,6 +15,8 @@ scripts/ai-docs/check.sh
 | 小程序 | [入口](miniapp-login/MiniappFlowTest.java) · [账号与会话](miniapp-login/MiniappFlow.java) · [登录](../scenarios/miniapp-login.md) · [手机号](../scenarios/miniapp-phone.md) | 同一身份两次登录得到不同会话和同一账号。另一账号绑定相同号码失败，无效会话不调用手机号接口 |
 | 公众号明文消息 | [入口](mp-message/MpFlowTest.java) · [接收与回复](../scenarios/mp-message.md) | GET 校验通过后回显，POST 文本交换收发方并回复，其他消息返回 success，签名不通过时拒绝处理 |
 | 普通商户 V3 | [入口](wechat-pay/PaymentFlowTest.java) · [订单状态](wechat-pay/PaymentFlow.java) · [下单](../scenarios/pay-jsapi.md) · [通知](../scenarios/pay-notify.md) · [退款](../scenarios/pay-refund.md) | 1000 分订单经通知和查单确认只入账一次，32 次重复提交也只成功一次。全额退款从处理中转为成功，重复结果不重复记账 |
+
+[扩展场景测试](business/BusinessScenariosTest.java)还验证了 Native、APP 和 H5 的下单返回类型，异常后的账号选择清理、JS-SDK 签名地址、开放平台授权方选择和小店商品数据类型。详见[扩展场景表](../business.md)。
 
 ## 迁移到业务系统
 

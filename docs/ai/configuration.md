@@ -1,6 +1,6 @@
 # 选择依赖与配置
 
-从[场景表](README.md)确定模块。下面使用单账号 Spring Boot Starter。选择对应行，将依赖加到启动模块，在生效的 application.yml 中合并所需的 wx 子节点。不要重复声明顶层 wx。环境变量名可自定，生产值由部署系统注入。
+从[场景表](README.md)确定模块。下表使用单账号 Spring Boot Starter。小程序多账号请直接查看 [wx.ma](#ma)。选择对应行，将依赖加到启动模块，在生效的 application.yml 中合并所需的 wx 子节点。不要重复声明顶层 wx。环境变量名可自定，生产值由部署系统注入。
 
 | 简称 | Spring Boot 单账号 | 原生 Java |
 |---|---|---|
@@ -8,6 +8,8 @@
 | mp | [wx-java-mp-spring-boot-starter](../../spring-boot-starters/wx-java-mp-spring-boot-starter/README.md) | weixin-java-mp |
 | pay | [wx-java-pay-spring-boot-starter](../../spring-boot-starters/wx-java-pay-spring-boot-starter/README.md) | weixin-java-pay |
 | cp | [wx-java-cp-spring-boot-starter](../../spring-boot-starters/wx-java-cp-spring-boot-starter/README.md) | weixin-java-cp |
+| open | [wx-java-open-spring-boot-starter](../../spring-boot-starters/wx-java-open-spring-boot-starter/README.md) | weixin-java-open |
+| store | [wx-java-store-spring-boot-starter](../../spring-boot-starters/wx-java-store-spring-boot-starter/README.md) | weixin-java-store |
 
 例如小程序使用以下 Maven 依赖。将 wx-java.version 定义为项目已确认可解析的版本。若已有 wx-java-bom 管理该坐标，省略 version 元素。Gradle 使用相同的 groupId、artifactId 和版本。
 
@@ -71,3 +73,43 @@ wx:
 ```
 
 agent-id 使用数字。corp-secret 使用该自建应用的 Secret。
+
+## open
+
+[wx-java-open-spring-boot-starter](../../spring-boot-starters/wx-java-open-spring-boot-starter/README.md) 对应 weixin-java-open。以下为第三方平台凭据。完成授权事件接收与票据存储后，才能发起授权。
+
+```yaml
+wx:
+  open:
+    app-id: ${WX_OPEN_APP_ID}
+    secret: ${WX_OPEN_SECRET}
+    token: ${WX_OPEN_TOKEN}
+    aes-key: ${WX_OPEN_AES_KEY}
+```
+
+## store
+
+[wx-java-store-spring-boot-starter](../../spring-boot-starters/wx-java-store-spring-boot-starter/README.md) 对应 weixin-java-store。使用微信小店应用的凭据。旧版视频号小店代码参见[迁移说明](../WEIXIN_JAVA_STORE_MIGRATION.md)。
+
+```yaml
+wx:
+  store:
+    appid: ${WX_STORE_APP_ID}
+    secret: ${WX_STORE_SECRET}
+```
+
+## ma
+
+[wx-java-miniapp-multi-spring-boot-starter](../../spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/README.md) 使用 wx.ma。以下按独立实例选取租户。与单账号小程序配置二选一，租户键由业务系统定义。
+
+```yaml
+wx:
+  ma:
+    apps:
+      north:
+        app-id: ${WX_NORTH_APP_ID}
+        app-secret: ${WX_NORTH_SECRET}
+      south:
+        app-id: ${WX_SOUTH_APP_ID}
+        app-secret: ${WX_SOUTH_SECRET}
+```

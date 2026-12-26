@@ -11,7 +11,7 @@ grep -n -A12 '"name": "getPhoneNumber"' target/ai-reference/weixin-java-miniapp/
 
 ## 维护与验证
 
-使用 JDK 8（设置 JAVA_HOME 并将其 bin 加入 PATH）、Python 3.9+ 和 Bash。默认使用 Maven Wrapper，可用 MVN=mvn 指定本地 Maven。脚本打包四个场景 Starter 及其依赖，跳过项目测试，随后独立编译场景 Java 代码块，严格绑定配置页的 YAML，运行[业务示例测试](../examples/README.md)，检查文档链接并生成索引。全量测试由 Maven Tests 工作流负责。
+使用 JDK 8（设置 JAVA_HOME 并将其 bin 加入 PATH）、Python 3.9+ 和 Bash。默认使用 Maven Wrapper，可用 MVN=mvn 指定本地 Maven。脚本打包七个场景 Starter 及其依赖，跳过项目测试，随后独立编译场景 Java 代码块，严格绑定配置页的 YAML，运行[业务示例测试](../examples/README.md)，检查文档链接并生成索引。全量测试由 Maven Tests 工作流负责。
 
 索引扫描根 POM 声明的 weixin-java-* 模块中以 Service.java 结尾的源码文件，只记录公开顶层接口直接声明的非静态方法。未展开继承，未运行注解处理器。新增、移动或删除服务时运行 `scripts/ai-docs/check.sh --update`，审查并提交 modules.json 的差异。方法变更会在每次构建时重新提取，无需提交 target 下的文件。
 

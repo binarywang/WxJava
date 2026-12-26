@@ -11,7 +11,16 @@ import xml.etree.ElementTree as ET
 
 DOCS = Path("docs/ai")
 TOOLS = Path("scripts/ai-docs")
-MODULES = {"mp": "Mp", "miniapp": "Ma", "cp": "Cp", "pay": "Pay"}
+# YAML prefix -> (Starter artifact segment, Java package segment, Properties type)
+MODULES = {
+  "mp": ("mp", "mp", "WxMpProperties"),
+  "miniapp": ("miniapp", "miniapp", "WxMaProperties"),
+  "cp": ("cp", "cp", "WxCpProperties"),
+  "pay": ("pay", "pay", "WxPayProperties"),
+  "open": ("open", "open", "WxOpenProperties"),
+  "store": ("store", "store", "WxStoreProperties"),
+  "ma": ("miniapp-multi", "miniapp", "WxMaMultiProperties"),
+}
 BASE = "https://github.com/binarywang/WxJava/blob/develop/"
 
 
@@ -44,7 +53,11 @@ def examples(work, cp):
   sources = []
   pages = sorted((DOCS / "scenarios").glob("*.md"))
   require(pages, "No scenarios")
+  tables = (DOCS / "README.md").read_text() + (DOCS / "business.md").read_text()
+  navigation = Path("llms.txt").read_text()
   for page in pages:
+    require(f"]({page.relative_to(DOCS)})" in tables and f"]({BASE}{page})" in navigation,
+            f"Scenario missing from documentation index or llms.txt: {page}")
     blocks = re.findall(r"^```java\n(.*?)^```$", page.read_text(), re.M | re.S)
     require(blocks, f"No Java example in {page}")
     for i, code in enumerate(blocks):
@@ -59,16 +72,16 @@ def examples(work, cp):
   print(f"{len(sources)} Java examples OK")
   configs = re.findall(r"^```yaml\n(.*?)^```$", (DOCS / "configuration.md").read_text(), re.M | re.S)
   require(len(configs) == len(MODULES), "Unexpected YAML block count")
-  for module, name in MODULES.items():
+  for module, (_, package, name) in MODULES.items():
     matches = [s for s in configs if s.startswith(f"wx:\n  {module}:\n")]
     require(len(matches) == 1, f"Missing or duplicate config for {module}")
     for line in matches[0].splitlines():
       if ": " in line:
-        require(re.fullmatch(r"    [a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
+        require(re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
                 f"{module}: use environment placeholders")
     source = work / (module + ".yaml")
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
-    properties = f"com.binarywang.spring.starter.wxjava.{module}.properties.Wx{name}Properties"
+    properties = f"com.binarywang.spring.starter.wxjava.{package}.properties.{name}"
     subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, source], check=True)
 
 
@@ -117,10 +130,10 @@ if __name__ == "__main__":
   with tempfile.TemporaryDirectory(dir="target") as directory:
     work = Path(directory)
     paths = [str(work), os.path.join(os.environ["JAVA_HOME"], "lib/tools.jar")]
-    for module in MODULES:
+    for module, _, _ in MODULES.values():
       target = Path(f"spring-boot-starters/wx-java-{module}-spring-boot-starter/target")
       paths.extend([str(target / "classes"), (target / "ai-classpath.txt").read_text().strip()])
-    cp = os.pathsep.join(paths)
+    cp = os.pathsep.join(dict.fromkeys(os.pathsep.join(paths).split(os.pathsep)))
     subprocess.run(["javac", "-proc:none", "-cp", cp, "-d", work, *TOOLS.glob("*.java")], check=True)
     examples(work, cp)
     tests = sorted((DOCS / "examples").glob("*/*Test.java"))
