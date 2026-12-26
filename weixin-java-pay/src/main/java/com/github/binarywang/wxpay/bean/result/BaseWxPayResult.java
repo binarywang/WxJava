@@ -6,7 +6,6 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
 import com.google.common.base.Joiner;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.annotations.XStreamAlias;
@@ -29,7 +28,6 @@ import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -273,18 +271,14 @@ public abstract class BaseWxPayResult {
     }
 
     Map<String, String> result = Maps.newHashMap();
-    Document doc = this.getXmlDoc();
-
-    try {
-      NodeList list = (NodeList) XPathFactory.newInstance().newXPath()
-        .compile("/xml/*")
-        .evaluate(doc, XPathConstants.NODESET);
-      int len = list.getLength();
-      for (int i = 0; i < len; i++) {
-        result.put(list.item(i).getNodeName(), list.item(i).getTextContent());
+    // 与 /xml/* 一致，只收集根节点下的直接子元素，重复名称以最后一个为准。
+    Node root = getXmlDoc().getDocumentElement();
+    if (root != null && "xml".equals(root.getNodeName())) {
+      for (Node child = root.getFirstChild(); child != null; child = child.getNextSibling()) {
+        if (child.getNodeType() == Node.ELEMENT_NODE) {
+          result.put(child.getNodeName(), child.getTextContent());
+        }
       }
-    } catch (XPathExpressionException e) {
-      throw new WxRuntimeException("非法的xml文本内容：" + xmlString);
     }
 
     return result;
@@ -359,38 +353,23 @@ public abstract class BaseWxPayResult {
     //校验返回结果签名
     Map<String, String> map = toMap();
     if (getSign() != null && !SignUtils.checkSign(map, signType, wxPayService.getConfig().getMchKey())) {
-      this.getLogger().debug("校验结果签名失败，参数：{}", map);
+      this.getLogger().debug("校验结果签名失败");
       throw new WxPayException("参数格式校验错误！");
     }
 
-    //校验结果是否成功
-    if (checkSuccess) {
-      List<String> successStrings = Lists.newArrayList(WxPayConstants.ResultCode.SUCCESS, "");
-      if (!successStrings.contains(StringUtils.trimToEmpty(getReturnCode()).toUpperCase())
-        || !successStrings.contains(StringUtils.trimToEmpty(getResultCode()).toUpperCase())) {
-        StringBuilder errorMsg = new StringBuilder();
-        if (getReturnCode() != null) {
-          errorMsg.append("返回代码：").append(getReturnCode());
-        }
-        if (getReturnMsg() != null) {
-          errorMsg.append("，返回信息：").append(getReturnMsg());
-        }
-        if (getResultCode() != null) {
-          errorMsg.append("，结果代码：").append(getResultCode());
-        }
-        if (getErrCode() != null) {
-          errorMsg.append("，错误代码：").append(getErrCode());
-        }
-        if (getErrorCode() != null) {
-          errorMsg.append("，错误代码：").append(getErrorCode());
-        }
-        if (getErrCodeDes() != null) {
-          errorMsg.append("，错误详情：").append(getErrCodeDes());
-        }
-
-        this.getLogger().error("\n结果业务代码异常，返回结果：{},\n{}", map, errorMsg);
-        throw WxPayException.from(this);
-      }
+    if (checkSuccess && (!isSuccessCode(getReturnCode()) || !isSuccessCode(getResultCode()))) {
+      logBusinessFailure();
+      throw WxPayException.from(this);
     }
+  }
+
+  private static boolean isSuccessCode(String code) {
+    String value = StringUtils.trimToEmpty(code);
+    return value.isEmpty() || WxPayConstants.ResultCode.SUCCESS.equalsIgnoreCase(value);
+  }
+
+  void logBusinessFailure() {
+    getLogger().error("支付业务失败，返回码 {}，结果码 {}，错误码 {}，扩展错误码 {}",
+      getReturnCode(), getResultCode(), getErrCode(), getErrorCode());
   }
 }
