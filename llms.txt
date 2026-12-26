@@ -1,0 +1,27 @@
+# WxJava
+
+> 微信生态 Java SDK。为已有业务系统接入功能时，先确认用户项目解析的版本。以下链接指向 develop。
+
+## Integration
+
+- [业务需求与服务映射](https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md)
+- [依赖、账号与配置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/configuration.md)
+- [模块选择](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md)
+- [业务接入](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-guide/SKILL.md)
+- [故障排查](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-troubleshooter/SKILL.md)
+- [升级迁移](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-upgrade-guide/SKILL.md)
+
+## Scenarios
+
+- [小程序登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-login.md)
+- [小程序获取手机号](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-phone.md)
+- [公众号网页授权登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-oauth.md)
+- [公众号消息接收与回复](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-message.md)
+- [企业微信应用消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-message.md)
+- [微信支付 V3 JSAPI 下单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-jsapi.md)
+- [微信支付 V3 支付成功回调](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-notify.md)
+- [微信支付 V3 退款](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund.md)
+
+## SDK development
+
+- [SDK 贡献指南](https://github.com/binarywang/WxJava/blob/develop/AGENTS.md)

@@ -1,0 +1,73 @@
+# 选择依赖与配置
+
+从[场景表](README.md)确定模块。下面使用单账号 Spring Boot Starter。选择对应行，将依赖加到启动模块，在生效的 application.yml 中合并所需的 wx 子节点。不要重复声明顶层 wx。环境变量名可自定，生产值由部署系统注入。
+
+| 简称 | Spring Boot 单账号 | 原生 Java |
+|---|---|---|
+| miniapp | [wx-java-miniapp-spring-boot-starter](../../spring-boot-starters/wx-java-miniapp-spring-boot-starter/README.md) | weixin-java-miniapp |
+| mp | [wx-java-mp-spring-boot-starter](../../spring-boot-starters/wx-java-mp-spring-boot-starter/README.md) | weixin-java-mp |
+| pay | [wx-java-pay-spring-boot-starter](../../spring-boot-starters/wx-java-pay-spring-boot-starter/README.md) | weixin-java-pay |
+| cp | [wx-java-cp-spring-boot-starter](../../spring-boot-starters/wx-java-cp-spring-boot-starter/README.md) | weixin-java-cp |
+
+例如小程序使用以下 Maven 依赖。将 wx-java.version 定义为项目已确认可解析的版本。若已有 wx-java-bom 管理该坐标，省略 version 元素。Gradle 使用相同的 groupId、artifactId 和版本。
+
+```xml
+<dependency>
+  <groupId>com.github.binarywang</groupId>
+  <artifactId>wx-java-miniapp-spring-boot-starter</artifactId>
+  <version>${wx-java.version}</version>
+</dependency>
+```
+
+Starter 已引入对应 SDK，直接构造器注入场景表中的服务。原生 Java 参照[手动初始化](../../README.md#2-最小示例)。Solon 项目查看[对应插件](../../solon-plugins)，多账号项目查看[对应 multi Starter](../../spring-boot-starters) 的配置和账号选择方式，不套用下方单账号配置。多节点部署共享令牌存储，按应用隔离缓存。
+
+## miniapp
+
+```yaml
+wx:
+  miniapp:
+    appid: ${WX_MA_APP_ID}
+    secret: ${WX_MA_SECRET}
+```
+
+## mp
+
+```yaml
+wx:
+  mp:
+    app-id: ${WX_MP_APP_ID}
+    secret: ${WX_MP_SECRET}
+    token: ${WX_MP_TOKEN}
+```
+
+仅网页授权可删除 token 行。明文消息回调的 token 必须与后台一致。
+
+## pay
+
+普通商户 V3 完全公钥模式。cert-serial-no 是商户证书序列号，private-key-path 指向商户私钥。public-key-id 与 public-key-path 对应微信支付公钥 ID 及公钥文件。使用进程可读的外部绝对路径。notify-url 是支付通知地址，退款另行查询。
+
+```yaml
+wx:
+  pay:
+    app-id: ${WX_PAY_APP_ID}
+    mch-id: ${WX_PAY_MCH_ID}
+    api-v3-key: ${WX_PAY_API_V3_KEY}
+    cert-serial-no: ${WX_PAY_CERT_SERIAL_NO}
+    private-key-path: ${WX_PAY_PRIVATE_KEY_PATH}
+    full-public-key-model: true
+    public-key-id: ${WX_PAY_PUBLIC_KEY_ID}
+    public-key-path: ${WX_PAY_PUBLIC_KEY_PATH}
+    notify-url: ${WX_PAY_NOTIFY_URL}
+```
+
+## cp
+
+```yaml
+wx:
+  cp:
+    corp-id: ${WX_CP_CORP_ID}
+    corp-secret: ${WX_CP_CORP_SECRET}
+    agent-id: ${WX_CP_AGENT_ID}
+```
+
+agent-id 使用数字。corp-secret 使用该自建应用的 Secret。

@@ -1,0 +1,25 @@
+# 在已有 Java 系统中接入微信
+
+先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
+
+| 业务场景 | 模块简称 | 服务 | 调用入口 |
+|---|---|---|---|
+| [小程序登录](scenarios/miniapp-login.md) | miniapp | `WxMaService` | `getUserService().getSessionInfo` |
+| [小程序获取手机号](scenarios/miniapp-phone.md) | miniapp | `WxMaService` | `getUserService().getPhoneNumber` |
+| [公众号网页授权登录](scenarios/mp-oauth.md) | mp | `WxMpService` | `getOAuth2Service().buildAuthorizationUrl / getAccessToken` |
+| [公众号消息接收与回复](scenarios/mp-message.md) | mp | `WxMpService` | `checkSignature / WxMpXmlMessage.fromXml` |
+| [企业微信应用消息](scenarios/cp-message.md) | cp | `WxCpService` | `getMessageService().send` |
+| [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
+| [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |
+| [微信支付 V3 退款](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
+
+其他产品见[完整模块表](../../README.md#模块选型)。公众号网页授权与小程序登录的 code 不互通。小程序支付也使用 pay 模块，需要登录身份时再组合 miniapp。
+
+## Agent 执行顺序
+
+1. 检查启动模块、依赖树、激活的配置、认证与持久化实现。识别单账号或多账号、单节点或集群。仅询问仓库无法判断且影响实现的业务选择，例如首次登录能否自动注册。
+2. 用 Maven 的 `mvn dependency:tree -Dincludes=com.github.binarywang` 或 Gradle 的 `./gradlew dependencies --configuration runtimeClasspath` 确认实际版本。示例基于本仓库 4.8.7.B，优先核对已解析依赖的源码、同版本标签和 Javadoc。不要默认升级或照搬开发分支。
+3. 复用现有 Bean、用户绑定、订单、异常转换和日志脱敏策略。只提交配置占位符，不记录原始请求、令牌、手机号或支付密钥。
+4. 在业务模块编译，按每篇验收项写 Mock 测试。没有真实凭据也可验证请求参数、失败分支和幂等。单独列出微信后台配置、待联调项和实际运行结果，未经授权不向真实用户发消息或发起支付、退款。
+
+[查看接入 Skill](../../skills/wxjava-integration-guide/SKILL.md) · [排查问题](../../skills/wxjava-troubleshooter/SKILL.md)

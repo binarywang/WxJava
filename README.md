@@ -15,11 +15,24 @@
 [![使用IntelliJ IDEA开发维护](https://img.shields.io/badge/IntelliJ%20IDEA-支持-blue.svg)](https://www.jetbrains.com/?from=WxJava-weixin-java-tools)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/binarywang/WxJava)
 
-[核心特性](#核心特性) · [模块选型](#模块选型) · [快速开始](#快速开始) · [AI 编程 SKILL](#ai-编程-skill) · [文档与资源](#文档与资源) · [社区交流](#社区交流) · [特别赞助](#特别赞助)
+[AI 快速接入](#ai-快速接入) · [核心特性](#核心特性) · [模块选型](#模块选型) · [快速开始](#快速开始) · [AI 编程 SKILL](#ai-编程-skill) · [文档与资源](#文档与资源) · [社区交流](#社区交流) · [特别赞助](#特别赞助)
 
 </div>
 
 ---
+
+## AI 快速接入
+
+在自己的业务项目中打开 AI 编程助手，复制下面的指令并替换业务需求。无需安装 Skill 即可阅读[接入指南](docs/ai/README.md)。
+
+> 请阅读 https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md ，为当前项目接入小程序登录。先核对实际依赖版本，复用现有认证和用户绑定机制，完成配置、业务代码与 Mock 测试，运行编译和测试，列出待配置的环境变量及联调步骤。
+
+- **小程序** · [登录](docs/ai/scenarios/miniapp-login.md) · [获取手机号](docs/ai/scenarios/miniapp-phone.md)
+- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
+- **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
+- **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
+
+[依赖与配置](docs/ai/configuration.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 
 ## 特别赞助
 
@@ -181,14 +194,13 @@ wx:
 2. 直接注入 `WxMpService` 调用 API：
 
 ```java
-@RestController
+@Service
 @RequiredArgsConstructor
-public class WxMpDemoController {
+public class WxMpDemoService {
   private final WxMpService wxMpService;
 
-  @GetMapping("/mp/token")
-  public String getToken() throws WxErrorException {
-    return wxMpService.getAccessToken();
+  public void checkAccess() throws WxErrorException {
+    wxMpService.getAccessToken();
   }
 }
 ```
@@ -198,7 +210,7 @@ public class WxMpDemoController {
 <details>
 <summary>Spring Boot Starter 示例：微信支付 V3（查询订单）</summary>
 
-1. 在 `application.yml` 中配置商户证书与 V3 密钥（V2 与服务商配置见 [wx-java-pay-spring-boot-starter](spring-boot-starters/wx-java-pay-spring-boot-starter/README.md)）：
+1. 在 `application.yml` 中配置普通商户 V3 公钥模式（V2 与服务商配置见 [wx-java-pay-spring-boot-starter](spring-boot-starters/wx-java-pay-spring-boot-starter/README.md)）：
 
 ```yaml
 wx:
@@ -207,8 +219,10 @@ wx:
     mchId: your-mch-id
     apiV3Key: your-api-v3-key
     certSerialNo: your-cert-serial-no
-    privateKeyPath: classpath:cert/apiclient_key.pem
-    privateCertPath: classpath:cert/apiclient_cert.pem
+    privateKeyPath: ${WX_PAY_PRIVATE_KEY_PATH}
+    fullPublicKeyModel: true
+    publicKeyId: ${WX_PAY_PUBLIC_KEY_ID}
+    publicKeyPath: ${WX_PAY_PUBLIC_KEY_PATH}
 ```
 
 2. 注入 `WxPayService` 调用 V3 接口：
@@ -240,8 +254,7 @@ config.setSecret("your-secret");
 WxMpService wxMpService = new WxMpServiceImpl();
 wxMpService.setWxMpConfigStorage(config);
 
-String accessToken = wxMpService.getAccessToken();
-System.out.println(accessToken);
+wxMpService.getAccessToken();
 ```
 
 **小程序（MiniApp）code2Session：**
@@ -255,7 +268,7 @@ WxMaService wxMaService = new WxMaServiceImpl();
 wxMaService.setWxMaConfig(config);
 
 WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("js-code");
-System.out.println(result.getOpenid());
+// 在服务端使用 AppID 和 result.getOpenid() 查询业务账号。
 ```
 
 </details>
