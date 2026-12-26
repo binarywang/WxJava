@@ -27,6 +27,7 @@ import me.chanjar.weixin.channel.executor.ChannelMediaDownloadRequestExecutor;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 
@@ -52,7 +53,7 @@ public class WxChannelBasicServiceImpl implements WxChannelBasicService {
   @Override
   public ChannelImageInfo uploadImg(int respType, String imgUrl) throws WxErrorException {
     String url = IMG_UPLOAD_URL + "?upload_type=1&resp_type=" + respType;
-    String reqJson = "{\"img_url\":\"" + imgUrl + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("img_url", String.valueOf(imgUrl)).toString();
     String resJson = shopService.post(url, reqJson);
     UploadImageResponse response = ResponseUtils.decode(resJson, UploadImageResponse.class);
     return response.getImgInfo();

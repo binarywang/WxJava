@@ -30,6 +30,7 @@ import com.binarywang.wxjava.store.bean.warehouse.WarehouseStockParam;
 import com.binarywang.wxjava.store.bean.warehouse.WarehouseStockResponse;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 微信小店 区域仓库服务实现
@@ -61,7 +62,7 @@ public class WxStoreWarehouseServiceImpl implements WxStoreWarehouseService {
 
   @Override
   public WarehouseResponse getWarehouse(String outWarehouseId) throws WxErrorException {
-    String reqJson = "{\"out_warehouse_id\":\"" + outWarehouseId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("out_warehouse_id", String.valueOf(outWarehouseId)).toString();
     String resJson = shopService.post(GET_WAREHOUSE_URL, reqJson);
     return ResponseUtils.decode(resJson, WarehouseResponse.class);
   }

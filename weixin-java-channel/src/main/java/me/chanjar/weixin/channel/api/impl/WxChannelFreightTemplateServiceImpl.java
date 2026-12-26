@@ -15,6 +15,7 @@ import me.chanjar.weixin.channel.bean.freight.TemplateListParam;
 import me.chanjar.weixin.channel.bean.freight.TemplateListResponse;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 视频号小店 运费模板服务实现
@@ -40,7 +41,7 @@ public class WxChannelFreightTemplateServiceImpl implements WxChannelFreightTemp
 
     @Override
     public TemplateInfoResponse getTemplate(String templateId) throws WxErrorException {
-      String reqJson = "{\"template_id\": \"" + templateId + "\"}";
+      String reqJson = GsonHelper.buildJsonObject("template_id", String.valueOf(templateId)).toString();
         String resJson = shopService.post(GET_TEMPLATE_URL, reqJson);
         return ResponseUtils.decode(resJson, TemplateInfoResponse.class);
     }

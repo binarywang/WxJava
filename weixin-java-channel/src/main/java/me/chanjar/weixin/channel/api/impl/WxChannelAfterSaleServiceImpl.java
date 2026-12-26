@@ -8,6 +8,7 @@ import me.chanjar.weixin.channel.bean.complaint.ComplaintOrderResponse;
 import me.chanjar.weixin.channel.bean.complaint.ComplaintParam;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 import java.util.List;
 
@@ -99,7 +100,7 @@ public class WxChannelAfterSaleServiceImpl implements WxChannelAfterSaleService 
 
   @Override
   public ComplaintOrderResponse getComplaint(String complaintId) throws WxErrorException {
-    String reqJson = "{\"complaint_id\":\"" + complaintId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("complaint_id", String.valueOf(complaintId)).toString();
     String resJson = shopService.post(GET_COMPLAINT_ORDER_URL, reqJson);
     return ResponseUtils.decode(resJson, ComplaintOrderResponse.class);
   }
