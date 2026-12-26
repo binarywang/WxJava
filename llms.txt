@@ -12,6 +12,9 @@
 - [依赖、账号与配置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/configuration.md)
 - [模块选择](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md)
 - [业务接入](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-guide/SKILL.md)
+- [离线业务示例](https://github.com/binarywang/WxJava/blob/develop/docs/ai/examples/README.md)
+- [常见错误](https://github.com/binarywang/WxJava/blob/develop/docs/ai/troubleshooting/README.md)
+- [接入检查](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-review/SKILL.md)
 - [故障排查](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-troubleshooter/SKILL.md)
 - [升级迁移](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-upgrade-guide/SKILL.md)
 

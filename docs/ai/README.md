@@ -24,4 +24,6 @@
 3. 复用现有 Bean、用户绑定、订单、异常转换和日志脱敏策略。只提交配置占位符，不记录原始请求、令牌、手机号或支付密钥。
 4. 在业务模块编译，按每篇验收项写 Mock 测试。没有真实凭据也可验证请求参数、失败分支和幂等。单独列出微信后台配置、待联调项和实际运行结果，未经授权不向真实用户发消息或发起支付、退款。
 
+[运行示例](examples/README.md) · [常见错误](troubleshooting/README.md) · [接入检查](../../skills/wxjava-integration-review/SKILL.md)
+
 [查看接入 Skill](../../skills/wxjava-integration-guide/SKILL.md) · [排查问题](../../skills/wxjava-troubleshooter/SKILL.md)

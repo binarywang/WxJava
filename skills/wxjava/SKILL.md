@@ -13,6 +13,7 @@ description: 在 Java 业务项目或 WxJava 源码仓库中处理微信相关�
 |---|---|---|
 | 不清楚产品、依赖或账号模式 | [wxjava-module-selector](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md) | 推荐模块与选择依据 |
 | 在现有系统中实现登录、支付或消息等业务 | [wxjava-integration-guide](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-guide/SKILL.md) | 复用业务架构，补测试及联调说明 |
+| 检查已有业务接入是否正确 | [wxjava-integration-review](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-review/SKILL.md) | 代码证据、业务影响与回归用例 |
 | 已有功能报错或配置不生效 | [wxjava-troubleshooter](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-troubleshooter/SKILL.md) | 脱敏复现、定位并验证修复 |
 | 切换版本、迁移旧接口 | [wxjava-upgrade-guide](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-upgrade-guide/SKILL.md) | 对比版本、兼容风险与回退步骤 |
 | 给 WxJava 本身增加或修复接口 | [wxjava-api-contributor](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-api-contributor/SKILL.md) | 接口、实现、Bean、文档与回归测试 |

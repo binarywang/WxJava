@@ -32,7 +32,7 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
-[依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
+[运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 
 ## 特别赞助
 
@@ -288,6 +288,7 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 - [统一入口（wxjava）](skills/wxjava/SKILL.md) · 例如 `使用 $wxjava 为当前项目接入小程序登录`
 - [模块选择（wxjava-module-selector）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-module-selector)
 - [接入指南（wxjava-integration-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide)
+- [业务接入检查（wxjava-integration-review）](skills/wxjava-integration-review/SKILL.md)
 - [故障排查（wxjava-troubleshooter）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-troubleshooter)
 - [接口贡献（wxjava-api-contributor）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-api-contributor)
 - [升级迁移（wxjava-upgrade-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-upgrade-guide)

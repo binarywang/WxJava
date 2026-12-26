@@ -21,7 +21,7 @@ def require(condition, message):
 
 
 def validate_links():
-  files = [Path("llms.txt"), Path("skills/wxjava/SKILL.md"), *DOCS.rglob("*.md")]
+  files = [Path("llms.txt"), *Path("skills").glob("wxjava*/SKILL.md"), *DOCS.rglob("*.md")]
   for page in files + [Path("README.md")]:
     text = page.read_text()
     if page == Path("README.md"):
@@ -123,4 +123,11 @@ if __name__ == "__main__":
     cp = os.pathsep.join(paths)
     subprocess.run(["javac", "-proc:none", "-cp", cp, "-d", work, *TOOLS.glob("*.java")], check=True)
     examples(work, cp)
+    tests = sorted((DOCS / "examples").glob("*/*Test.java"))
+    require(tests, "No runnable examples")
+    test_cp = cp + os.pathsep + Path("weixin-java-mp/target/ai-classpath.txt").read_text().strip()
+    subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-Xlint:deprecation", "-Werror",
+                    "-cp", test_cp, "-d", work, *sorted((DOCS / "examples").glob("*/*.java"))], check=True)
+    subprocess.run(["java", "-cp", test_cp, "org.testng.TestNG", "-usedefaultlisteners", "false",
+                    "-testclass", ",".join(test.stem for test in tests)], check=True)
     index(work, cp, args.update)
