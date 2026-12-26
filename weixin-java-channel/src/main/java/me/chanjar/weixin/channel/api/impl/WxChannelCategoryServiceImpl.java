@@ -82,27 +82,24 @@ public class WxChannelCategoryServiceImpl implements WxChannelCategoryService {
   @Override
   public AuditApplyResponse addCategory(String level1, String level2, String level3, List<String> certificate)
     throws WxErrorException {
-    String reqJson = null;
+    CategoryAuditInfo info = new CategoryAuditInfo();
     try {
-      Long l1 = Long.parseLong(level1);
-      Long l2 = Long.parseLong(level2);
-      Long l3 = Long.parseLong(level3);
-      CategoryAuditInfo categoryInfo = new CategoryAuditInfo();
-      categoryInfo.setLevel1(l1);
-      categoryInfo.setLevel2(l2);
-      categoryInfo.setLevel3(l3);
-      categoryInfo.setCertificates(certificate);
-      reqJson = JsonUtils.encode(new CategoryAuditRequest(categoryInfo));
-    } catch (Throwable e) {
-      log.error("微信请求异常", e);
+      info.setLevel1(Long.parseLong(level1));
+      info.setLevel2(Long.parseLong(level2));
+      info.setLevel3(Long.parseLong(level3));
+    } catch (NumberFormatException e) {
+      return ResponseUtils.internalError(AuditApplyResponse.class);
     }
-    String resJson = shopService.post(ADD_CATEGORY_URL, reqJson);
-    return ResponseUtils.decode(resJson, AuditApplyResponse.class);
+    info.setCertificates(certificate);
+    return addCategory(info);
   }
 
   @Override
   public AuditApplyResponse addCategory(CategoryAuditInfo info) throws WxErrorException {
     String reqJson = JsonUtils.encode(new CategoryAuditRequest(info));
+    if (reqJson == null) {
+      return ResponseUtils.internalError(AuditApplyResponse.class);
+    }
     String resJson = shopService.post(ADD_CATEGORY_URL, reqJson);
     return ResponseUtils.decode(resJson, AuditApplyResponse.class);
   }
