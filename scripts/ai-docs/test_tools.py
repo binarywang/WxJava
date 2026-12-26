@@ -94,6 +94,10 @@ class GuideToolsTest(unittest.TestCase):
       meta = json.loads(archive.read("manifest.json"))
       self.assertEqual(archive.read("api/version.txt").decode().strip(), meta["version"])
       self.assertIn("api/modules.json", archive.namelist())
+      self.assertIn("scripts/ai-docs/wxjava_mcp.py", archive.namelist())
+      self.assertIn("scripts/ai-docs/mcp-requirements.txt", archive.namelist())
+      fields = "api/weixin-java-miniapp/fields/cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult.json"
+      self.assertIn("session_key", archive.read(fields).decode())
       self.assertIn("api/weixin-java-pay/beans.json", archive.namelist())
       self.assertIn("scripts/ai-docs/wxjava.py", archive.namelist())
       self.assertIn("scripts/ai-docs/doctor.py", archive.namelist())
