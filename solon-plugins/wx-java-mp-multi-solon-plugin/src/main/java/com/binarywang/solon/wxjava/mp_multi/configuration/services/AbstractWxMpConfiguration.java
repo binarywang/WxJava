@@ -6,6 +6,7 @@ import com.binarywang.solon.wxjava.mp_multi.service.WxMpMultiServices;
 import com.binarywang.solon.wxjava.mp_multi.service.WxMpMultiServicesImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceHttpClientImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceHttpComponentsImpl;
@@ -17,10 +18,8 @@ import me.chanjar.weixin.mp.config.WxMpHostConfig;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * WxMpConfigStorage 抽象配置类
@@ -43,16 +42,8 @@ public abstract class AbstractWxMpConfiguration {
      *
      * 查看 {@link me.chanjar.weixin.mp.config.impl.WxMpRedisConfigImpl#setAppId(String)}
      */
-    Collection<WxMpSingleProperties> apps = appsMap.values();
-    if (apps.size() > 1) {
-      // 校验 appId 是否唯一
-      boolean multi = apps.stream()
-        // 没有 appId，如果不判断是否为空，这里会报 NPE 异常
-        .collect(Collectors.groupingBy(c -> c.getAppId() == null ? 0 : c.getAppId(), Collectors.counting()))
-        .entrySet().stream().anyMatch(e -> e.getValue() > 1);
-      if (multi) {
-        throw new RuntimeException("请确保微信公众号配置 appId 的唯一性");
-      }
+    if (DataUtils.hasDuplicateAppId(appsMap.values(), WxMpSingleProperties::getAppId)) {
+      throw new RuntimeException("请确保微信公众号配置 appId 的唯一性");
     }
     WxMpMultiServicesImpl services = new WxMpMultiServicesImpl();
 
