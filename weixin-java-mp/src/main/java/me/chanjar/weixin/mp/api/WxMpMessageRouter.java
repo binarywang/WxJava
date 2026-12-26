@@ -248,22 +248,32 @@ public class WxMpMessageRouter {
     }
 
     WxMpXmlOutMessage res = null;
-    final List<Future<?>> futures = new ArrayList<>();
 
     for (final WxMpMessageRouterRule rule : matchRules) {
       // 返回最后一个非异步的rule的执行结果
       if (rule.isAsync()) {
         //获取当前线程使用的实际appId。兼容只有一个appId，且未显式设置当前使用的appId的情况
         String appId = mpService.getWxMpConfigStorage().getAppId();
-        futures.add(
-          this.executorService.submit(() -> {
-            //传入父线程的appId
-            mpService.switchoverTo(appId);
-            rule.service(wxMessage, context, mpService, WxMpMessageRouter.this.sessionManager,
-              WxMpMessageRouter.this.exceptionHandler);
-            WxMpConfigStorageHolder.remove();
-          })
-        );
+        this.executorService.submit(() -> {
+          try {
+            String previous = WxMpConfigStorageHolder.get();
+            try {
+              mpService.switchoverTo(appId);
+              rule.service(wxMessage, context, mpService, WxMpMessageRouter.this.sessionManager,
+                WxMpMessageRouter.this.exceptionHandler);
+            } finally {
+              if (previous == null || "default".equals(previous)) {
+                WxMpConfigStorageHolder.remove();
+              } else {
+                WxMpConfigStorageHolder.set(previous);
+              }
+            }
+          } catch (Throwable error) {
+            log.error("异步消息处理失败", error);
+          } finally {
+            sessionEndAccess(wxMessage);
+          }
+        });
       } else {
         res = rule.service(wxMessage, context, mpService, this.sessionManager, this.exceptionHandler);
         // 在同步操作结束，session访问结束
@@ -272,25 +282,6 @@ public class WxMpMessageRouter {
       }
     }
 
-    if (futures.isEmpty()) {
-      return res;
-    }
-
-    this.executorService.submit(() -> {
-      for (Future<?> future : futures) {
-        try {
-          future.get();
-          log.debug("End session access: async=true, sessionId={}", wxMessage.getFromUser());
-          // 异步操作结束，session访问结束
-          sessionEndAccess(wxMessage);
-        } catch (InterruptedException e) {
-          log.error("Error happened when wait task finish", e);
-          Thread.currentThread().interrupt();
-        } catch (ExecutionException e) {
-          log.error("Error happened when wait task finish", e);
-        }
-      }
-    });
     return res;
   }
 

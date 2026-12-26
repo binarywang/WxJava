@@ -128,21 +128,31 @@ public class WxMaMessageRouter {
       return null;
     }
 
-    final List<Future<?>> futures = new ArrayList<>();
     WxMaOutMessage result = null;
     for (final WxMaMessageRouterRule rule : matchRules) {
       // 返回最后一个非异步的rule的执行结果
       if (rule.isAsync()) {
         //获取当前线程使用的实际appId，兼容只有一个appId，且未显式设置当前使用的appId的情况
         String miniAppId = this.wxMaService.getWxMaConfig().getAppid();
-        futures.add(
-          this.executorService.submit(() -> {
-            //子线程中设置实际的appId
-            this.wxMaService.switchoverTo(miniAppId);
-            rule.service(wxMessage, context, WxMaMessageRouter.this.wxMaService, WxMaMessageRouter.this.sessionManager, WxMaMessageRouter.this.exceptionHandler);
-            WxMaConfigHolder.remove();
-          })
-        );
+        this.executorService.submit(() -> {
+          try {
+            String previous = WxMaConfigHolder.get();
+            try {
+              this.wxMaService.switchoverTo(miniAppId);
+              rule.service(wxMessage, context, wxMaService, sessionManager, exceptionHandler);
+            } finally {
+              if (previous == null || "default".equals(previous)) {
+                WxMaConfigHolder.remove();
+              } else {
+                WxMaConfigHolder.set(previous);
+              }
+            }
+          } catch (Throwable error) {
+            log.error("异步消息处理失败", error);
+          } finally {
+            sessionEndAccess(wxMessage);
+          }
+        });
       } else {
         result = rule.service(wxMessage, context, this.wxMaService, this.sessionManager, this.exceptionHandler);
         // 在同步操作结束，session访问结束
@@ -151,20 +161,6 @@ public class WxMaMessageRouter {
       }
     }
 
-    if (!futures.isEmpty()) {
-      this.executorService.submit(() -> {
-        for (Future<?> future : futures) {
-          try {
-            future.get();
-            WxMaMessageRouter.this.log.debug("End session access: async=true, sessionId={}", wxMessage.getFromUser());
-            // 异步操作结束，session访问结束
-            sessionEndAccess(wxMessage);
-          } catch (InterruptedException | ExecutionException e) {
-            WxMaMessageRouter.this.log.error("Error happened when wait task finish", e);
-          }
-        }
-      });
-    }
     return result;
   }
 

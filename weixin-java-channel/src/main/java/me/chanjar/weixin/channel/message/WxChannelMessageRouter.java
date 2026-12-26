@@ -5,9 +5,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -140,16 +138,19 @@ public class WxChannelMessageRouter {
     if (matchRules.isEmpty()) {
       return null;
     }
-    final List<Future<?>> futures = new ArrayList<>();
     Object result = null;
     for (final WxChannelMessageRouterRule<? extends WxChannelMessage> rule : matchRules) {
       // 返回最后一个非异步的rule的执行结果
       if (rule.isAsync()) {
-        futures.add(
-          this.executorService.submit(() -> {
+        this.executorService.submit(() -> {
+          try {
             rule.process(message, content, appId, context, service, sessionManager, exceptionHandler);
-          })
-        );
+          } catch (Throwable error) {
+            log.error("异步消息处理失败", error);
+          } finally {
+            sessionEndAccess(sessionManager, message, true);
+          }
+        });
       } else {
         result = rule.process(message, content, appId, context, service, sessionManager, exceptionHandler);
         // 在同步操作结束，session访问结束
@@ -157,19 +158,6 @@ public class WxChannelMessageRouter {
       }
     }
 
-    if (!futures.isEmpty()) {
-      this.executorService.submit(() -> {
-        for (Future<?> future : futures) {
-          try {
-            future.get();
-            // 异步操作结束，session访问结束
-            sessionEndAccess(sessionManager, message, true);
-          } catch (InterruptedException | ExecutionException e) {
-            log.error("Error happened when wait task finish", e);
-          }
-        }
-      });
-    }
     return result;
   }
 
