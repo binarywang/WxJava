@@ -111,7 +111,7 @@ public class DefaultOkHttpClientBuilder implements OkHttpClientBuilder {
    */
   private OkHttpClient okHttpClient;
 
-  private DefaultOkHttpClientBuilder() {
+  DefaultOkHttpClientBuilder() {
 
   }
 
@@ -213,6 +213,11 @@ public class DefaultOkHttpClientBuilder implements OkHttpClientBuilder {
     if (prepared.get()) {
       return;
     }
+    this.okHttpClient = newClientBuilder().build();
+    prepared.set(true);
+  }
+
+  OkHttpClient.Builder newClientBuilder() {
     OkHttpClient.Builder builder = new OkHttpClient.Builder();
     if (this.authenticator != null) {
       builder.authenticator(this.authenticator);
@@ -253,8 +258,7 @@ public class DefaultOkHttpClientBuilder implements OkHttpClientBuilder {
     if (this.pingInterval != null) {
       builder.setPingInterval$okhttp(this.pingInterval);
     }
-    this.okHttpClient = builder.build();
-    prepared.set(true);
+    return builder;
   }
 
   private static class SingletonHolder {
