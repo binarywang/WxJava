@@ -175,6 +175,109 @@ class {name} implements ledger.Book {{
       self.assertFalse(traces["paths"])
       self.assertEqual(traces["unresolved"][0]["reason"], "incompleteIndex")
 
+  def test_interface_factory_requires_manual_review_even_with_one_local_class(self):
+    self.entry("book.post();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Config.java", """package shop;
+import ledger.Book;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+@Profile("internalOnly")
+class Config {
+  @Bean(name = {"internalOnly", "secondName"})
+  @ConditionalOnMissingBean(Book.class)
+  public Book internalOnly() { return provider.lookup(); }
+}""")
+    issue = self.result()["business"]["traces"]["unresolved"][0]
+    self.assertEqual(issue["reason"], "factoryMethod")
+    self.assertEqual(issue["candidateCount"], 0)
+    self.assertEqual(issue["factoryCount"], 1)
+    self.assertEqual(issue["factories"], [{
+      "file": "Config.java", "line": 10, "returnType": "interface",
+      "classAnnotations": {"Profile": 6}, "methodAnnotations": {"Bean": 8, "ConditionalOnMissingBean": 9},
+    }])
+    self.write("Impl.java", """package ledger;
+@org.springframework.context.annotation.Primary
+class Impl implements Book { public void post() { order.getTotal(); } }""")
+    review = self.result()
+    traces = review["business"]["traces"]
+    self.assertFalse(traces["paths"])
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["reason"], "factoryMethod")
+    self.assertEqual(issue["candidates"][0]["classAnnotations"], {"Primary": 2})
+    self.assertTrue(any("@Bean" in msg for msg in review["pending"]))
+
+  def test_concrete_factory_and_unrelated_annotations(self):
+    self.entry("book.post();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
+    self.write("Config.java", """package ledger;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Primary;
+class Config {
+  @Qualifier("internalOnly") Object unrelated;
+  @org.springframework.context.annotation.Bean("internalOnly")
+  @Primary
+  Impl create(@Qualifier("internalOnly") Object arg) { return new Impl(); }
+  Book other() { return null; }
+}""")
+    self.write("Fake.java", """package ledger;
+import example.Bean;
+import org.springframework.context.annotation.Configuration;
+@Configuration
+class Fake {
+  // @org.springframework.context.annotation.Bean
+  @Bean Book ignored() { return null; }
+}""")
+    self.write("Another.java", """import org.springframework.context.annotation.Bean;
+class Another { @Bean other.Book other() { return null; } }""")
+    excluded = "class Extra { @org.springframework.context.annotation.Bean ledger.Book make() { return null; } }"
+    self.write("src/test/java/Extra.java", excluded)
+    self.write("sub/pom.xml", "<project/>")
+    self.write("sub/Extra.java", excluded)
+    hop = self.result()["business"]["traces"]["paths"][0]["calls"][0]
+    self.assertEqual(hop["factoryCount"], 1)
+    self.assertEqual(hop["factories"], [{
+      "file": "Config.java", "line": 8, "returnType": "implementation",
+      "implementation": {"file": "Impl.java", "line": 1},
+      "methodAnnotations": {"Bean": 6, "Primary": 7},
+    }])
+
+  def test_factory_limit_and_multiple_implementations(self):
+    self.entry("book.post();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Config.java", "import org.springframework.context.annotation.Bean; class Config {\n" +
+               "".join(f"@Bean ledger.Book make{i}() {{ return null; }}\n" for i in range(7)) + "}")
+    for name in ("Local", "Cloud"):
+      self.write(name + ".java", f"class {name} implements ledger.Book {{ public void post() {{}} }}")
+    traces = self.result()["business"]["traces"]
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["reason"], "multipleImplementations")
+    self.assertEqual(issue["factoryCount"], 7)
+    self.assertEqual([row["line"] for row in issue["factories"]], [2, 3, 4, 5, 6])
+    self.assertTrue(traces["truncated"])
+
+  def test_concrete_factory_limit_and_interface_priority(self):
+    self.entry("book.post();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
+    self.write("Config.java", "package ledger; import org.springframework.context.annotation.Bean; class Config {\n" +
+               "".join(f"@Bean Impl make{i}() {{ return new Impl(); }}\n" for i in range(6)) + "}")
+    traces = self.result()["business"]["traces"]
+    hop = traces["paths"][0]["calls"][0]
+    self.assertEqual(hop["factoryCount"], 6)
+    self.assertEqual(len(hop["factories"]), 5)
+    self.assertTrue(traces["truncated"])
+    self.write("Remote.java", """class Remote {
+  @org.springframework.context.annotation.Bean ledger.Book remote() { return null; }
+}""")
+    traces = self.result()["business"]["traces"]
+    self.assertFalse(traces["paths"])
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["factoryCount"], 7)
+    self.assertEqual(issue["factories"][0]["file"], "Remote.java")
+
   def test_cycles_and_bounds(self):
     self.entry("first();", "void first() { order.getTotal(); second(); } void second() { first(); }")
     traces = self.result()["business"]["traces"]
@@ -198,17 +301,23 @@ class {name} implements ledger.Book {{
     self.entry("book.post();")
     book = self.write("Book.java", "package ledger; public interface Book { void post(); }")
     impl = self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
+    config = self.write("Config.java", """package ledger; class Config {
+  @org.springframework.context.annotation.Bean Impl create() { return new Impl(); }
+}""")
     self.write("src/test/java/NotifyTest.java", """import com.github.binarywang.wxpay.service.WxPayService;
 class NotifyTest { @Test void run(WxPayService pay) { pay.parseOrderNotifyV3Result(raw, header); } }""")
     xml = self.write("target/surefire-reports/TEST-NotifyTest.xml",
                      '<testsuite><testcase classname="NotifyTest"/></testsuite>')
     self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "passed")
     later = xml.stat().st_mtime + 60
-    for path in (book, impl):
+    for path in (book, impl, config):
       original = path.stat().st_mtime_ns
       os.utime(path, (later, later))
       self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "stale")
       os.utime(path, ns=(original, original))
+    config.write_text(config.read_text().replace("Impl create()", "Book create()"))
+    os.utime(config, (later, later))
+    self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "stale")
 
 
 if __name__ == "__main__":

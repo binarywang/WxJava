@@ -158,11 +158,37 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | reason | 建议操作 |
 |---|---|
 | multipleImplementations | 根据 candidates 中的类声明位置检查实际装配，不能合并多个实现的业务线索 |
+| factoryMethod | 查看[返回接口的 Spring 工厂方法](#核对-spring-工厂方法)，核实最终返回的对象 |
 | noImplementation | 查找其他模块、外部依赖、代理或工厂方法 |
 | unresolvedMethod | 检查实现方法是否重载、继承或缺少可定位的方法体 |
 | incompleteIndex | 已触及索引容量限制，缩小模块范围并核对遗漏文件 |
 
 每个场景最多列出五处未解析调用，每处最多列出五个实现类，candidateCount 表示已索引的候选总数。列表截断时 traces.truncated 为 true。工具只追踪可静态识别的直接声明，接口继承、默认方法、复杂泛型和动态代理等情况可能没有记录。空列表不能证明依赖已正确注入。
+
+### 核对 Spring 工厂方法
+
+支付通知入口调用订单服务时，即使当前模块只有一个实现类，配置中的 `@Bean` 方法也可能返回另一个模块的对象或代理。使用同一条 `plan --review` 命令，在 `traces.unresolved[]` 或调用路径的 `calls[]` 中查看 `factories`。下面是未解析记录中的部分字段。
+
+```json
+{
+  "reason": "factoryMethod",
+  "candidateCount": 0,
+  "factoryCount": 1,
+  "factories": [{
+    "file": "Config.java",
+    "line": 10,
+    "returnType": "interface",
+    "classAnnotations": {"Profile": 6},
+    "methodAnnotations": {"Bean": 8, "ConditionalOnMissingBean": 9}
+  }]
+}
+```
+
+1. 打开 Config.java 第 10 行，核实工厂方法的返回分支。再看第 6、8、9 行，结合启动环境核对配置类、Bean 名称和注册条件。
+2. `returnType=interface` 表示方法声明返回该接口。工具停止沿这一跳推断，即使只找到一个直接实现。遇到多个实现或索引截断时，仍优先报告 multipleImplementations 或 incompleteIndex，同时保留工厂线索。
+3. `returnType=implementation` 表示方法声明返回某个直接实现类，`implementation` 指向类声明。若仍满足唯一实现条件，沿原路径检查业务标记。结合注入点核实 `@Qualifier`、`@Primary` 和生效的 profile，不能仅凭注解出现就认定注入结果。
+
+只检查同一模块中显式导入或使用全限定名的 Spring 注解，以及可识别的非泛型返回类型。每处最多列出五个工厂方法，优先展示返回接口的方法，`factoryCount` 为已索引的总数。超限时 `traces.truncated` 为 true。只返回位置和预定义标记，不输出注解参数，不执行工厂方法。通配符导入、组合注解、动态注册和外部配置需要手工检查。
 
 ### 核对测试执行记录
 
@@ -173,7 +199,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回路径涉及的源码（含接口及实现），建议重新执行 |
+| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的源码（含接口、实现候选和工厂方法），建议重新执行 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 

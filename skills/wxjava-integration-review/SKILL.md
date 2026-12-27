@@ -13,6 +13,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若调用路径包含[接口实现候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对接口实现候选)，核对注入点、接口声明、候选实现和实际生效的装配条件。对 traces.unresolved 按 reason 补查，不能将多个候选的校验逻辑合并为同一条已验证路径。
 
+若出现 [factories](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-spring-工厂方法)，按位置核对 Spring 配置类、工厂方法的注册条件和实际返回对象。工厂方法声明返回接口时，即使本地只有一个实现类，也需检查代理和外部实现。
+
 ## 选择检查路径
 
 1. 从启动模块和构建产物确认实际依赖、激活的配置及账号模式，参考[版本核对](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)。按同版本源码核实 API 与默认行为。避免输出完整配置、签名原文、令牌或用户数据。

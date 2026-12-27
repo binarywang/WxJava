@@ -50,7 +50,7 @@ python3 -m venv .venv-wxjava
 | diagnose_project | `{}` | 启动时选定项目的静态诊断 |
 | guide_integration | `{"topic":"login","answers":{}}` | 下一问或场景清单 |
 | resolve_project_dependencies | `{}` | 优先使用导出的 classpath，否则只查项目声明 |
-| plan_integration | `{"topic":"payment","answers":{},"verify":false}` | [生成接入方案](onboarding.md#生成接入方案)，可用 build 选择模块，按步骤返回[复用依据](onboarding.md#核对已有实现)，review=true 启用[完整性检查](onboarding.md#接入完整性检查)、[业务专项审查](onboarding.md#微信业务专项审查)、[跨方法调用路径](onboarding.md#跨方法调用路径)、[接口实现候选](onboarding.md#核对接口实现候选)与[测试报告核对](onboarding.md#核对测试执行记录) |
+| plan_integration | `{"topic":"payment","answers":{},"verify":false}` | [生成接入方案](onboarding.md#生成接入方案)，可用 build 选择模块，按步骤返回[复用依据](onboarding.md#核对已有实现)，review=true 启用[完整性检查](onboarding.md#接入完整性检查)、[业务专项审查](onboarding.md#微信业务专项审查)、[跨方法调用路径](onboarding.md#跨方法调用路径)、[接口实现候选](onboarding.md#核对接口实现候选)、[Spring 工厂方法](onboarding.md#核对-spring-工厂方法)与[测试报告核对](onboarding.md#核对测试执行记录) |
 | inspect_local_sdk | `{"service":"WxMaUserService","offset":0,"limit":20}` | 本地 JAR 公开方法 |
 | check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
 | find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |

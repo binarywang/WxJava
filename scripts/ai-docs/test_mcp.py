@@ -83,6 +83,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("identityPair", path["observed"])
     self.assertEqual(path["calls"][1]["interface"]["file"], "Accounts.java")
     self.assertEqual(path["calls"][1]["implementation"]["file"], "Binding.java")
+    factory = path["calls"][1]["factories"][0]
+    self.assertEqual(factory["file"], "LoginConfig.java")
+    self.assertEqual(factory["classAnnotations"], {"Profile": 2})
+    self.assertEqual(factory["methodAnnotations"], {"Bean": 3})
     execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
     self.assertEqual(execution["status"], "passed")
     self.assertNotIn("do-not-return", json.dumps(review))
@@ -138,6 +142,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       (project / "Accounts.java").write_text('interface Accounts { void find(); }')
       (project / "Binding.java").write_text(
         'class Binding implements Accounts { public void find() {store.lookup(appId, openId);} }')
+      (project / "LoginConfig.java").write_text(
+        'import org.springframework.context.annotation.Profile;\n'
+        '@Profile("do-not-return") class LoginConfig {\n'
+        '@org.springframework.context.annotation.Bean("do-not-return") Binding create() {return new Binding();}}')
       tests = project / "src/test/java"
       tests.mkdir(parents=True)
       (tests / "LoginTest.java").write_text(

@@ -4,8 +4,10 @@ import re
 
 if __package__:
   from .business import method_signature
+  from .spring_beans import SpringBeans
 else:
   from business import method_signature
+  from spring_beans import SpringBeans
 
 MAX_CHARS = 4 * 1024 * 1024
 MAX_EDGES = 25000
@@ -125,6 +127,7 @@ class CallGraph:
     self.definitions = {}
     self.contracts = {}
     self.implementations = defaultdict(dict)
+    self.beans = SpringBeans()
     self.candidate_locations = {}
     self.unresolved = defaultdict(list)
     self.edges = []
@@ -155,13 +158,14 @@ class CallGraph:
     def qualify(name):
       return name if "." in name else imports.get(name, prefix + name)
 
+    registration = self.beans.add(file, source, declaration, methods, qualify)
     if declaration[1] == "interface":
       self.contracts[owner] = interface_methods(source, declaration.end())
     elif declaration[1] == "class" and not re.search(r"\babstract\b", source[:declaration.start()]):
       header = source[declaration.end():source.find("{", declaration.end())]
       for parent in direct_interfaces(header):
         self.implementations[qualify(parent)][owner] = {
-          "file": file, "line": source.count("\n", 0, declaration.start()) + 1}
+          "file": file, "line": source.count("\n", 0, declaration.start()) + 1, **registration}
     for method in methods:
       key = (owner, method.name)
       self.definitions[key] = None if key in self.definitions else (file, method)
@@ -182,12 +186,16 @@ class CallGraph:
       return None
     contract = {"file": self.types[owner], "line": line}
     choices = self.implementations.get(owner, {})
+    factories = self.beans.evidence(owner, choices, MAX_PATHS)
     if self.limited:
       reason = "incompleteIndex"
-    elif not choices:
-      reason = "noImplementation"
     elif len(choices) > 1:
       reason = "multipleImplementations"
+    elif self.beans.has_factory(owner):
+      # An interface-returning factory may supply a proxy or a class outside this module.
+      reason = "factoryMethod"
+    elif not choices:
+      reason = "noImplementation"
     else:
       impl = next(iter(choices))
       callee = self.definitions.get((impl, name))
@@ -197,14 +205,15 @@ class CallGraph:
         modifiers = source[method.header:method.declaration]
         if re.search(r"\bpublic\b", modifiers) and not re.search(r"\bstatic\b", modifiers):
           hop["interface"] = contract
-          hop["implementation"] = {"file": file, "line": source.count("\n", 0, method.declaration) + 1}
+          hop["implementation"] = {**choices[impl], "line": source.count("\n", 0, method.declaration) + 1}
+          hop.update(factories)
           return callee
       reason = "unresolvedMethod"
     if owner not in self.candidate_locations:
       self.candidate_locations[owner] = sorted(choices.values(), key=lambda item: item["file"])[:MAX_PATHS]
     self.unresolved[caller].append((hop, {
       "interface": contract, "reason": reason, "candidates": self.candidate_locations[owner],
-      "candidateCount": len(choices),
+      "candidateCount": len(choices), **factories,
     }))
     return None
 
@@ -245,7 +254,8 @@ class CallGraph:
               if len(unresolved) >= MAX_PATHS:
                 result["truncated"] = True
                 break
-              if issue["candidateCount"] > MAX_PATHS:
+              if issue["candidateCount"] > MAX_PATHS or any(
+                  item.get("factoryCount", 0) > MAX_PATHS for item in [*hops, issue]):
                 result["truncated"] = True
               unresolved.append({"siteIndex": index, "calls": hops + [hop], **issue})
               result["unresolved"] = unresolved
@@ -264,6 +274,8 @@ class CallGraph:
             source = self.sources[relative]
             signals = observe(source, bounds, checks)
             if signals:
+              if any(item.get("factoryCount", 0) > MAX_PATHS for item in path):
+                result["truncated"] = True
               if len(paths) >= MAX_PATHS:
                 result["truncated"] = True
                 return result

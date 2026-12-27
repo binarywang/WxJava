@@ -93,13 +93,20 @@ def attach_reports(project, build, steps, classes):
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
     business = review.get("business", {})
     sources = {build, *(call["file"] for call in review["calls"])}
-    for trace in business.get("traces", {}).get("paths", []):
+    traces = business.get("traces", {})
+    for trace in traces.get("paths", []) + traces.get("unresolved", []):
       sources.add(business["sites"][trace["siteIndex"]]["file"])
-      sources.add(trace["file"])
-      for hop in trace["calls"]:
-        sources.add(hop["file"])
-        if "interface" in hop:
-          sources.update((hop["interface"]["file"], hop["implementation"]["file"]))
+      for item in [trace, *trace["calls"]]:
+        if "file" in item:
+          sources.add(item["file"])
+        for name in ("interface", "implementation"):
+          if name in item:
+            sources.add(item[name]["file"])
+        sources.update(row["file"] for row in item.get("candidates", []))
+        for factory in item.get("factories", []):
+          sources.add(factory["file"])
+          if "implementation" in factory:
+            sources.add(factory["implementation"]["file"])
     for test in review["testCandidates"]:
       matches = reports.get(classes.get(test["file"]), [])
       if not matches:
