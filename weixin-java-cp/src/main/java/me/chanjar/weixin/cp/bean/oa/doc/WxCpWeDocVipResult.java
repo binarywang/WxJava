@@ -1,0 +1,24 @@
+package me.chanjar.weixin.cp.bean.oa.doc;
+
+import com.google.gson.annotations.SerializedName;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+
+import java.util.List;
+
+/** 企业微信文档高级功能账号分配结果。 */
+@Getter
+@Setter
+@Accessors(chain = true)
+public class WxCpWeDocVipResult extends WxCpBaseResp {
+  private static final long serialVersionUID = 1L;
+
+  /** 包括此前已分配的成员。 */
+  @SerializedName("succ_userid_list")
+  private List<String> successUserIdList;
+
+  @SerializedName("fail_userid_list")
+  private List<String> failedUserIdList;
+}

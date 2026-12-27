@@ -275,6 +275,9 @@ public interface WxCpApiPathConsts {
    * The interface Oa.
    */
   interface Oa {
+    /** 分配文档高级功能账号。 */
+    String WEDOC_VIP_BATCH_ADD = "/cgi-bin/wedoc/vip/batch_add";
+
     /**
      * 打卡
      * https://developer.work.weixin.qq.com/document/path/94204

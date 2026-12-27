@@ -629,4 +629,14 @@ public interface WxCpOaWeDocService {
    */
   WxCpFormAnswer formAnswer(@NonNull WxCpFormAnswerRequest request) throws WxErrorException;
 
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99516">批量分配文档高级功能账号</a>。
+   *
+   * @param userIds 应用可见范围内的成员 userid，单次最多 100 个
+   * @return 分配成功与失败的成员列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWeDocVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持批量分配文档高级功能账号");
+  }
 }

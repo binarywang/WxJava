@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.doc.*;
 
 import java.io.File;
 import java.util.List;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -379,5 +380,13 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_GET_FORM_ANSWER);
     String responseContent = this.cpService.post(apiUrl, request.toJson());
     return WxCpFormAnswer.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpWeDocVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_BATCH_ADD);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipResult.class);
   }
 }
