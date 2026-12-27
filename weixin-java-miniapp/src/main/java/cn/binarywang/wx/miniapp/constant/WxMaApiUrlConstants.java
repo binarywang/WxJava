@@ -318,6 +318,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Plugin {
+    /** 插件申请管理。 */
+    String DEV_PLUGIN_URL = "https://api.weixin.qq.com/wxa/devplugin";
+
     String PLUGIN_URL = "https://api.weixin.qq.com/wxa/plugin";
   }
 

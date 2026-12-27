@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaPluginApplicationListResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginListResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -47,4 +48,46 @@ public interface WxMaPluginService {
    */
   void updatePlugin(String pluginAppId, String userVersion) throws WxErrorException;
 
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/plugin-management/api_managepluginapplication.html">开发者分页查询插件使用方</a>。
+   *
+   * @param page 页码，从 1 开始
+   * @param num 每页记录数
+   * @return 使用方信息及其申请记录
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaPluginApplicationListResult getPluginApplicationList(int page, int num) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持开发者分页查询插件使用方");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/plugin-management/api_managepluginapplication.html">开发者同意插件使用申请</a>。
+   *
+   * @param appId 插件使用方的 appid
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default void approvePluginApplication(String appId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持开发者同意插件使用申请");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/plugin-management/api_managepluginapplication.html">开发者拒绝插件使用申请</a>。
+   *
+   * @param appId 插件使用方的 appid
+   * @param reason 拒绝理由
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default void rejectPluginApplication(String appId, String reason) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持开发者拒绝插件使用申请");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/plugin-management/api_managepluginapplication.html">开发者删除已拒绝的插件申请者</a>。
+   *
+   * @param appId 插件使用方的 appid
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default void deleteRejectedPluginApplication(String appId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持开发者删除已拒绝的插件申请者");
+  }
 }
