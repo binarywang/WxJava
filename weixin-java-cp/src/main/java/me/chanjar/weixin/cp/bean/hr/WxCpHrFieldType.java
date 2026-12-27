@@ -3,6 +3,9 @@ package me.chanjar.weixin.cp.bean.hr;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * 人事助手-员工档案字段类型枚举.
  *
@@ -44,6 +47,14 @@ public enum WxCpHrFieldType {
    */
   EMAIL("邮箱", 8);
 
+  private static final Map<Integer, WxCpHrFieldType> BY_CODE = new HashMap<>();
+
+  static {
+    for (WxCpHrFieldType type : values()) {
+      BY_CODE.putIfAbsent(type.code, type);
+    }
+  }
+
   private final String typeName;
   private final int code;
 
@@ -54,11 +65,6 @@ public enum WxCpHrFieldType {
    * @return 字段类型枚举，未匹配时返回 null
    */
   public static WxCpHrFieldType fromCode(int code) {
-    for (WxCpHrFieldType type : WxCpHrFieldType.values()) {
-      if (type.code == code) {
-        return type;
-      }
-    }
-    return null;
+    return BY_CODE.get(code);
   }
 }
