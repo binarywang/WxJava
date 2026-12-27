@@ -1,5 +1,11 @@
 package com.binarywang.wxjava.store.api;
 
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketDetailResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketListParam;
+import com.binarywang.wxjava.store.bean.kf.MchTicketListResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketOperateParam;
+import com.binarywang.wxjava.store.bean.kf.TicketClassConfigResponse;
 import com.binarywang.wxjava.store.bean.kf.WxStoreKfSendMsgParam;
 import com.binarywang.wxjava.store.bean.kf.WxStoreKfSendMsgResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -38,4 +44,39 @@ public interface WxStoreKfService {
    * @throws WxErrorException 微信异常
    */
   WxStoreKfSendMsgResponse sendMessage(WxStoreKfSendMsgParam param) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_getticketclassconfig.html">查询工单分类及回复选项</a>。
+   *
+   * @return 工单分类及回复选项
+   * @throws WxErrorException 微信接口调用失败
+   */
+  TicketClassConfigResponse getTicketClassConfig() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_getmchticketlist.html">分页查询商家工单</a>。
+   *
+   * @param param 查询条件
+   * @return 商家工单列表及总数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  MchTicketListResponse getMchTicketList(MchTicketListParam param) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_getmchticketdetail.html">查询商家工单详情</a>。
+   *
+   * @param ticketId 工单 ID
+   * @return 商家工单详情
+   * @throws WxErrorException 微信接口调用失败
+   */
+  MchTicketDetailResponse getMchTicketDetail(String ticketId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_operatemchticket.html">处理商家工单</a>。
+   *
+   * @param param 包含工单 ID 和回复选项的处理信息
+   * @return 处理结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxStoreBaseResponse operateMchTicket(MchTicketOperateParam param) throws WxErrorException;
 }

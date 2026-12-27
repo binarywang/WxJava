@@ -51,6 +51,10 @@ public class WxStoreApiUrlConstants {
 
   /** 商家客服相关接口 */
   public interface Kf {
+    String GET_TICKET_CLASS_CONFIG = "https://api.weixin.qq.com/channels/ec/platformkf/getticketclassconfig";
+    String GET_MCH_TICKET_LIST = "https://api.weixin.qq.com/channels/ec/platformkf/getmchticketlist";
+    String GET_MCH_TICKET_DETAIL = "https://api.weixin.qq.com/channels/ec/platformkf/getmchticketdetail";
+    String OPERATE_MCH_TICKET = "https://api.weixin.qq.com/channels/ec/platformkf/operatemchticket";
 
     /** 上传客服素材 */
     String COS_UPLOAD_URL = "https://api.weixin.qq.com/channels/ec/commkf/cosupload";

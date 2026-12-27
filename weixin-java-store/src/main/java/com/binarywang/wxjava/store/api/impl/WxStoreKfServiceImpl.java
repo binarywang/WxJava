@@ -1,14 +1,25 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.COS_UPLOAD_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.GET_MCH_TICKET_DETAIL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.GET_MCH_TICKET_LIST;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.GET_TICKET_CLASS_CONFIG;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.OPERATE_MCH_TICKET;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Kf.SEND_MSG_URL;
 
 import com.binarywang.wxjava.store.api.WxStoreKfService;
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketDetailResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketListParam;
+import com.binarywang.wxjava.store.bean.kf.MchTicketListResponse;
+import com.binarywang.wxjava.store.bean.kf.MchTicketOperateParam;
+import com.binarywang.wxjava.store.bean.kf.TicketClassConfigResponse;
 import com.binarywang.wxjava.store.bean.kf.WxStoreKfCosUploadResponse;
 import com.binarywang.wxjava.store.bean.kf.WxStoreKfSendMsgParam;
 import com.binarywang.wxjava.store.bean.kf.WxStoreKfSendMsgResponse;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import java.util.Collections;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
@@ -41,5 +52,32 @@ public class WxStoreKfServiceImpl implements WxStoreKfService {
     String responseJson = channelService.executeWithoutLog(SimplePostRequestExecutor.create(channelService), SEND_MSG_URL,
       JsonUtils.encode(param));
     return ResponseUtils.decode(responseJson, WxStoreKfSendMsgResponse.class);
+  }
+
+  @Override
+  public TicketClassConfigResponse getTicketClassConfig() throws WxErrorException {
+    return postTicket(GET_TICKET_CLASS_CONFIG, Collections.emptyMap(), TicketClassConfigResponse.class);
+  }
+
+  @Override
+  public MchTicketListResponse getMchTicketList(MchTicketListParam param) throws WxErrorException {
+    return postTicket(GET_MCH_TICKET_LIST, param, MchTicketListResponse.class);
+  }
+
+  @Override
+  public MchTicketDetailResponse getMchTicketDetail(String ticketId) throws WxErrorException {
+    return postTicket(GET_MCH_TICKET_DETAIL, Collections.singletonMap("ticket_id", ticketId), MchTicketDetailResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse operateMchTicket(MchTicketOperateParam param) throws WxErrorException {
+    return postTicket(OPERATE_MCH_TICKET, param, WxStoreBaseResponse.class);
+  }
+
+  private <T extends WxStoreBaseResponse> T postTicket(String url, Object request, Class<T> responseType)
+    throws WxErrorException {
+    String json = channelService.executeWithoutLog(SimplePostRequestExecutor.create(channelService), url,
+      JsonUtils.encode(request));
+    return ResponseUtils.decode(json, responseType);
   }
 }
