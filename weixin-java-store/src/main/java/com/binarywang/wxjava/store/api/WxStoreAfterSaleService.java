@@ -271,4 +271,55 @@ public interface WxStoreAfterSaleService {
   default WxStoreBaseResponse refuseGuarantee(GuaranteeRefuseRequest request) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_mmecapi_getexchangeableskulist.html">查询可换货列表</a>。
+   *
+   * @param orderId 订单 ID
+   * @param productId 商品 ID
+   * @param skuId 要换货的 SKU ID
+   * @return 可换货的 SKU ID 列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ExchangeableSkuListResponse getExchangeableSkuList(String orderId, String productId, String skuId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_merchantreship.html">商家补寄发货</a>。
+   *
+   * @param afterSaleOrderId 补寄售后单号
+   * @param waybillId 补寄快递单号
+   * @param deliveryId 快递公司 ID，非主流快递公司可填 OTHER
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse merchantReship(String afterSaleOrderId, String waybillId, String deliveryId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_merchantupdatereshipexpress.html">商家更新补寄物流信息</a>。
+   *
+   * @param afterSaleOrderId 补寄售后单号
+   * @param waybillId 更新后的快递单号
+   * @param deliveryId 快递公司 ID，非主流快递公司可填 OTHER
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse merchantUpdateReshipExpress(String afterSaleOrderId, String waybillId, String deliveryId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_mmecapi_getaftersalereasonbyorder.html">按订单获取可选售后原因</a>。
+   *
+   * @param orderId 订单 ID
+   * @param skuId 属于该订单的 SKU ID
+   * @return 不同售后场景的原因列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AfterSaleReasonsByOrderResponse getAfterSaleReasonsByOrder(String orderId, String skuId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }

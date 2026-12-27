@@ -368,6 +368,11 @@ public class WxStoreApiUrlConstants {
 
   /** 售后相关接口 */
   public interface AfterSale {
+    String EXCHANGEABLE_SKU_LIST_URL = "https://api.weixin.qq.com/channels/ec/aftersale/getexchangeableskulist";
+    String MERCHANT_RESHIP_URL = "https://api.weixin.qq.com/channels/ec/aftersale/merchantreship";
+    String MERCHANT_UPDATE_RESHIP_EXPRESS_URL = "https://api.weixin.qq.com/channels/ec/aftersale/merchantupdatereshipexpress";
+    String AFTER_SALE_REASONS_BY_ORDER_URL = "https://api.weixin.qq.com/channels/ec/aftersale/reason/getbyorder";
+
     String AFTER_SALE_GEN_AFTER_SALE_ORDER_URL = "https://api.weixin.qq.com/channels/ec/aftersale/genaftersaleorder";
     String AFTER_SALE_REFUND_PRICE_DIFF_URL = "https://api.weixin.qq.com/channels/ec/aftersale/refundpricediff";
     String AFTER_SALE_APPLY_VIRTUAL_TEL_NUM_URL = "https://api.weixin.qq.com/channels/ec/aftersale/applyvirtualtelnum";

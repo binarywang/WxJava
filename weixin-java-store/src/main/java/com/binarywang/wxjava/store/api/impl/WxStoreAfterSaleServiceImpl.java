@@ -1,5 +1,7 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import com.binarywang.wxjava.store.util.JsonUtils;
+import com.google.gson.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreAfterSaleService;
 import com.binarywang.wxjava.store.bean.after.*;
@@ -175,4 +177,40 @@ public class WxStoreAfterSaleServiceImpl implements WxStoreAfterSaleService {
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
+
+  @Override
+  public ExchangeableSkuListResponse getExchangeableSkuList(String orderId, String productId, String skuId) throws WxErrorException {
+    JsonObject request = orderSku(orderId, skuId);
+    request.addProperty("product_id", productId);
+    return shopService.postSensitive(EXCHANGEABLE_SKU_LIST_URL, request.toString(), ExchangeableSkuListResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse merchantReship(String afterSaleOrderId, String waybillId, String deliveryId) throws WxErrorException {
+    return reshipExpress(MERCHANT_RESHIP_URL, afterSaleOrderId, waybillId, deliveryId);
+  }
+
+  @Override
+  public WxStoreBaseResponse merchantUpdateReshipExpress(String afterSaleOrderId, String waybillId, String deliveryId) throws WxErrorException {
+    return reshipExpress(MERCHANT_UPDATE_RESHIP_EXPRESS_URL, afterSaleOrderId, waybillId, deliveryId);
+  }
+
+  @Override
+  public AfterSaleReasonsByOrderResponse getAfterSaleReasonsByOrder(String orderId, String skuId) throws WxErrorException {
+    JsonObject request = orderSku(orderId, skuId);
+    return shopService.postSensitive(AFTER_SALE_REASONS_BY_ORDER_URL, request.toString(), AfterSaleReasonsByOrderResponse.class);
+  }
+
+  private WxStoreBaseResponse reshipExpress(String url, String afterSaleOrderId, String waybillId, String deliveryId)
+    throws WxErrorException {
+    AfterSaleAcceptExchangeReshipParam param = new AfterSaleAcceptExchangeReshipParam(afterSaleOrderId, waybillId, deliveryId);
+    return shopService.postSensitive(url, JsonUtils.encode(param), WxStoreBaseResponse.class);
+  }
+
+  private static JsonObject orderSku(String orderId, String skuId) {
+    JsonObject request = new JsonObject();
+    request.addProperty("order_id", orderId);
+    request.addProperty("sku_id", skuId);
+    return request;
+  }
 }
