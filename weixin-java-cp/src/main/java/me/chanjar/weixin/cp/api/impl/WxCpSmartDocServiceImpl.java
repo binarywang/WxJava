@@ -9,6 +9,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.smartdoc.*;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.util.List;
+
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
 @RequiredArgsConstructor
@@ -51,5 +53,28 @@ public class WxCpSmartDocServiceImpl implements WxCpSmartDocService {
   @Override
   public WxCpSmartDocHierarchyResult getPageHierarchy(String docId) throws WxErrorException {
     return post(WEDOC_SMARTDOC_GET_PAGE_HIERARCHY, document(docId), WxCpSmartDocHierarchyResult.class);
+  }
+
+  @Override
+  public WxCpSmartDocBlocksResult addBlocks(WxCpSmartDocBlocksRequest request) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_ADD_BLOCKS, request, WxCpSmartDocBlocksResult.class);
+  }
+
+  @Override
+  public WxCpSmartDocBlocksResult updateBlocks(WxCpSmartDocBlocksRequest request) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_UPDATE_BLOCKS, request, WxCpSmartDocBlocksResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp deleteBlocks(String docId, String pageId, List<String> ids) throws WxErrorException {
+    JsonObject body = document(docId);
+    body.addProperty("page_id", pageId);
+    body.add("ids", WxCpGsonBuilder.create().toJsonTree(ids));
+    return post(WEDOC_SMARTDOC_DELETE_BLOCKS, body, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpSmartDocBlocksResult getBlockList(WxCpSmartDocBlockListRequest request) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_GET_BLOCK_LIST, request, WxCpSmartDocBlocksResult.class);
   }
 }

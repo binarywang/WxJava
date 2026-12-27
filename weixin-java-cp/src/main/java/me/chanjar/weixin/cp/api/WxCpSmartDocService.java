@@ -4,6 +4,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.smartdoc.*;
 
+import java.util.List;
+
 /** 企业微信智能文档服务。 */
 public interface WxCpSmartDocService {
 
@@ -45,4 +47,42 @@ public interface WxCpSmartDocService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxCpSmartDocHierarchyResult getPageHierarchy(String docId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101623">添加内容块</a>。
+   *
+   * @param request 指定文档、页面和待添加的块，每个块需指定 type
+   * @return 添加内容块响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocBlocksResult addBlocks(WxCpSmartDocBlocksRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101624">更新内容块</a>。
+   *
+   * @param request 指定文档、页面和待更新的块，每个块需指定 id
+   * @return 更新内容块响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocBlocksResult updateBlocks(WxCpSmartDocBlocksRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101625">删除内容块</a>。
+   *
+   * @param docId 智能文档 ID
+   * @param pageId 页面 ID
+   * @param ids 待删除的内容块 ID 列表
+   * @return 删除内容块响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpBaseResp deleteBlocks(String docId, String pageId, List<String> ids) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101626">获取内容块列表</a>。
+   *
+   * @param request 查询条件，下一批使用上次返回的 nextStart，每批最多 200 条
+   * @return 获取内容块列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocBlocksResult getBlockList(WxCpSmartDocBlockListRequest request) throws WxErrorException;
 }
