@@ -1,5 +1,6 @@
 """Exercise business review against the real guides and isolated application fixtures."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -47,6 +48,126 @@ class BusinessTests(unittest.TestCase):
           self.assertIn("setSerial", site["observed"])
           self.assertNotIn("getTotal", site["observed"])
     self.assertNotIn("business", self.review("cp-robot"))
+
+  def test_injected_sdk_fields_and_shadowing(self):
+    self.java.write_text(PAY_IMPORT + '''import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+class Entry {
+  @Autowired
+  @Qualifier("hidden-account")
+  private WxPayService pay;
+  @jakarta.annotation.Resource(name = "hidden-account")
+  WxPayService second;
+  void run(WxPayService pay) {
+    pay.refundV3(request);
+    this.pay.refundV3(request);
+    second.refundV3(request);
+  }
+}''')
+    review = self.review("pay-refund")
+    local, field, resource = review["business"]["sites"]
+    self.assertNotIn("injection", local)
+    self.assertEqual(field["injection"], {"kind": "field", "line": 7, "annotations": {"Autowired": 5, "Qualifier": 6}})
+    self.assertEqual(resource["injection"], {"kind": "field", "line": 9, "annotations": {"Resource": 8}})
+    self.assertNotIn("hidden-account", json.dumps(review))
+    self.assertTrue(any("注入" in msg for msg in review["pending"]))
+
+  def test_component_constructor_matches_only_the_assigned_parameter(self):
+    self.java.write_text(PAY_IMPORT + '''import org.springframework.beans.factory.annotation.Qualifier;
+@org.springframework.stereotype.Service
+class Entry {
+  private final WxPayService pay;
+  Entry(@Qualifier("hidden-other") WxPayService other,
+        @Qualifier(value = "hidden-account") WxPayService selected) {
+    this.pay = selected;
+  }
+  void run() { pay.refundV3(request); }
+}''')
+    site = self.review("pay-refund")["business"]["sites"][0]
+    self.assertEqual(site["injection"], {
+      "kind": "constructor", "line": 6, "parameterLine": 7, "assignmentLine": 8,
+      "parameterAnnotations": {"Qualifier": 7},
+    })
+    self.assertNotIn("hidden-", json.dumps(site))
+    self.java.write_text(self.java.read_text().replace("this.pay = selected;", "this.pay = wrap(selected);"))
+    self.assertNotIn("injection", self.review("pay-refund")["business"]["sites"][0])
+
+  def test_method_assignment_and_direct_factory_parameter(self):
+    self.java.write_text(PAY_IMPORT + '''import javax.inject.Inject;
+import javax.inject.Named;
+class Entry {
+  private WxPayService pay;
+  @Inject void configure(@Named("hidden-account") WxPayService selected) {
+    this.pay = selected;
+  }
+  void run() { pay.refundV3(request); }
+  @org.springframework.context.annotation.Bean
+  Object result(WxPayService service) { return service.refundV3(request); }
+}''')
+    setter, factory = self.review("pay-refund")["business"]["sites"]
+    self.assertEqual(setter["injection"], {
+      "kind": "method", "line": 6, "annotations": {"Inject": 6},
+      "parameterLine": 6, "parameterAnnotations": {"Named": 6}, "assignmentLine": 7,
+    })
+    self.assertEqual(factory["injection"], {
+      "kind": "method", "line": 11, "annotations": {"Bean": 10}, "parameterLine": 11,
+    })
+
+  def test_no_guess_for_ambiguous_injection_or_custom_annotations(self):
+    self.java.write_text(PAY_IMPORT + '''import other.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+@org.springframework.stereotype.Component
+class Entry {
+  @Autowired WxPayService custom;
+  @Qualifier("hidden-account") WxPayService unmarked;
+  WxPayService pay;
+  Entry(WxPayService p) { this.pay = p; }
+  Entry() {}
+  void run() {
+    // @org.springframework.beans.factory.annotation.Autowired
+    custom.refundV3(request);
+    unmarked.refundV3(request);
+    pay.refundV3(request);
+  }
+}''')
+    sites = self.review("pay-refund")["business"]["sites"]
+    self.assertEqual(len(sites), 3)
+    self.assertFalse(any("injection" in site for site in sites))
+
+  def test_sdk_injection_lists_factories_without_selecting_one(self):
+    self.java.write_text(PAY_IMPORT + '''class Entry {
+  @javax.annotation.Resource(name = "hidden-account") WxPayService pay;
+  void accept() { pay.refundV3(request); }
+}''')
+    config = self.root / "PaymentConfig.java"
+    config.write_text(PAY_IMPORT + '''import org.springframework.context.annotation.Bean;
+class PaymentConfig {
+  @Bean("hidden-account") WxPayService first() { return provider.create(); }
+  @Bean WxPayService second() { return provider.create(); }
+  @Bean other.WxPayService wrong() { return null; }
+}''')
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "PayTest.java").write_text(PAY_IMPORT + "class PayTest { @Test void run(WxPayService pay) { pay.refundV3(req); } }")
+    reports = self.root / "target/surefire-reports"
+    reports.mkdir(parents=True)
+    xml = reports / "TEST-PayTest.xml"
+    xml.write_text('<testsuite><testcase classname="PayTest"/></testsuite>')
+    review = self.review("pay-refund")
+    site = review["business"]["sites"][0]
+    self.assertEqual(site["factoryCount"], 2)
+    self.assertEqual([row["line"] for row in site["factories"]], [4, 5])
+    self.assertNotIn("hidden-account", json.dumps(review))
+    self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
+    later = xml.stat().st_mtime + 60
+    os.utime(config, (later, later))
+    self.assertEqual(self.review("pay-refund")["testCandidates"][0]["execution"]["status"], "stale")
+    config.write_text(PAY_IMPORT + "import org.springframework.context.annotation.Bean; class PaymentConfig {\n" +
+                      "".join(f"@Bean WxPayService make{i}() {{ return null; }}\n" for i in range(6)) + "}")
+    business = self.review("pay-refund")["business"]
+    self.assertEqual(business["sites"][0]["factoryCount"], 6)
+    self.assertEqual(len(business["sites"][0]["factories"]), 5)
+    self.assertTrue(business["traces"]["truncated"])
 
   def test_payment_scope(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {

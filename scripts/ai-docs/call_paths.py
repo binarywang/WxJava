@@ -4,10 +4,10 @@ import re
 
 if __package__:
   from .business import method_signature
-  from .spring_beans import SpringBeans
+  from .spring_beans import SpringBeans, injection_points
 else:
   from business import method_signature
-  from spring_beans import SpringBeans
+  from spring_beans import SpringBeans, injection_points
 
 MAX_CHARS = 4 * 1024 * 1024
 MAX_EDGES = 25000
@@ -101,21 +101,20 @@ def invocations(source, owner, methods, qualify):
       prefix = source[max(method.body, match.start() - 64):match.start()].rstrip()
       if prefix.endswith((".", "@")) or re.search(r"\bnew$", prefix):
         continue
-      instance = False
+      binding = None
       if not receiver or receiver == "this":
         target = owner
       else:
-        choices = members.get(receiver)
-        if not re.match(r"this\s*\.", match[0]):
-          choices = local.get(receiver, choices)
+        shadowed = receiver in local and not re.match(r"this\s*\.", match[0])
+        choices = local[receiver] if shadowed else members.get(receiver)
         if choices and len(choices) == 1:
           target = next(iter(choices))
-          instance = True
+          binding = (method if shadowed else None, receiver, target)
         elif not choices and receiver[0].isupper():
           target = qualify(receiver)
         else:
           continue
-      yield method, (target, name), match.start(2), instance
+      yield method, (target, name), match, binding
 
 
 class CallGraph:
@@ -159,6 +158,7 @@ class CallGraph:
       return name if "." in name else imports.get(name, prefix + name)
 
     registration = self.beans.add(file, source, declaration, methods, qualify)
+    points = injection_points(source, declaration, methods, qualify, registration)
     if declaration[1] == "interface":
       self.contracts[owner] = interface_methods(source, declaration.end())
     elif declaration[1] == "class" and not re.search(r"\babstract\b", source[:declaration.start()]):
@@ -171,13 +171,22 @@ class CallGraph:
       self.definitions[key] = None if key in self.definitions else (file, method)
     last = 0
     line = 1
-    for method, dest, offset, instance in invocations(source, owner, methods, qualify):
+    injected = {}
+    for method, dest, match, binding in invocations(source, owner, methods, qualify):
       if len(self.edges) >= MAX_EDGES:
         self.limited = True
         break
+      offset = match.start(2)
       line += source.count("\n", last, offset)
       last = offset
-      self.edges.append(((owner, method.name), dest, line, instance))
+      injection = points.get(binding)
+      if injection:
+        injected[(match.start(), dest[0])] = injection
+      self.edges.append(((owner, method.name), dest, line, binding, injection))
+    return injected
+
+  def factories(self, owner):
+    return self.beans.evidence(owner, self.implementations.get(owner, {}), MAX_PATHS)
 
   def dispatch(self, caller, target, hop):
     owner, name = target
@@ -186,7 +195,7 @@ class CallGraph:
       return None
     contract = {"file": self.types[owner], "line": line}
     choices = self.implementations.get(owner, {})
-    factories = self.beans.evidence(owner, choices, MAX_PATHS)
+    factories = self.factories(owner)
     if self.limited:
       reason = "incompleteIndex"
     elif len(choices) > 1:
@@ -220,15 +229,19 @@ class CallGraph:
   def link(self):
     # Resolve after indexing all files so duplicate types and overloads remain ambiguous.
     seen = set()
-    for origin, target, line, instance in self.edges:
+    for origin, target, line, binding, injection in self.edges:
       caller = self.definitions.get(origin)
       if not caller or not self.types.get(origin[0]) or not self.types.get(target[0]):
         continue
-      if (origin, target, instance) in seen:
+      # Keep distinct injected receivers when several fields call the same interface method.
+      key = (origin, target, binding if injection else bool(binding))
+      if key in seen:
         continue
-      seen.add((origin, target, instance))
+      seen.add(key)
       hop = {"file": caller[0], "line": line}
-      if target[0] in self.contracts and instance:
+      if injection:
+        hop["injection"] = injection
+      if target[0] in self.contracts and binding:
         callee = self.dispatch(caller, target, hop)
       else:
         callee = self.definitions.get(target)
@@ -241,14 +254,15 @@ class CallGraph:
     """Walk each direction separately. Never merge a related signal into direct evidence."""
     paths = []
     unresolved = []
-    result = {"paths": paths, "truncated": self.limited}
+    limited = self.limited or any(site.get("factoryCount", 0) > MAX_PATHS for site, _ in selected)
+    result = {"paths": paths, "truncated": limited}
     for index, (site, method) in enumerate(selected):
       start = (site["file"], method)
       for direction, graph in (("caller", self.reverse), ("callee", self.forward)):
-        queue = deque([(start, [])])
-        visited = {start}
+        queue = deque([(start, [], None)])
+        visited = {(None, start)}
         while queue:
-          node, hops = queue.popleft()
+          node, hops, branch = queue.popleft()
           if direction == "callee":
             for hop, issue in self.unresolved.get(node, ()):
               if len(unresolved) >= MAX_PATHS:
@@ -259,17 +273,19 @@ class CallGraph:
                 result["truncated"] = True
               unresolved.append({"siteIndex": index, "calls": hops + [hop], **issue})
               result["unresolved"] = unresolved
-          for other, hop in graph.get(node, ()):
-            if other in visited:
+          for edge, (other, hop) in enumerate(graph.get(node, ())):
+            # Keep the first injected receiver distinct even if both paths reach the same helper.
+            visit = (branch, node, edge) if "injection" in hop else (branch, other)
+            if other in (start, node) or visit in visited:
               continue
             if len(visited) >= MAX_VISITS:
               result["truncated"] = True
               queue.clear()
               break
-            visited.add(other)
+            visited.add(visit)
             path = [hop] + hops if direction == "caller" else hops + [hop]
             if len(path) < 2:
-              queue.append((other, path))
+              queue.append((other, path, edge if "injection" in hop else None))
             relative, bounds = other
             source = self.sources[relative]
             signals = observe(source, bounds, checks)

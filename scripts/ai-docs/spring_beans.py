@@ -12,11 +12,21 @@ ANNOTATIONS = {
 } | {
   "org.springframework.stereotype.Component", "org.springframework.stereotype.Service",
   "org.springframework.stereotype.Repository", "org.springframework.beans.factory.annotation.Qualifier",
+  "org.springframework.stereotype.Controller", "org.springframework.web.bind.annotation.RestController",
 }
+INJECTION = {
+  "org.springframework.beans.factory.annotation.Autowired", "org.springframework.beans.factory.annotation.Qualifier",
+  "org.springframework.context.annotation.Bean", "javax.annotation.Resource", "jakarta.annotation.Resource",
+  "javax.inject.Inject", "jakarta.inject.Inject", "javax.inject.Named", "jakarta.inject.Named",
+}
+COMPONENTS = {"Configuration", "Component", "Service", "Repository", "Controller", "RestController"}
+INJECTORS = {"Autowired", "Resource", "Inject"}
 TOKEN = re.compile(r"@([\w.$]+)|[(){};]")
+VARIABLE = re.compile(r"\b([\w.$]+)\s+([\w$]+)\s*$")
+ASSIGNMENT = re.compile(r"(?<![\w$.])this\s*\.\s*([\w$]+)\s*=\s*([\w$]+)\s*;")
 
 
-def annotation_lines(source, start, end, qualify, first_line=1):
+def annotation_lines(source, start, end, qualify, first_line=None, allowed=ANNOTATIONS):
   """Keep only annotations on the declaration, ignoring arguments and earlier members."""
   markers = {}
   depth = 0
@@ -28,9 +38,83 @@ def annotation_lines(source, start, end, qualify, first_line=1):
     elif not depth:
       if not token[1]:
         markers.clear()
-      elif qualify(token[1]) in ANNOTATIONS:
+      elif qualify(token[1]) in allowed:
         markers[token[1].split(".")[-1]] = token.start()
+  if not markers:
+    return {}
+  if first_line is None:
+    first_line = source.count("\n", 0, start) + 1
   return {name: first_line + source.count("\n", start, offset) for name, offset in markers.items()}
+
+
+def parameters(source, method):
+  """Split formal parameters without borrowing qualifiers from adjacent arguments."""
+  start = source.index("(", method.declaration, method.body) + 1
+  depth = 0
+  for token in re.compile(r"[(),<>]").finditer(source, start, method.body):
+    if token[0] in "(<":
+      depth += 1
+    elif depth:
+      if token[0] in ")>":
+        depth -= 1
+    else:
+      variable = VARIABLE.search(source, start, token.start())
+      if variable:
+        yield start, variable
+      if token[0] == ")":
+        break
+      start = token.end()
+
+
+def injection_points(source, declaration, methods, qualify, registration):
+  """Index only unambiguous injection locations. Keys stay local and are never serialized."""
+  points = {}
+  if "@" not in source:
+    return points
+
+  def record(scope, name, declared_type, hint):
+    key = (scope, name, declared_type)
+    points[key] = None if key in points else hint
+
+  def line(offset):
+    return source.count("\n", 0, offset) + 1
+
+  start = declaration.end()
+  for end, following in [(m.header, m.end + 1) for m in methods] + [(len(source), len(source))]:
+    for delimiter in re.compile(";").finditer(source, start, end):
+      field = VARIABLE.search(source, start, delimiter.start())
+      if field:
+        markers = annotation_lines(source, start, field.start(), qualify, allowed=INJECTION)
+        if INJECTORS.intersection(markers):
+          record(None, field[2], qualify(field[1]),
+                 {"kind": "field", "line": line(field.start()), "annotations": markers})
+      start = delimiter.end()
+    start = following
+
+  single = sum(m.name == declaration[2] for m in methods) == 1
+  component = COMPONENTS.intersection(registration.get("classAnnotations", {}))
+  for method in methods:
+    constructor = method.name == declaration[2]
+    markers = annotation_lines(source, method.header, method.declaration, qualify, allowed=INJECTION)
+    if not (INJECTORS.intersection(markers) or "Bean" in markers or (constructor and single and component)):
+      continue
+    args = {}
+    for start, variable in parameters(source, method):
+      hint = {"kind": "constructor" if constructor else "method", "line": line(method.declaration),
+              "parameterLine": line(variable.start())}
+      if markers:
+        hint["annotations"] = markers
+      annotations = annotation_lines(source, start, variable.start(), qualify, allowed=INJECTION)
+      if annotations:
+        hint["parameterAnnotations"] = annotations
+      declared_type = qualify(variable[1])
+      record(method, variable[2], declared_type, hint)
+      args[variable[2]] = (declared_type, hint)
+    for assignment in ASSIGNMENT.finditer(source, method.body, method.end):
+      if assignment[2] in args:
+        declared_type, hint = args[assignment[2]]
+        record(None, assignment[1], declared_type, {**hint, "assignmentLine": line(assignment.start())})
+  return points
 
 
 class SpringBeans:

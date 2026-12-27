@@ -84,6 +84,27 @@ def read_reports(project, build, names):
   return results, ignored
 
 
+def business_sources(business):
+  """Include the files behind SDK injection sites and related calls, even if dispatch is unresolved."""
+  traces = business.get("traces", {})
+  items = list(business.get("sites", []))
+  for trace in traces.get("paths", []) + traces.get("unresolved", []):
+    items.append(trace)
+    items.extend(trace["calls"])
+  for item in items:
+    if "file" in item:
+      yield item["file"]
+    for name in ("interface", "implementation"):
+      if name in item:
+        yield item[name]["file"]
+    for candidate in item.get("candidates", []):
+      yield candidate["file"]
+    for factory in item.get("factories", []):
+      yield factory["file"]
+      if "implementation" in factory:
+        yield factory["implementation"]["file"]
+
+
 def attach_reports(project, build, steps, classes):
   reports, ignored = read_reports(project, build, set(classes.values()))
   for step in steps:
@@ -91,22 +112,8 @@ def attach_reports(project, build, steps, classes):
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
-    business = review.get("business", {})
     sources = {build, *(call["file"] for call in review["calls"])}
-    traces = business.get("traces", {})
-    for trace in traces.get("paths", []) + traces.get("unresolved", []):
-      sources.add(business["sites"][trace["siteIndex"]]["file"])
-      for item in [trace, *trace["calls"]]:
-        if "file" in item:
-          sources.add(item["file"])
-        for name in ("interface", "implementation"):
-          if name in item:
-            sources.add(item[name]["file"])
-        sources.update(row["file"] for row in item.get("candidates", []))
-        for factory in item.get("factories", []):
-          sources.add(factory["file"])
-          if "implementation" in factory:
-            sources.add(factory["implementation"]["file"])
+    sources.update(business_sources(review.get("business", {})))
     for test in review["testCandidates"]:
       matches = reports.get(classes.get(test["file"]), [])
       if not matches:

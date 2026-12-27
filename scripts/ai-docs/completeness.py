@@ -36,10 +36,11 @@ def collect(path, relative, scenarios, evidence):
             evidence["classes"][hit["file"]] = (package[1] + "." if package else "") + path.stem
     return
   ranges = []
+  injected = None
   if evidence["graph"] is not None:
     ranges = list(method_ranges(source))
-    evidence["graph"].add(relative.as_posix(), source, ranges)
-  for name, site, method in sites(source, relative.as_posix(), scenarios, ranges):
+    injected = evidence["graph"].add(relative.as_posix(), source, ranges)
+  for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected):
     entries = evidence["business"].setdefault(name, [])
     entries.append((site, method))
     entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
@@ -92,6 +93,8 @@ def summarize(step, dependency, evidence, resolved):
     traces = review["business"]["traces"]
     if traces.get("unresolved") or any("interface" in hop for path in traces["paths"] for hop in path["calls"]):
       pending.append("核对接口注入点、候选实现、@Bean 工厂方法和实际生效的装配条件")
+    if any("injection" in site for site in review["business"]["sites"]):
+      pending.append("按 injection 行号核对 SDK 注入点、限定条件及实际使用的微信账号")
     if not review["business"]["sites"]:
       pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
     pending.append("核对 business.checks 中的业务约束与回归用例，字段出现不代表已校验")

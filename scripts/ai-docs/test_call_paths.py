@@ -175,6 +175,46 @@ class {name} implements ledger.Book {{
       self.assertFalse(traces["paths"])
       self.assertEqual(traces["unresolved"][0]["reason"], "incompleteIndex")
 
+  def test_injected_interface_receivers_stay_separate(self):
+    self.write("Entry.java", """import com.github.binarywang.wxpay.service.WxPayService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+class Entry {
+  private Book first;
+  @javax.annotation.Resource(name = "internalOnly") Book second;
+  @Autowired
+  Entry(@Qualifier("internalOnly") Book selected) {
+    this.first = selected;
+  }
+  void accept(WxPayService pay) {
+    pay.parseOrderNotifyV3Result(raw, header);
+    first.post();
+    second.post();
+  }
+}""")
+    self.write("Book.java", "interface Book { void post(); }")
+    self.write("Local.java", "class Local implements Book { public void post() { order.getTotal(); } }")
+    expected = {"kind": "constructor", "line": 8, "annotations": {"Autowired": 7},
+                "parameterLine": 8, "parameterAnnotations": {"Qualifier": 8}, "assignmentLine": 9}
+    paths = self.result()["business"]["traces"]["paths"]
+    self.assertEqual([p["calls"][0]["line"] for p in paths], [13, 14])
+    self.assertEqual(paths[0]["calls"][0]["injection"], expected)
+    self.assertEqual(paths[1]["calls"][0]["injection"]["annotations"], {"Resource": 6})
+    self.write("Local.java", """class Local implements Book {
+  public void post() { persist(); }
+  void persist() { order.getTotal(); }
+}""")
+    paths = self.result()["business"]["traces"]["paths"]
+    self.assertEqual([p["calls"][0]["line"] for p in paths], [13, 14])
+    self.assertTrue(all(len(p["calls"]) == 2 for p in paths))
+    self.write("Cloud.java", "class Cloud implements Book { public void post() { order.getTotal(); } }")
+    traces = self.result()["business"]["traces"]
+    self.assertFalse(traces["paths"])
+    first, second = traces["unresolved"]
+    self.assertEqual(first["calls"][0]["injection"], expected)
+    self.assertEqual(second["calls"][0]["injection"], {"kind": "field", "line": 6, "annotations": {"Resource": 6}})
+    self.assertEqual([row["calls"][0]["line"] for row in (first, second)], [13, 14])
+
   def test_interface_factory_requires_manual_review_even_with_one_local_class(self):
     self.entry("book.post();")
     self.write("Book.java", "package ledger; public interface Book { void post(); }")

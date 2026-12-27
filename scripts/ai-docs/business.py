@@ -163,7 +163,7 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def sites(source, relative, scenarios, ranges):
+def sites(source, relative, scenarios, ranges, injected=None):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
   if not active or "Wx" not in source:
@@ -185,8 +185,9 @@ def sites(source, relative, scenarios, ranges):
       bounds = enclosing(offset)
       if not bounds or offset < bounds.body:
         continue
-      if not any(chain in methods and ((sdk, receiver, bounds) in receivers or (sdk, receiver, None) in receivers)
-                 for sdk, methods in target.items()):
+      sdk = next((sdk for sdk, methods in target.items() if chain in methods
+                  and ((sdk, receiver, bounds) in receivers or (sdk, receiver, None) in receivers)), None)
+      if not sdk:
         continue
       observed = {}
       if channel:
@@ -194,7 +195,11 @@ def sites(source, relative, scenarios, ranges):
           continue
         observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start(1)) + 1
       observed.update(observations(source, bounds, checks))
-      yield name, {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}, bounds
+      site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
+      if injected and (offset, sdk) in injected:
+        site["sdk"] = sdk
+        site["injection"] = injected[(offset, sdk)]
+      yield name, site, bounds
 
 
 def observations(source, bounds, checks):
@@ -220,6 +225,10 @@ def observations(source, bounds, checks):
 def business_review(name, locations, graph):
   anchor, checks = RULES[name]
   selected = locations[:5]
+  # Factory files can follow the caller in the module scan.
+  for site, _ in selected:
+    if "injection" in site:
+      site.update(graph.factories(site["sdk"]))
   return {"anchor": anchor, "sites": [site for site, _ in selected], "truncated": len(locations) > 5,
           "traces": graph.trace(selected, checks, observations),
           "checks": [check._asdict() for check in checks]}

@@ -132,9 +132,41 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 按 calls 的实际调用顺序逐个打开文件。外层 file 和 line 是命中标记的方法声明，observed 指向该方法体中的行号。示例中应从 Entry.java 第 11 行追踪到 Book.java 第 3 行，再看第 4 行声明的方法。
 3. 对照实际参数、返回值和事务边界，确认第 5 行的交易号是否参与了第 6 行的条件写入，并补充重复通知与查单并发到达的回归测试。路径仅说明存在候选调用关系，不能证明某次请求经过了这些方法。
 
-范围限于同一构建模块的 Java 业务文件。支持同类直接调用、this 调用和能按声明类型定位的跨类调用。同名重载、重复类型和单文件多类型不做推断。接口类型的调用可继续[核对实现候选](#核对接口实现候选)。通配符导入、反射、复杂嵌套及异步任务需要手工跟踪。存在多条路径时每个方向对同一目标方法只保留一条。
+范围限于同一构建模块的 Java 业务文件。支持同类直接调用、this 调用和能按声明类型定位的跨类调用。同名重载、重复类型和单文件多类型不做推断。接口类型的调用可继续[核对实现候选](#核对接口实现候选)。通配符导入、反射、复杂嵌套及异步任务需要手工跟踪。同一方向通常只保留一条到达目标方法的路径。不同注入点调用同一方法时会分别保留这些调用。
 
 每个模块最多索引 4,194,304 个清理后的源码字符和 25,000 个调用候选，每个起点每个方向最多访问 64 个方法，每个场景最多返回 5 条路径。traces.truncated 表示触及容量或结果上限。即使未截断，空列表也不能证明没有关联实现。输出只包含位置、方向和预定义标记，不回传业务代码和参数值。
+
+### 定位 Spring 注入点
+
+例如，项目给两个商户各注册了一个 `WxPayService`，需要核对支付通知实际使用哪个商户的服务。运行上面的 `plan pay-notify --project /absolute/app --review`，或在 MCP 的 `plan_integration` 启用 `review=true`。先看 `business.sites[]` 中的 `sdk` 和 `injection`。下面摘取一处调用的部分字段。
+
+```json
+{
+  "file": "src/main/java/shop/Notify.java",
+  "line": 16,
+  "sdk": "com.github.binarywang.wxpay.service.WxPayService",
+  "injection": {
+    "kind": "constructor",
+    "line": 12,
+    "parameterLine": 12,
+    "parameterAnnotations": {"Qualifier": 12},
+    "assignmentLine": 13
+  },
+  "factoryCount": 2
+}
+```
+
+1. 从 Notify.java 第 16 行的 SDK 调用回查第 13 行的字段赋值，再查看第 12 行的构造器参数及限定注解。注入记录的行号都属于当前调用文件。
+2. 对照同一条记录的 `factories`，打开两个[工厂方法](#核对-spring-工厂方法)，检查限定条件、配置来源及对应的商户。候选按类型匹配，工具不会读取限定值来替你选择。补充两个商户的隔离测试，验证通知不能串用服务。
+3. 继续检查业务服务时，查看 `traces.paths[].calls[]` 和 `traces.unresolved[].calls[]` 中的 `injection`。分别核对各个注入点，即使它们调用相同的实现方法。
+
+| kind | 核对位置 |
+|---|---|
+| field | line 指向字段声明，annotations 给出 Autowired、Resource、Inject 等注解的行号 |
+| constructor | line 指向构造器，parameterLine 指向参数。也会检查已识别 Spring 组件的单一显式构造器 |
+| method | 检查带注入注解的方法或 Bean 工厂方法的参数。若经 `this.字段 = 参数` 赋值，assignmentLine 指向该语句 |
+
+仅记录可识别的单一注入来源，注解需要显式导入或使用全限定名。不会输出字段名、参数名或注解值。遇到多个赋值来源、Lombok 生成的构造器、复杂泛型或间接赋值时可能没有记录。没有匹配的工厂方法时，继续检查 Starter 自动配置和其他模块。
 
 ### 核对接口实现候选
 
@@ -167,7 +199,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 ### 核对 Spring 工厂方法
 
-支付通知入口调用订单服务时，即使当前模块只有一个实现类，配置中的 `@Bean` 方法也可能返回另一个模块的对象或代理。使用同一条 `plan --review` 命令，在 `traces.unresolved[]` 或调用路径的 `calls[]` 中查看 `factories`。下面是未解析记录中的部分字段。
+支付通知入口调用订单服务时，即使当前模块只有一个实现类，配置中的 `@Bean` 方法也可能返回另一个模块的对象或代理。使用同一条 `plan --review` 命令，在已定位注入点的 `business.sites[]`、`traces.unresolved[]` 或调用路径的 `calls[]` 中查看 `factories`。下面是未解析记录中的部分字段。
 
 ```json
 {

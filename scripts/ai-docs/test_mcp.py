@@ -78,11 +78,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(business["checks"][0]["id"], "app_identity")
     self.assertEqual(business["sites"][0]["file"], "Gateway.java")
     self.assertEqual(business["sites"][0]["observed"], {})
+    self.assertEqual(business["sites"][0]["injection"]["annotations"], {"Resource": 3})
+    self.assertEqual(business["sites"][0]["factories"][0]["file"], "MiniConfig.java")
     path = business["traces"]["paths"][0]
     self.assertEqual(path["direction"], "callee")
     self.assertIn("identityPair", path["observed"])
     self.assertEqual(path["calls"][1]["interface"]["file"], "Accounts.java")
     self.assertEqual(path["calls"][1]["implementation"]["file"], "Binding.java")
+    self.assertEqual(path["calls"][1]["injection"]["parameterAnnotations"], {"Qualifier": 5})
     factory = path["calls"][1]["factories"][0]
     self.assertEqual(factory["file"], "LoginConfig.java")
     self.assertEqual(factory["classAnnotations"], {"Profile": 2})
@@ -136,9 +139,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
       (project / "Gateway.java").write_text(
-        'import cn.binarywang.wx.miniapp.api.WxMaService; class Gateway {'
-        'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return"); bind();}'
-        'private Accounts accounts; void bind() {accounts.find();}}')
+        'import cn.binarywang.wx.miniapp.api.WxMaService;\n'
+        '@org.springframework.stereotype.Service class Gateway {\n'
+        '@javax.annotation.Resource(name="do-not-return") private WxMaService client;\n'
+        'private final Accounts accounts;\n'
+        'Gateway(@org.springframework.beans.factory.annotation.Qualifier("do-not-return") Accounts a) {this.accounts = a;}\n'
+        'void run() {client.getUserService().getSessionInfo("do-not-return"); bind();}\n'
+        'void bind() {accounts.find();}}')
+      (project / "MiniConfig.java").write_text(
+        'import cn.binarywang.wx.miniapp.api.WxMaService; class MiniConfig {'
+        '@org.springframework.context.annotation.Bean("do-not-return") WxMaService create() {return provider.get();}}')
       (project / "Accounts.java").write_text('interface Accounts { void find(); }')
       (project / "Binding.java").write_text(
         'class Binding implements Accounts { public void find() {store.lookup(appId, openId);} }')
