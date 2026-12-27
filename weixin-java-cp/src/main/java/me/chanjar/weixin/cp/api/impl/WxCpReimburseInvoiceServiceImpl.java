@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import com.google.gson.JsonObject;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.enums.WxType;
@@ -8,9 +9,12 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpReimburseInvoiceService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceBatch;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+
+import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.ReimburseInvoice.*;
 
@@ -37,5 +41,12 @@ public class WxCpReimburseInvoiceServiceImpl implements WxCpReimburseInvoiceServ
   @Override
   public WxCpInvoiceInfo getInvoiceInfo(@NonNull WxCpInvoiceItem item) throws WxErrorException {
     return post(GET_INVOICE_INFO, item, WxCpInvoiceInfo.class);
+  }
+
+  @Override
+  public WxCpInvoiceBatch getInvoiceBatch(List<WxCpInvoiceItem> items) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.add("item_list", WxCpGsonBuilder.create().toJsonTree(items));
+    return post(GET_INVOICE_BATCH, request, WxCpInvoiceBatch.class);
   }
 }

@@ -2122,6 +2122,9 @@ public interface WxCpApiPathConsts {
 
   /** 电子发票报销。 */
   interface ReimburseInvoice {
+    /** 批量查询电子发票。 */
+    String GET_INVOICE_BATCH = "/cgi-bin/card/invoice/reimburse/getinvoiceinfobatch";
+
     /** 查询电子发票。 */
     String GET_INVOICE_INFO = "/cgi-bin/card/invoice/reimburse/getinvoiceinfo";
 

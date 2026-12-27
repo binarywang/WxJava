@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceBatch;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -64,5 +66,20 @@ public class WxCpReimburseInvoiceTest {
       assertFalse(e.getMessage().contains("private-data"));
       assertNull(e.getCause());
     }
+  }
+
+  @Test
+  public void readsBatchFromItemList() throws Exception {
+    String url = "https://api.test/cgi-bin/card/invoice/reimburse/getinvoiceinfobatch";
+    when(cp.post(url, "{\"item_list\":[{\"card_id\":\"card\",\"encrypt_code\":\"code\"}]}"))
+      .thenReturn("{\"errcode\":0,\"item_list\":[{\"card_id\":\"card\",\"user_info\":{\"order_id\":\"0003\","
+        + "\"check_code\":\"01\",\"reimburse_status\":\"INVOICE_REIMBURSE_LOCK\"}}]}");
+    WxCpInvoiceBatch batch = new WxCpReimburseInvoiceServiceImpl(cp).getInvoiceBatch(Collections.singletonList(item()));
+    WxCpInvoiceInfo invoice = batch.getItemList().get(0);
+    assertEquals(invoice.getCardId(), "card");
+    assertNull(invoice.getBeginTime());
+    assertEquals(invoice.getUserInfo().getCheckCode(), "01");
+    assertEquals(invoice.getUserInfo().getOrderId(), "0003");
+    assertEquals(invoice.getUserInfo().getReimburseStatus(), "INVOICE_REIMBURSE_LOCK");
   }
 }
