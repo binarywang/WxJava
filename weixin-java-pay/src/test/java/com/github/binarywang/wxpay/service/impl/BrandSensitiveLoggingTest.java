@@ -37,7 +37,7 @@ public class BrandSensitiveLoggingTest {
   @Test
   public void shouldKeepReceiverBodyOutOfTransportLogs() throws Exception {
     for (WxPayService pay : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
-      for (int route = 0; route < 5; route++) {
+      for (int route = 0; route < 6; route++) {
         for (boolean failure : new boolean[]{false, true}) {
           final String[] sent = new String[1];
           CloseableHttpClient client = new CloseableHttpClient() {
@@ -71,6 +71,8 @@ public class BrandSensitiveLoggingTest {
               else if (route == 2) pay.postV3WithWechatpaySerial("https://example.com/pay/v3/brand/profitsharing/orders", "{\"name\":\"" + NAME + "\",\"account\":\"" + ACCOUNT + "\"}");
               else if (route == 4) pay.postV3("https://example.com/v3/marketing/partner/product-coupon/users/"
                 + ACCOUNT + "/coupons", "{\"name\":\"" + NAME + "\",\"account\":\"" + ACCOUNT + "\"}");
+              else if (route == 5) pay.patchV3("https://example.com/v3/smartguide/guides/" + ACCOUNT,
+                "{\"name\":\"" + NAME + "\",\"mobile\":\"" + ACCOUNT + "\"}");
               else pay.getBrandProfitSharingService().deleteReceiver(BrandProfitSharingReceiverDeleteRequest.newBuilder()
                 .brandMchId("brand").appid("app").type("MERCHANT_ID").account(ACCOUNT).build());
               Assert.assertFalse(failure, "HTTP errors must propagate");

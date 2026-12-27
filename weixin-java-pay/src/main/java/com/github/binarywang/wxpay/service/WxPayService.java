@@ -1866,4 +1866,11 @@ public interface WxPayService {
    */
   MiPayService getMiPayService();
 
+  /**
+   * @return 支付即服务人员管理
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default SmartGuideService getSmartGuideService() {
+    return new com.github.binarywang.wxpay.service.impl.SmartGuideServiceImpl(this);
+  }
 }

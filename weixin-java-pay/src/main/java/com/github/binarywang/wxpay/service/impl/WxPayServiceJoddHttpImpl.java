@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandStoreService;
 import com.github.binarywang.wxpay.service.BrandProfitSharingService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
+import com.github.binarywang.wxpay.service.SmartGuideService;
 import jodd.http.HttpConnectionProvider;
 import jodd.http.HttpRequest;
 import jodd.http.HttpResponse;
@@ -243,5 +244,8 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
     return responseString;
   }
 
-
+  @Override
+  public SmartGuideService getSmartGuideService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 支付即服务人员管理，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
 }
