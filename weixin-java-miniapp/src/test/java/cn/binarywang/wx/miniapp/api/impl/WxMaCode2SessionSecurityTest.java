@@ -583,4 +583,26 @@ public class WxMaCode2SessionSecurityTest {
       logs.assertSafe();
     }
   }
+
+  @Test
+  public void commentQueryShouldEncodeIdAndHideRequestAndResponseData() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      String uri = "https://api.weixin.qq.com/wxaapi/comment/commentinfo/get?access_token=" + TOKEN;
+      String query = "commentId=FAKE_CODE%2B%26";
+      when(service.executor.execute(uri, query, WxType.MiniApp))
+        .thenReturn("{\"info\":{\"content\":{\"userInfo\":{\"openid\":\"" + SESSION + "\"}}}}")
+        .thenThrow(error(40097));
+      assertEquals(service.getCommentService().getCommentInfo("FAKE_CODE+&")
+        .getInfo().getContent().getUserInfo().getOpenid(), SESSION);
+      try {
+        service.getCommentService().getCommentInfo("FAKE_CODE+&");
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
 }

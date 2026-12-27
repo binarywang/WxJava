@@ -897,6 +897,18 @@ public class WxMaApiUrlConstants {
 
   }
 
+  public interface Comment {
+    String GET_COMMENT_LIST_URL = "https://api.weixin.qq.com/wxaapi/comment/mpcommentlist/get";
+    String GET_COMMENT_REPLY_LIST_URL = "https://api.weixin.qq.com/wxaapi/comment/replyandcommentreplylist/get";
+    String GET_COMMENT_INFO_URL = "https://api.weixin.qq.com/wxaapi/comment/commentinfo/get";
+    String ADD_REPLY_URL = "https://api.weixin.qq.com/wxaapi/comment/reply/add";
+    String DELETE_REPLY_URL = "https://api.weixin.qq.com/wxaapi/comment/reply/delete";
+    String ADD_COMMENT_REPLY_URL = "https://api.weixin.qq.com/wxaapi/comment/commentreply/add";
+    String DELETE_COMMENT_REPLY_URL = "https://api.weixin.qq.com/wxaapi/comment/commentreply/delete";
+    String RESET_API_KF_QUOTA_URL = "https://api.weixin.qq.com/wxaapi/comment/apikfquota/reset";
+    String CONFIRM_COMPROMISE_URL = "https://api.weixin.qq.com/wxaapi/comment/confirmcompromise";
+  }
+
   public interface Vod {
     String LIST_MEDIA_URL = "https://api.weixin.qq.com/wxa/sec/vod/listmedia";
     String GET_MEDIA_URL = "https://api.weixin.qq.com/wxa/sec/vod/getmedia";
