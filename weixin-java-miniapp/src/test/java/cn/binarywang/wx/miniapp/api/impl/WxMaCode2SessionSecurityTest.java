@@ -11,6 +11,7 @@ import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrd
 import cn.binarywang.wx.miniapp.bean.novel.WxMaNovelCreateBookRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
 import cn.binarywang.wx.miniapp.bean.vod.WxMaVodSubmitModifyDramaBasicInfoRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
@@ -727,6 +728,29 @@ public class WxMaCode2SessionSecurityTest {
         assertEquals(expected.getError().getErrorCode(), 40097);
       }
       logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void virtualPaymentTaskHidesSignedUrlAndTemporaryDownloadAddress() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"status\":2,\"download_url\":\"" + SESSION + "\"}")
+        .thenThrow(error(40097));
+      WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey(SECRET).build();
+      WxMaXPayQueryDownloadOrderRequest request = WxMaXPayQueryDownloadOrderRequest.builder()
+        .taskId("FAKE_CODE").env(0).build();
+      assertEquals(service.getWxMaXPayService().queryDownloadOrder(request, params).getDownloadUrl(), SESSION);
+      try {
+        service.getWxMaXPayService().queryDownloadOrder(request, params);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+      logs.assertAbsent("pay_sig=");
     }
   }
 }

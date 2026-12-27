@@ -1,6 +1,8 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderResponse;
@@ -11,6 +13,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -58,5 +61,51 @@ public class WxMaXPayDownloadTest {
       new WxMaXPayServiceImpl(service).startDownloadOrder(request, params);
     assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
     assertEquals(result.getTaskId(), "refund");
+  }
+
+  @Test
+  public void queriesSuccessfulTaskWithLongExpiry() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/query_download_order?pay_sig="
+      + "f3bd219edda2375aaf947a98b90605b4509db5475b42dda316054f4a3b73a70e";
+    String body = "{\"task_id\":\"task\",\"env\":0}";
+    WxMaXPayQueryDownloadOrderRequest request = WxMaXPayQueryDownloadOrderRequest.builder().taskId("task")
+      .env(0).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"task\",\"status\":2,\"download_url\":\"https://download.example/bill\","
+      + "\"expire_at\":3000000000}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaXPayQueryDownloadOrderResponse result =
+      new WxMaXPayServiceImpl(service).queryDownloadOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getStatus().intValue(), 2);
+    assertEquals(result.getDownloadUrl(), "https://download.example/bill");
+    assertEquals(result.getExpireAt().longValue(), 3000000000L);
+    try {
+      new WxMaXPayServiceImpl(service).queryDownloadOrder(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
+  }
+
+  @Test
+  public void allowsPendingTaskWithoutUrl() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/query_download_order?pay_sig="
+      + "b7388fad0f2dc3baec26922747b80b5e7c87660b069beaca9e19632ff223fb64";
+    String body = "{\"task_id\":\"bill\",\"env\":1}";
+    WxMaXPayQueryDownloadOrderRequest request = WxMaXPayQueryDownloadOrderRequest.builder().taskId("bill")
+      .env(1).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"bill\",\"status\":1}");
+    WxMaXPayQueryDownloadOrderResponse result =
+      new WxMaXPayServiceImpl(service).queryDownloadOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getStatus().intValue(), 1);
+    assertNull(result.getDownloadUrl());
+    assertNull(result.getExpireAt());
   }
 }

@@ -416,4 +416,17 @@ public interface WxMaXPayService {
     WxMaXPayStartDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持发起虚拟支付订单下载任务");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_download_order.html">查询虚拟支付订单或资金账单下载任务</a>。
+   *
+   * @param request 发起下载时取得的任务 ID 和环境
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 任务状态，成功后返回临时下载地址和过期时间
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaXPayQueryDownloadOrderResponse queryDownloadOrder(
+    WxMaXPayQueryDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询虚拟支付订单或资金账单下载任务");
+  }
 }

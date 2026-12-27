@@ -530,4 +530,11 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
     return postSensitiveQuery(START_DOWNLOAD_ORDER_URL, request.toJson(), sigParams,
       WxMaXPayStartDownloadOrderResponse.class);
   }
+
+  @Override
+  public WxMaXPayQueryDownloadOrderResponse queryDownloadOrder(
+    WxMaXPayQueryDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(QUERY_DOWNLOAD_ORDER_URL, request.toJson(), sigParams,
+      WxMaXPayQueryDownloadOrderResponse.class);
+  }
 }
