@@ -13,6 +13,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若 sites 或调用路径的 calls 中有 [injection](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)，从调用处回查字段、构造器或方法参数，逐一核对限定条件和实际账号。不同注入点即使使用同一实现类，也需验证账号隔离。
 
+启用限定值比对后先读 [review.injectionChecks](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#注入核对清单)。按顺序处理 reason 和 next，从当前 review 沿 at 回查注入点。分别检查工厂和实现，补查 unknownIndexes、omitted 和 scanIncomplete 指出的证据缺口。singleMatch 仍需联调或隔离测试确认，不能据此自动选择账号。
+
 若 kind 为 [lombokConstructor](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)，结合 configFiles 和 [injection.compiled](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对编译后的参数注解) 核对参数。present 仍需确认限定值和实际账号。missing 时检查注解复制配置和显式构造器。若产物过期、不可读或参数有歧义，先补充证据，不能断言缺少注解。
 
 需要[比较限定值和候选工厂](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#比较限定值和候选工厂)时，配合 review 使用 CLI 的 --compare-qualifiers 或 MCP 的 compare_qualifiers=true。Lombok 注入看 valueComparison 是否为 same，[手写注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对手写注入点)看 valueStatus 是否为 literal。按 factoryIndex 核对各候选的限定注解、名称和注册条件。字段上的 Resource 只按显式名称比对，缺少名称时手动核实。保留所有候选，不把字符串相同视为实际装配证明，不输出原值。

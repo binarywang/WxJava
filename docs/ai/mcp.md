@@ -40,6 +40,8 @@ python3 -m venv .venv-wxjava
 
 需要核对多商户注入时，可在 `review=true` 的基础上显式传入 `compare_qualifiers=true`，在本地[比较限定值和候选工厂](onboarding.md#比较限定值和候选工厂)。默认关闭。除 Lombok 外，也可[核对手写构造器、字段和方法参数](onboarding.md#核对手写注入点)。对经过接口的调用，查看 `injection.compiled.implementationComparisons` [逐个核对实现类](onboarding.md#比较接口实现的限定值)。工具返回注解类型、比较状态、候选序号和位置，不返回原值。实际使用的账号仍需结合运行环境确认。
 
+多账号审查可先读 [`steps[].review.injectionChecks`](onboarding.md#注入核对清单)。按 `reason` 和 `next` 确认核查顺序，用 `at` 从本步骤的 `review` 回到注入点。接口实现和工厂方法分别统计，各自的候选序号不能混用。
+
 ## 试用 16 个工具
 
 | 工具 | 示例参数 | 结果 |

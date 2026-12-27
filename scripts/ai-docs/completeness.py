@@ -78,23 +78,91 @@ def implementation_bindings(graph, binding, context):
   return [(owners.get(row["file"]), row["file"]) for row in rows]
 
 
+# In review order. These are follow-up checks, never Spring bean selection rules.
+INJECTION_ACTIONS = {
+  "valueMismatch": "核对字段与生成构造器参数的限定值、编译版本和实际注入账号",
+  "missingAnnotation": "检查 lombok.copyableAnnotations 或在显式构造器参数上标注限定注解",
+  "splitMatches": "分别核对名称和限定注解指向的候选，检查注册条件和实际注入对象",
+  "multipleMatches": "检查多个匹配候选的注册条件、优先级与账号隔离测试",
+  "incomplete": "核对扫描范围、编译产物、动态名称及未列出的候选，补齐证据后重新检查",
+  "noMatch": "已比较的候选中未发现相同值，核对其他别名、配置和外部注册",
+  "noCandidates": "当前调用没有可比对的候选，检查 Starter 自动配置、其他模块和动态注册",
+  "singleMatch": "核实该候选是否实际生效，并用不同账号验证隔离",
+}
+
+
+def candidate_check(rows, index_key, total, incomplete):
+  """Compare indices only within one group. A name and qualifier on one row count once."""
+  names, qualifiers, unknown = [], [], []
+  for row in rows:
+    index = row[index_key]
+    name = row.get("beanName") or row.get("methodName") or row.get("componentName")
+    qualifier = row.get("qualifier")
+    if name == "same":
+      names.append(index)
+    if qualifier == "same":
+      qualifiers.append(index)
+    if row["status"] != "compared" or "unknown" in (name, qualifier):
+      unknown.append(index)
+  omitted = max(0, total - len(rows))
+  matches = set(names).union(qualifiers)
+  if names and qualifiers and set(names).isdisjoint(qualifiers):
+    reason = "splitMatches"
+  elif len(matches) > 1:
+    reason = "multipleMatches"
+  elif unknown or omitted or incomplete:
+    reason = "incomplete"
+  else:
+    reason = "singleMatch" if matches else "noMatch"
+  return {"reason": reason, "nameMatches": names, "qualifierMatches": qualifiers,
+          "unknownIndexes": unknown, "omitted": omitted}
+
+
+def injection_checks(compiled, context, incomplete):
+  factories = compiled.get("factoryComparisons")
+  implementations = compiled.get("implementationComparisons")
+  if factories:
+    yield {"group": "factories", **candidate_check(factories, "factoryIndex", context["factoryCount"], incomplete)}
+  if implementations:
+    total = context.get("candidateCount", len(implementations))
+    yield {"group": "implementations", **candidate_check(implementations, "candidateIndex", total, incomplete)}
+  if factories or implementations:
+    return
+  reason = "incomplete"
+  if compiled["status"] == "missing":
+    reason = "missingAnnotation"
+  elif compiled.get("valueComparison") == "different":
+    reason = "valueMismatch"
+  elif not incomplete and (compiled.get("valueComparison") == "same" or compiled.get("valueStatus") == "literal"):
+    reason = "noCandidates"
+  yield {"group": "injection", "reason": reason}
+
+
+def injection_locations(business):
+  """Return pointers relative to this step's review, with the owner of the candidate lists."""
+  for index, site in enumerate(business["sites"]):
+    yield site, site, f"/business/sites/{index}/injection"
+  traces = business["traces"]
+  for group in ("paths", "unresolved"):
+    for index, trace in enumerate(traces.get(group, [])):
+      for hop, call in enumerate(trace["calls"]):
+        context = trace if group == "unresolved" and hop == len(trace["calls"]) - 1 else call
+        yield call, context, f"/business/traces/{group}/{index}/calls/{hop}/injection"
+
+
 def review_injections(business, evidence, pending):
   """Associate source injection points with nearby config files and existing compiled evidence."""
   configs = evidence["lombok"]
   graph = evidence["graph"]
   reader = evidence["compiled"]
-  traces = business["traces"]
-  items = [(site, site) for site in business["sites"]]
-  for trace in traces["paths"] + traces.get("unresolved", []):
-    for call in trace["calls"]:
-      # Unresolved dispatch stores the last hop's factories on the issue itself.
-      items.append((call, trace if "reason" in trace and call is trace["calls"][-1] else call))
+  checks, seen = [], set()
+  incomplete = graph.limited or bool(evidence["unreadable"])
   found = False
   statuses = set()
   comparisons = set()
   explicit = set()
   components = False
-  for item, context in items:
+  for item, context, pointer in injection_locations(business):
     hint = item.get("injection", {})
     kind = hint.get("kind")
     files = []
@@ -104,7 +172,7 @@ def review_injections(business, evidence, pending):
       if files:
         hint["configFiles"] = files[:5]
         if len(files) > 5:
-          traces["truncated"] = True
+          business["traces"]["truncated"] = True
       expected = {"Qualifier", "Named"}.intersection(hint.get("fieldAnnotations", {}))
     elif reader.compare and kind == "field":
       expected = {"Qualifier", "Named", "Resource"}.intersection(hint.get("annotations", {}))
@@ -114,11 +182,22 @@ def review_injections(business, evidence, pending):
       continue
     if not expected:
       continue
+    # Calls through the same injection share a hint. Keep its first pointer and compiled evidence together.
+    if reader.compare:
+      if id(hint) in seen:
+        continue
+      seen.add(id(hint))
     binding = graph.injection_binding(item["file"], hint)
     factories = factory_bindings(graph, context.get("factories", ())) if reader.compare else ()
     implementations = implementation_bindings(graph, binding, context) if reader.compare else ()
     compiled = reader.inspect(kind, binding, expected, [item["file"], *files], factories, implementations)
     hint["compiled"] = compiled
+    if reader.compare:
+      for check in injection_checks(compiled, context, incomplete):
+        if incomplete:
+          check["scanIncomplete"] = True
+        checks.append({"at": pointer, "file": item["file"], "line": hint.get("parameterLine", hint["line"]), **check,
+                       "next": INJECTION_ACTIONS[check["reason"]]})
     if "implementationComparisons" in compiled:
       components = True
     if kind == "lombokConstructor":
@@ -145,6 +224,10 @@ def review_injections(business, evidence, pending):
     pending.append("字段与参数的限定值相同，仍需核对候选工厂的名称、限定注解、注册条件和微信账号隔离")
   if "unknown" in comparisons or ("present" in statuses and not comparisons):
     pending.append("已在构造器参数发现同类型限定注解，仍需核对限定值和实际注入的微信账号")
+  if checks:
+    order = {reason: rank for rank, reason in enumerate(INJECTION_ACTIONS)}
+    checks.sort(key=lambda row: order[row["reason"]])
+  return checks
 
 
 def summarize(step, dependency, evidence, resolved):
@@ -185,7 +268,9 @@ def summarize(step, dependency, evidence, resolved):
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
-    review_injections(review["business"], evidence, pending)
+    checks = review_injections(review["business"], evidence, pending)
+    if checks:
+      review["injectionChecks"] = checks
     traces = review["business"]["traces"]
     if traces.get("unresolved") or any("interface" in hop for path in traces["paths"] for hop in path["calls"]):
       pending.append("核对接口注入点、候选实现、@Bean 工厂方法和实际生效的装配条件")

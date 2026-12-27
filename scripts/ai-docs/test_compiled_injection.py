@@ -98,6 +98,7 @@ class Entry {
     self.assertEqual(self.evidence(), {"status": "missing", "parameterIndex": 1,
                       "annotations": [], "file": "payments/build/classes/java/main/shop/Entry.class"})
     self.assertTrue(any("缺少" in item and "限定注解" in item for item in self.review()["pending"]))
+    self.assertEqual(self.review(True)["injectionChecks"][0]["reason"], "missingAnnotation")
 
   def test_named_on_a_business_call_and_report_freshness(self):
     named = self.root / "Named.java"
@@ -183,6 +184,14 @@ class {name} implements Book {{
       {"candidateIndex": 1, "file": "payments/target/classes/shop/Ledger1.class", "status": "compared",
        "componentName": "different", "qualifier": "same"},
     ])
+    priority = review["injectionChecks"][0]
+    self.assertEqual(priority["at"], "/business/traces/unresolved/0/calls/0/injection")
+    self.assertEqual(priority["group"], "implementations")
+    self.assertEqual(priority["reason"], "splitMatches")
+    self.assertEqual(priority["nameMatches"], [0])
+    self.assertEqual(priority["qualifierMatches"], [1])
+    self.assertEqual(review["injectionChecks"][1]["reason"], "noCandidates")
+    self.assertNotIn("injectionChecks", self.review())
     self.assertNotIn("implementationComparisons", self.evidence(True))
     self.assertNotIn("implementationComparisons", json.dumps(self.review()))
     self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
@@ -195,7 +204,8 @@ class {name} implements Book {{
     self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',
                         '@Service("${secretSetting}")', '@Service', '@Qualifier("privateLedger")',
                         '@Service("other-account")', '@Service("privateLedger")'], resource=True)
-    traces = self.review(True)["business"]["traces"]
+    review = self.review(True)
+    traces = review["business"]["traces"]
     self.assertTrue(traces["truncated"])
     issue = traces["unresolved"][0]
     self.assertEqual(issue["candidateCount"], 6)
@@ -204,6 +214,11 @@ class {name} implements Book {{
     self.assertEqual([row.get("componentName") for row in rows], ["same", "unknown", "unknown", None, "different"])
     self.assertEqual(rows[3]["status"], "noMarkers")
     self.assertFalse(any("qualifier" in row for row in rows))
+    check = review["injectionChecks"][0]
+    self.assertEqual(check["reason"], "incomplete")
+    self.assertEqual(check["nameMatches"], [0])
+    self.assertEqual(check["unknownIndexes"], [1, 2, 3])
+    self.assertEqual(check["omitted"], 1)
 
   def test_unusable_implementation_is_not_a_negative_comparison(self):
     output = self.compile_books(['@Service("privateLedger")'] * 4)
@@ -213,10 +228,13 @@ class {name} implements Book {{
     os.utime(self.entry.with_name("Ledger1.java"), (later, later))
     (output / "Ledger2.class").unlink()
     (output / "Ledger3.class").write_bytes(b"not a class")
-    issue = self.review(True)["business"]["traces"]["unresolved"][0]
+    review = self.review(True)
+    issue = review["business"]["traces"]["unresolved"][0]
     rows = issue["calls"][-1]["injection"]["compiled"]["implementationComparisons"]
     self.assertEqual([row["status"] for row in rows], ["mismatch", "stale", "notFound", "unreadable"])
     self.assertFalse(any("componentName" in row or "qualifier" in row for row in rows))
+    self.assertEqual(review["injectionChecks"][0]["reason"], "incomplete")
+    self.assertEqual(review["injectionChecks"][0]["unknownIndexes"], [0, 1, 2, 3])
 
   def test_two_injection_points_do_not_share_comparisons(self):
     self.entry.write_text(self.entry.read_text()
@@ -225,12 +243,52 @@ class {name} implements Book {{
                                    '  @javax.annotation.Resource(name="other-account") private Book other;')
                           .replace("privateReceiver.refundV3", "other.check(); privateReceiver.refundV3"))
     self.compile_books(['@Service("privateLedger")', '@Service("other-account")'], resource=True)
-    issues = self.review(True)["business"]["traces"]["unresolved"]
+    review = self.review(True)
+    issues = review["business"]["traces"]["unresolved"]
     self.assertEqual(len(issues), 2)
     self.assertEqual(issues[0]["candidates"], issues[1]["candidates"])
     first, second = [item["calls"][-1]["injection"]["compiled"]["implementationComparisons"] for item in issues]
     self.assertEqual([row["componentName"] for row in first], ["different", "same"])
     self.assertEqual([row["componentName"] for row in second], ["same", "different"])
+    sdk, *checks = review["injectionChecks"]
+    self.assertEqual((sdk["group"], sdk["reason"]), ("injection", "noCandidates"))
+    self.assertEqual([row["nameMatches"] for row in checks], [[1], [0]])
+    self.assertEqual([row["reason"] for row in checks], ["singleMatch", "singleMatch"])
+
+  def test_multiple_matches_and_repeated_calls_keep_one_check_per_injection(self):
+    config = self.explicit_entry("""
+  @javax.annotation.Resource(name="private-account") WxPayService privateReceiver;
+  void submit(WxPayRefundV3Request request) throws Exception {
+    privateReceiver.refundV3(request);
+    privateReceiver.refundV3(request);
+  }""")
+    config.write_text(config.read_text().replace('@Bean("other-account")', '@Bean("private-account")'))
+    self.compile(copy=False, extra=(config,))
+    review = self.review(True)
+    self.assertEqual(len(review["business"]["sites"]), 2)
+    self.assertEqual(len(review["injectionChecks"]), 1)
+    row = review["injectionChecks"][0]
+    self.assertEqual(row["at"], "/business/sites/0/injection")
+    self.assertEqual(row["reason"], "multipleMatches")
+    self.assertEqual(row["nameMatches"], [0, 1])
+    self.assertEqual(row["qualifierMatches"], [])
+
+  def test_no_match_requires_available_evidence(self):
+    config = self.explicit_entry("""
+  @javax.annotation.Resource(name="privateLedger") WxPayService privateReceiver;
+  void submit(WxPayRefundV3Request request) throws Exception { privateReceiver.refundV3(request); }""")
+    path = self.compile(copy=False, extra=(config,))
+    self.assertEqual(self.review(True)["injectionChecks"][0]["reason"], "noMatch")
+    broken = self.entry.with_name("Unreadable.java")
+    broken.write_bytes(b"\xff")
+    row = self.review(True)["injectionChecks"][0]
+    self.assertTrue(row["scanIncomplete"])
+    self.assertEqual(row["reason"], "incomplete")
+    broken.unlink()
+    path.with_name("Config.class").unlink()
+    row = self.review(True)["injectionChecks"][0]
+    self.assertEqual(row["reason"], "incomplete")
+    self.assertEqual(row["unknownIndexes"], [0, 1])
 
   def test_opt_in_compares_each_injection_without_picking_a_factory(self):
     with self.assertRaisesRegex(ValueError, "review"):
@@ -259,6 +317,11 @@ class Config {
     first, second = review["business"]["sites"]
     self.assertEqual(first["factories"], second["factories"])
     self.assertEqual(first["factoryCount"], 3)
+    check = review["injectionChecks"][0]
+    self.assertEqual(check["nameMatches"], [0])
+    self.assertEqual(check["qualifierMatches"], [0])
+    self.assertEqual(check["unknownIndexes"], [2])
+    self.assertEqual(check["reason"], "incomplete")
     result = first["injection"]["compiled"]
     self.assertEqual(result["valueComparison"], "same")
     path = "payments/target/classes/shop/Config.class"
@@ -289,6 +352,7 @@ class Config {
     self.assertEqual(result["status"], "present")
     self.assertEqual(result["valueComparison"], "different")
     self.assertNotIn("factoryComparisons", result)
+    self.assertEqual(self.review(True)["injectionChecks"][0]["reason"], "valueMismatch")
     self.assertTrue(any("限定值不一致" in item for item in self.review(True)["pending"]))
     for value in ('@Qualifier("${secretSetting}")', '@Qualifier("#{secretSetting}")', "@Qualifier"):
       self.entry.write_text(source.replace('@Qualifier("private-account")', value))
@@ -319,6 +383,10 @@ class Config {
     results = issue["calls"][-1]["injection"]["compiled"]["factoryComparisons"]
     self.assertEqual(results[0]["methodName"], "same")
     self.assertEqual(results[1], {"factoryIndex": 1, "status": "ambiguous"})
+    factories = next(row for row in review["injectionChecks"] if row["group"] == "factories")
+    self.assertEqual(factories["nameMatches"], [0])
+    self.assertEqual(factories["unknownIndexes"], [1])
+    self.assertEqual(factories["reason"], "incomplete")
     self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
     later = xml.stat().st_mtime + 60
     os.utime(config_class, (later, later))
@@ -400,6 +468,11 @@ class Config {
     self.assertNotIn("factoryComparisons", implicit)
     self.assertEqual(field["valueStatus"], "literal")
     self.assertEqual([row["qualifier"] for row in field["factoryComparisons"]], ["same", "different"])
+    split, unknown, single = review["injectionChecks"]
+    self.assertEqual((split["reason"], split["nameMatches"], split["qualifierMatches"]),
+                     ("splitMatches", [1], [0]))
+    self.assertEqual(unknown["reason"], "incomplete")
+    self.assertEqual(single["reason"], "singleMatch")
     self.assertFalse(any("Lombok" in message for message in review["pending"]))
 
   def test_method_assignment_and_direct_parameter_are_checked_independently(self):

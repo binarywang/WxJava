@@ -71,6 +71,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
 | calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
 | business | 在适用场景按[微信业务专项审查](#微信业务专项审查)定位调用和回归用例 |
+| injectionChecks | 启用限定值比对后，按[注入核对清单](#注入核对清单)优先检查字段与参数不一致、匹配多个候选及证据不足的情况 |
 | exceptionMarkers | 同文件中首次出现的 catch、emptyCatch 和 throws 位置。需检查是否属于目标调用及异常传播路径 |
 | testCandidates | test 目录中同时有测试注解和目标调用的 Java 文件，最多五个。检查实际断言并单独运行测试 |
 | unreadableFiles | 无法读取的 Java 或配置文件数量 |
@@ -215,6 +216,43 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | unreadable | 文件无法解析、受大小限制或路径含符号链接，无法据此判断注解是否存在 |
 
 工具只读所选模块的 Maven `target/classes` 或 Gradle `build/classes/java/main`，按包名及类名定位文件。只匹配单个构造器中的对应参数。多个参数类型相同时，需有可唯一匹配字段名的 `MethodParameters` 元数据，例如使用 `-parameters` 编译。不会按字段顺序猜测。单个文件上限 1 MiB，每次方案最多读取 8 MiB。检查不加载业务类、不执行构建脚本。时间戳只能提示可能过期，无法确认线上运行版本。
+
+### 注入核对清单
+
+核对多个账号时，在 [CLI 或 MCP 中启用限定值比对](#比较限定值和候选工厂)。先读每个场景的 `steps[].review.injectionChecks`。工具按下表顺序排列核对项。默认关闭比对，未识别到可检查的注入点时也会省略清单。
+
+| reason | 如何核对 |
+|---|---|
+| valueMismatch | Lombok 字段和生成参数的限定值不同，检查实际构造器及编译版本 |
+| missingAnnotation | 生成的参数缺少字段上的限定注解，检查复制配置 |
+| splitMatches | 名称和限定注解各有匹配，两组序号没有交集，分别核实注册条件 |
+| multipleMatches | 其他有多个候选匹配的情况，检查优先级及账号隔离 |
+| incomplete | 编译产物、扫描范围或候选列表不完整，或存在无法静态比较的值 |
+| noMatch | 当前组已比较的值均未匹配，继续核对其他别名与外部注册 |
+| noCandidates | 注入点有可比对的值，但当前调用没有列出候选，检查自动配置和其他模块 |
+| singleMatch | 当前组只有一个候选匹配，仍需验证运行时注入结果 |
+
+例如，[两个订单服务实现](#比较接口实现的限定值)对应的核对项如下。
+
+```json
+{
+  "at": "/business/traces/unresolved/0/calls/0/injection",
+  "file": "payments/src/main/java/shop/Entry.java",
+  "line": 8,
+  "group": "implementations",
+  "reason": "splitMatches",
+  "nameMatches": [0],
+  "qualifierMatches": [1],
+  "unknownIndexes": [],
+  "omitted": 0,
+  "next": "分别核对名称和限定注解指向的候选，检查注册条件和实际注入对象"
+}
+```
+
+1. 打开 Entry.java 第 8 行。以当前步骤的 `review` 为根，沿 JSON Pointer `at` 找到 `injection`。同一个注入点被多次调用时，清单只保留首次出现的位置，完整调用记录仍在 `business` 中。
+2. 按 `group` 分组核对。`implementations` 用 `candidateIndex` 查实现，`factories` 用 `factoryIndex` 查工厂，两个组的序号独立且从 0 开始。`injection` 表示先核对注入点本身，此时没有候选序号。
+3. 本例名称匹配候选 0，限定注解匹配候选 1。按 `next` 分别核实，不能据此选择一个商户。同一候选同时匹配两项只计一次。
+4. `unknownIndexes` 列出无法比对或部分值未知的候选，`omitted` 是因列表上限未展示的数量。`scanIncomplete=true` 表示索引受限或有文件未读取。已有多项匹配时仍显示 `splitMatches` 或 `multipleMatches`，也要补查缺失的证据。
 
 ### 比较限定值和候选工厂
 

@@ -122,7 +122,7 @@ def main():
   planner.add_argument("--verify", action="store_true")
   planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
   planner.add_argument("--compare-qualifiers", action="store_true",
-                       help="配合 --review 在本地比较注入点与接口实现、候选工厂的限定注解和名称，不输出原值")
+                       help="配合 --review 比对注入点与接口实现、候选工厂的限定注解和名称，按优先级列出 injectionChecks，不输出原值")
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)

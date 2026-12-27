@@ -94,6 +94,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                review=True, compare_qualifiers=True)
     self.assertNotIn("do-not-return", json.dumps(compared))
     self.assertNotIn("internal-binding", json.dumps(compared))
+    self.assertNotIn("injectionChecks", review["steps"][0]["review"])
+    checks = compared["steps"][0]["review"]["injectionChecks"]
+    pointer = "/business/traces/paths/0/calls/1/injection"
+    groups = {row["group"]: row for row in checks if row["at"] == pointer}
+    self.assertEqual(set(groups), {"factories", "implementations"})
+    self.assertEqual(groups["factories"]["nameMatches"], [0])
+    self.assertEqual(groups["factories"]["qualifierMatches"], [])
+    self.assertEqual(groups["implementations"]["nameMatches"], [])
+    self.assertEqual(groups["implementations"]["qualifierMatches"], [0])
+    self.assertTrue(all(row["reason"] == "singleMatch" for row in groups.values()))
     compared_business = compared["steps"][0]["review"]["business"]
     sites = compared_business["sites"]
     self.assertNotIn("compiled", business["sites"][0]["injection"])
