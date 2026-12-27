@@ -114,4 +114,4 @@ WxJava 的配置文件会自动被 Native Image 工具识别和应用。
 
 ## 贡献
 
-欢迎提交 PR 完善 Quarkus/GraalVM 支持！如果您发现了新的兼容性问题或有改进建议，请参考 [代码贡献指南](CONTRIBUTING.md)。
+欢迎提交 PR 完善 Quarkus/GraalVM 支持！如果您发现了新的兼容性问题或有改进建议，请参考 [代码贡献指南](../CONTRIBUTING.md)。

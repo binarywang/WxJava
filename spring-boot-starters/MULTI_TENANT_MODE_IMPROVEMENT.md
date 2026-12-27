@@ -148,7 +148,7 @@ CompletableFuture.runAsync(() -> {
 
 ## 详细文档
 
-- 小程序模块详细说明：[spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/MULTI_TENANT_MODE.md](spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/MULTI_TENANT_MODE.md)
+- 小程序模块详细说明：[spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/MULTI_TENANT_MODE.md](wx-java-miniapp-multi-spring-boot-starter/MULTI_TENANT_MODE.md)
 
 ## 相关链接
 

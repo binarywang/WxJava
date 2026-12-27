@@ -129,7 +129,7 @@ System.out.println("撤销状态：" + cancelResult.getState());
 
 详细的使用示例请参考：
 - 📄 [NEW_TRANSFER_API_USAGE.md](./NEW_TRANSFER_API_USAGE.md) - 详细使用指南
-- 💻 [NewTransferApiExample.java](./weixin-java-pay/src/main/java/com/github/binarywang/wxpay/example/NewTransferApiExample.java) - 完整代码示例
+- 💻 [NewTransferApiExample.java](../weixin-java-pay/src/main/java/com/github/binarywang/wxpay/example/NewTransferApiExample.java) - 完整代码示例
 
 ## 常见问题
 
