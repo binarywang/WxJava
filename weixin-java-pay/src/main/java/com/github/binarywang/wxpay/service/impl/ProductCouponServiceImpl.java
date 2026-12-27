@@ -246,4 +246,60 @@ public class ProductCouponServiceImpl implements ProductCouponService {
       return GSON.fromJson(payService.postV3(url, post), CouponImageResult.class);
     }
   }
+
+  @Override
+  public StockBundleResult createStockBundle(String productCouponId, CreateStockBundleRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stock-bundles",
+      productCouponId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StockBundleResult.class);
+  }
+
+  @Override
+  public StockBundleResult updateStockBundle(String productCouponId, String stockBundleId, UpdateStockRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stock-bundles/%s",
+      productCouponId, stockBundleId);
+    return GSON.fromJson(payService.patchV3(url, GSON.toJson(request)), StockBundleResult.class);
+  }
+
+  @Override
+  public StockBundleResult updateStockBundleBudget(String productCouponId, String stockBundleId, UpdateStockBudgetRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stock-bundles/%s/update-budget",
+      productCouponId, stockBundleId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StockBundleResult.class);
+  }
+
+  @Override
+  public StoreAssociationResult associateBundleStores(String productCouponId, String stockBundleId, AssociateStoresRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stock-bundles/%s/associate-stores",
+      productCouponId, stockBundleId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StoreAssociationResult.class);
+  }
+
+  @Override
+  public StoreAssociationResult disassociateBundleStores(String productCouponId, String stockBundleId, AssociateStoresRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stock-bundles/%s/disassociate-stores",
+      productCouponId, stockBundleId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StoreAssociationResult.class);
+  }
+
+  @Override
+  public UserCouponBundle sendCouponBundle(String openid, SendCouponBundleRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupon-bundles",
+      openid);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCouponBundle.class);
+  }
+
+  @Override
+  public PreSendCouponResult preSendCouponBundle(String openid, PreSendCouponBundleRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/pre-send-coupon-bundle",
+      openid);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), PreSendCouponResult.class);
+  }
+
+  @Override
+  public UserCouponBundle deactivateCouponBundle(String openid, String userCouponBundleId, DeactivateCouponBundleRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupon-bundles/%s/deactivate",
+      openid, userCouponBundleId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCouponBundle.class);
+  }
 }

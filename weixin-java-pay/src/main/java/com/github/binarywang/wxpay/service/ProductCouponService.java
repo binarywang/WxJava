@@ -304,4 +304,89 @@ public interface ProductCouponService {
    * @throws IOException 读取图片失败
    */
   CouponImageResult uploadImage(File image) throws WxPayException, IOException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280622">添加商品券批次组</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param request 添加商品券批次组参数
+   * @return 添加商品券批次组结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StockBundleResult createStockBundle(String productCouponId, CreateStockBundleRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280633">修改商品券批次组</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockBundleId 批次组 ID
+   * @param request 修改商品券批次组参数
+   * @return 修改商品券批次组结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StockBundleResult updateStockBundle(String productCouponId, String stockBundleId, UpdateStockRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280642">修改商品券批次组发放预算</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockBundleId 批次组 ID
+   * @param request 修改商品券批次组发放预算参数
+   * @return 修改商品券批次组发放预算结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StockBundleResult updateStockBundleBudget(String productCouponId, String stockBundleId, UpdateStockBudgetRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280620">批次组批量关联门店</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockBundleId 批次组 ID
+   * @param request 批次组批量关联门店参数
+   * @return 批次组批量关联门店结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StoreAssociationResult associateBundleStores(String productCouponId, String stockBundleId, AssociateStoresRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280629">批次组批量取消关联门店</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockBundleId 批次组 ID
+   * @param request 批次组批量取消关联门店参数
+   * @return 批次组批量取消关联门店结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StoreAssociationResult disassociateBundleStores(String productCouponId, String stockBundleId, AssociateStoresRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280664">向用户发放商品券批次组</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param request 向用户发放商品券批次组参数
+   * @return 向用户发放商品券批次组结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCouponBundle sendCouponBundle(String openid, SendCouponBundleRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280670">向用户预发放商品券批次组</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param request 向用户预发放商品券批次组参数
+   * @return 向用户预发放商品券批次组结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  PreSendCouponResult preSendCouponBundle(String openid, PreSendCouponBundleRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016280658">失效用户商品券组</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param userCouponBundleId 用户券组 ID
+   * @param request 失效用户商品券组参数
+   * @return 失效用户商品券组结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCouponBundle deactivateCouponBundle(String openid, String userCouponBundleId, DeactivateCouponBundleRequest request) throws WxPayException;
 }
