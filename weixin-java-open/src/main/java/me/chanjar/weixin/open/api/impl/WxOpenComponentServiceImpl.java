@@ -55,13 +55,13 @@ import java.util.concurrent.locks.Lock;
 @AllArgsConstructor
 public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
-  private static final Gson DEFAULT_GSON = new Gson();
   private static final Map<String, WxOpenMaService> WX_OPEN_MA_SERVICE_MAP = new ConcurrentHashMap<>();
   private static final Map<String, WxOpenMpService> WX_OPEN_MP_SERVICE_MAP = new ConcurrentHashMap<>();
   private static final Map<String, WxOpenFastMaService> WX_OPEN_FAST_MA_SERVICE_MAP = new ConcurrentHashMap<>();
 
   private static final Map<String, WxOpenMinishopService> WX_OPEN_MINISHOP_SERVICE_MAP = new ConcurrentHashMap<>();
 
+  private static final Gson DEFAULT_GSON = new Gson();
   private final WxOpenService wxOpenService;
 
   @Override
