@@ -10,6 +10,13 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class WxStoreApiUrlConstants {
 
+  /** 优选联盟商品推广。 */
+  public interface LeagueProduct {
+    String BATCH_ADD_HEAD_SUPPLIER_ITEMS = "https://api.weixin.qq.com/channels/ec/league/item/headsupplier/batchadd";
+    String LIST_PROMOTION_PLANS = "https://api.weixin.qq.com/channels/ec/league/promotion/plan/list";
+    String LIST_PROMOTION_TALENTS = "https://api.weixin.qq.com/channels/ec/league/promotion/talent/list";
+  }
+
   /** 小店合作送礼。 */
   public interface Present {
     String LIST_ACTIVITIES = "https://api.weixin.qq.com/channels/ec/b2c/activity/list/promoter/get";

@@ -63,6 +63,15 @@ public interface WxStoreService extends BaseWxStoreService {
   }
 
   /**
+   * 获取优选联盟商品推广服务。
+   *
+   * @return 联盟商品推广服务
+   */
+  default WxStoreLeagueProductService getLeagueProductService() {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
    * 限时抢购服务
    *
    * @return 限时抢购服务

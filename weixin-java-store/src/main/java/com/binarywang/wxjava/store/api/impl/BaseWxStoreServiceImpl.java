@@ -39,6 +39,7 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   private final WxStoreBrandService brandService = new WxStoreBrandServiceImpl(this);
   private final WxStoreGiftService giftService = new WxStoreGiftServiceImpl(this);
   private final WxStorePresentService presentService = new WxStorePresentServiceImpl(this);
+  private final WxStoreLeagueProductService leagueProductService = new WxStoreLeagueProductServiceImpl(this);
   private final WxStoreLimitedDiscountService limitedDiscountService =
     new WxStoreLimitedDiscountServiceImpl(this);
   private final WxStoreProductStockService productStockService = new WxStoreProductStockServiceImpl(this);
@@ -347,6 +348,11 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   @Override
   public WxStorePresentService getPresentService() {
     return presentService;
+  }
+
+  @Override
+  public WxStoreLeagueProductService getLeagueProductService() {
+    return leagueProductService;
   }
 
   @Override
