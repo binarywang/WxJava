@@ -265,7 +265,8 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
           lock.unlock();
         }
         if (config.autoRefreshToken() && !doNotAutoRefreshToken) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
+            printResult ? error.getErrorMsg() : "[redacted]");
           //下一次不再自动重试
           //当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
           return this.executeInternal(executor, uri, data, true, printResult);
@@ -293,7 +294,6 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
    * @throws WxErrorException 异常
    */
   protected String extractAccessToken(String resultContent) throws WxErrorException {
-    log.debug("access-token response: {}", resultContent);
     WxChannelConfig config = this.getConfig();
     WxError error = WxError.fromJson(resultContent, WxType.Channel);
     if (error.getErrorCode() != 0) {

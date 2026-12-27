@@ -2,6 +2,8 @@ package me.chanjar.weixin.channel.api;
 
 import java.io.File;
 import me.chanjar.weixin.channel.bean.address.AddressCodeResponse;
+import me.chanjar.weixin.channel.bean.base.ApiDomainIpResponse;
+import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 import me.chanjar.weixin.channel.bean.image.ChannelImageInfo;
 import me.chanjar.weixin.channel.bean.image.ChannelImageResponse;
 import me.chanjar.weixin.channel.bean.image.QualificationFileResponse;
@@ -100,4 +102,26 @@ public interface WxChannelBasicService {
    * @return AddressCodeResponse
    */
   AddressCodeResponse getAddressCode(Integer code) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/basic/api_clearapiquota.html">重置指定 API 调用次数</a>。
+   * 每次清零成功会占用账号当月的一次清零机会。
+   *
+   * @param cgiPath 以 {@code /channels/ec/} 开头的接口路径，例如 {@code /channels/ec/basics/info/get}
+   * @return 微信返回的操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxChannelBaseResponse clearApiQuota(String cgiPath) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/basic/api_getapidomainip.html">获取微信 API 服务器 IP</a>。
+   *
+   * @return 调用 api.weixin.qq.com 所用的微信服务器 IP 地址或网段列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ApiDomainIpResponse getApiDomainIp() throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }

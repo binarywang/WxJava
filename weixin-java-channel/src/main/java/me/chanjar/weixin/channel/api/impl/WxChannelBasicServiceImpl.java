@@ -1,6 +1,8 @@
 package me.chanjar.weixin.channel.api.impl;
 
+import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.CLEAR_API_QUOTA;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.GET_ADDRESS_CODE;
+import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.GET_IMG_URL;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.GET_SHOP_H5URL;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.Basics.GET_SHOP_INFO;
@@ -14,6 +16,8 @@ import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.channel.api.WxChannelBasicService;
 import me.chanjar.weixin.channel.bean.address.AddressCodeResponse;
+import me.chanjar.weixin.channel.bean.base.ApiDomainIpResponse;
+import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 import me.chanjar.weixin.channel.bean.image.ChannelImageInfo;
 import me.chanjar.weixin.channel.bean.image.ChannelImageResponse;
 import me.chanjar.weixin.channel.bean.image.QualificationFileResponse;
@@ -30,6 +34,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
+import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
+import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
 /**
  * @author <a href="https://github.com/lixize">Zeyes</a>
@@ -116,6 +122,21 @@ public class WxChannelBasicServiceImpl implements WxChannelBasicService {
   public ShopTagLinkResponse getShopTagLink() throws WxErrorException {
     String resJson = shopService.post(GET_SHOP_TAGLINK, "{}");
     return ResponseUtils.decode(resJson, ShopTagLinkResponse.class);
+  }
+
+  @Override
+  public WxChannelBaseResponse clearApiQuota(String cgiPath) throws WxErrorException {
+    String request = GsonHelper.buildJsonObject("cgi_path", cgiPath).toString();
+    String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
+      CLEAR_API_QUOTA, request);
+    return ResponseUtils.decode(response, WxChannelBaseResponse.class);
+  }
+
+  @Override
+  public ApiDomainIpResponse getApiDomainIp() throws WxErrorException {
+    String response = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService),
+      GET_API_DOMAIN_IP, null);
+    return ResponseUtils.decode(response, ApiDomainIpResponse.class);
   }
 
 }
