@@ -372,4 +372,24 @@ public interface WxCpSchoolUserService {
    */
   WxCpSetUpgradeInfo setUpgradeInfo(Long upgradeTime, Integer upgradeSwitch) throws WxErrorException;
 
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/92430">获取班级群创建方式</a>。
+   *
+   * @return 0 表示自动创建，1 表示手动创建
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default Integer getChatCreateMode() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取班级群创建方式");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/92430">设置班级群创建方式</a>。
+   *
+   * @param createMode 0 表示自动创建，1 表示手动创建
+   * @return 设置结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp setChatCreateMode(Integer createMode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置班级群创建方式");
+  }
 }

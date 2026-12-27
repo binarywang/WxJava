@@ -810,6 +810,12 @@ public interface WxCpApiPathConsts {
    * The interface School.
    */
   interface School {
+    /** 设置班级群创建方式。 */
+    String SET_CHAT_CREATE_MODE = "/cgi-bin/school/set_chat_create_mode";
+
+    /** 获取班级群创建方式。 */
+    String GET_CHAT_CREATE_MODE = "/cgi-bin/school/get_chat_create_mode";
+
     /**
      * The constant GET_HEALTH_REPORT_STAT.
      */

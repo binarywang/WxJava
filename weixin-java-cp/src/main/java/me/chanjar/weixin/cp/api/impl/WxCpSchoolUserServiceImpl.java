@@ -273,4 +273,18 @@ public class WxCpSchoolUserServiceImpl implements WxCpSchoolUserService {
     return WxCpSetUpgradeInfo.fromJson(responseContent);
   }
 
+  @Override
+  public Integer getChatCreateMode() throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(GET_CHAT_CREATE_MODE);
+    String response = cpService.get(url, null);
+    return GsonParser.parse(response).get("create_mode").getAsInt();
+  }
+
+  @Override
+  public WxCpBaseResp setChatCreateMode(Integer createMode) throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(SET_CHAT_CREATE_MODE);
+    JsonObject request = new JsonObject();
+    request.addProperty("create_mode", createMode);
+    return WxCpBaseResp.fromJson(cpService.post(url, request.toString()));
+  }
 }
