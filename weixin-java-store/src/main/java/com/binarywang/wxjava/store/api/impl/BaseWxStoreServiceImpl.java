@@ -231,11 +231,13 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
       uri = uri.replace("https://api.weixin.qq.com", config.getApiHostUrl());
     }
 
+    // 分块上传等请求的查询串可能携带临时凭据。
+    String logUri = printResult ? uri : StringUtils.substringBefore(uri, "?");
     String uriWithAccessToken = uri + (uri.contains("?") ? "&" : "?") + "access_token=" + accessToken;
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.Channel);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uri,
+      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", logUri,
         printResult ? dataForLog : "...",
         printResult ? result : "...");
       return result;
@@ -263,14 +265,14 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
       }
 
       if (error.getErrorCode() != 0) {
-        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uri,
-          printResult ? dataForLog : "...", error);
+        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", logUri,
+          printResult ? dataForLog : "...", printResult ? error : error.getErrorCode());
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uri,
-        printResult ? dataForLog : "...", e.getMessage());
+      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", logUri,
+        printResult ? dataForLog : "...", printResult ? e.getMessage() : e.getClass().getSimpleName());
       throw new WxRuntimeException(e);
     }
   }

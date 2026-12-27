@@ -29,6 +29,10 @@ public class WxStoreApiUrlConstants {
     /** 上传图片 */
     String IMG_UPLOAD_URL = "https://api.weixin.qq.com/shop/ec/basics/img/upload";
     String IMG_UPLOAD_V2_URL = "https://api.weixin.qq.com/shop/ec/basics/img/uploadv2";
+    String VIDEO_INIT_UPLOAD = "https://api.weixin.qq.com/shop/ec/basics/video/initupload";
+    String VIDEO_UPLOAD_PART = "https://api.weixin.qq.com/shop/ec/basics/video/uploadpart";
+    String VIDEO_FINISH_UPLOAD = "https://api.weixin.qq.com/shop/ec/basics/video/finishupload";
+    String VIDEO_GET_PLAY_INFO = "https://api.weixin.qq.com/shop/ec/basics/video/getplayinfo";
     /** 上传资质图片 */
     String UPLOAD_QUALIFICATION_FILE = "https://api.weixin.qq.com/shop/ec/basics/qualification/upload";
     /** 下载图片 */

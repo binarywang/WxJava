@@ -9,12 +9,20 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.IMG_UPLOAD_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.IMG_UPLOAD_V2_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.UPLOAD_QUALIFICATION_FILE;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_FINISH_UPLOAD;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_GET_PLAY_INFO;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_INIT_UPLOAD;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_UPLOAD_PART;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.io.File;
+import java.util.List;
 import java.io.IOException;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.image.StoreImageInfo;
 import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
@@ -24,13 +32,20 @@ import com.binarywang.wxjava.store.bean.shop.ShopH5UrlResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopInfoResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopQrCodeResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopTagLinkResponse;
+import com.binarywang.wxjava.store.bean.video.VideoPlayInfoResponse;
+import com.binarywang.wxjava.store.bean.video.VideoUploadInitResponse;
+import com.binarywang.wxjava.store.bean.video.VideoUploadPartResponse;
 import com.binarywang.wxjava.store.executor.StoreFileUploadRequestExecutor;
 import com.binarywang.wxjava.store.executor.StoreMediaDownloadRequestExecutor;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
+import me.chanjar.weixin.common.executor.CommonUploadRequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
 /**
@@ -138,5 +153,56 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     String url = IMG_UPLOAD_V2_URL + "?scene_type=" + sceneType + "&upload_type=0";
     String json = shopService.executeWithoutLog(StoreFileUploadRequestExecutor.create(shopService), url, file);
     return ResponseUtils.decode(json, UploadImageV2Response.class);
+  }
+
+  @Override
+  public VideoUploadInitResponse initVideoUpload(int sceneType, String fileType, long fileSize) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("scene_type", sceneType);
+    request.addProperty("file_type", fileType);
+    request.addProperty("file_size", fileSize);
+    String json = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService), VIDEO_INIT_UPLOAD,
+      request.toString());
+    return ResponseUtils.decode(json, VideoUploadInitResponse.class);
+  }
+
+  @Override
+  public VideoUploadPartResponse uploadVideoPart(String videoUploadKey, int partNum, byte[] media)
+    throws WxErrorException {
+    if (partNum < 1 || partNum > 10000 || media.length == 0 || media.length > 2 * 1024 * 1024) {
+      throw new IllegalArgumentException("分块编号应为 1 至 10000，分块不能为空或超过 2 MB");
+    }
+    String url = VIDEO_UPLOAD_PART + "?video_upload_key=" + SensitiveRequestUtils.encodeQueryValue(videoUploadKey)
+      + "&partnum=" + partNum;
+    CommonUploadParam part = CommonUploadParam.fromBytes("media", "part-" + partNum, media);
+    String json = shopService.executeWithoutLog(CommonUploadRequestExecutor.create(shopService), url, part);
+    return ResponseUtils.decode(json, VideoUploadPartResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse finishVideoUpload(String videoUploadKey, List<String> partShas) throws WxErrorException {
+    if (partShas.isEmpty() || partShas.size() > 10000) {
+      throw new IllegalArgumentException("分块数量应为 1 至 10000");
+    }
+    JsonArray parts = new JsonArray();
+    for (String sha : partShas) {
+      JsonObject part = new JsonObject();
+      part.addProperty("partnum", parts.size() + 1);
+      part.addProperty("part_sha", sha);
+      parts.add(part);
+    }
+    JsonObject request = new JsonObject();
+    request.addProperty("video_upload_key", videoUploadKey);
+    request.add("finish_parts", parts);
+    String json = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService), VIDEO_FINISH_UPLOAD,
+      request.toString());
+    return ResponseUtils.decode(json, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public VideoPlayInfoResponse getVideoPlayInfo(String videoUploadKey) throws WxErrorException {
+    String query = "video_upload_key=" + SensitiveRequestUtils.encodeQueryValue(videoUploadKey);
+    String json = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService), VIDEO_GET_PLAY_INFO, query);
+    return ResponseUtils.decode(json, VideoPlayInfoResponse.class);
   }
 }

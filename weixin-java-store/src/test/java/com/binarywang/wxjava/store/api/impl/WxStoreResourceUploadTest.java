@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.io.IOUtils;
 import org.testng.annotations.AfterMethod;
@@ -78,5 +79,43 @@ public class WxStoreResourceUploadTest {
     } finally {
       Files.deleteIfExists(file);
     }
+  }
+
+  @Test
+  public void videoUpload() throws Exception {
+    response = "{\"errcode\":0,\"data\":{\"video_upload_key\":\"a+b&c=\"}}";
+    String key = store.getBasicService().initVideoUpload(162, "mp4", 1048585).getData().getVideoUploadKey();
+    assertEquals(key, "a+b&c=");
+    assertEquals(request, "POST " + BASE + "video/initupload?access_token=test");
+    assertEquals(GsonParser.parse(body),
+      GsonParser.parse("{\"scene_type\":162,\"file_type\":\"mp4\",\"file_size\":1048585}"));
+
+    response = "{\"errcode\":0,\"data\":{\"part_sha\":\"second\"}}";
+    byte[] chunk = "test-part".getBytes(StandardCharsets.UTF_8);
+    String sha = store.getBasicService().uploadVideoPart(key, 2, chunk).getData().getPartSha();
+    assertEquals(sha, "second");
+    assertEquals(request, "POST " + BASE + "video/uploadpart?video_upload_key=a%2Bb%26c%3D&partnum=2&access_token=test");
+    assertTrue(body.contains("name=\"media\""));
+    assertTrue(body.contains("test-part"));
+
+    response = "{\"errcode\":0}";
+    assertTrue(store.getBasicService().finishVideoUpload(key, Arrays.asList("first", sha)).isSuccess());
+    assertEquals(request, "POST " + BASE + "video/finishupload?access_token=test");
+    assertEquals(GsonParser.parse(body), GsonParser.parse("{\"video_upload_key\":\"a+b&c=\",\"finish_parts\":["
+      + "{\"partnum\":1,\"part_sha\":\"first\"},{\"partnum\":2,\"part_sha\":\"second\"}]}"));
+
+    response = "{\"errcode\":0,\"data\":{\"url\":\"video-url\"}}";
+    assertEquals(store.getBasicService().getVideoPlayInfo(key).getData().getUrl(), "video-url");
+    assertEquals(request, "GET " + BASE + "video/getplayinfo?access_token=test&video_upload_key=a%2Bb%26c%3D");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectZeroPartNumber() throws Exception {
+    store.getBasicService().uploadVideoPart("key", 0, new byte[1]);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectOversizedPart() throws Exception {
+    store.getBasicService().uploadVideoPart("key", 1, new byte[2 * 1024 * 1024 + 1]);
   }
 }

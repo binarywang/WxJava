@@ -1,7 +1,9 @@
 package com.binarywang.wxjava.store.api;
 
 import java.io.File;
+import java.util.List;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.image.StoreImageInfo;
 import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
@@ -10,6 +12,9 @@ import com.binarywang.wxjava.store.bean.shop.ShopH5UrlResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopInfoResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopQrCodeResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopTagLinkResponse;
+import com.binarywang.wxjava.store.bean.video.VideoPlayInfoResponse;
+import com.binarywang.wxjava.store.bean.video.VideoUploadInitResponse;
+import com.binarywang.wxjava.store.bean.video.VideoUploadPartResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -120,4 +125,45 @@ public interface WxStoreBasicService {
    * @throws WxErrorException 微信接口调用失败
    */
   UploadImageV2Response uploadImgV2(int sceneType, File file) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_initupload.html">申请上传视频</a>。
+   *
+   * @param sceneType 上传场景，162 商品视频，173 售后视频
+   * @param fileType 文件类型，例如 mp4
+   * @param fileSize 文件字节数
+   * @return 本次上传凭据
+   * @throws WxErrorException 微信接口调用失败
+   */
+  VideoUploadInitResponse initVideoUpload(int sceneType, String fileType, long fileSize) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_uploadpart.html">上传视频分块，可并发上传，相同编号覆盖原分块</a>。
+   *
+   * @param videoUploadKey 申请视频上传返回的凭据
+   * @param partNum 从 1 开始的分块编号，最大 10000
+   * @param media 分块内容，最大 2 MB，非末块至少 1 MB
+   * @return 服务端计算的分块 SHA1
+   * @throws WxErrorException 微信接口调用失败
+   */
+  VideoUploadPartResponse uploadVideoPart(String videoUploadKey, int partNum, byte[] media) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_finishupload.html">完成视频上传</a>。
+   *
+   * @param videoUploadKey 申请视频上传返回的凭据
+   * @param partShas 按分块编号从 1 开始顺序排列的摘要，不能遗漏分块
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxStoreBaseResponse finishVideoUpload(String videoUploadKey, List<String> partShas) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_getplayinfo.html">完成视频上传后轮询临时播放链接</a>。
+   *
+   * @param videoUploadKey 申请视频上传返回的凭据
+   * @return 视频临时链接
+   * @throws WxErrorException 微信接口调用失败
+   */
+  VideoPlayInfoResponse getVideoPlayInfo(String videoUploadKey) throws WxErrorException;
 }
