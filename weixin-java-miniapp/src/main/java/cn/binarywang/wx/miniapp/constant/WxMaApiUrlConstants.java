@@ -1041,6 +1041,9 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface XPay {
+    /** 发起虚拟支付微信支付资金账单下载任务。 */
+    String START_DOWNLOAD_BILL_ORDER_URL = "https://api.weixin.qq.com/xpay/start_download_bill_order?pay_sig=%s";
+
     /** 查询虚拟支付 iOS 月结账单。 */
     String DOWNLOAD_IOS_SETTLEMENT_BILL_URL =
       "https://api.weixin.qq.com/xpay/download_ios_settlement_bill?pay_sig=%s";

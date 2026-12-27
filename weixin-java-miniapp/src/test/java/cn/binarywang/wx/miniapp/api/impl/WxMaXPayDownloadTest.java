@@ -6,6 +6,8 @@ import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayDownloadIosSettlementBillRespo
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadBillOrderRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadBillOrderResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -137,5 +139,46 @@ public class WxMaXPayDownloadTest {
       assertFalse(e.getMessage().contains("private-order"));
       assertFalse(e.getMessage().contains("pay_sig"));
     }
+  }
+
+  @Test
+  public void startsBillDownloadWithoutOptionalMerchantOrEnv() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/start_download_bill_order?pay_sig="
+      + "4e42ca46e83a96f011cd76257c7596897f4c81d0b957eddf21337be46ec2dae2";
+    String body = "{\"bill_date\":20261130}";
+    WxMaXPayStartDownloadBillOrderRequest request = WxMaXPayStartDownloadBillOrderRequest.builder()
+      .billDate(20261130).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"bill\"}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaXPayStartDownloadBillOrderResponse result =
+      new WxMaXPayServiceImpl(service).startDownloadBillOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getTaskId(), "bill");
+    try {
+      new WxMaXPayServiceImpl(service).startDownloadBillOrder(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
+  }
+
+  @Test
+  public void startsBillDownloadForSubMerchant() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/start_download_bill_order?pay_sig="
+      + "a4a34da7c2b12d20f234e084b0710642c6f95fc2caaa5722780eea5bcb8c08b9";
+    String body = "{\"bill_date\":20261130,\"sub_offer_id\":\"sub\",\"env\":1}";
+    WxMaXPayStartDownloadBillOrderRequest request = WxMaXPayStartDownloadBillOrderRequest.builder()
+      .billDate(20261130).subOfferId("sub").env(1).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"sub-bill\"}");
+    WxMaXPayStartDownloadBillOrderResponse result =
+      new WxMaXPayServiceImpl(service).startDownloadBillOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getTaskId(), "sub-bill");
   }
 }

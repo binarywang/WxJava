@@ -442,4 +442,17 @@ public interface WxMaXPayService {
     WxMaXPayDownloadIosSettlementBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询虚拟支付 iOS 月结账单");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_start_download_bill_order.html">发起虚拟支付微信支付资金账单下载任务</a>。
+   *
+   * @param request 仅支持三个月内的账期，同一小程序同时仅允许一个执行中的资金账单任务
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 任务 ID，通过 queryDownloadOrder 查询，成功后下载链接有效期为 30 分钟
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaXPayStartDownloadBillOrderResponse startDownloadBillOrder(
+    WxMaXPayStartDownloadBillOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持发起虚拟支付微信支付资金账单下载任务");
+  }
 }
