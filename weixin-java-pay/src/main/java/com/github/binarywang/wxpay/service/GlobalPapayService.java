@@ -1,5 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalPapayContract;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -56,4 +58,15 @@ public interface GlobalPapayService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalPapaySignResult preSignApp(GlobalPapaySignRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015470">按协议 ID 查询签约</a>。
+   *
+   * @param contractId 微信支付返回的代扣协议 ID
+   * @param merchant 商户身份。直连商户可传 null 使用配置中的应用 ID，机构模式需指定子商户号
+   * @return 签约关系、协议状态和解约信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapayContract queryContract(String contractId, GlobalPapayMerchant merchant)
+    throws WxPayException;
 }

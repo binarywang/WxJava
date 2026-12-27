@@ -1,5 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalPapayContract;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -80,5 +82,23 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     body.remove("return_appid");
     body.remove("return_url");
     return sign("/v3/global/papay/contracts/app-pre-entrust-sign", body);
+  }
+
+  private JsonObject merchantParams(GlobalPapayMerchant merchant) {
+    JsonObject params = merchant == null ? new JsonObject() : GSON.toJsonTree(merchant).getAsJsonObject();
+    setMerchant(params);
+    return params;
+  }
+
+  private GlobalPapayContract getContract(String path, JsonObject params) throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(params);
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalPapayContract.class);
+  }
+
+  @Override
+  public GlobalPapayContract queryContract(String contractId, GlobalPapayMerchant merchant)
+    throws WxPayException {
+    String path = String.format("/v3/global/papay/contracts/%s", GlobalPayUtils.encode(contractId));
+    return getContract(path, merchantParams(merchant));
   }
 }
