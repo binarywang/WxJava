@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandStoreService;
 import com.github.binarywang.wxpay.service.BrandProfitSharingService;
+import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.SmartGuideService;
@@ -260,5 +261,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public FundBillResult applySubMerchantFundFlowBill(String subMchid, FundBillRequest request) {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 子商户资金账单，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public GlobalPapayService getGlobalPapayService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 境外委托代扣，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

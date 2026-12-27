@@ -1903,4 +1903,12 @@ public interface WxPayService {
   default MerchantSubjectAlterService getMerchantSubjectAlterService() {
     return new com.github.binarywang.wxpay.service.impl.MerchantSubjectAlterServiceImpl(this);
   }
+
+  /**
+   * @return 境外委托代扣
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default GlobalPapayService getGlobalPapayService() {
+    return new com.github.binarywang.wxpay.service.impl.GlobalPapayServiceImpl(this);
+  }
 }

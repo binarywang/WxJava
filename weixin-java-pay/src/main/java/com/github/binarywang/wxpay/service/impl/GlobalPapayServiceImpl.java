@@ -1,0 +1,52 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.GlobalPapayService;
+import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+
+/** 境外委托代扣。 */
+@RequiredArgsConstructor
+public class GlobalPapayServiceImpl implements GlobalPapayService {
+  private static final Gson GSON = new Gson();
+  private final WxPayService payService;
+
+  private JsonObject signBody(GlobalPapaySignRequest request) {
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    setMerchant(body);
+    return body;
+  }
+
+  private void setMerchant(JsonObject body) {
+    boolean partner = body.has("sub_mchid") && StringUtils.isNotBlank(body.get("sub_mchid").getAsString());
+    String appKey = partner ? "sp_appid" : "appid";
+    if (!body.has(appKey) || StringUtils.isBlank(body.get(appKey).getAsString())) {
+      body.addProperty(appKey, payService.getConfig().getAppId());
+    }
+    if (partner) {
+      body.remove("appid");
+    } else {
+      body.remove("sp_appid");
+      body.remove("sub_mchid");
+      body.remove("sub_appid");
+    }
+  }
+
+  private GlobalPapaySignResult sign(String path, JsonObject body) throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path;
+    return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalPapaySignResult.class);
+  }
+
+  @Override
+  public GlobalPapaySignResult preSignMiniProgram(GlobalPapaySignRequest request) throws WxPayException {
+    JsonObject body = signBody(request);
+    body.remove("return_appid");
+    body.remove("return_url");
+    return sign("/v3/global/papay/contracts/miniprogram-pre-entrust-sign", body);
+  }
+}

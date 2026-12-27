@@ -149,6 +149,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   private final ProductCouponService productCouponService = new ProductCouponServiceImpl(this);
 
   @Getter
+  private final GlobalPapayService globalPapayService = new GlobalPapayServiceImpl(this);
+
+  @Getter
   private final MerchantSubjectAlterService merchantSubjectAlterService = new MerchantSubjectAlterServiceImpl(this);
 
   @Getter
@@ -1037,11 +1040,7 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     }
     request.setTradeType(tradeType == GlobalTradeTypeEnum.H5 ? "MWEB" : tradeType.name());
 
-    String host = config.getApiHostUrl();
-    if ("https://api.mch.weixin.qq.com".equals(host)) {
-      host = "https://apihk.mch.weixin.qq.com";
-    }
-    String url = host + config.getApiHostUrlPath() + tradeType.getUrl();
+    String url = GlobalPayUtils.baseUrl(config) + tradeType.getUrl();
     String response = this.postV3WithWechatpaySerial(url, globalOrderBody(request, partner));
     return GSON.fromJson(response, WxPayUnifiedOrderV3Result.class);
   }
