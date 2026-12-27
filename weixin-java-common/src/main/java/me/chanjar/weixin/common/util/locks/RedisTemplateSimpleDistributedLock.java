@@ -81,8 +81,10 @@ public class RedisTemplateSimpleDistributedLock implements Lock {
     if (value.equals(currentValue)) {
       return true;
     }
-    // 已确认当前线程没有持锁，不在线程池工作线程上保留失败尝试的状态。
-    valueThreadLocal.remove();
+    // 流水线或事务中的写入可能尚未完成，只有确定失败时才清理。
+    if (Boolean.FALSE.equals(lockAcquired)) {
+      valueThreadLocal.remove();
+    }
     return false;
   }
 

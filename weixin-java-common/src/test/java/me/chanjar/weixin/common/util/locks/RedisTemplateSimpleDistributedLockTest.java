@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.test.MockRedisSupport;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -12,6 +13,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 @Slf4j
@@ -53,6 +55,20 @@ public class RedisTemplateSimpleDistributedLockTest {
     this.redisTemplate = redisTemplate;
     this.redisLock = new RedisTemplateSimpleDistributedLock(redisTemplate, 60000);
     this.lockCurrentExecuteCounter = new AtomicInteger(0);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testQueuedWriteKeepsOwnershipUntilUnlock() {
+    StringRedisTemplate template = mock(StringRedisTemplate.class);
+    ValueOperations<String, String> values = mock(ValueOperations.class);
+    when(template.opsForValue()).thenReturn(values);
+    when(values.setIfAbsent(anyString(), anyString(), anyLong(), eq(TimeUnit.MILLISECONDS))).thenReturn(null);
+    RedisTemplateSimpleDistributedLock queued = new RedisTemplateSimpleDistributedLock(template, 60000);
+    assertFalse(queued.tryLock());
+    assertNotNull(queued.getLockSecretValue());
+    queued.unlock();
+    assertNull(queued.getLockSecretValue());
   }
 
   @Test
