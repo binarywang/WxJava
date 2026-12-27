@@ -536,4 +536,26 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   public WxMaUploadAuthMaterialResult uploadAuthMaterial(File file) throws WxErrorException {
     return (WxMaUploadAuthMaterialResult) this.execute(UploadAuthMaterialRequestExecutor.create(getRequestHttp()), API_UPLOAD_AUTH_MATERIAL, file);
   }
+
+  @Override
+  public WxOpenResult setAiAgentConfig(Boolean aiGuiSwitch, Boolean selfAccessSwitch, Boolean autoMcpSwitch)
+    throws WxErrorException {
+    JsonObject params = new JsonObject();
+    if (aiGuiSwitch != null) {
+      params.addProperty("ai_gui_switch", aiGuiSwitch ? 1 : 0);
+    }
+    if (selfAccessSwitch != null) {
+      params.addProperty("self_access_switch", selfAccessSwitch ? 1 : 0);
+    }
+    if (autoMcpSwitch != null) {
+      params.addProperty("auto_mcp_switch", autoMcpSwitch ? 1 : 0);
+    }
+    return WxOpenResult.fromJson(post(API_SET_AI_AGENT_CONFIG, params.toString()));
+  }
+
+  @Override
+  public WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException {
+    String response = post(API_GET_AI_AGENT_CONFIG, "{}");
+    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaAiAgentConfigResult.class);
+  }
 }

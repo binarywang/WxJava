@@ -935,4 +935,27 @@ public interface WxOpenMaService extends WxMaService {
   @Deprecated
   WxMaUploadAuthMaterialResult uploadAuthMaterial(File file) throws WxErrorException;
 
+  String API_SET_AI_AGENT_CONFIG = "https://api.weixin.qq.com/wxa/setaiagentconfig";
+  String API_GET_AI_AGENT_CONFIG = "https://api.weixin.qq.com/wxa/getaiagentconfig";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/ai_config/api_setaiagentconfig.html">设置小程序微信 AI</a>。
+   * 需要权限集 196。传 null 保留原值，关闭总开关会同时关闭两种模式。
+   *
+   * @param aiGuiSwitch 微信 AI 总开关
+   * @param selfAccessSwitch 开发模式开关
+   * @param autoMcpSwitch 自动模式开关
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   */
+  WxOpenResult setAiAgentConfig(Boolean aiGuiSwitch, Boolean selfAccessSwitch, Boolean autoMcpSwitch)
+    throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/ai_config/api_getaiagentconfig.html">获取小程序微信 AI 设置</a>。
+   *
+   * @return 总开关、开发模式和自动模式的状态枚举值
+   * @throws WxErrorException 微信接口调用失败时抛出
+   */
+  WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException;
 }
