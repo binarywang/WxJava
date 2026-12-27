@@ -488,45 +488,19 @@ public class WxCpMessage implements Serializable {
 
   private void handleMsgType(JsonObject messageJson) {
     switch (this.getMsgType()) {
-      case TEXT: {
-        JsonObject text = new JsonObject();
-        text.addProperty("content", this.getContent());
-        messageJson.add("text", text);
+      case TEXT:
+      case MARKDOWN:
+        messageJson.add(this.getMsgType(), MessageContentJson.text(this.getContent()));
         break;
-      }
-      case MARKDOWN: {
-        JsonObject text = new JsonObject();
-        text.addProperty("content", this.getContent());
-        messageJson.add("markdown", text);
+      case TEXTCARD:
+        messageJson.add("textcard", MessageContentJson.textCard(this.getTitle(), this.getDescription(),
+          this.getUrl(), this.getBtnTxt()));
         break;
-      }
-      case TEXTCARD: {
-        JsonObject text = new JsonObject();
-        text.addProperty("title", this.getTitle());
-        text.addProperty("description", this.getDescription());
-        text.addProperty("url", this.getUrl());
-        text.addProperty("btntxt", this.getBtnTxt());
-        messageJson.add("textcard", text);
+      case IMAGE:
+      case FILE:
+      case VOICE:
+        messageJson.add(this.getMsgType(), MessageContentJson.media(this.getMediaId()));
         break;
-      }
-      case IMAGE: {
-        JsonObject image = new JsonObject();
-        image.addProperty("media_id", this.getMediaId());
-        messageJson.add("image", image);
-        break;
-      }
-      case FILE: {
-        JsonObject image = new JsonObject();
-        image.addProperty("media_id", this.getMediaId());
-        messageJson.add("file", image);
-        break;
-      }
-      case VOICE: {
-        JsonObject voice = new JsonObject();
-        voice.addProperty("media_id", this.getMediaId());
-        messageJson.add("voice", voice);
-        break;
-      }
       case VIDEO: {
         JsonObject video = new JsonObject();
         video.addProperty("media_id", this.getMediaId());
