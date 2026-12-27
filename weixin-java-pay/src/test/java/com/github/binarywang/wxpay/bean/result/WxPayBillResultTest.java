@@ -83,6 +83,21 @@ public class WxPayBillResultTest {
 
   }
 
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class)
+  public void testTruncatedSummary(String type, String sample) {
+    int header = sample.indexOf("总交易单数");
+    String truncated = sample.substring(0, sample.indexOf('\n', header) + 1) + "`1,`2,`3,`4,`5";
+    WxPayBillResult.fromRawBillResultString(truncated, type);
+  }
+
+  @Test
+  public void testLegacySummaryWithCrLf() {
+    WxPayBillResult bill = WxPayBillResult.fromRawBillResultString(
+      PAY_BILL_RESULT_ALL_CONTENT_1.replace("\n", "\r\n"), "ALL");
+    assertEquals(bill.getTotalRecord(), "2");
+    assertEquals(bill.getTotalPoundageFee(), "0");
+  }
+
   @DataProvider
   public Object[][] billSamples() {
     return new Object[][]{
