@@ -1058,4 +1058,30 @@ public class WxMaApiUrlConstants {
     /** 查询用户人脸核身真实验证结果 */
     String QUERY_VERIFY_INFO_URL = "https://api.weixin.qq.com/cityservice/face/identify/queryverifyinfo";
   }
+
+  /** 无忧退货。 */
+  public interface FreightInsurance {
+    /** 开通无忧退货。 */
+    String OPEN_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/open";
+    /** 查询开通状态。 */
+    String QUERY_OPEN_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/query_open";
+    /** 发货时投保。 */
+    String CREATE_ORDER_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/createorder";
+    /** 无忧退理赔。 */
+    String CLAIM_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/claim";
+    /** 申请充值订单号。 */
+    String CREATE_CHARGE_ID_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/createchargeid";
+    /** 申请支付。 */
+    String APPLY_PAY_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/applypay";
+    /** 拉取充值订单信息。 */
+    String GET_PAY_ORDER_LIST_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/getpayorderlist";
+    /** 充值保费退款。 */
+    String REFUND_PREMIUM_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/refund";
+    /** 拉取理赔摘要。 */
+    String GET_SUMMARY_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/getsummary";
+    /** 拉取保单信息。 */
+    String GET_ORDER_LIST_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/getorderlist";
+    /** 设置保费告警余额。 */
+    String UPDATE_NOTIFY_FUNDS_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/update_notify_funds";
+  }
 }

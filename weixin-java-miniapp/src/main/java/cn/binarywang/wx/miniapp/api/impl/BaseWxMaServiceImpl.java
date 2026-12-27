@@ -163,6 +163,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaOpenApiService wxMaOpenApiService = new WxMaOpenApiServiceImpl(this);
   private final WxMaVodService wxMaVodService = new WxMaVodServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
+  private final WxMaFreightInsuranceService wxMaFreightInsuranceService = new WxMaFreightInsuranceServiceImpl(this);
   private final WxMaExpressDeliveryReturnService wxMaExpressDeliveryReturnService =
       new WxMaExpressDeliveryReturnServiceImpl(this);
   private final WxMaPromotionService wxMaPromotionService = new WxMaPromotionServiceImpl(this);
@@ -408,7 +409,8 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
     do {
       try {
         return this.executeInternal(executor, uri, dataForLog, false,
-          !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?"), withToken);
+          !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
+            || uri.contains("/wxa/business/insurance_freight/"), withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
           log.warn("重试达到最大次数【{}】", maxRetryTimes);
@@ -1119,5 +1121,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaFaceService getFaceService() {
     return this.faceService;
+  }
+
+  @Override
+  public WxMaFreightInsuranceService getWxMaFreightInsuranceService() {
+    return this.wxMaFreightInsuranceService;
   }
 }
