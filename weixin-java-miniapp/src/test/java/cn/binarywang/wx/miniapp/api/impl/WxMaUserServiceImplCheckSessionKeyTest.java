@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.WxMaUserService;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.SignUtils;
@@ -13,6 +14,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 
 /**
  * {@link WxMaUserServiceImpl} 检查和重置登录态接口的单元测试。
@@ -52,5 +54,10 @@ public class WxMaUserServiceImplCheckSessionKeyTest {
     when(service.get(anyString(), isNull())).thenThrow(new WxErrorException("invalid session"));
 
     new WxMaUserServiceImpl(service).resetUserSessionKey("user-openid", "session-key");
+  }
+
+  @Test
+  public void keepsSessionResetOptionalForCustomImplementations() throws Exception {
+    assertTrue(WxMaUserService.class.getMethod("resetUserSessionKey", String.class, String.class).isDefault());
   }
 }

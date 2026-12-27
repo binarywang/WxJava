@@ -146,6 +146,9 @@ public interface WxMaUserService {
    * @param sessionKey 当前登录态密钥，仅用于本地签名
    * @return 用户 openid 和新的 session_key
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException;
+  default WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供登录态重置");
+  }
 }
