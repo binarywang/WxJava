@@ -14,9 +14,11 @@ import cn.binarywang.wx.miniapp.bean.express.request.*;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressInfoResult;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressOrderInfoResult;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 
+import java.io.OutputStream;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -162,6 +164,21 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
         SimplePostRequestExecutor.create(service.getRequestHttp()));
       String response = service.execute(executor, SCATTER_COMPLAINT_URL, request);
       return WxMaGsonBuilder.create().fromJson(response, WxMaBaseResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public long scatterGetBill(String date, String type, OutputStream output) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("date", date);
+    body.addProperty("type", type);
+    try {
+      return service.execute(new WxMaExpressBillExecutor(service.getRequestHttp(), output),
+        SCATTER_GET_BILL_URL, body.toString());
     } catch (WxErrorException e) {
       throw SensitiveRequestUtils.sanitize(e);
     } catch (RuntimeException e) {

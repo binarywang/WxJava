@@ -11,6 +11,7 @@ import cn.binarywang.wx.miniapp.bean.express.WxMaExpressPrinter;
 import cn.binarywang.wx.miniapp.bean.express.request.*;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressInfoResult;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressOrderInfoResult;
+import java.io.OutputStream;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 import java.util.List;
@@ -284,5 +285,21 @@ public interface WxMaExpressService {
   default WxMaBaseResponse scatterUpdateComplaintResult(WxMaExpressScatterComplaintRequest request)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 scatterUpdateComplaintResult");
+  }
+
+  /**
+   * 运力公司下载散单对账单。成功时原样写入文件内容，接口错误时不写入错误 JSON。
+   * 调用方负责关闭输出流。传输中断时应丢弃已写入的部分文件。
+   *
+   * @param date 账单日期，格式为 yyyyMMdd
+   * @param type 账单类别，ALL 为全部，SUCCESS 为成功支付，REFUND 为退款
+   * @param output 账单输出流
+   * @return 已写入的字节数
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatter_get_bill.html">微信官方文档</a>
+   */
+  default long scatterGetBill(String date, String type, OutputStream output) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterGetBill");
   }
 }
