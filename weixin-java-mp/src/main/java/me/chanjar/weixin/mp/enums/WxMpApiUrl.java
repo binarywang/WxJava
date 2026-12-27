@@ -1523,4 +1523,16 @@ public interface WxMpApiUrl {
     private final String path;
 
   }
+
+  /** 一物一码。 */
+  @Getter
+  @AllArgsConstructor
+  enum MarketCode implements WxMpApiUrl {
+    APPLY_CODE(API_DEFAULT_HOST_URL, "/intp/marketcode/applycode"),
+    QUERY_APPLICATION(API_DEFAULT_HOST_URL, "/intp/marketcode/applycodequery"),
+    DOWNLOAD_CODES(API_DEFAULT_HOST_URL, "/intp/marketcode/applycodedownload");
+
+    private final String prefix;
+    private final String path;
+  }
 }

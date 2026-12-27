@@ -12,6 +12,7 @@ import me.chanjar.weixin.common.service.WxService;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.mp.api.impl.WxMpMarketCodeServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpStoreMiniProgramServiceImpl;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
@@ -895,5 +896,12 @@ public interface WxMpService extends WxService {
    */
   default void clearApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
+
+  /**
+   * @return 一物一码服务
+   */
+  default WxMpMarketCodeService getMarketCodeService() {
+    return new WxMpMarketCodeServiceImpl(this);
   }
 }

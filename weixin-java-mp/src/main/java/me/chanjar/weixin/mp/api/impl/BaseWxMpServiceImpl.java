@@ -77,6 +77,7 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Setter
   private WxMpStoreService storeService = new WxMpStoreServiceImpl(this);
   private final WxMpStoreMiniProgramService storeMiniProgramService = new WxMpStoreMiniProgramServiceImpl(this);
+  private final WxMpMarketCodeService marketCodeService = new WxMpMarketCodeServiceImpl(this);
   @Getter
   @Setter
   private WxMpDataCubeService dataCubeService = new WxMpDataCubeServiceImpl(this);
@@ -679,5 +680,10 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
     JsonObject params = new JsonObject();
     params.addProperty("cgi_path", cgiPath);
     this.post(CLEAR_API_QUOTA_URL, params.toString());
+  }
+
+  @Override
+  public WxMpMarketCodeService getMarketCodeService() {
+    return marketCodeService;
   }
 }
