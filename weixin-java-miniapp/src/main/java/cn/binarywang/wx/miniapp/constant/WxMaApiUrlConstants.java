@@ -107,6 +107,11 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Express {
+    String SCATTER_CANCEL_ORDER_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/cancel_order";
+    String SCATTER_UPDATE_ORDER_FEE_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/fee";
+    String SCATTER_REFUND_ORDER_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/refund_order";
+    String SCATTER_UPDATE_ORDER_STATUS_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/update";
+
     String UPDATE_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/service/business/update";
     String UPDATE_PATH_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/path/update";
     String PREVIEW_TEMPLATE_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/template/preview";

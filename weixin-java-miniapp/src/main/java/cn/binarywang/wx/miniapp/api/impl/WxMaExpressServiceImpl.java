@@ -120,4 +120,24 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
   public WxMaExpressGetContactResult getContact(WxMaExpressGetContactRequest request) throws WxErrorException {
     return WxMaExpressApi.post(this.service, GET_CONTACT_URL, request, WxMaExpressGetContactResult.class);
   }
+
+  @Override
+  public WxMaBaseResponse scatterCancelOrder(WxMaExpressScatterCancelOrderRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, SCATTER_CANCEL_ORDER_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse scatterUpdateOrderFee(WxMaExpressScatterUpdateFeeRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, SCATTER_UPDATE_ORDER_FEE_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse scatterRefundOrder(WxMaExpressScatterRefundOrderRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, SCATTER_REFUND_ORDER_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse scatterUpdateOrderStatus(WxMaExpressScatterUpdateStatusRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, SCATTER_UPDATE_ORDER_STATUS_URL, request, WxMaBaseResponse.class);
+  }
 }

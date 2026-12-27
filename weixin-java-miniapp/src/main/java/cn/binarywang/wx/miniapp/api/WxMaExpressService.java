@@ -192,4 +192,56 @@ public interface WxMaExpressService {
   default WxMaExpressGetContactResult getContact(WxMaExpressGetContactRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 getContact");
   }
+
+  /**
+   * 物流服务商取消散单。
+   *
+   * @param request 下单事件 Token 和取消原因
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatterdeliverycancel.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse scatterCancelOrder(WxMaExpressScatterCancelOrderRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterCancelOrder");
+  }
+
+  /**
+   * 物流服务商更新散单费用。支付分订单应先更新订单状态再更新费用。
+   *
+   * @param request 运单和按分计的应付及费用明细
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatterupdateorderfee.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse scatterUpdateOrderFee(WxMaExpressScatterUpdateFeeRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterUpdateOrderFee");
+  }
+
+  /**
+   * 物流服务商发起散单退款。
+   *
+   * @param request 下单事件 Token 和以分计的退款金额
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatterdeliveryrefund.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse scatterRefundOrder(WxMaExpressScatterRefundOrderRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterRefundOrder");
+  }
+
+  /**
+   * 物流服务商更新散单状态。
+   *
+   * @param request 下单事件 Token、轨迹节点与快递员资料
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatterupdateorderstatus.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse scatterUpdateOrderStatus(WxMaExpressScatterUpdateStatusRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterUpdateOrderStatus");
+  }
 }
