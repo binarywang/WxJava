@@ -10,6 +10,7 @@ import com.binarywang.wxjava.store.bean.compass.shop.ShopOverallResponse;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopProductDataResponse;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopProductListResponse;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopSaleProfileDataResponse;
+import com.binarywang.wxjava.store.bean.compass.shop.v2.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -123,4 +124,26 @@ public interface WxStoreCompassShopService {
    */
   ShopSaleProfileDataResponse getShopSaleProfileData(String ds, Integer type) throws WxErrorException;
 
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_transaction-analysis-v2.html">成交分析</a>。
+   *
+   * @param param 查询日期区间及拆分维度，可查询当天实时数据
+   * @return 成交指标、维度和数据准备状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopTransactionAnalysisResponse getTransactionAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_sale-profile-v2.html">获取店铺人群数据</a>。
+   *
+   * @param param 查询日期区间、人群类型和维度，结束日期最晚为昨天
+   * @return 各维度的人群数量和占比
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopSaleProfileV2Response getShopSaleProfileV2(ShopSaleProfileV2Param param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }

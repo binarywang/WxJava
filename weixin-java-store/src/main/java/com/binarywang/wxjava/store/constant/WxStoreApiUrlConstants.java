@@ -683,6 +683,11 @@ public class WxStoreApiUrlConstants {
    */
   public interface CompassShop {
 
+    /** 成交分析 */
+    String TRANSACTION_ANALYSIS_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/transaction/analysis";
+    /** 获取店铺人群数据 */
+    String SALE_PROFILE_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/sale/profile";
+
     /** 获取电商数据概览 */
     String GET_SHOP_OVERALL_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/overall/get";
     /** 获取授权视频号列表 */

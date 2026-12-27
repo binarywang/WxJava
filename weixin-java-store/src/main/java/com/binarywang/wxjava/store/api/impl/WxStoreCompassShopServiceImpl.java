@@ -27,6 +27,9 @@ import com.binarywang.wxjava.store.bean.compass.shop.ShopProductDataResponse;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopProductListResponse;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopSaleProfileDataParam;
 import com.binarywang.wxjava.store.bean.compass.shop.ShopSaleProfileDataResponse;
+import com.binarywang.wxjava.store.bean.compass.shop.v2.*;
+import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.CompassShop;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -112,5 +115,15 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
     ShopSaleProfileDataParam param = new ShopSaleProfileDataParam(ds, type);
     String resJson = shopService.post(GET_SHOP_SALE_PROFILE_DATA_URL, param);
     return ResponseUtils.decode(resJson, ShopSaleProfileDataResponse.class);
+  }
+
+  @Override
+  public ShopTransactionAnalysisResponse getTransactionAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.TRANSACTION_ANALYSIS_URL, JsonUtils.encode(param), ShopTransactionAnalysisResponse.class);
+  }
+
+  @Override
+  public ShopSaleProfileV2Response getShopSaleProfileV2(ShopSaleProfileV2Param param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.SALE_PROFILE_V2_URL, JsonUtils.encode(param), ShopSaleProfileV2Response.class);
   }
 }
