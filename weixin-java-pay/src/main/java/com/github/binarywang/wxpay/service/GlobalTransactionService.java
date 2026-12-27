@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
@@ -38,4 +39,14 @@ public interface GlobalTransactionService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   void closeOrder(String outTradeNo, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013010527">付款码支付</a>。
+   * 交易状态不明确时请先查单。请勿记录包含授权码的请求。
+   *
+   * @param request 商户、商品描述、订单、付款码和金额等支付信息
+   * @return 交易详情，状态为 USERPAYING 时请继续查单
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalTransactionResult micropay(GlobalMicropayRequest request) throws WxPayException;
 }

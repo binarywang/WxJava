@@ -1,12 +1,16 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
+import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 /** 境外订单及付款码支付。 */
 @RequiredArgsConstructor
@@ -43,5 +47,31 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String path = String.format("/v3/global/transactions/out-trade-no/%s/close",
       GlobalPayUtils.encode(outTradeNo));
     postMerchant(path, subMchId);
+  }
+
+  private GlobalTransactionResult pay(GlobalMicropayBase request) throws WxPayException {
+    WxPayConfig config = payService.getConfig();
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    if (StringUtils.isNotBlank(request.getSubMchId())) {
+      body.remove("appid");
+      body.remove("mchid");
+      body.addProperty("sp_appid", StringUtils.defaultIfBlank(request.getSpAppId(), config.getAppId()));
+      body.addProperty("sp_mchid", StringUtils.defaultIfBlank(request.getSpMchId(), config.getMchId()));
+    } else {
+      body.remove("sp_appid");
+      body.remove("sp_mchid");
+      body.remove("sub_appid");
+      body.remove("sub_mchid");
+      body.addProperty("appid", StringUtils.defaultIfBlank(request.getAppId(), config.getAppId()));
+      body.addProperty("mchid", StringUtils.defaultIfBlank(request.getMchId(), config.getMchId()));
+    }
+    body.addProperty("trade_type", "MICROPAY");
+    String url = GlobalPayUtils.baseUrl(config) + "/v3/global/micropay/transactions/pay";
+    return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalTransactionResult.class);
+  }
+
+  @Override
+  public GlobalTransactionResult micropay(GlobalMicropayRequest request) throws WxPayException {
+    return pay(request);
   }
 }

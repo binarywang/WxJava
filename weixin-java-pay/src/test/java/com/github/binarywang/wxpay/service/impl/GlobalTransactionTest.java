@@ -1,6 +1,9 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
+import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
+import java.util.Collections;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -44,5 +47,29 @@ public class GlobalTransactionTest {
       "{\"sp_mchid\":\"merchant\",\"sub_mchid\":\"sub\"}");
     client.getGlobalTransactionService().closeOrder("002", null);
     client.check("POST", "/v3/global/transactions/out-trade-no/002/close", "{\"mchid\":\"merchant\"}");
+  }
+
+  @Test
+  public void paysWithCodeAndSingleReceipt() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"tx\",\"trade_state\":\"USERPAYING\"}");
+    GlobalMicropayRequest request = new GlobalMicropayRequest();
+    request.setPayer(new GlobalMicropayBase.Payer().setAuthCode("test-code"))
+      .setOutTradeNo("order").setDescription("商品").setMerchantCategoryCode("4111")
+      .setAmount(new GlobalMicropayBase.Amount().setTotal(500L).setCurrency("HKD"))
+      .setSceneInfo(new GlobalMicropayBase.SceneInfo().setDeviceIp("::1").setOperatorId("operator")
+        .setStoreInfo(new GlobalMicropayBase.Store().setId("01").setName("store").setAddress("address")));
+    request.setDetail(new GlobalMicropayBase.Detail().setReceiptId("receipt").setCostPrice(500L)
+      .setGoodsDetail(Collections.singletonList(new GlobalMicropayBase.Goods().setGoodsId("g")
+        .setWxpayGoodsId("wx").setPrice(500L).setQuantity(1))));
+    GlobalTransactionResult result = client.getGlobalTransactionService().micropay(request);
+    client.check("POST", "/v3/global/micropay/transactions/pay",
+      "{\"trade_type\":\"MICROPAY\",\"appid\":\"configured\",\"mchid\":\"merchant\",\"out_trade_no\":\"order\","
+        + "\"description\":\"商品\",\"merchant_category_code\":\"4111\",\"payer\":{\"auth_code\":\"test-code\"},"
+        + "\"amount\":{\"total\":500,\"currency\":\"HKD\"},\"scene_info\":{\"device_ip\":\"::1\",\"operator_id\":\"operator\","
+        + "\"store_info\":{\"id\":\"01\",\"name\":\"store\",\"address\":\"address\"}},"
+        + "\"detail\":{\"receipt_id\":\"receipt\",\"cost_price\":500,\"goods_detail\":[{\"goods_id\":\"g\","
+        + "\"wxpay_goods_id\":\"wx\",\"price\":500,\"quantity\":1}]}}");
+    assertNull(request.getMchId());
+    assertEquals(result.getTradeState(), "USERPAYING");
   }
 }
