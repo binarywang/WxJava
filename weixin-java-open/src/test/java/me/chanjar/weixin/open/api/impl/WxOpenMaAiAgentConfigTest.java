@@ -1,6 +1,7 @@
 package me.chanjar.weixin.open.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.open.api.WxOpenMaService;
 import me.chanjar.weixin.open.bean.result.WxOpenMaAiAgentConfigResult;
 import org.testng.annotations.Test;
 
@@ -34,5 +35,12 @@ public class WxOpenMaAiAgentConfigTest {
     assertEquals(result.getAiGuiSwitch(), "AI_GUI_SWITCH_OPEN");
     assertEquals(result.getSelfAccessSwitch(), "SELF_ACCESS_SWITCH_CLOSE");
     assertEquals(result.getAutoMcpSwitch(), "AUTO_MCP_SWITCH_OPEN");
+  }
+
+  @Test
+  public void keepsAiAgentConfigOptionalForCustomImplementations() throws Exception {
+    assertTrue(WxOpenMaService.class.getMethod(
+      "setAiAgentConfig", Boolean.class, Boolean.class, Boolean.class).isDefault());
+    assertTrue(WxOpenMaService.class.getMethod("getAiAgentConfig").isDefault());
   }
 }

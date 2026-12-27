@@ -949,17 +949,23 @@ public interface WxOpenMaService extends WxMaService {
    * @param autoMcpSwitch 自动模式开关
    * @return 微信操作结果
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxOpenResult setAiAgentConfig(Boolean aiGuiSwitch, Boolean selfAccessSwitch, Boolean autoMcpSwitch)
-    throws WxErrorException;
+  default WxOpenResult setAiAgentConfig(Boolean aiGuiSwitch, Boolean selfAccessSwitch, Boolean autoMcpSwitch)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供微信 AI 设置");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/ai_config/api_getaiagentconfig.html">获取小程序微信 AI 设置</a>。
    *
    * @return 总开关、开发模式和自动模式的状态枚举值
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException;
+  default WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供微信 AI 设置");
+  }
 
   /** 获取异步上传代码结果。 */
   String API_GET_ASYNC_COMMIT_RESULT = "https://api.weixin.qq.com/wxa/getasynccommitweappresult";
