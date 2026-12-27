@@ -226,7 +226,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 也可在 MCP 的 `plan_integration` 传入 `{"topic":"pay-refund","answers":{},"build":"payments/pom.xml","review":true,"compare_qualifiers":true}`。两种方式都只在本地比较现有编译产物，不返回限定值、Bean 名、别名或工厂方法名。默认关闭，需配合接入检查使用。
 
-先看 `injection.kind`。对于[手写注入点](#核对手写注入点)，查看 `compiled.valueStatus`。对于 Lombok 生成的构造器，只有 `injection.compiled.status` 为 `present` 时才会给出 `valueComparison`，表示同一编译类中字段和对应构造器参数的限定值是否相同。
+先看 `injection.kind`。对于[手写注入点](#核对手写注入点)，查看 `compiled.valueStatus`。对于 Lombok 生成的构造器，只有 `injection.compiled.status` 为 `present` 时才会给出 `valueComparison`，表示同一编译类中字段和对应构造器参数的限定值是否相同。若业务调用经过接口，还可[比较实现类的组件名和限定注解](#比较接口实现的限定值)。
 
 | valueComparison | 下一步 |
 |---|---|
@@ -302,13 +302,41 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 | reason | 建议操作 |
 |---|---|
-| multipleImplementations | 根据 candidates 中的类声明位置检查实际装配，不能合并多个实现的业务线索 |
+| multipleImplementations | 根据 candidates 中的类声明位置[比较接口实现的限定值](#比较接口实现的限定值)，检查实际装配，不能合并多个实现的业务线索 |
 | factoryMethod | 查看[返回接口的 Spring 工厂方法](#核对-spring-工厂方法)，核实最终返回的对象 |
 | noImplementation | 查找其他模块、外部依赖、代理或工厂方法 |
 | unresolvedMethod | 检查实现方法是否重载、继承或缺少可定位的方法体 |
 | incompleteIndex | 已触及索引容量限制，缩小模块范围并核对遗漏文件 |
 
 每个场景最多列出五处未解析调用，每处最多列出五个实现类，candidateCount 表示已索引的候选总数。列表截断时 traces.truncated 为 true。工具只追踪可静态识别的直接声明，接口继承、默认方法、复杂泛型和动态代理等情况可能没有记录。空列表不能证明依赖已正确注入。
+
+### 比较接口实现的限定值
+
+退款入口通过同一个接口调用两个商户各自的订单服务时，可以用 [`--review --compare-qualifiers`](#比较限定值和候选工厂) 或 MCP 的 `review=true` 和 `compare_qualifiers=true` 逐个核对实现类。比对默认关闭，只读所选模块已有的编译产物。
+
+在当前调用的 `injection.compiled` 中，手写注入点的 `valueStatus` 为 `literal` 或 Lombok 的 `valueComparison` 为 `same` 时，按下表查找 `implementationComparisons`。
+
+| 调用位置 | 如何对应源码 |
+|---|---|
+| `traces.unresolved[]` | 看最后一步 `calls` 的注入点。用从 0 开始的 `candidateIndex` 查同一条未解析记录的 `candidates` |
+| `traces.paths[].calls[]` | 看包含 `implementation` 的那一步。序号 0 对应该实现，按其文件和行号核对方法 |
+
+例如，两个候选实现的 `implementationComparisons` 如下。
+
+```json
+[
+  {"candidateIndex": 0, "file": "payments/target/classes/shop/Ledger0.class", "status": "compared", "componentName": "same", "qualifier": "different"},
+  {"candidateIndex": 1, "file": "payments/target/classes/shop/Ledger1.class", "status": "compared", "componentName": "different", "qualifier": "same"}
+]
+```
+
+第一个实现的组件名与注入点的限定值相同，第二个实现的类级限定注解与它相同。应分别核对两处注册条件、实际注入对象及商户隔离测试。工具保留 `multipleImplementations`，不会选择其中一个实现或合并两条路径。若还有 `factoryComparisons`，用各自的 `factoryIndex` 单独核对工厂方法。
+
+- `componentName` 比较 Spring 的 `@Service`、`@Component`、`@Repository`、`@Controller`、`@RestController` 或 `@Configuration` 显式名称。未指定名称、使用表达式或存在多个组件注解时返回 `unknown`，不推算默认名称。
+- `qualifier` 只比较与注入点同类型的类级 `@Qualifier` 或 `@Named`。字段 `@Resource(name = ...)` 只比对组件名。结果不包含注解原值。
+- `noMarkers` 表示未找到适用于该注入点的类级注解。`mismatch` 可能表示编译类与源码不对应，或没有直接实现目标接口。其余不可用状态见[编译产物检查](#核对编译后的参数注解)，不能据此排除候选。
+
+每处只比对已列出的候选，最多五个。若 `traces.truncated` 为 true，需继续核查遗漏的实现。更新已参与比对的实现类编译产物后，应重新核对测试报告的时效。
 
 ### 核对 Spring 工厂方法
 

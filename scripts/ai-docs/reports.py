@@ -99,9 +99,10 @@ def business_sources(business):
     compiled = hint.get("compiled", {})
     if "file" in compiled:
       yield compiled["file"]
-    for comparison in compiled.get("factoryComparisons", []):
-      if "file" in comparison:
-        yield comparison["file"]
+    for group in ("factoryComparisons", "implementationComparisons"):
+      for comparison in compiled.get(group, []):
+        if "file" in comparison:
+          yield comparison["file"]
     for name in ("interface", "implementation"):
       if name in item:
         yield item[name]["file"]

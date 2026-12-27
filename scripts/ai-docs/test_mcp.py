@@ -93,6 +93,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     compared = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
                                review=True, compare_qualifiers=True)
     self.assertNotIn("do-not-return", json.dumps(compared))
+    self.assertNotIn("internal-binding", json.dumps(compared))
     compared_business = compared["steps"][0]["review"]["business"]
     sites = compared_business["sites"]
     self.assertNotIn("compiled", business["sites"][0]["injection"])
@@ -106,6 +107,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(constructor["factoryComparisons"], [
       {"factoryIndex": 0, "status": "compared", "file": "build/classes/java/main/LoginConfig.class",
        "beanName": "same"},
+    ])
+    self.assertEqual(constructor["implementationComparisons"], [
+      {"candidateIndex": 0, "status": "compared", "file": "build/classes/java/main/Binding.class",
+       "componentName": "different", "qualifier": "same"},
     ])
     checked = sites[1]["injection"]["compiled"]
     self.assertEqual(checked["valueComparison"], "same")
@@ -193,6 +198,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         '@org.springframework.context.annotation.Bean("do-not-return") WxMaService create() {return null;}}')
       (project / "Accounts.java").write_text('interface Accounts { void find(); }')
       (project / "Binding.java").write_text(
+        '@org.springframework.stereotype.Service("internal-binding")\n'
+        '@org.springframework.beans.factory.annotation.Qualifier("do-not-return")\n'
         'class Binding implements Accounts { String appId, openId; public void find() {lookup(appId, openId);} '
         'void lookup(String app, String user) {} }')
       (project / "LoginConfig.java").write_text(

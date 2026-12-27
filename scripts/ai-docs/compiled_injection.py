@@ -7,8 +7,16 @@ import re
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 8 * MAX_FILE
 BEAN = b"Lorg/springframework/context/annotation/Bean;"
-ClassInfo = namedtuple("ClassInfo", "owner fields constructors methods")
+ClassInfo = namedtuple("ClassInfo", "owner fields constructors methods interfaces annotations")
 MethodInfo = namedtuple("MethodInfo", "descriptor markers parameters")
+COMPONENTS = {
+  b"Lorg/springframework/stereotype/Component;",
+  b"Lorg/springframework/stereotype/Service;",
+  b"Lorg/springframework/stereotype/Repository;",
+  b"Lorg/springframework/stereotype/Controller;",
+  b"Lorg/springframework/web/bind/annotation/RestController;",
+  b"Lorg/springframework/context/annotation/Configuration;",
+}
 RESOURCES = {b"Ljavax/annotation/Resource;", b"Ljakarta/annotation/Resource;"}
 QUALIFIERS = {
   b"Lorg/springframework/beans/factory/annotation/Qualifier;": "Qualifier",
@@ -68,13 +76,13 @@ class Reader:
     else:
       raise ValueError("unknown annotation value")
 
-  def annotations(self, strings, compare, factory=False, field=False):
+  def annotations(self, strings, compare, target="parameter"):
     markers = {}
     for _ in range(self.number()):
       tag = strings[self.number()]
-      bean = factory and tag == BEAN
-      resource = compare and field and tag in RESOURCES
-      keep = bean or resource or tag in QUALIFIERS
+      bean = target == "method" and tag == BEAN
+      resource = compare and target == "field" and tag in RESOURCES
+      keep = bean or resource or tag in QUALIFIERS or (target == "class" and tag in COMPONENTS)
       values = {}
       external = False
       for _ in range(self.number()):
@@ -154,7 +162,12 @@ def metadata(data, compare):
   reader.take(2)
   owner = strings[classes[reader.number()]]
   reader.take(2)
-  reader.take(2 * reader.number())
+  count = reader.number()
+  interfaces = set()
+  if compare:
+    interfaces = {strings[classes[reader.number()]] for _ in range(count)}
+  else:
+    reader.take(2 * count)
   fields, constructors, methods_by_name = {}, [], {}
   for methods in (False, True):
     for _ in range(reader.number()):
@@ -171,7 +184,7 @@ def metadata(data, compare):
       for key, payload in attributes:
         if (not methods or compare) and key == b"RuntimeVisibleAnnotations":
           annotations = Reader(payload)
-          markers = annotations.annotations(strings, compare, factory=methods, field=not methods)
+          markers = annotations.annotations(strings, compare, "method" if methods else "field")
           annotations.finish()
         elif methods and compare and key in (b"MethodParameters", b"RuntimeVisibleParameterAnnotations"):
           parameter_attributes.append((key, payload))
@@ -181,10 +194,14 @@ def metadata(data, compare):
         annotated = any(key == b"RuntimeVisibleParameterAnnotations" for key, _ in parameter_attributes)
         params = parameters(strings, descriptor, parameter_attributes, compare) if annotated else []
         methods_by_name[name] = None if name in methods_by_name else MethodInfo(descriptor, markers, params)
-  for _ in reader.attributes(strings):
-    pass
+  class_markers = {}
+  for key, payload in reader.attributes(strings):
+    if compare and key == b"RuntimeVisibleAnnotations":
+      annotations = Reader(payload)
+      class_markers = annotations.annotations(strings, compare, "class")
+      annotations.finish()
   reader.finish()
-  return ClassInfo(owner, fields, constructors, methods_by_name)
+  return ClassInfo(owner, fields, constructors, methods_by_name, interfaces, class_markers)
 
 
 def match_parameter(params, parameter, descriptor):
@@ -286,7 +303,29 @@ class CompiledInjections:
       result["beanName"] = compare_names(value, markers[BEAN])
     return result
 
-  def inspect(self, kind, binding, expected, sources, factories=()):
+  def implementation(self, owner, source, contract, tag, value):
+    """Compare only class-level markers on a verified direct implementation. Never select a bean."""
+    if not owner:
+      return {"status": "ambiguous"}
+    info, result = self.load(owner, [source])
+    if not info:
+      return result
+    if contract.replace(".", "/").encode() not in info.interfaces:
+      return {**result, "status": "mismatch"}
+    markers = info.annotations
+    components = COMPONENTS.intersection(markers)
+    if not components and tag not in markers:
+      return {**result, "status": "noMarkers"}
+    result["status"] = "compared"
+    if components:
+      # Custom naming strategies and implicit names require runtime evidence.
+      name = markers[next(iter(components))] if len(components) == 1 else None
+      result["componentName"] = compare_names(value, (name,))
+    if tag in markers:
+      result["qualifier"] = compare_names(value, (markers[tag],))
+    return result
+
+  def inspect(self, kind, binding, expected, sources, factories=(), implementations=()):
     if not binding:
       return {"status": "ambiguous"}
     owner, member, declared, argument = binding
@@ -344,5 +383,10 @@ class CompiledInjections:
       result["factoryComparisons"] = [
         {"factoryIndex": index, **self.factory(target, file, tag, value)}
         for index, (target, file) in enumerate(factories)
+      ]
+    if implementations:
+      result["implementationComparisons"] = [
+        {"candidateIndex": index, **self.implementation(target, file, declared, tag, value)}
+        for index, (target, file) in enumerate(implementations)
       ]
     return result

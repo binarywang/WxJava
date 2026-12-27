@@ -68,6 +68,16 @@ def factory_bindings(graph, rows):
   return result
 
 
+def implementation_bindings(graph, binding, context):
+  """Use the displayed order, including the single implementation on a resolved call."""
+  rows = [context["implementation"]] if "implementation" in context else context.get("candidates", ())
+  if not binding or not rows:
+    return ()
+  choices = graph.implementations.get(binding[2], {})
+  owners = {row["file"]: name for name, row in choices.items() if graph.types.get(name) == row["file"]}
+  return [(owners.get(row["file"]), row["file"]) for row in rows]
+
+
 def review_injections(business, evidence, pending):
   """Associate source injection points with nearby config files and existing compiled evidence."""
   configs = evidence["lombok"]
@@ -83,6 +93,7 @@ def review_injections(business, evidence, pending):
   statuses = set()
   comparisons = set()
   explicit = set()
+  components = False
   for item, context in items:
     hint = item.get("injection", {})
     kind = hint.get("kind")
@@ -105,16 +116,21 @@ def review_injections(business, evidence, pending):
       continue
     binding = graph.injection_binding(item["file"], hint)
     factories = factory_bindings(graph, context.get("factories", ())) if reader.compare else ()
-    compiled = reader.inspect(kind, binding, expected, [item["file"], *files], factories)
+    implementations = implementation_bindings(graph, binding, context) if reader.compare else ()
+    compiled = reader.inspect(kind, binding, expected, [item["file"], *files], factories, implementations)
     hint["compiled"] = compiled
+    if "implementationComparisons" in compiled:
+      components = True
     if kind == "lombokConstructor":
       statuses.add(compiled["status"])
       if "valueComparison" in compiled:
         comparisons.add(compiled["valueComparison"])
     else:
       explicit.add(compiled.get("valueStatus", compiled["status"]))
+  if components:
+    pending.append("按 candidateIndex 核对接口实现的组件名、限定注解和注册条件，不能按名称直接选定实现")
   if "literal" in explicit:
-    pending.append("逐个核对字段或参数限定值与候选工厂的比对结果、注册条件和实际注入账号")
+    pending.append("核对字段或参数的限定值、候选 Bean 的注册条件和实际注入账号")
   if explicit - {"literal"}:
     pending.append("部分字段或参数的限定值无法静态比对，请核对编译产物、动态名称和实际装配")
   if found:

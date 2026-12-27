@@ -1,4 +1,4 @@
-"""Check Lombok parameter evidence using only trusted, local Java fixtures."""
+"""Check compiled Spring injection evidence using only trusted, local Java fixtures."""
 import json
 import os
 from pathlib import Path
@@ -105,12 +105,15 @@ class Entry {
 @java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
 public @interface Named { String value(); }""")
     book = self.entry.with_name("Book.java")
-    book.write_text("package shop; class Book { void check() { getStatus(); } void getStatus() {} }")
+    book.write_text("package shop; interface Book { void check(); }")
+    impl = self.entry.with_name("Ledger.java")
+    impl.write_text('package shop; @jakarta.inject.Named("private-account") class Ledger implements Book {'
+                    'public void check() { getStatus(); } void getStatus() {} }')
     self.entry.write_text(self.entry.read_text().replace("private final String unrelated;",
                           '@jakarta.inject.Named("private-account") private final Book unrelated;')
                           .replace("privateReceiver.refundV3", "unrelated.check(); privateReceiver.refundV3"))
     self.config.write_text(self.config.read_text() + "lombok.copyableAnnotations += jakarta.inject.Named\n")
-    path = compile_fixture(self.module, self.entry, extra=(named, book)) / "shop/Entry.class"
+    path = compile_fixture(self.module, self.entry, extra=(named, book, impl)) / "shop/Entry.class"
     xml = self.write_report()
     review = self.review()
     compiled = review["business"]["traces"]["paths"][0]["calls"][0]["injection"]["compiled"]
@@ -119,7 +122,13 @@ public @interface Named { String value(); }""")
     self.assertEqual(compiled["annotations"], ["Named"])
     self.assertEqual(review["business"]["sites"][0]["injection"]["compiled"]["status"], "missing")
     compared = self.review(True)["business"]
-    self.assertEqual(compared["traces"]["paths"][0]["calls"][0]["injection"]["compiled"]["valueComparison"], "same")
+    matched = compared["traces"]["paths"][0]["calls"][0]["injection"]["compiled"]
+    self.assertEqual(matched["valueComparison"], "same")
+    self.assertNotIn("implementationComparisons", compiled)
+    self.assertEqual(matched["implementationComparisons"], [
+      {"candidateIndex": 0, "file": "payments/target/classes/shop/Ledger.class",
+       "status": "compared", "qualifier": "same"},
+    ])
     self.assertNotIn("valueComparison", compared["sites"][0]["injection"]["compiled"])
     self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
     later = xml.stat().st_mtime + 60
@@ -134,6 +143,94 @@ public @interface Named { String value(); }""")
     matched = self.evidence()
     self.assertEqual(matched["status"], "present")
     self.assertEqual(matched["parameterIndex"], 1)
+
+  def compile_books(self, annotations, resource=False):
+    field = ('@javax.annotation.Resource(name="privateLedger") private Book unrelated;' if resource else
+             '@Qualifier("privateLedger") private final Book unrelated;')
+    self.entry.write_text(self.entry.read_text().replace("private final String unrelated;", field)
+                          .replace("privateReceiver.refundV3", "unrelated.check(); privateReceiver.refundV3"))
+    book = self.entry.with_name("Book.java")
+    book.write_text("package shop; interface Book { void check(); }")
+    sources = [book]
+    for index, markers in enumerate(annotations):
+      name = f"Ledger{index}"
+      path = self.entry.with_name(name + ".java")
+      path.write_text(f"""package shop;
+import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Qualifier;
+{markers}
+class {name} implements Book {{
+  public void check() {{ getStatus(); }}
+  void getStatus() {{}}
+}}""")
+      sources.append(path)
+    return self.compile(extra=sources).parent
+
+  def test_multiple_components_are_compared_in_candidate_order_without_dispatch(self):
+    output = self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',
+                                 '@org.springframework.stereotype.Component("other-account") @Qualifier("privateLedger")'])
+    xml = self.write_report()
+    review = self.review(True)
+    traces = review["business"]["traces"]
+    self.assertFalse(traces["paths"])
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["reason"], "multipleImplementations")
+    self.assertEqual([Path(c["file"]).stem for c in issue["candidates"]], ["Ledger0", "Ledger1"])
+    checked = issue["calls"][-1]["injection"]["compiled"]
+    self.assertEqual(checked["implementationComparisons"], [
+      {"candidateIndex": 0, "file": "payments/target/classes/shop/Ledger0.class", "status": "compared",
+       "componentName": "same", "qualifier": "different"},
+      {"candidateIndex": 1, "file": "payments/target/classes/shop/Ledger1.class", "status": "compared",
+       "componentName": "different", "qualifier": "same"},
+    ])
+    self.assertNotIn("implementationComparisons", self.evidence(True))
+    self.assertNotIn("implementationComparisons", json.dumps(self.review()))
+    self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
+    later = xml.stat().st_mtime + 60
+    os.utime(output / "Ledger1.class", (later, later))
+    self.assertEqual(self.review(True)["testCandidates"][0]["execution"]["status"], "stale")
+    self.assertEqual(self.review()["testCandidates"][0]["execution"]["status"], "passed")
+
+  def test_resource_compares_only_explicit_component_names_and_respects_limit(self):
+    self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',
+                        '@Service("${secretSetting}")', '@Service', '@Qualifier("privateLedger")',
+                        '@Service("other-account")', '@Service("privateLedger")'], resource=True)
+    traces = self.review(True)["business"]["traces"]
+    self.assertTrue(traces["truncated"])
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["candidateCount"], 6)
+    rows = issue["calls"][-1]["injection"]["compiled"]["implementationComparisons"]
+    self.assertEqual([row["candidateIndex"] for row in rows], list(range(5)))
+    self.assertEqual([row.get("componentName") for row in rows], ["same", "unknown", "unknown", None, "different"])
+    self.assertEqual(rows[3]["status"], "noMarkers")
+    self.assertFalse(any("qualifier" in row for row in rows))
+
+  def test_unusable_implementation_is_not_a_negative_comparison(self):
+    output = self.compile_books(['@Service("privateLedger")'] * 4)
+    path = output / "Ledger0.class"
+    path.write_bytes(path.read_bytes().replace(b"shop/Book", b"shop/Fake"))
+    later = (output / "Ledger1.class").stat().st_mtime + 60
+    os.utime(self.entry.with_name("Ledger1.java"), (later, later))
+    (output / "Ledger2.class").unlink()
+    (output / "Ledger3.class").write_bytes(b"not a class")
+    issue = self.review(True)["business"]["traces"]["unresolved"][0]
+    rows = issue["calls"][-1]["injection"]["compiled"]["implementationComparisons"]
+    self.assertEqual([row["status"] for row in rows], ["mismatch", "stale", "notFound", "unreadable"])
+    self.assertFalse(any("componentName" in row or "qualifier" in row for row in rows))
+
+  def test_two_injection_points_do_not_share_comparisons(self):
+    self.entry.write_text(self.entry.read_text()
+                          .replace("private final String unrelated;",
+                                   'private final String unrelated;\n'
+                                   '  @javax.annotation.Resource(name="other-account") private Book other;')
+                          .replace("privateReceiver.refundV3", "other.check(); privateReceiver.refundV3"))
+    self.compile_books(['@Service("privateLedger")', '@Service("other-account")'], resource=True)
+    issues = self.review(True)["business"]["traces"]["unresolved"]
+    self.assertEqual(len(issues), 2)
+    self.assertEqual(issues[0]["candidates"], issues[1]["candidates"])
+    first, second = [item["calls"][-1]["injection"]["compiled"]["implementationComparisons"] for item in issues]
+    self.assertEqual([row["componentName"] for row in first], ["different", "same"])
+    self.assertEqual([row["componentName"] for row in second], ["same", "different"])
 
   def test_opt_in_compares_each_injection_without_picking_a_factory(self):
     with self.assertRaisesRegex(ValueError, "review"):
