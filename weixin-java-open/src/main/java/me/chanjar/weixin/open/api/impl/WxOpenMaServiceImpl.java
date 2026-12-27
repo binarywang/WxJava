@@ -561,6 +561,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   protected boolean isSensitiveRequest(String uri) {
     return super.isSensitiveRequest(uri)
+      || uri.startsWith("https://api.weixin.qq.com/wedata/")
       || API_GET_ILLEGAL_RECORDS.equals(uri) || API_CREATE_APPEAL.equals(uri) || API_GET_APPEAL_RECORDS.equals(uri)
       || API_FETCH_DATA_SETTING.equals(uri)
       || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
@@ -724,5 +725,34 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     JsonObject body = new JsonObject();
     body.addProperty("illegal_record_id", illegalRecordId);
     return postSensitive(API_GET_APPEAL_RECORDS, body, WxOpenMaAppealRecordsResult.class);
+  }
+
+  @Override
+  public WxOpenWeDataPermissionsResult getWeDataPermissions() throws WxErrorException {
+    return postSensitive(API_WE_DATA_GET_PERM_LIST, new JsonObject(), WxOpenWeDataPermissionsResult.class);
+  }
+
+  @Override
+  public WxOpenResult setWeDataUserPermissions(String uid, List<WxOpenWeDataPermission> permissions) throws WxErrorException {
+    if (StringUtils.isBlank(uid) || permissions == null
+      || permissions.stream().anyMatch(item -> item == null || StringUtils.isBlank(item.getPermId()))) {
+      throw new IllegalArgumentException("请提供用户标识、权限集列表和有效的权限集 ID");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("uid", uid);
+    body.add("perm", GSON.toJsonTree(permissions));
+    return postSensitive(API_WE_DATA_SET_USER_PERM, body, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenWeDataBindingsResult getWeDataBindings() throws WxErrorException {
+    return postSensitive(API_WE_DATA_QUERY_BIND_LIST, new JsonObject(), WxOpenWeDataBindingsResult.class);
+  }
+
+  @Override
+  public WxOpenResult unbindWeDataUser(String uid) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("uid", uid);
+    return postSensitive(API_WE_DATA_UNBIND_USER, body, WxOpenResult.class);
   }
 }

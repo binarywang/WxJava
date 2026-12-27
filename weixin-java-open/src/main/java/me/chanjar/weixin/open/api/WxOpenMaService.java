@@ -1190,4 +1190,60 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenMaAppealRecordsResult getAppealRecords(String illegalRecordId) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持获取小程序申诉记录");
   }
+
+  /** 获取商家We分析权限集列表。 */
+  String API_WE_DATA_GET_PERM_LIST = "https://api.weixin.qq.com/wedata/wedata_get_perm_list";
+
+  /** 设置用户We分析权限集。 */
+  String API_WE_DATA_SET_USER_PERM = "https://api.weixin.qq.com/wedata/wedata_set_user_perm";
+
+  /** 查询用户绑定列表。 */
+  String API_WE_DATA_QUERY_BIND_LIST = "https://api.weixin.qq.com/wedata/wedata_query_bind_list";
+
+  /** 用户解绑。 */
+  String API_WE_DATA_UNBIND_USER = "https://api.weixin.qq.com/wedata/wedata_unbind_user";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedatagetpermlist.html">查询商家的 We 分析权限集</a>。
+   *
+   * @return 当前商家的权限集 ID、名称和描述
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenWeDataPermissionsResult getWeDataPermissions() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询商家的 We 分析权限集");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedatasetuserperm.html">全量设置用户的 We 分析权限</a>。首次登录前需先分配权限，已绑定管理员或数据管理员不可通过本接口修改。
+   *
+   * @param uid 用户在服务商系统中的唯一标识
+   * @param permissions 完整权限集列表，每项必须提供权限集 ID
+   * @return 微信设置结果
+   * @throws IllegalArgumentException 缺少用户标识、权限列表或权限集 ID
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult setWeDataUserPermissions(String uid, List<WxOpenWeDataPermission> permissions) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持全量设置用户的 We 分析权限");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedataquerybindlist.html">查询 We 分析用户绑定列表</a>。
+   *
+   * @return 绑定状态、微信用户信息及权限列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenWeDataBindingsResult getWeDataBindings() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询 We 分析用户绑定列表");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedataunbinduser.html">解绑 We 分析用户</a>。普通成员的成员身份也会删除，管理员和数据管理员仅解除绑定。
+   *
+   * @param uid 服务商系统中的用户唯一标识
+   * @return 微信解绑结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult unbindWeDataUser(String uid) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持解绑 We 分析用户");
+  }
 }
