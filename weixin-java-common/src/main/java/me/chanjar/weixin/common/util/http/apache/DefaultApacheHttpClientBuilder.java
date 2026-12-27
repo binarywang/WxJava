@@ -29,6 +29,7 @@ import org.apache.http.ssl.SSLContexts;
 
 import javax.annotation.concurrent.NotThreadSafe;
 import javax.net.ssl.SSLContext;
+import java.lang.ref.WeakReference;
 import java.security.KeyManagementException;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
@@ -326,14 +327,14 @@ public class DefaultApacheHttpClientBuilder implements ApacheHttpClientBuilder {
   }
 
   public static class IdleConnectionMonitorThread extends Thread {
-    private final HttpClientConnectionManager connMgr;
+    private final WeakReference<HttpClientConnectionManager> connMgr;
     private final int idleConnTimeout;
     private final int checkWaitTime;
     private volatile boolean shutdown;
 
     public IdleConnectionMonitorThread(HttpClientConnectionManager connMgr, int idleConnTimeout, int checkWaitTime) {
       super("IdleConnectionMonitorThread");
-      this.connMgr = connMgr;
+      this.connMgr = new WeakReference<>(connMgr);
       this.idleConnTimeout = idleConnTimeout;
       this.checkWaitTime = checkWaitTime;
     }
@@ -341,18 +342,29 @@ public class DefaultApacheHttpClientBuilder implements ApacheHttpClientBuilder {
     @Override
     public void run() {
       try {
-        while (!this.shutdown) {
-          synchronized (this) {
+        synchronized (this) {
+          while (!this.shutdown) {
             wait(this.checkWaitTime);
-            this.connMgr.closeExpiredConnections();
-            this.connMgr.closeIdleConnections(this.idleConnTimeout,
-              TimeUnit.MILLISECONDS);
+            if (this.shutdown || !cleanConnections()) {
+              return;
+            }
           }
         }
       } catch (InterruptedException e) {
         log.debug("空闲连接监控线程被中断，退出监控", e);
         Thread.currentThread().interrupt();
       }
+    }
+
+    // 仅在清理期间持有强引用，避免监控线程在等待时阻止废弃连接池回收。
+    private boolean cleanConnections() {
+      HttpClientConnectionManager manager = this.connMgr.get();
+      if (manager == null) {
+        return false;
+      }
+      manager.closeExpiredConnections();
+      manager.closeIdleConnections(this.idleConnTimeout, TimeUnit.MILLISECONDS);
+      return true;
     }
 
     public void trigger() {

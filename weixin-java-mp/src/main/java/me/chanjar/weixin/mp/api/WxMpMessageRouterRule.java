@@ -3,12 +3,12 @@ package me.chanjar.weixin.mp.api;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.session.WxSessionManager;
+import me.chanjar.weixin.common.util.RulePattern;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * The type Wx mp message router rule.
@@ -16,6 +16,10 @@ import java.util.regex.Pattern;
 public class WxMpMessageRouterRule {
 
   private final WxMpMessageRouter routerBuilder;
+
+  private final transient RulePattern eventRegexPattern = new RulePattern();
+  private final transient RulePattern eventKeyRegexPattern = new RulePattern();
+  private final transient RulePattern rContentPattern = new RulePattern();
 
   private boolean async = true;
 
@@ -250,15 +254,15 @@ public class WxMpMessageRouterRule {
         &&
         (this.event == null || this.event.equalsIgnoreCase(wxMessage.getEvent()))
         &&
-        (this.eventRegex == null || Pattern.matches(this.eventRegex, StringUtils.trimToEmpty(wxMessage.getEvent())))
+        (this.eventRegex == null || eventRegexPattern.matches(this.eventRegex, StringUtils.trimToEmpty(wxMessage.getEvent())))
         &&
         (this.eventKey == null || this.eventKey.equalsIgnoreCase(wxMessage.getEventKey()))
         &&
-        (this.eventKeyRegex == null || Pattern.matches(this.eventKeyRegex, StringUtils.trimToEmpty(wxMessage.getEventKey())))
+        (this.eventKeyRegex == null || eventKeyRegexPattern.matches(this.eventKeyRegex, StringUtils.trimToEmpty(wxMessage.getEventKey())))
         &&
         (this.content == null || this.content.equals(StringUtils.trimToNull(wxMessage.getContent())))
         &&
-        (this.rContent == null || Pattern.matches(this.rContent, StringUtils.trimToEmpty(wxMessage.getContent())))
+        (this.rContent == null || rContentPattern.matches(this.rContent, StringUtils.trimToEmpty(wxMessage.getContent())))
         &&
         (this.matcher == null || this.matcher.match(wxMessage))
       ;

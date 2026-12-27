@@ -1,6 +1,7 @@
 """Offline checks for the onboarding flow, version selection and JDK inspection."""
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -212,6 +213,60 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(row["testCandidates"][0]["file"], "src/test/java/DemoTest.java")
       other = plan(ROOT, project, None, "miniapp-phone", {}, review=True)["steps"][0]["review"]
       self.assertFalse(other["calls"] or other["testCandidates"] or other["exceptionMarkers"])
+
+  def test_report_evidence(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      tests = root / "src/test/java"
+      tests.mkdir(parents=True)
+      java = tests / "DemoTest.java"
+      java.write_text("package shop; import cn.binarywang.wx.miniapp.api.WxMaService; "
+                      "class DemoTest { @Test void login(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}")
+      directory = root / "target/surefire-reports"
+      directory.mkdir(parents=True)
+      report = directory / "TEST-TestSuite.xml"
+
+      def check(status):
+        row = plan(ROOT, root, None, "miniapp-login", {}, review=True)["steps"][0]["review"]
+        self.assertNotIn("secret-data", json.dumps(row))
+        execution = row["testCandidates"][0]["execution"]
+        self.assertEqual(execution["status"], status)
+        return row
+
+      def write(*cases):
+        report.write_text('<testsuite><testcase classname="other.DemoTest"><failure/></testcase>' +
+                          ''.join('<testcase classname="shop.DemoTest" name="secret-data">' + case +
+                                  '</testcase>' for case in cases) + '</testsuite>')
+
+      write()
+      check("unknown")
+      for status, case in [("passed", ""), ("skipped", "<skipped/>"), ("flaky", "<flakyError/>"),
+                           ("failed", "<error/>"), ("failed", "<failure>secret-data</failure>")]:
+        write(case)
+        check(status)
+      with patch("reports.MAX_FILE", 1):
+        self.assertEqual(check("unknown")["ignoredReports"], 1)
+      with patch("reports.MAX_TOTAL", 1):
+        self.assertEqual(check("unknown")["ignoredReports"], 1)
+      write("", "<skipped/>")
+      check("partial")
+      os.utime(report, (1, 1))
+      check("stale")
+      report.write_text("<testsuite>")
+      self.assertEqual(check("unknown")["ignoredReports"], 1)
+      report.write_text('<!DOCTYPE testsuite><testsuite/>')
+      self.assertEqual(check("unknown")["ignoredReports"], 1)
+      write("")
+      extra = root / "target/failsafe-reports"
+      extra.mkdir()
+      copy = extra / report.name
+      copy.write_bytes(report.read_bytes())
+      os.utime(copy, ns=(report.stat().st_mtime_ns,) * 2)
+      check("ambiguous")
+      copy.unlink()
+      copy.symlink_to(report)
+      self.assertEqual(check("passed")["ignoredReports"], 1)
 
   def test_verified_plan(self):
     with tempfile.TemporaryDirectory() as tmp:

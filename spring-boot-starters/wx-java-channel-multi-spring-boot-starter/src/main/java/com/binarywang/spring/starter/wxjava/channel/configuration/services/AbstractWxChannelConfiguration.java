@@ -7,6 +7,7 @@ import com.binarywang.spring.starter.wxjava.channel.service.WxChannelMultiServic
 import com.binarywang.spring.starter.wxjava.channel.service.WxChannelMultiServicesImpl;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.channel.api.WxChannelService;
 import me.chanjar.weixin.channel.api.impl.WxChannelServiceHttpClientImpl;
 import me.chanjar.weixin.channel.api.impl.WxChannelServiceHttpComponentsImpl;
@@ -15,10 +16,8 @@ import me.chanjar.weixin.channel.config.WxChannelConfig;
 import me.chanjar.weixin.channel.config.impl.WxChannelDefaultConfigImpl;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * WxChannelConfigStorage 抽象配置类
@@ -40,16 +39,8 @@ public abstract class AbstractWxChannelConfiguration {
      *
      * 查看 {@link me.chanjar.weixin.channel.config.impl.WxChannelRedisConfigImpl#setAppid(String)}
      */
-    Collection<WxChannelSingleProperties> apps = appsMap.values();
-    if (apps.size() > 1) {
-      // 校验 appId 是否唯一
-      boolean multi = apps.stream()
-        // 没有 appId，如果不判断是否为空，这里会报 NPE 异常
-        .collect(Collectors.groupingBy(c -> c.getAppId() == null ? 0 : c.getAppId(), Collectors.counting()))
-        .entrySet().stream().anyMatch(e -> e.getValue() > 1);
-      if (multi) {
-        throw new RuntimeException("请确保微信视频号配置 appId 的唯一性");
-      }
+    if (DataUtils.hasDuplicateAppId(appsMap.values(), WxChannelSingleProperties::getAppId)) {
+      throw new RuntimeException("请确保微信视频号配置 appId 的唯一性");
     }
     WxChannelMultiServicesImpl services = new WxChannelMultiServicesImpl();
 

@@ -9,12 +9,14 @@ if __package__:
   from .guide import guide
   from .preflight import preflight
   from .reuse import inspect_java, targets
+  from .reports import attach_reports
 else:
   from doctor import diagnose, files
   from completeness import collect, summarize
   from guide import guide
   from preflight import preflight
   from reuse import inspect_java, targets
+  from reports import attach_reports
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -29,7 +31,8 @@ def candidates(project, builds, build, steps, review):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
-  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {}, "unreadable": 0}
+  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
+              "classes": {}, "business": {}, "unreadable": 0}
   for step in steps:
     step["reuseEvidence"] = []
   if not build:
@@ -182,7 +185,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)
-    notes.append("静态检查仅提供候选线索，请逐项核实 review.pending")
+    attach_reports(project, build, steps, evidence["classes"])
+    notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:
     file_checks.append({"file": build, "task": "仅补充缺少的依赖，沿用现有版本管理"})
