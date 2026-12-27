@@ -3,8 +3,8 @@ package cn.binarywang.wx.miniapp.message;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaMessage;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
-import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import lombok.Data;
+import me.chanjar.weixin.common.api.MessageRouterExecutors;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.api.WxMessageDuplicateChecker;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateCheckerSingleton;
@@ -28,7 +28,6 @@ import java.util.concurrent.*;
  */
 @Data
 public class WxMaMessageRouter {
-  private static final int DEFAULT_THREAD_POOL_SIZE = 100;
   private final Logger log = LoggerFactory.getLogger(WxMaMessageRouter.class);
   private final List<WxMaMessageRouterRule> rules = new ArrayList<>();
 
@@ -44,9 +43,7 @@ public class WxMaMessageRouter {
 
   public WxMaMessageRouter(WxMaService wxMaService) {
     this.wxMaService = wxMaService;
-    ThreadFactory namedThreadFactory = new ThreadFactoryBuilder().setNameFormat("WxMaMessageRouter-pool-%d").build();
-    this.executorService = new ThreadPoolExecutor(DEFAULT_THREAD_POOL_SIZE, DEFAULT_THREAD_POOL_SIZE,
-      0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), namedThreadFactory);
+    this.executorService = MessageRouterExecutors.newFixedPool("WxMaMessageRouter");
     this.sessionManager = new StandardSessionManager();
     this.exceptionHandler = new LogExceptionHandler();
     this.messageDuplicateChecker = WxMessageInMemoryDuplicateCheckerSingleton.getInstance();
@@ -137,10 +134,17 @@ public class WxMaMessageRouter {
         String miniAppId = this.wxMaService.getWxMaConfig().getAppid();
         futures.add(
           this.executorService.submit(() -> {
-            //子线程中设置实际的appId
-            this.wxMaService.switchoverTo(miniAppId);
-            rule.service(wxMessage, context, WxMaMessageRouter.this.wxMaService, WxMaMessageRouter.this.sessionManager, WxMaMessageRouter.this.exceptionHandler);
-            WxMaConfigHolder.remove();
+            String previous = WxMaConfigHolder.get();
+            try {
+              this.wxMaService.switchoverTo(miniAppId);
+              rule.service(wxMessage, context, wxMaService, sessionManager, exceptionHandler);
+            } finally {
+              if (previous == null || "default".equals(previous)) {
+                WxMaConfigHolder.remove();
+              } else {
+                WxMaConfigHolder.set(previous);
+              }
+            }
           })
         );
       } else {

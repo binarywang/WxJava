@@ -1,7 +1,7 @@
 package me.chanjar.weixin.cp.tp.message;
 
-import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.api.MessageRouterExecutors;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.api.WxMessageDuplicateChecker;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateChecker;
@@ -53,7 +53,6 @@ import java.util.concurrent.*;
  */
 @Slf4j
 public class WxCpTpMessageRouter {
-  private static final int DEFAULT_THREAD_POOL_SIZE = 100;
   private final List<WxCpTpMessageRouterRule> rules = new ArrayList<>();
 
   private final WxCpTpService wxCpTpService;
@@ -73,9 +72,7 @@ public class WxCpTpMessageRouter {
    */
   public WxCpTpMessageRouter(WxCpTpService wxCpTpService) {
     this.wxCpTpService = wxCpTpService;
-    ThreadFactory namedThreadFactory = new ThreadFactoryBuilder().setNameFormat("WxCpTpMessageRouter-pool-%d").build();
-    this.executorService = new ThreadPoolExecutor(DEFAULT_THREAD_POOL_SIZE, DEFAULT_THREAD_POOL_SIZE,
-      0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), namedThreadFactory);
+    this.executorService = MessageRouterExecutors.newFixedPool("WxCpTpMessageRouter");
     this.messageDuplicateChecker = WxMessageInMemoryDuplicateCheckerSingleton.getInstance();
     this.sessionManager = wxCpTpService.getSessionManager();
     this.exceptionHandler = new LogExceptionHandler();
@@ -124,7 +121,7 @@ public class WxCpTpMessageRouter {
   /**
    * <pre>
    * 设置自定义的 {@link ExecutorService}
-   * 如果不调用该方法，默认使用 Executors.newFixedThreadPool(100)
+   * 如果不调用该方法，默认使用 100 个线程和容量为 1000 的队列，饱和时由提交线程执行
    * </pre>
    *
    * @param executorService the executor service
