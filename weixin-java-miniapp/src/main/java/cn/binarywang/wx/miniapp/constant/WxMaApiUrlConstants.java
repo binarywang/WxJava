@@ -88,6 +88,12 @@ public class WxMaApiUrlConstants {
 
   }
 
+  public interface TradeGuarantee {
+    String GET_PENALTY_LIST_URL = "https://api.weixin.qq.com/wxaapi/wxamptrade/get_penalty_list";
+    String GET_GUARANTEE_STATUS_URL = "https://api.weixin.qq.com/wxaapi/wxamptrade/get_guarantee_status";
+
+  }
+
   public interface Msg {
     String SET_CHAT_TOOL_MESSAGE_URL = "https://api.weixin.qq.com/cgi-bin/message/wxopen/chattoolmsg/send";
 
