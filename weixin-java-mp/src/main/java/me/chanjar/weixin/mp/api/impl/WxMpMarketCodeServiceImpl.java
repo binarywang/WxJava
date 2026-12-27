@@ -7,7 +7,10 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.mp.api.WxMpMarketCodeService;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeActivationRequest;
 import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeApplication;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeInfo;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeQuery;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -81,5 +84,40 @@ public class WxMpMarketCodeServiceImpl implements WxMpMarketCodeService {
     } catch (RuntimeException e) {
       throw SensitiveRequestUtils.sanitize(e);
     }
+  }
+
+  @Override
+  public void activateCodes(WxMpMarketCodeActivationRequest request) throws WxErrorException {
+    post(ACTIVATE_CODES, request);
+  }
+
+  @Override
+  public WxMpMarketCodeInfo queryActivation(WxMpMarketCodeQuery query) throws WxErrorException {
+    if (query == null || (query.getApplicationId() == null) != (query.getCodeIndex() == null)) {
+      throw new IllegalArgumentException("申请单号和偏移量必须同时提供");
+    }
+    int count = (query.getApplicationId() == null ? 0 : 1)
+      + (StringUtils.isNotBlank(query.getCode()) ? 1 : 0) + (StringUtils.isNotBlank(query.getCodeUrl()) ? 1 : 0);
+    if (count != 1) {
+      throw new IllegalArgumentException("请提供且仅提供一种查询条件");
+    }
+    JsonObject body = new JsonObject();
+    if (query.getApplicationId() != null) {
+      body.addProperty("application_id", query.getApplicationId());
+      body.addProperty("code_index", query.getCodeIndex());
+    } else if (StringUtils.isNotBlank(query.getCode())) {
+      body.addProperty("code", query.getCode());
+    } else {
+      body.addProperty("code_url", query.getCodeUrl());
+    }
+    return WxMpGsonBuilder.create().fromJson(post(QUERY_ACTIVATION, body), WxMpMarketCodeInfo.class);
+  }
+
+  @Override
+  public WxMpMarketCodeInfo ticketToCode(String openId, String codeTicket) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("openid", openId);
+    body.addProperty("code_ticket", codeTicket);
+    return WxMpGsonBuilder.create().fromJson(post(TICKET_TO_CODE, body), WxMpMarketCodeInfo.class);
   }
 }

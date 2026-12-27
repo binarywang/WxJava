@@ -1,7 +1,10 @@
 package me.chanjar.weixin.mp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeActivationRequest;
 import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeApplication;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeInfo;
+import me.chanjar.weixin.mp.bean.marketcode.WxMpMarketCodeQuery;
 
 /** 公众号一物一码。 */
 public interface WxMpMarketCodeService {
@@ -39,4 +42,38 @@ public interface WxMpMarketCodeService {
    * @throws WxErrorException 微信调用失败或返回的文件编码无效
    */
   byte[] downloadCodes(long applicationId, long codeStart, long codeEnd) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/onecode/api_intp_marketcode_codeactive.html">激活指定码段</a>。
+   *
+   * @param request 申请单号、起止位置、营销活动、商品和小程序信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default void activateCodes(WxMpMarketCodeActivationRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供二维码激活");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/onecode/api_intp_marketcode_codeactivequery.html">查询二维码激活状态</a>。
+   *
+   * @param query 申请单号和偏移量、普通码地址或原始码，三选一
+   * @return 原始码及对应的激活信息
+   * @throws IllegalArgumentException 未传入完整、唯一的查询条件
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMpMarketCodeInfo queryActivation(WxMpMarketCodeQuery query) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供二维码激活状态查询");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/onecode/api_intp_marketcode_tickettocode.html">将扫码票据换成原始码</a>。
+   *
+   * @param openId 用户的 OpenID
+   * @param codeTicket 扫码跳转时带上的临时票据
+   * @return 原始码及对应的激活信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMpMarketCodeInfo ticketToCode(String openId, String codeTicket) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供扫码票据换码");
+  }
 }

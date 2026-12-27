@@ -1530,7 +1530,10 @@ public interface WxMpApiUrl {
   enum MarketCode implements WxMpApiUrl {
     APPLY_CODE(API_DEFAULT_HOST_URL, "/intp/marketcode/applycode"),
     QUERY_APPLICATION(API_DEFAULT_HOST_URL, "/intp/marketcode/applycodequery"),
-    DOWNLOAD_CODES(API_DEFAULT_HOST_URL, "/intp/marketcode/applycodedownload");
+    DOWNLOAD_CODES(API_DEFAULT_HOST_URL, "/intp/marketcode/applycodedownload"),
+    ACTIVATE_CODES(API_DEFAULT_HOST_URL, "/intp/marketcode/codeactive"),
+    QUERY_ACTIVATION(API_DEFAULT_HOST_URL, "/intp/marketcode/codeactivequery"),
+    TICKET_TO_CODE(API_DEFAULT_HOST_URL, "/intp/marketcode/tickettocode");
 
     private final String prefix;
     private final String path;
