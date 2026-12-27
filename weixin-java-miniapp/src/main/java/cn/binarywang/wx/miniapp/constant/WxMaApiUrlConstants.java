@@ -419,6 +419,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface User {
+    /** 获取插件用户标识。 */
+    String GET_PLUGIN_OPEN_PID_URL = "https://api.weixin.qq.com/wxa/getpluginopenpid";
+
     String SET_USER_STORAGE =
         "https://api.weixin.qq.com/wxa/set_user_storage?appid=%s&signature=%s&openid=%s&sig_method=%s";
     String GET_PHONE_NUMBER_URL = "https://api.weixin.qq.com/wxa/business/getuserphonenumber";

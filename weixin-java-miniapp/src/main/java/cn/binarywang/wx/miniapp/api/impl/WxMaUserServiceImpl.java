@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.api.WxMaUserService;
 import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
+import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
 import cn.binarywang.wx.miniapp.bean.WxMaUserInfo;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
@@ -24,6 +25,7 @@ import java.util.Map;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CHECK_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CODE_2_VERIFY_INFO_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PLUGIN_OPEN_PID_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.RESET_USER_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.SET_USER_STORAGE;
 
@@ -128,5 +130,12 @@ public class WxMaUserServiceImpl implements WxMaUserService {
     } catch (RuntimeException e) {
       throw SensitiveRequestUtils.sanitize(e);
     }
+  }
+
+  @Override
+  public WxMaPluginOpenPidResult getPluginOpenPid(String code) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("code", code);
+    return WxMaSensitiveRequest.post(service, GET_PLUGIN_OPEN_PID_URL, request, WxMaPluginOpenPidResult.class);
   }
 }

@@ -3,6 +3,7 @@ package cn.binarywang.wx.miniapp.api;
 import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
+import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
 import cn.binarywang.wx.miniapp.bean.WxMaUserInfo;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -150,5 +151,16 @@ public interface WxMaUserService {
    */
   default WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供登录态重置");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/user-info/basic-info/api_getpluginopenpid.html">获取插件用户标识</a>。
+   *
+   * @param code wx.pluginLogin 返回的凭证，有效期五分钟，只能使用一次
+   * @return 插件用户唯一标识
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaPluginOpenPidResult getPluginOpenPid(String code) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取插件用户标识");
   }
 }
