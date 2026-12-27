@@ -55,6 +55,24 @@ public class RedisTemplateSimpleDistributedLockTest {
     this.lockCurrentExecuteCounter = new AtomicInteger(0);
   }
 
+  @Test
+  public void testFailedAttemptDoesNotRetainThreadState() throws InterruptedException {
+    RedisTemplateSimpleDistributedLock contender = new RedisTemplateSimpleDistributedLock(redisTemplate, redisLock.getKey(), 60000);
+    assertTrue(redisLock.tryLock());
+    try {
+      assertTrue(redisLock.tryLock());
+      assertFalse(contender.tryLock(0, TimeUnit.MILLISECONDS));
+      assertNull(contender.getLockSecretValue());
+      contender.unlock();
+      assertFalse(contender.tryLock());
+    } finally {
+      redisLock.unlock();
+    }
+    assertTrue(contender.tryLock());
+    contender.unlock();
+    assertNull(contender.getLockSecretValue());
+  }
+
   @Test(description = "多线程测试锁排他性")
   public void testLockExclusive() throws InterruptedException {
     int threadSize = 5;
