@@ -137,10 +137,17 @@ public class WxMaMessageRouter {
         String miniAppId = this.wxMaService.getWxMaConfig().getAppid();
         futures.add(
           this.executorService.submit(() -> {
-            //子线程中设置实际的appId
-            this.wxMaService.switchoverTo(miniAppId);
-            rule.service(wxMessage, context, WxMaMessageRouter.this.wxMaService, WxMaMessageRouter.this.sessionManager, WxMaMessageRouter.this.exceptionHandler);
-            WxMaConfigHolder.remove();
+            String previous = WxMaConfigHolder.get();
+            try {
+              this.wxMaService.switchoverTo(miniAppId);
+              rule.service(wxMessage, context, wxMaService, sessionManager, exceptionHandler);
+            } finally {
+              if (previous == null || "default".equals(previous)) {
+                WxMaConfigHolder.remove();
+              } else {
+                WxMaConfigHolder.set(previous);
+              }
+            }
           })
         );
       } else {
