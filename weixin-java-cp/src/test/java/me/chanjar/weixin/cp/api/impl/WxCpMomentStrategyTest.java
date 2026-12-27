@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyCreateRequest;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyPrivilege;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
@@ -81,5 +82,20 @@ public class WxCpMomentStrategyTest {
       .setPrivilege(new WxCpMomentStrategyPrivilege().setSendMoment(false))
       .setRange(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("u")));
     assertEquals(service.createMomentStrategy(request).getStrategyId().longValue(), 125L);
+  }
+
+  @Test
+  public void editsOnlySuppliedFieldsAndAppliesRangeChanges() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/moment_strategy/edit";
+    when(cp.post(url, "{\"strategy_id\":5,\"strategy_name\":\"renamed\"}")).thenReturn("{\"errcode\":0}");
+    WxCpMomentStrategyEditRequest rename = new WxCpMomentStrategyEditRequest()
+      .setStrategyId(5L).setStrategyName("renamed");
+    assertTrue(service.editMomentStrategy(rename).success());
+    when(cp.post(url, "{\"strategy_id\":5,\"range_add\":[{\"type\":2,\"partyid\":9}],"
+      + "\"range_del\":[{\"type\":1,\"userid\":\"user\"}]}")).thenReturn("{\"errcode\":0}");
+    WxCpMomentStrategyEditRequest change = new WxCpMomentStrategyEditRequest().setStrategyId(5L)
+      .setRangeAdd(Collections.singletonList(new WxCpStrategyRangeNode().setType(2).setPartyId(9L)))
+      .setRangeDel(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("user")));
+    assertTrue(service.editMomentStrategy(change).success());
   }
 }

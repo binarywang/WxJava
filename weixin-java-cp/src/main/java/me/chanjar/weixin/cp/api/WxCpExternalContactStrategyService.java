@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateReq
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyCreateRequest;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
@@ -120,4 +121,14 @@ public interface WxCpExternalContactStrategyService {
    */
   WxCpStrategyCreateResult createMomentStrategy(WxCpMomentStrategyCreateRequest request)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94890">编辑客户朋友圈规则组及管理范围</a>。
+   * 请串行编辑，传入管理员列表或权限时会覆盖相应的原配置。
+   *
+   * @param request 规则组 ID 和需变更的字段。
+   * @return 编辑结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp editMomentStrategy(WxCpMomentStrategyEditRequest request) throws WxErrorException;
 }
