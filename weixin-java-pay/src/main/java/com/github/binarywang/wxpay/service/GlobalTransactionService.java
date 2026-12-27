@@ -60,4 +60,14 @@ public interface GlobalTransactionService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalTransactionResult deposit(GlobalDepositRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013926">按微信支付订单号撤销付款码交易</a>。
+   * 仅适用于 7 天内的付款码交易，先查单确认状态。已支付时撤销会退还资金。
+   *
+   * @param transactionId 微信支付订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  void reverseMicropay(String transactionId, String subMchId) throws WxPayException;
 }

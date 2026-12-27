@@ -92,4 +92,11 @@ public class GlobalTransactionTest {
         + "\"amount\":{\"total\":500,\"currency\":\"HKD\"},\"detail\":[{\"goods_detail\":[{\"goods_id\":\"g\","
         + "\"quantity\":1,\"price\":500}]}]}");
   }
+
+  @Test
+  public void reversesByWechatTransactionId() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("");
+    client.getGlobalTransactionService().reverseMicropay("001", null);
+    client.check("POST", "/v3/global/micropay/transactions/id/001/reverse", "{\"mchid\":\"merchant\"}");
+  }
 }

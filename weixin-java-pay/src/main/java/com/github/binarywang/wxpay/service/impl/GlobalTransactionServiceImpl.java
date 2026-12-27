@@ -80,4 +80,11 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
   public GlobalTransactionResult deposit(GlobalDepositRequest request) throws WxPayException {
     return pay(request);
   }
+
+  @Override
+  public void reverseMicropay(String transactionId, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/micropay/transactions/id/%s/reverse",
+      GlobalPayUtils.encode(transactionId));
+    postMerchant(path, subMchId);
+  }
 }
