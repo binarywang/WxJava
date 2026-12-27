@@ -10,6 +10,7 @@ from zipfile import ZipFile
 
 from bundle import ROOT
 from guide import guide
+from handoff import handoff
 from launch import select_root
 from local_sdk import LocalSdk, types
 from preflight import preflight
@@ -135,6 +136,41 @@ class IntegrationTests(unittest.TestCase):
     partner = plan(ROOT, None, None, "payment", {"merchant": "partner"})
     self.assertTrue(partner["notes"])
     self.assertFalse(partner["scenarios"])
+
+  def test_runtime_only_sdk_does_not_trigger_reuse(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      for name, declaration in [
+          ("pom.xml", "<project><dependencies><dependency><groupId>com.github.binarywang</groupId>"
+                      "<artifactId>weixin-java-pay</artifactId><scope>runtime</scope>"
+                      "</dependency></dependencies></project>"),
+          ("build.gradle.kts", 'dependencies { runtimeOnly("com.github.binarywang:weixin-java-pay:4.8.0") }')]:
+        with self.subTest(build=name):
+          path = project / name
+          path.write_text(declaration)
+          result = plan(ROOT, project, None, "pay-refund", {})
+          path.unlink()
+          dep = result["dependencies"][0]
+          self.assertNotEqual(dep["action"], "reuse")
+          self.assertFalse(dep["existing"])
+          self.assertTrue(any("主代码编译" in note for note in result["notes"]))
+
+  def test_handoff_distinguishes_host_and_template_wiring(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      for artifact, topic, hint in [
+          ("wx-java-miniapp-multi-spring-boot-starter", "miniapp-login", "多账号映射"),
+          ("weixin-java-pay", "pay-refund", "原生 SDK"),
+          ("wx-java-miniapp-solon-plugin", "miniapp-login", "Solon")]:
+        with self.subTest(artifact=artifact):
+          (project / "build.gradle").write_text(f"implementation 'com.github.binarywang:{artifact}:4.8.0'")
+          result = plan(ROOT, project, None, topic, {})
+          self.assertEqual(result["steps"][0]["template"]["status"], "review")
+          text = handoff(result)["markdown"]
+          self.assertIn(hint, text)
+          self.assertIn("模板待核对", text)
+          self.assertNotIn("采用 Spring MVC 模板", text)
+          self.assertNotIn("Refunds", text)
 
   def test_plan_modules(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -462,6 +498,9 @@ class DemoTest {
       result = plan(folder, None, sdk, "miniapp-login", {}, verify=True)
       self.assertEqual(result["steps"][0]["compatibility"]["strategy"], "compiledFallback")
       self.assertEqual(result["steps"][0]["template"]["status"], "candidate")
+      text = handoff(result)["markdown"]
+      self.assertIn("预检 main 和 all", text)
+      self.assertIn("Sessions.issue", text)
       self.assertEqual(result["steps"][0]["compatibility"]["sdkVersions"], [version])
       self.assertTrue(result["steps"][0]["examples"])
       self.assertFalse(result["dependencies"][0]["unconfirmedKeys"])

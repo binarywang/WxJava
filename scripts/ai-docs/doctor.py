@@ -29,9 +29,37 @@ def owner_build(file, builds):
   return next(builds[parent] for parent in Path(file).parents if parent in builds)
 
 
-def dependencies(path):
+GRADLE_TOKEN = re.compile(
+  r"""//[^\n]*|/\*.*?(?:\*/|\Z)|('{3}|"{3}).*?(?:\1|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
+GRADLE_CONFIGS = r"implementation|api|compile|compileOnly|compileOnlyApi|runtimeOnly|runtime"
+GRADLE_SCOPE = re.compile(
+  rf"""\b(?:(?P<direct>{GRADLE_CONFIGS})\b\s*\(?|add\s*\(\s*["'](?P<add>{GRADLE_CONFIGS})["']\s*,)"""
+  r"\s*(?:(?P<bom>enforcedPlatform|platform)\s*\(\s*)?$")
+
+
+def gradle_declarations(text):
+  """Keep quoted URLs intact and match coordinates only at direct dependency calls."""
+  text = GRADLE_TOKEN.sub(lambda m: " " if m[0].startswith("/") or m[1] else m[0], text)
+  declarations = []
+  for literal in GRADLE_TOKEN.finditer(text):
+    coordinate = re.fullmatch(r"([\w.]+):([\w.-]+)(?::([^'\"\n]*))?", literal[0][1:-1])
+    if not coordinate:
+      continue
+    prefix = text[max(0, literal.start() - 256):literal.start()]
+    scope = GRADLE_SCOPE.search(prefix)
+    if scope and (not scope["bom"] or coordinate[2] in ("wx-java-bom", "spring-boot-dependencies")):
+      declarations.append((scope["direct"] or scope["add"], coordinate[1], coordinate[2], coordinate[3] or ""))
+  return text, declarations
+
+
+def dependencies(path, *, exercise=False, runtime_only=None):
   text = path.read_text(encoding="utf-8")
   dependencies = []
+
+  def runtime(group, artifact):
+    if runtime_only is not None and group == "com.github.binarywang" and ARTIFACT.fullmatch(artifact):
+      runtime_only.add(artifact)
+
   if path.name == "pom.xml":
     pom = ET.fromstring(text)
     for node in pom.iter():
@@ -44,20 +72,30 @@ def dependencies(path):
     java = next((resolve(props[k]) for k in ("maven.compiler.release", "maven.compiler.target",
                                              "java.version", "maven.compiler.source") if k in props), "")
     managed = pom.findall("dependencyManagement/dependencies/dependency")
-    for node in pom.findall("parent") + pom.findall("dependencies/dependency") + managed:
-      artifact = node.findtext("artifactId", "")
-      group = node.findtext("groupId", "")
-      if node.findtext("scope") == "test":
+    direct = pom.findall("dependencies/dependency")
+    for node in (direct if exercise else pom.findall("parent") + direct + managed):
+      artifact = node.findtext("artifactId", "").strip()
+      group = node.findtext("groupId", "").strip()
+      scope = resolve(node.findtext("scope", "compile"))
+      if scope == "runtime":
+        if node in direct:
+          runtime(group, artifact)
+        continue
+      if scope == "test" or (exercise and (scope != "compile" or node.findtext("type", "jar").strip() != "jar")):
         continue
       if node in managed and artifact not in (
           "wx-java-bom", "spring-boot-dependencies"):
         continue
       dependencies.append((group, artifact, resolve(node.findtext("version") or "")))
   else:
-    text = re.sub(r"(?m)^\s*(?://|testImplementation|testRuntimeOnly|testCompileOnly).*$|/\*[\s\S]*?\*/", "", text)
+    text, declarations = gradle_declarations(text)
     match = re.search(r'(?:sourceCompatibility|JavaLanguageVersion.of|jvmToolchain)\s*[=(]\s*["\x27]?(?:JavaVersion.VERSION_)?([\d_.]+)', text)
     java = match[1].replace("_", ".") if match else ""
-    dependencies = re.findall(r"""["']([\w.]+):([\w.-]+)(?::([^"']*))?["']""", text)
+    for scope, group, artifact, version in declarations:
+      if scope in ("runtime", "runtimeOnly"):
+        runtime(group, artifact)
+      elif not exercise or scope == "implementation":
+        dependencies.append((group, artifact, version))
     boot = re.search(r"""["']org.springframework.boot["']\)?\s+version\s*["']([\w.-]+)["']""", text)
     if boot:
       dependencies.append(("org.springframework.boot", "spring-boot", boot[1]))
@@ -106,8 +144,9 @@ def inspect_module(build, sources, deprecated, root):
   def report(code, file=build, line=None, detail=None):
     findings.append(dict(code=code, file=file.relative_to(root).as_posix(), line=line, detail=detail))
 
+  runtime_only = set()
   try:
-    java, deps = dependencies(build)
+    java, deps = dependencies(build, runtime_only=runtime_only)
   except (ET.ParseError, UnicodeError):
     report("unreadable_build")
     java, deps = "", []
@@ -135,6 +174,8 @@ def inspect_module(build, sources, deprecated, root):
       modes.setdefault(module, set()).add(mode)
       if match[4]:
         frameworks.setdefault(match[4].replace("-starter", "").replace("-plugin", ""), None)
+  for artifact in sorted(runtime_only - {item["artifact"] for item in artifacts}):
+    report("runtime_only_dependency", detail=artifact)
   if len(versions) > 1:
     report("mixed_declared_versions")
   for module, kinds in modes.items():

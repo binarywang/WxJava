@@ -12,6 +12,9 @@ public final class LoginAcceptance {
     when(service.getWxMaConfig().getAppid()).thenReturn(appId);
     when(service.getUserService().getSessionInfo(anyString())).thenAnswer(call -> {
       String code = call.getArgument(0);
+      if (code.equals("missing")) {
+        return null;
+      }
       WxMaJscode2SessionResult result = new WxMaJscode2SessionResult();
       result.setSessionKey("mock-only");
       result.setOpenid(code.equals("empty") ? " " : code.equals("other") ? "b" : "a");
@@ -22,13 +25,14 @@ public final class LoginAcceptance {
 
   public static void main(String[] args) throws Exception {
     Sessions sessions = new Sessions();
+    String previous = sessions.issue("one", "a");
     WxMaService one = service("one");
     WxMaService two = service("two");
     String token = LoginAdapter.login(one, sessions, "first");
     verify(one.getUserService()).getSessionInfo("first");
     String owner = sessions.owner(token);
-    if (owner == null) {
-      throw new AssertionError("existing session service was not used");
+    if (previous.equals(token) || !sessions.owner(previous).equals(owner)) {
+      throw new AssertionError("login must reuse the existing (AppID, OpenID) account and issue a new session");
     }
     String repeat = LoginAdapter.login(one, sessions, "repeat");
     if (token.equals(repeat) || !owner.equals(sessions.owner(repeat))) {
@@ -39,11 +43,19 @@ public final class LoginAcceptance {
     if (other == null || separate == null || owner.equals(other) || owner.equals(separate)) {
       throw new AssertionError("account isolation");
     }
+    reject(one, sessions, "empty");
+    reject(one, sessions, "missing");
+    reject(service(" "), sessions, "blank-app");
+    reject(service(null), sessions, "missing-app");
+  }
+
+  private static void reject(WxMaService service, Sessions sessions, String code) throws Exception {
+    int issued = sessions.count();
     try {
-      LoginAdapter.login(one, sessions, "empty");
-      throw new AssertionError("blank identity");
+      LoginAdapter.login(service, sessions, code);
+      throw new AssertionError("invalid login identity");
     } catch (IllegalArgumentException expected) {
-      if (sessions.count() != 4) {
+      if (sessions.count() != issued) {
         throw new AssertionError("session created for invalid identity");
       }
     }

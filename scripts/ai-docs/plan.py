@@ -82,6 +82,11 @@ def dependency(module, scenario, context, resolved, config, notes):
   sdk = "weixin-java-" + product
   prefix = "wx-java-" + product
   declared = [d["artifact"] for d in context.get("dependencies", [])]
+  for finding in context.get("findings", []):
+    if finding["code"] == "runtime_only_dependency":
+      name = finding["detail"]
+      if name == sdk or name.startswith(prefix + "-"):
+        notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
   existing = sorted({name for name in declared + resolved if name == sdk or
                      name.startswith(prefix + "-") and name.endswith(("-spring-boot-starter", "-solon-plugin"))})
   wrappers = [name for name in existing if name != sdk]
@@ -119,7 +124,9 @@ def dependency(module, scenario, context, resolved, config, notes):
     match = re.search(r"^## " + section + r"\s+(?:(?!^## ).)*?^```yaml\n(.*?)^```", config, re.M | re.S)
     if match:
       result["configurationExample"] = match[1].strip()
-  if "configurationExample" not in result:
+  if artifact == sdk:
+    result["configurationReview"] = "核对原生 SDK 实例的账号选择、配置来源和凭据加载方式"
+  elif "configurationExample" not in result:
     result["configurationReview"] = "核对所选版本插件配置或现有 SDK 初始化与凭据来源，不套用单账号 Starter 配置"
   return result
 

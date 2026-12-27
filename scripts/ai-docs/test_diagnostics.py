@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from doctor import diagnose
+from doctor import dependencies, diagnose
 from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report
 
 
@@ -63,9 +63,60 @@ implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:$versi
     self.assertFalse(result["dependencies"])
     self.assertEqual(result["compile"], "not_run")
 
+  def test_login_preserves_the_existing_account_key(self):
+    adapter = self.root / "java" / JAVA / "LoginAdapter.java"
+    source = adapter.read_text()
+    swapped = source.replace("sessions.issue(appId, result.getOpenid())", "sessions.issue(result.getOpenid(), appId)")
+    self.assertNotEqual(swapped, source)
+    adapter.write_text(swapped)
+    result = grade(self.root, "java", os.environ["JAVA_HOME"])
+    self.assertEqual(result["compile"], "pass")
+    self.assertEqual(result["behavior"], "fail")
+    self.assertEqual(result["diagnostics"][0]["file"], "LoginAcceptance.java")
+
+  def test_gradle_declarations_ignore_examples_and_non_main_dependencies(self):
+    build = self.root / "gradle/build.gradle"
+    original = build.read_text()
+    for declaration in ("runtimeOnly", "testImplementation", "compileOnly", "def sample =",
+                        "def flag = true // implementation", "/* implementation */"):
+      with self.subTest(declaration=declaration):
+        build.write_text(original.replace("implementation", declaration))
+        result = grade(self.root, "gradle", None)
+        self.assertFalse(result["dependencies"])
+        self.assertEqual(result["diagnostics"][0]["stage"], "dependencies")
+    build.write_text(original.replace("implementation '", "implementation platform('").replace("'\n}", "')\n}"))
+    self.assertFalse(grade(self.root, "gradle", None)["dependencies"])
+    build.write_text('''plugins { id("org.springframework.boot") version "2.5.15" }
+repositories { maven { url = "https://example.org/" } }
+dependencies {
+  implementation(platform("com.github.binarywang:wx-java-bom:4.8.0"))
+  api(/* main */ "com.github.binarywang:weixin-java-miniapp")
+  add("implementation", "com.github.binarywang:weixin-java-open:3")
+  add("testImplementation", "com.github.binarywang:weixin-java-cp:4")
+  testImplementation("com.github.binarywang:weixin-java-pay:1")
+  implementation 'com.github.binarywang:weixin-java-mp:2' // "com.github.binarywang:weixin-java-cp:3"
+  def sample = "implementation 'com.github.binarywang:weixin-java-store:4'"
+}''')
+    self.assertEqual(dependencies(build)[1], [
+      ("com.github.binarywang", "wx-java-bom", "4.8.0"),
+      ("com.github.binarywang", "weixin-java-miniapp", ""),
+      ("com.github.binarywang", "weixin-java-open", "3"),
+      ("com.github.binarywang", "weixin-java-mp", "2"),
+      ("org.springframework.boot", "spring-boot", "2.5.15")])
+
+  def test_maven_exercise_requires_a_direct_compile_dependency(self):
+    build = self.root / "java/pom.xml"
+    original = build.read_text()
+    for scope in ("runtime", "test", "provided", "system"):
+      with self.subTest(scope=scope):
+        build.write_text(original.replace("</dependency>", f"<scope>{scope}</scope></dependency>"))
+        self.assertFalse(grade(self.root, "java", None)["dependencies"])
+    build.write_text(original.replace("</dependency>", "<scope>compile</scope></dependency>"))
+    self.assertTrue(grade(self.root, "java", None)["dependencies"])
+
   def test_reject_incorrect_candidate(self):
     adapter = self.root / "java" / JAVA / "LoginAdapter.java"
-    adapter.write_text(adapter.read_text().replace("service.getWxMaConfig().getAppid()", '"constant"'))
+    adapter.write_text(adapter.read_text().replace("config.getAppid()", '"constant"'))
     result = grade(self.root, "java", os.environ["JAVA_HOME"])
     self.assertEqual(result["compile"], "pass")
     self.assertEqual(result["behavior"], "fail")
@@ -117,6 +168,18 @@ implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:$versi
                     dict(original, sdkVersion="0.0.0"), dict(original, passed=2)]:
       with self.assertRaises(ValueError):
         compare_reports(original, invalid)
+
+  def test_reports_must_use_the_same_grading_rules(self):
+    current = report([dict(case="java", dependencies=True, scope=True, compile="pass", behavior="pass",
+                           configuration="not_required")], "candidate")
+    previous = dict(current)
+    self.assertEqual(previous.pop("rubricVersion"), 2)
+    self.assertEqual(compare_reports(previous, previous)["passRateDelta"], 0)
+    with self.assertRaisesRegex(ValueError, "评分规则"):
+      compare_reports(previous, current)
+    for invalid in (True, "2", 99):
+      with self.assertRaises(ValueError):
+        compare_reports(current, dict(current, rubricVersion=invalid))
 
   def test_comparison_rejects_malformed_results(self):
     row = dict(case="java", dependencies=True, scope=True, compile="pass", behavior="pass",

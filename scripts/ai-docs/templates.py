@@ -31,8 +31,17 @@ def suggestion(scenario, dependency, strategy):
   ready = (dependency["artifact"] == starter and dependency.get("resolvedVersion")
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
            and strategy in ("sameVersion", "compiledFallback"))
-  action = ("确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板" if ready else
-            "先核对框架、单账号 Starter、配置及指南预检结果，按已有装配方式选择可复用部分")
+  artifact = dependency["artifact"] or ""
+  if ready:
+    action = "确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板"
+  elif "-multi-" in artifact:
+    action = "保留多账号映射，由服务端按可信账号选择对应服务，避免套用单账号配置或直接注入默认服务"
+  elif artifact.endswith("-solon-plugin"):
+    action = "保留 Solon 插件和路由，选用服务层逻辑，按项目测试框架改写 MockMvc 用例"
+  elif artifact.startswith("weixin-java-") and dependency.get("action") == "reuse":
+    action = "复用原生 SDK 的初始化和服务实例，按现有框架迁移业务校验和测试，不额外引入单账号 Starter"
+  else:
+    action = "先核对框架、单账号 Starter、配置及指南预检结果，按已有装配方式选择可复用部分"
   return {"status": "candidate" if ready else "review", "starter": starter, "integration": integration,
           "path": "templates/" + scenario, "next": action}
 

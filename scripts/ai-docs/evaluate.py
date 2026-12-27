@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from doctor import ROOT, dependencies
 
 TEMPLATES = Path(__file__).resolve().parent / "evaluation"
+# Increment when acceptance criteria change, independently of the SDK and JSON format.
+RUBRIC_VERSION = 2
 JAVA = Path("src/main/java/example")
 SDK = "weixin-java-miniapp"
 STARTER = "wx-java-miniapp-spring-boot-starter"
@@ -174,13 +176,16 @@ def grade(folder, case, java_home):
   if build not in files or adapter not in files:
     return result
   try:
-    declared, deps = dependencies(project / build)
+    declared, deps = dependencies(project / build, exercise=True)
   except (ET.ParseError, UnicodeError):
     return result
   required = [("com.github.binarywang", artifact, version())]
   if framework:
     required.append(tuple(framework.split(":")))
   result["dependencies"] = sorted(deps) == sorted(required) and declared in (str(level), f"1.{level}")
+  if not result["dependencies"]:
+    scope = "Gradle implementation" if case == "gradle" else "Maven 直接依赖的默认或 compile 范围"
+    result["diagnostics"] = [{"stage": "dependencies", "next": f"核对 Java 目标、原有依赖、SDK 坐标和版本，检查{scope}"}]
   if not java_home:
     result["reason"] = f"missing JDK {level}"
     return result
@@ -231,8 +236,8 @@ def report(rows, kind):
               and row["configuration"] == expected)
     results.append({**row, "pass": passed})
   passed = sum(row["pass"] for row in results)
-  return {"format": 1, "kind": kind, "sdkVersion": version(), "passed": passed, "total": len(results),
-          "passRate": round(passed / len(results), 6), "results": results}
+  return {"format": 1, "rubricVersion": RUBRIC_VERSION, "kind": kind, "sdkVersion": version(),
+          "passed": passed, "total": len(results), "passRate": round(passed / len(results), 6), "results": results}
 
 
 def valid_result(row):
@@ -255,14 +260,22 @@ def compare_reports(before, after):
     rows = data["results"]
     if not all(valid_result(row) for row in rows):
       raise ValueError("用例或评测阶段状态无效")
+    expected = report(rows, data.get("kind"))
+    if "rubricVersion" not in data:
+      # The first version had no rubric marker. Keep comparisons between two legacy reports working.
+      expected.pop("rubricVersion")
+    elif type(data["rubricVersion"]) is not int or data["rubricVersion"] != RUBRIC_VERSION:
+      raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
     if (data.get("kind") not in ("reference", "candidate")
         or any(type(data.get(key)) is not int for key in ("format", "passed", "total"))
-        or type(data.get("passRate")) not in (int, float) or report(rows, data["kind"]) != data):
+        or type(data.get("passRate")) not in (int, float) or expected != data):
       raise ValueError("评测格式、SDK 版本或计数不匹配")
     groups.append({row["case"]: row["pass"] for row in rows})
     if len(groups[-1]) != len(rows):
       raise ValueError("用例重复")
   old, new = groups
+  if before.get("rubricVersion") != after.get("rubricVersion"):
+    raise ValueError("评分规则版本不同，请用相同版本的工具重新评测两份候选实现")
   if before["kind"] != after["kind"] or old.keys() != new.keys():
     raise ValueError("仅比较相同评测类型与用例范围")
   return {"passRateDelta": round(after["passRate"] - before["passRate"], 6),

@@ -80,6 +80,8 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 
 比较要求评测类型、SDK 版本和用例集合一致。使用同一版任务和评分器。查看 `passRateDelta`、退步用例 `regressions`、改善用例 `improvements` 和持续失败的 `stillFailing`。即使总通过率持平，任何用例由通过变为失败，compare 也会返回 1。报告不可比时返回 2。工具会复算结果，拒绝把字符串当成布尔值、把布尔值当成计数，以及编译未通过却有行为测试结果等矛盾记录。
 
+报告中的 `rubricVersion` 表示评分规则版本。第 2 版增加了既有账号归属和依赖范围检查。同一 SDK 版本下也可能有不同的评分规则。两份缺少版本字段的旧报告仍可互相比较，旧报告与第 2 版报告不能混用。请保留首轮候选源码，用同一版评分器重新评分，另外保存新报告。
+
 ### 定位失败并复测
 
 1. 先看 `scope` 与 `dependencies`，核对允许修改的文件、Java 目标版本及依赖坐标。缺少任务文件或 JDK 时，后续步骤可能尚未执行。
@@ -91,8 +93,8 @@ AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，�
 
 ## 指标与边界
 
-- dependencies 比较声明的坐标、版本和 Java 目标。scope 检查约定源文件集合、既有会话组件与任务说明是否保持不变。
-- compile 使用对应产品的 Java 类路径编译候选适配器和验收代码。behavior 按任务检查实际调用与业务结果。登录任务覆盖 code 兑换、已有会话服务复用、重复登录、不同应用与用户隔离、空身份拒绝。
+- dependencies 比较声明的坐标、版本、依赖范围和 Java 目标。评测项目没有外部容器提供 SDK，Maven 需要默认或 `compile` 范围的直接 JAR 依赖，Gradle 的 Java 项目使用 `implementation` 直接声明。scope 检查约定源文件集合、既有会话组件与任务说明是否保持不变。
+- compile 使用评分器提供的产品类路径编译适配器和验收代码，即使编译成功，dependencies 失败仍会判为未通过。behavior 按任务检查实际调用与业务结果。登录验收先建立一个已有账号，检查登录能否为同一 AppID 和 OpenID 找回该账号并签发新会话，防止参数顺序写反后误建账号。空 AppID、空 OpenID 或登录结果缺失时均不得签发会话。
 - `configuration` 为配置绑定结果，未要求配置的用例记录 `not_required`。所有适用项都满足才计入 passed。passRate 是通过数除以全部选中用例数。首次成功率使用未修订的第一次评分，修复后的报告另存。未执行和超时需要单独说明。
 - 工具不执行候选项目构建脚本，不检查所有构建脚本改动，也不启动 Spring Boot、Solon 或 Gradle。支付和公众号任务模拟 SDK 的验签结果。真实签名和证书、框架装配、数据库事务与并发、微信权限需另行验证。
 

@@ -53,7 +53,11 @@ def handoff(result):
   for step in result["steps"]:
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
     if step.get("template"):
-      lines.append("- 采用 Spring MVC 模板时，" + step["template"]["integration"])
+      template = step["template"]
+      if template["status"] == "candidate":
+        lines.append("- 可选 Spring MVC 模板。" + template["next"] + "。" + template["integration"])
+      else:
+        lines.append("- 模板待核对。" + template["next"])
     lines.append("- " + PREFLIGHT[step["preflight"]["status"]] + "。" + step["compatibility"]["next"])
     if "review" in step:
       review = step["review"]
