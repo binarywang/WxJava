@@ -53,6 +53,28 @@ python3 scripts/ai-docs/wxjava.py plan payment \
 
 匹配依赖显式 import 或全限定类型名。它不解析完整 Java 作用域、重载、通配符导入或间接封装。同名变量可能误匹配，空列表也不能证明项目中没有实现。复用判断与示例编译状态相互独立。
 
+## 接入完整性检查
+
+完成接入后，在源码或解压的文档包根目录执行以下命令。多模块项目用 --build 选择诊断返回的构建文件。已有可信依赖清单时可加 --classpath-file。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/app --review
+```
+
+MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"miniapp-login","answers":{},"review":true}`。该选项与 verify 独立。review 不运行项目代码，verify 只编译指南示例。
+
+逐个查看 steps 中的 review 对象。报告保留 review 状态，不自动判定验收通过。
+
+| 字段 | 如何判断 |
+|---|---|
+| dependency | resolved 表示在导出清单发现建议依赖，declared 仅发现声明，unconfirmed 需核实装配方式。版本差异另见 notes |
+| configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
+| calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
+| exceptionMarkers | 同文件中首次出现的 catch、emptyCatch 和 throws 位置。需检查是否属于目标调用及异常传播路径 |
+| testCandidates | test 目录中同时有测试注解和目标调用的 Java 文件，最多五个。检查实际断言并单独运行测试 |
+| unreadableFiles | 无法读取的 Java 或配置文件数量 |
+| pending | 结合场景 acceptance 逐项核实。静态线索不能证明异常处理正确或测试覆盖充分 |
+
 ## 独立启动
 
 需要 Python 3.10+。从可信构建产物取得 wxjava_mcp 开头的 wheel，将下列路径替换为实际文件名。无需克隆 SDK。当前不依赖 PyPI 上已有同名发布。首次安装可能联网解析 MCP 依赖。

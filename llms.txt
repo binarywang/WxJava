@@ -9,6 +9,7 @@
 - [本地项目诊断](https://github.com/binarywang/WxJava/blob/develop/docs/ai/doctor.md)
 - [Agent 接入评测](https://github.com/binarywang/WxJava/blob/develop/docs/ai/evaluation.md)
 - [按业务意图查找能力](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)
+- [接入完整性检查](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#接入完整性检查)
 - [定位已有 SDK 调用与复用候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对已有实现)
 - [生成接入方案与验收清单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#生成接入方案)
 - [搜索、安装与版本化文档](https://github.com/binarywang/WxJava/blob/develop/docs/ai/tools.md)

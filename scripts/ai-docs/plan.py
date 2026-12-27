@@ -5,11 +5,13 @@ import re
 
 if __package__:
   from .doctor import diagnose, files
+  from .completeness import collect, summarize
   from .guide import guide
   from .preflight import preflight
   from .reuse import inspect_java, targets
 else:
   from doctor import diagnose, files
+  from completeness import collect, summarize
   from guide import guide
   from preflight import preflight
   from reuse import inspect_java, targets
@@ -23,27 +25,30 @@ ROLES = {
 }
 
 
-def candidates(project, builds, build, steps):
+def candidates(project, builds, build, steps, review):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
+  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {}, "unreadable": 0}
   for step in steps:
     step["reuseEvidence"] = []
   if not build:
-    return result
+    return result, evidence
   modules = {Path(b).parent for b in builds}
   for path in files(project / Path(build).parent):
     relative = path.relative_to(project)
     if next(p for p in relative.parents if p in modules) != Path(build).parent:
       continue
+    if review:
+      collect(path, relative, scenarios, evidence)
     if "test" in relative.parts:
       continue
     if re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       role = "配置"
     elif path.suffix == ".java":
-      for scenario, rank, evidence in inspect_java(path, relative.as_posix(), scenarios):
+      for scenario, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
         rows = ranked[scenario]
-        rows.append((rank, evidence))
+        rows.append((rank, hit))
         rows.sort(key=lambda item: (item[0], item[1]["file"]))
         del rows[5:]
       role = next((k for k, pattern in ROLES.items() if re.search(pattern, path.stem, re.I)), None)
@@ -53,7 +58,7 @@ def candidates(project, builds, build, steps):
       result[role].append(relative.as_posix())
   for step in steps:
     step["reuseEvidence"] = [row for _, row in ranked[step["scenario"]]]
-  return result
+  return result, evidence
 
 
 def dependency(module, scenario, context, resolved, config, notes):
@@ -95,7 +100,7 @@ def dependency(module, scenario, context, resolved, config, notes):
             ("reuse" if artifact in existing else "consider")}
   section = "ma" if artifact == "wx-java-miniapp-multi-spring-boot-starter" else product
   if artifact == f"{prefix}-spring-boot-starter" or section == "ma":
-    match = re.search(r"^## " + section + r"\s+```yaml\n(.*?)^```", config, re.M | re.S)
+    match = re.search(r"^## " + section + r"\s+(?:(?!^## ).)*?^```yaml\n(.*?)^```", config, re.M | re.S)
     if match:
       result["configurationExample"] = match[1].strip()
   if "configurationExample" not in result:
@@ -103,7 +108,9 @@ def dependency(module, scenario, context, resolved, config, notes):
   return result
 
 
-def plan(root, project, local, topic, answers, build="", verify=False):
+def plan(root, project, local, topic, answers, build="", verify=False, review=False):
+  if review and not project:
+    raise ValueError("接入检查需要 --project 指定业务项目")
   if not isinstance(answers, dict) or any(not isinstance(v, str) for v in answers.values()):
     raise ValueError("answers 应为问题 ID 到选项 ID 的对象")
   docs = root / "docs/ai"
@@ -170,7 +177,12 @@ def plan(root, project, local, topic, answers, build="", verify=False):
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S),
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse = candidates(project, builds, build, steps)
+  reuse, evidence = candidates(project, builds, build, steps, review)
+  if review:
+    for step in steps:
+      module = catalog[step["scenario"]]["module"]
+      step["review"] = summarize(step, dependencies[module], evidence, resolved)
+    notes.append("静态检查仅提供候选线索，请逐项核实 review.pending")
   file_checks = []
   if build:
     file_checks.append({"file": build, "task": "仅补充缺少的依赖，沿用现有版本管理"})

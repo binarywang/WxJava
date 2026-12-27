@@ -185,6 +185,34 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual([row["file"] for row in evidence("miniapp-login")],
                        ["Gateway.java", "Factory.java", "A0.java", "A1.java", "A2.java"])
 
+  def test_review(self):
+    with self.assertRaises(ValueError):
+      plan(ROOT, None, None, "miniapp-login", {}, review=True)
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
+      (project / "application.properties").write_text("wx.miniapp.app-id=private-value")
+      source = ("import cn.binarywang.wx.miniapp.api.WxMaService;\n"
+                "class Gateway { void run(WxMaService ma) { try { ma.getUserService().getSessionInfo(\"private-value\"); }\n"
+                "catch (Exception e) { /* ignored */ } }}")
+      (project / "Gateway.java").write_text(source)
+      tests = project / "src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "DemoTest.java").write_text(source.replace("void run", "@Test void run"))
+      (tests / "application.properties").write_text("wx.miniapp.secret=private-value")
+      result = plan(ROOT, project, None, "miniapp-login", {}, review=True)
+      self.assertEqual(result["status"], "review")
+      self.assertNotIn("private-value", json.dumps(result))
+      row = result["steps"][0]["review"]
+      self.assertEqual(row["dependency"], "declared")
+      self.assertEqual(row["configuration"][0]["location"]["line"], 1)
+      self.assertIsNone(row["configuration"][1]["location"])
+      self.assertEqual(row["calls"][0]["file"], "Gateway.java")
+      self.assertEqual(row["exceptionMarkers"][0]["kind"], "emptyCatch")
+      self.assertEqual(row["testCandidates"][0]["file"], "src/test/java/DemoTest.java")
+      other = plan(ROOT, project, None, "miniapp-phone", {}, review=True)["steps"][0]["review"]
+      self.assertFalse(other["calls"] or other["testCandidates"] or other["exceptionMarkers"])
+
   def test_verified_plan(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

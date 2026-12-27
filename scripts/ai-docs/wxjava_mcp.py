@@ -238,9 +238,10 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return preflight(root, sdk(), scenario)
 
   @server.tool(annotations=hints)
-  def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False) -> dict:
-    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译。"""
-    return plan(root, project, local, topic, answers, build, verify)
+  def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
+                       review: bool = False) -> dict:
+    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译，review 只读检查业务模块的接入线索。"""
+    return plan(root, project, local, topic, answers, build, verify, review)
 
   return server
 
