@@ -11,9 +11,11 @@ import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpCorpGroupService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainContact;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
@@ -27,6 +29,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAI
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_USER_CUSTOM_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CORP_SHARED_CHAIN_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.IMPORT_CHAIN_CONTACT;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.REMOVE_CORP;
 
@@ -156,5 +159,14 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
       request.addProperty("pending_corpid", pendingCorpId);
     }
     return executeChainRequest(REMOVE_CORP, request, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpChainImportResult importChainContact(String chainId, List<WxCpChainContact> contactList)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    request.add("contact_list", WxCpGsonBuilder.create().toJsonTree(contactList));
+    return executeChainRequest(IMPORT_CHAIN_CONTACT, request, WxCpChainImportResult.class);
   }
 }

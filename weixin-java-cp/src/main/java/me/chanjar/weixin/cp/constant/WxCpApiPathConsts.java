@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 批量导入上下游联系人。 */
+    String IMPORT_CHAIN_CONTACT = "/cgi-bin/corpgroup/import_chain_contact";
+
     /** 从上下游移除企业。 */
     String REMOVE_CORP = "/cgi-bin/corpgroup/corp/remove_corp";
 

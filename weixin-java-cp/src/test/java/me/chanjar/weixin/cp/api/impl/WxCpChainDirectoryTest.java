@@ -1,7 +1,9 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainContact;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
@@ -116,5 +118,21 @@ public class WxCpChainDirectoryTest {
     WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
     assertTrue(service.removeChainCorp("one", null, "pending").success());
     assertTrue(service.removeChainCorp("one", "corp", null).success());
+  }
+
+  @Test
+  public void importSubmitsNestedContactsAndReturnsAnAsyncJobId() throws Exception {
+    WxCpChainContact.Contact person = new WxCpChainContact.Contact().setName("测试成员")
+      .setIdentityType(2).setMobile("+000000000").setUserCustomId("18446744073709551614");
+    WxCpChainContact company = new WxCpChainContact().setCorpName("测试企业").setGroupPath("一级/二级")
+      .setCustomId("custom").setContactInfoList(Collections.singletonList(person));
+    when(cp.post("https://api.test/cgi-bin/corpgroup/import_chain_contact",
+      "{\"chain_id\":\"one\",\"contact_list\":[{\"corp_name\":\"测试企业\",\"group_path\":\"一级/二级\","
+        + "\"custom_id\":\"custom\",\"contact_info_list\":[{\"name\":\"测试成员\",\"identity_type\":2,"
+        + "\"mobile\":\"+000000000\",\"user_custom_id\":\"18446744073709551614\"}]}]}"))
+      .thenReturn("{\"errcode\":0,\"jobid\":\"job\"}");
+    String jobId = new WxCpCorpGroupServiceImpl(cp).importChainContact("one", Collections.singletonList(company))
+      .getJobId();
+    assertEquals(jobId, "job");
   }
 }

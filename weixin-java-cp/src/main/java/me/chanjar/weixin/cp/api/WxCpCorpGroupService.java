@@ -2,9 +2,11 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainContact;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
@@ -120,5 +122,18 @@ public interface WxCpCorpGroupService {
    */
   default WxCpBaseResp removeChainCorp(String chainId, String corpId, String pendingCorpId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持从上下游移除企业");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95821">批量导入上下游联系人</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param contactList 企业及其联系人，同一时间仅允许一个导入任务，含管理后台任务
+   * @return 异步任务 ID，提交成功后调用 WxCpService.getTaskResult(jobId) 查询实际结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainImportResult importChainContact(String chainId, List<WxCpChainContact> contactList)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持批量导入上下游联系人");
   }
 }
