@@ -3,6 +3,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaCheckEncryptedDataResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
+import cn.binarywang.wx.miniapp.bean.WxMaSoterSignatureResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.testng.annotations.Test;
 
@@ -47,6 +48,18 @@ public class WxMaUserIdentityTest {
     assertTrue(result.getValid());
     assertEquals(result.getCreateTime().longValue(), 3000000000L);
     assertFalse(users.checkEncryptedData(hash).getValid());
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(url));
+  }
+
+  @Test
+  public void sendsOriginalSoterJsonAsStringWithoutReformatting() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    String url = "https://api.weixin.qq.com/cgi-bin/soter/verify_signature";
+    String body = "{\"openid\":\"test-user\",\"json_string\":\"{ \\\"key\\\" : 1 }\",\"json_signature\":\"sig\"}";
+    when(service.post(url, body)).thenReturn("{\"errcode\":0,\"is_ok\":false}");
+    WxMaSoterSignatureResult result = new WxMaUserServiceImpl(service)
+      .verifySoterSignature("test-user", "{ \"key\" : 1 }", "sig");
+    assertFalse(result.getOk());
     assertTrue(new WxMaServiceImpl().isSensitiveRequest(url));
   }
 }

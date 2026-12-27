@@ -7,6 +7,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
+import cn.binarywang.wx.miniapp.bean.WxMaSoterSignatureResult;
 import cn.binarywang.wx.miniapp.bean.WxMaUserInfo;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
@@ -30,6 +31,7 @@ import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PHO
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PLUGIN_OPEN_PID_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.RESET_USER_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.SET_USER_STORAGE;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.VERIFY_SOTER_SIGNATURE_URL;
 
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
@@ -146,5 +148,15 @@ public class WxMaUserServiceImpl implements WxMaUserService {
     JsonObject request = new JsonObject();
     request.addProperty("encrypted_msg_hash", encryptedMsgHash);
     return WxMaSensitiveRequest.post(service, CHECK_ENCRYPTED_DATA_URL, request, WxMaCheckEncryptedDataResult.class);
+  }
+
+  @Override
+  public WxMaSoterSignatureResult verifySoterSignature(String openId, String resultJson, String resultJsonSignature)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("openid", openId);
+    request.addProperty("json_string", resultJson);
+    request.addProperty("json_signature", resultJsonSignature);
+    return WxMaSensitiveRequest.post(service, VERIFY_SOTER_SIGNATURE_URL, request, WxMaSoterSignatureResult.class);
   }
 }

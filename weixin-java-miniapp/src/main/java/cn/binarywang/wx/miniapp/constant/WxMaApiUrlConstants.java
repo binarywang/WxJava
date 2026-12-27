@@ -419,6 +419,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface User {
+    /** 验证生物认证签名。 */
+    String VERIFY_SOTER_SIGNATURE_URL = "https://api.weixin.qq.com/cgi-bin/soter/verify_signature";
+
     /** 检查加密信息。 */
     String CHECK_ENCRYPTED_DATA_URL = "https://api.weixin.qq.com/wxa/business/checkencryptedmsg";
 

@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
+import cn.binarywang.wx.miniapp.bean.WxMaSoterSignatureResult;
 import cn.binarywang.wx.miniapp.bean.WxMaUserInfo;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -174,5 +175,19 @@ public interface WxMaUserService {
    */
   default WxMaCheckEncryptedDataResult checkEncryptedData(String encryptedMsgHash) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持检查加密信息");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/soter/api_verifysignature.html">验证生物认证签名</a>。
+   *
+   * @param openId 用户的 openid
+   * @param resultJson wx.startSoterAuthentication 成功回调的 resultJSON 原始字符串
+   * @param resultJsonSignature 同一回调中的 resultJSONSignature
+   * @return 微信返回的验证结果，验证不通过时 ok 为 false
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaSoterSignatureResult verifySoterSignature(String openId, String resultJson, String resultJsonSignature)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持验证生物认证签名");
   }
 }
