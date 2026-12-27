@@ -2,6 +2,8 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaSchemeService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.scheme.WxMaGenerateNfcSchemeRequest;
+import cn.binarywang.wx.miniapp.bean.scheme.WxMaGenerateSchemeRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeResponse;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -68,5 +70,22 @@ public class WxMaSchemeQueryTest {
     verify(service).post(URL, "{\"query_type\":1}");
     assertNull(response.getSchemeInfo());
     assertEquals(response.getQuotaInfo().getRemainVisitQuota(), Long.valueOf(1000000L));
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void legacyImplementationInheritsUnsupportedQuery() throws Exception {
+    WxMaSchemeService legacyService = new WxMaSchemeService() {
+      @Override
+      public String generate(WxMaGenerateSchemeRequest request) {
+        return "weixin://dl/business/?t=FAKE_SCHEME";
+      }
+
+      @Override
+      public String generateNFC(WxMaGenerateNfcSchemeRequest request) {
+        return "weixin://dl/business/?t=FAKE_NFC_SCHEME";
+      }
+    };
+    assertEquals(legacyService.generate(null), "weixin://dl/business/?t=FAKE_SCHEME");
+    legacyService.queryScheme(WxMaQuerySchemeRequest.builder().queryType(1).build());
   }
 }

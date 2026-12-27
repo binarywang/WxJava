@@ -38,7 +38,10 @@ public interface WxMaSchemeService {
    * @param request 查询参数，查询 Scheme 信息时传入 Scheme 码，查询次数时将 queryType 设为 1
    * @return Scheme 信息或剩余访问次数
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此查询时抛出
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/qrcode-link/url-scheme/api_queryscheme.html">微信官方文档</a>
    */
-  WxMaQuerySchemeResponse queryScheme(WxMaQuerySchemeRequest request) throws WxErrorException;
+  default WxMaQuerySchemeResponse queryScheme(WxMaQuerySchemeRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 queryScheme");
+  }
 }

@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.WxMaXPayService;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryPunishmentReasonsResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import com.google.gson.JsonElement;
@@ -10,6 +11,7 @@ import org.testng.annotations.Test;
 
 import java.util.Collections;
 
+import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -64,5 +66,11 @@ public class WxMaXPayPunishmentReasonsTest {
     assertEquals(specification.getLimitationActionType(), "delayed");
     assertEquals(specification.getLimitationStartDate(), "2026-01-02");
     assertEquals(specification.getLimitationDate(), "2026-01-01");
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void legacyImplementationInheritsUnsupportedQuery() throws Exception {
+    WxMaXPayService legacyService = mock(WxMaXPayService.class, CALLS_REAL_METHODS);
+    legacyService.queryPunishmentReasons(WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build());
   }
 }

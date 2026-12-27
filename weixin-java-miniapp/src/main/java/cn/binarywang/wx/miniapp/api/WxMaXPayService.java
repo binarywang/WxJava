@@ -48,10 +48,13 @@ public interface WxMaXPayService {
    * @param sigParams 包含虚拟支付 AppKey 的签名参数
    * @return 对应的商家交易单号及订单信息，列表可能为空
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此查询时抛出
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_order_id_by_ios_order.html">微信官方文档</a>
    */
-  WxMaXPayQueryOrderIdByIosOrderResponse queryOrderIdByIosOrder(WxMaXPayQueryOrderIdByIosOrderRequest request,
-                                                               WxMaXPaySigParams sigParams) throws WxErrorException;
+  default WxMaXPayQueryOrderIdByIosOrderResponse queryOrderIdByIosOrder(WxMaXPayQueryOrderIdByIosOrderRequest request,
+                                                                       WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 queryOrderIdByIosOrder");
+  }
 
   /**
    * 查询虚拟支付商户被管控的原因及处理路径。
@@ -59,9 +62,12 @@ public interface WxMaXPayService {
    * @param sigParams 包含虚拟支付 AppKey 的签名参数
    * @return 商户信息、被管控能力及处理路径
    * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此查询时抛出
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_punishment_reasons.html">微信官方文档</a>
    */
-  WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException;
+  default WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 queryPunishmentReasons");
+  }
 
   /**
    * 取消虚拟币充值订单。

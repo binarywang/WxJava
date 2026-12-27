@@ -1,11 +1,13 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.WxMaXPayService;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import org.testng.annotations.Test;
 
+import static org.mockito.Answers.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,5 +54,11 @@ public class WxMaXPayIosOrderQueryTest {
     WxMaService service = mock(WxMaService.class);
     when(service.post(SIGNED_URL, BODY)).thenReturn("{\"errcode\":0,\"order_info_list\":[]}");
     assertTrue(new WxMaXPayServiceImpl(service).queryOrderIdByIosOrder(REQUEST, SIG_PARAMS).getOrderInfoList().isEmpty());
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void legacyImplementationInheritsUnsupportedQuery() throws Exception {
+    WxMaXPayService legacyService = mock(WxMaXPayService.class, CALLS_REAL_METHODS);
+    legacyService.queryOrderIdByIosOrder(REQUEST, SIG_PARAMS);
   }
 }
