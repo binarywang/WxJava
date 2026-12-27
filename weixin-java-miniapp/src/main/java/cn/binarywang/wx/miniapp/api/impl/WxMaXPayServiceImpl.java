@@ -64,6 +64,13 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
   }
 
   @Override
+  public WxMaXPayQueryOrderIdByIosOrderResponse queryOrderIdByIosOrder(WxMaXPayQueryOrderIdByIosOrderRequest request,
+                                                                      WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(QUERY_ORDER_ID_BY_IOS_ORDER_URL, request.toJson(), sigParams,
+      WxMaXPayQueryOrderIdByIosOrderResponse.class);
+  }
+
+  @Override
   public WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException {
     return postSensitiveQuery(QUERY_PUNISHMENT_REASONS_URL, "{}", sigParams,
       WxMaXPayQueryPunishmentReasonsResponse.class);

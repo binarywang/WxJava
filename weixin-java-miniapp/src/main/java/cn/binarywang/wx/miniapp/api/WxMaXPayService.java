@@ -42,6 +42,18 @@ public interface WxMaXPayService {
   WxMaXPayQueryOrderResponse queryOrder(WxMaXPayQueryOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException;
 
   /**
+   * 通过用户侧 Apple 支付凭证号查询虚拟支付订单。请避免轮询或一次大批量调用。
+   *
+   * @param request 包含 Apple 支付凭证号的查询参数
+   * @param sigParams 包含虚拟支付 AppKey 的签名参数
+   * @return 对应的商家交易单号及订单信息，列表可能为空
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_order_id_by_ios_order.html">微信官方文档</a>
+   */
+  WxMaXPayQueryOrderIdByIosOrderResponse queryOrderIdByIosOrder(WxMaXPayQueryOrderIdByIosOrderRequest request,
+                                                               WxMaXPaySigParams sigParams) throws WxErrorException;
+
+  /**
    * 查询虚拟支付商户被管控的原因及处理路径。
    *
    * @param sigParams 包含虚拟支付 AppKey 的签名参数

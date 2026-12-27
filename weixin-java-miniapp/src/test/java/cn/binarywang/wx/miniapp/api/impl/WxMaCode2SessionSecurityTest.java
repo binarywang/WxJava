@@ -7,6 +7,7 @@ import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
@@ -511,6 +512,31 @@ public class WxMaCode2SessionSecurityTest {
       }
       logs.assertSafe();
       logs.assertAbsent("pay_sig=");
+    }
+  }
+
+  @Test
+  public void iosOrderQueryShouldHideSignedUrlReceiptAndError() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"order_info_list\":[{\"transaction_id\":\"" + SESSION + "\"}]}")
+        .thenThrow(error(40097));
+      WxMaXPaySigParams sigParams = WxMaXPaySigParams.builder().appKey(SECRET).build();
+      WxMaXPayQueryOrderIdByIosOrderRequest request = WxMaXPayQueryOrderIdByIosOrderRequest.builder()
+        .iosOrderId("FAKE_IOS_RECEIPT").build();
+      assertEquals(service.getWxMaXPayService().queryOrderIdByIosOrder(request, sigParams)
+        .getOrderInfoList().get(0).getTransactionId(), SESSION);
+      try {
+        service.getWxMaXPayService().queryOrderIdByIosOrder(request, sigParams);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+      logs.assertAbsent("pay_sig=");
+      logs.assertAbsent("FAKE_IOS_RECEIPT");
     }
   }
 }
