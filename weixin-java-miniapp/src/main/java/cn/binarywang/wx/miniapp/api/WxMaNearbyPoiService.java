@@ -36,4 +36,14 @@ public interface WxMaNearbyPoiService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaNearbyPoiListResult getNearbyPoiList(int page, int pageRows) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/nearby-poi/api_setshowstatus.html">设置附近地点展示状态</a>。
+   *
+   * @param poiId 附近地点 ID
+   * @param show true 展示，false 隐藏
+   * @return 状态设置结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse setNearbyPoiShowStatus(String poiId, boolean show) throws WxErrorException;
 }

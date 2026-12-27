@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiResult;
 import com.google.gson.JsonObject;
 import java.util.Collections;
+import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
@@ -18,6 +19,7 @@ import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
 public class WxMaNearbyPoiTest {
 
@@ -88,5 +90,22 @@ public class WxMaNearbyPoiTest {
     assertEquals(poi.getQualificationAddress(), "地址");
     assertEquals(poi.getDisplayStatus().intValue(), 0);
     assertTrue(places.getNearbyPoiList(1, 100).getPoiList().isEmpty());
+  }
+
+  @Test
+  public void sendsNumericVisibilityAndReportsPendingReview() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    String url = "https://api.weixin.qq.com/wxa/setnearbypoishowstatus";
+    when(service.post(url, "{\"poi_id\":\"0009\",\"status\":0}")).thenReturn("{\"errcode\":0}");
+    when(service.post(url, "{\"poi_id\":\"0009\",\"status\":1}"))
+      .thenReturn("{\"errcode\":92005,\"errmsg\":\"pending\"}");
+    WxMaNearbyPoiServiceImpl places = new WxMaNearbyPoiServiceImpl(service);
+    assertEquals(places.setNearbyPoiShowStatus("0009", false).getErrcode().intValue(), 0);
+    try {
+      places.setNearbyPoiShowStatus("0009", true);
+      fail("Expected pending review");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 92005);
+    }
   }
 }
