@@ -111,4 +111,13 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     params.addProperty("plan_id", planId);
     return getContract(path, params);
   }
+
+  @Override
+  public void terminateContract(String contractId, String terminationNote, GlobalPapayMerchant merchant)
+    throws WxPayException {
+    String path = String.format("/v3/global/papay/contracts/%s/terminate", GlobalPayUtils.encode(contractId));
+    JsonObject body = merchantParams(merchant);
+    body.addProperty("termination_note", terminationNote);
+    payService.postV3WithWechatpaySerial(GlobalPayUtils.baseUrl(payService.getConfig()) + path, body.toString());
+  }
 }

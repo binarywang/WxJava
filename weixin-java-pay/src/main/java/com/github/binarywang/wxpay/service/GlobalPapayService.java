@@ -81,4 +81,16 @@ public interface GlobalPapayService {
    */
   GlobalPapayContract queryContractByCode(
     String outContractCode, int planId, GlobalPapayMerchant merchant) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015478">申请解约</a>。
+   * 成功时微信支付返回 HTTP 204，无响应体。
+   *
+   * @param contractId 微信支付返回的代扣协议 ID
+   * @param terminationNote 解约原因，长度 1 至 256
+   * @param merchant 商户身份。直连商户可传 null 使用配置中的应用 ID，机构模式需指定子商户号
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  void terminateContract(String contractId, String terminationNote, GlobalPapayMerchant merchant)
+    throws WxPayException;
 }

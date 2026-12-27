@@ -38,4 +38,12 @@ public class GlobalPapayContractTest {
     assertEquals(contract.getTerminationNote(), "解约");
     assertEquals(merchant.getAppId(), "unused");
   }
+
+  @Test
+  public void terminatesWithRequiredNoteAndNoResponseBody() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("");
+    client.getGlobalPapayService().terminateContract("01+2", "解约", new GlobalPapayMerchant().setSubMchId("sub"));
+    client.check("POST", "/v3/global/papay/contracts/01%2B2/terminate",
+      "{\"sp_appid\":\"configured\",\"sub_mchid\":\"sub\",\"termination_note\":\"解约\"}");
+  }
 }
