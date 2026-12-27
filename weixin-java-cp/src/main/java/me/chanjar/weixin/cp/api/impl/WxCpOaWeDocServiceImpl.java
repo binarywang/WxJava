@@ -6,14 +6,15 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpOaWeDocService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.doc.*;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.File;
 import java.util.List;
-import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -388,5 +389,30 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
     String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_BATCH_ADD);
     return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipResult.class);
+  }
+
+  private <T extends WxCpBaseResp> T postSheetPrivilege(String path, Object request, Class<T> resultType)
+    throws WxErrorException {
+    try {
+      String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+      String result = cpService.post(url, WxCpGsonBuilder.create().toJson(request));
+      return WxCpGsonBuilder.create().fromJson(result, resultType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public WxCpDocSmartSheetRuleList smartSheetGetSheetPrivilege(String docId, int type, List<Long> ruleIds)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("docid", docId);
+    request.addProperty("type", type);
+    if (ruleIds != null) {
+      request.add("rule_id_list", WxCpGsonBuilder.create().toJsonTree(ruleIds));
+    }
+    return postSheetPrivilege(WEDOC_SMARTSHEET_GET_SHEET_PRIV, request, WxCpDocSmartSheetRuleList.class);
   }
 }

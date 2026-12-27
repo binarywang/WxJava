@@ -639,4 +639,18 @@ public interface WxCpOaWeDocService {
   default WxCpWeDocVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持批量分配文档高级功能账号");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99935">查询智能表格子表权限</a>。
+   *
+   * @param docId 智能表格 ID
+   * @param type 1 为全员权限，2 为成员额外权限
+   * @param ruleIds 查询额外权限时可指定规则 ID 列表，全员权限传 null
+   * @return 子表的字段、记录和视图权限规则
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpDocSmartSheetRuleList smartSheetGetSheetPrivilege(String docId, int type, List<Long> ruleIds)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询智能表格子表权限");
+  }
 }

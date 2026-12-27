@@ -1,0 +1,69 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonParser;
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.doc.*;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static java.util.Collections.singletonList;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+public class WxCpDocSmartSheetPrivilegeTest {
+  private static final String ROOT = "https://api.test/cgi-bin/wedoc/smartsheet/content_priv/";
+  private WxCpService cp;
+  private WxCpOaWeDocServiceImpl docs;
+
+  @BeforeMethod
+  public void init() {
+    cp = mock(WxCpService.class);
+    WxCpConfigStorage config = mock(WxCpConfigStorage.class);
+    when(cp.getWxCpConfigStorage()).thenReturn(config);
+    when(config.getApiUrl(anyString())).thenAnswer(call -> "https://api.test" + call.getArgument(0));
+    docs = new WxCpOaWeDocServiceImpl(cp);
+  }
+
+  private void expect(String path, String body, String result) throws WxErrorException {
+    when(cp.post(eq(ROOT + path), anyString())).thenAnswer(call -> {
+      assertThat(GsonParser.parse(call.<String>getArgument(1))).isEqualTo(GsonParser.parse(body));
+      return result;
+    });
+  }
+
+  @Test
+  public void readsFieldAndRecordPermissions() throws WxErrorException {
+    expect("get_sheet_priv", "{\"docid\":\"d\",\"type\":1}",
+      "{\"errcode\":0,\"rule_list\":[{\"type\":1,\"priv_list\":[{\"sheet_id\":\"s\",\"priv\":2,"
+        + "\"can_insert_record\":false,\"can_delete_record\":true,\"can_create_modify_delete_view\":true,"
+        + "\"field_priv\":{\"field_range_type\":2,\"field_rule_list\":[{\"field_id\":\"f\","
+        + "\"field_type\":\"FIELD_TYPE_TEXT\",\"can_edit\":false}],\"field_default_rule\":{\"can_view\":true}},"
+        + "\"record_priv\":{\"record_range_type\":2,\"other_priv\":1,\"record_rule_list\":[{\"field_id\":\"f2\","
+        + "\"field_type\":\"FIELD_TYPE_SELECT\",\"oper_type\":2,\"value\":[\"option\"]}]}}]}]}");
+    WxCpDocSmartSheetRuleList rules = docs.smartSheetGetSheetPrivilege("d", 1, null);
+    WxCpDocSmartSheetPrivilege sheet = rules.getRuleList().get(0).getPrivList().get(0);
+    assertThat(sheet.getSheetId()).isEqualTo("s");
+    assertThat(sheet.getPriv()).isEqualTo("2");
+    assertThat(sheet.getCanInsertRecord()).isFalse();
+    assertThat(sheet.getCanDeleteRecord()).isTrue();
+    assertThat(sheet.getCanCreateModifyDeleteView()).isTrue();
+    assertThat(sheet.getFieldPriv().getFieldRuleList().get(0).getCanEdit()).isFalse();
+    assertThat(sheet.getFieldPriv().getFieldDefaultRule().getCanView()).isTrue();
+    assertThat(sheet.getRecordPriv().getRecordRuleList().get(0).getValue()).containsExactly("option");
+    assertThat(sheet.getRecordPriv().getOtherPriv()).isEqualTo(1);
+  }
+
+  @Test
+  public void queriesExtraRulesWithNumericIds() throws WxErrorException {
+    expect("get_sheet_priv", "{\"docid\":\"d\",\"type\":2,\"rule_id_list\":[4294967295]}",
+      "{\"errcode\":0,\"rule_list\":[{\"type\":2,\"rule_id\":4294967295,\"name\":\"team\","
+        + "\"priv_list\":[{\"sheet_id\":\"s\",\"priv\":\"4\"}]}]}");
+    WxCpDocSmartSheetRuleList.Rule rule = docs.smartSheetGetSheetPrivilege("d", 2, singletonList(4294967295L))
+      .getRuleList().get(0);
+    assertThat(rule.getRuleId()).isEqualTo(4294967295L);
+    assertThat(rule.getName()).isEqualTo("team");
+    assertThat(rule.getPrivList().get(0).getPriv()).isEqualTo("4");
+  }
+}

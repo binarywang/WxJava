@@ -275,6 +275,9 @@ public interface WxCpApiPathConsts {
    * The interface Oa.
    */
   interface Oa {
+    /** 查询智能表格子表权限。 */
+    String WEDOC_SMARTSHEET_GET_SHEET_PRIV = "/cgi-bin/wedoc/smartsheet/content_priv/get_sheet_priv";
+
     /** 分配文档高级功能账号。 */
     String WEDOC_VIP_BATCH_ADD = "/cgi-bin/wedoc/vip/batch_add";
 
