@@ -23,6 +23,7 @@ import me.chanjar.weixin.channel.bean.brand.BrandParam;
 import me.chanjar.weixin.channel.bean.brand.BrandSearchParam;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 视频号小店 品牌服务实现
@@ -69,14 +70,14 @@ public class WxChannelBrandServiceImpl implements WxChannelBrandService {
 
   @Override
   public WxChannelBaseResponse deleteBrandApply(String brandId) throws WxErrorException {
-    String reqJson = "{\"brand_id\":\"" + brandId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("brand_id", String.valueOf(brandId)).toString();
     String resJson = shopService.post(DELETE_BRAND_URL, reqJson);
     return ResponseUtils.decode(resJson, WxChannelBaseResponse.class);
   }
 
   @Override
   public BrandInfoResponse getBrandApply(String brandId) throws WxErrorException {
-    String reqJson = "{\"brand_id\":\"" + brandId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("brand_id", String.valueOf(brandId)).toString();
     String resJson = shopService.post(GET_BRAND_URL, reqJson);
     return ResponseUtils.decode(resJson, BrandInfoResponse.class);
   }
