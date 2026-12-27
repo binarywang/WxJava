@@ -752,6 +752,11 @@ public interface WxCpApiPathConsts {
      */
     String WEDOC_SMARTSHEET_UPDATE_RECORDS = "/cgi-bin/wedoc/smartsheet/update_records";
 
+    String WEDOC_SMARTSHEET_ADD_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/add_field_group";
+    String WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/delete_field_groups";
+    String WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/update_field_group";
+    String WEDOC_SMARTSHEET_GET_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/get_field_groups";
+
     String WEDOC_SMARTSHEET_GROUPCHAT_LIST = "/cgi-bin/wedoc/smartsheet/groupchat/list";
     String WEDOC_SMARTSHEET_GROUPCHAT_GET = "/cgi-bin/wedoc/smartsheet/groupchat/get";
     String WEDOC_SMARTSHEET_GROUPCHAT_UPDATE = "/cgi-bin/wedoc/smartsheet/groupchat/update";

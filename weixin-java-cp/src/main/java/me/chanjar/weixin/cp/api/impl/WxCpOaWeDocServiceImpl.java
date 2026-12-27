@@ -298,6 +298,33 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   }
 
   @Override
+  public WxCpDocSmartSheetFieldGroupResult smartSheetAddFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_ADD_FIELD_GROUP);
+    return WxCpDocSmartSheetFieldGroupResult.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
+  public WxCpBaseResp smartSheetDeleteFieldGroups(@NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS);
+    return WxCpBaseResp.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
+  public WxCpDocSmartSheetFieldGroupResult smartSheetUpdateFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP);
+    return WxCpDocSmartSheetFieldGroupResult.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
+  public WxCpDocSmartSheetFieldGroupResult smartSheetGetFieldGroups(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_GET_FIELD_GROUPS);
+    return WxCpDocSmartSheetFieldGroupResult.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
   public WxCpDocSmartSheetGroupChatResult smartSheetListGroupChats(
     @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_GROUPCHAT_LIST);

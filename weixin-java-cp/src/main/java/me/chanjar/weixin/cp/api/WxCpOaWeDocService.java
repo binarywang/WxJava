@@ -463,6 +463,45 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetUpdateRecords(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101100">添加智能表格字段编组，每个子表最多 150 个编组</a>。
+   *
+   * @param request 文档 ID、子表 ID、编组名称及可选字段列表
+   * @return 新增的编组
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpDocSmartSheetFieldGroupResult smartSheetAddFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101102">批量删除智能表格字段编组</a>。
+   *
+   * @param request 文档 ID、子表 ID 和待删除的编组 ID 列表
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp smartSheetDeleteFieldGroups(@NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101101">更新智能表格字段编组</a>。
+   *
+   * @param request 文档 ID、子表 ID、编组 ID 及待修改的名称或字段列表
+   * @return 更新后的编组
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpDocSmartSheetFieldGroupResult smartSheetUpdateFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101103">分页查询智能表格字段编组</a>。
+   *
+   * @param request 文档 ID、子表 ID 及可选分页参数
+   * @return 编组列表、总数及下一页偏移量
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpDocSmartSheetFieldGroupResult smartSheetGetFieldGroups(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+
+  /**
    * <a href="https://developer.work.weixin.qq.com/document/path/100989">分页查询智能表格自动化创建的群聊</a>。
    *
    * @param request 自建应用创建的智能表格 ID、可选游标和分页大小
