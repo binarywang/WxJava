@@ -57,6 +57,23 @@ class BusinessTests(unittest.TestCase):
     (self.root / "build.gradle").touch()
     self.assertEqual(plan(ROOT, self.root, None, "pay-refund", {}, **options)["id"], "build")
 
+  def test_injection_detail_requires_a_summary_reference_and_explicit_comparison(self):
+    args = (ROOT, self.root, None, "payment", {})
+    opts = dict(review=True, compare_qualifiers=True)
+    ref = "a" * 24
+    with self.assertRaisesRegex(ValueError, "compare_qualifiers"):
+      plan(*args, review=True, injection_detail=ref)
+    with self.assertRaisesRegex(ValueError, "review"):
+      plan(*args, compare_qualifiers=True, injection_detail=ref)
+    with self.assertRaisesRegex(ValueError, "同时"):
+      plan(*args, **opts, injection_summary=True, injection_detail=ref)
+    for invalid in ("", "/steps/0/review/business/sites/0/injection", "../pom.xml", 1):
+      with self.assertRaisesRegex(ValueError, "detailRef"):
+        plan(*args, **opts, injection_detail=invalid)
+    self.assertEqual(plan(*args, **opts, injection_detail=ref)["id"], "merchant")
+    with self.assertRaisesRegex(ValueError, "重新获取注入摘要"):
+      plan(ROOT, self.root, None, "cp-robot", {}, **opts, injection_detail=ref)
+
   def test_empty_injection_summary_distinguishes_coverage_and_truncation(self):
     def summary(topic):
       result = plan(ROOT, self.root, None, topic, {}, review=True, compare_qualifiers=True, injection_summary=True)

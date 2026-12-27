@@ -1,4 +1,6 @@
 """Collect evidence for a manual integration review, without executing business code."""
+import hashlib
+import json
 from pathlib import Path
 import re
 
@@ -144,15 +146,16 @@ def injection_checks(compiled, context, incomplete):
 
 
 def injection_locations(business):
-  """Return pointers relative to this step's review, with the owner of the candidate lists."""
+  """Keep the candidate owner and the originating SDK site alongside each review pointer."""
   for index, site in enumerate(business["sites"]):
-    yield site, site, f"/business/sites/{index}/injection"
+    yield site, site, f"/business/sites/{index}/injection", site
   traces = business["traces"]
   for group in ("paths", "unresolved"):
     for index, trace in enumerate(traces.get(group, [])):
+      site = business["sites"][trace["siteIndex"]]
       for hop, call in enumerate(trace["calls"]):
         context = trace if group == "unresolved" and hop == len(trace["calls"]) - 1 else call
-        yield call, context, f"/business/traces/{group}/{index}/calls/{hop}/injection"
+        yield call, context, f"/business/traces/{group}/{index}/calls/{hop}/injection", site
 
 
 def review_injections(business, evidence, pending):
@@ -167,7 +170,7 @@ def review_injections(business, evidence, pending):
   comparisons = set()
   explicit = set()
   components = False
-  for item, context, pointer in injection_locations(business):
+  for item, context, pointer, _ in injection_locations(business):
     hint = item.get("injection", {})
     kind = hint.get("kind")
     files = []
@@ -233,8 +236,35 @@ def review_injections(business, evidence, pending):
   return checks
 
 
-def summarize_injections(steps):
-  """Project the full review into a stable cross-scenario list with pointers back to that plan."""
+def injection_details(index, step, topic, build, truncated):
+  """Bind one reference to the public evidence for an injection, including both candidate groups."""
+  review = step["review"]
+  business = review["business"]
+  groups = {}
+  for row in review["injectionChecks"]:
+    groups.setdefault(row["at"], []).append(row)
+  for item, context, pointer, site in injection_locations(business):
+    rows = groups.get(pointer)
+    if not rows:
+      continue
+    keys = ("interface", "implementation", "candidates", "candidateCount", "reason", "factories", "factoryCount")
+    detail = {
+      "scenario": step["scenario"], "at": f"/steps/{index}/review" + pointer,
+      "file": rows[0]["file"], "line": rows[0]["line"], "anchor": business["anchor"],
+      "site": {"file": site["file"], "line": site["line"]},
+      "injection": item["injection"], "context": {key: context[key] for key in keys if key in context},
+      "checks": [{k: v for k, v in row.items() if k not in ("at", "file", "line")} for row in rows],
+    }
+    if item is not site:
+      detail["call"] = {"file": item["file"], "line": item["line"]}
+    # Never hash raw annotation values, source text or class bytes. Recompute on each request.
+    evidence = json.dumps([topic, build, truncated, detail], sort_keys=True, separators=(",", ":"))
+    detail["detailRef"] = hashlib.sha256(evidence.encode("utf-8")).hexdigest()[:24]
+    yield detail
+
+
+def summarize_injections(steps, topic, build, detail_ref):
+  """Return a cross-scenario list or the evidence for exactly one current reference."""
   checks, coverage = [], []
   for index, step in enumerate(steps):
     scenario = step["scenario"]
@@ -248,17 +278,25 @@ def summarize_injections(steps):
     else:
       status = "listed" if rows else "noChecks"
     truncated = bool(business and (business["truncated"] or business["traces"]["truncated"]))
-    coverage.append({"scenario": scenario, "status": status, "truncated": truncated, "preflight": step["preflight"]})
+    scope = {"scenario": scenario, "status": status, "truncated": truncated, "preflight": step["preflight"]}
+    coverage.append(scope)
     if not rows:
       continue
-    contexts = {pointer: context for _, context, pointer in injection_locations(business)}
-    for row in rows:
-      context = contexts[row["at"]]
-      check = {"scenario": scenario, **row, "at": f"/steps/{index}/review" + row["at"]}
-      if row["group"] != "injection":
-        sources = context["factories"] if row["group"] == "factories" else implementation_rows(context)
-        check["candidates"] = [{"file": source["file"], "line": source["line"]} for source in sources]
-      checks.append(check)
+    for detail in injection_details(index, step, topic, build, truncated):
+      if detail_ref is not None:
+        if detail["detailRef"] == detail_ref:
+          return {"coverage": [scope], "injectionDetail": detail}
+        continue
+      context = detail["context"]
+      location = {key: detail[key] for key in ("scenario", "at", "file", "line", "detailRef")}
+      for row in detail["checks"]:
+        check = {**location, **row}
+        if row["group"] != "injection":
+          sources = context["factories"] if row["group"] == "factories" else implementation_rows(context)
+          check["candidates"] = [{"file": source["file"], "line": source["line"]} for source in sources]
+        checks.append(check)
+  if detail_ref is not None:
+    raise ValueError("当前方案找不到对应的注入证据，请重新获取注入摘要并使用最新的 detailRef")
   checks.sort(key=lambda row: INJECTION_ORDER[row["reason"]])
   return {"coverage": coverage, "injectionChecks": checks}
 

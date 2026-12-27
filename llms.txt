@@ -11,6 +11,7 @@
 - [按业务意图查找能力](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)
 - [定位 SDK 和业务服务的 Spring 注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)
 - [汇总跨场景注入核对项与候选位置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨场景注入摘要)
+- [按摘要中的 detailRef 回查单个注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#回查单个注入点)
 - [按优先级核对多账号注入候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#注入核对清单)
 - [核对 Lombok 构造器和字段限定注解](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)
 - [从已有编译产物核对构造器参数注解](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对编译后的参数注解)

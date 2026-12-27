@@ -13,7 +13,9 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若 sites 或调用路径的 calls 中有 [injection](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)，从调用处回查字段、构造器或方法参数，逐一核对限定条件和实际账号。不同注入点即使使用同一实现类，也需验证账号隔离。
 
-多场景核对时可在审查和限定值比对均已开启的情况下，加 --injection-summary 或 injection_summary=true 获取[跨场景注入摘要](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨场景注入摘要)。先检查 coverage 和顶层 injectionChecks，按候选序号查本项 candidates。去掉摘要选项重跑后，从完整方案根节点沿摘要的 at 回查。空清单不能证明审查通过。
+多场景核对时可在审查和限定值比对均已开启的情况下，加 --injection-summary 或 injection_summary=true 获取[跨场景注入摘要](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨场景注入摘要)。先检查 coverage 和顶层 injectionChecks，按候选序号查本项 candidates。空清单不能证明审查通过。
+
+[回查单个注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#回查单个注入点)时保留其他参数，把摘要选项换成 --injection-detail 或 injection_detail，传入该项的 detailRef。同一引用只查一次，结合 injectionDetail.injection.compiled、context 和 checks 核对各组候选。引用失效时重新获取摘要。需要完整路径时去掉摘要和详情选项，从完整方案根节点沿摘要的 at 回查。
 
 完整方案启用限定值比对后先读 [review.injectionChecks](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#注入核对清单)。按顺序处理 reason 和 next，从当前 review 沿 at 回查注入点。分别检查工厂和实现，补查 unknownIndexes、omitted 和 scanIncomplete 指出的证据缺口。singleMatch 仍需联调或隔离测试确认，不能据此自动选择账号。
 

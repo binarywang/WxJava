@@ -235,6 +235,59 @@ class {name} implements Book {{
     for private in ("private-account", "privateReceiver", "privateLedger", "other-account", str(self.root)):
       self.assertNotIn(private, json.dumps(summary))
 
+  def test_cli_injection_detail_returns_only_the_selected_unresolved_call(self):
+    output = self.compile_books(['@Service("privateLedger")', '@Service("other-account")'])
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "plan", "pay-refund",
+               "--project", str(self.root), "--review", "--compare-qualifiers"]
+    summary = json.loads(subprocess.check_output([*command, "--injection-summary"]))
+    row = next(check for check in summary["injectionChecks"] if check["group"] == "implementations")
+    request = [*command, "--injection-detail", row["detailRef"]]
+    result = json.loads(subprocess.check_output(request))
+    self.assertEqual(result["coverage"], summary["coverage"])
+    self.assertNotIn("steps", result)
+    self.assertNotIn("injectionChecks", result)
+    detail = result["injectionDetail"]
+    self.assertEqual(detail["at"], row["at"])
+    self.assertEqual(detail["detailRef"], row["detailRef"])
+    self.assertEqual(detail["anchor"], "refundV3")
+    business = self.review(True)["business"]
+    site = business["sites"][0]
+    issue = business["traces"]["unresolved"][0]
+    call = issue["calls"][-1]
+    for name, source in [("call", call), ("site", site)]:
+      self.assertEqual(detail[name], {"file": source["file"], "line": source["line"]})
+    self.assertEqual(detail["injection"], call["injection"])
+    self.assertEqual(detail["context"]["candidates"], issue["candidates"])
+    self.assertEqual(detail["context"]["reason"], "multipleImplementations")
+    self.assertEqual([check["group"] for check in detail["checks"]], ["implementations"])
+    for private in ("privateLedger", "other-account", "unrelated", "privateReceiver", str(self.root)):
+      self.assertNotIn(private, json.dumps(result))
+    (output / "Ledger0.class").unlink()
+    changed = subprocess.run(request, capture_output=True, text=True)
+    self.assertEqual(changed.returncode, 2)
+    self.assertIn("重新获取注入摘要", changed.stderr)
+    self.assertFalse(changed.stdout)
+
+  def test_injection_detail_distinguishes_scenarios_sharing_a_field(self):
+    self.entry.write_text(self.entry.read_text().replace("privateReceiver.refundV3",
+                          "privateReceiver.parseOrderNotifyV3Result(null, null); privateReceiver.refundV3"))
+    self.compile()
+    args = (ROOT, self.root, None, "payment", dict(merchant="direct", channel="miniapp", refund="yes", sharing="no"))
+    opts = dict(review=True, compare_qualifiers=True)
+    notify, refund = plan(*args, **opts, injection_summary=True)["injectionChecks"]
+    self.assertNotEqual(notify["detailRef"], refund["detailRef"])
+    with patch("subprocess.run", side_effect=AssertionError("must not run project code")):
+      result = plan(*args, **opts, injection_detail=refund["detailRef"])
+    self.assertEqual([row["scenario"] for row in result["coverage"]], ["pay-refund"])
+    detail = result["injectionDetail"]
+    self.assertEqual(detail["scenario"], "pay-refund")
+    self.assertNotIn("call", detail)
+    self.assertEqual(detail["injection"]["compiled"], self.evidence(True))
+    self.assertEqual(detail["checks"][0]["reason"], "noCandidates")
+    self.assertFalse(detail["context"])
+    with self.assertRaisesRegex(ValueError, "重新获取注入摘要"):
+      plan(ROOT, self.root, None, "pay-refund", {}, **opts, injection_detail=refund["detailRef"])
+
   def test_resource_compares_only_explicit_component_names_and_respects_limit(self):
     self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',
                         '@Service("${secretSetting}")', '@Service', '@Qualifier("privateLedger")',

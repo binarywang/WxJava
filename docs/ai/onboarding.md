@@ -243,7 +243,28 @@ MCP 的 `plan_integration` 使用以下参数。摘要要求显式开启审查�
 
 1. 读顶层 `injectionChecks`，按[核对优先级](#注入核对清单)处理。同一优先级保留场景顺序，同一注入点跨场景分别列出。每项的 `scenario` 标明业务场景。工厂和实现各有自己的 `candidates`，可直接用 `nameMatches`、`qualifierMatches`、`unknownIndexes` 中的序号查该项的候选源码文件和行号。
 2. 核对 `coverage`。每个场景的 `status` 分为已列出核对项（`listed`）、找到调用但没有可比对的注入点（`noChecks`）、未定位到调用（`noSites`）和暂无专项规则（`unsupported`）。`preflight` 保留示例预检结果。遇到 `truncated=true` 或顶层 `unreadableFiles` 非零时补查遗漏，空清单不能证明账号隔离正确。
-3. 回查时保持代码、编译产物和其他参数不变，去掉 `--injection-summary` 或 `injection_summary` 后重跑。摘要的 `at` 从**完整方案根节点**开始，例如 `/steps/3/review/business/traces/unresolved/0/calls/0/injection`。完整方案各步骤内的 `at` 仍相对于该步骤的 `review`。需要测试报告时也使用完整方案。
+3. 只想核对一个注入点时，用该项的 `detailRef` [回查单个注入点](#回查单个注入点)。需要完整调用路径或测试报告时，保持代码、编译产物和其他参数不变，去掉摘要选项后重跑。摘要的 `at` 从**完整方案根节点**开始，例如 `/steps/3/review/business/traces/unresolved/0/calls/0/injection`。完整方案各步骤内的 `at` 仍相对于该步骤的 `review`。
+
+### 回查单个注入点
+
+沿用上面的支付向导参数，把 `--injection-summary` 换成 `--injection-detail`，将选中项的 `detailRef` 赋给 `DETAIL_REF`。例如要排查退款路径中名称和限定注解指向不同实现的情况，选取 `scenario=pay-refund`、`reason=splitMatches` 的条目。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan payment \
+  --answers '{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}' \
+  --project /absolute/app --build payments/pom.xml \
+  --review --compare-qualifiers --injection-detail "$DETAIL_REF"
+```
+
+使用 MCP 时，保留 `plan_integration` 的其他参数，移除 `injection_summary`，把选中的 `detailRef` 字符串传给 `injection_detail`。同一场景同一注入点的工厂和实现共用一个引用，只需查询一次。
+
+读返回的 `injectionDetail`，按下列顺序定位。
+
+1. `file` 和 `line` 指向注入声明，`anchor` 和 `site` 指向 SDK 方法与调用位置。经过其他方法时，`call` 标出使用该注入对象的调用位置。
+2. 查看 `injection.compiled` 的编译产物状态和比对结果。按 `checks[].group` 分别核对 `context.factories`、已定位的 `context.implementation` 或未确定的 `context.candidates`。若有 `context.reason`，用它判断为什么未能定位唯一实现。
+3. 按 `checks[].next` 验证实际装配和账号隔离。`coverage` 只列出该场景，仍要留意截断和未读文件。
+
+每次回查都会重新扫描。引用由主题、构建文件相对路径和该注入点的脱敏证据生成。位置、候选或比对结果变化导致引用失效时，重新获取摘要。引用不含限定值原文，也不能用来证明源码或账号未变化。
 
 ### 注入核对清单
 

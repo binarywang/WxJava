@@ -116,6 +116,20 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(locations["implementations"][0]["file"], "Binding.java")
     self.assertNotIn("do-not-return", json.dumps(summary))
     self.assertNotIn("internal-binding", json.dumps(summary))
+    refs = {row["detailRef"] for row in summary["injectionChecks"] if row["at"] == "/steps/0/review" + pointer}
+    self.assertEqual(len(refs), 1)
+    detail_options = dict(topic="miniapp-login", answers={}, review=True, compare_qualifiers=True,
+                          injection_detail=refs.pop())
+    selected = await self.call(session, "plan_integration", **detail_options)
+    detail = selected["injectionDetail"]
+    self.assertEqual({row["group"] for row in detail["checks"]}, set(groups))
+    self.assertEqual(detail["site"]["file"], "Gateway.java")
+    self.assertEqual(detail["context"]["implementation"]["file"], "Binding.java")
+    self.assertEqual(detail["context"]["factories"][0]["classAnnotations"], {"Profile": 2})
+    self.assertNotIn("OtherGateway.java", json.dumps(selected))
+    self.assertNotIn("do-not-return", json.dumps(selected))
+    self.assertNotIn("internal-binding", json.dumps(selected))
+    self.assertTrue((await session.call_tool("plan_integration", {**detail_options, "injection_summary": True})).isError)
     compared_business = compared["steps"][0]["review"]["business"]
     sites = compared_business["sites"]
     self.assertNotIn("compiled", business["sites"][0]["injection"])
@@ -124,6 +138,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(resource["annotations"], ["Resource"])
     self.assertEqual(resource["factoryComparisons"][0]["beanName"], "same")
     hop = compared_business["traces"]["paths"][0]["calls"][1]
+    self.assertEqual(detail["injection"], hop["injection"])
     constructor = hop["injection"]["compiled"]
     self.assertEqual(constructor["parameterIndex"], 0)
     self.assertEqual(constructor["factoryComparisons"], [

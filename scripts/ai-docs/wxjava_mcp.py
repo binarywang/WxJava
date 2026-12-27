@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import sys
+from typing import Optional
 from zipfile import BadZipFile
 
 from mcp.server.fastmcp import FastMCP
@@ -239,13 +240,16 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
-                       review: bool = False, compare_qualifiers: bool = False, injection_summary: bool = False) -> dict:
+                       review: bool = False, compare_qualifiers: bool = False, injection_summary: bool = False,
+                       injection_detail: Optional[str] = None) -> dict:
     """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
     verify 启用逐项编译，review 只读检查接入线索、业务约束、调用路径、Spring 注入、Lombok 编译产物及已有测试报告。
     review 时可选 compare_qualifiers，在本地比对注入点与接口实现、候选工厂的限定注解和名称，不输出原值。
-    两者均启用时可用 injection_summary 仅汇总跨场景 injectionChecks、候选位置和 coverage。摘要的 at 从完整方案根节点回查，
+    两者均启用时可用 injection_summary 汇总跨场景 injectionChecks、候选位置和 coverage。
+    单项回查时关闭 injection_summary，将该项的 detailRef 传给 injection_detail。摘要的 at 从完整方案根节点回查，
     完整方案中 review.injectionChecks 的 at 从当前 review 回查。"""
-    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers, injection_summary)
+    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers,
+                injection_summary, injection_detail)
 
   return server
 

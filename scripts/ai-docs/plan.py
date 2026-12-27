@@ -121,9 +121,14 @@ def dependency(module, scenario, context, resolved, config, notes):
 
 
 def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False,
-         injection_summary=False):
-  if injection_summary and not compare_qualifiers:
-    raise ValueError("注入摘要需要启用 --compare-qualifiers 或 compare_qualifiers=true")
+         injection_summary=False, injection_detail=None):
+  if injection_detail is not None:
+    if injection_summary:
+      raise ValueError("不能同时请求注入摘要和单项详情")
+    if not isinstance(injection_detail, str) or not re.fullmatch(r"[0-9a-f]{24}", injection_detail):
+      raise ValueError("请使用注入摘要中返回的 detailRef")
+  if (injection_summary or injection_detail is not None) and not compare_qualifiers:
+    raise ValueError("注入摘要或详情需要启用 --compare-qualifiers 或 compare_qualifiers=true")
   if compare_qualifiers and not review:
     raise ValueError("比较限定值需要启用 review 接入检查")
   if review and not project:
@@ -200,10 +205,14 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)
-    if injection_summary:
-      notes.append("仅汇总静态注入线索，空清单不代表通过。关闭注入摘要后，按 at 从完整方案根节点回查证据")
+    if injection_summary or injection_detail is not None:
+      if injection_summary:
+        notes.append("空清单不代表通过。用 detailRef 查询单项详情，或按 at 从完整方案根节点回查证据")
+      else:
+        notes.append("仅展示选中注入点的静态证据，需核实实际装配和账号隔离")
       return {"status": "review", "topic": topic, "indexVersion": version, "build": build,
-              "unreadableFiles": evidence["unreadable"], **summarize_injections(steps), "notes": notes}
+              "unreadableFiles": evidence["unreadable"],
+              **summarize_injections(steps, topic, build, injection_detail), "notes": notes}
     attach_reports(project, build, steps, evidence["classes"])
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
