@@ -157,7 +157,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 ```
 
 1. 从 Notify.java 第 16 行的 SDK 调用回查第 13 行的字段赋值，再查看第 12 行的构造器参数及限定注解。注入记录的行号都属于当前调用文件。
-2. 对照同一条记录的 `factories`，打开两个[工厂方法](#核对-spring-工厂方法)，检查限定条件、配置来源及对应的商户。候选按类型匹配，工具不会读取限定值来替你选择。补充两个商户的隔离测试，验证通知不能串用服务。
+2. 对照同一条记录的 `factories`，打开两个[工厂方法](#核对-spring-工厂方法)，检查限定条件、配置来源及对应的商户。候选按类型匹配。对于 Lombok 生成的构造器，还可[在本地比较限定值](#比较限定值和候选工厂)。补充两个商户的隔离测试，验证通知不能串用服务。
 3. 继续检查业务服务时，查看 `traces.paths[].calls[]` 和 `traces.unresolved[].calls[]` 中的 `injection`。分别核对各个注入点，即使它们调用相同的实现方法。
 
 | kind | 核对位置 |
@@ -202,7 +202,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 }
 ```
 
-`parameterIndex` 从 0 开始。`annotations` 只列出字段和参数共有的、运行时可见的限定注解类型。工具跳过注解值，不输出字段名或参数名。即使类型相同，也需核实限定值、实际装配和商户隔离。
+`parameterIndex` 从 0 开始。`annotations` 只列出字段和参数共有的、运行时可见的限定注解类型。默认跳过注解值，不输出字段名或参数名。即使类型相同，也需核实限定值、实际装配和商户隔离。
 
 | status | 如何处理 |
 |---|---|
@@ -215,6 +215,41 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | unreadable | 文件无法解析、受大小限制或路径含符号链接，无法据此判断注解是否存在 |
 
 工具只读所选模块的 Maven `target/classes` 或 Gradle `build/classes/java/main`，按包名及类名定位文件。只匹配单个构造器中的对应参数。多个参数类型相同时，需有可唯一匹配字段名的 `MethodParameters` 元数据，例如使用 `-parameters` 编译。不会按字段顺序猜测。单个文件上限 1 MiB，每次方案最多读取 8 MiB。检查不加载业务类、不执行构建脚本。时间戳只能提示可能过期，无法确认线上运行版本。
+
+### 比较限定值和候选工厂
+
+例如两个商户各有一个 `WxPayService`，退款服务用 Lombok 生成构造器。要核对构造器参数上的限定值与字段、候选工厂是否一致，在业务模块已经编译后运行以下命令。
+
+```shell
+python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --build payments/pom.xml --review --compare-qualifiers
+```
+
+也可在 MCP 的 `plan_integration` 传入 `{"topic":"pay-refund","answers":{},"build":"payments/pom.xml","review":true,"compare_qualifiers":true}`。两种方式都只在本地比较现有编译产物，不返回限定值、Bean 名、别名或工厂方法名。默认关闭，需配合接入检查使用。
+
+先看 `injection.compiled.status`。只有 `present` 才会进一步给出 `valueComparison`，表示同一编译类中字段和对应构造器参数的限定值是否相同。
+
+| valueComparison | 下一步 |
+|---|---|
+| same | 查看 `factoryComparisons`，逐个核对当前注入点的候选工厂 |
+| different | 核对生成代码、实际构造器及所用模块版本，确认参数为何使用了不同的限定值 |
+| unknown | 缺少显式非空字符串、出现占位符或表达式、存在多个限定注解时，需手动核对 |
+
+仅当限定值相同且已定位工厂时才列出比较结果。下面是 `factoryComparisons` 中的一条记录。
+
+```json
+{
+  "factoryIndex": 0,
+  "file": "payments/target/classes/shop/Config.class",
+  "status": "compared",
+  "beanName": "same",
+  "qualifier": "same"
+}
+```
+
+1. 用从 0 开始的 `factoryIndex` 找到当前调用的 `factories`。示例中应打开第一个工厂方法的源码。若注入点在 `traces.unresolved[].calls` 最后一步，使用该条未解析记录上的 `factories`。
+2. `qualifier` 比较方法上同类型限定注解的值，缺少对应注解时省略。`beanName` 比较显式 `@Bean` 名称及别名。名称和别名都是固定字符串时，任一相同即记为 `same`，全部不同时记为 `different`。含有占位符、表达式或空值时记为 `unknown`。未指定名称时用 `methodName` 比较方法名。
+3. `compared` 表示已定位编译后的工厂方法。重载或同一行存在多个工厂时返回 `ambiguous`，其余不可用状态见[编译产物检查](#核对编译后的参数注解)。工厂编译类更新后，也要重新核实已有测试报告的时效。
+4. 工具保留全部已列出的候选，不执行工厂或解析配置表达式。即使只有一项相同，也需核实注册条件、实际生效的 Bean 和商户隔离。名称与限定注解给出不同线索时，优先检查该工厂和调用点。
 
 ### 核对接口实现候选
 

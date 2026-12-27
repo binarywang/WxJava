@@ -150,6 +150,7 @@ def injection_points(source, declaration, methods, qualify, registration):
 class SpringBeans:
   def __init__(self):
     self.by_type = defaultdict(list)
+    self.bindings = {}
     self.cache = {}
 
   def add(self, file, source, declaration, methods, qualify):
@@ -172,7 +173,11 @@ class SpringBeans:
       header = source[method.header:method.declaration].split()
       if not header or not re.fullmatch(r"[\w.$]+", header[-1]):
         continue
-      self.by_type[qualify(header[-1])].append({
+      declared = qualify(header[-1])
+      location = (file, method_line)
+      # Keep factory identifiers private. Several declarations can share one source line.
+      self.bindings[location] = None if location in self.bindings else (qualify(declaration[2]), method.name, declared)
+      self.by_type[declared].append({
         "file": file, "line": method_line,
         "methodAnnotations": annotations, **owner,
       })

@@ -96,8 +96,12 @@ def business_sources(business):
       yield item["file"]
     hint = item.get("injection", {})
     yield from hint.get("configFiles", [])
-    if "file" in hint.get("compiled", {}):
-      yield hint["compiled"]["file"]
+    compiled = hint.get("compiled", {})
+    if "file" in compiled:
+      yield compiled["file"]
+    for comparison in compiled.get("factoryComparisons", []):
+      if "file" in comparison:
+        yield comparison["file"]
     for name in ("interface", "implementation"):
       if name in item:
         yield item[name]["file"]

@@ -120,7 +120,9 @@ def dependency(module, scenario, context, resolved, config, notes):
   return result
 
 
-def plan(root, project, local, topic, answers, build="", verify=False, review=False):
+def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False):
+  if compare_qualifiers and not review:
+    raise ValueError("比较限定值需要启用 review 接入检查")
   if review and not project:
     raise ValueError("接入检查需要 --project 指定业务项目")
   if not isinstance(answers, dict) or any(not isinstance(v, str) for v in answers.values()):
@@ -191,7 +193,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "acceptance": page.partition("## 验收")[2].strip()})
   reuse, evidence = candidates(project, builds, build, steps, review)
   if review:
-    evidence["compiled"] = CompiledInjections(project, build)
+    evidence["compiled"] = CompiledInjections(project, build, compare_qualifiers)
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)

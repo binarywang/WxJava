@@ -49,21 +49,33 @@ class Entry {
   void submit(WxPayRefundV3Request request) throws Exception { privateReceiver.refundV3(request); }
 }""")
 
-  def compile(self, copy=True, names=False):
-    if copy:
-      self.config.write_text(self.config.read_text() +
-                             "lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier\n")
-    return compile_fixture(self.module, self.entry, names=names) / "shop/Entry.class"
+  def compile(self, copy=True, names=False, extra=()):
+    directive = "lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier\n"
+    if copy and directive not in self.config.read_text():
+      self.config.write_text(self.config.read_text() + directive)
+    return compile_fixture(self.module, self.entry, names=names, extra=extra) / "shop/Entry.class"
 
-  def review(self):
+  def write_report(self):
+    tests = self.module / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "PayTest.java").write_text("import com.github.binarywang.wxpay.service.WxPayService; "
+                                       "class PayTest { @Test void run(WxPayService pay) { pay.refundV3(req); } }")
+    xml = self.module / "target/surefire-reports/TEST-PayTest.xml"
+    xml.parent.mkdir(parents=True)
+    xml.write_text('<testsuite><testcase classname="PayTest"/></testsuite>')
+    return xml
+
+  def review(self, compare=False):
     with patch("subprocess.run", side_effect=AssertionError("review must not run project code")):
-      report = plan(ROOT, self.root, None, "pay-refund", {}, build=self.build.relative_to(self.root).as_posix(), review=True)
-    for private in ("private-account", "privateReceiver", "unrelated", str(self.root)):
+      report = plan(ROOT, self.root, None, "pay-refund", {}, build=self.build.relative_to(self.root).as_posix(),
+                    review=True, compare_qualifiers=compare)
+    for private in ("private-account", "privateReceiver", "unrelated", str(self.root), "other-account",
+                    "privateFactory", "internalAlias", "secretSetting", "privateLedger"):
       self.assertNotIn(private, json.dumps(report))
     return report["steps"][0]["review"]
 
-  def evidence(self):
-    return self.review()["business"]["sites"][0]["injection"]["compiled"]
+  def evidence(self, compare=False):
+    return self.review(compare)["business"]["sites"][0]["injection"]["compiled"]
 
   def test_maven_qualifier_and_freshness(self):
     self.assertEqual(self.evidence()["status"], "notFound")
@@ -98,19 +110,16 @@ public @interface Named { String value(); }""")
                           .replace("privateReceiver.refundV3", "unrelated.check(); privateReceiver.refundV3"))
     self.config.write_text(self.config.read_text() + "lombok.copyableAnnotations += jakarta.inject.Named\n")
     path = compile_fixture(self.module, self.entry, extra=(named, book)) / "shop/Entry.class"
-    tests = self.module / "src/test/java"
-    tests.mkdir(parents=True)
-    (tests / "PayTest.java").write_text("import com.github.binarywang.wxpay.service.WxPayService; "
-                                       "class PayTest { @Test void run(WxPayService pay) { pay.refundV3(req); } }")
-    xml = self.module / "target/surefire-reports/TEST-PayTest.xml"
-    xml.parent.mkdir(parents=True)
-    xml.write_text('<testsuite><testcase classname="PayTest"/></testsuite>')
+    xml = self.write_report()
     review = self.review()
     compiled = review["business"]["traces"]["paths"][0]["calls"][0]["injection"]["compiled"]
     self.assertEqual(compiled["status"], "present")
     self.assertEqual(compiled["parameterIndex"], 0)
     self.assertEqual(compiled["annotations"], ["Named"])
     self.assertEqual(review["business"]["sites"][0]["injection"]["compiled"]["status"], "missing")
+    compared = self.review(True)["business"]
+    self.assertEqual(compared["traces"]["paths"][0]["calls"][0]["injection"]["compiled"]["valueComparison"], "same")
+    self.assertNotIn("valueComparison", compared["sites"][0]["injection"]["compiled"])
     self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
     later = xml.stat().st_mtime + 60
     os.utime(path, (later, later))
@@ -124,6 +133,99 @@ public @interface Named { String value(); }""")
     matched = self.evidence()
     self.assertEqual(matched["status"], "present")
     self.assertEqual(matched["parameterIndex"], 1)
+
+  def test_opt_in_compares_each_injection_without_picking_a_factory(self):
+    with self.assertRaisesRegex(ValueError, "review"):
+      plan(ROOT, self.root, None, "pay-refund", {}, compare_qualifiers=True)
+    self.entry.write_text(self.entry.read_text()
+                          .replace("private final String unrelated;",
+                                   '@Qualifier("other-account") private final WxPayService unrelated;')
+                          .replace("privateReceiver.refundV3(request);",
+                                   "privateReceiver.refundV3(request); unrelated.refundV3(request);"))
+    config = self.entry.with_name("Config.java")
+    config.write_text("""package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Qualifier;
+@org.springframework.context.annotation.Configuration
+class Config {
+  @Bean(name = {"internalAlias", "private-account"}) @Qualifier("private-account")
+  WxPayService privateFactory() { return null; }
+  @Bean @Qualifier("other-account")
+  WxPayService second() { return null; }
+  @Bean("${secretSetting}") WxPayService third() { return null; }
+}""")
+    config_class = self.compile(names=True, extra=(config,)).with_name("Config.class")
+    self.assertNotIn("valueComparison", self.evidence())
+    review = self.review(True)
+    first, second = review["business"]["sites"]
+    self.assertEqual(first["factories"], second["factories"])
+    self.assertEqual(first["factoryCount"], 3)
+    result = first["injection"]["compiled"]
+    self.assertEqual(result["valueComparison"], "same")
+    path = "payments/target/classes/shop/Config.class"
+    self.assertEqual(result["factoryComparisons"], [
+      {"factoryIndex": 0, "file": path, "status": "compared", "beanName": "same", "qualifier": "same"},
+      {"factoryIndex": 1, "file": path, "status": "compared", "methodName": "different", "qualifier": "different"},
+      {"factoryIndex": 2, "file": path, "status": "compared", "beanName": "unknown"},
+    ])
+    other = second["injection"]["compiled"]["factoryComparisons"]
+    self.assertEqual([row.get("qualifier") for row in other], ["different", "same", None])
+    later = config_class.stat().st_mtime + 60
+    os.utime(config, (later, later))
+    self.assertEqual(self.evidence(True)["factoryComparisons"][0],
+                     {"file": path, "factoryIndex": 0, "status": "stale"})
+    config_class.unlink()
+    self.assertEqual(self.evidence(True)["factoryComparisons"][0], {"factoryIndex": 0, "status": "notFound"})
+
+  def test_inconsistent_or_dynamic_values_are_not_a_match(self):
+    # Simulate a separately generated constructor with the right annotation type but another qualifier.
+    source = self.entry.read_text()
+    compiled = self.root / "Entry.java"
+    compiled.write_text(source.replace("@lombok.RequiredArgsConstructor", "").replace("class Entry {", """class Entry {
+  Entry(String arg, @Qualifier("other-account") WxPayService privateReceiver) {
+    this.unrelated = arg; this.privateReceiver = privateReceiver;
+  }"""))
+    compile_fixture(self.module, compiled)
+    result = self.evidence(True)
+    self.assertEqual(result["status"], "present")
+    self.assertEqual(result["valueComparison"], "different")
+    self.assertNotIn("factoryComparisons", result)
+    self.assertTrue(any("限定值不一致" in item for item in self.review(True)["pending"]))
+    for value in ('@Qualifier("${secretSetting}")', '@Qualifier("#{secretSetting}")', "@Qualifier"):
+      self.entry.write_text(source.replace('@Qualifier("private-account")', value))
+      self.compile()
+      self.assertEqual(self.evidence(True)["valueComparison"], "unknown")
+
+  def test_unresolved_interface_keeps_candidates_and_checks_factory_freshness(self):
+    self.entry.write_text(self.entry.read_text()
+                          .replace("private final String unrelated;",
+                                   '@Qualifier("privateLedger") private final Book unrelated;')
+                          .replace("privateReceiver.refundV3", "unrelated.check(); privateReceiver.refundV3"))
+    book = self.entry.with_name("Book.java")
+    book.write_text("package shop; interface Book { void check(); }")
+    config = self.entry.with_name("Config.java")
+    config.write_text("""package shop;
+import org.springframework.context.annotation.Bean;
+class Config {
+  @Bean Book privateLedger() { return null; }
+  @Bean Book overloaded() { return null; }
+  Book overloaded(String arg) { return null; }
+}""")
+    config_class = self.compile(extra=(book, config)).with_name("Config.class")
+    xml = self.write_report()
+    review = self.review(True)
+    issue = review["business"]["traces"]["unresolved"][0]
+    self.assertEqual(issue["reason"], "factoryMethod")
+    self.assertEqual(issue["factoryCount"], 2)
+    results = issue["calls"][-1]["injection"]["compiled"]["factoryComparisons"]
+    self.assertEqual(results[0]["methodName"], "same")
+    self.assertEqual(results[1], {"factoryIndex": 1, "status": "ambiguous"})
+    self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
+    later = xml.stat().st_mtime + 60
+    os.utime(config_class, (later, later))
+    self.assertEqual(self.review(True)["testCandidates"][0]["execution"]["status"], "stale")
+    self.assertEqual(self.review()["testCandidates"][0]["execution"]["status"], "passed")
 
   def test_unusable_artifacts_are_not_negative_evidence(self):
     path = self.compile()

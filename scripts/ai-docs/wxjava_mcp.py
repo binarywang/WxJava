@@ -239,9 +239,9 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
-                       review: bool = False) -> dict:
-    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译，review 只读检查接入线索、跨方法调用路径、接口实现候选、Spring 注入点与工厂方法、Lombok 构造器及已有编译产物的限定注解、业务约束及已有测试类报告。"""
-    return plan(root, project, local, topic, answers, build, verify, review)
+                       review: bool = False, compare_qualifiers: bool = False) -> dict:
+    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译，review 只读检查接入线索、跨方法调用路径、接口实现候选、Spring 注入点与工厂方法、Lombok 构造器及已有编译产物的限定注解、业务约束及已有测试类报告。仅在 review 时可选 compare_qualifiers，在本地比较编译后的限定值和候选工厂名称，不输出原值。"""
+    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers)
 
   return server
 

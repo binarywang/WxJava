@@ -121,6 +121,8 @@ def main():
   planner.add_argument("--classpath-file", type=Path)
   planner.add_argument("--verify", action="store_true")
   planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
+  planner.add_argument("--compare-qualifiers", action="store_true",
+                       help="配合 --review 在本地比较 Lombok 注入点和候选工厂的编译后限定值，不输出原值")
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)
@@ -142,7 +144,8 @@ def main():
     try:
       sdk = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
       project = args.project.expanduser().resolve() if args.project else None
-      result = plan(ROOT, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify, args.review)
+      result = plan(ROOT, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
+                    args.review, args.compare_qualifiers)
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))

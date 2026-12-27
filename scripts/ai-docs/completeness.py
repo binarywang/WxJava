@@ -56,17 +56,32 @@ def collect(path, relative, scenarios, evidence):
     evidence["exceptions"].setdefault(relative.as_posix(), {}).setdefault(marker, source.count("\n", 0, match.start()) + 1)
 
 
+def factory_bindings(graph, rows):
+  """Keep the displayed factory order and reject duplicate definitions or overloaded methods."""
+  result = []
+  for row in rows:
+    file = row["file"]
+    binding = graph.beans.bindings.get((file, row["line"]))
+    if binding and (graph.types.get(binding[0]) != file or not graph.definitions.get(binding[:2])):
+      binding = None
+    result.append((binding, file))
+  return result
+
+
 def review_lombok(business, evidence, pending):
-  """List nearby configuration files without reading values or resolving imports."""
+  """Associate source fields with nearby config files and existing compiled evidence."""
   configs = evidence["lombok"]
   graph = evidence["graph"]
   traces = business["traces"]
-  items = list(business["sites"])
+  items = [(site, site) for site in business["sites"]]
   for trace in traces["paths"] + traces.get("unresolved", []):
-    items.extend(trace["calls"])
+    for call in trace["calls"]:
+      # Unresolved dispatch stores the last hop's factories on the issue itself.
+      items.append((call, trace if "reason" in trace and call is trace["calls"][-1] else call))
   found = False
   statuses = set()
-  for item in items:
+  comparisons = set()
+  for item, context in items:
     hint = item.get("injection", {})
     if hint.get("kind") != "lombokConstructor":
       continue
@@ -81,15 +96,23 @@ def review_lombok(business, evidence, pending):
       binding = graph.lombok_fields.get((item["file"], hint["line"]))
       if binding and graph.types.get(binding[0]) != item["file"]:
         binding = None
-      hint["compiled"] = evidence["compiled"].inspect(binding, expected, [item["file"], *files])
+      reader = evidence["compiled"]
+      factories = factory_bindings(graph, context.get("factories", ())) if reader.compare else ()
+      hint["compiled"] = reader.inspect(binding, expected, [item["file"], *files], factories)
       statuses.add(hint["compiled"]["status"])
+      if "valueComparison" in hint["compiled"]:
+        comparisons.add(hint["compiled"]["valueComparison"])
   if found:
     pending.append("核对 Lombok 实际生成的构造器、参数类型和 Spring 装配结果")
   if "missing" in statuses:
     pending.append("编译产物的构造器参数缺少字段上的限定注解，请核对 lombok.copyableAnnotations 或显式标注构造器参数")
   if statuses - {"present", "missing"}:
     pending.append("核对 lombok.copyableAnnotations 和生成的参数注解，不能仅凭字段限定注解决定实际账号")
-  if "present" in statuses:
+  if "different" in comparisons:
+    pending.append("编译产物中字段和构造器参数的限定值不一致，请核对生成代码和实际注入的微信账号")
+  if "same" in comparisons:
+    pending.append("字段与参数的限定值相同，仍需核对候选工厂的名称、限定注解、注册条件和微信账号隔离")
+  if "unknown" in comparisons or ("present" in statuses and not comparisons):
     pending.append("已在构造器参数发现同类型限定注解，仍需核对限定值和实际注入的微信账号")
 
 

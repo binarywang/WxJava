@@ -38,6 +38,8 @@ python3 -m venv .venv-wxjava
 
 使用 `plan_integration` 的 `review=true` 时，若识别出带限定注解的 Lombok 构造器注入候选，工具还会读取所选模块的现有编译产物，[核对参数注解](onboarding.md#核对编译后的参数注解)。结果位于 `injection.compiled`，不含注解值。
 
+需要核对多商户注入时，可在 `review=true` 的基础上显式传入 `compare_qualifiers=true`，在本地[比较限定值和候选工厂](onboarding.md#比较限定值和候选工厂)。默认关闭。结果只包含比较状态、候选序号和文件位置，不能据此认定运行时使用了哪个账号。
+
 ## 试用 16 个工具
 
 | 工具 | 示例参数 | 结果 |
