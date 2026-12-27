@@ -10,6 +10,7 @@
 - [Agent 接入评测](https://github.com/binarywang/WxJava/blob/develop/docs/ai/evaluation.md)
 - [按业务意图查找能力](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)
 - [定位 SDK 和业务服务的 Spring 注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)
+- [核对 Lombok 构造器和字段限定注解](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)
 - [核对接口实现候选和多实现歧义](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对接口实现候选)
 - [定位 Spring 工厂方法和装配条件](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-spring-工厂方法)
 - [追踪业务调用方和辅助方法](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨方法调用路径)

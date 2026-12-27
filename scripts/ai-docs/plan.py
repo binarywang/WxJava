@@ -36,7 +36,7 @@ def candidates(project, builds, build, steps, review):
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
-              "classes": {}, "business": {}, "unreadable": 0}
+              "classes": {}, "business": {}, "lombok": {}, "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
     step["reuseEvidence"] = []

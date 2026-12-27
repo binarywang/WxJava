@@ -164,9 +164,30 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 |---|---|
 | field | line 指向字段声明，annotations 给出 Autowired、Resource、Inject 等注解的行号 |
 | constructor | line 指向构造器，parameterLine 指向参数。也会检查已识别 Spring 组件的单一显式构造器 |
+| lombokConstructor | line 指向字段声明，annotations 指向[生成构造器的 Lombok 注解](#核对-lombok-构造器)，fieldAnnotations 只记录字段注解 |
 | method | 检查带注入注解的方法或 Bean 工厂方法的参数。若经 `this.字段 = 参数` 赋值，assignmentLine 指向该语句 |
 
-仅记录可识别的单一注入来源，注解需要显式导入或使用全限定名。不会输出字段名、参数名或注解值。遇到多个赋值来源、Lombok 生成的构造器、复杂泛型或间接赋值时可能没有记录。没有匹配的工厂方法时，继续检查 Starter 自动配置和其他模块。
+仅记录可识别的单一注入来源，注解需要显式导入或使用全限定名。不会输出字段名、参数名或注解值。遇到多个赋值来源、复杂泛型或间接赋值时可能没有记录。没有匹配的工厂方法时，继续检查 Starter 自动配置和其他模块。
+
+### 核对 Lombok 构造器
+
+使用 `plan --review` 或 MCP 的 `review=true` 检查用 Lombok 简化构造器的 Spring 组件。若退款入口通过字段调用 `WxPayService`，`business.sites[].injection` 可能返回下面的记录。业务服务调用路径的 `calls[].injection` 采用相同格式。
+
+```json
+{
+  "kind": "lombokConstructor",
+  "line": 14,
+  "annotations": {"RequiredArgsConstructor": 11},
+  "fieldAnnotations": {"Qualifier": 13},
+  "configFiles": ["lombok.config"]
+}
+```
+
+1. 读第 11 行的 Lombok 注解和第 14 行的字段声明。`@RequiredArgsConstructor` 追踪未初始化的 `final` 或 `@lombok.NonNull` 字段。`@AllArgsConstructor` 也追踪普通可变字段。两者都跳过静态字段和已初始化的 `final` 字段。
+2. 第 13 行的 `@Qualifier` 只说明字段带有限定注解。检查 `lombok.copyableAnnotations` 和编译产物中对应构造器的参数注解，再对照同类型的工厂方法核实商户。若限定条件没有传递到参数，可改用显式构造器并直接标注参数。用两个商户验证退款服务的选择。
+3. `configFiles` 按由近到远列出所选模块内源码目录及其祖先目录中的 `lombok.config`，最多五个，超限时 `traces.truncated` 为 true。工具只记录路径，不读取配置值、跟随导入或判断继承是否生效。还需核对模块外的父级配置和 `config.stopBubbling`。
+
+工具不会运行注解处理器。仅在识别出 Spring 组件、未发现显式构造器且上述构造器注解唯一时提示生成候选。遇到 `@NoArgsConstructor` 并存、仅有 `@Data`、组合注解等情况，请检查实际编译结果。字段注解不会填入 `parameterAnnotations`。
 
 ### 核对接口实现候选
 
@@ -231,7 +252,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的源码（含接口、实现候选和工厂方法），建议重新执行 |
+| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的文件（含接口、实现候选、工厂方法和 Lombok 配置），建议重新执行 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 

@@ -215,6 +215,25 @@ class Entry {
     self.assertEqual(second["calls"][0]["injection"], {"kind": "field", "line": 6, "annotations": {"Resource": 6}})
     self.assertEqual([row["calls"][0]["line"] for row in (first, second)], [13, 14])
 
+  def test_lombok_injection_on_resolved_and_unresolved_calls(self):
+    entry = self.entry("book.post();")
+    entry.write_text(entry.read_text().replace("class Entry", """@org.springframework.stereotype.Service
+@lombok.RequiredArgsConstructor(onConstructor_ = @org.springframework.beans.factory.annotation.Autowired)
+class Entry"""))
+    self.write("lombok.config", "# internalOnly")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Local.java", "class Local implements ledger.Book { public void post() { order.getTotal(); } }")
+    review = self.result()
+    expected = {"kind": "lombokConstructor", "line": 8, "annotations": {"RequiredArgsConstructor": 5},
+                "configFiles": ["lombok.config"]}
+    self.assertEqual(review["business"]["traces"]["paths"][0]["calls"][0]["injection"], expected)
+    self.assertTrue(any("Lombok" in msg for msg in review["pending"]))
+    self.write("Cloud.java", "class Cloud implements ledger.Book { public void post() {} }")
+    review = self.result()
+    issue = review["business"]["traces"]["unresolved"][0]
+    self.assertEqual(issue["reason"], "multipleImplementations")
+    self.assertEqual(issue["calls"][0]["injection"], expected)
+
   def test_interface_factory_requires_manual_review_even_with_one_local_class(self):
     self.entry("book.post();")
     self.write("Book.java", "package ledger; public interface Book { void post(); }")

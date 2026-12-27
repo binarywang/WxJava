@@ -1,4 +1,5 @@
 """Collect evidence for a manual integration review, without executing business code."""
+from pathlib import Path
 import re
 
 if __package__:
@@ -13,6 +14,9 @@ else:
 
 def collect(path, relative, scenarios, evidence):
   if path.suffix != ".java":
+    if path.name == "lombok.config" and "test" not in relative.parts:
+      evidence["lombok"][relative.parent] = relative.as_posix()
+      return
     if "test" not in relative.parts and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       try:
         for key, line in config_keys(path):
@@ -50,6 +54,32 @@ def collect(path, relative, scenarios, evidence):
     if marker == "catch" and re.match(r"\s*}", source[match.end():]):
       marker = "emptyCatch"
     evidence["exceptions"].setdefault(relative.as_posix(), {}).setdefault(marker, source.count("\n", 0, match.start()) + 1)
+
+
+def review_lombok(business, configs, pending):
+  """List nearby configuration files without reading values or resolving imports."""
+  traces = business["traces"]
+  items = list(business["sites"])
+  for trace in traces["paths"] + traces.get("unresolved", []):
+    items.extend(trace["calls"])
+  found = False
+  qualified = False
+  for item in items:
+    hint = item.get("injection", {})
+    if hint.get("kind") != "lombokConstructor":
+      continue
+    found = True
+    if {"Qualifier", "Named"}.intersection(hint.get("fieldAnnotations", {})):
+      qualified = True
+    files = [configs[parent] for parent in Path(item["file"]).parents if parent in configs]
+    if files:
+      hint["configFiles"] = files[:5]
+      if len(files) > 5:
+        traces["truncated"] = True
+  if found:
+    pending.append("核对 Lombok 实际生成的构造器、参数类型和 Spring 装配结果")
+  if qualified:
+    pending.append("核对 lombok.copyableAnnotations 和生成的参数注解，不能仅凭字段限定注解决定实际账号")
 
 
 def summarize(step, dependency, evidence, resolved):
@@ -90,6 +120,7 @@ def summarize(step, dependency, evidence, resolved):
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
+    review_lombok(review["business"], evidence["lombok"], pending)
     traces = review["business"]["traces"]
     if traces.get("unresolved") or any("interface" in hop for path in traces["paths"] for hop in path["calls"]):
       pending.append("核对接口注入点、候选实现、@Bean 工厂方法和实际生效的装配条件")

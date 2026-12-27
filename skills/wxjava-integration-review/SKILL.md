@@ -13,6 +13,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若 sites 或调用路径的 calls 中有 [injection](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)，从调用处回查字段、构造器或方法参数，逐一核对限定条件和实际账号。不同注入点即使使用同一实现类，也需验证账号隔离。
 
+若 kind 为 [lombokConstructor](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)，按 configFiles 和实际构造器参数核实 Lombok 配置。字段上的 Qualifier 或 Named 不能证明生成的参数有同样的限定条件。
+
 若调用路径包含[接口实现候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对接口实现候选)，核对注入点、接口声明、候选实现和实际生效的装配条件。对 traces.unresolved 按 reason 补查，不能将多个候选的校验逻辑合并为同一条已验证路径。
 
 若出现 [factories](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-spring-工厂方法)，按位置核对 Spring 配置类、工厂方法的注册条件和实际返回对象。工厂方法声明返回接口时，即使本地只有一个实现类，也需检查代理和外部实现。

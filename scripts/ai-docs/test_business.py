@@ -92,6 +92,134 @@ class Entry {
     self.java.write_text(self.java.read_text().replace("this.pay = selected;", "this.pay = wrap(selected);"))
     self.assertNotIn("injection", self.review("pay-refund")["business"]["sites"][0])
 
+  def test_lombok_required_fields_and_qualifier_locations(self):
+    self.java.write_text(PAY_IMPORT + '''import lombok.RequiredArgsConstructor;
+import lombok.NonNull;
+import org.springframework.beans.factory.annotation.Qualifier;
+@org.springframework.stereotype.Service
+@RequiredArgsConstructor
+public final class Entry {
+  private WxPayService mutable;
+  @Qualifier(value = "hidden-account")
+  private final WxPayService pay;
+  @NonNull private WxPayService backup;
+  private static final WxPayService global = null;
+  private final WxPayService fixed = null;
+  void run() {
+    pay.refundV3(request);
+    backup.refundV3(request);
+    mutable.refundV3(request);
+    global.refundV3(request);
+    fixed.refundV3(request);
+  }
+}''')
+    review = self.review("pay-refund")
+    first, second, *ignored = review["business"]["sites"]
+    self.assertEqual(first["injection"], {
+      "kind": "lombokConstructor", "line": 10, "annotations": {"RequiredArgsConstructor": 6},
+      "fieldAnnotations": {"Qualifier": 9},
+    })
+    self.assertEqual(second["injection"]["fieldAnnotations"], {"NonNull": 11})
+    self.assertFalse(any("injection" in site for site in ignored))
+    self.assertTrue(any("lombok.copyableAnnotations" in msg for msg in review["pending"]))
+    self.assertNotIn("hidden-account", json.dumps(review))
+
+  def test_lombok_all_args_and_shadowed_fields(self):
+    self.java.write_text(PAY_IMPORT + '''@org.springframework.stereotype.Component
+@lombok.AllArgsConstructor
+class Entry {
+  private WxPayService mutable = null;
+  private final WxPayService fixed = null;
+  private static WxPayService global;
+  void run(WxPayService mutable) {
+    mutable.refundV3(request);
+    this.mutable.refundV3(request);
+    fixed.refundV3(request);
+    global.refundV3(request);
+  }
+  @jakarta.inject.Named("hidden-account") private WxPayService other;
+  void next() { other.refundV3(request); }
+}''')
+    local, member, fixed, shared, other = self.review("pay-refund")["business"]["sites"]
+    self.assertEqual(member["injection"], {
+      "kind": "lombokConstructor", "line": 5, "annotations": {"AllArgsConstructor": 3},
+    })
+    self.assertEqual(other["injection"]["fieldAnnotations"], {"Named": 14})
+    self.assertFalse(any("injection" in site for site in (local, fixed, shared)))
+
+  def test_lombok_requires_an_unambiguous_spring_component(self):
+    component = "@org.springframework.stereotype.Service "
+    for header, members in (
+        ("@lombok.RequiredArgsConstructor", ""),
+        ("import other.RequiredArgsConstructor; " + component + "@RequiredArgsConstructor", ""),
+        (component + "@lombok.RequiredArgsConstructor @lombok.NoArgsConstructor(force=true)", ""),
+        (component + "@lombok.AllArgsConstructor @lombok.RequiredArgsConstructor", ""),
+        (component + "@lombok.RequiredArgsConstructor", "Entry() { this.pay = null; }"),
+        (component + "@lombok.NoArgsConstructor(force=true)", "Entry(WxPayService svc) { this.pay = svc; }"),
+        (component + "/* @lombok.RequiredArgsConstructor */", ""),
+    ):
+      with self.subTest(header=header):
+        self.java.write_text(PAY_IMPORT + header + " class Entry { private final WxPayService pay; " +
+                             members + " void run() { pay.refundV3(request); } }")
+        self.assertNotIn("injection", self.review("pay-refund")["business"]["sites"][0])
+
+  def test_lombok_config_files_are_scoped_and_age_the_report(self):
+    folder = self.root / "src/main/java/shop"
+    folder.mkdir(parents=True)
+    (folder / "Entry.java").write_text(PAY_IMPORT + """@org.springframework.stereotype.Service
+@lombok.RequiredArgsConstructor class Entry {
+  private final WxPayService pay;
+  void run() { pay.refundV3(request); }
+}""")
+    config = self.root / "lombok.config"
+    config.write_text("# hidden-config")
+    (folder / "lombok.config").write_text("lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier")
+    (folder.parent / "lombok.config").symlink_to(config)
+    (self.root / "sibling").mkdir()
+    (self.root / "sibling/lombok.config").write_text("config.stopBubbling = true")
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "PayTest.java").write_text(PAY_IMPORT + "class PayTest { @Test void run(WxPayService pay) { pay.refundV3(req); } }")
+    xml = self.root / "target/surefire-reports/TEST-PayTest.xml"
+    xml.parent.mkdir(parents=True)
+    xml.write_text('<testsuite><testcase classname="PayTest"/></testsuite>')
+    review = self.review("pay-refund")
+    hint = review["business"]["sites"][0]["injection"]
+    self.assertEqual(hint["configFiles"], ["src/main/java/shop/lombok.config", "lombok.config"])
+    self.assertNotIn("hidden-config", json.dumps(review))
+    self.assertEqual(review["testCandidates"][0]["execution"]["status"], "passed")
+    later = xml.stat().st_mtime + 60
+    os.utime(config, (later, later))
+    self.assertEqual(self.review("pay-refund")["testCandidates"][0]["execution"]["status"], "stale")
+
+  def test_lombok_config_limit_and_module_boundary(self):
+    module = self.root / "app"
+    folder = module / "src/main/java/example/shop"
+    folder.mkdir(parents=True)
+    (module / "pom.xml").write_text("<project/>")
+    (self.root / "lombok.config").write_text("# outside the selected module")
+    (folder / "Entry.java").write_text(PAY_IMPORT + """@org.springframework.stereotype.Service
+@lombok.RequiredArgsConstructor class Entry {
+  private final WxPayService pay;
+  void run() { pay.refundV3(request); }
+}""")
+
+    def review():
+      result = plan(ROOT, self.root, None, "pay-refund", {}, build="app/pom.xml", review=True)
+      return result["steps"][0]["review"]["business"]
+
+    self.assertNotIn("configFiles", review()["sites"][0]["injection"])
+    for parent in (folder, *folder.parents):
+      (parent / "lombok.config").touch()
+      if parent == module:
+        break
+    business = review()
+    configs = business["sites"][0]["injection"]["configFiles"]
+    self.assertTrue(business["traces"]["truncated"])
+    self.assertEqual(len(configs), 5)
+    self.assertEqual(configs[0], "app/src/main/java/example/shop/lombok.config")
+    self.assertEqual(configs[-1], "app/src/lombok.config")
+
   def test_method_assignment_and_direct_factory_parameter(self):
     self.java.write_text(PAY_IMPORT + '''import javax.inject.Inject;
 import javax.inject.Named;

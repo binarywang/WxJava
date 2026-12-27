@@ -80,6 +80,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(business["sites"][0]["observed"], {})
     self.assertEqual(business["sites"][0]["injection"]["annotations"], {"Resource": 3})
     self.assertEqual(business["sites"][0]["factories"][0]["file"], "MiniConfig.java")
+    generated = business["sites"][1]["injection"]
+    self.assertEqual(generated["kind"], "lombokConstructor")
+    self.assertEqual(generated["fieldAnnotations"], {"Qualifier": 4})
+    self.assertNotIn("parameterAnnotations", generated)
+    self.assertEqual(generated["configFiles"], ["lombok.config"])
     path = business["traces"]["paths"][0]
     self.assertEqual(path["direction"], "callee")
     self.assertIn("identityPair", path["observed"])
@@ -138,6 +143,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       project.mkdir()
       (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
+      (project / "lombok.config").write_text("# do-not-return")
+      (project / "OtherGateway.java").write_text(
+        'import cn.binarywang.wx.miniapp.api.WxMaService;\n'
+        '@org.springframework.stereotype.Service\n'
+        '@lombok.RequiredArgsConstructor class OtherGateway {\n'
+        '@org.springframework.beans.factory.annotation.Qualifier("do-not-return") private final WxMaService client;\n'
+        'void run() {client.getUserService().getSessionInfo("do-not-return");}}')
       (project / "Gateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService;\n'
         '@org.springframework.stereotype.Service class Gateway {\n'

@@ -94,6 +94,7 @@ def business_sources(business):
   for item in items:
     if "file" in item:
       yield item["file"]
+    yield from item.get("injection", {}).get("configFiles", [])
     for name in ("interface", "implementation"):
       if name in item:
         yield item[name]["file"]

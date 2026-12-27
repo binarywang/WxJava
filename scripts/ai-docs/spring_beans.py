@@ -21,8 +21,11 @@ INJECTION = {
 }
 COMPONENTS = {"Configuration", "Component", "Service", "Repository", "Controller", "RestController"}
 INJECTORS = {"Autowired", "Resource", "Inject"}
+LOMBOK_CONSTRUCTORS = {"lombok.RequiredArgsConstructor", "lombok.AllArgsConstructor", "lombok.NoArgsConstructor"}
+LOMBOK_FIELDS = INJECTION | {"lombok.NonNull"}
 TOKEN = re.compile(r"@([\w.$]+)|[(){};]")
 VARIABLE = re.compile(r"\b([\w.$]+)\s+([\w$]+)\s*$")
+INITIALIZED = re.compile(r"\b([\w.$]+)\s+([\w$]+)\s*=")
 ASSIGNMENT = re.compile(r"(?<![\w$.])this\s*\.\s*([\w$]+)\s*=\s*([\w$]+)\s*;")
 
 
@@ -66,6 +69,22 @@ def parameters(source, method):
       start = token.end()
 
 
+def lombok_field(constructor, modifiers, field, initialized, markers, line):
+  """Report the source field, never assume Lombok copied its annotations onto a parameter."""
+  if field[2].startswith("$") or re.search(r"\bstatic\b", modifiers):
+    return None
+  final = bool(re.search(r"\bfinal\b", modifiers))
+  if "RequiredArgsConstructor" in constructor:
+    if initialized or not (final or "NonNull" in markers):
+      return None
+  elif initialized and final:
+    return None
+  hint = {"kind": "lombokConstructor", "line": line, "annotations": constructor}
+  if markers:
+    hint["fieldAnnotations"] = markers
+  return hint
+
+
 def injection_points(source, declaration, methods, qualify, registration):
   """Index only unambiguous injection locations. Keys stay local and are never serialized."""
   points = {}
@@ -79,20 +98,31 @@ def injection_points(source, declaration, methods, qualify, registration):
   def line(offset):
     return source.count("\n", 0, offset) + 1
 
-  start = declaration.end()
+  constructors = sum(m.name == declaration[2] for m in methods)
+  component = COMPONENTS.intersection(registration.get("classAnnotations", {}))
+  lombok = annotation_lines(source, 0, declaration.start(), qualify, allowed=LOMBOK_CONSTRUCTORS) if component else {}
+  generated = (len(lombok) == 1 and "NoArgsConstructor" not in lombok and not constructors
+               and declaration[1] == "class" and not re.search(r"\babstract\b", source[:declaration.start()]))
+  start = source.find("{", declaration.end()) + 1
   for end, following in [(m.header, m.end + 1) for m in methods] + [(len(source), len(source))]:
     for delimiter in re.compile(";").finditer(source, start, end):
       field = VARIABLE.search(source, start, delimiter.start())
+      initialized = field is None
+      if generated and initialized:
+        field = INITIALIZED.search(source, start, delimiter.start())
       if field:
-        markers = annotation_lines(source, start, field.start(), qualify, allowed=INJECTION)
+        markers = annotation_lines(source, start, field.start(), qualify, allowed=LOMBOK_FIELDS if generated else INJECTION)
         if INJECTORS.intersection(markers):
           record(None, field[2], qualify(field[1]),
                  {"kind": "field", "line": line(field.start()), "annotations": markers})
+        elif generated:
+          hint = lombok_field(lombok, source[start:field.start()], field, initialized, markers, line(field.start()))
+          if hint:
+            record(None, field[2], qualify(field[1]), hint)
       start = delimiter.end()
     start = following
 
-  single = sum(m.name == declaration[2] for m in methods) == 1
-  component = COMPONENTS.intersection(registration.get("classAnnotations", {}))
+  single = constructors == 1 and not lombok
   for method in methods:
     constructor = method.name == declaration[2]
     markers = annotation_lines(source, method.header, method.declaration, qualify, allowed=INJECTION)
