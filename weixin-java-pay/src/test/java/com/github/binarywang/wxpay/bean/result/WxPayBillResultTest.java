@@ -90,6 +90,25 @@ public class WxPayBillResultTest {
     WxPayBillResult.fromRawBillResultString(truncated, type);
   }
 
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class)
+  public void testBlankSummaryValue(String type, String sample) {
+    int start = sample.indexOf('\n', sample.indexOf("总交易单数")) + 1;
+    WxPayBillResult.fromRawBillResultString(sample.substring(0, start) + "`1,`2,`3,`4,`5,`  ,`7", type);
+  }
+
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class,
+    expectedExceptionsMessageRegExp = ".*第 1 条.*")
+  public void testTwoTruncatedRowsWithCompleteCombinedWidth(String type, String sample) {
+    String[] lines = sample.split("\n");
+    int split = lines[1].indexOf(",`");
+    for (int i = 1; i < lines[0].split(",").length / 2; i++) {
+      split = lines[1].indexOf(",`", split + 2);
+    }
+    String input = String.join("\r\n", lines[0], lines[1].substring(0, split),
+      lines[1].substring(split + 1), lines[2], lines[3]);
+    WxPayBillResult.fromRawBillResultString(input, type);
+  }
+
   @Test
   public void testLegacySummaryWithCrLf() {
     WxPayBillResult bill = WxPayBillResult.fromRawBillResultString(
