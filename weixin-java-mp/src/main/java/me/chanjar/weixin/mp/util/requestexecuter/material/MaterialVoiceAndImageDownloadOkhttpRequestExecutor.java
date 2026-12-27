@@ -32,14 +32,15 @@ public class MaterialVoiceAndImageDownloadOkhttpRequestExecutor extends Material
     RequestBody requestBody = RequestBody.create(MediaType.parse("application/json"),
       WxGsonBuilder.create().toJson(ImmutableMap.of("media_id", materialId)));
     Request request = new Request.Builder().url(uri).get().post(requestBody).build();
-    Response response = client.newCall(request).execute();
-    String contentTypeHeader = response.header("Content-Type");
-    if ("text/plain".equals(contentTypeHeader) || "application/json; charset=utf-8".equals(contentTypeHeader)
-      || "application/json; encoding=utf-8".equals(contentTypeHeader)) {
-      String responseContent = response.body().string();
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
+    try (Response response = client.newCall(request).execute()) {
+      String contentTypeHeader = response.header("Content-Type");
+      if ("text/plain".equals(contentTypeHeader) || "application/json; charset=utf-8".equals(contentTypeHeader)
+        || "application/json; encoding=utf-8".equals(contentTypeHeader)) {
+        String responseContent = response.body().string();
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
+      }
+      byte[] responseContent = IOUtils.toByteArray(response.body().source().inputStream());
+      return new ByteArrayInputStream(responseContent);
     }
-    byte[] responseContent = IOUtils.toByteArray(response.body().source().inputStream());
-    return new ByteArrayInputStream(responseContent);
   }
 }
