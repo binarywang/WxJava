@@ -1,16 +1,19 @@
 package me.chanjar.weixin.cp.message;
 
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
+import lombok.ToString;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.session.WxSessionManager;
+import me.chanjar.weixin.common.util.RulePattern;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlMessage;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlOutMessage;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * The type Wx cp message router rule.
@@ -20,6 +23,13 @@ import java.util.regex.Pattern;
 @Data
 public class WxCpMessageRouterRule {
   private final WxCpMessageRouter routerBuilder;
+
+  @Getter(AccessLevel.NONE)
+  @ToString.Exclude
+  private final transient RulePattern eventKeyRegexPattern = new RulePattern();
+  @Getter(AccessLevel.NONE)
+  @ToString.Exclude
+  private final transient RulePattern rContentPattern = new RulePattern();
 
   private boolean async = true;
 
@@ -255,12 +265,12 @@ public class WxCpMessageRouterRule {
         &&
         (this.eventKey == null || this.eventKey.equalsIgnoreCase(wxMessage.getEventKey()))
         &&
-        (this.eventKeyRegex == null || Pattern.matches(this.eventKeyRegex,
+        (this.eventKeyRegex == null || eventKeyRegexPattern.matches(this.eventKeyRegex,
           StringUtils.trimToEmpty(wxMessage.getEventKey())))
         &&
         (this.content == null || this.content.equals(StringUtils.trimToNull(wxMessage.getContent())))
         &&
-        (this.rContent == null || Pattern.matches(this.rContent, StringUtils.trimToEmpty(wxMessage.getContent())))
+        (this.rContent == null || rContentPattern.matches(this.rContent, StringUtils.trimToEmpty(wxMessage.getContent())))
         &&
         (this.matcher == null || this.matcher.match(wxMessage))
       ;
