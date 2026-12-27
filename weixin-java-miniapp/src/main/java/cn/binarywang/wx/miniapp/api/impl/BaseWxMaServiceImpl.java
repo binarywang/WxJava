@@ -164,6 +164,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaVodService wxMaVodService = new WxMaVodServiceImpl(this);
   private final WxMaCommentService commentService = new WxMaCommentServiceImpl(this);
   private final WxMaNovelService novelService = new WxMaNovelServiceImpl(this);
+  private final WxMaFeedbackService feedbackService = new WxMaFeedbackServiceImpl(this);
   private final WxMaServiceMarketService serviceMarketService = new WxMaServiceMarketServiceImpl(this);
   private final WxMaTradeGuaranteeService tradeGuaranteeService = new WxMaTradeGuaranteeServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
@@ -475,6 +476,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/wxaapi/log/get_performance")
       || uri.endsWith("/wxaapi/log/jserr_list")
       || uri.endsWith("/wxaapi/log/jserr_detail")
+      || uri.endsWith("/wxaapi/feedback/list")
       || uri.endsWith("/wxa/queryscheme")
       || uri.contains("/xpay/query_punishment_reasons?")
       || uri.contains("/xpay/query_order_id_by_ios_order?");
@@ -1182,5 +1184,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaServiceMarketService getServiceMarketService() {
     return serviceMarketService;
+  }
+
+  @Override
+  public WxMaFeedbackService getFeedbackService() {
+    return feedbackService;
   }
 }

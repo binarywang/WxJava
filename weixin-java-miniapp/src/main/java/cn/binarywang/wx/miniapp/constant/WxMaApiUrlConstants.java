@@ -1305,4 +1305,10 @@ public class WxMaApiUrlConstants {
     /** 调用服务市场接口。 */
     String INVOKE_SERVICE_URL = "https://api.weixin.qq.com/wxa/servicemarket";
   }
+
+  /** 小程序用户反馈。 */
+  public interface Feedback {
+    /** 获取用户反馈列表。 */
+    String GET_FEEDBACK_URL = "https://api.weixin.qq.com/wxaapi/feedback/list";
+  }
 }
