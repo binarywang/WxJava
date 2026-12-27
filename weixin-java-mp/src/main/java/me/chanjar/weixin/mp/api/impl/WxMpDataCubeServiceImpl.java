@@ -7,6 +7,7 @@ import me.chanjar.weixin.mp.api.WxMpDataCubeService;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.datacube.*;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 import org.apache.commons.lang3.time.FastDateFormat;
 
 import java.text.Format;
@@ -131,5 +132,31 @@ public class WxMpDataCubeServiceImpl implements WxMpDataCubeService {
   public List<WxDataCubeInterfaceResult> getInterfaceSummaryHour(Date beginDate, Date endDate) throws WxErrorException {
     String responseContent = this.wxMpService.post(GET_INTERFACE_SUMMARY_HOUR, buildParams(beginDate, endDate));
     return WxDataCubeInterfaceResult.fromJson(responseContent);
+  }
+
+  @Override
+  public WxDataCubePublishedContent getArticleRead(Date date) throws WxErrorException {
+    return getPublishedContent(GET_ARTICLE_READ, date, date);
+  }
+
+  @Override
+  public WxDataCubePublishedContent getArticleShare(Date date) throws WxErrorException {
+    return getPublishedContent(GET_ARTICLE_SHARE, date, date);
+  }
+
+  @Override
+  public WxDataCubePublishedContent getBizSummary(Date beginDate, Date endDate) throws WxErrorException {
+    return getPublishedContent(GET_BIZ_SUMMARY, beginDate, endDate);
+  }
+
+  @Override
+  public WxDataCubePublishedContent getArticleTotalDetail(Date date) throws WxErrorException {
+    return getPublishedContent(GET_ARTICLE_TOTAL_DETAIL, date, date);
+  }
+
+  private WxDataCubePublishedContent getPublishedContent(WxMpApiUrl url, Date beginDate, Date endDate)
+    throws WxErrorException {
+    String response = wxMpService.post(url, buildParams(beginDate, endDate));
+    return WxMpGsonBuilder.create().fromJson(response, WxDataCubePublishedContent.class);
   }
 }

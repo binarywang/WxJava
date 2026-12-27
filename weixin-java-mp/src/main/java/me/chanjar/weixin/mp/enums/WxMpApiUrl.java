@@ -731,7 +731,19 @@ public interface WxMpApiUrl {
     /**
      * getinterfacesummaryhour.
      */
-    GET_INTERFACE_SUMMARY_HOUR(API_DEFAULT_HOST_URL, "/datacube/getinterfacesummaryhour");
+    GET_INTERFACE_SUMMARY_HOUR(API_DEFAULT_HOST_URL, "/datacube/getinterfacesummaryhour"),
+
+    /** 获取发表内容每日阅读数据。 */
+    GET_ARTICLE_READ(API_DEFAULT_HOST_URL, "/datacube/getarticleread"),
+
+    /** 获取发表内容每日分享数据。 */
+    GET_ARTICLE_SHARE(API_DEFAULT_HOST_URL, "/datacube/getarticleshare"),
+
+    /** 获取账号发表内容概况。 */
+    GET_BIZ_SUMMARY(API_DEFAULT_HOST_URL, "/datacube/getbizsummary"),
+
+    /** 获取发表内容详细数据。 */
+    GET_ARTICLE_TOTAL_DETAIL(API_DEFAULT_HOST_URL, "/datacube/getarticletotaldetail");
 
     private final String prefix;
     private final String path;

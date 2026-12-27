@@ -287,4 +287,52 @@ public interface WxMpDataCubeService {
      */
     List<WxDataCubeInterfaceResult> getInterfaceSummaryHour(Date beginDate, Date endDate) throws WxErrorException;
 
+    /**
+     * <a href="https://developers.weixin.qq.com/doc/service/api/wedata/news/api_getarticleread.html">获取发表内容每日阅读数据</a>。
+     *
+     * @param date 统计日期，可查询 2025-11-01 至昨日，单次查询一天
+     * @return 阅读人数、阅读来源及延迟标记
+     * @throws WxErrorException 微信接口调用失败
+     * @throws UnsupportedOperationException 当前服务实现未提供此能力
+     */
+    default WxDataCubePublishedContent getArticleRead(Date date) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供获取发表内容每日阅读数据");
+    }
+
+    /**
+     * <a href="https://developers.weixin.qq.com/doc/service/api/wedata/news/api_getarticleshare.html">获取发表内容每日分享数据</a>。
+     *
+     * @param date 统计日期，可查询 2025-11-01 至昨日，单次查询一天
+     * @return 各文章分享人数及延迟标记
+     * @throws WxErrorException 微信接口调用失败
+     * @throws UnsupportedOperationException 当前服务实现未提供此能力
+     */
+    default WxDataCubePublishedContent getArticleShare(Date date) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供获取发表内容每日分享数据");
+    }
+
+    /**
+     * <a href="https://developers.weixin.qq.com/doc/service/api/wedata/news/api_getbizsummary.html">获取账号发表内容概况</a>。
+     *
+     * @param beginDate 开始日期，不早于 2025-11-01
+     * @param endDate 结束日期，最晚为昨日，最多查询 30 天
+     * @return 账号按日汇总的发表内容指标及延迟标记
+     * @throws WxErrorException 微信接口调用失败
+     * @throws UnsupportedOperationException 当前服务实现未提供此能力
+     */
+    default WxDataCubePublishedContent getBizSummary(Date beginDate, Date endDate) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供获取账号发表内容概况");
+    }
+
+    /**
+     * <a href="https://developers.weixin.qq.com/doc/service/api/wedata/news/api_getarticletotaldetail.html">获取发表内容详细数据</a>。
+     *
+     * @param date 文章发表日期，可查询 2025-11-01 至昨日，单次查询一天
+     * @return 各文章发表之日起最多 30 天的详细指标及延迟标记
+     * @throws WxErrorException 微信接口调用失败
+     * @throws UnsupportedOperationException 当前服务实现未提供此能力
+     */
+    default WxDataCubePublishedContent getArticleTotalDetail(Date date) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供获取发表内容详细数据");
+    }
 }
