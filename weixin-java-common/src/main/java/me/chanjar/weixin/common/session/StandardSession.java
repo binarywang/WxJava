@@ -139,7 +139,7 @@ public class StandardSession implements WxSession, InternalSession {
   }
 
   @Override
-  public WxSession getSession() {
+  public synchronized WxSession getSession() {
     if (this.facade == null) {
       this.facade = new StandardSessionFacade(this);
     }
