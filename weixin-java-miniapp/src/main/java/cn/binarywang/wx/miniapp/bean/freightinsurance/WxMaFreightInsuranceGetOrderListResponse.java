@@ -35,6 +35,10 @@ public class WxMaFreightInsuranceGetOrderListResponse extends WxMaBaseResponse {
     @SerializedName("policy_no")
     private String policyNo;
 
+    /** 保单到期时间。 */
+    @SerializedName("insurance_end_date")
+    private String insuranceEndDate;
+
     @SerializedName("report_no")
     private String reportNo;
 

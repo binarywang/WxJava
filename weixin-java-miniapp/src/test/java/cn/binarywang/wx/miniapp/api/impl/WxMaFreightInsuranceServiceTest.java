@@ -99,8 +99,14 @@ public class WxMaFreightInsuranceServiceTest {
       .setLimit(10);
     when(client.post("https://api.weixin.qq.com/wxa/business/insurance_freight/getpayorderlist",
       "{\"status_list\":[1],\"offset\":0,\"limit\":10}"))
-      .thenReturn("{\"errcode\":0,\"list\":[{\"order_id\":9007199254740993}]}");
-    assertEquals(service.getPayOrderList(request).getList().get(0).getOrderId().longValue(), 9007199254740993L);
+      .thenReturn("{\"errcode\":0,\"list\":[{\"order_id\":9007199254740993,\"can_refund\":true},"
+        + "{\"can_refund\":false},{\"can_refund\":1},{\"can_refund\":0}]}");
+    WxMaFreightInsuranceGetPayOrderListResponse result = service.getPayOrderList(request);
+    assertEquals(result.getList().get(0).getOrderId().longValue(), 9007199254740993L);
+    assertEquals(result.getList().get(0).getCanRefund().intValue(), 1);
+    assertEquals(result.getList().get(1).getCanRefund().intValue(), 0);
+    assertEquals(result.getList().get(2).getCanRefund().intValue(), 1);
+    assertEquals(result.getList().get(3).getCanRefund().intValue(), 0);
   }
 
   @Test
@@ -131,8 +137,10 @@ public class WxMaFreightInsuranceServiceTest {
       .setLimit(5);
     when(client.post("https://api.weixin.qq.com/wxa/business/insurance_freight/getorderlist",
       "{\"order_no\":\"trade\",\"status_list\":[1],\"offset\":0,\"limit\":5}"))
-      .thenReturn("{\"errcode\":0,\"list\":[{\"estimate_amount\":100}]}");
-    assertEquals(service.getOrderList(request).getList().get(0).getEstimateAmount().longValue(), 100L);
+      .thenReturn("{\"errcode\":0,\"list\":[{\"estimate_amount\":100,\"insurance_end_date\":\"2026-01-01 12:00:00\"}]}");
+    WxMaFreightInsuranceGetOrderListResponse.Item item = service.getOrderList(request).getList().get(0);
+    assertEquals(item.getEstimateAmount().longValue(), 100L);
+    assertEquals(item.getInsuranceEndDate(), "2026-01-01 12:00:00");
   }
 
   @Test
