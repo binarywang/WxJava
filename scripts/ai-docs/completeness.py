@@ -68,9 +68,13 @@ def factory_bindings(graph, rows):
   return result
 
 
-def implementation_bindings(graph, binding, context):
+def implementation_rows(context):
   """Use the displayed order, including the single implementation on a resolved call."""
-  rows = [context["implementation"]] if "implementation" in context else context.get("candidates", ())
+  return [context["implementation"]] if "implementation" in context else context.get("candidates", ())
+
+
+def implementation_bindings(graph, binding, context):
+  rows = implementation_rows(context)
   if not binding or not rows:
     return ()
   choices = graph.implementations.get(binding[2], {})
@@ -89,6 +93,7 @@ INJECTION_ACTIONS = {
   "noCandidates": "当前调用没有可比对的候选，检查 Starter 自动配置、其他模块和动态注册",
   "singleMatch": "核实该候选是否实际生效，并用不同账号验证隔离",
 }
+INJECTION_ORDER = {reason: rank for rank, reason in enumerate(INJECTION_ACTIONS)}
 
 
 def candidate_check(rows, index_key, total, incomplete):
@@ -224,10 +229,38 @@ def review_injections(business, evidence, pending):
     pending.append("字段与参数的限定值相同，仍需核对候选工厂的名称、限定注解、注册条件和微信账号隔离")
   if "unknown" in comparisons or ("present" in statuses and not comparisons):
     pending.append("已在构造器参数发现同类型限定注解，仍需核对限定值和实际注入的微信账号")
-  if checks:
-    order = {reason: rank for rank, reason in enumerate(INJECTION_ACTIONS)}
-    checks.sort(key=lambda row: order[row["reason"]])
+  checks.sort(key=lambda row: INJECTION_ORDER[row["reason"]])
   return checks
+
+
+def summarize_injections(steps):
+  """Project the full review into a stable cross-scenario list with pointers back to that plan."""
+  checks, coverage = [], []
+  for index, step in enumerate(steps):
+    scenario = step["scenario"]
+    review = step["review"]
+    business = review.get("business")
+    rows = review.get("injectionChecks", [])
+    if not business:
+      status = "unsupported"
+    elif not business["sites"]:
+      status = "noSites"
+    else:
+      status = "listed" if rows else "noChecks"
+    truncated = bool(business and (business["truncated"] or business["traces"]["truncated"]))
+    coverage.append({"scenario": scenario, "status": status, "truncated": truncated, "preflight": step["preflight"]})
+    if not rows:
+      continue
+    contexts = {pointer: context for _, context, pointer in injection_locations(business)}
+    for row in rows:
+      context = contexts[row["at"]]
+      check = {"scenario": scenario, **row, "at": f"/steps/{index}/review" + row["at"]}
+      if row["group"] != "injection":
+        sources = context["factories"] if row["group"] == "factories" else implementation_rows(context)
+        check["candidates"] = [{"file": source["file"], "line": source["line"]} for source in sources]
+      checks.append(check)
+  checks.sort(key=lambda row: INJECTION_ORDER[row["reason"]])
+  return {"coverage": coverage, "injectionChecks": checks}
 
 
 def summarize(step, dependency, evidence, resolved):

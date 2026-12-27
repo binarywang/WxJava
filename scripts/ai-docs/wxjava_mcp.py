@@ -239,9 +239,13 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
-                       review: bool = False, compare_qualifiers: bool = False) -> dict:
-    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译，review 只读检查接入线索、跨方法调用路径、接口实现候选、Spring 注入点与工厂方法、Lombok 构造器及已有编译产物的限定注解、业务约束及已有测试类报告。仅在 review 时可选 compare_qualifiers，在本地比较注入点与接口实现、候选工厂的限定注解和名称，不输出原值。优先查看 review.injectionChecks，按 at 回查当前 review 内的注入点。"""
-    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers)
+                       review: bool = False, compare_qualifiers: bool = False, injection_summary: bool = False) -> dict:
+    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+    verify 启用逐项编译，review 只读检查接入线索、业务约束、调用路径、Spring 注入、Lombok 编译产物及已有测试报告。
+    review 时可选 compare_qualifiers，在本地比对注入点与接口实现、候选工厂的限定注解和名称，不输出原值。
+    两者均启用时可用 injection_summary 仅汇总跨场景 injectionChecks、候选位置和 coverage。摘要的 at 从完整方案根节点回查，
+    完整方案中 review.injectionChecks 的 at 从当前 review 回查。"""
+    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers, injection_summary)
 
   return server
 

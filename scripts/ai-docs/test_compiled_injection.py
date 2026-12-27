@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -199,6 +200,40 @@ class {name} implements Book {{
     os.utime(output / "Ledger1.class", (later, later))
     self.assertEqual(self.review(True)["testCandidates"][0]["execution"]["status"], "stale")
     self.assertEqual(self.review()["testCandidates"][0]["execution"]["status"], "passed")
+
+  def test_payment_injection_summary_keeps_scenarios_and_full_plan_pointers(self):
+    self.entry.write_text(self.entry.read_text().replace("  void submit", """
+  void notifyOrder() throws Exception { privateReceiver.parseOrderNotifyV3Result(null, null); }
+  void submit"""))
+    self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',
+                        '@Service("other-account") @Qualifier("privateLedger")'])
+    answers = dict(merchant="direct", channel="miniapp", refund="yes", sharing="no")
+    full = plan(ROOT, self.root, None, "payment", answers, review=True, compare_qualifiers=True)
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "plan", "payment",
+               "--project", str(self.root), "--answers", json.dumps(answers), "--review",
+               "--compare-qualifiers", "--injection-summary"]
+    summary = json.loads(subprocess.check_output(command))
+    self.assertEqual(summary["build"], "payments/pom.xml")
+    self.assertNotIn("steps", summary)
+    self.assertEqual([(row["scenario"], row["status"]) for row in summary["coverage"]],
+                     [("miniapp-login", "noSites"), ("pay-jsapi", "noSites"),
+                      ("pay-notify", "listed"), ("pay-refund", "listed")])
+    checks = summary["injectionChecks"]
+    self.assertEqual([(row["scenario"], row["reason"]) for row in checks],
+                     [("pay-refund", "splitMatches"), ("pay-notify", "noCandidates"),
+                      ("pay-refund", "noCandidates")])
+    self.assertEqual(checks[0]["candidates"], [
+      {"file": f"payments/src/main/java/shop/Ledger{i}.java", "line": 5} for i in range(2)])
+    self.assertEqual(checks[0]["nameMatches"], [0])
+    self.assertEqual(checks[0]["qualifierMatches"], [1])
+    for row in checks:
+      node = full
+      for key in row["at"].split("/")[1:]:
+        node = node[int(key)] if isinstance(node, list) else node[key]
+      self.assertIn("compiled", node)
+      self.assertEqual(node["line"], row["line"])
+    for private in ("private-account", "privateReceiver", "privateLedger", "other-account", str(self.root)):
+      self.assertNotIn(private, json.dumps(summary))
 
   def test_resource_compares_only_explicit_component_names_and_respects_limit(self):
     self.compile_books(['@Service("privateLedger") @Qualifier("other-account")',

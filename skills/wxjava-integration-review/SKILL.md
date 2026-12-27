@@ -13,7 +13,9 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若 sites 或调用路径的 calls 中有 [injection](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)，从调用处回查字段、构造器或方法参数，逐一核对限定条件和实际账号。不同注入点即使使用同一实现类，也需验证账号隔离。
 
-启用限定值比对后先读 [review.injectionChecks](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#注入核对清单)。按顺序处理 reason 和 next，从当前 review 沿 at 回查注入点。分别检查工厂和实现，补查 unknownIndexes、omitted 和 scanIncomplete 指出的证据缺口。singleMatch 仍需联调或隔离测试确认，不能据此自动选择账号。
+多场景核对时可在审查和限定值比对均已开启的情况下，加 --injection-summary 或 injection_summary=true 获取[跨场景注入摘要](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨场景注入摘要)。先检查 coverage 和顶层 injectionChecks，按候选序号查本项 candidates。去掉摘要选项重跑后，从完整方案根节点沿摘要的 at 回查。空清单不能证明审查通过。
+
+完整方案启用限定值比对后先读 [review.injectionChecks](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#注入核对清单)。按顺序处理 reason 和 next，从当前 review 沿 at 回查注入点。分别检查工厂和实现，补查 unknownIndexes、omitted 和 scanIncomplete 指出的证据缺口。singleMatch 仍需联调或隔离测试确认，不能据此自动选择账号。
 
 若 kind 为 [lombokConstructor](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)，结合 configFiles 和 [injection.compiled](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对编译后的参数注解) 核对参数。present 仍需确认限定值和实际账号。missing 时检查注解复制配置和显式构造器。若产物过期、不可读或参数有歧义，先补充证据，不能断言缺少注解。
 

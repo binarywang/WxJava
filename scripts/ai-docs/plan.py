@@ -8,7 +8,7 @@ if __package__:
   from .doctor import diagnose, files
   from .business import RULES
   from .call_paths import CallGraph
-  from .completeness import collect, summarize
+  from .completeness import collect, summarize, summarize_injections
   from .guide import guide
   from .preflight import preflight
   from .reuse import inspect_java, targets
@@ -18,7 +18,7 @@ else:
   from doctor import diagnose, files
   from business import RULES
   from call_paths import CallGraph
-  from completeness import collect, summarize
+  from completeness import collect, summarize, summarize_injections
   from guide import guide
   from preflight import preflight
   from reuse import inspect_java, targets
@@ -120,7 +120,10 @@ def dependency(module, scenario, context, resolved, config, notes):
   return result
 
 
-def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False):
+def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False,
+         injection_summary=False):
+  if injection_summary and not compare_qualifiers:
+    raise ValueError("注入摘要需要启用 --compare-qualifiers 或 compare_qualifiers=true")
   if compare_qualifiers and not review:
     raise ValueError("比较限定值需要启用 review 接入检查")
   if review and not project:
@@ -197,6 +200,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)
+    if injection_summary:
+      notes.append("仅汇总静态注入线索，空清单不代表通过。关闭注入摘要后，按 at 从完整方案根节点回查证据")
+      return {"status": "review", "topic": topic, "indexVersion": version, "build": build,
+              "unreadableFiles": evidence["unreadable"], **summarize_injections(steps), "notes": notes}
     attach_reports(project, build, steps, evidence["classes"])
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []

@@ -123,6 +123,8 @@ def main():
   planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
   planner.add_argument("--compare-qualifiers", action="store_true",
                        help="配合 --review 比对注入点与接口实现、候选工厂的限定注解和名称，按优先级列出 injectionChecks，不输出原值")
+  planner.add_argument("--injection-summary", action="store_true",
+                       help="配合 --review 和 --compare-qualifiers 仅汇总跨场景注入核对项、候选位置和扫描范围")
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)
@@ -145,7 +147,7 @@ def main():
       sdk = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
       project = args.project.expanduser().resolve() if args.project else None
       result = plan(ROOT, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
-                    args.review, args.compare_qualifiers)
+                    args.review, args.compare_qualifiers, args.injection_summary)
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))

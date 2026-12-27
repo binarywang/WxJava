@@ -42,6 +42,8 @@ python3 -m venv .venv-wxjava
 
 多账号审查可先读 [`steps[].review.injectionChecks`](onboarding.md#注入核对清单)。按 `reason` 和 `next` 确认核查顺序，用 `at` 从本步骤的 `review` 回到注入点。接口实现和工厂方法分别统计，各自的候选序号不能混用。
 
+同时检查多个场景时，在上述两个选项基础上加 `injection_summary=true`，直接查看[跨场景注入摘要](onboarding.md#跨场景注入摘要)中的 `coverage` 和顶层 `injectionChecks`。需要完整调用路径时去掉该选项，用摘要中的 `at` 从完整方案根节点回查。
+
 ## 试用 16 个工具
 
 | 工具 | 示例参数 | 结果 |

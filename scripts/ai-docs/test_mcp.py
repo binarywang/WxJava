@@ -104,6 +104,18 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(groups["implementations"]["nameMatches"], [])
     self.assertEqual(groups["implementations"]["qualifierMatches"], [0])
     self.assertTrue(all(row["reason"] == "singleMatch" for row in groups.values()))
+    options = dict(topic="miniapp-login", answers={}, review=True, injection_summary=True)
+    self.assertTrue((await session.call_tool("plan_integration", options)).isError)
+    summary = await self.call(session, "plan_integration", **options, compare_qualifiers=True)
+    self.assertNotIn("steps", summary)
+    self.assertEqual(summary["coverage"][0]["status"], "listed")
+    self.assertEqual(len(summary["injectionChecks"]), len(checks))
+    locations = {row["group"]: row["candidates"] for row in summary["injectionChecks"]
+                 if row["at"] == "/steps/0/review" + pointer}
+    self.assertEqual(locations["factories"][0]["file"], "LoginConfig.java")
+    self.assertEqual(locations["implementations"][0]["file"], "Binding.java")
+    self.assertNotIn("do-not-return", json.dumps(summary))
+    self.assertNotIn("internal-binding", json.dumps(summary))
     compared_business = compared["steps"][0]["review"]["business"]
     sites = compared_business["sites"]
     self.assertNotIn("compiled", business["sites"][0]["injection"])

@@ -217,6 +217,34 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 工具只读所选模块的 Maven `target/classes` 或 Gradle `build/classes/java/main`，按包名及类名定位文件。只匹配单个构造器中的对应参数。多个参数类型相同时，需有可唯一匹配字段名的 `MethodParameters` 元数据，例如使用 `-parameters` 编译。不会按字段顺序猜测。单个文件上限 1 MiB，每次方案最多读取 8 MiB。检查不加载业务类、不执行构建脚本。时间戳只能提示可能过期，无法确认线上运行版本。
 
+### 跨场景注入摘要
+
+同时审查小程序登录、下单、回调和退款时，可先取一份按优先级排列的清单，省去各步骤的 Java 示例、配置样例和完整调用路径。在业务模块已编译后运行以下命令。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan payment \
+  --answers '{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}' \
+  --project /absolute/app --build payments/pom.xml \
+  --review --compare-qualifiers --injection-summary
+```
+
+MCP 的 `plan_integration` 使用以下参数。摘要要求显式开启审查和限定值比对。向导缺少答案或需要选择模块时，先回答返回的 `question`。
+
+```json
+{
+  "topic": "payment",
+  "answers": {"merchant": "direct", "channel": "miniapp", "refund": "yes", "sharing": "no"},
+  "build": "payments/pom.xml",
+  "review": true,
+  "compare_qualifiers": true,
+  "injection_summary": true
+}
+```
+
+1. 读顶层 `injectionChecks`，按[核对优先级](#注入核对清单)处理。同一优先级保留场景顺序，同一注入点跨场景分别列出。每项的 `scenario` 标明业务场景。工厂和实现各有自己的 `candidates`，可直接用 `nameMatches`、`qualifierMatches`、`unknownIndexes` 中的序号查该项的候选源码文件和行号。
+2. 核对 `coverage`。每个场景的 `status` 分为已列出核对项（`listed`）、找到调用但没有可比对的注入点（`noChecks`）、未定位到调用（`noSites`）和暂无专项规则（`unsupported`）。`preflight` 保留示例预检结果。遇到 `truncated=true` 或顶层 `unreadableFiles` 非零时补查遗漏，空清单不能证明账号隔离正确。
+3. 回查时保持代码、编译产物和其他参数不变，去掉 `--injection-summary` 或 `injection_summary` 后重跑。摘要的 `at` 从**完整方案根节点**开始，例如 `/steps/3/review/business/traces/unresolved/0/calls/0/injection`。完整方案各步骤内的 `at` 仍相对于该步骤的 `review`。需要测试报告时也使用完整方案。
+
 ### 注入核对清单
 
 核对多个账号时，在 [CLI 或 MCP 中启用限定值比对](#比较限定值和候选工厂)。先读每个场景的 `steps[].review.injectionChecks`。工具按下表顺序排列核对项。默认关闭比对，未识别到可检查的注入点时也会省略清单。

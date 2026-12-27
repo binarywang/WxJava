@@ -49,6 +49,33 @@ class BusinessTests(unittest.TestCase):
           self.assertNotIn("getTotal", site["observed"])
     self.assertNotIn("business", self.review("cp-robot"))
 
+  def test_injection_summary_requires_explicit_comparison_and_keeps_questions(self):
+    with self.assertRaisesRegex(ValueError, "compare_qualifiers"):
+      plan(ROOT, self.root, None, "payment", {}, review=True, injection_summary=True)
+    options = dict(review=True, compare_qualifiers=True, injection_summary=True)
+    self.assertEqual(plan(ROOT, self.root, None, "payment", {}, **options)["id"], "merchant")
+    (self.root / "build.gradle").touch()
+    self.assertEqual(plan(ROOT, self.root, None, "pay-refund", {}, **options)["id"], "build")
+
+  def test_empty_injection_summary_distinguishes_coverage_and_truncation(self):
+    def summary(topic):
+      result = plan(ROOT, self.root, None, topic, {}, review=True, compare_qualifiers=True, injection_summary=True)
+      self.assertEqual(result["status"], "review")
+      self.assertEqual(result["injectionChecks"], [])
+      return result
+
+    self.assertEqual(summary("cp-robot")["coverage"][0]["status"], "unsupported")
+    self.java.write_text(PAY_IMPORT + "class Entry { void run(WxPayService pay) {"
+                         + "pay.refundV3(null);" * 6 + "}}")
+    (self.root / "Broken.java").write_bytes(b"\xff")
+    result = summary("pay-refund")
+    self.assertEqual(result["unreadableFiles"], 1)
+    self.assertEqual(result["coverage"][0]["status"], "noChecks")
+    self.assertTrue(result["coverage"][0]["truncated"])
+    (self.root / "pom.xml").unlink()
+    with self.assertRaisesRegex(ValueError, "构建文件"):
+      summary("pay-refund")
+
   def test_injected_sdk_fields_and_shadowing(self):
     self.java.write_text(PAY_IMPORT + '''import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
