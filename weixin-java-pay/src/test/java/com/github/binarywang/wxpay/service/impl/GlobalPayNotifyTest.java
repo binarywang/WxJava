@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContractNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayTransactionNotifyResult;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -102,5 +103,25 @@ public class GlobalPayNotifyTest {
   public void rejectsOrdinaryPaymentsWithoutContract() throws Exception {
     String data = body("TRANSACTION.SUCCESS", "{\"transaction_id\":\"tx\"}");
     client.getGlobalPapayService().parseTransactionNotify(data, sign(data));
+  }
+
+  @Test
+  public void readsBothRefundEvents() throws Exception {
+    for (String status : new String[]{"SUCCESS", "CLOSED"}) {
+      String data = body("REFUND." + status, "{\"refund_id\":\"r1\",\"out_refund_no\":\"local\","
+        + "\"refund_status\":\"" + status + "\",\"amount\":{\"total\":30,\"refund\":20,\"payer_refund\":16,"
+        + "\"settlement_currency\":\"HKD\",\"exchange_rate\":{\"rate\":125000000}}}");
+      GlobalRefundNotifyResult event = client.getGlobalRefundService().parseRefundNotify(data, sign(data));
+      assertEquals(event.getResult().getRefundId(), "r1");
+      assertEquals(event.getResult().getRefundStatus(), status);
+      assertEquals(event.getResult().getAmount().getSettlementCurrency(), "HKD");
+      assertEquals(event.getResult().getAmount().getExchangeRate().getRate().longValue(), 125000000L);
+    }
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsSignedEventOfWrongType() throws Exception {
+    String data = body("PAPAY.SIGN", "{\"contract_id\":\"c\"}");
+    client.getGlobalRefundService().parseRefundNotify(data, sign(data));
   }
 }

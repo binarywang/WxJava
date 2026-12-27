@@ -1,9 +1,12 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundEvent;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalRefundService;
@@ -128,5 +131,18 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     query.addProperty("count", count);
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/refunds" + GlobalPayUtils.query(query);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundPage.class);
+  }
+
+  @Override
+  public GlobalRefundNotifyResult parseRefundNotify(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    GlobalPayUtils.requireSignature(header);
+    GlobalRefundNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, GlobalRefundNotifyResult.class, GlobalRefundEvent.class);
+    String event = notify.getRawData().getEventType();
+    if (notify.getResult() == null || !("REFUND.SUCCESS".equals(event) || "REFUND.CLOSED".equals(event))) {
+      throw new WxPayException("境外退款通知类型或数据不符合预期");
+    }
+    return notify;
   }
 }

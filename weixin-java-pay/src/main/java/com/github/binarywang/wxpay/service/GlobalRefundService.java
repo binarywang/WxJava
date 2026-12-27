@@ -1,8 +1,10 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外交易退款。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -55,5 +57,18 @@ public interface GlobalRefundService {
    */
   GlobalRefundPage queryRefunds(
     String transactionId, String outTradeNo, String subMchId, int offset, int count)
+    throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013988467">退款通知</a>。
+   * 验签并解密后，请核对原订单、退款单号、币种及金额。
+   * 请按通知 ID 和业务状态幂等处理，重复通知不得重复入账。
+   *
+   * @param notifyData 未经修改的 HTTP 请求体
+   * @param header 微信支付签名头，必填
+   * @return 包含通知 ID、事件类型和已解密业务数据的通知
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundNotifyResult parseRefundNotify(String notifyData, SignatureHeader header)
     throws WxPayException;
 }
