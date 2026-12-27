@@ -665,4 +665,17 @@ public interface WxCpOaWeDocService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持更新智能表格子表权限");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99935">新增智能表格成员额外权限规则</a>。
+   *
+   * @param docId 智能表格 ID
+   * @param name 不可重复的规则名称，每个智能表格至多 20 条成员额外权限规则
+   * @return 新建的规则 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpDocSmartSheetRuleResult smartSheetCreatePrivilegeRule(String docId, String name)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持新增智能表格成员额外权限规则");
+  }
 }

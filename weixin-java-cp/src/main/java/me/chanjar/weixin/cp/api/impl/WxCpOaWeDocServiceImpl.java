@@ -421,4 +421,13 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     throws WxErrorException {
     return postSheetPrivilege(WEDOC_SMARTSHEET_UPDATE_SHEET_PRIV, request, WxCpBaseResp.class);
   }
+
+  @Override
+  public WxCpDocSmartSheetRuleResult smartSheetCreatePrivilegeRule(String docId, String name)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("docid", docId);
+    request.addProperty("name", name);
+    return postSheetPrivilege(WEDOC_SMARTSHEET_CREATE_RULE, request, WxCpDocSmartSheetRuleResult.class);
+  }
 }

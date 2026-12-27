@@ -89,4 +89,10 @@ public class WxCpDocSmartSheetPrivilegeTest {
       .setDocId("d").setType(2).setRuleId(3L).setName("team").setPrivList(singletonList(permission));
     assertThat(docs.smartSheetUpdateSheetPrivilege(request).success()).isTrue();
   }
+
+  @Test
+  public void createsNamedRuleAndReturnsItsId() throws WxErrorException {
+    expect("create_rule", "{\"docid\":\"d\",\"name\":\"项目组\"}", "{\"errcode\":0,\"rule_id\":4000000000}");
+    assertThat(docs.smartSheetCreatePrivilegeRule("d", "项目组").getRuleId()).isEqualTo(4000000000L);
+  }
 }
