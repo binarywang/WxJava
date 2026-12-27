@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -25,7 +25,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayReportRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 2667579776376527663L;
 
@@ -39,7 +39,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * 商户自定义的终端设备号，如门店编号、设备的ID等
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -57,7 +57,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("interface_url")
+  @WxXmlAlias("interface_url")
   private String interfaceUrl;
   /**
    * <pre>
@@ -70,7 +70,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("execute_time_")//估计是官方接口搞错了
+  @WxXmlAlias("execute_time_")//估计是官方接口搞错了
   private Integer executeTime;
   /**
    * <pre>
@@ -83,7 +83,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("return_code")
+  @WxXmlAlias("return_code")
   private String returnCode;
   /**
    * <pre>
@@ -95,7 +95,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * 返回信息，如非空，为错误原因，签名失败，参数格式校验错误
    * </pre>
    */
-  @XStreamAlias("return_msg")
+  @WxXmlAlias("return_msg")
   private String returnMsg;
   /**
    * <pre>
@@ -108,7 +108,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("result_code")
+  @WxXmlAlias("result_code")
   private String resultCode;
   /**
    * <pre>
@@ -120,7 +120,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * ORDERNOTEXIST—订单不存在，SYSTEMERROR—系统错误
    * </pre>
    */
-  @XStreamAlias("err_code")
+  @WxXmlAlias("err_code")
   private String errCode;
   /**
    * <pre>
@@ -132,7 +132,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * 结果信息描述
    * </pre>
    */
-  @XStreamAlias("err_code_des")
+  @WxXmlAlias("err_code_des")
   private String errCodeDes;
   /**
    * <pre>
@@ -144,7 +144,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * 商户系统内部的订单号,商户可以在上报时提供相关商户订单号方便微信支付更好的提高服务质量。
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
   /**
    * <pre>
@@ -157,7 +157,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("user_ip")
+  @WxXmlAlias("user_ip")
   private String userIp;
   /**
    * <pre>
@@ -169,7 +169,7 @@ public class WxPayReportRequest extends BaseWxPayRequest {
    * 系统时间，格式为yyyyMMddHHmmss，如2009年12月27日9点10分10秒表示为20091227091010。其他详见时间规则
    * </pre>
    */
-  @XStreamAlias("time")
+  @WxXmlAlias("time")
   private String time;
 
   @Override

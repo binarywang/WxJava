@@ -1,16 +1,15 @@
 package com.github.binarywang.wxpay.testbase;
 
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceImpl;
 import com.google.inject.Binder;
 import com.google.inject.Module;
-import com.thoughtworks.xstream.XStream;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.test.MockWeixinServer;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.http.HttpRequestInterceptor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,10 +75,7 @@ public class CustomizedApiTestModule implements Module {
 
   @SuppressWarnings("unchecked")
   private <T> T fromXml(Class<T> clazz, InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.alias("xml", clazz);
-    xstream.processAnnotations(clazz);
-    return (T) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(clazz, is);
   }
 
 }

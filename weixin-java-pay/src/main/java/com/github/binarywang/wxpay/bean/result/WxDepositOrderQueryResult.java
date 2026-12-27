@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -37,7 +37,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -50,7 +50,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 商户系统内部订单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -70,7 +70,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * PAYERROR—支付失败(其他原因，如银行返回失败)
    * </pre>
    */
-  @XStreamAlias("trade_state")
+  @WxXmlAlias("trade_state")
   private String tradeState;
 
   /**
@@ -83,7 +83,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 对当前查询订单状态的描述和下一步操作的指引
    * </pre>
    */
-  @XStreamAlias("trade_state_desc")
+  @WxXmlAlias("trade_state_desc")
   private String tradeStateDesc;
 
   /**
@@ -96,7 +96,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 订单总金额，单位为分
    * </pre>
    */
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -109,7 +109,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 现金支付金额订单现金支付金额
    * </pre>
    */
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
@@ -122,7 +122,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 订单支付时间，格式为yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**
@@ -135,7 +135,7 @@ public class WxDepositOrderQueryResult extends BaseWxPayResult implements Serial
    * 剩余押金金额，单位为分
    * </pre>
    */
-  @XStreamAlias("remain_fee")
+  @WxXmlAlias("remain_fee")
   private Integer remainFee;
 
   @Override

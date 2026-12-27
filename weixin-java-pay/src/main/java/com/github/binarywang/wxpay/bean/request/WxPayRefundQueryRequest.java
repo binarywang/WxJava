@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import org.apache.commons.lang3.StringUtils;
 
@@ -19,7 +19,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayRefundQueryRequest extends BaseWxPayRequest {
   /**
    * <pre>
@@ -31,7 +31,7 @@ public class WxPayRefundQueryRequest extends BaseWxPayRequest {
    * 商户自定义的终端设备号，如门店编号、设备的ID等
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   //************以下四选一************
@@ -44,7 +44,7 @@ public class WxPayRefundQueryRequest extends BaseWxPayRequest {
    * 微信订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -56,7 +56,7 @@ public class WxPayRefundQueryRequest extends BaseWxPayRequest {
    * 商户系统内部的订单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -68,7 +68,7 @@ public class WxPayRefundQueryRequest extends BaseWxPayRequest {
    * 商户侧传给微信的退款单号
    * </pre>
    */
-  @XStreamAlias("out_refund_no")
+  @WxXmlAlias("out_refund_no")
   private String outRefundNo;
 
   /**
@@ -80,7 +80,7 @@ public class WxPayRefundQueryRequest extends BaseWxPayRequest {
    * 微信生成的退款单号，在申请退款接口有返回
    * </pre>
    */
-  @XStreamAlias("refund_id")
+  @WxXmlAlias("refund_id")
   private String refundId;
 
   @Override

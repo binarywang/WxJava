@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import me.chanjar.weixin.common.redis.JedisPoolConfigFactory;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
 
@@ -53,21 +54,8 @@ public class WxChannelInJedisConfiguration extends AbstractWxChannelConfiguratio
     WxChannelMultiProperties.ConfigStorage storage = wxChannelMultiProperties.getConfigStorage();
     WxChannelMultiRedisProperties redis = storage.getRedis();
 
-    JedisPoolConfig config = new JedisPoolConfig();
-    if (redis.getMaxActive() != null) {
-      config.setMaxTotal(redis.getMaxActive());
-    }
-    if (redis.getMaxIdle() != null) {
-      config.setMaxIdle(redis.getMaxIdle());
-    }
-    if (redis.getMaxWaitMillis() != null) {
-      config.setMaxWaitMillis(redis.getMaxWaitMillis());
-    }
-    if (redis.getMinIdle() != null) {
-      config.setMinIdle(redis.getMinIdle());
-    }
-    config.setTestOnBorrow(true);
-    config.setTestWhileIdle(true);
+    JedisPoolConfig config = JedisPoolConfigFactory.create(redis.getMaxActive(), redis.getMaxIdle(),
+      redis.getMinIdle(), redis.getMaxWaitMillis());
 
     return new JedisPool(config, redis.getHost(), redis.getPort(), redis.getTimeout(), redis.getPassword(), redis.getDatabase());
   }

@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,7 +25,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayBankRequest extends BaseWxPayRequest {
 
   /**
@@ -39,7 +39,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
@@ -54,7 +54,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("enc_bank_no")
+  @WxXmlAlias("enc_bank_no")
   private String encBankNo;
 
   /**
@@ -69,7 +69,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("enc_true_name")
+  @WxXmlAlias("enc_true_name")
   private String encTrueName;
 
   /**
@@ -83,7 +83,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("bank_code")
+  @WxXmlAlias("bank_code")
   private String bankCode;
 
   /**
@@ -97,7 +97,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("amount")
+  @WxXmlAlias("amount")
   private Integer amount;
 
   /**
@@ -110,7 +110,7 @@ public class EntPayBankRequest extends BaseWxPayRequest {
    * 描述：企业付款到银行卡付款说明,即订单备注（UTF8编码，允许100个字符以内）
    * </pre>
    */
-  @XStreamAlias("desc")
+  @WxXmlAlias("desc")
   private String description;
 
   @Override

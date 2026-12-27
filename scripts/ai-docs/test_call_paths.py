@@ -1,0 +1,126 @@
+"""Offline checks for bounded review traces. Application fixtures are only read."""
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from bundle import ROOT
+from plan import plan
+
+
+class CallPathTests(unittest.TestCase):
+  def setUp(self):
+    tmp = tempfile.TemporaryDirectory()
+    self.addCleanup(tmp.cleanup)
+    self.root = Path(tmp.name)
+    (self.root / "pom.xml").write_text("<project/>")
+
+  def write(self, file, source):
+    path = self.root / file
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(source, encoding="utf-8")
+    return path
+
+  def result(self):
+    report = plan(ROOT, self.root, None, "pay-notify", {}, build="pom.xml", review=True)
+    self.assertEqual(report["status"], "review")
+    self.assertNotIn("internalOnly", json.dumps(report))
+    return report["steps"][0]["review"]
+
+  def entry(self, extra="", members=""):
+    return self.write("Entry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+import ledger.Book;
+class Entry {
+  WxPayService pay;
+  private final Book book;
+  void accept() {
+    pay.parseOrderNotifyV3Result(raw, header);
+    """ + extra + """
+  }
+  """ + members + """
+}""")
+
+  def test_caller_callee_scope_and_order(self):
+    self.entry("this.checkAmount(); book.post();", """
+  void checkAmount() { if (order.getTotal() != amount) return; }
+  void unused() { order.getCurrency(); }""")
+    self.write("Book.java", """package ledger;
+class Book {
+  void post() { internalOnly(); }
+  void internalOnly() { db.markPaidIfPending(order.getTransactionId()); deeper(); }
+  void deeper() { order.getCurrency(); }
+}""")
+    self.write("Controller.java", """package shop;
+class Controller {
+  Entry gateway;
+  void start() { gateway.accept(); }
+  void request() { order.getOutTradeNo(); start(); }
+}""")
+    self.write("Wrong.java", "package wrong; class Book {void post() {order.getAppid();}}")
+    business = self.result()["business"]
+    self.assertEqual(business["sites"][0]["observed"], {})
+    paths = business["traces"]["paths"]
+    self.assertEqual(len(paths), 3)
+    caller, helper, ledger = paths
+    self.assertEqual(caller["direction"], "caller")
+    self.assertEqual([call["line"] for call in caller["calls"]], [5, 4])
+    self.assertEqual(caller["observed"], {"getOutTradeNo": 5})
+    self.assertEqual(helper["direction"], "callee")
+    self.assertEqual(helper["observed"]["totalComparison"], 12)
+    self.assertEqual(ledger["calls"], [{"file": "Entry.java", "line": 9}, {"file": "Book.java", "line": 3}])
+    self.assertEqual(ledger["observed"], {"getTransactionId": 4, "conditionalWrite": 4})
+    self.assertEqual(ledger["siteIndex"], 0)
+    self.assertFalse(business["traces"]["truncated"])
+
+  def test_unresolved_and_excluded(self):
+    self.entry('save(); book.post(); external.send(); /* other(); */ String s = "other()";', """
+  void save() { order.getMchid(); }
+  void save(int x) { order.getTotal(); }
+  void send() { order.getTransactionId(); }
+  void other() { order.getCurrency(); }""")
+    source = "package ledger; class Book { void post() { order.getOutTradeNo(); } }"
+    self.write("sub/pom.xml", "<project/>")
+    for directory in ("sub", "src/test/java", "target"):
+      self.write(directory + "/Book.java", source)
+    self.assertFalse(self.result()["business"]["traces"]["paths"])
+    self.write("a/Book.java", source)
+    self.write("b/Book.java", source)
+    self.assertFalse(self.result()["business"]["traces"]["paths"])
+
+  def test_cycles_and_bounds(self):
+    self.entry("first();", "void first() { order.getTotal(); second(); } void second() { first(); }")
+    traces = self.result()["business"]["traces"]
+    self.assertEqual(len(traces["paths"]), 1)
+    self.assertFalse(traces["truncated"])
+    self.entry(" ".join(f"m{i}();" for i in range(7)),
+               " ".join(f"void m{i}() {{ order.getTotal(); }}" for i in range(7)))
+    traces = self.result()["business"]["traces"]
+    self.assertEqual(len(traces["paths"]), 5)
+    self.assertTrue(traces["truncated"])
+    with patch("call_paths.MAX_EDGES", 1):
+      self.assertTrue(self.result()["business"]["traces"]["truncated"])
+    with patch("call_paths.MAX_VISITS", 2):
+      self.assertTrue(self.result()["business"]["traces"]["truncated"])
+    with patch("call_paths.MAX_CHARS", 1):
+      business = self.result()["business"]
+      self.assertEqual(len(business["sites"]), 1)
+      self.assertEqual(business["traces"], {"paths": [], "truncated": True})
+
+  def test_related_change_ages_report(self):
+    self.entry("book.post();")
+    book = self.write("Book.java", "package ledger; class Book { void post() { order.getTotal(); } }")
+    self.write("src/test/java/NotifyTest.java", """import com.github.binarywang.wxpay.service.WxPayService;
+class NotifyTest { @Test void run(WxPayService pay) { pay.parseOrderNotifyV3Result(raw, header); } }""")
+    xml = self.write("target/surefire-reports/TEST-NotifyTest.xml",
+                     '<testsuite><testcase classname="NotifyTest"/></testsuite>')
+    self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "passed")
+    later = xml.stat().st_mtime + 60
+    os.utime(book, (later, later))
+    self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "stale")
+
+
+if __name__ == "__main__":
+  unittest.main()

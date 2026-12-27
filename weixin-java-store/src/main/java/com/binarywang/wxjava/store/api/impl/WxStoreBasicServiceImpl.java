@@ -27,6 +27,7 @@ import com.binarywang.wxjava.store.executor.StoreMediaDownloadRequestExecutor;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 
 /**
@@ -51,7 +52,7 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
   @Override
   public StoreImageInfo uploadImg(int respType, String imgUrl) throws WxErrorException {
     String url = IMG_UPLOAD_URL + "?upload_type=1&resp_type=" + respType;
-    String reqJson = "{\"img_url\":\"" + imgUrl + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("img_url", String.valueOf(imgUrl)).toString();
     String resJson = shopService.post(url, reqJson);
     UploadImageResponse response = ResponseUtils.decode(resJson, UploadImageResponse.class);
     return response.getImgInfo();

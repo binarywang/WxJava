@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.order;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -30,7 +30,7 @@ public class WxPayMpOrderResult implements Serializable {
   /**
    * 由于package为java保留关键字，因此改为packageValue. 前端使用时记得要更改为package
    */
-  @XStreamAlias("package")
+  @WxXmlAlias("package")
   private String packageValue;
   private String signType;
   private String paySign;

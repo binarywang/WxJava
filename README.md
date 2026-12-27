@@ -15,11 +15,28 @@
 [![使用IntelliJ IDEA开发维护](https://img.shields.io/badge/IntelliJ%20IDEA-支持-blue.svg)](https://www.jetbrains.com/?from=WxJava-weixin-java-tools)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/binarywang/WxJava)
 
-[核心特性](#核心特性) · [模块选型](#模块选型) · [快速开始](#快速开始) · [AI 编程 SKILL](#ai-编程-skill) · [文档与资源](#文档与资源) · [社区交流](#社区交流) · [特别赞助](#特别赞助)
+[AI 快速接入](#ai-快速接入) · [核心特性](#核心特性) · [模块选型](#模块选型) · [快速开始](#快速开始) · [AI 编程 SKILL](#ai-编程-skill) · [文档与资源](#文档与资源) · [社区交流](#社区交流) · [特别赞助](#特别赞助)
 
 </div>
 
 ---
+
+## AI 快速接入
+
+在自己的业务项目中打开 AI 编程助手，复制下面的指令并替换业务需求。无需安装 Skill 即可阅读[接入指南](docs/ai/README.md)。
+
+> 请阅读 https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md ，为当前项目接入小程序登录。先核对实际依赖版本，复用现有认证和用户绑定机制，完成配置、业务代码与 Mock 测试，运行编译和测试，列出待配置的环境变量及联调步骤。
+
+- **小程序** · [登录](docs/ai/scenarios/miniapp-login.md) · [获取手机号](docs/ai/scenarios/miniapp-phone.md)
+- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
+- **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
+- **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
+
+[首次接入与独立安装](docs/ai/onboarding.md) · [生成接入方案](docs/ai/onboarding.md#生成接入方案) · [用本地依赖预检示例](docs/ai/onboarding.md#场景编译预检) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
+
+[更多 28 个场景](docs/ai/business.md)覆盖订阅消息、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
+
+[运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 
 ## 特别赞助
 
@@ -54,7 +71,7 @@
 - **主流框架开箱即用**：内置官方 Spring Boot Starters（支持单账号与多账号）和 Solon Plugins，同时提供 [Quarkus 集成指南](docs/QUARKUS_SUPPORT.md) 与 GraalVM Native Image 辅助支持（`weixin-graal`）。
 - **灵活的存储与 HTTP 适配**：支持 Memory、Jedis、RedisTemplate、Redisson 等多配置存储，支持 Apache HttpClient 4.x / 5.x、OkHttp、Jodd-Http 切换。
 - **统一版本管理**：提供 `wx-java-bom` 统一管理多模块依赖版本，基础环境要求 `JDK 8+`。
-- **原生 AI 编程支持**：内置面向 AI 编程智能体的 5 个标准 `SKILL`，辅助模块选型、项目接入、故障排查、接口贡献与升级迁移。
+- **原生 AI 编程支持**：提供统一入口和 7 个专项 Skill，覆盖首次接入、模块选型、业务接入、接入检查、排障、贡献和升级。
 
 ---
 
@@ -181,14 +198,13 @@ wx:
 2. 直接注入 `WxMpService` 调用 API：
 
 ```java
-@RestController
+@Service
 @RequiredArgsConstructor
-public class WxMpDemoController {
+public class WxMpDemoService {
   private final WxMpService wxMpService;
 
-  @GetMapping("/mp/token")
-  public String getToken() throws WxErrorException {
-    return wxMpService.getAccessToken();
+  public void checkAccess() throws WxErrorException {
+    wxMpService.getAccessToken();
   }
 }
 ```
@@ -198,7 +214,7 @@ public class WxMpDemoController {
 <details>
 <summary>Spring Boot Starter 示例：微信支付 V3（查询订单）</summary>
 
-1. 在 `application.yml` 中配置商户证书与 V3 密钥（V2 与服务商配置见 [wx-java-pay-spring-boot-starter](spring-boot-starters/wx-java-pay-spring-boot-starter/README.md)）：
+1. 在 `application.yml` 中配置普通商户 V3 公钥模式（V2 与服务商配置见 [wx-java-pay-spring-boot-starter](spring-boot-starters/wx-java-pay-spring-boot-starter/README.md)）：
 
 ```yaml
 wx:
@@ -207,8 +223,10 @@ wx:
     mchId: your-mch-id
     apiV3Key: your-api-v3-key
     certSerialNo: your-cert-serial-no
-    privateKeyPath: classpath:cert/apiclient_key.pem
-    privateCertPath: classpath:cert/apiclient_cert.pem
+    privateKeyPath: ${WX_PAY_PRIVATE_KEY_PATH}
+    fullPublicKeyModel: true
+    publicKeyId: ${WX_PAY_PUBLIC_KEY_ID}
+    publicKeyPath: ${WX_PAY_PUBLIC_KEY_PATH}
 ```
 
 2. 注入 `WxPayService` 调用 V3 接口：
@@ -240,8 +258,7 @@ config.setSecret("your-secret");
 WxMpService wxMpService = new WxMpServiceImpl();
 wxMpService.setWxMpConfigStorage(config);
 
-String accessToken = wxMpService.getAccessToken();
-System.out.println(accessToken);
+wxMpService.getAccessToken();
 ```
 
 **小程序（MiniApp）code2Session：**
@@ -255,7 +272,7 @@ WxMaService wxMaService = new WxMaServiceImpl();
 wxMaService.setWxMaConfig(config);
 
 WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("js-code");
-System.out.println(result.getOpenid());
+// 在服务端使用 AppID 和 result.getOpenid() 查询业务账号。
 ```
 
 </details>
@@ -268,37 +285,30 @@ System.out.println(result.getOpenid());
 
 支持远程安装 SKILL 的智能体，可直接使用自然语言指令安装，例如：
 
-> 安装 https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide 中的技能。
+> 安装 https://github.com/binarywang/WxJava/tree/develop/skills/wxjava 中的技能。
 
 可安装的 SKILL 包括：
 
+- [统一入口（wxjava）](skills/wxjava/SKILL.md) · 例如 `使用 $wxjava 为当前项目接入小程序登录`
 - [模块选择（wxjava-module-selector）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-module-selector)
+- [首次接入向导（wxjava-init）](skills/wxjava-init/SKILL.md)
 - [接入指南（wxjava-integration-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide)
+- [业务接入检查（wxjava-integration-review）](skills/wxjava-integration-review/SKILL.md)
 - [故障排查（wxjava-troubleshooter）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-troubleshooter)
 - [接口贡献（wxjava-api-contributor）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-api-contributor)
 - [升级迁移（wxjava-upgrade-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-upgrade-guide)
 
 重启或新建智能体会话后，即可按需触发，例如：`使用 wxjava-integration-guide 为我的 Spring Boot 项目接入微信支付。`
 
-<details>
-<summary>不支持远程安装？查看本地复制安装方式</summary>
+### 一键安装全部 Skill
 
-可将所需的 `skills/wxjava-*` 目录复制到智能体的 SKILL 目录或工作区配置目录（具体目录请以其官方文档为准）。以 Codex 为例：
-
-```shell
-git clone https://github.com/binarywang/WxJava.git
-mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R WxJava/skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
-```
-
-如果已在本仓库根目录，可直接执行：
+在可信的 WxJava 源码或同版 AI 文档包根目录运行。以下命令将 8 个 Skill 安装到指定业务项目。请将路径换成实际项目目录。
 
 ```shell
-mkdir -p "${CODEX_HOME:-$HOME/.codex}/skills"
-cp -R skills/wxjava-* "${CODEX_HOME:-$HOME/.codex}/skills/"
+python3 scripts/ai-docs/wxjava.py install --agent codex --project /path/to/my-app
 ```
 
-</details>
+支持 Codex、Claude Code、Cursor、GitHub Copilot 的目录预设及自定义目录。见[搜索、更新、卸载与版本选择](docs/ai/tools.md)。
 
 ---
 

@@ -1,5 +1,7 @@
 package com.github.binarywang.wxpay.bean.notify;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
 import javax.crypto.Cipher;
@@ -11,14 +13,11 @@ import org.apache.commons.codec.digest.DigestUtils;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.w3c.dom.Document;
 
 /**
@@ -33,7 +32,7 @@ import org.w3c.dom.Document;
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 4651725860079259186L;
 
@@ -76,7 +75,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
    * 描述：加密信息请用商户证书与商户秘钥进行解密
    * </pre>
    */
-  @XStreamAlias("req_info")
+  @WxXmlAlias("req_info")
   private String reqInfoString;
 
   private ReqInfo reqInfo;
@@ -125,7 +124,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
    */
   @Data
   @NoArgsConstructor
-  @XStreamAlias("root")
+  @WxXmlAlias("root")
   public static class ReqInfo {
     @Override
     public String toString() {
@@ -142,7 +141,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：微信订单号
      * </pre>
      */
-    @XStreamAlias("transaction_id")
+    @WxXmlAlias("transaction_id")
     private String transactionId;
 
     /**
@@ -155,7 +154,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：商户系统内部的订单号
      * </pre>
      */
-    @XStreamAlias("out_trade_no")
+    @WxXmlAlias("out_trade_no")
     private String outTradeNo;
 
     /**
@@ -168,7 +167,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：微信退款单号
      * </pre>
      */
-    @XStreamAlias("refund_id")
+    @WxXmlAlias("refund_id")
     private String refundId;
 
     /**
@@ -181,7 +180,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：商户退款单号
      * </pre>
      */
-    @XStreamAlias("out_refund_no")
+    @WxXmlAlias("out_refund_no")
     private String outRefundNo;
 
     /**
@@ -194,7 +193,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：订单总金额，单位为分，只能为整数，详见支付金额
      * </pre>
      */
-    @XStreamAlias("total_fee")
+    @WxXmlAlias("total_fee")
     private Integer totalFee;
 
     /**
@@ -207,7 +206,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：当该订单有使用非充值券时，返回此字段。应结订单金额=订单金额-非充值代金券金额，应结订单金额<=订单金额。
      * </pre>
      */
-    @XStreamAlias("settlement_total_fee")
+    @WxXmlAlias("settlement_total_fee")
     private Integer settlementTotalFee;
 
     /**
@@ -220,7 +219,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：退款总金额,单位为分
      * </pre>
      */
-    @XStreamAlias("refund_fee")
+    @WxXmlAlias("refund_fee")
     private Integer refundFee;
 
     /**
@@ -233,7 +232,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：退款金额=申请退款金额-非充值代金券退款金额，退款金额<=申请退款金额
      * </pre>
      */
-    @XStreamAlias("settlement_refund_fee")
+    @WxXmlAlias("settlement_refund_fee")
     private Integer settlementRefundFee;
 
     /**
@@ -246,7 +245,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：SUCCESS-退款成功，CHANGE-退款异常，REFUNDCLOSE—退款关闭
      * </pre>
      */
-    @XStreamAlias("refund_status")
+    @WxXmlAlias("refund_status")
     private String refundStatus;
 
     /**
@@ -259,7 +258,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 资金退款至用户帐号的时间，格式2017-12-15 09:46:01
      * </pre>
      */
-    @XStreamAlias("success_time")
+    @WxXmlAlias("success_time")
     private String successTime;
 
     /**
@@ -272,7 +271,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：取当前退款单的退款入账方，1）退回银行卡：{银行名称}{卡类型}{卡尾号}，2）退回支付用户零钱:支付用户零钱 ，3）退还商户: 商户基本账户，商户结算银行账户，4）退回支付用户零钱通: 支付用户零钱通
      * </pre>
      */
-    @XStreamAlias("refund_recv_accout")
+    @WxXmlAlias("refund_recv_accout")
     private String refundRecvAccount;
 
     /**
@@ -285,7 +284,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：REFUND_SOURCE_RECHARGE_FUNDS 可用余额退款/基本账户，REFUND_SOURCE_UNSETTLED_FUNDS 未结算资金退款
      * </pre>
      */
-    @XStreamAlias("refund_account")
+    @WxXmlAlias("refund_account")
     private String refundAccount;
 
     /**
@@ -298,7 +297,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * 描述：API接口，VENDOR_PLATFORM商户平台
      * </pre>
      */
-    @XStreamAlias("refund_request_source")
+    @WxXmlAlias("refund_request_source")
     private String refundRequestSource;
 
     /**
@@ -308,9 +307,7 @@ public class WxPayRefundNotifyResult extends BaseWxPayResult implements Serializ
      * @return ReqInfo对象
      */
     public static ReqInfo fromXML(String xmlString) {
-      XStream xstream = XStreamInitializer.getInstance();
-      xstream.processAnnotations(ReqInfo.class);
-      return (ReqInfo) xstream.fromXML(xmlString);
+      return WxXmlMapper.fromXml(ReqInfo.class, xmlString);
     }
 
     public void loadXML(Document d) {

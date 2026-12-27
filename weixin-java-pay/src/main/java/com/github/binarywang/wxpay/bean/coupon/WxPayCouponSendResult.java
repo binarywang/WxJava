@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.coupon;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayCouponSendResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -3596288305333090962L;
 
@@ -34,7 +34,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：微信支付分配的终端设备号，
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -47,7 +47,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("coupon_stock_id")
+  @WxXmlAlias("coupon_stock_id")
   private String couponStockId;
 
   /**
@@ -60,7 +60,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：返回记录数
    * </pre>
    */
-  @XStreamAlias("resp_count")
+  @WxXmlAlias("resp_count")
   private Integer respCount;
 
   /**
@@ -73,7 +73,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：成功记录数
    * </pre>
    */
-  @XStreamAlias("success_count")
+  @WxXmlAlias("success_count")
   private Integer successCount;
 
   /**
@@ -86,7 +86,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：失败记录数
    * </pre>
    */
-  @XStreamAlias("failed_count")
+  @WxXmlAlias("failed_count")
   private Integer failedCount;
 
   /**
@@ -99,7 +99,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -112,7 +112,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：返回码，SUCCESS/FAILED
    * </pre>
    */
-  @XStreamAlias("ret_code")
+  @WxXmlAlias("ret_code")
   private String retCode;
 
   /**
@@ -125,7 +125,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：对一个用户成功发放代金券则返回代金券id，即ret_code为SUCCESS的时候；如果ret_code为FAILED则填写空串""
    * </pre>
    */
-  @XStreamAlias("coupon_id")
+  @WxXmlAlias("coupon_id")
   private String couponId;
 
   /**
@@ -138,7 +138,7 @@ public class WxPayCouponSendResult extends BaseWxPayResult implements Serializab
    * 描述：返回信息，当返回码是FAILED的时候填写，否则填空串“”
    * </pre>
    */
-  @XStreamAlias("ret_msg")
+  @WxXmlAlias("ret_msg")
   private String retMsg;
 
   @Override

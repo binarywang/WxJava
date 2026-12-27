@@ -1,9 +1,9 @@
 package com.github.binarywang.wxpay.bean.profitsharing.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingReceiverRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 2628263563539120323L;
   /**
@@ -38,7 +38,7 @@ public class ProfitSharingReceiverRequest extends BaseWxPayRequest {
    * 描述：分账接收方对象，json格式
    * </pre>
    */
-  @XStreamAlias("receiver")
+  @WxXmlAlias("receiver")
   @Required
   private String receiver;
 

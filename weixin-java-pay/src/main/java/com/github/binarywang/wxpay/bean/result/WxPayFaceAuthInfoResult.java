@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,20 +19,20 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayFaceAuthInfoResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -65138145275211272L;
 
   /**
    * SDK调用凭证.
    */
-  @XStreamAlias("authinfo")
+  @WxXmlAlias("authinfo")
   private String authinfo;
 
   /**
    * authinfo的有效时间, 单位秒.
    */
-  @XStreamAlias("expires_in")
+  @WxXmlAlias("expires_in")
   private String expiresIn;
 
   /**

@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.profitsharing.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -36,7 +36,7 @@ public class ProfitSharingQueryV3Request implements Serializable {
    * 描述：微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   @Required
   private String transactionId;
 
@@ -50,7 +50,7 @@ public class ProfitSharingQueryV3Request implements Serializable {
    * 描述：查询分账结果，输入申请分账时的商户分账单号； 查询分账完结的执行结果，输入发起分账完结时的商户分账单号
    * </pre>
    */
-  @XStreamAlias("out_order_no")
+  @WxXmlAlias("out_order_no")
   @Required
   private String outOrderNo;
 

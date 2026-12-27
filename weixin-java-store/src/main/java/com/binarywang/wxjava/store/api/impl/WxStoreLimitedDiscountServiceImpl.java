@@ -17,6 +17,7 @@ import com.binarywang.wxjava.store.bean.limit.LimitTaskUpdateResponse;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 微信小店限时抢购服务实现。
@@ -47,14 +48,14 @@ public class WxStoreLimitedDiscountServiceImpl implements WxStoreLimitedDiscount
 
   @Override
   public WxStoreBaseResponse stopLimitTask(String taskId) throws WxErrorException {
-    String reqJson = "{\"task_id\": \"" + taskId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("task_id", String.valueOf(taskId)).toString();
     String resJson = shopService.post(STOP_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse deleteLimitTask(String taskId) throws WxErrorException {
-    String reqJson = "{\"task_id\": \"" + taskId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("task_id", String.valueOf(taskId)).toString();
     String resJson = shopService.post(DELETE_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }

@@ -18,13 +18,13 @@ import org.noear.solon.annotation.Condition;
 import org.noear.solon.annotation.Configuration;
 import org.noear.solon.annotation.Inject;
 import org.noear.solon.core.AppContext;
+import me.chanjar.weixin.common.redis.JedisPoolConfigFactory;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
 import redis.clients.jedis.JedisPoolConfig;
 import redis.clients.jedis.JedisSentinelPool;
 import redis.clients.jedis.util.Pool;
 
-import java.time.Duration;
 import java.util.Set;
 
 /**
@@ -110,21 +110,8 @@ public class WxQidianStorageAutoConfiguration {
     WxQidianProperties.ConfigStorage storage = wxQidianProperties.getConfigStorage();
     RedisProperties redis = storage.getRedis();
 
-    JedisPoolConfig config = new JedisPoolConfig();
-    if (redis.getMaxActive() != null) {
-      config.setMaxTotal(redis.getMaxActive());
-    }
-    if (redis.getMaxIdle() != null) {
-      config.setMaxIdle(redis.getMaxIdle());
-    }
-    if (redis.getMaxWaitMillis() != null) {
-      config.setMaxWait(Duration.ofMillis(redis.getMaxWaitMillis()));
-    }
-    if (redis.getMinIdle() != null) {
-      config.setMinIdle(redis.getMinIdle());
-    }
-    config.setTestOnBorrow(true);
-    config.setTestWhileIdle(true);
+    JedisPoolConfig config = JedisPoolConfigFactory.create(redis.getMaxActive(), redis.getMaxIdle(),
+      redis.getMinIdle(), redis.getMaxWaitMillis());
     if (StringUtils.isNotEmpty(redis.getSentinelIps())) {
 
       Set<String> sentinels = Sets.newHashSet(redis.getSentinelIps().split(","));

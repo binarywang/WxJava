@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayShorturlRequest extends BaseWxPayRequest {
   /**
    * <pre>
@@ -30,7 +30,7 @@ public class WxPayShorturlRequest extends BaseWxPayRequest {
    * 需要转换的URL，签名用原串，传输需URLencode
    * </pre>
    */
-  @XStreamAlias("long_url")
+  @WxXmlAlias("long_url")
   private String longUrl;
 
   @Override

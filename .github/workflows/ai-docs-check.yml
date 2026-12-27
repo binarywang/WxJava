@@ -1,0 +1,84 @@
+name: AI docs
+
+on:
+  release:
+    types: [published]
+  pull_request:
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-docs-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Remember Java 17 for the Boot 3 exercise
+        run: echo "JAVA17_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+      - name: Verify examples and generate API index
+        run: scripts/ai-docs/check.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test local MCP tools over stdio
+        run: |
+          python -m pip install setuptools wheel -r scripts/ai-docs/mcp-requirements.txt
+          python -B scripts/ai-docs/test_mcp.py
+      - name: Run reference integrations
+        run: python3 -B scripts/ai-docs/evaluate.py baseline
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wxjava-api-index
+          path: target/ai-reference/
+          if-no-files-found: error
+      - name: Bundle versioned guides and Skills
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python -B scripts/ai-docs/bundle.py --tag "$RELEASE_TAG"
+          python -B scripts/ai-docs/build_wheel.py --tag "$RELEASE_TAG"
+          python -m pip install --no-deps target/wxjava_mcp-*.whl
+          WXJAVA_MCP_COMMAND="$(command -v wxjava-mcp)" python -B scripts/ai-docs/test_mcp.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wxjava-ai-docs
+          path: |
+            target/wxjava-ai-*.zip
+            target/wxjava_mcp-*.whl
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wxjava-ai-docs
+          path: bundle
+      - name: Attach verified bundle to the published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" "bundle/wxjava-ai-${RELEASE_TAG#v}.zip" bundle/wxjava_mcp-*.whl --repo "$GITHUB_REPOSITORY"

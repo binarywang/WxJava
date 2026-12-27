@@ -184,4 +184,16 @@ public interface WxEntrustPapService {
    * @throws WxPayException the wx pay exception
    */
   WxSignQueryResult parseSignNotifyResult(String xmlData) throws WxPayException;
+
+  /**
+   * 解析签约、解约通知，并通过原有通知解析方法进行校验。
+   *
+   * @param xmlData 签约、解约通知 XML
+   * @return 签约、解约通知结果
+   * @throws WxPayException 通知校验失败时抛出
+   */
+  default WxSignStatusNotifyResult parseSignStatusNotifyResult(String xmlData) throws WxPayException {
+    parseSignNotifyResult(xmlData);
+    return BaseWxPayResult.fromXML(xmlData, WxSignStatusNotifyResult.class);
+  }
 }

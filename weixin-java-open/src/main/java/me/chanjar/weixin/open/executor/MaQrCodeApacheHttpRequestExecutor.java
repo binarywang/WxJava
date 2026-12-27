@@ -7,6 +7,7 @@ import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.apache.InputStreamResponseHandler;
 import me.chanjar.weixin.common.util.http.apache.Utf8ResponseHandler;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
@@ -35,12 +36,7 @@ public class MaQrCodeApacheHttpRequestExecutor extends MaQrCodeRequestExecutor<C
   @Override
   public File execute(String uri, WxMaQrcodeParam qrcodeParam, WxType wxType) throws WxErrorException, IOException {
     if (qrcodeParam != null && StringUtils.isNotBlank(qrcodeParam.getPagePath())) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?")
-        ? "path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8")
-        : "&path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8");
+      uri = URIUtil.appendQuery(uri, "path=" + URLEncoder.encode(qrcodeParam.getRequestPath(), "UTF-8"));
     }
 
     HttpGet httpGet = new HttpGet(uri);

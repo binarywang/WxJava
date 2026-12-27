@@ -5,15 +5,17 @@ import cn.binarywang.wx.miniapp.bean.WxMaMessage;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.session.WxSessionManager;
+import me.chanjar.weixin.common.util.RulePattern;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
 public class WxMaMessageRouterRule {
   private final WxMaMessageRouter routerBuilder;
+
+  private final transient RulePattern rContentPattern = new RulePattern();
 
   private boolean async = true;
 
@@ -188,8 +190,7 @@ public class WxMaMessageRouterRule {
         (this.content == null || this.content
           .equals(wxMessage.getContent() == null ? null : wxMessage.getContent().trim()))
         &&
-        (this.rContent == null || Pattern
-          .matches(this.rContent, wxMessage.getContent() == null ? "" : wxMessage.getContent().trim()))
+        (this.rContent == null || rContentPattern.matches(this.rContent, wxMessage.getContent() == null ? "" : wxMessage.getContent().trim()))
         &&
         (this.matcher == null || this.matcher.match(wxMessage))
         &&

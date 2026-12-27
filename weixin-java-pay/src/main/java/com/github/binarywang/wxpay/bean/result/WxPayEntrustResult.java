@@ -1,21 +1,15 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.github.binarywang.wxpay.constant.WxPayConstants;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import com.github.binarywang.wxpay.util.SignUtils;
-import com.google.common.collect.Lists;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
-import java.util.List;
-import java.util.Map;
 
 /**
  * @author chenliang
@@ -28,7 +22,7 @@ import java.util.Map;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayEntrustResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -36,79 +30,79 @@ public class WxPayEntrustResult extends BaseWxPayResult implements Serializable 
   /**
    * 预签约结果
    */
-  @XStreamAlias("contract_result_code")
+  @WxXmlAlias("contract_result_code")
   private String contractResultCode;
 
   /**
    * 预约签约错误码
    */
-  @XStreamAlias("contract_err_code")
+  @WxXmlAlias("contract_err_code")
   private String contractErrCode;
 
   /**
    * 预签约错误描述
    */
-  @XStreamAlias("contract_err_code_des")
+  @WxXmlAlias("contract_err_code_des")
   private String contractErrCodeDes;
 
   /**
    * 预支付ID
    */
-  @XStreamAlias("prepay_id")
+  @WxXmlAlias("prepay_id")
   private String prepayId;
 
   /**
    * 交易类型
    */
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
    * 二维码链接
    * 非必传
    */
-  @XStreamAlias("code_url")
+  @WxXmlAlias("code_url")
   private String codeUrl;
 
   /**
    * 模板ID
    * 非必传
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private Integer planId;
 
   /**
    * 请求序列号
    * 非必传
    */
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
    * 签约协议号
    * 非必传
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
    * 用户账户展示名称
    * 非必传
    */
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
    * 支付跳转链接
    * 非必传
    */
-  @XStreamAlias("mweb_url")
+  @WxXmlAlias("mweb_url")
   private String mwebUrl;
 
   /**
    * 商户订单号
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
 
@@ -139,49 +133,13 @@ public class WxPayEntrustResult extends BaseWxPayResult implements Serializable 
 
   @Override
   public void checkResult(WxPayService wxPayService, String signType, boolean checkSuccess) throws WxPayException {
-    //校验返回结果签名
-    Map<String, String> map = toMap();
-    if (getSign() != null && !SignUtils.checkSign(map, signType, wxPayService.getConfig().getMchKey())) {
-      this.getLogger().debug("校验结果签名失败，参数：{}", map);
-      throw new WxPayException("参数格式校验错误！");
-    }
+    super.checkResult(wxPayService, signType, checkSuccess);
+  }
 
-    //校验结果是否成功
-    if (checkSuccess) {
-      List<String> successStrings = Lists.newArrayList(WxPayConstants.ResultCode.SUCCESS, "");
-      if (!successStrings.contains(StringUtils.trimToEmpty(getReturnCode()).toUpperCase())
-        || !successStrings.contains(StringUtils.trimToEmpty(getResultCode()).toUpperCase())) {
-        StringBuilder errorMsg = new StringBuilder();
-        if (getReturnCode() != null) {
-          errorMsg.append("返回代码：").append(getReturnCode());
-        }
-        if (getReturnMsg() != null) {
-          errorMsg.append("，返回信息：").append(getReturnMsg());
-        }
-        if (getResultCode() != null) {
-          errorMsg.append("，结果代码：").append(getResultCode());
-        }
-        if (getErrCode() != null) {
-          errorMsg.append("，错误代码：").append(getErrCode());
-        }
-        if (getErrCodeDes() != null) {
-          errorMsg.append("，错误详情：").append(getErrCodeDes());
-        }
-        if (getContractErrCode() != null) {
-          errorMsg.append(",预签约错误代码：").append(getContractErrCode());
-        }
-        if (getContractErrCodeDes() != null) {
-          errorMsg.append(",预签约错误描述:").append(getContractErrCodeDes());
-        }
-        if (getContractResultCode() != null) {
-          errorMsg.append(",预签约结果：").append(getContractResultCode());
-        }
-
-
-        this.getLogger().warn("\n结果业务代码异常，返回结果：{},\n{}", map, errorMsg.toString());
-        throw WxPayException.from(this);
-      }
-    }
+  @Override
+  void logBusinessFailure() {
+    getLogger().warn("支付签约失败，返回码 {}，结果码 {}，错误码 {}，预签约错误码 {}，预签约结果 {}",
+      getReturnCode(), getResultCode(), getErrCode(), getContractErrCode(), getContractResultCode());
   }
 
   @Override

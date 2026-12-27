@@ -13,12 +13,11 @@ import com.binarywang.wxjava.store.api.impl.WxStoreServiceHttpComponentsImpl;
 import com.binarywang.wxjava.store.api.impl.WxStoreServiceImpl;
 import com.binarywang.wxjava.store.config.WxStoreConfig;
 import com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl;
+import me.chanjar.weixin.common.util.DataUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * WxStoreConfigStorage 抽象配置类
@@ -40,16 +39,8 @@ public abstract class AbstractWxStoreConfiguration {
      *
      * 查看 {@link com.binarywang.wxjava.store.config.impl.WxStoreRedisConfigImpl#setAppid(String)}
      */
-    Collection<WxStoreSingleProperties> apps = appsMap.values();
-    if (apps.size() > 1) {
-      // 校验 appId 是否唯一
-      boolean multi = apps.stream()
-        // 没有 appId，如果不判断是否为空，这里会报 NPE 异常
-        .collect(Collectors.groupingBy(c -> c.getAppId() == null ? 0 : c.getAppId(), Collectors.counting()))
-        .entrySet().stream().anyMatch(e -> e.getValue() > 1);
-      if (multi) {
-        throw new RuntimeException("请确保微信小店配置 appId 的唯一性");
-      }
+    if (DataUtils.hasDuplicateAppId(appsMap.values(), WxStoreSingleProperties::getAppId)) {
+      throw new RuntimeException("请确保微信小店配置 appId 的唯一性");
     }
     WxStoreMultiServicesImpl services = new WxStoreMultiServicesImpl();
 

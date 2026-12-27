@@ -1,6 +1,7 @@
 package me.chanjar.weixin.common.util.json;
 
 import com.google.common.collect.Lists;
+import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -193,8 +194,9 @@ public class GsonHelper {
       } else if (value instanceof JsonElement) {
         jsonObject.add(key.toString(), (JsonElement) value);
       } else if (value instanceof List) {
+        Gson gson = WxGsonBuilder.create();
         JsonArray array = new JsonArray();
-        ((List<?>) value).forEach(a -> array.add(a.toString()));
+        ((List<?>) value).forEach(a -> array.add(gson.toJsonTree(a)));
         jsonObject.add(key.toString(), array);
       } else {
         jsonObject.add(key.toString(), WxGsonBuilder.create().toJsonTree(value));

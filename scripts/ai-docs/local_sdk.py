@@ -1,0 +1,136 @@
+"""Inspect a caller-supplied resolved classpath without loading application classes."""
+from functools import lru_cache
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from zipfile import ZipFile
+
+PRIMITIVES = dict(zip("BCDFIJSZV", ("byte", "char", "double", "float", "int", "long", "short", "boolean", "void")))
+
+
+def types(descriptor):
+  values = []
+  for array, token in re.findall(r"(\[*)(L[^;]+;|[BCDFIJSZV])", descriptor):
+    name = PRIMITIVES[token] if token in PRIMITIVES else token[1:-1].replace("/", ".")
+    values.append(name.replace("$", ".") + "[]" * len(array))
+  return values
+
+
+class LocalSdk:
+  def __init__(self, classpath):
+    self.artifacts = []
+    self.jars = []
+    self.classes = {}
+    self.properties = {}
+    self.duplicates = set()
+    self.missing = 0
+    self.javap = shutil.which("javap")
+    paths = classpath.read_text(encoding="utf-8").strip().replace("\n", os.pathsep)
+    for entry in dict.fromkeys(paths.split(os.pathsep)):
+      path = Path(entry.strip())
+      if path.suffix != ".jar":
+        continue
+      if not path.is_absolute():
+        path = classpath.parent / path
+      if not path.is_file():
+        self.missing += 1
+        continue
+      self.jars.append(str(path.absolute()))
+      if not path.name.startswith(("weixin-java-", "wx-java-")):
+        continue
+      with ZipFile(path) as jar:
+        coordinates = [p for p in jar.namelist() if re.fullmatch(
+          r"META-INF/maven/com\.github\.binarywang/(?:weixin-java|wx-java)-[\w-]+/pom.properties", p)]
+        if len(coordinates) != 1:
+          raise ValueError("无法确认 SDK JAR 的 Maven 坐标，请使用原始依赖 JAR")
+        props = dict(line.split("=", 1) for line in jar.read(coordinates[0]).decode().splitlines()
+                     if "=" in line and not line.startswith("#"))
+        artifact = {"artifact": props["artifactId"], "version": props["version"]}
+        self.artifacts.append(artifact)
+        for filename in jar.namelist():
+          if filename.endswith(".class") and not filename.startswith("META-INF/"):
+            name = filename[:-6].replace("/", ".")
+            if name in self.classes:
+              self.duplicates.add(name)
+            self.classes.setdefault(name, (path, artifact))
+        metadata = "META-INF/spring-configuration-metadata.json"
+        if metadata in jar.namelist():
+          for item in json.loads(jar.read(metadata)).get("properties", []):
+            self.properties.setdefault(item["name"], []).append(artifact)
+    if not self.artifacts:
+      raise ValueError("classpath 中没有可识别的 WxJava JAR")
+
+  def report(self):
+    return {"source": "classpath", "dependencies": self.artifacts, "missingJars": self.missing,
+            "duplicateClasses": len(self.duplicates), "configurationKeys": len(self.properties)}
+
+  def resolve(self, name):
+    matches = [key for key in self.classes if key == name or key.endswith("." + name)]
+    if len(matches) != 1 or matches[0] in self.duplicates:
+      raise ValueError("类型缺失、重名或存在重复 JAR，请指定全限定类名并核对 classpath")
+    return matches[0]
+
+  @lru_cache(maxsize=128)
+  def declarations(self, name):
+    if not self.javap:
+      raise ValueError("需要将 JDK 的 javap 加入 PATH")
+    path, artifact = self.classes[name]
+    if not re.fullmatch(r"[\w.$]+", name) or name in self.duplicates:
+      raise ValueError("无法唯一识别类型")
+    try:
+      text = subprocess.run([self.javap, "-public", "-s", "-classpath", str(path), name],
+                            capture_output=True, timeout=15, check=True).stdout.decode("utf-8", errors="replace")
+    except (subprocess.SubprocessError, OSError) as error:
+      raise ValueError("javap 无法读取此类型，请检查 JDK 与依赖版本") from error
+    rows = []
+    parents = []
+    for line in text.splitlines():
+      if line.endswith("{"):
+        while re.search(r"<[^<>]*>", line):
+          line = re.sub(r"<[^<>]*>", "", line)
+        parents = [n for n in re.split(r"[ ,]+", line) if n != name and n in self.classes]
+      if line.startswith("  public ") and "(" in line:
+        declaration = line.strip()
+      if "descriptor: (" in line:
+        params, result = line.split("descriptor: (")[1].split(")")
+        method = declaration.split("(")[0].split()[-1]
+        if method != name:
+          rows.append(dict(method=method, parameters=types(params), returns=types(result),
+                           declaration=declaration, owner=name, **artifact))
+    return rows, parents
+
+  def methods(self, name):
+    original = self.resolve(name)
+    pending = [original]
+    visited = set()
+    result = {}
+    while pending:
+      current = pending.pop(0)
+      if current in visited:
+        continue
+      visited.add(current)
+      rows, parents = self.declarations(current)
+      pending.extend(parents)
+      for row in rows:
+        if current != original and " static " in row["declaration"]:
+          continue
+        result.setdefault((row["method"], tuple(row["parameters"])), row)
+    return list(result.values())
+
+  def check(self, name, method, parameters):
+    matches = [m for m in self.methods(name) if m["method"] == method]
+    exact = [m for m in matches if m["parameters"] == [p.replace("$", ".") for p in parameters]]
+    return {"available": bool(exact), "matches": exact, "overloads": matches}
+
+  def keys(self, keys):
+    known = {key.lower().replace("-", ""): key for key in self.properties}
+    rows = []
+    for key in keys:
+      if not re.fullmatch(r"[A-Za-z0-9._-]+", key):
+        raise ValueError("仅传入配置键，不要传入配置值")
+      canonical = known.get(key.lower().replace("-", ""))
+      rows.append({"key": key, "metadataKey": canonical, "sources": self.properties.get(canonical, [])})
+    return {"keys": rows, "note": "未在元数据中找到不等于不支持，动态 Map 和自定义绑定需另查。"}

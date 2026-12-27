@@ -1,12 +1,12 @@
 package com.github.binarywang.wxpay.util;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlOmitField;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.constant.WxPayConstants.SignType;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamOmitField;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.ArrayUtils;
@@ -220,9 +220,9 @@ public class SignUtils {
   }
 
   /**
-   * 将bean按照@XStreamAlias标识的字符串内容生成以之为key的map对象.
+   * 将bean按照@WxXmlAlias标识的字符串内容生成以之为key的map对象.
    *
-   * @param bean 包含@XStreamAlias的xml bean对象
+   * @param bean 包含@WxXmlAlias的xml bean对象
    * @return map对象 map
    */
   public static Map<String, String> xmlBean2Map(Object bean) {
@@ -239,7 +239,7 @@ public class SignUtils {
 
     for (Field field : fields) {
       try {
-        if (field.isAnnotationPresent(XStreamOmitField.class)) {
+        if (field.isAnnotationPresent(WxXmlOmitField.class)) {
           continue;
         }
 
@@ -250,8 +250,8 @@ public class SignUtils {
           continue;
         }
 
-        if (field.isAnnotationPresent(XStreamAlias.class)) {
-          result.put(field.getAnnotation(XStreamAlias.class).value(), field.get(bean).toString());
+        if (field.isAnnotationPresent(WxXmlAlias.class)) {
+          result.put(field.getAnnotation(WxXmlAlias.class).value(), field.get(bean).toString());
         } else if (!Modifier.isStatic(field.getModifiers())) {
           //忽略掉静态成员变量
           result.put(field.getName(), field.get(bean).toString());

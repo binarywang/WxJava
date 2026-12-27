@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -21,7 +21,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositUnfreezeRequest extends BaseWxPayRequest {
 
   /**
@@ -35,7 +35,7 @@ public class WxDepositUnfreezeRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -49,7 +49,7 @@ public class WxDepositUnfreezeRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -63,7 +63,7 @@ public class WxDepositUnfreezeRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("unfreeze_fee")
+  @WxXmlAlias("unfreeze_fee")
   private Integer unfreezeFee;
 
   /**
@@ -76,7 +76,7 @@ public class WxDepositUnfreezeRequest extends BaseWxPayRequest {
    * 对一笔撤销的具体原因描述
    * </pre>
    */
-  @XStreamAlias("unfreeze_desc")
+  @WxXmlAlias("unfreeze_desc")
   private String unfreezeDesc;
 
   @Override

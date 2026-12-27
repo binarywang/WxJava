@@ -1,7 +1,7 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
@@ -17,7 +17,7 @@ import me.chanjar.weixin.common.api.WxConsts;
  * @author copilot
  */
 @Data
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
 @EqualsAndHashCode(callSuper = true)
 public class WxMpXmlOutTransferBizAiIvrMessage extends WxMpXmlOutMessage {

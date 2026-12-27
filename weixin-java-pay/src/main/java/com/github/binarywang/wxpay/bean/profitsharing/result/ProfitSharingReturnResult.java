@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.profitsharing.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,76 +16,76 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingReturnResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 718554909816994568L;
 
   /**
    * 如果返回状态码为FAIL，则本字段存在，且为失败的错误码.
    */
-  @XStreamAlias("error_code")
+  @WxXmlAlias("error_code")
   private String errorCode;
 
   /**
    * 如果返回状态码为FAIL，则本字段存在，且为失败的错误信息.
    */
-  @XStreamAlias("error_msg")
+  @WxXmlAlias("error_msg")
   private String errorMsg;
 
   /**
    * 微信分账单号
    */
-  @XStreamAlias("order_id")
+  @WxXmlAlias("order_id")
   private String orderId;
   /**
    * 商户分账单号
    */
-  @XStreamAlias("out_order_no")
+  @WxXmlAlias("out_order_no")
   private String outOrderNo;
   /**
    * 商户回退单号
    */
-  @XStreamAlias("out_return_no")
+  @WxXmlAlias("out_return_no")
   private String outReturnNo;
   /**
    * 微信回退单号
    */
-  @XStreamAlias("return_no")
+  @WxXmlAlias("return_no")
   private String returnNo;
   /**
    * 回退方类型
    */
-  @XStreamAlias("return_account_type")
+  @WxXmlAlias("return_account_type")
   private String returnAccountType;
   /**
    * 回退方账号
    */
-  @XStreamAlias("return_account")
+  @WxXmlAlias("return_account")
   private String returnAccount;
   /**
    * 回退金额
    */
-  @XStreamAlias("return_amount")
+  @WxXmlAlias("return_amount")
   private Integer returnAmount;
   /**
    * 回退描述
    */
-  @XStreamAlias("description")
+  @WxXmlAlias("description")
   private String description;
   /**
    * 回退结果
    */
-  @XStreamAlias("result")
+  @WxXmlAlias("result")
   private String result;
   /**
    * 失败原因
    */
-  @XStreamAlias("fail_reason")
+  @WxXmlAlias("fail_reason")
   private String failReason;
   /**
    * 完成时间
    */
-  @XStreamAlias("finish_time")
+  @WxXmlAlias("finish_time")
   private String finishTime;
 
   @Override

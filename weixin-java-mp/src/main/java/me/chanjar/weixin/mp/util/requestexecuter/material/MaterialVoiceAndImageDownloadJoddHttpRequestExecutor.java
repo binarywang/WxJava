@@ -6,13 +6,9 @@ import jodd.http.HttpResponse;
 import jodd.http.ProxyInfo;
 
 import me.chanjar.weixin.common.enums.WxType;
-import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.RequestHttp;
-import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import org.apache.commons.io.IOUtils;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,21 +33,6 @@ public class MaterialVoiceAndImageDownloadJoddHttpRequestExecutor extends Materi
     request.query("media_id", materialId);
     HttpResponse response = request.send();
     response.charset(StandardCharsets.UTF_8.name());
-    try (InputStream inputStream = new ByteArrayInputStream(response.bodyBytes())) {
-      // 下载媒体文件出错
-      byte[] responseContent = IOUtils.toByteArray(inputStream);
-      String responseContentString = new String(responseContent, StandardCharsets.UTF_8);
-      if (responseContentString.length() <= 215) {
-        try {
-          WxError wxError = WxGsonBuilder.create().fromJson(responseContentString, WxError.class);
-          if (wxError.getErrorCode() != 0) {
-            throw new WxErrorException(wxError);
-          }
-        } catch (com.google.gson.JsonSyntaxException ex) {
-          return new ByteArrayInputStream(responseContent);
-        }
-      }
-      return new ByteArrayInputStream(responseContent);
-    }
+    return MaterialDownloadResponse.open(response.bodyBytes());
   }
 }

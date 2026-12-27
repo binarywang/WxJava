@@ -43,6 +43,7 @@ import me.chanjar.weixin.channel.bean.fund.qrcode.QrCheckResponse;
 import me.chanjar.weixin.channel.bean.fund.qrcode.QrCodeResponse;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 视频号小店 资金服务实现
@@ -74,7 +75,7 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public FundsFlowResponse getFundsFlowDetail(String flowId) throws WxErrorException {
-    String reqJson = "{\"flow_id\":\"" + flowId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("flow_id", String.valueOf(flowId)).toString();
     String resJson = shopService.post(GET_BALANCE_FLOW_DETAIL_URL, reqJson);
     return ResponseUtils.decode(resJson, FundsFlowResponse.class);
   }
@@ -87,7 +88,7 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public WithdrawDetailResponse getWithdrawDetail(String withdrawId) throws WxErrorException {
-    String reqJson = "{\"withdraw_id\":\"" + withdrawId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("withdraw_id", String.valueOf(withdrawId)).toString();
     String resJson = shopService.post(GET_WITHDRAW_DETAIL_URL, reqJson);
     return ResponseUtils.decode(resJson, WithdrawDetailResponse.class);
   }
@@ -117,7 +118,7 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public BankInfoResponse getBankInfoByCardNo(String accountNumber) throws WxErrorException {
-    String reqJson = "{\"account_number\":\"" + accountNumber + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("account_number", String.valueOf(accountNumber)).toString();
     String resJson = shopService.post(GET_BANK_BY_NUM_URL, reqJson);
     return ResponseUtils.decode(resJson, BankInfoResponse.class);
   }
@@ -132,7 +133,7 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public BankCityResponse searchCityList(String provinceCode) throws WxErrorException {
-    String reqJson = "{\"province_code\":\"" + provinceCode + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("province_code", String.valueOf(provinceCode)).toString();
     String resJson = shopService.post(GET_CITY_URL, reqJson);
     return ResponseUtils.decode(resJson, BankCityResponse.class);
   }
@@ -153,14 +154,14 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public QrCodeResponse getQrCode(String qrcodeTicket) throws WxErrorException {
-    String reqJson = "{\"qrcode_ticket\":\"" + qrcodeTicket + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", String.valueOf(qrcodeTicket)).toString();
     String resJson = shopService.post(GET_QRCODE_URL, reqJson);
     return ResponseUtils.decode(resJson, QrCodeResponse.class);
   }
 
   @Override
   public QrCheckResponse checkQrStatus(String qrcodeTicket) throws WxErrorException {
-    String reqJson = "{\"qrcode_ticket\":\"" + qrcodeTicket + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", String.valueOf(qrcodeTicket)).toString();
     String resJson = shopService.post(CHECK_QRCODE_URL, reqJson);
     return ResponseUtils.decode(resJson, QrCheckResponse.class);
   }

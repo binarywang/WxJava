@@ -1,10 +1,9 @@
 package me.chanjar.weixin.cp.bean;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import me.chanjar.weixin.common.util.XmlUtils;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.cp.util.xml.XStreamTransformer;
 
 import java.io.Serializable;
@@ -16,7 +15,7 @@ import java.util.Map;
  *
  * @author zhenjun cai
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 public class WxCpTpXmlPackage implements Serializable {
   private static final long serialVersionUID = 6031833682211475786L;
@@ -29,22 +28,22 @@ public class WxCpTpXmlPackage implements Serializable {
   /**
    * The To user name.
    */
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   protected String toUserName;
 
   /**
    * The Agent id.
    */
-  @XStreamAlias("AgentID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AgentID")
+  @WxXmlCData
   protected String agentId;
 
   /**
    * The Msg encrypt.
    */
-  @XStreamAlias("Encrypt")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Encrypt")
+  @WxXmlCData
   protected String msgEncrypt;
 
   /**

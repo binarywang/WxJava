@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.google.common.collect.Lists;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import org.w3c.dom.Document;
 
@@ -26,7 +26,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 8241891654782412789L;
 
@@ -40,7 +40,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 描述：单品优惠专用参数，详见https://pay.weixin.qq.com/wiki/doc/api/danpin.php?chapter=9_201&index=3
    * </pre>
    */
-  @XStreamAlias("promotion_detail")
+  @WxXmlAlias("promotion_detail")
   private String promotionDetail;
 
   /**
@@ -53,7 +53,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 微信支付分配的终端设备号，
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -66,7 +66,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -79,7 +79,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 用户是否关注公众账号，Y-关注，N-未关注，仅在公众账号类型支付有效
    * </pre>
    */
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
 
   /**
@@ -92,7 +92,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 用户在子商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenid;
 
   /**
@@ -105,7 +105,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 用户是否关注子公众账号，Y-关注，N-未关注（机构商户不返回）
    * </pre>
    */
-  @XStreamAlias("sub_is_subscribe")
+  @WxXmlAlias("sub_is_subscribe")
   private String isSubscribeSub;
 
   /**
@@ -118,7 +118,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 调用接口提交的交易类型，取值如下：JSAPI，NATIVE，APP，MICROPAY，详细说明见参数规定
    * </pre>
    */
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -131,7 +131,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * SUCCESS—支付成功,REFUND—转入退款,NOTPAY—未支付,CLOSED—已关闭,REVOKED—已撤销（刷卡支付）,USERPAYING--用户支付中,PAYERROR--支付失败(其他原因，如银行返回失败)
    * </pre>
    */
-  @XStreamAlias("trade_state")
+  @WxXmlAlias("trade_state")
   private String tradeState;
 
   /**
@@ -144,7 +144,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 银行类型，采用字符串类型的银行标识
    * </pre>
    */
-  @XStreamAlias("bank_type")
+  @WxXmlAlias("bank_type")
   private String bankType;
 
   /**
@@ -163,7 +163,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * └ coupon_fee Int 必填 代金券支付金额，单位为分
    * </pre>
    **/
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -176,7 +176,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 订单总金额，单位为分
    * </pre>
    */
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -189,7 +189,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 货币类型，符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -202,7 +202,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 应结订单金额=订单金额-非充值代金券金额，应结订单金额<=订单金额。
    * </pre>
    */
-  @XStreamAlias("settlement_total_fee")
+  @WxXmlAlias("settlement_total_fee")
   private Integer settlementTotalFee;
 
   /**
@@ -215,7 +215,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 现金支付金额订单现金支付金额，详见支付金额
    * </pre>
    */
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
@@ -228,7 +228,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 货币类型，符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("cash_fee_type")
+  @WxXmlAlias("cash_fee_type")
   private String cashFeeType;
 
   /**
@@ -241,7 +241,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * “代金券”金额<=订单金额，订单金额-“代金券”金额=现金支付金额，详见支付金额
    * </pre>
    */
-  @XStreamAlias("coupon_fee")
+  @WxXmlAlias("coupon_fee")
   private Integer couponFee;
 
   /**
@@ -253,7 +253,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 代金券使用数量
    * </pre>
    */
-  @XStreamAlias("coupon_count")
+  @WxXmlAlias("coupon_count")
   private Integer couponCount;
 
   private List<Coupon> coupons;
@@ -267,7 +267,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
   /**
    * <pre>
@@ -279,7 +279,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 商户系统的订单号，与请求一致。
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -292,7 +292,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 附加数据，原样返回
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -305,7 +305,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 订单支付时间，格式为yyyyMMddHHmmss，如2009年12月25日9点10分10秒表示为20091225091010。其他详见时间规则
    * </pre>
    */
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**
@@ -318,7 +318,7 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    * 对当前查询订单状态的描述和下一步操作的指引
    * </pre>
    */
-  @XStreamAlias("trade_state_desc")
+  @WxXmlAlias("trade_state_desc")
   private String tradeStateDesc;
 
   /**
@@ -326,11 +326,13 @@ public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializab
    */
   public void composeCoupons() {
     if (this.couponCount != null && this.couponCount > 0) {
+      IndexedFields fields = indexedFields();
+      fields.reserve(this.couponCount);
       this.coupons = Lists.newArrayList();
       for (int i = 0; i < this.couponCount; i++) {
-        this.coupons.add(new Coupon(this.getXmlValue("xml/coupon_type_" + i),
-          this.getXmlValue("xml/coupon_id_" + i),
-          this.getXmlValueAsInt("xml/coupon_fee_" + i)));
+        this.coupons.add(new Coupon(fields.text("coupon_type_" + i),
+          fields.text("coupon_id_" + i),
+          fields.number("coupon_fee_" + i)));
       }
     }
   }

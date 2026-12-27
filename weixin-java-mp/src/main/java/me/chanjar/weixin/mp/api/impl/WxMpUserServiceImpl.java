@@ -13,8 +13,10 @@ import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.User.*;
 
@@ -63,8 +65,13 @@ public class WxMpUserServiceImpl implements WxMpUserService {
     mergeList.setCount(wxMpUserList.getCount());
     mergeList.setTotal(wxMpUserList.getTotal());
 
+    Set<String> requestedCursors = new HashSet<>();
     while (StringUtils.isNotEmpty(wxMpUserList.getNextOpenid())) {
-      WxMpUserList nextReqUserList = userList(wxMpUserList.getNextOpenid());
+      String cursor = wxMpUserList.getNextOpenid();
+      if (!requestedCursors.add(cursor)) {
+        throw new WxErrorException("获取全部关注者时微信返回了重复的分页游标");
+      }
+      WxMpUserList nextReqUserList = userList(cursor);
       mergeList.getOpenids().addAll(nextReqUserList.getOpenids());
       mergeList.setCount(mergeList.getCount() + nextReqUserList.getCount());
       wxMpUserList = nextReqUserList;

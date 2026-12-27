@@ -9,6 +9,28 @@ public class URIUtil {
 
   private static final String ALLOWED_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*'()";
 
+  /**
+   * 在片段标识之前追加已经编码的查询参数，不重复编码。
+   *
+   * @param uri 原始请求地址
+   * @param query 不带前导问号的查询串，为 null 或空串时保持原地址
+   * @return 追加参数后的地址
+   */
+  public static String appendQuery(String uri, String query) {
+    if (StringUtils.isEmpty(query)) {
+      return uri;
+    }
+    int fragment = uri.indexOf('#');
+    String prefix = fragment < 0 ? uri : uri.substring(0, fragment);
+    String suffix = fragment < 0 ? "" : uri.substring(fragment);
+    int question = prefix.indexOf('?');
+    String separator = "?";
+    if (question >= 0) {
+      separator = question == prefix.length() - 1 || prefix.endsWith("&") ? "" : "&";
+    }
+    return prefix + separator + query + suffix;
+  }
+
   public static String encodeURIComponent(String input) {
     if (StringUtils.isEmpty(input)) {
       return input;

@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.realname;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class RealNameRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 1L;
 
@@ -35,7 +35,7 @@ public class RealNameRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   @Override

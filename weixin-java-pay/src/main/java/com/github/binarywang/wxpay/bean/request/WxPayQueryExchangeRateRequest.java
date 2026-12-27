@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -19,7 +19,7 @@ import java.util.Map;
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayQueryExchangeRateRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -8796516942563060554L;
   /**
@@ -30,7 +30,7 @@ public class WxPayQueryExchangeRateRequest extends BaseWxPayRequest {
    * USD
    * 外币币种
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -41,7 +41,7 @@ public class WxPayQueryExchangeRateRequest extends BaseWxPayRequest {
    * 20150807
    * 格式为yyyyMMdd，如2009年12月25日表示为20091225。时区为GMT+8 beijing
    */
-  @XStreamAlias("date")
+  @WxXmlAlias("date")
   private String date;
 
   @Override

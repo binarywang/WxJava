@@ -1,18 +1,16 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyCoupon;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
-import com.github.binarywang.wxpay.converter.WxPayOrderNotifyResultConverter;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
@@ -31,7 +29,7 @@ import java.util.Map;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxWithholdNotifyResult extends BaseWxPayResult {
 
   private static final long serialVersionUID = 1L;
@@ -40,86 +38,86 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
    * 设备号
    * 非必传
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
    * 用户标识
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openId;
 
   /**
    * 用户子标识
    * 非必传
    */
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenId;
 
   /**
    * 是否关注公众号
    * 非必传
    */
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
 
   /**
    * 是否关注子商户关联的公众号
    * 非必传
    */
-  @XStreamAlias("sub_is_subscribe")
+  @WxXmlAlias("sub_is_subscribe")
   private String subIsSubscribe;
 
   /**
    * 付款银行
    */
-  @XStreamAlias("bank_type")
+  @WxXmlAlias("bank_type")
   private String bankType;
 
   /**
    * 总金额
    */
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
    * 货币类型
    * 非必传
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
    * 现金支付金额
    */
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
    * 现金支付货币类型
    * 非必传
    */
-  @XStreamAlias("cash_fee_type")
+  @WxXmlAlias("cash_fee_type")
   private String cashFeeType;
 
   /**
    * 交易状态
    * SUCCESS ： 支付成功，REFUND：转入退款，NOTPAY：未支付，CLOSED：已关闭，ACCEPT：已接收，PAY_FAIL:支付失败
    */
-  @XStreamAlias("trade_state")
+  @WxXmlAlias("trade_state")
   private String tradeState;
 
   /**
    * 代金券或立减优惠金额
    * 非必传
    */
-  @XStreamAlias("coupon_fee")
+  @WxXmlAlias("coupon_fee")
   private Integer couponFee;
 
   /**
    * 代金券或立减优惠使用数量
    */
-  @XStreamAlias("coupon_count")
+  @WxXmlAlias("coupon_count")
   private Integer couponCount;
 
   private List<WxPayOrderNotifyCoupon> couponList;
@@ -128,31 +126,31 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
   /**
    * 微信支付单号
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
    * 商户订单号
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
    * 商家数据包
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
    * 支付完成时间
    */
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**
    * 委托代扣协议ID
    */
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
 
@@ -183,11 +181,9 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
    * @return the wx withhold result
    */
   public static WxWithholdNotifyResult fromXML(String xmlString) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(WxWithholdNotifyResult.class);
-    xstream.registerConverter(new WxPayOrderNotifyResultConverter(xstream.getMapper(), xstream.getReflectionProvider()));
-    WxWithholdNotifyResult result = (WxWithholdNotifyResult) xstream.fromXML(xmlString);
+    WxWithholdNotifyResult result = WxXmlMapper.fromXml(WxWithholdNotifyResult.class, xmlString);
     result.setXmlString(xmlString);
+    result.composeCoupons();
     return result;
   }
 
@@ -234,12 +230,14 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
     if (this.couponCount == null || this.couponCount == 0) {
       return;
     }
+    IndexedFields fields = indexedFields();
+    fields.reserve(couponCount);
     this.couponList = new ArrayList<>(couponCount);
     for (int i = 0; i < this.couponCount; i++) {
       WxPayOrderNotifyCoupon coupon = new WxPayOrderNotifyCoupon();
-      coupon.setCouponId(this.getXmlValue("xml/coupon_id_" + i));
-      coupon.setCouponType(this.getXmlValue("xml/coupon_type_" + i));
-      coupon.setCouponFee(this.getXmlValueAsInt("xml/coupon_fee_" + i));
+      coupon.setCouponId(fields.text("coupon_id_" + i));
+      coupon.setCouponType(fields.text("coupon_type_" + i));
+      coupon.setCouponFee(fields.number("coupon_fee_" + i));
       couponList.add(coupon);
     }
   }
