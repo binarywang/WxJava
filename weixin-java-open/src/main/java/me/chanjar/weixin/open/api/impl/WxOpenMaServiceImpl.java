@@ -20,6 +20,7 @@ import me.chanjar.weixin.open.api.*;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
 import me.chanjar.weixin.open.bean.ma.WxMaScheme;
+import me.chanjar.weixin.open.bean.ma.WxOpenMaAppealMaterial;
 import me.chanjar.weixin.open.bean.ma.WxOpenMaFetchSource;
 import me.chanjar.weixin.open.bean.message.WxOpenMaSubmitAuditMessage;
 import me.chanjar.weixin.open.bean.message.WxOpenMaVerifyBetaWeappMessage;
@@ -29,6 +30,7 @@ import me.chanjar.weixin.open.executor.MaQrCodeRequestExecutor;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * <pre>
@@ -559,6 +561,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   protected boolean isSensitiveRequest(String uri) {
     return super.isSensitiveRequest(uri)
+      || API_GET_ILLEGAL_RECORDS.equals(uri) || API_CREATE_APPEAL.equals(uri) || API_GET_APPEAL_RECORDS.equals(uri)
       || API_FETCH_DATA_SETTING.equals(uri)
       || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
       || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?");
@@ -685,5 +688,41 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       body.addProperty(mode + "_function_name", source.getFunctionName());
     }
     return postSensitive(API_FETCH_DATA_SETTING, body, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaIllegalRecordsResult getIllegalRecords(Long startTime, Long endTime) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    if (startTime != null) {
+      body.addProperty("start_time", startTime);
+    }
+    if (endTime != null) {
+      body.addProperty("end_time", endTime);
+    }
+    return postSensitive(API_GET_ILLEGAL_RECORDS, body, WxOpenMaIllegalRecordsResult.class);
+  }
+
+  @Override
+  public WxOpenResult createAppeal(String illegalRecordId, List<WxOpenMaAppealMaterial> materials) throws WxErrorException {
+    if (StringUtils.isBlank(illegalRecordId) || materials == null || materials.isEmpty()) {
+      throw new IllegalArgumentException("请提供违规记录 ID 和申诉材料");
+    }
+    for (WxOpenMaAppealMaterial material : materials) {
+      if (material == null || StringUtils.isBlank(material.getReason()) || material.getProofMaterialIds() == null
+        || material.getProofMaterialIds().isEmpty() || material.getProofMaterialIds().stream().anyMatch(StringUtils::isBlank)) {
+        throw new IllegalArgumentException("每项申诉材料均需提供理由和临时素材 ID");
+      }
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("illegal_record_id", illegalRecordId);
+    body.add("appeal_materials", GSON.toJsonTree(materials));
+    return postSensitive(API_CREATE_APPEAL, body, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaAppealRecordsResult getAppealRecords(String illegalRecordId) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("illegal_record_id", illegalRecordId);
+    return postSensitive(API_GET_APPEAL_RECORDS, body, WxOpenMaAppealRecordsResult.class);
   }
 }

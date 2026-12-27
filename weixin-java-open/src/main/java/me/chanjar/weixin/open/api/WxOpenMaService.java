@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaUploadAuthMaterialResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.ma.WxMaScheme;
+import me.chanjar.weixin.open.bean.ma.WxOpenMaAppealMaterial;
 import me.chanjar.weixin.open.bean.ma.WxOpenMaFetchSource;
 import me.chanjar.weixin.open.bean.message.WxOpenMaSubmitAuditMessage;
 import me.chanjar.weixin.open.bean.message.WxOpenMaVerifyBetaWeappMessage;
@@ -1143,5 +1144,50 @@ public interface WxOpenMaService extends WxMaService {
    */
   default WxOpenResult setPeriodFetch(boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持设置周期性数据更新");
+  }
+
+  /** 获取小程序违规处罚记录。 */
+  String API_GET_ILLEGAL_RECORDS = "https://api.weixin.qq.com/wxa/getillegalrecords";
+
+  /** 创建申诉。 */
+  String API_CREATE_APPEAL = "https://api.weixin.qq.com/wxa/component/createappeal";
+
+  /** 获取小程序申诉记录。 */
+  String API_GET_APPEAL_RECORDS = "https://api.weixin.qq.com/wxa/getappealrecords";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record-management/api_getillegalrecords.html">获取小程序违规处罚记录</a>。两端都省略时返回最近 90 天的记录。
+   *
+   * @param startTime 开始时间，Unix 秒，可省略
+   * @param endTime 结束时间，Unix 秒，可省略
+   * @return 违规记录及申诉所需的记录 ID
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaIllegalRecordsResult getIllegalRecords(Long startTime, Long endTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取小程序违规处罚记录");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record-management/api_createappeal.html">创建申诉</a>。成功提交会消耗申诉次数，处理中不可重复提交。
+   *
+   * @param illegalRecordId 违规记录 ID
+   * @param materials 申诉材料，须与违规材料一一对应
+   * @return 申诉受理结果，审核进度通过 {@link #getAppealRecords(String)} 查询
+   * @throws IllegalArgumentException 缺少违规记录 ID、申诉理由或证明材料
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult createAppeal(String illegalRecordId, List<WxOpenMaAppealMaterial> materials) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持创建申诉");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record-management/api_getappealrecords.html">获取小程序申诉记录</a>。
+   *
+   * @param illegalRecordId 违规记录 ID
+   * @return 该违规记录的申诉、审核状态与材料明细
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaAppealRecordsResult getAppealRecords(String illegalRecordId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取小程序申诉记录");
   }
 }
