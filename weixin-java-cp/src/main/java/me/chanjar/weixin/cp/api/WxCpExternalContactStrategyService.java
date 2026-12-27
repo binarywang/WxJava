@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupInfo;
 import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
@@ -14,6 +15,7 @@ import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
 
 import java.util.List;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyTagAddRequest;
 
 /**
  * 客户联系和客户朋友圈规则组管理。应用只能管理本应用创建的规则组和标签。
@@ -156,4 +158,14 @@ public interface WxCpExternalContactStrategyService {
    */
   WxCpUserExternalTagGroupList getStrategyTagList(
     Long strategyId, List<String> tagIds, List<String> groupIds) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94882">为一级规则组添加客户标签</a>。
+   * 组名称已存在时加入同名标签组，不支持创建空标签组。
+   *
+   * @param request 一级规则组、标签组和待添加的标签
+   * @return 标签组及新建的标签
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpUserExternalTagGroupInfo addStrategyTag(WxCpStrategyTagAddRequest request) throws WxErrorException;
 }

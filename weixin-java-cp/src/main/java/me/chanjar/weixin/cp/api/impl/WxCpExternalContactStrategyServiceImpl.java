@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupInfo;
 import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
@@ -19,6 +20,7 @@ import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyTagAddRequest;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
@@ -149,5 +151,10 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
       request.addProperty("strategy_id", strategyId);
     }
     return post(GET_STRATEGY_TAG_LIST, request, WxCpUserExternalTagGroupList.class);
+  }
+
+  @Override
+  public WxCpUserExternalTagGroupInfo addStrategyTag(WxCpStrategyTagAddRequest request) throws WxErrorException {
+    return post(ADD_STRATEGY_TAG, request, WxCpUserExternalTagGroupInfo.class);
   }
 }

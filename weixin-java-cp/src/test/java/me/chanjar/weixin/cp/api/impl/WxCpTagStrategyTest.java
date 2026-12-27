@@ -2,7 +2,9 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupInfo;
 import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupList;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyTagAddRequest;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -47,5 +49,20 @@ public class WxCpTagStrategyTest {
     WxCpUserExternalTagGroupList result = service.getStrategyTagList(null, Collections.singletonList("t"), null);
     assertEquals(result.getTagGroupList().get(0).getGroupId(), "g");
     assertNull(result.getTagGroupList().get(0).getStrategyId());
+  }
+
+  @Test
+  public void createsTagsAndReadsSingleGroup() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/add_strategy_tag";
+    when(cp.post(url, "{\"strategy_id\":1,\"group_name\":\"area\",\"order\":4000000000,"
+      + "\"tag\":[{\"name\":\"east\",\"order\":0}]}")).thenReturn("{\"errcode\":0,\"tag_group\":{"
+      + "\"group_id\":\"g\",\"create_time\":123,\"tag\":[{\"id\":\"t\",\"name\":\"east\"}]}}");
+    WxCpStrategyTagAddRequest request = new WxCpStrategyTagAddRequest()
+      .setStrategyId(1L).setGroupName("area").setOrder(4000000000L)
+      .setTag(Collections.singletonList(new WxCpStrategyTagAddRequest.Tag().setName("east").setOrder(0L)));
+    WxCpUserExternalTagGroupInfo.TagGroup group = service.addStrategyTag(request).getTagGroup();
+    assertEquals(group.getGroupId(), "g");
+    assertEquals(group.getCreateTime().longValue(), 123L);
+    assertEquals(group.getTag().get(0).getId(), "t");
   }
 }
