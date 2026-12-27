@@ -81,6 +81,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     path = business["traces"]["paths"][0]
     self.assertEqual(path["direction"], "callee")
     self.assertIn("identityPair", path["observed"])
+    self.assertEqual(path["calls"][1]["interface"]["file"], "Accounts.java")
+    self.assertEqual(path["calls"][1]["implementation"]["file"], "Binding.java")
     execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
     self.assertEqual(execution["status"], "passed")
     self.assertNotIn("do-not-return", json.dumps(review))
@@ -132,7 +134,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       (project / "Gateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService; class Gateway {'
         'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return"); bind();}'
-        'void bind() {accounts.find(appId, openId);}}')
+        'private Accounts accounts; void bind() {accounts.find();}}')
+      (project / "Accounts.java").write_text('interface Accounts { void find(); }')
+      (project / "Binding.java").write_text(
+        'class Binding implements Accounts { public void find() {store.lookup(appId, openId);} }')
       tests = project / "src/test/java"
       tests.mkdir(parents=True)
       (tests / "LoginTest.java").write_text(

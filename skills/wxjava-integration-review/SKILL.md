@@ -11,6 +11,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若返回 [review.business](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#微信业务专项审查)，从 sites 进入实际调用，按 checks[].verify 追踪到状态变更和持久化边界，用 regression 核查测试断言。observed 只帮助定位，不能据此认定检查通过或存在缺陷。有[跨方法调用路径](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨方法调用路径)时，用 traces.paths[].siteIndex 关联起点，按 calls 顺序核对实参、返回值和事务范围。区分直接与关联方法的证据，遇到截断、动态分派或无匹配时继续追踪封装。
 
+若调用路径包含[接口实现候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对接口实现候选)，核对注入点、接口声明、候选实现和实际生效的装配条件。对 traces.unresolved 按 reason 补查，不能将多个候选的校验逻辑合并为同一条已验证路径。
+
 ## 选择检查路径
 
 1. 从启动模块和构建产物确认实际依赖、激活的配置及账号模式，参考[版本核对](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)。按同版本源码核实 API 与默认行为。避免输出完整配置、签名原文、令牌或用户数据。

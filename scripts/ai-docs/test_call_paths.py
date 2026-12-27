@@ -90,6 +90,91 @@ class Controller {
     self.write("b/Book.java", source)
     self.assertFalse(self.result()["business"]["traces"]["paths"])
 
+  def test_interface_dispatch_both_directions(self):
+    self.entry("book.post();")
+    entry = self.root / "Entry.java"
+    entry.write_text(entry.read_text().replace("class Entry {", "class Entry implements Gateway {")
+                     .replace("void accept()", "public void accept()"))
+    self.write("Gateway.java", "package shop; public interface Gateway { void accept(); }")
+    self.write("Controller.java", """package shop;
+class Controller {
+  private final Gateway payments;
+  void submit() { order.getCurrency(); payments.accept(); }
+}""")
+    self.write("Book.java", "package ledger; public interface Book {\n void post();\n}")
+    self.write("BookImpl.java", """package accounting;
+import ledger.Book;
+@Service
+class BookImpl implements Runnable, Book {
+  @Override public void post() { db.markPaidIfPending(order.getTransactionId()); }
+  public void run() {}
+}""")
+    self.write("Other.java", "package other; class Other implements Book { public void post() { order.getTotal(); } }")
+    self.write("src/test/java/Fake.java", "class Fake implements ledger.Book { public void post() {} }")
+    self.write("sub/pom.xml", "<project/>")
+    self.write("sub/Stub.java", "class Stub implements ledger.Book { public void post() {} }")
+    review = self.result()
+    paths = review["business"]["traces"]["paths"]
+    self.assertEqual([p["direction"] for p in paths], ["caller", "callee"])
+    self.assertEqual(paths[0]["calls"][0]["interface"], {"file": "Gateway.java", "line": 1})
+    self.assertEqual(paths[0]["calls"][0]["implementation"]["file"], "Entry.java")
+    self.assertEqual(paths[1]["calls"][0]["interface"], {"file": "Book.java", "line": 2})
+    self.assertEqual(paths[1]["calls"][0]["implementation"], {"file": "BookImpl.java", "line": 5})
+    self.assertEqual(paths[1]["observed"], {"getTransactionId": 5, "conditionalWrite": 5})
+    self.assertTrue(any("接口" in msg for msg in review["pending"]))
+
+  def test_multiple_implementations_do_not_select_a_bean(self):
+    self.entry("book.post();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    for name in ("Local", "Cloud"):
+      self.write(name + ".java", f"""package accounting;
+@Service("internalOnly")
+class {name} implements ledger.Book {{
+  public void post() {{ order.getTotal(); }}
+}}""")
+    traces = self.result()["business"]["traces"]
+    self.assertEqual(traces["paths"], [])
+    issue = traces["unresolved"][0]
+    self.assertEqual(issue["reason"], "multipleImplementations")
+    self.assertEqual(issue["siteIndex"], 0)
+    self.assertEqual(issue["calls"][0], {"file": "Entry.java", "line": 9})
+    self.assertEqual([row["file"] for row in issue["candidates"]], ["Cloud.java", "Local.java"])
+
+    for i in range(5):
+      self.write(f"Store{i}.java", f"class Store{i} implements ledger.Book {{public void post() {{}}}}")
+    traces = self.result()["business"]["traces"]
+    self.assertTrue(traces["truncated"])
+    self.assertEqual(len(traces["unresolved"][0]["candidates"]), 5)
+    self.assertEqual(traces["unresolved"][0]["candidateCount"], 7)
+
+  def test_ambiguous_or_missing_interface_method(self):
+    self.entry("book.post();")
+    api = self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    impl = self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
+    self.assertEqual(len(self.result()["business"]["traces"]["paths"]), 1)
+    for methods in ("void post(); void post(String id);",
+                    "void post(); void post(@Param(value = \"id\") String id);", "void another();"):
+      api.write_text("package ledger; public interface Book {" + methods + "}")
+      self.assertFalse(self.result()["business"]["traces"]["paths"])
+    api.write_text("package ledger; public interface Book { @Transactional(readOnly = false) void post(); }")
+    self.assertEqual(len(self.result()["business"]["traces"]["paths"]), 1)
+    impl.write_text("package ledger; class Impl implements Book { public void post() {order.getTotal();} public void post(int x) {} }")
+    traces = self.result()["business"]["traces"]
+    self.assertFalse(traces["paths"])
+    self.assertEqual(traces["unresolved"][0]["reason"], "unresolvedMethod")
+    impl.unlink()
+    self.assertEqual(self.result()["business"]["traces"]["unresolved"][0]["reason"], "noImplementation")
+
+  def test_incomplete_index_does_not_assume_unique_implementation(self):
+    self.entry("book.post(); extra(); more();")
+    self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
+    with patch("call_paths.MAX_EDGES", 3):
+      traces = self.result()["business"]["traces"]
+      self.assertTrue(traces["truncated"])
+      self.assertFalse(traces["paths"])
+      self.assertEqual(traces["unresolved"][0]["reason"], "incompleteIndex")
+
   def test_cycles_and_bounds(self):
     self.entry("first();", "void first() { order.getTotal(); second(); } void second() { first(); }")
     traces = self.result()["business"]["traces"]
@@ -111,15 +196,19 @@ class Controller {
 
   def test_related_change_ages_report(self):
     self.entry("book.post();")
-    book = self.write("Book.java", "package ledger; class Book { void post() { order.getTotal(); } }")
+    book = self.write("Book.java", "package ledger; public interface Book { void post(); }")
+    impl = self.write("Impl.java", "package ledger; class Impl implements Book { public void post() { order.getTotal(); } }")
     self.write("src/test/java/NotifyTest.java", """import com.github.binarywang.wxpay.service.WxPayService;
 class NotifyTest { @Test void run(WxPayService pay) { pay.parseOrderNotifyV3Result(raw, header); } }""")
     xml = self.write("target/surefire-reports/TEST-NotifyTest.xml",
                      '<testsuite><testcase classname="NotifyTest"/></testsuite>')
     self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "passed")
     later = xml.stat().st_mtime + 60
-    os.utime(book, (later, later))
-    self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "stale")
+    for path in (book, impl):
+      original = path.stat().st_mtime_ns
+      os.utime(path, (later, later))
+      self.assertEqual(self.result()["testCandidates"][0]["execution"]["status"], "stale")
+      os.utime(path, ns=(original, original))
 
 
 if __name__ == "__main__":

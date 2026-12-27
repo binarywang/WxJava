@@ -96,7 +96,10 @@ def attach_reports(project, build, steps, classes):
     for trace in business.get("traces", {}).get("paths", []):
       sources.add(business["sites"][trace["siteIndex"]]["file"])
       sources.add(trace["file"])
-      sources.update(hop["file"] for hop in trace["calls"])
+      for hop in trace["calls"]:
+        sources.add(hop["file"])
+        if "interface" in hop:
+          sources.update((hop["interface"]["file"], hop["implementation"]["file"]))
     for test in review["testCandidates"]:
       matches = reports.get(classes.get(test["file"]), [])
       if not matches:

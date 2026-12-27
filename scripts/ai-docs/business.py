@@ -115,6 +115,23 @@ class Method(NamedTuple):
   declaration: int
 
 
+def method_signature(header, previous):
+  end = re.search(r"\)\s*(?:throws\s+[\w.,$\s]+)?$", header)
+  if end:
+    depth = 1
+    for i in range(end.start() - 1, -1, -1):
+      if header[i] == ")":
+        depth += 1
+      elif header[i] == "(":
+        depth -= 1
+        if depth == 0:
+          word = re.search(r"([\w$]+)\s*$", header[:i])
+          if word and word[1] not in ("if", "for", "while", "catch", "switch", "try", "synchronized"):
+            return word[1], previous + word.start()
+          break
+  return None
+
+
 def method_ranges(source):
   """Pair braces and recognize method bodies, including annotated parameters and throws."""
   stack = []
@@ -122,20 +139,7 @@ def method_ranges(source):
   for token in re.finditer(r"[{};]", source):
     if token[0] == "{":
       header = source[previous:token.start()]
-      end = re.search(r"\)\s*(?:throws\s+[\w.,$\s]+)?$", header)
-      method = None
-      if end:
-        depth = 1
-        for i in range(end.start() - 1, -1, -1):
-          if header[i] == ")":
-            depth += 1
-          elif header[i] == "(":
-            depth -= 1
-            if depth == 0:
-              word = re.search(r"([\w$]+)\s*$", header[:i])
-              if word and word[1] not in ("if", "for", "while", "catch", "switch", "try", "synchronized"):
-                method = (word[1], previous + word.start())
-              break
+      method = method_signature(header, previous)
       stack.append((previous, token.end(), method))
     elif token[0] == "}" and stack:
       header_start, start, method = stack.pop()

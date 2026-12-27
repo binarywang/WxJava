@@ -89,6 +89,9 @@ def summarize(step, dependency, evidence, resolved):
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
+    traces = review["business"]["traces"]
+    if traces.get("unresolved") or any("interface" in hop for path in traces["paths"] for hop in path["calls"]):
+      pending.append("核对接口注入点、候选实现和实际生效的 Bean，静态候选不代表运行时装配")
     if not review["business"]["sites"]:
       pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
     pending.append("核对 business.checks 中的业务约束与回归用例，字段出现不代表已校验")

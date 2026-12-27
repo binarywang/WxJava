@@ -132,9 +132,37 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 按 calls 的实际调用顺序逐个打开文件。外层 file 和 line 是命中标记的方法声明，observed 指向该方法体中的行号。示例中应从 Entry.java 第 11 行追踪到 Book.java 第 3 行，再看第 4 行声明的方法。
 3. 对照实际参数、返回值和事务边界，确认第 5 行的交易号是否参与了第 6 行的条件写入，并补充重复通知与查单并发到达的回归测试。路径仅说明存在候选调用关系，不能证明某次请求经过了这些方法。
 
-范围限于同一构建模块的 Java 业务文件。支持同类直接调用、this 调用和能按声明类型定位的跨类调用。同名重载、重复类型和单文件多类型不做推断。接口动态分派、通配符导入、反射、复杂嵌套及异步任务需要手工跟踪。存在多条路径时每个方向对同一目标方法只保留一条。
+范围限于同一构建模块的 Java 业务文件。支持同类直接调用、this 调用和能按声明类型定位的跨类调用。同名重载、重复类型和单文件多类型不做推断。接口类型的调用可继续[核对实现候选](#核对接口实现候选)。通配符导入、反射、复杂嵌套及异步任务需要手工跟踪。存在多条路径时每个方向对同一目标方法只保留一条。
 
 每个模块最多索引 4,194,304 个清理后的源码字符和 25,000 个调用候选，每个起点每个方向最多访问 64 个方法，每个场景最多返回 5 条路径。traces.truncated 表示触及容量或结果上限。即使未截断，空列表也不能证明没有关联实现。输出只包含位置、方向和预定义标记，不回传业务代码和参数值。
+
+### 核对接口实现候选
+
+当支付入口持有一个接口类型的订单服务时，继续使用 `plan pay-notify --project /absolute/app --review` 或 MCP 的 `review=true`。针对同一模块内可定位的接口，工具按包名和显式 import 查找直接声明 implements 的非抽象类。上游和下游都可追踪。仅当索引内有一个明确候选、接口方法和实现方法均无同名歧义时，工具才尝试沿接口继续查找业务标记。
+
+例如在 `business.traces.paths[].calls` 中看到下面的一步。
+
+```json
+{
+  "file": "Entry.java",
+  "line": 9,
+  "interface": {"file": "Book.java", "line": 2},
+  "implementation": {"file": "BookImpl.java", "line": 5}
+}
+```
+
+先读 Entry.java 第 9 行及注入点，再核对接口声明和实现方法。实现候选仍需结合构造器、Bean 定义、@Qualifier、@Primary 和生效的 profile 判断。工具不启动 Spring，不输出注解值，也不会根据类名后缀选择实现。
+
+下游遇到已识别的接口方法但无法确定目标时，查看 `business.traces.unresolved`。按 siteIndex 和 calls 找到调用位置，再根据 reason 核实。
+
+| reason | 建议操作 |
+|---|---|
+| multipleImplementations | 根据 candidates 中的类声明位置检查实际装配，不能合并多个实现的业务线索 |
+| noImplementation | 查找其他模块、外部依赖、代理或工厂方法 |
+| unresolvedMethod | 检查实现方法是否重载、继承或缺少可定位的方法体 |
+| incompleteIndex | 已触及索引容量限制，缩小模块范围并核对遗漏文件 |
+
+每个场景最多列出五处未解析调用，每处最多列出五个实现类，candidateCount 表示已索引的候选总数。列表截断时 traces.truncated 为 true。工具只追踪可静态识别的直接声明，接口继承、默认方法、复杂泛型和动态代理等情况可能没有记录。空列表不能证明依赖已正确注入。
 
 ### 核对测试执行记录
 
@@ -145,7 +173,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回路径涉及的源码，建议重新执行 |
+| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回路径涉及的源码（含接口及实现），建议重新执行 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 
