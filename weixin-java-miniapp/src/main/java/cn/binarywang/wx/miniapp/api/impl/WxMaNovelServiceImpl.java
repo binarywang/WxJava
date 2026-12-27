@@ -136,4 +136,19 @@ public class WxMaNovelServiceImpl implements WxMaNovelService {
   public WxMaBaseResponse deleteBookAuthByAppid(String granteeAppid) throws WxErrorException {
     return post(DELETE_BOOK_AUTH_BY_APPID_URL, Collections.singletonMap("grantee_appid", granteeAppid), WxMaBaseResponse.class);
   }
+
+  @Override
+  public WxMaBaseResponse setPreviewSetting(WxMaNovelPreviewSetting setting) throws WxErrorException {
+    return post(SET_PREVIEW_SETTING_URL, Collections.singletonMap("setting", setting), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaNovelPreviewSettingResponse getPreviewSetting(String bookId) throws WxErrorException {
+    return post(GET_PREVIEW_SETTING_URL, Collections.singletonMap("book_id", bookId), WxMaNovelPreviewSettingResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setRecommendedNovel(WxMaNovelRecommendedNovelRequest request) throws WxErrorException {
+    return post(SET_RECOMMENDED_NOVEL_URL, request, WxMaBaseResponse.class);
+  }
 }

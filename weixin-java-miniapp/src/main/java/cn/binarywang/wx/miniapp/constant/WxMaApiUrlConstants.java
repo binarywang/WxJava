@@ -910,6 +910,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Novel {
+    String SET_PREVIEW_SETTING_URL = "https://api.weixin.qq.com/wxa/business/novelreader/setpreviewsetting";
+    String GET_PREVIEW_SETTING_URL = "https://api.weixin.qq.com/wxa/business/novelreader/getpreviewsetting";
+    String SET_RECOMMENDED_NOVEL_URL = "https://api.weixin.qq.com/wxa/business/novelreader/setrecmdnovel";
     String ADD_BOOK_AUTH_URL = "https://api.weixin.qq.com/wxa/book/addbookauth";
     String QUERY_BOOK_AUTH_URL = "https://api.weixin.qq.com/wxa/book/querybookauth";
     String DELETE_BOOK_AUTH_URL = "https://api.weixin.qq.com/wxa/book/delbookauth";

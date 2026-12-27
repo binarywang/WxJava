@@ -208,4 +208,34 @@ public interface WxMaNovelService {
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_delbookauthbyappid.html">微信官方文档</a>
    */
   WxMaBaseResponse deleteBookAuthByAppid(String granteeAppid) throws WxErrorException;
+
+  /**
+   * 修改作品及章节预览设置。
+   *
+   * @param setting 默认预览字数与可选的分章节设置
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/preview/api_setpreviewsetting.html">微信官方文档</a>
+   */
+  WxMaBaseResponse setPreviewSetting(WxMaNovelPreviewSetting setting) throws WxErrorException;
+
+  /**
+   * 查询作品的预览设置。
+   *
+   * @param bookId 作品 ID
+   * @return 预览配置
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/preview/api_getpreviewsetting.html">微信官方文档</a>
+   */
+  WxMaNovelPreviewSettingResponse getPreviewSetting(String bookId) throws WxErrorException;
+
+  /**
+   * 覆盖指定类型的读后推荐小说。
+   *
+   * @param request 目标平台和完整推荐作品列表
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/other/api_novelreadersetrecmdnovel.html">微信官方文档</a>
+   */
+  WxMaBaseResponse setRecommendedNovel(WxMaNovelRecommendedNovelRequest request) throws WxErrorException;
 }
