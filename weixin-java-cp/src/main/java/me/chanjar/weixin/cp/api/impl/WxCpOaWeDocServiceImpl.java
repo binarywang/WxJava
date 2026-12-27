@@ -298,6 +298,26 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   }
 
   @Override
+  public WxCpDocSmartSheetGroupChatResult smartSheetListGroupChats(
+    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_GROUPCHAT_LIST);
+    return WxCpDocSmartSheetGroupChatResult.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
+  public WxCpDocSmartSheetGroupChatResult smartSheetGetGroupChat(
+    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_GROUPCHAT_GET);
+    return WxCpDocSmartSheetGroupChatResult.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
+  public WxCpBaseResp smartSheetUpdateGroupChat(@NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_GROUPCHAT_UPDATE);
+    return WxCpBaseResp.fromJson(this.cpService.post(apiUrl, request.toJson()));
+  }
+
+  @Override
   public WxCpFormCreateResult formCreate(@NonNull WxCpFormCreateRequest request) throws WxErrorException {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_CREATE_FORM);
     String responseContent = this.cpService.post(apiUrl, request.toJson());

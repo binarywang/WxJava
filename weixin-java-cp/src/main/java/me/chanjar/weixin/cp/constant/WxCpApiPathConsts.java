@@ -752,6 +752,10 @@ public interface WxCpApiPathConsts {
      */
     String WEDOC_SMARTSHEET_UPDATE_RECORDS = "/cgi-bin/wedoc/smartsheet/update_records";
 
+    String WEDOC_SMARTSHEET_GROUPCHAT_LIST = "/cgi-bin/wedoc/smartsheet/groupchat/list";
+    String WEDOC_SMARTSHEET_GROUPCHAT_GET = "/cgi-bin/wedoc/smartsheet/groupchat/get";
+    String WEDOC_SMARTSHEET_GROUPCHAT_UPDATE = "/cgi-bin/wedoc/smartsheet/groupchat/update";
+
     /**
      * 邮件
      * https://developer.work.weixin.qq.com/document/path/95486
