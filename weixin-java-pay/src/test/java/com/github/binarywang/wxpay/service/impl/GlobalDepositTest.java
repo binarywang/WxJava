@@ -1,0 +1,43 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.global.GlobalDepositOrder;
+import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class GlobalDepositTest {
+  private GlobalDepositOrder order() {
+    return new GlobalDepositOrder().setOutTradeNo("order/+").setSubMchId("sub");
+  }
+
+  @Test
+  public void consumesWithStringAmountAndReturnsPendingState() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"consumption_state\":\"SETTLING\","
+      + "\"total_amount\":\"10000\",\"total_amount_currency\":\"HKD\","
+      + "\"transaction_id\":\"001\",\"out_trade_no\":\"order/+\",\"success_time\":\"2026-03-01T10:00:00+08:00\"}");
+    GlobalDepositOrder order = order();
+    GlobalDepositResult result = client.getGlobalTransactionService().consumeDeposit(order, "950", "HKD");
+    client.check("POST", "/v3/global/settle/deposit-orders/order%2F%2B/consume",
+      "{\"sp_appid\":\"configured\",\"sub_mchid\":\"sub\",\"consume_amount\":\"950\",\"consume_amount_currency\":\"HKD\"}");
+    assertNull(order.getSpAppId());
+    assertEquals(result.getConsumptionState(), "SETTLING");
+    assertEquals(result.getTotalAmount(), "10000");
+    assertEquals(result.getTotalAmountCurrency(), "HKD");
+    assertEquals(result.getTransactionId(), "001");
+    assertEquals(result.getOutTradeNo(), "order/+");
+    assertEquals(result.getSuccessTime(), "2026-03-01T10:00:00+08:00");
+    assertNull(result.getConsumeTime());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsFractionalMinorUnits() throws WxPayException {
+    new GlobalPayTestClient("{}").getGlobalTransactionService().consumeDeposit(order(), "9.50", "HKD");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresSubMerchantForDeposit() throws WxPayException {
+    new GlobalPayTestClient("{}").getGlobalTransactionService().consumeDeposit(order().setSubMchId(" "), "1", "HKD");
+  }
+}

@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalDepositOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
@@ -95,4 +97,20 @@ public interface GlobalTransactionService {
    */
   GlobalTransactionNotifyResult parseTransactionNotify(String notifyData, SignatureHeader header)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4039006281">押金消费</a>。
+   * 仅适用于机构模式。实际消费不得超过押金，剩余部分自动退回。
+   * 状态为 SETTLING 时仅表示已受理，请查询消费结果。
+   *
+   * @param order 原商户订单号、机构和子商户信息
+   * @param consumeAmount 实际消费金额，以标价币种最小单位表示的正整数字符串
+   * @param currency 原押金标价币种，三位 ISO 4217 代码
+   * @return 押金消费状态、订单金额和消费或撤销时间等信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  default GlobalDepositResult consumeDeposit(GlobalDepositOrder order, String consumeAmount, String currency)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持境外押金消费");
+  }
 }
