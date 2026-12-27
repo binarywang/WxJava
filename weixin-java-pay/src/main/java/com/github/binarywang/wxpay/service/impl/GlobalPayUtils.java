@@ -1,11 +1,14 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import com.google.common.net.UrlEscapers;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 /** 境外接口与境内接口共用网关配置，仅替换默认主机。 */
 final class GlobalPayUtils {
@@ -31,5 +34,12 @@ final class GlobalPayUtils {
         .append('=').append(encode(param.getValue().getAsString()));
     }
     return result.toString();
+  }
+
+  static void requireSignature(SignatureHeader header) throws WxPayException {
+    if (header == null || StringUtils.isAnyBlank(header.getSerial(), header.getSignature(),
+      header.getNonce(), header.getTimeStamp())) {
+      throw new WxPayException("微信支付通知签名头不完整");
+    }
   }
 }

@@ -2,10 +2,12 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalPapayChargeRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContract;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayContractNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayTransaction;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外委托代扣。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -136,4 +138,17 @@ public interface GlobalPapayService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   void reverse(String outTradeNo, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015481">签约与解约通知</a>。
+   * 验签并解密后，请核对商户和协议标识。
+   * 请按通知 ID 和业务状态幂等处理，重复通知不得重复入账。
+   *
+   * @param notifyData 未经修改的 HTTP 请求体
+   * @param header 微信支付签名头，必填
+   * @return 包含通知 ID、事件类型和已解密业务数据的通知
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapayContractNotifyResult parseContractNotify(String notifyData, SignatureHeader header)
+    throws WxPayException;
 }
