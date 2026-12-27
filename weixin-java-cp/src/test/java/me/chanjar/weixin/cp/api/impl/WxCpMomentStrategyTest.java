@@ -98,4 +98,11 @@ public class WxCpMomentStrategyTest {
       .setRangeDel(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("user")));
     assertTrue(service.editMomentStrategy(change).success());
   }
+
+  @Test
+  public void deletesByStrategyId() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/moment_strategy/del";
+    when(cp.post(url, "{\"strategy_id\":88}")).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    assertTrue(service.deleteMomentStrategy(88).success());
+  }
 }
