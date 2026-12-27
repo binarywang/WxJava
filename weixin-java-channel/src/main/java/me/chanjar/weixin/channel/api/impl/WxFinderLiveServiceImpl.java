@@ -9,15 +9,18 @@ import me.chanjar.weixin.channel.bean.lead.component.request.GetFinderLiveLeadsD
 import me.chanjar.weixin.channel.bean.lead.component.response.FinderAttrResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveDataListResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveLeadsDataResponse;
+import me.chanjar.weixin.channel.bean.live.FinderLiveRecordListResponse;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_ATTR_BY_APPID;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_DATA_LIST;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_LEADS_DATA;
+import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_RECORD_LIST;
 
 /**
- * 视频号助手 留资服务的直播数据服务
+ * 视频号助手直播数据服务
  * @author imyzt
  * @date 2024/01/27
  */
@@ -43,5 +46,12 @@ public class WxFinderLiveServiceImpl implements WxFinderLiveService {
   public GetFinderLiveLeadsDataResponse getFinderLiveLeadsData(GetFinderLiveLeadsDataRequest req) throws WxErrorException {
     String resJson = shopService.post(GET_FINDER_LIVE_LEADS_DATA, req);
     return ResponseUtils.decode(resJson, GetFinderLiveLeadsDataResponse.class);
+  }
+
+  @Override
+  public FinderLiveRecordListResponse getFinderLiveRecordList() throws WxErrorException {
+    String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
+      GET_FINDER_LIVE_RECORD_LIST, "{}");
+    return ResponseUtils.decode(response, FinderLiveRecordListResponse.class);
   }
 }

@@ -671,7 +671,7 @@ public class WxChannelApiUrlConstants {
   }
 
   /**
-   * 留资服务的直播数据
+   * 视频号助手直播接口
    */
   public interface FinderLive {
     /**
@@ -686,6 +686,8 @@ public class WxChannelApiUrlConstants {
      * <a href="https://developers.weixin.qq.com/doc/channels/API/live/get_finder_live_leads_data.html">获取账号收集的留资数量</a>
      */
     String GET_FINDER_LIVE_LEADS_DATA = "https://api.weixin.qq.com/channels/finderlive/get_finder_live_leads_data";
+    /** 获取当前直播记录 */
+    String GET_FINDER_LIVE_RECORD_LIST = "https://api.weixin.qq.com/channels/ec/finderlive/getfinderliverecordlist";
   }
 
 

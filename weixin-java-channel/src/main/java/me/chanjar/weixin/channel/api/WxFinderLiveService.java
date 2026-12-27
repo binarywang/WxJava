@@ -5,10 +5,11 @@ import me.chanjar.weixin.channel.bean.lead.component.request.GetFinderLiveLeadsD
 import me.chanjar.weixin.channel.bean.lead.component.response.FinderAttrResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveDataListResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveLeadsDataResponse;
+import me.chanjar.weixin.channel.bean.live.FinderLiveRecordListResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
- * 视频号助手 留资服务的直播数据服务
+ * 视频号助手直播数据服务
  *
  * @author <a href="https://github.com/imyzt">imyzt</a>
  */
@@ -37,5 +38,16 @@ public interface WxFinderLiveService {
    * @return 留资信息列表
    */
   GetFinderLiveLeadsDataResponse getFinderLiveLeadsData(GetFinderLiveLeadsDataRequest req) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/channels/live/api_getfinderliverecordlist.html">获取当前直播记录</a>。
+   * 视频号助手须开启该接口的开放能力。第三方平台可使用已获授权的商家令牌调用。
+   *
+   * @return 当前直播记录列表及接口状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default FinderLiveRecordListResponse getFinderLiveRecordList() throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 
 }
