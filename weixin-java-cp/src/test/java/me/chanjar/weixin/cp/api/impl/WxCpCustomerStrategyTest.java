@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -48,5 +49,22 @@ public class WxCpCustomerStrategyTest {
       assertEquals(e.getError().getErrorCode(), 48002);
       assertFalse(e.getMessage().contains("private-member"));
     }
+  }
+
+  @Test
+  public void readsPrivilegesAndAdministrators() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/customer_strategy/get";
+    when(cp.post(url, "{\"strategy_id\":9}")).thenReturn("{\"errcode\":0,\"strategy\":{"
+      + "\"strategy_id\":9,\"parent_id\":0,\"strategy_name\":\"sales\",\"create_time\":1557838797,"
+      + "\"admin_list\":[\"admin\"],\"privilege\":{\"share_customer\":false,\"manage_customer_tag\":true}}}");
+    WxCpCustomerStrategyInfo.Strategy info = service.getCustomerStrategy(9).getStrategy();
+    assertEquals(info.getStrategyId().longValue(), 9L);
+    assertEquals(info.getParentId().longValue(), 0L);
+    assertEquals(info.getCreateTime().longValue(), 1557838797L);
+    assertEquals(info.getStrategyName(), "sales");
+    assertEquals(info.getAdminList().get(0), "admin");
+    assertFalse(info.getPrivilege().getShareCustomer());
+    assertTrue(info.getPrivilege().getManageCustomerTag());
+    assertNull(info.getPrivilege().getOperResignGroup());
   }
 }

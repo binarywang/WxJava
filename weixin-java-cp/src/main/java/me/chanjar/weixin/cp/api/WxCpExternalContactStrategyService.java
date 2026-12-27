@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 
 /**
@@ -19,4 +20,13 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpStrategyList getCustomerStrategyList(String cursor, Integer limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94883">获取客户联系规则组详情</a>。
+   *
+   * @param strategyId 规则组 ID
+   * @return 包含管理员和权限的规则组信息
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpCustomerStrategyInfo getCustomerStrategy(long strategyId) throws WxErrorException;
 }
