@@ -892,6 +892,10 @@ public class WxMaApiUrlConstants {
     String COMMIT_UPLOAD_URL = "https://api.weixin.qq.com/wxa/sec/vod/commitupload";
     String GET_CDN_USAGE_DATA_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcdnusagedata";
     String GET_CDN_LOGS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcdnlogs";
+    String AUTHORIZE_COPYRIGHT_URL = "https://api.weixin.qq.com/wxa/sec/vod/authorizecopyright";
+    String DEAUTHORIZE_COPYRIGHT_URL = "https://api.weixin.qq.com/wxa/sec/vod/deauthorizecopyright";
+    String GET_COPYRIGHT_AUTHORIZATION_LIST_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcopyrightauthorizationlist";
+    String GET_COPYRIGHT_AUTHORIZED_LIST_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcopyrightauthorizedlist";
     String GET_AUTHORIZED_OBJECTS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getauthorizedobjects";
     String DEAUTHORIZE_DRAMA_URL = "https://api.weixin.qq.com/wxa/sec/vod/deauthorizedrama";
     String GET_AUTHORIZE_OBJECTS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getauthorizeobjects";

@@ -326,4 +326,56 @@ public interface WxMaVodService {
   default WxMaVodAuthorizationObjectsResponse getAuthorizeApps() throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 getAuthorizeApps");
   }
+
+  /**
+   * 向指定主体或小程序授予剧目版权。
+   *
+   * @param request 被授权对象、剧目列表和可选到期时间
+   * @return 各剧目的授权结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizecopyright/api_authorizecopyright.html">微信官方文档</a>
+   */
+  default WxMaVodDramaAuthorizationResultResponse authorizeCopyright(WxMaVodAuthorizeCopyrightRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 authorizeCopyright");
+  }
+
+  /**
+   * 解除指定主体或小程序的剧目版权授权。
+   *
+   * @param request 被授权对象和剧目列表
+   * @return 各剧目的解除结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizecopyright/api_deauthorizecopyright.html">微信官方文档</a>
+   */
+  default WxMaVodDramaAuthorizationResultResponse deauthorizeCopyright(WxMaVodDeauthorizeCopyrightRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 deauthorizeCopyright");
+  }
+
+  /**
+   * 查询当前小程序授出的剧目版权授权。
+   *
+   * @param request 授权对象、剧目筛选和分页参数
+   * @return 版权授权记录和总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizecopyright/api_getcopyrightauthorizationlist.html">微信官方文档</a>
+   */
+  default WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizationList(WxMaVodGetCopyrightAuthorizationListRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getCopyrightAuthorizationList");
+  }
+
+  /**
+   * 查询当前小程序收到的剧目版权授权。
+   *
+   * @param request 授权方筛选和分页参数
+   * @return 被授权记录和总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizecopyright/api_getcopyrightauthorizedlist.html">微信官方文档</a>
+   */
+  default WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizedList(WxMaVodGetCopyrightAuthorizedListRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getCopyrightAuthorizedList");
+  }
 }

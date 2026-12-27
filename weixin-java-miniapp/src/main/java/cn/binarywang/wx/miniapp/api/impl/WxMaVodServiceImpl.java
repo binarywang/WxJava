@@ -298,4 +298,24 @@ public class WxMaVodServiceImpl implements WxMaVodService {
   public WxMaVodAuthorizationObjectsResponse getAuthorizeApps() throws WxErrorException {
     return postVod(GET_AUTHORIZE_APPS_URL, null, WxMaVodAuthorizationObjectsResponse.class);
   }
+
+  @Override
+  public WxMaVodDramaAuthorizationResultResponse authorizeCopyright(WxMaVodAuthorizeCopyrightRequest request) throws WxErrorException {
+    return postVod(AUTHORIZE_COPYRIGHT_URL, request, WxMaVodDramaAuthorizationResultResponse.class);
+  }
+
+  @Override
+  public WxMaVodDramaAuthorizationResultResponse deauthorizeCopyright(WxMaVodDeauthorizeCopyrightRequest request) throws WxErrorException {
+    return postVod(DEAUTHORIZE_COPYRIGHT_URL, request, WxMaVodDramaAuthorizationResultResponse.class);
+  }
+
+  @Override
+  public WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizationList(WxMaVodGetCopyrightAuthorizationListRequest request) throws WxErrorException {
+    return postVod(GET_COPYRIGHT_AUTHORIZATION_LIST_URL, request, WxMaVodCopyrightAuthorizationListResponse.class);
+  }
+
+  @Override
+  public WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizedList(WxMaVodGetCopyrightAuthorizedListRequest request) throws WxErrorException {
+    return postVod(GET_COPYRIGHT_AUTHORIZED_LIST_URL, request, WxMaVodCopyrightAuthorizationListResponse.class);
+  }
 }
