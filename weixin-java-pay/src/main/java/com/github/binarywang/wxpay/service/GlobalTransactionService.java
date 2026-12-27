@@ -113,4 +113,16 @@ public interface GlobalTransactionService {
     throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持境外押金消费");
   }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4039006294">押金消费查询</a>。
+   * 用于查询消费及撤销状态。若需查询押金支付状态，请调用 queryOrder 或 queryOrderByOutTradeNo。
+   *
+   * @param order 原商户订单号、机构和子商户信息
+   * @return 押金消费状态、订单金额和消费或撤销时间等信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  default GlobalDepositResult queryDeposit(GlobalDepositOrder order) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持境外押金消费查询");
+  }
 }

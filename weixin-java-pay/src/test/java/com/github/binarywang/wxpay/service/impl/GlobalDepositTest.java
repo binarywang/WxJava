@@ -40,4 +40,25 @@ public class GlobalDepositTest {
   public void requiresSubMerchantForDeposit() throws WxPayException {
     new GlobalPayTestClient("{}").getGlobalTransactionService().consumeDeposit(order().setSubMchId(" "), "1", "HKD");
   }
+
+  @Test
+  public void queriesConsumptionWithEncodedMerchantParameters() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"consumption_state\":\"CONSUMED\","
+      + "\"consume_amount\":\"950\",\"consume_amount_currency\":\"HKD\",\"consume_time\":\"2026-03-02T10:00:00+08:00\"}");
+    GlobalDepositOrder order = order().setSpAppId("other").setSubAppId("child &+").setSubMchId("sub/");
+    GlobalDepositResult result = client.getGlobalTransactionService().queryDeposit(order);
+    client.check("GET", "/v3/global/settle/deposit-orders/order%2F%2B"
+      + "?sp_appid=other&sub_appid=child%20%26%2B&sub_mchid=sub%2F", null);
+    assertEquals(result.getConsumptionState(), "CONSUMED");
+    assertEquals(result.getConsumeAmount(), "950");
+    assertEquals(result.getConsumeAmountCurrency(), "HKD");
+    assertEquals(result.getConsumeTime(), "2026-03-02T10:00:00+08:00");
+  }
+
+  @Test
+  public void omitsBlankSubAppIdFromDepositQuery() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{}");
+    client.getGlobalTransactionService().queryDeposit(order().setSubAppId(" "));
+    client.check("GET", "/v3/global/settle/deposit-orders/order%2F%2B?sp_appid=configured&sub_mchid=sub", null);
+  }
 }
