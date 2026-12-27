@@ -137,4 +137,15 @@ public interface WxMaUserService {
    * @throws WxErrorException 登录态已失效或调用微信接口失败时抛出（失效时 errcode 为 87009）
    */
   boolean checkSessionKey(String openid, String sessionKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/user-login/api_resetusersessionkey.html">重置登录态</a>。
+   * 成功后旧密钥立即失效，新密钥沿用原过期时间，请及时替换服务端缓存。
+   *
+   * @param openid 用户唯一标识
+   * @param sessionKey 当前登录态密钥，仅用于本地签名
+   * @return 用户 openid 和新的 session_key
+   * @throws WxErrorException 微信接口调用失败时抛出
+   */
+  WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException;
 }

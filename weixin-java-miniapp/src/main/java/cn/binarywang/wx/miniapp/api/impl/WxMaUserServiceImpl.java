@@ -23,6 +23,7 @@ import java.util.Map;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CHECK_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CODE_2_VERIFY_INFO_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.RESET_USER_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.SET_USER_STORAGE;
 
 /**
@@ -115,4 +116,10 @@ public class WxMaUserServiceImpl implements WxMaUserService {
     return true;
   }
 
+  @Override
+  public WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException {
+    String signature = SignUtils.createHmacSha256Sign("", sessionKey).toLowerCase();
+    String url = String.format(RESET_USER_SESSION_KEY_URL, openid, signature);
+    return WxMaJscode2SessionResult.fromJson(this.service.get(url, null));
+  }
 }

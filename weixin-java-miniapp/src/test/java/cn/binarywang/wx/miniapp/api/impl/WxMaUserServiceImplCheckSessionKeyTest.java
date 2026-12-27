@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.SignUtils;
 import org.mockito.ArgumentCaptor;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 
 /**
- * {@link WxMaUserServiceImpl} 检查登录态接口的单元测试。
+ * {@link WxMaUserServiceImpl} 检查和重置登录态接口的单元测试。
  */
 public class WxMaUserServiceImplCheckSessionKeyTest {
 
@@ -31,5 +32,25 @@ public class WxMaUserServiceImplCheckSessionKeyTest {
       "https://api.weixin.qq.com/wxa/checksession?openid=user-openid&signature="
         + SignUtils.createHmacSha256Sign("", "session-key").toLowerCase()
         + "&sig_method=hmac_sha256");
+  }
+
+  @Test
+  public void shouldResetSessionUsingOnlySignature() throws WxErrorException {
+    WxMaService service = mock(WxMaService.class);
+    String url = "https://api.weixin.qq.com/wxa/resetusersessionkey?openid=user-openid&signature="
+      + "73ed784f805875d1bd4956df371d155279d6fc2c4824678b41e039a3e2f4a4cc&sig_method=hmac_sha256";
+    when(service.get(url, null)).thenReturn("{\"openid\":\"user-openid\",\"session_key\":\"new-key\"}");
+
+    WxMaJscode2SessionResult result = new WxMaUserServiceImpl(service).resetUserSessionKey("user-openid", "session-key");
+    assertEquals(result.getOpenid(), "user-openid");
+    assertEquals(result.getSessionKey(), "new-key");
+  }
+
+  @Test(expectedExceptions = WxErrorException.class)
+  public void shouldPropagateResetFailure() throws WxErrorException {
+    WxMaService service = mock(WxMaService.class);
+    when(service.get(anyString(), isNull())).thenThrow(new WxErrorException("invalid session"));
+
+    new WxMaUserServiceImpl(service).resetUserSessionKey("user-openid", "session-key");
   }
 }
