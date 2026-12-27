@@ -60,6 +60,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaAgentService oaAgentService = new WxCpOaAgentServiceImpl(this);
   private final WxCpOaWeDriveService oaWeDriveService = new WxCpOaWeDriveServiceImpl(this);
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
+  private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
   private final WxCpMsgAuditService msgAuditService = new WxCpMsgAuditServiceImpl(this);
   private final WxCpTaskCardService taskCardService = new WxCpTaskCardServiceImpl(this);
   private final WxCpExternalContactService externalContactService = new WxCpExternalContactServiceImpl(this);
@@ -388,9 +389,9 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
    * @throws WxErrorException the wx error exception
    */
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
-    boolean smartSheet = uri.contains("/cgi-bin/wedoc/smartsheet/");
+    boolean sensitiveDoc = uri.contains("/cgi-bin/wedoc/smartsheet/") || uri.contains("/cgi-bin/wedoc/smartdoc/");
     String uriForLog = redactQueryString(uri);
-    Object dataForLog = smartSheet ? "[redacted]" : DataUtils.handleDataWithSecret(data);
+    Object dataForLog = sensitiveDoc ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 
     if (uri.contains("access_token=")) {
       throw new IllegalArgumentException("uri参数中不允许有access_token: " + uri);
@@ -402,7 +403,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.CP);
       log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriForLog, dataForLog,
-        smartSheet ? "[redacted]" : result);
+        sensitiveDoc ? "[redacted]" : result);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -412,7 +413,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
         this.configStorage.expireAccessToken();
         if (this.getWxCpConfigStorage().autoRefreshToken() && !doNotAutoRefresh) {
           log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
-            smartSheet ? "[redacted]" : error.getErrorMsg());
+            sensitiveDoc ? "[redacted]" : error.getErrorMsg());
           //下一次不再自动重试
           //当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
           return this.executeInternal(executor, uri, data, true);
@@ -421,13 +422,13 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
 
       if (error.getErrorCode() != 0) {
         log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriForLog, dataForLog,
-          smartSheet ? error.getErrorCode() : error);
+          sensitiveDoc ? error.getErrorCode() : error);
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
       log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriForLog, dataForLog,
-        smartSheet ? e.getClass().getSimpleName() : e.getMessage());
+        sensitiveDoc ? e.getClass().getSimpleName() : e.getMessage());
       throw new WxRuntimeException(e);
     }
   }
@@ -770,5 +771,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpTodoService getTodoService() {
     return this.todoService;
+  }
+
+  @Override
+  public WxCpSmartDocService getSmartDocService() {
+    return smartDocService;
   }
 }

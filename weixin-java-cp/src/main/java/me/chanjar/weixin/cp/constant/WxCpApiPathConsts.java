@@ -752,6 +752,14 @@ public interface WxCpApiPathConsts {
      */
     String WEDOC_SMARTSHEET_UPDATE_RECORDS = "/cgi-bin/wedoc/smartsheet/update_records";
 
+    /** 添加页面。 */
+    String WEDOC_SMARTDOC_ADD_PAGE = "/cgi-bin/wedoc/smartdoc/add_page";
+    /** 更新页面。 */
+    String WEDOC_SMARTDOC_UPDATE_PAGE = "/cgi-bin/wedoc/smartdoc/update_page";
+    /** 删除页面。 */
+    String WEDOC_SMARTDOC_DELETE_PAGE = "/cgi-bin/wedoc/smartdoc/delete_page";
+    /** 获取页面结构。 */
+    String WEDOC_SMARTDOC_GET_PAGE_HIERARCHY = "/cgi-bin/wedoc/smartdoc/get_page_hierarchy";
     String WEDOC_SMARTSHEET_ADD_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/add_field_group";
     String WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/delete_field_groups";
     String WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/update_field_group";

@@ -32,6 +32,16 @@ public class BaseWxCpServiceImplLogTest {
   @Test
   @SuppressWarnings("unchecked")
   public void shouldHideSmartSheetDetailsAndToken() throws Exception {
+    assertSensitiveDocumentLogs("smartsheet/groupchat/get", "smartsheet/add_field_group");
+  }
+
+  @Test
+  public void shouldHideSmartDocDetailsAndToken() throws Exception {
+    assertSensitiveDocumentLogs("smartdoc/get_export_result", "smartdoc/publish");
+  }
+
+  @SuppressWarnings("unchecked")
+  private void assertSensitiveDocumentLogs(String success, String failure) throws Exception {
     WxCpServiceImpl service = new WxCpServiceImpl() {
       @Override
       public String getAccessToken(boolean forceRefresh) {
@@ -48,10 +58,10 @@ public class BaseWxCpServiceImplLogTest {
     logger.addAppender(appender);
     logger.setLevel(Level.DEBUG);
     try {
-      String base = "https://api.test/cgi-bin/wedoc/smartsheet/";
-      assertEquals(service.execute(executor, base + "groupchat/get", "test-chat"), "test-members");
+      String base = "https://api.test/cgi-bin/wedoc/";
+      assertEquals(service.execute(executor, base + success, "test-chat"), "test-members");
       try {
-        service.execute(executor, base + "add_field_group", "test-field");
+        service.execute(executor, base + failure, "test-field");
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorMsg(), "test-error");

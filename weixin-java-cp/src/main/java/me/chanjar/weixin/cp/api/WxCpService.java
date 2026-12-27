@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
 import me.chanjar.weixin.cp.bean.WxCpMaJsCode2SessionResult;
 import me.chanjar.weixin.cp.bean.WxCpProviderToken;
@@ -680,4 +681,11 @@ public interface WxCpService extends WxService {
    * @return 待办服务 todo service
    */
   WxCpTodoService getTodoService();
+
+  /**
+   * @return 企业微信智能文档服务
+   */
+  default WxCpSmartDocService getSmartDocService() {
+    return new WxCpSmartDocServiceImpl(this);
+  }
 }
