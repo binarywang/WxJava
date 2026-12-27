@@ -116,6 +116,18 @@ public interface PartnerPayScoreService {
   WxPartnerPayScoreResult createServiceOrder(WxPartnerPayScoreRequest request) throws WxPayException;
 
   /**
+   * <a href="https://pay.wechatpay.cn/doc/v3/partner/4012923757">创单结单合并</a>。
+   * 仅适用于已开通权限且用户已授权的免确认订单。服务商成功时返回 HTTP 204，无响应体。
+   *
+   * @param request 服务完成后的订单信息，包含商户服务订单号、服务时间和总金额（分）
+   * @throws WxPayException 调用微信支付接口失败
+   * @throws UnsupportedOperationException 自定义实现未支持该接口
+   */
+  default void directCompleteService(WxPartnerPayScoreRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持创单结单合并");
+  }
+
+  /**
    * 支付分查询订单API.
    *
    * @param serviceId  服务ID

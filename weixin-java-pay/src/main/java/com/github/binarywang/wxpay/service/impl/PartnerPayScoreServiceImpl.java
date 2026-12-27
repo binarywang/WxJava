@@ -177,6 +177,28 @@ public class PartnerPayScoreServiceImpl implements PartnerPayScoreService {
   }
 
   @Override
+  public void directCompleteService(WxPartnerPayScoreRequest request) throws WxPayException {
+    WxPayConfig config = this.payService.getConfig();
+    if (StringUtils.isBlank(request.getAppid())) {
+      request.setAppid(config.getAppId());
+    }
+    if (StringUtils.isBlank(request.getServiceId())) {
+      request.setServiceId(config.getServiceId());
+    }
+    if (StringUtils.isBlank(request.getSubAppid())) {
+      request.setSubAppid(config.getSubAppId());
+    }
+    if (StringUtils.isBlank(request.getSubMchid())) {
+      request.setSubMchid(config.getSubMchId());
+    }
+    if (StringUtils.isBlank(request.getNotifyUrl())) {
+      request.setNotifyUrl(config.getPayScoreNotifyUrl());
+    }
+    String url = this.payService.getPayBaseUrl() + "/v3/payscore/partner/serviceorder/direct-complete";
+    this.payService.postV3(url, request.toJson());
+  }
+
+  @Override
   public WxPartnerPayScoreResult queryServiceOrder(String serviceId, String subMchid, String outOrderNo,
                                                    String queryId) throws WxPayException {
     String url = this.payService.getPayBaseUrl() + "/v3/payscore/partner/serviceorder";
