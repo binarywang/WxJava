@@ -39,6 +39,14 @@ public class WxOpenMaGrayReleasePlanResult extends WxOpenResult {
      */
     @SerializedName("gray_percentage")
     private Integer grayPercentage;
+
+    /** 是否优先向项目成员发布，微信字段为 debuger。 */
+    @SerializedName("support_debuger_first")
+    private Boolean supportDebuggerFirst;
+
+    /** 是否优先向体验成员发布。 */
+    @SerializedName("support_experiencer_first")
+    private Boolean supportExperiencerFirst;
   }
 
 

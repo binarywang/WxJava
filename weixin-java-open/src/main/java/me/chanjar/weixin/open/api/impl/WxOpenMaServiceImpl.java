@@ -379,8 +379,20 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult grayRelease(Integer grayPercentage) throws WxErrorException {
+    return grayRelease(grayPercentage, null, null);
+  }
+
+  @Override
+  public WxOpenResult grayRelease(Integer grayPercentage, Boolean supportDebuggerFirst,
+                                  Boolean supportExperiencerFirst) throws WxErrorException {
     JsonObject params = new JsonObject();
     params.addProperty("gray_percentage", grayPercentage);
+    if (supportDebuggerFirst != null) {
+      params.addProperty("support_debuger_first", supportDebuggerFirst);
+    }
+    if (supportExperiencerFirst != null) {
+      params.addProperty("support_experiencer_first", supportExperiencerFirst);
+    }
     String response = post(API_GRAY_RELEASE, GSON.toJson(params));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }

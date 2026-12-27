@@ -698,27 +698,42 @@ public interface WxOpenMaService extends WxMaService {
   WxOpenResult setSupportVersionInfo(String version) throws WxErrorException;
 
   /**
-   * 16. 小程序分阶段发布 - 1)分阶段发布接口
+   * 按百分比发起分阶段发布。仅按成员发布请使用带成员选项的重载。
    *
-   * @param grayPercentage 灰度的百分比，1到100的整数
-   * @return . wx open result
-   * @throws WxErrorException .
+   * @param grayPercentage 灰度百分比，1 到 100 的整数
+   * @return 发布结果
+   * @throws WxErrorException 微信接口调用失败
    */
   WxOpenResult grayRelease(Integer grayPercentage) throws WxErrorException;
 
   /**
-   * 16. 小程序分阶段发布 - 2)取消分阶段发布
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_grayrelease.html">分阶段发布</a>。
+   * 灰度百分比为 0 时需至少启用一个成员选项。传 null 的选项不发送。
    *
-   * @return . wx open result
-   * @throws WxErrorException .
+   * @param grayPercentage 灰度百分比，0 到 100 的整数
+   * @param supportDebuggerFirst 是否优先向项目成员发布
+   * @param supportExperiencerFirst 是否优先向体验成员发布
+   * @return 发布结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult grayRelease(Integer grayPercentage, Boolean supportDebuggerFirst,
+                                  Boolean supportExperiencerFirst) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持按成员分阶段发布");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_revertgrayrelease.html">取消分阶段发布</a>。
+   *
+   * @return 取消结果
+   * @throws WxErrorException 微信接口调用失败
    */
   WxOpenResult revertGrayRelease() throws WxErrorException;
 
   /**
-   * 16. 小程序分阶段发布 - 3)查询当前分阶段发布详情
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_getgrayreleaseplan.html">查询分阶段发布详情</a>。
    *
-   * @return . gray release plan
-   * @throws WxErrorException .
+   * @return 发布进度、灰度百分比及成员选项
+   * @throws WxErrorException 微信接口调用失败
    */
   WxOpenMaGrayReleasePlanResult getGrayReleasePlan() throws WxErrorException;
 
