@@ -6,6 +6,127 @@ import unittest
 
 from doctor import dependencies, diagnose
 from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report
+from launch import sdk_version
+
+
+class MavenProjectTest(unittest.TestCase):
+  parent = "<groupId>example</groupId><artifactId>shop</artifactId><version>1</version>"
+  sdk = "<groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>"
+
+  def setUp(self):
+    temp = tempfile.TemporaryDirectory()
+    self.addCleanup(temp.cleanup)
+    self.root = Path(temp.name)
+    self.api = self.root / "api"
+    self.api.mkdir()
+    (self.root / "pom.xml").write_text(f"""<project xmlns="http://maven.apache.org/POM/4.0.0">
+      <parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId>
+        <version>2.1.5.RELEASE</version><relativePath/></parent>
+      {self.parent}<packaging>pom</packaging>
+      <properties><java.version>1.8</java.version><wx>4.1.0</wx><sdk>${{wx}}</sdk></properties>
+      <dependencyManagement><dependencies><dependency>{self.sdk}<version>${{sdk}}</version></dependency>
+        <dependency>{self.sdk.replace('miniapp', 'pay')}<version>4.1.0</version></dependency>
+      </dependencies></dependencyManagement></project>""")
+
+  def child(self, declaration="", relative="", extra="", parent=None, other=""):
+    (self.api / "pom.xml").write_text(f"""<project><parent>{parent or self.parent}{relative}</parent>
+      <artifactId>api</artifactId>{extra}
+      <dependencies><dependency>{self.sdk}{declaration}</dependency>{other}</dependencies></project>""")
+    return next(row for row in diagnose(self.root)["projects"] if row["build"] == "api/pom.xml")
+
+  def test_local_management_is_not_a_dependency(self):
+    row = self.child()
+    self.assertEqual(row["java"], "1.8")
+    self.assertEqual(row["mavenParents"], ["pom.xml"])
+    self.assertEqual(row["frameworks"], {"spring-boot": "2.1.5.RELEASE"})
+    self.assertEqual(row["dependencies"], [{"artifact": "weixin-java-miniapp", "version": "4.1.0"}])
+    self.assertFalse(diagnose(self.root)["projects"][0]["dependencies"])
+    self.assertEqual(sdk_version("auto", None, self.root, "api/pom.xml"), "4.1.0")
+    self.assertEqual(dependencies(self.api / "pom.xml", exercise=True)[1][0][2], "")
+    self.assertIsNone(diagnose(self.api)["projects"][0]["dependencies"][0]["version"])
+
+  def test_inherited_dependency_and_overridden_scope(self):
+    parent = self.root / "pom.xml"
+    parent.write_text(parent.read_text().replace("</project>", f"""
+      <dependencies><dependency>{self.sdk}</dependency></dependencies></project>"""))
+    mid = self.api / "pom.xml"
+    mid.write_text(f"""<project><parent>{self.parent}</parent><artifactId>api</artifactId>
+      <properties><wx>4.7.0</wx></properties></project>""")
+    app = self.api / "app"
+    app.mkdir()
+    child = app / "pom.xml"
+    ref = self.parent.replace("shop", "api")
+    child.write_text(f"<project><parent>{ref}</parent></project>")
+    row = diagnose(self.root)["projects"][-1]
+    self.assertEqual(row["mavenParents"], ["api/pom.xml", "pom.xml"])
+    self.assertEqual(row["dependencies"], [{"artifact": "weixin-java-miniapp", "version": "4.7.0"}])
+    child.write_text(f"""<project><parent>{ref}</parent>
+      <dependencies><dependency>{self.sdk}<scope>test</scope></dependency></dependencies></project>""")
+    self.assertFalse(diagnose(self.root)["projects"][-1]["dependencies"])
+
+  def test_local_parent_cycle_does_not_supply_versions(self):
+    parent = self.root / "pom.xml"
+    parent.write_text(f"""<project>{self.parent}
+      <parent>{self.parent.replace('shop', 'api')}<relativePath>api</relativePath></parent>
+      <properties><java.version>17</java.version></properties></project>""")
+    row = self.child()
+    self.assertIsNone(row["java"])
+    self.assertNotIn("mavenParents", row)
+
+  def test_auto_does_not_substitute_another_products_version(self):
+    pay = self.sdk.replace("miniapp", "pay")
+    self.child("<version>${unknown}</version>", other=f"<dependency>{pay}</dependency>")
+    with self.assertRaisesRegex(ValueError, "唯一版本"):
+      sdk_version("auto", None, self.root, "api/pom.xml")
+
+  def test_nearest_declaration_and_unknown_values(self):
+    def version(*args, **kwargs):
+      return self.child(*args, **kwargs)["dependencies"][0]["version"]
+    self.assertEqual(version(extra="<properties><wx>4.8.0</wx></properties>"), "4.8.0")
+    self.assertEqual(version("<version>4.7.0</version>"), "4.7.0")
+    self.assertIsNone(version("<version>4.${unknown}</version>"))
+    self.assertIsNone(version(extra="<properties><wx>${sdk}</wx></properties>"))
+    for attribute in ("<classifier>sources</classifier>", "<type>test-jar</type>", "<type>pom</type>"):
+      self.assertFalse(self.child(attribute)["dependencies"])
+    management = f"""<dependencyManagement><dependencies><dependency>{self.sdk}
+      <version>4.7.0</version><scope>runtime</scope></dependency></dependencies></dependencyManagement>"""
+    row = self.child(extra=management)
+    self.assertFalse(row["dependencies"])
+    self.assertEqual(row["findings"][0]["code"], "runtime_only_dependency")
+    self.assertEqual(version("<scope>compile</scope>", extra=management), "4.7.0")
+
+  def test_bom_import_is_not_an_expanded_dependency_list(self):
+    bom = self.sdk.replace("weixin-java-miniapp", "wx-java-bom")
+    parent = self.root / "pom.xml"
+    parent.write_text(f"""<project>{self.parent}<packaging>pom</packaging>
+      <dependencyManagement><dependencies><dependency>{bom}<version>4.8.0</version>
+        <type>pom</type><scope>import</scope></dependency></dependencies></dependencyManagement></project>""")
+    row = self.child()
+    self.assertEqual(row["dependencies"], [{"artifact": "wx-java-bom", "version": "4.8.0"},
+                                          {"artifact": "weixin-java-miniapp", "version": None}])
+    self.assertEqual(row["modules"], {"miniapp": ["sdk"]})
+    with self.assertRaisesRegex(ValueError, "唯一版本"):
+      sdk_version("auto", None, self.root, "api/pom.xml")
+
+  def test_lookup_requires_an_in_scope_parent_with_matching_coordinates(self):
+    self.assertIsNone(self.child(relative="<relativePath/>")["java"])
+    for value in ("example", "shop", "1"):
+      self.assertIsNone(self.child(parent=self.parent.replace(value, "other"))["java"])
+    folder = self.root / "base"
+    folder.mkdir()
+    (self.root / "pom.xml").rename(folder / "pom.xml")
+
+    def java(path):
+      return self.child(relative=f"<relativePath>{path}</relativePath>")["java"]
+
+    self.assertEqual(java("../base"), "1.8")
+    self.assertEqual(java("../base/pom.xml"), "1.8")
+    self.assertIsNone(java(str(folder / "pom.xml")))
+    (self.root / "link").symlink_to(folder, target_is_directory=True)
+    self.assertIsNone(java("../link/pom.xml"))
+    (folder / "pom.xml").write_text("<broken>")
+    self.assertIsNone(java("../base"))
+    self.assertEqual(diagnose(self.root)["projects"][-1]["findings"][0]["code"], "unreadable_build")
 
 
 class DiagnosticsTest(unittest.TestCase):
@@ -211,6 +332,9 @@ dependencies {
       ("pay-jsapi", "Checkout", "amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
       ("pay-notify", "Notify", "order.credit(tx)", "true"),
       ("pay-refund", "Refund", "return false;", "return refund.confirm();"),
+      ("pay-refund-followup", "RefundFollowup", "return status;", "refund.confirm(); return status;"),
+      ("pay-refund-followup", "RefundFollowup", "event.getAmount().getRefund()", "event.getAmount().getPayerRefund()"),
+      ("pay-refund-followup", "RefundFollowup", "return refund.confirm();", "refund.confirm(); return true;"),
       ("mp-message", "Message", ".toUser(in.getFromUser())", ".toUser(in.getToUser())"),
       ("multi-account", "Account", "WxMpConfigStorageHolder.remove();", ""),
     ]
@@ -219,8 +343,11 @@ dependencies {
         adapter = self.root / case / JAVA / (name + "Adapter.java")
         source = adapter.read_text()
         self.assertIn(correct, source)
-        adapter.write_text(source.replace(correct, broken, 1))
-        result = grade(self.root, case, os.environ["JAVA_HOME"])
+        try:
+          adapter.write_text(source.replace(correct, broken, 1))
+          result = grade(self.root, case, os.environ["JAVA_HOME"])
+        finally:
+          adapter.write_text(source)
         self.assertTrue(result["scope"] and result["dependencies"])
         self.assertEqual(result["compile"], "pass")
         self.assertEqual(result["behavior"], "fail")

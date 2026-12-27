@@ -11,7 +11,8 @@ else:
 
 
 TEST = re.compile(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest)\b")
-VERIFY = re.compile(r"\b(?:Mockito\s*\.\s*)?verify\s*\(\s*([\w$]+)\s*(?:,\s*\w+\s*\([^()]*\)\s*)?\)(?=\s*\.)")
+VERIFY = re.compile(r"\b(?:Mockito\s*\.\s*)?verify\s*\(\s*([\w$]+)\s*"
+                    r"(?:,\s*(?:Mockito\s*\.\s*)?(\w+\s*\([^()]*\))\s*)?\)(?=\s*\.)")
 KINDS = {
   "equality": "assertEquals assertNotEquals assertArrayEquals assertSame assertNotSame",
   "condition": "assertTrue assertFalse assertNull assertNotNull",
@@ -62,11 +63,12 @@ def collect_tests(source, relative, scenarios, evidence):
     return
   file = relative.as_posix()
   ranges = list(method_ranges(source))
-  verified = set()
+  verified = {}
 
   def unwrap(match):
     # Keep offsets unchanged so declarations and annotations refer to the original positions.
-    verified.add(match.start(1))
+    mode = re.sub(r"\s", "", match[2] or "")
+    verified[match.start(1)] = "never" if mode in ("never()", "times(0)") else "verify"
     return re.sub(r"[^\n]", " ", source[match.start():match.start(1)]) + match[1] + re.sub(
       r"[^\n]", " ", source[match.end(1):match.end()])
 
@@ -80,13 +82,9 @@ def collect_tests(source, relative, scenarios, evidence):
       continue
     line = source.count("\n", 0, offset) + 1
     if name not in candidates:
-      if len(evidence["tests"][name]) >= 5:
-        evidence["limitedTests"].add(name)
-        continue
       hit = {"file": file, "line": line, "type": sdk, "kind": "call", "method": chain,
              "methods": [], "truncated": False}
       candidates[name] = hit
-      evidence["tests"][name].append(hit)
     hit = candidates[name]
     key = (name, bounds)
     if key not in methods:
@@ -107,10 +105,18 @@ def collect_tests(source, relative, scenarios, evidence):
       continue
     kind = "direct"
     if offset in verified:
-      kind = "verify"
+      kind = verified[offset]
     elif re.search(r"\b(?:when|given)\s*\(\s*$", source[max(bounds.body, offset - 128):offset]):
       kind = "stub"
     calls.append({"line": line, "kind": kind})
+  for name, hit in candidates.items():
+    # A query test may forbid submission. Keep its guard, without counting it as a submission test.
+    if all(call["kind"] == "never" for row in hit["methods"] for call in row["calls"]):
+      continue
+    if len(evidence["tests"][name]) >= 5:
+      evidence["limitedTests"].add(name)
+      continue
+    evidence["tests"][name].append(hit)
   if not candidates or re.findall(r"\bclass\s+([\w$]+)", source) != [relative.stem]:
     return
   package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)

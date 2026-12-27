@@ -132,7 +132,7 @@ def business_sources(business):
         yield factory["implementation"]["file"]
 
 
-def attach_reports(project, builds, steps, classes):
+def attach_reports(project, builds, steps, classes, parents):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
@@ -146,7 +146,7 @@ def attach_reports(project, builds, steps, classes):
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
-    sources = {*builds.values(), *(call["file"] for call in review["calls"])}
+    sources = {*builds.values(), *parents, *(call["file"] for call in review["calls"])}
     sources.update(business_sources(review.get("business", {})))
     for test in review["testCandidates"]:
       name, lines = classes.get(test["file"], (None, {}))

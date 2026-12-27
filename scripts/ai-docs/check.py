@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
@@ -83,7 +82,8 @@ def examples(work, cp):
     require(len(matches) == 1, f"Missing or duplicate config for {module}")
     for line in matches[0].splitlines():
       if ": " in line:
-        require(re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
+        optional_refund_url = module == "pay" and line == "    refund-notify-url: ${WX_PAY_REFUND_NOTIFY_URL:}"
+        require(optional_refund_url or re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
                 f"{module}: use environment placeholders")
     source = work / (module + ".yaml")
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
@@ -92,6 +92,20 @@ def examples(work, cp):
     if module in template_modules:
       require(matches[0].removeprefix("wx:\n") in combined, f"{module}: template configuration drift")
       subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, shared], check=True)
+
+
+def publish_index(source, dest):
+  """Move the old tree into the temporary build directory before cleanup, keeping it available for rollback."""
+  previous = source.parent / "previous"
+  require(not dest.is_symlink() and (not dest.exists() or dest.is_dir()), "Invalid API index directory")
+  if dest.exists():
+    dest.rename(previous)
+  try:
+    source.rename(dest)
+  except OSError:
+    if previous.exists() and not dest.exists():
+      previous.rename(dest)
+    raise
 
 
 def index(work, cp, update, catalog_only=False):
@@ -140,9 +154,7 @@ def index(work, cp, update, catalog_only=False):
   (output / "modules.json").write_text(text)
   (output / "version.txt").write_text(pom.findtext("./{*}version") + "\n")
   dest = Path("target/ai-reference")
-  if dest.exists():
-    shutil.rmtree(dest)
-  output.rename(dest)
+  publish_index(output, dest)
   print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services, {count} methods in {dest}")
 
 

@@ -175,11 +175,56 @@
       "aliases": [
         "微信退款",
         "微信支付退款",
+        "申请退款",
+        "退款申请",
+        "发起退款",
         "原路退回",
         "部分退款"
       ],
       "requires": "已支付订单和可退金额",
       "guide": "scenarios/pay-refund.md"
+    },
+    {
+      "id": "pay-refund-query",
+      "title": "微信支付 V3 单笔退款查询",
+      "module": "pay",
+      "aliases": [
+        "查询退款",
+        "查询单笔退款",
+        "退款查询",
+        "退款状态",
+        "退款状态查询",
+        "退款结果查询",
+        "退款进度",
+        "查退款",
+        "退款查单",
+        "refundQueryV3"
+      ],
+      "requires": "普通商户 V3 已有退款记录和获授权的商户退款单号",
+      "guide": "scenarios/pay-refund-query.md"
+    },
+    {
+      "id": "pay-refund-notify",
+      "title": "微信支付 V3 退款结果通知",
+      "module": "pay",
+      "aliases": [
+        "退款通知",
+        "退款回调",
+        "退款结果通知",
+        "退款结果回调",
+        "退款状态通知",
+        "退款状态回调",
+        "退款状态变更通知",
+        "退款申请回调",
+        "退款成功通知",
+        "退款成功回调",
+        "退款异常通知",
+        "退款关闭通知",
+        "退款异步通知",
+        "parseRefundNotifyV3Result"
+      ],
+      "requires": "普通商户 V3 退款通知地址、原始报文、四个通知头和本地退款记录",
+      "guide": "scenarios/pay-refund-notify.md"
     },
     {
       "id": "miniapp-subscribe",

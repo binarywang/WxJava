@@ -2,7 +2,9 @@
 
 [接入准备](../README.md) · [单账号配置](../configuration.md#pay) · [WxPayService](../../../weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/WxPayService.java)
 
-普通商户从已支付订单读取原订单总额，按整数分计算退款金额。先校验退款权限，在事务内锁定可退余额，计入处理中退款。为本次退款持久化唯一商户退款单号。
+仅查看进度时使用[退款查询](pay-refund-query.md)，接收微信推送时使用[退款结果通知](pay-refund-notify.md)。这两个入口都不调用 `refundV3`。
+
+申请退款时，普通商户从已支付订单读取原订单总额，按整数分计算退款金额。先校验退款权限，在事务内锁定可退余额，计入处理中退款。为本次退款持久化唯一商户退款单号。
 
 ## 服务端调用
 

@@ -5,6 +5,11 @@ from pathlib import Path
 import re
 import xml.etree.ElementTree as ET
 
+if __package__:
+  from .maven import declarations as maven_declarations, local_parents, read_pom
+else:
+  from maven import declarations as maven_declarations, local_parents, read_pom
+
 ROOT = Path(__file__).resolve().parents[2]
 BUILDS = {"pom.xml", "build.gradle", "build.gradle.kts"}
 SKIP = {"build", "target", "out", "node_modules", "vendor"}
@@ -52,8 +57,7 @@ def gradle_declarations(text):
   return text, declarations
 
 
-def dependencies(path, *, exercise=False, runtime_only=None):
-  text = path.read_text(encoding="utf-8")
+def dependencies(path, *, exercise=False, runtime_only=None, poms=None):
   dependencies = []
 
   def runtime(group, artifact):
@@ -61,34 +65,14 @@ def dependencies(path, *, exercise=False, runtime_only=None):
       runtime_only.add(artifact)
 
   if path.name == "pom.xml":
-    pom = ET.fromstring(text)
-    for node in pom.iter():
-      node.tag = node.tag.split("}")[-1]
-    props = {node.tag: (node.text or "").strip() for node in pom.findall("properties/*")}
-
-    def resolve(value):
-      return re.sub(r"\$\{([^}]+)\}", lambda m: props.get(m[1], ""), value.strip())
-
-    java = next((resolve(props[k]) for k in ("maven.compiler.release", "maven.compiler.target",
-                                             "java.version", "maven.compiler.source") if k in props), "")
-    managed = pom.findall("dependencyManagement/dependencies/dependency")
-    direct = pom.findall("dependencies/dependency")
-    for node in (direct if exercise else pom.findall("parent") + direct + managed):
-      artifact = node.findtext("artifactId", "").strip()
-      group = node.findtext("groupId", "").strip()
-      scope = resolve(node.findtext("scope", "compile"))
+    java, rows = maven_declarations([read_pom(path)] if exercise or poms is None else poms, exercise)
+    for group, artifact, version, scope in rows:
       if scope == "runtime":
-        if node in direct:
-          runtime(group, artifact)
-        continue
-      if scope == "test" or (exercise and (scope != "compile" or node.findtext("type", "jar").strip() != "jar")):
-        continue
-      if node in managed and artifact not in (
-          "wx-java-bom", "spring-boot-dependencies"):
-        continue
-      dependencies.append((group, artifact, resolve(node.findtext("version") or "")))
+        runtime(group, artifact)
+      elif scope in ("compile", "provided", "system", "import"):
+        dependencies.append((group, artifact, version))
   else:
-    text, declarations = gradle_declarations(text)
+    text, declarations = gradle_declarations(path.read_text(encoding="utf-8"))
     match = re.search(r'(?:sourceCompatibility|JavaLanguageVersion.of|jvmToolchain)\s*[=(]\s*["\x27]?(?:JavaVersion.VERSION_)?([\d_.]+)', text)
     java = match[1].replace("_", ".") if match else ""
     for scope, group, artifact, version in declarations:
@@ -138,18 +122,23 @@ def deprecations(root=ROOT):
   return (api / "version.txt").read_text().strip(), result
 
 
-def inspect_module(build, sources, deprecated, root):
+def inspect_module(build, sources, deprecated, root, poms):
   findings = []
 
   def report(code, file=build, line=None, detail=None):
     findings.append(dict(code=code, file=file.relative_to(root).as_posix(), line=line, detail=detail))
 
   runtime_only = set()
-  try:
-    java, deps = dependencies(build, runtime_only=runtime_only)
-  except (ET.ParseError, UnicodeError):
+  parents = local_parents(build, poms) if poms.get(build) is not None else []
+  java, deps = "", []
+  if build in poms and poms[build] is None:
     report("unreadable_build")
-    java, deps = "", []
+  else:
+    chain = [poms[path] for path in reversed([build] + parents)] if build in poms else None
+    try:
+      java, deps = dependencies(build, runtime_only=runtime_only, poms=chain)
+    except (UnicodeError, OSError):
+      report("unreadable_build")
   frameworks = {}
   artifacts = []
   versions = set()
@@ -215,6 +204,7 @@ def inspect_module(build, sources, deprecated, root):
           report("miniapp_prefix_mismatch", path, line, expected)
           break
   return {"build": build.relative_to(root).as_posix(), "java": java if re.fullmatch(r"[0-9.]+", java) else None,
+          **({"mavenParents": [p.relative_to(root).as_posix() for p in parents]} if parents else {}),
           "frameworks": frameworks, "dependencies": artifacts,
           "modules": {m: sorted(v) for m, v in modes.items()}, "findings": findings}
 
@@ -242,5 +232,12 @@ def diagnose(root, index_root=ROOT):
         break
   if not builds:
     raise ValueError("未找到 Maven 或 Gradle 构建文件")
+  poms = {}
+  for build in builds:
+    if build.name == "pom.xml":
+      try:
+        poms[build] = read_pom(build)
+      except (ET.ParseError, UnicodeError, OSError):
+        poms[build] = None
   return {"analysis": "declared-only", "indexVersion": version,
-          "projects": [inspect_module(p, sources.get(p.parent, []), deprecated, root) for p in builds]}
+          "projects": [inspect_module(p, sources.get(p.parent, []), deprecated, root, poms) for p in builds]}

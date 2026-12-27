@@ -20,10 +20,10 @@ def sdk_version(requested, local, project, build=""):
     versions = {item["version"] for item in local.artifacts}
   elif project:
     versions = {d["version"] for row in diagnose(project)["projects"] if not build or row["build"] == build
-                for d in row["dependencies"] if d["version"]}
+                for d in row["dependencies"]}
   else:
     versions = set()
-  if len(versions) != 1:
+  if len(versions) != 1 or None in versions:
     raise ValueError("不能确定唯一版本，请提供已解析 classpath 或显式指定 --sdk-version")
   return versions.pop()
 
@@ -39,7 +39,8 @@ def select_root(root, version, cache, fetch=False):
       if marker.exists() and marker.read_text().strip() == version:
         return folder
   if not fetch or version.endswith(".B"):
-    raise ValueError(f"无 {version} 本地索引。可用 --fetch 下载已发布的正式版，或使用同版源码生成索引")
+    raise ValueError(f"无 {version} 本地索引。可用同版源码生成索引，或省略 --sdk-version，"
+                     "在 plan 或 preflight 中用 --classpath-file 核对实际 JAR，plan 需加 --verify")
   url = f"https://github.com/binarywang/WxJava/releases/download/v{version}/wxjava-ai-{version}.zip"
   cache.mkdir(parents=True, exist_ok=True)
   dest = cache / version

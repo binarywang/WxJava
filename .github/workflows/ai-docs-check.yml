@@ -39,6 +39,8 @@ jobs:
           python-version: '3.11'
       - name: Verify examples, templates and review tools
         run: scripts/ai-docs/check.sh
+      - name: Check guides against released SDKs
+        run: python3 -B scripts/ai-docs/check_releases.py
       - name: Run reference integrations
         run: python3 -B scripts/ai-docs/evaluate.py baseline --report target/wxjava-reference.json
       - uses: actions/upload-artifact@v4

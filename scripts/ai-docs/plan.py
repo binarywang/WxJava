@@ -77,7 +77,7 @@ def candidates(project, builds, selected, steps, review):
   return result, evidence
 
 
-def dependency(module, scenario, context, resolved, config, notes):
+def dependency(module, scenario, context, resolved, config, notes, included):
   product = "miniapp" if module == "ma" else module
   sdk = "weixin-java-" + product
   prefix = "wx-java-" + product
@@ -87,8 +87,17 @@ def dependency(module, scenario, context, resolved, config, notes):
       name = finding["detail"]
       if name == sdk or name.startswith(prefix + "-"):
         notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
-  existing = sorted({name for name in declared + resolved if name == sdk or
-                     name.startswith(prefix + "-") and name.endswith(("-spring-boot-starter", "-solon-plugin"))})
+  def matches(name):
+    return name == sdk or (name.startswith(prefix + "-") and
+                           name.endswith(("-spring-boot-starter", "-solon-plugin")))
+
+  existing = sorted({name for name in declared + resolved if matches(name)})
+  related = [item for row in included for item in row["dependencies"] if matches(item["artifact"])]
+  if related and not existing:
+    notes.append(f"附加模块已声明 {product} 依赖，请先核对启动模块的依赖树和已有服务实例，避免重复引入或装配")
+    return {"group": "com.github.binarywang", "module": product, "artifact": None,
+            "existing": [], "action": "review", "includedDeclarations": related,
+            "configurationReview": "核实附加模块的配置是否在启动模块生效"}
   wrappers = [name for name in existing if name != sdk]
   frameworks = context.get("frameworks", {})
   artifact = None
@@ -153,6 +162,21 @@ def check_configuration(dependency, local, notes):
     notes.append(f"{module} 有配置键未在对应 Starter 元数据中确认，请检查实际绑定")
 
 
+def legacy_notify_result(local):
+  """Only suggest the old result type when both links in the call chain match."""
+  package = "com.github.binarywang.wxpay.bean.notify."
+  old = package + "WxPayOrderNotifyV3Result"
+  try:
+    parse = local.check("com.github.binarywang.wxpay.service.WxPayService", "parseOrderNotifyV3Result",
+                        ["java.lang.String", package + "SignatureHeader"])
+    if not any(row["returns"] == [old] for row in parse["matches"]):
+      return False
+    result = local.check(old, "getResult", [])
+    return any(row["returns"] == [old + ".DecryptNotifyResult"] for row in result["matches"])
+  except ValueError:
+    return False
+
+
 def compatibility(local, version, dependency, name, test):
   """Keep the compile result distinct from the version and business contract."""
   module = "weixin-java-" + dependency["module"]
@@ -171,12 +195,28 @@ def compatibility(local, version, dependency, name, test):
   if not versions:
     return result("missingModule", f"核实启动模块是否包含 {module}，检查装配方式和传递依赖")
   if test["status"] == "failed":
+    if name == "pay-refund-notify":
+      try:
+        amount = local.check("com.github.binarywang.wxpay.bean.notify.WxPayRefundNotifyV3Result$Amount",
+                             "getRefund", [])
+      except ValueError:
+        amount = None
+      if amount and any(row["returns"] == ["java.lang.String"] for row in amount["matches"]):
+        return result("adapt", "实际退款通知的 getRefund() 返回 String。严格校验十进制正整数和范围后按分解析，"
+                      "核对本地退款金额。不要改用 payerRefund 或退款手续费，修改后重新编译并测试")
+    if name == "pay-notify" and legacy_notify_result(local):
+      return result("adapt", "实际 parseOrderNotifyV3Result 返回 WxPayOrderNotifyV3Result。"
+                    "将示例的导入和嵌套类型改为 WxPayOrderNotifyV3Result 及其 DecryptNotifyResult，"
+                    "保留原始正文、签名头和业务校验，在项目中重新编译并测试")
     if name == "miniapp-phone":
       try:
         method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
                              ["java.lang.String", "java.lang.String"])
       except ValueError:
         method = None
+      if method and not method["overloads"]:
+        return result("adapt", "实际 WxMaUserService 缺少 getPhoneNumber。请先核对手机号授权流程，"
+                      "不能把手机号 code 传给旧版三参数 getPhoneNoInfo。选用支持 code 和 OpenID 校验的实现后重新预检")
       if method and not method["available"] and any(
           row["parameters"] == ["java.lang.String"] for row in method["overloads"]):
         return result("bindingRequired", "实际 JAR 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
@@ -292,7 +332,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
     module = row["module"]
     if module not in dependencies:
-      dependencies[module] = dependency(module, name, context, resolved, config, notes)
+      dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
       check_configuration(dependencies[module], local, notes)
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
     strategy = compatibility(local, version, dependencies[module], name, test)
@@ -329,7 +369,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       return {"status": "review", "topic": topic, "indexVersion": version, "build": build, **scope,
               "unreadableFiles": evidence["unreadable"],
               **summarize_injections(steps, topic, identity, injection_detail), "notes": notes}
-    attach_reports(project, selected, steps, evidence["classes"])
+    parents = {path for item in selected.values() for path in builds[item].get("mavenParents", [])}
+    attach_reports(project, selected, steps, evidence["classes"], parents)
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:

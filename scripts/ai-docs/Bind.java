@@ -1,12 +1,40 @@
+import com.binarywang.spring.starter.wxjava.pay.config.WxPayAutoConfiguration;
+import com.binarywang.spring.starter.wxjava.pay.properties.WxPayProperties;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import org.springframework.boot.context.properties.bind.BindHandler;
 import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.bind.handler.NoUnboundElementsBindHandler;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.io.FileSystemResource;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
 class Bind {
+  private static void verifyPayUrls(FileSystemResource resource, String refundUrl) throws Exception {
+    String paymentUrl = "https://example.invalid/payment";
+    Map<String, Object> values = new HashMap<>();
+    values.put("WX_PAY_NOTIFY_URL", paymentUrl);
+    if (refundUrl != null) {
+      values.put("WX_PAY_REFUND_NOTIFY_URL", refundUrl);
+    }
+    MutablePropertySources sources = new MutablePropertySources();
+    sources.addFirst(new MapPropertySource("test", values));
+    new YamlPropertySourceLoader().load("wx", resource).forEach(sources::addLast);
+    Binder binder = new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(sources));
+    WxPayProperties properties = binder.bind("wx.pay", Bindable.of(WxPayProperties.class)).get();
+    WxPayConfig config = new WxPayAutoConfiguration(properties).wxPayService().getConfig();
+    if (!paymentUrl.equals(config.getNotifyUrl()) || !Objects.equals(refundUrl, config.getRefundNotifyUrl())) {
+      throw new IllegalStateException("Payment and refund callback URLs must bind independently");
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     Class<?> type = Class.forName(args[0]);
     String prefix = type.getAnnotation(org.springframework.boot.context.properties.ConfigurationProperties.class).prefix();
@@ -19,6 +47,10 @@ class Bind {
     FileSystemResource resource = new FileSystemResource(args[2]);
     new Binder(ConfigurationPropertySources.from(new YamlPropertySourceLoader().load("wx", resource)))
       .bind(prefix, Bindable.of(type), new NoUnboundElementsBindHandler(BindHandler.DEFAULT)).get();
+    if (type == WxPayProperties.class) {
+      verifyPayUrls(resource, null);
+      verifyPayUrls(resource, "https://example.invalid/refund");
+    }
     System.out.println(type.getSimpleName() + " OK");
   }
 }

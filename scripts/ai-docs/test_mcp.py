@@ -28,7 +28,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           project = Path(options[options.index("--project") + 1])
           with tempfile.TemporaryDirectory(dir=project) as tmp:
             lib = Path(tmp)
-            (lib / "pom.xml").write_text("<project/>")
+            coords = "<groupId>example</groupId><artifactId>parent</artifactId><version>1</version>"
+            sdk = "<groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>"
+            (lib / "base").mkdir()
+            (lib / "base/pom.xml").write_text(f"""<project>{coords}<packaging>pom</packaging>
+              <dependencyManagement><dependencies><dependency>{sdk}<version>4.1.0</version></dependency>
+              </dependencies></dependencyManagement></project>""")
+            (lib / "pom.xml").write_text(f"""<project><parent>{coords}<relativePath>base</relativePath></parent>
+              <dependencies><dependency>{sdk}</dependency></dependencies></project>""")
             (lib / "OtherLogin.java").write_text(
               'import cn.binarywang.wx.miniapp.api.WxMaService; class OtherLogin {'
               'void lookup(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}')
@@ -36,6 +43,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             merged = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
                                      build="build.gradle", include_builds=[extra], review=True)
             self.assertEqual(merged["includedProjects"][0]["build"], extra)
+            self.assertEqual(merged["includedProjects"][0]["dependencies"][0]["version"], "4.1.0")
+            self.assertEqual(merged["includedProjects"][0]["mavenParents"], [lib.name + "/base/pom.xml"])
+            self.assertNotEqual(merged["dependencies"][0]["resolvedVersion"], "4.1.0")
             sites = merged["steps"][0]["review"]["business"]["sites"]
             self.assertIn(lib.name + "/OtherLogin.java", [site["file"] for site in sites])
         else:
@@ -61,6 +71,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
     natural = await self.call(session, "plan_integration", topic="小程序手机号授权", answers={})
     self.assertEqual(natural["topic"], "miniapp-phone")
+    for phrase, scenario, method in (("微信退款回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
+                                     ("微信支付退款查询", "pay-refund-query", "refundQueryV3")):
+      result = await self.call(session, "plan_integration", topic=phrase, answers={})
+      self.assertEqual(result["topic"], scenario)
+      service = await self.call(session, "get_example", scenario=scenario, template="service")
+      self.assertIn("." + method + "(", service["files"][0]["content"])
+      self.assertNotIn(".refundV3(", service["files"][0]["content"])
 
   async def check_tools(self, session):
     result = await self.call(session, "search_capability", query="小程序登录")

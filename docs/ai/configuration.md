@@ -46,7 +46,7 @@ wx:
 
 ## pay
 
-普通商户 V3 完全公钥模式。cert-serial-no 是商户证书序列号，private-key-path 指向商户私钥。public-key-id 与 public-key-path 对应微信支付公钥 ID 及公钥文件。使用进程可读的外部绝对路径。notify-url 是支付通知地址，退款另行查询。
+普通商户 V3 完全公钥模式。cert-serial-no 是商户证书序列号，private-key-path 指向商户私钥。public-key-id 与 public-key-path 对应微信支付公钥 ID 及公钥文件。使用进程可读的外部绝对路径。notify-url 用于支付成功通知，refund-notify-url 用于[退款结果通知](scenarios/pay-refund-notify.md)。仅查单或在商户平台配置退款通知时可省略后者。
 
 ```yaml
 wx:
@@ -60,6 +60,7 @@ wx:
     public-key-id: ${WX_PAY_PUBLIC_KEY_ID}
     public-key-path: ${WX_PAY_PUBLIC_KEY_PATH}
     notify-url: ${WX_PAY_NOTIFY_URL}
+    refund-notify-url: ${WX_PAY_REFUND_NOTIFY_URL:}
 ```
 
 ## cp

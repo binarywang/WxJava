@@ -12,6 +12,8 @@ TEMPLATES = {
   "pay-jsapi": ("pay", "PayJsapi", "实现 Orders.claim，核对登录用户、待支付订单、支付账号和 OpenID，再锁定下单请求"),
   "pay-notify": ("pay", "PayNotify", "用订单仓储实现 Ledger，在事务内校验并幂等入账，提交后才能应答"),
   "pay-refund": ("pay", "PayRefund", "用退款仓储实现 Refunds，校验权限并锁定已审批额度，按原退款单号查询和幂等确认"),
+  "pay-refund-query": ("pay", "PayRefundQuery", "用 Records 按用户和商户查已授权退款，只返回核对后的状态"),
+  "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
 PARTS = ("controller", "service", "test", "config")
 
@@ -34,6 +36,8 @@ def suggestion(scenario, dependency, strategy):
   artifact = dependency["artifact"] or ""
   if ready:
     action = "确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板"
+  elif dependency.get("includedDeclarations"):
+    action = "先确认附加模块如何提供服务实例，核实启动模块实际装配后再选取业务逻辑和测试"
   elif "-multi-" in artifact:
     action = "保留多账号映射，由服务端按可信账号选择对应服务，避免套用单账号配置或直接注入默认服务"
   elif artifact.endswith("-solon-plugin"):

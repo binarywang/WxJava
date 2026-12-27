@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
             "cursor": ".cursor/skills", "copilot": ".github/skills"}
 RECEIPT = ".wxjava-installed.json"
+REFUND_FOLLOWUPS = {"pay-refund-query", "pay-refund-notify"}
 
 
 def normalized(value):
@@ -22,6 +23,10 @@ def normalized(value):
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   text = normalized(query)
+  # Keep the operation when a refund is qualified by its payment product or protocol.
+  # In particular, a status lookup or callback must not degenerate into a refund application.
+  if "退款" in text:
+    text = re.sub(r"(?:查询|查)微信(?:支付)?(?:api)?(?:v3)?(?:的)?(?:部分)?退款", "查询退款", text)
   matches = []
   for item in data["capabilities"]:
     for term in [item["id"], item["title"], *item["aliases"]]:
@@ -32,9 +37,20 @@ def search(query, root=ROOT):
       ("微信支付" in text or "微信收款" in text or any(key.startswith("pay-") for _, key in matches))):
     return {"topic": "payment", "question": "请确认商户模式和支付协议。普通商户 V3 示例不能直接用于服务商或 V2。",
             "candidates": []}
+  if root != ROOT and ("退款" in text or "refund" in text):
+    current = search(query)
+    requested = {row["id"] for row in current.get("matches", [])} & REFUND_FOLLOWUPS
+    if requested - {key for _, key in matches}:
+      raise ValueError("所选版本缺少对应退款查询或通知指南。请核对实际 JAR，勿改用申请退款示例")
+  followup = any(key in REFUND_FOLLOWUPS for _, key in matches)
+  if followup:
+    matches = [(word, key) for word, key in matches if key != "pay-refund" or
+               word not in ("微信退款", "微信支付退款", "微信支付v3退款", "部分退款")]
   for group in data["clarifications"]:
     for term in group["aliases"]:
       word = normalized(term)
+      if followup and word == "微信支付":
+        continue
       if word in text and not any(word in other and other != word for other, _ in matches):
         return {"question": group["question"], "candidates": group["candidates"]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}

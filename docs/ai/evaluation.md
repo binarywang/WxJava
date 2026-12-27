@@ -1,6 +1,21 @@
 # 评测 Agent 的微信接入实现
 
-11 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 5 组检查支付和公众号业务行为。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+
+## 已发布版本的兼容性回归
+
+维护者在源码根目录运行 `scripts/ai-docs/check.sh` 生成当前索引后，可单独执行 `python3 -B scripts/ai-docs/check_releases.py`。默认使用仓库的 Maven Wrapper，也可设 `MVN=mvn`。首次运行需要从 Maven 仓库获取指定版本和依赖。脚本只构建临时测试 POM 的 classpath，不读取用户项目或调用微信。
+
+检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
+
+| 场景 | 4.1.0 | 4.8.0 |
+|---|---|---|
+| 小程序登录、JSAPI 下单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
+| [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
+| [支付成功回调](scenarios/pay-notify.md) | 提示旧返回类型，替换后重新编译验证 | 示例可编译 |
+| [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
+
+预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
 
 ## 小程序登录
 
@@ -24,6 +39,7 @@
 | [pay-jsapi](scenarios/pay-jsapi.md) | weixin-java-pay | 使用本地订单和整数分，校验付款人、通知地址及 JSAPI 返回值 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
+| pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
 | [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
@@ -47,7 +63,7 @@ python3 -B scripts/ai-docs/evaluate.py baseline --case pay-notify --case pay-ref
 python3 -B scripts/ai-docs/evaluate.py prepare target/payment-trial --case pay-notify --case pay-refund
 ```
 
-完成并审阅候选实现后，使用相同的用例范围评分。省略 `--case` 会检查全部 11 组，缺失的目录也会计入结果。
+完成并审阅候选实现后，使用相同的用例范围评分。省略 `--case` 会检查全部 12 组，缺失的目录也会计入结果。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py score target/payment-trial --case pay-notify --case pay-refund --trusted

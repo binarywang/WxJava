@@ -29,7 +29,7 @@
 
 - **小程序** · [登录](docs/ai/scenarios/miniapp-login.md) · [获取手机号](docs/ai/scenarios/miniapp-phone.md)
 - **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
-- **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
+- **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [申请退款](docs/ai/scenarios/pay-refund.md) · [退款查询](docs/ai/scenarios/pay-refund-query.md) · [退款通知](docs/ai/scenarios/pay-refund-notify.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
 [首次接入与独立安装](docs/ai/onboarding.md) · [生成接入方案](docs/ai/onboarding.md#生成接入方案) · [用本地依赖预检示例](docs/ai/onboarding.md#场景编译预检) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)

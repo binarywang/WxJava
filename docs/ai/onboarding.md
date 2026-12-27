@@ -6,6 +6,8 @@
 
 调用 guide_integration 时从 `{"topic":"payment","answers":{}}` 开始。每轮将返回的 id 和选中的 choices 键追加到 answers。上述需求对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
 
+要一起接入独立查单和通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
+
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
 ## 生成接入方案
@@ -37,7 +39,7 @@ python3 scripts/ai-docs/wxjava.py plan payment \
 
 ### 按实际版本适配
 
-优先使用启动模块的[实际依赖清单](#核对实际版本)。有同版索引时，在 `plan` 后加 `--sdk-version auto`。CLI 只读取当前索引或 `--cache` 指定的本地目录，默认与 MCP 共用 `~/.cache/wxjava-mcp`。未提供 classpath 时，auto 仅参考选中启动模块的声明。没有同版索引时，可省略该选项并用实际 JAR 编译当前指南。
+优先使用启动模块的[实际依赖清单](#核对实际版本)。有同版索引时，在 `plan` 后加 `--sdk-version auto`。CLI 只读取当前索引或 `--cache` 指定的本地目录，默认与 MCP 共用 `~/.cache/wxjava-mcp`。未提供 classpath 时，CLI 仅参考选中启动模块的声明，含[本地父 POM](doctor.md#maven-多模块项目)提供的版本。若有 WxJava 坐标版本未知或多个版本并存，auto 会停止，请导出实际依赖。没有同版索引时，可省略该选项并用实际 JAR 编译当前指南。
 
 ```sh
 python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
@@ -69,8 +71,9 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop \
 MCP 的 `plan_integration` 传入 `{"topic":"pay-refund","answers":{},"build":"web/pom.xml","include_builds":["payments/pom.xml","orders/build.gradle.kts"],"review":true}`。查询注入详情时保持模块及顺序一致。
 
 - `project`、依赖建议与导出的 classpath 均面向启动模块。核对 `includedProjects` 中其他模块的声明、版本及诊断提示。只选择实际参与该业务的模块，工具不会执行构建脚本或推断运行时模块依赖。
+- 如果只有附加模块声明了相关依赖，`dependencies[].action` 为 `review`，`includedDeclarations` 列出待核对的坐标。先确认启动模块能否使用已有服务实例，再决定是否补依赖。此时工具不会建议新建单账号 Starter 配置。
 - 调用路径、装配候选和配置位置来自所选模块，配置键优先展示启动模块的首个命中。核对最终打包内容和生效的 profile。未选的子模块、符号链接与重复目录不会纳入扫描。
-- 工厂类、实现类和测试报告按源码所在模块定位。用 `testCandidates[].build` 区分同名测试类。任一所选构建文件晚于报告都会提示过期。各模块共享扫描及读取上限，遇到截断时缩小范围重查。
+- 工厂类、实现类和测试报告按源码所在模块定位。用 `testCandidates[].build` 区分同名测试类。所选构建文件或已识别的本地父 POM 晚于报告时，报告会标记为过期。各模块共享扫描及读取上限，遇到截断时缩小范围重查。
 
 ### 增量验收
 
@@ -159,13 +162,15 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
 ```
 
-查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 36 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
+查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 38 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
 
 | 场景 ID | 核查重点 |
 |---|---|
 | pay-notify | 原始通知与请求头、交易归属、整数分金额与币种、通知和查单的入账幂等 |
 | pay-jsapi、pay-app、pay-native、pay-h5 | 本地订单金额、渠道、回调地址，JSAPI 还需核实付款人绑定 |
 | pay-refund | 原订单总额、可退余额、退款单号复用和成功状态 |
+| pay-refund-query | 操作人权限、退款单归属、交易号、金额及只读状态 |
+| pay-refund-notify | 退款通知验签、事件类型与状态对应、金额核对、持久化和去重 |
 | miniapp-login、miniapp-phone | 应用与用户绑定、登录与手机号授权的区别 |
 | mp-oauth、cp-oauth | state 消费、应用或企业内的账号归属 |
 | multi-account、multi-tenant | 账号选择失败、线程复用和异常清理 |
@@ -539,7 +544,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 `testCandidates[].methods` 按方法声明行定位。只收录在 `@Test` 或 `@ParameterizedTest` 方法体内直接找到当前场景 SDK 调用的测试。每个文件最多展示 8 个方法，每个方法最多展示 8 处调用、16 处断言。超限时检查文件的 `truncated` 和步骤的 `pending`。
 
-1. 看 `calls[].kind`。常见的 `when`、`given` 标为 `stub`，`verify(mock).方法(...)` 标为 `verify`，其余识别到的调用标为 `direct`。三者都可能作用在 Mock 上。
+1. 看 `calls[].kind`。常见的 `when`、`given` 标为 `stub`，`verify(mock).方法(...)` 标为 `verify`，`verify(mock, never())` 和 `times(0)` 标为 `never`，其余识别到的调用标为 `direct`。同一文件只有禁止调用的断言时，不计为该操作的测试覆盖。例如查询测试禁止发起退款，不会单凭这条断言将其算作退款申请测试。
 2. 看 `assertions[]` 的行号和类型。工具识别常见相等、条件、异常、Mock 交互、MockMvc 响应和匹配器断言。用 `checks` 里的 ID 对照 `business.checks[].regression`。例如 `assertEquals(1000, result.getAmount().getTotal())` 可定位到 `notify_amount`，仍要确认金额不符时未入账。只在准备数据时调用 `getTotal()` 不会产生这个断言线索。
 3. 看 `methods[].execution`。在所选类级报告中，仅精确匹配唯一的方法名或其无参形式 `方法名()`。参数化展示名、重载、同一行多方法和未执行的方法可能为 `unknown`。类级通过时也要核对目标方法。
 

@@ -8,10 +8,28 @@ import unittest
 from zipfile import ZipFile
 
 from bundle import bundle, render, version_for
+from check import publish_index
 from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_index_replacement_keeps_the_previous_tree_intact(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      dest = Path(tmp) / "ai-reference"
+      dest.mkdir()
+      (dest / "version.txt").write_text("old")
+      with tempfile.TemporaryDirectory(dir=tmp) as stage:
+        with self.assertRaises(OSError):
+          publish_index(Path(stage) / "missing", dest)
+        self.assertEqual((dest / "version.txt").read_text(), "old")
+        source = Path(stage) / "reference"
+        source.mkdir()
+        (source / "version.txt").write_text("new")
+        publish_index(source, dest)
+        self.assertEqual((dest / "version.txt").read_text(), "new")
+        self.assertEqual((Path(stage) / "previous/version.txt").read_text(), "old")
+      self.assertEqual(list(Path(tmp).iterdir()), [dest])
+
   def test_service_catalog_matches_full_index(self):
     catalog = ROOT / "docs/ai/reference/modules.json"
     generated = ROOT / "target/ai-reference/modules.json"
@@ -141,17 +159,18 @@ class LoginTest {
         failed = subprocess.run([*command, "miniapp-login", extra, "--dest", str(destination)], capture_output=True)
         self.assertEqual(failed.returncode, 2)
         self.assertFalse(destination.exists())
-      scenarios = ["miniapp-login", "pay-jsapi", "pay-notify", "pay-refund"]
+      scenarios = ["miniapp-login", "pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"]
       result = json.loads(subprocess.check_output([*command, *scenarios, "--dest", str(destination)]))
       self.assertEqual(result["scenarios"], scenarios)
       self.assertEqual(list(result["integration"]), scenarios)
       self.assertEqual(result["starters"], ["wx-java-miniapp-spring-boot-starter", "wx-java-pay-spring-boot-starter"])
-      self.assertEqual(len(result["paths"]), 13)
-      self.assertEqual(len(list(destination.rglob("*Controller.java"))), 4)
+      self.assertEqual(len(result["paths"]), 19)
+      self.assertEqual(len(list(destination.rglob("*Controller.java"))), 6)
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)
       self.assertEqual(config.count("  pay:\n"), 1)
       self.assertIn("${WX_PAY_NOTIFY_URL}", config)
+      self.assertEqual(config.count("refund-notify-url: ${WX_PAY_REFUND_NOTIFY_URL:}"), 1)
       self.assertIn("${WX_MA_APP_ID}", config)
       combined = json.loads(subprocess.check_output([*command, *scenarios, "--part", "config"]))
       self.assertEqual(len(combined["files"]), 1)

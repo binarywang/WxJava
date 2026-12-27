@@ -44,6 +44,9 @@ def handoff(result):
       lines.append(f"- {ACTIONS[item['action']]} " + "`com.github.binarywang:" + artifact + "`" + f"（{evidence}）")
     else:
       lines.append(f"- {item['module']} 需要确认装配方式")
+      declarations = dict.fromkeys((d["artifact"], version(d["version"])) for d in item.get("includedDeclarations", []))
+      for name, declared_version in declarations:
+        lines.append(f"  - 附加模块声明 `com.github.binarywang:{name}`（{declared_version}），待核实启动模块实际依赖")
     keys = configuration(item)
     if keys:
       lines.append("  - 核对 " + "、".join("`" + key + "`" for key in keys))

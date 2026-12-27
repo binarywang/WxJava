@@ -12,6 +12,8 @@
 | [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
 | [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
 | [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
+| [pay-refund-query](../scenarios/pay-refund-query.md) | [GET /wechat/pay/refunds/{refundNo}/status](pay-refund-query/PayRefundQueryController.java) | [PayRefundQueryService.Records](pay-refund-query/PayRefundQueryService.java) 按用户和商户授权读取退款记录，只返回核对后的状态 |
+| [pay-refund-notify](../scenarios/pay-refund-notify.md) | [POST /wechat/pay/refunds/notify](pay-refund-notify/PayRefundNotifyController.java) | [PayRefundNotifyService.Inbox](pay-refund-notify/PayRefundNotifyService.java) 按商户和退款单核对通知，幂等落库并异步处理 |
 
 ## 读取和导出
 
@@ -27,13 +29,14 @@ MCP 调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all"
 
 ### 组合导出
 
-小程序登录、下单、支付通知和退款可以一次导出。先确认三个支付入口共用同一普通商户配置，付款人 OpenID 与下单 AppID 对应。
+小程序登录、下单、支付通知、退款申请、退款查询和退款通知可以一次导出。先确认这些支付入口共用同一境内普通商户配置，付款人 OpenID 与下单 AppID 对应。
 
 ```shell
-python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify pay-refund --dest target/checkout-example
+python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify pay-refund \
+  pay-refund-query pay-refund-notify --dest target/checkout-example
 ```
 
-MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-notify","pay-refund"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 12 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，可只选择三个支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
+MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 18 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
 ## 用业务项目的依赖预检
 
@@ -66,11 +69,14 @@ python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all --classpath
 - [支付测试](pay-notify/PayNotifyTest.java) 使用模拟验签结果。接口必须保留正文和四个请求头，核对普通商户号、AppID、订单、交易号、成功状态、币种及整数分金额。实现 Ledger 时在同一事务内复核订单归属和状态、条件更新、约束交易号唯一、记录后续履约任务。仅在事务提交或确认相同交易已入账后返回 true。冲突返回 false，数据库异常向上抛出并映射到 5xx。另测并发通知、回滚重试与主动查单。
 - [退款测试](pay-refund/PayRefundTest.java) 从已审批的退款单开始。提交及查询均需校验操作权限。事务内按商户及退款单号预留可退余额，重复提交不得再次占用。提交成功仅返回 202，网络异常时保留预留并通过 refresh 查询原单。核对原交易、订单、币种和金额后，只有 SUCCESS 能确认，重复确认必须幂等。409 需核查，禁止自动释放额度或改号重试。补测并发超额、末态冲突和存储回滚。
 
-三个支付模板共用同一份 `wx.pay` 配置。合并时保留一份配置和一个相应账号的 WxPayService。给下单与退款路由接入已有的认证、授权和防重复提交机制，通知路由按 SDK 验签结果处理。
+- [退款查询测试](pay-refund-query/PayRefundQueryTest.java) 验证授权前不访问微信，金额或交易不符时不展示结果。线上按用户及退款单限流。查询端点不写账，后台确认使用退款模板的 refresh。
+- [退款通知测试](pay-refund-notify/PayRefundNotifyTest.java) 模拟 SDK 解析结果，验证四个请求头、商户、退款状态、退款单号及整数分金额。模板限境内人民币退款。按商户、退款单和状态去重，相同通知重投可应答成功。若通知早于本地微信退款单号落库，先返回 503，及时查单补全记录。异步消费者与主动查单共用事务和幂等确认，保留异常、关闭及后续成功事件。另测真实验签、回滚、乱序和并发。
+
+五个支付模板共用同一份 `wx.pay` 配置。合并时保留一份配置和一个相应账号的 WxPayService。给下单与退款路由接入已有的认证、授权和防重复提交机制，通知路由按 SDK 验签结果处理。
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 8 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 10 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 已有构建类路径时可在源码根目录只验证一个模板。重复指定 `--case` 还会检查所选模板的组合，此时需要先生成方法索引并打包相应 Starter。
 

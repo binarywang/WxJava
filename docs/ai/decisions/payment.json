@@ -21,7 +21,11 @@
     },
     "refund": {
       "question": "本次是否还要接入退款？",
-      "options": {"yes": ["包含退款", "pay-refund"], "no": ["仅收款"]}
+      "options": {
+        "yes": ["申请退款及主动确认", "pay-refund"],
+        "full": ["申请退款、只读查询和退款通知", "pay-refund", "pay-refund-query", "pay-refund-notify"],
+        "no": ["仅收款"]
+      }
     },
     "sharing": {
       "question": "是否需要分账？",

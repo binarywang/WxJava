@@ -44,6 +44,7 @@ CASES = {
   "pay-jsapi": Exercise(8, "weixin-java-pay", name="Checkout", component="Order"),
   "pay-notify": Exercise(8, "weixin-java-pay", name="Notify", component="Order"),
   "pay-refund": Exercise(8, "weixin-java-pay", name="Refund", component="Refund"),
+  "pay-refund-followup": Exercise(8, "weixin-java-pay", name="RefundFollowup", component="Refund"),
   "mp-message": Exercise(8, "weixin-java-mp", name="Message", component="Inbox"),
   "multi-account": Exercise(8, "weixin-java-mp", name="Account", component=None),
 }
@@ -147,6 +148,7 @@ def diagnostic(stage, name, stderr):
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
     "Notify": "核对原文、四个请求头、商户、分值和重复入账行为",
     "Refund": "核对原订单总额、退款额、固定退款单号和成功状态确认",
+    "RefundFollowup": "核对查询只读、退款通知类型与状态、订单与退款金额和重复成功通知的处理",
     "Message": "核对签名失败分支、目标账号及回复收发方",
     "Account": "核对账号选择失败的处理和异常路径上的上下文清理",
   }

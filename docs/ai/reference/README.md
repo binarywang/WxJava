@@ -17,6 +17,8 @@ grep -n -A12 '"name": "getPhoneNumber"' target/ai-reference/weixin-java-miniapp/
 
 索引扫描根 POM 声明的 weixin-java-* 模块中以 Service.java 结尾的源码文件，只记录公开顶层接口直接声明的非静态方法。未展开继承，未运行注解处理器。新增、移动或删除服务时运行 `scripts/ai-docs/check.sh --update`，审查并提交 modules.json 的差异。方法变更会在每次构建时重新提取，无需提交 target 下的文件。
 
+完整检查先在临时目录生成索引，再整体替换 `target/ai-reference`。替换失败时会尝试恢复旧目录。正在使用索引的 Agent 如遇文件切换，请在生成结束后重试。维护旧版适配提示时，还需运行[已发布版本的兼容性回归](../evaluation.md#已发布版本的兼容性回归)。
+
 已有 `weixin-java-common/target/ai-classpath.txt` 时，可用以下命令快速检查服务目录。第一条列出新增、删除、移动的接口，有差异时返回非零。第二条只更新 `docs/ai/reference/modules.json`。它复用 JDK 的声明解析器和已解析的 Gson 依赖，无需重新打包 Starter，也不会刷新 `target/ai-reference`。生成可分发的 MCP 索引前仍需运行完整检查。
 
 ```shell

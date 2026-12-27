@@ -8,7 +8,7 @@
 
 ## 登录、消息与支付基础场景
 
-下表 8 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。已有 Spring MVC 工程可先[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
+下表 10 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。已有 Spring MVC 工程可先[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
 
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 
@@ -21,7 +21,9 @@
 | [企业微信应用消息](scenarios/cp-message.md) | cp | `WxCpService` | `getMessageService().send` |
 | [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
 | [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |
-| [微信支付 V3 退款](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
+| [微信支付 V3 申请退款与确认](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
+| [微信支付 V3 只读退款查询](scenarios/pay-refund-query.md) | pay | `WxPayService` | `refundQueryV3` |
+| [微信支付 V3 退款结果通知](scenarios/pay-refund-notify.md) | pay | `WxPayService` | `parseRefundNotifyV3Result` |
 
 其他产品见[完整模块表](../../README.md#模块选型)。公众号网页授权与小程序登录的 code 不互通。小程序支付也使用 pay 模块，需要登录身份时再组合 miniapp。
 
