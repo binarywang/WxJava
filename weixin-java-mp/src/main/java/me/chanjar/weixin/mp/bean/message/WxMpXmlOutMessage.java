@@ -1,13 +1,12 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
 import me.chanjar.weixin.common.util.crypto.WxCryptUtil;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.mp.builder.outxml.*;
 import me.chanjar.weixin.mp.util.crypto.WxMpCryptUtil;
@@ -16,54 +15,54 @@ import me.chanjar.weixin.mp.util.xml.XStreamTransformer;
 import java.io.Serializable;
 
 @Data
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
 public abstract class WxMpXmlOutMessage implements Serializable {
   private static final long serialVersionUID = -381382011286216263L;
 
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "ToUserName")
   @JacksonXmlCData
   protected String toUserName;
 
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "FromUserName")
   @JacksonXmlCData
   protected String fromUserName;
 
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   @JacksonXmlProperty(localName = "CreateTime")
   protected Long createTime;
 
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "MsgType")
   @JacksonXmlCData
   protected String msgType;
 
 
-  @XStreamAlias("Encrypt")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Encrypt")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Encrypt")
   @JacksonXmlCData
   private String encrypt;
 
-  @XStreamAlias("MsgSignature")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgSignature")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "MsgSignature")
   @JacksonXmlCData
   private String msgSignature;
 
-  @XStreamAlias("TimeStamp")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TimeStamp")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "TimeStamp")
   @JacksonXmlCData
   private String timeStamp;
 
-  @XStreamAlias("Nonce")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Nonce")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Nonce")
   @JacksonXmlCData
   private String nonce;

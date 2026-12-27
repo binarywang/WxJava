@@ -1,0 +1,4 @@
+interface:
+  display_name: "WxJava 接入向导"
+  short_description: "根据项目现状和业务入口逐步确认微信产品、支付渠道与账号模式"
+  default_prompt: "使用 $wxjava-init 分析现有项目并引导我接入微信功能。"

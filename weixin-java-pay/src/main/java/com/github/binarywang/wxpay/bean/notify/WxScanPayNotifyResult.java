@@ -1,9 +1,9 @@
 package com.github.binarywang.wxpay.bean.notify;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -23,14 +23,14 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxScanPayNotifyResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 3381324564266118986L;
 
   /**
    * 用户标识.
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -39,7 +39,7 @@ public class WxScanPayNotifyResult extends BaseWxPayResult implements Serializab
    * 仅在公众账号类型支付有效，取值范围：Y或N;Y-关注;N-未关注
    * </pre>
    */
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
 
   /**
@@ -48,7 +48,7 @@ public class WxScanPayNotifyResult extends BaseWxPayResult implements Serializab
    * 商户定义的商品id 或者订单号
    * </pre>
    */
-  @XStreamAlias("product_id")
+  @WxXmlAlias("product_id")
   private String productId;
 
   /**

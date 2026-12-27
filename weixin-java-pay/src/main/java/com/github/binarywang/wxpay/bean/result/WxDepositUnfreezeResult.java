@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -37,7 +37,7 @@ public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializ
    * 微信支付押金订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -50,7 +50,7 @@ public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializ
    * 商户系统内部的撤销单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -63,7 +63,7 @@ public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializ
    * 撤销的押金金额，单位为分
    * </pre>
    */
-  @XStreamAlias("unfreeze_fee")
+  @WxXmlAlias("unfreeze_fee")
   private Integer unfreezeFee;
 
   /**
@@ -76,7 +76,7 @@ public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializ
    * 剩余押金金额，单位为分
    * </pre>
    */
-  @XStreamAlias("remain_fee")
+  @WxXmlAlias("remain_fee")
   private Integer remainFee;
 
   /**
@@ -89,7 +89,7 @@ public class WxDepositUnfreezeResult extends BaseWxPayResult implements Serializ
    * 撤销完成时间，格式为yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   @Override

@@ -20,7 +20,6 @@ import me.chanjar.weixin.common.service.WxOAuth2Service;
 import me.chanjar.weixin.common.service.WxOcrService;
 import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
-import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.common.util.RandomUtils;
 import me.chanjar.weixin.common.util.crypto.SHA1;
 import me.chanjar.weixin.common.util.http.*;
@@ -463,18 +462,17 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
-    E dataForLog = DataUtils.handleDataWithSecret(data);
-
     if (uri.contains("access_token=")) {
-      throw new IllegalArgumentException("uri参数中不允许有access_token: " + uri);
+      throw new IllegalArgumentException("uri参数中不允许有access_token");
     }
 
     String accessToken = getAccessToken(false);
+    String logUri = StringUtils.substringBefore(uri, "?");
     String uriWithAccessToken = uri + (uri.contains("?") ? "&" : "?") + "access_token=" + accessToken;
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.MP);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken, dataForLog, result);
+      log.debug("请求成功，地址 {}", logUri);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -492,7 +490,7 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
           lock.unlock();
         }
         if (this.getWxMpConfigStorage().autoRefreshToken() && !doNotAutoRefresh) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+          log.warn("即将重新获取新的access_token，错误代码：{}", error.getErrorCode());
           //下一次不再自动重试
           //当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
           return this.executeInternal(executor, uri, data, true);
@@ -500,12 +498,12 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
       }
 
       if (error.getErrorCode() != 0) {
-        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+        log.warn("请求失败，地址 {}，错误码 {}", logUri, error.getErrorCode());
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken, dataForLog, e.getMessage());
+      log.warn("请求失败，地址 {}，异常类型 {}", logUri, e.getClass().getSimpleName());
       throw new WxErrorException(e);
     }
   }

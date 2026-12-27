@@ -1,18 +1,17 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 
 /**
  * The type Wx cp xml out video message.
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class WxCpXmlOutVideoMessage extends WxCpXmlOutMessage {
@@ -21,7 +20,7 @@ public class WxCpXmlOutVideoMessage extends WxCpXmlOutMessage {
   /**
    * The Video.
    */
-  @XStreamAlias("Video")
+  @WxXmlAlias("Video")
   protected final Video video = new Video();
 
   /**
@@ -89,20 +88,20 @@ public class WxCpXmlOutVideoMessage extends WxCpXmlOutMessage {
    * The type Video.
    */
   @Data
-  @XStreamAlias("Video")
+  @WxXmlAlias("Video")
   public static class Video implements Serializable {
     private static final long serialVersionUID = -8672761162722733622L;
 
-    @XStreamAlias("MediaId")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("MediaId")
+    @WxXmlCData
     private String mediaId;
 
-    @XStreamAlias("Title")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Title")
+    @WxXmlCData
     private String title;
 
-    @XStreamAlias("Description")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Description")
+    @WxXmlCData
     private String description;
 
   }

@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.profitsharing.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingMerchantRatioQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 7556620112016338659L;
 
@@ -25,7 +25,7 @@ public class ProfitSharingMerchantRatioQueryResult extends BaseWxPayResult imple
    * 2000<br/>
    * 子商户允许服务商分账的最大比例，单位万分比，比如2000表示20%
    */
-  @XStreamAlias("max_ratio")
+  @WxXmlAlias("max_ratio")
   private Integer maxRatio;
 
   @Override

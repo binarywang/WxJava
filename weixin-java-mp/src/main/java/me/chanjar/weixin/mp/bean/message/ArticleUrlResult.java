@@ -1,12 +1,11 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -17,17 +16,15 @@ import java.util.List;
  * @version 1.0
  */
 @Data
-@XStreamAlias("ArticleUrlResult")
+@WxXmlAlias("ArticleUrlResult")
 @JacksonXmlRootElement(localName = "ArticleUrlResult")
 public class ArticleUrlResult implements Serializable {
 
-  @XStreamAlias("ResultList")
-  @XStreamConverter(value = com.thoughtworks.xstream.converters.extended.NamedCollectionConverter.class,
-    strings = "item", types = Item.class, useImplicitType = false)
+  @WxXmlAlias("ResultList")
   @JacksonXmlProperty(localName = "ResultList")
   private List<Item> resultList;
 
-  @XStreamAlias("Count")
+  @WxXmlAlias("Count")
   @JacksonXmlProperty(localName = "Count")
   private Long count;
 
@@ -37,16 +34,16 @@ public class ArticleUrlResult implements Serializable {
   }
 
   @Data
-  @XStreamAlias("item")
+  @WxXmlAlias("item")
   @JacksonXmlRootElement(localName = "item")
   public static class Item implements Serializable {
 
-    @XStreamAlias("ArticleIdx")
+    @WxXmlAlias("ArticleIdx")
     @JacksonXmlProperty(localName = "ArticleIdx")
     private String articleIdx;
 
-    @XStreamAlias("ArticleUrl")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("ArticleUrl")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "ArticleUrl")
     @JacksonXmlCData
     private String articleUrl;

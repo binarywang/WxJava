@@ -7,6 +7,7 @@ import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.hc.InputStreamResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.Utf8ResponseHandler;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.mp.bean.result.WxMpQrCodeTicket;
 import org.apache.hc.client5.http.ClientProtocolException;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
@@ -35,12 +36,7 @@ public class QrCodeHttpComponentsRequestExecutor extends QrCodeRequestExecutor<C
   @Override
   public File execute(String uri, WxMpQrCodeTicket ticket, WxType wxType) throws WxErrorException, IOException {
     if (ticket != null) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?")
-        ? "ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8")
-        : "&ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8");
+      uri = URIUtil.appendQuery(uri, "ticket=" + URLEncoder.encode(ticket.getTicket(), "UTF-8"));
     }
 
     HttpGet httpGet = new HttpGet(uri);

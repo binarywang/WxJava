@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.profitsharing.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingUnfreezeRequest extends BaseWxPayRequest {
 
   private static final long serialVersionUID = -4265779954583596627L;
@@ -33,7 +33,7 @@ public class ProfitSharingUnfreezeRequest extends BaseWxPayRequest {
    * 描述：微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   @Required
   private String transactionId;
 
@@ -47,7 +47,7 @@ public class ProfitSharingUnfreezeRequest extends BaseWxPayRequest {
    * 描述：商户系统内部的分账单号，在商户系统内部唯一（单次分账、多次分账、完结分账应使用不同的商户分账单号），同一分账单号多次请求等同一次。只能是数字、大小写字母_-|*@
    * </pre>
    */
-  @XStreamAlias("out_order_no")
+  @WxXmlAlias("out_order_no")
   @Required
   private String outOrderNo;
 
@@ -61,7 +61,7 @@ public class ProfitSharingUnfreezeRequest extends BaseWxPayRequest {
    * 描述：分账完结的原因描述
    * </pre>
    */
-  @XStreamAlias("description")
+  @WxXmlAlias("description")
   @Required
   private String description;
 

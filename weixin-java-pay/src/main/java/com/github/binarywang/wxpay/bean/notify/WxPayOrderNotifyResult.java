@@ -1,18 +1,16 @@
 package com.github.binarywang.wxpay.bean.notify;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
-import com.github.binarywang.wxpay.converter.WxPayOrderNotifyResultConverter;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
@@ -32,7 +30,7 @@ import java.util.Map;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 5389718115223345496L;
 
@@ -46,7 +44,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：单品优惠专用参数，详见https://pay.weixin.qq.com/wiki/doc/api/danpin.php?chapter=9_203&index=4
    * </pre>
    */
-  @XStreamAlias("promotion_detail")
+  @WxXmlAlias("promotion_detail")
   private String promotionDetail;
 
   /**
@@ -59,7 +57,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：微信支付分配的终端设备号，
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -72,7 +70,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -85,7 +83,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：用户是否关注公众账号，Y-关注，N-未关注，仅在公众账号类型支付有效
    * </pre>
    */
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
 
   /**
@@ -98,7 +96,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：用户在子商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenid;
 
   /**
@@ -111,7 +109,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：用户是否关注子公众账号，Y-关注，N-未关注，仅在公众账号类型支付有效
    * </pre>
    */
-  @XStreamAlias("sub_is_subscribe")
+  @WxXmlAlias("sub_is_subscribe")
   private String subIsSubscribe;
 
 
@@ -125,7 +123,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：JSAPI、NATIVE、APP
    * </pre>
    */
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -138,7 +136,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：银行类型，采用字符串类型的银行标识，银行类型见银行列表
    * </pre>
    */
-  @XStreamAlias("bank_type")
+  @WxXmlAlias("bank_type")
   private String bankType;
 
   /**
@@ -151,7 +149,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：订单总金额，单位为分
    * </pre>
    */
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
   /**
    * <pre>
@@ -163,7 +161,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：应结订单金额=订单金额-非充值代金券金额，应结订单金额<=订单金额。
    * </pre>
    */
-  @XStreamAlias("settlement_total_fee")
+  @WxXmlAlias("settlement_total_fee")
   private Integer settlementTotalFee;
   /**
    * <pre>
@@ -175,7 +173,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：货币类型，符合ISO4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
   /**
    * <pre>
@@ -187,7 +185,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：现金支付金额订单现金支付金额，详见支付金额
    * </pre>
    */
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
   /**
    * <pre>
@@ -199,7 +197,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：货币类型，符合ISO4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("cash_fee_type")
+  @WxXmlAlias("cash_fee_type")
   private String cashFeeType;
   /**
    * <pre>
@@ -211,7 +209,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：代金券金额<=订单金额，订单金额-代金券金额=现金支付金额，详见支付金额
    * </pre>
    */
-  @XStreamAlias("coupon_fee")
+  @WxXmlAlias("coupon_fee")
   private Integer couponFee;
 
   /**
@@ -224,7 +222,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：代金券使用数量
    * </pre>
    */
-  @XStreamAlias("coupon_count")
+  @WxXmlAlias("coupon_count")
   private Integer couponCount;
 
   private List<WxPayOrderNotifyCoupon> couponList;
@@ -239,7 +237,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -252,7 +250,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：商户系统的订单号，与请求一致。
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
   /**
    * <pre>
@@ -264,7 +262,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：商家数据包，原样返回
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -277,7 +275,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 描述：支付完成时间，格式为yyyyMMddHHmmss，如2009年12月25日9点10分10秒表示为20091225091010。其他详见时间规则
    * </pre>
    */
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**
@@ -289,7 +287,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 更多信息，详见文档：https://pay.weixin.qq.com/wiki/doc/api/danpin.php?chapter=9_101&index=1
    * </pre>
    */
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   /**
@@ -301,7 +299,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 标价币种与支付币种的兑换比例乘以10的8次方即为此值，例如美元兑换人民币的比例为6.5，则rate_value=650000000
    * </pre>
    */
-  @XStreamAlias("rate_value")
+  @WxXmlAlias("rate_value")
   private String rateValue;
 
   /**
@@ -313,7 +311,7 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * 签名类型，目前支持HMAC-SHA256和MD5，默认为MD5
    * </pre>
    */
-  @XStreamAlias("sign_type")
+  @WxXmlAlias("sign_type")
   private String signType;
 
   /**
@@ -342,11 +340,10 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
    * @return the wx pay order notify result
    */
   public static WxPayOrderNotifyResult fromXML(String xmlString) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(WxPayOrderNotifyResult.class);
-    xstream.registerConverter(new WxPayOrderNotifyResultConverter(xstream.getMapper(), xstream.getReflectionProvider()));
-    WxPayOrderNotifyResult result = (WxPayOrderNotifyResult) xstream.fromXML(xmlString);
+    WxPayOrderNotifyResult result = WxXmlMapper.fromXml(WxPayOrderNotifyResult.class, xmlString);
     result.setXmlString(xmlString);
+    result.setCouponList(new ArrayList<>());
+    result.composeCoupons();
     return result;
   }
 
@@ -399,12 +396,14 @@ public class WxPayOrderNotifyResult extends BaseWxPayResult implements Serializa
     if (this.couponCount == null || this.couponCount == 0) {
       return;
     }
+    IndexedFields fields = indexedFields();
+    fields.reserve(couponCount);
     this.couponList = new ArrayList<>(couponCount);
     for (int i = 0; i < this.couponCount; i++) {
       WxPayOrderNotifyCoupon coupon = new WxPayOrderNotifyCoupon();
-      coupon.setCouponId(this.getXmlValue("xml/coupon_id_" + i));
-      coupon.setCouponType(this.getXmlValue("xml/coupon_type_" + i));
-      coupon.setCouponFee(this.getXmlValueAsInt("xml/coupon_fee_" + i));
+      coupon.setCouponId(fields.text("coupon_id_" + i));
+      coupon.setCouponType(fields.text("coupon_type_" + i));
+      coupon.setCouponFee(fields.number("coupon_fee_" + i));
       couponList.add(coupon);
     }
   }

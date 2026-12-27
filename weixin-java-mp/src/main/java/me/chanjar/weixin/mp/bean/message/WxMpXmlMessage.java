@@ -1,16 +1,15 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.XmlUtils;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.mp.util.crypto.WxMpCryptUtil;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
@@ -35,7 +34,7 @@ import java.util.Map;
  */
 @Data
 @Slf4j
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
 public class WxMpXmlMessage implements Serializable {
   private static final long serialVersionUID = -3586245291677274914L;
@@ -49,156 +48,156 @@ public class WxMpXmlMessage implements Serializable {
   // 以下都是微信推送过来的消息的xml的element所对应的属性
   ///////////////////////
 
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "ToUserName")
   @JacksonXmlCData
   private String toUser;
 
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "FromUserName")
   @JacksonXmlCData
   private String fromUser;
 
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   @JacksonXmlProperty(localName = "CreateTime")
   private Long createTime;
 
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "MsgType")
   @JacksonXmlCData
   private String msgType;
 
-  @XStreamAlias("Content")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Content")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Content")
   @JacksonXmlCData
   private String content;
 
-  @XStreamAlias("MenuId")
+  @WxXmlAlias("MenuId")
   @JacksonXmlProperty(localName = "MenuId")
   private Long menuId;
 
-  @XStreamAlias("MsgId")
+  @WxXmlAlias(value = "MsgId", alternate = "MsgID")
   @JacksonXmlProperty(localName = "MsgId")
   private Long msgId;
 
-  @XStreamAlias("PicUrl")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PicUrl")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "PicUrl")
   @JacksonXmlCData
   private String picUrl;
 
-  @XStreamAlias("MediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MediaId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "MediaId")
   @JacksonXmlCData
   private String mediaId;
 
-  @XStreamAlias("Format")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Format")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Format")
   @JacksonXmlCData
   private String format;
 
-  @XStreamAlias("ThumbMediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ThumbMediaId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "ThumbMediaId")
   @JacksonXmlCData
   private String thumbMediaId;
 
-  @XStreamAlias("Location_X")
+  @WxXmlAlias("Location_X")
   @JacksonXmlProperty(localName = "Location_X")
   private Double locationX;
 
-  @XStreamAlias("Location_Y")
+  @WxXmlAlias("Location_Y")
   @JacksonXmlProperty(localName = "Location_Y")
   private Double locationY;
 
-  @XStreamAlias("Scale")
+  @WxXmlAlias("Scale")
   @JacksonXmlProperty(localName = "Scale")
   private Double scale;
 
-  @XStreamAlias("Label")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Label")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Label")
   @JacksonXmlCData
   private String label;
 
-  @XStreamAlias("Title")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Title")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Title")
   @JacksonXmlCData
   private String title;
 
-  @XStreamAlias("Description")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Description")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Description")
   @JacksonXmlCData
   private String description;
 
-  @XStreamAlias("Url")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Url")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Url")
   @JacksonXmlCData
   private String url;
 
-  @XStreamAlias("Event")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Event")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Event")
   @JacksonXmlCData
   private String event;
 
-  @XStreamAlias("EventKey")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("EventKey")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "EventKey")
   @JacksonXmlCData
   private String eventKey;
 
-  @XStreamAlias("Ticket")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Ticket")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Ticket")
   @JacksonXmlCData
   private String ticket;
 
-  @XStreamAlias("Latitude")
+  @WxXmlAlias("Latitude")
   @JacksonXmlProperty(localName = "Latitude")
   private Double latitude;
 
-  @XStreamAlias("Longitude")
+  @WxXmlAlias("Longitude")
   @JacksonXmlProperty(localName = "Longitude")
   private Double longitude;
 
-  @XStreamAlias("Precision")
+  @WxXmlAlias("Precision")
   @JacksonXmlProperty(localName = "Precision")
   private Double precision;
 
-  @XStreamAlias("Recognition")
+  @WxXmlAlias("Recognition")
   @JacksonXmlProperty(localName = "Recognition")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlCData
   private String recognition;
 
-  @XStreamAlias("UnionId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UnionId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "UnionId")
   @JacksonXmlCData
   private String unionId;
 
-  @XStreamAlias("ret")
+  @WxXmlAlias("ret")
   @JacksonXmlProperty(localName = "ret")
   private Integer ret;
   
-  @XStreamAlias("nickname")
+  @WxXmlAlias("nickname")
   @JacksonXmlProperty(localName = "nickname")
   private String nickname;
 
-  @XStreamAlias("first")
+  @WxXmlAlias("first")
   @JacksonXmlProperty(localName = "first")
   private String first;
   
-  @XStreamAlias("second")
+  @WxXmlAlias("second")
   @JacksonXmlProperty(localName = "second")
   private String second;
 
@@ -208,40 +207,40 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 群发的消息ID
    */
-  @XStreamAlias("MsgID")
+  @WxXmlAlias("MsgID")
   @JacksonXmlProperty(localName = "MsgID")
   private Long massMsgId;
   /**
    * 群发的结果.
    */
-  @XStreamAlias("Status")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Status")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "Status")
   @JacksonXmlCData
   private String status;
   /**
    * group_id下粉丝数；或者openid_list中的粉丝数.
    */
-  @XStreamAlias("TotalCount")
+  @WxXmlAlias("TotalCount")
   @JacksonXmlProperty(localName = "TotalCount")
   private Integer totalCount;
   /**
    * 过滤（过滤是指特定地区、性别的过滤、用户设置拒收的过滤，用户接收已超4条的过滤）后，准备发送的粉丝数.
    * 原则上，filterCount = sentCount + errorCount
    */
-  @XStreamAlias("FilterCount")
+  @WxXmlAlias("FilterCount")
   @JacksonXmlProperty(localName = "FilterCount")
   private Integer filterCount;
   /**
    * 发送成功的粉丝数.
    */
-  @XStreamAlias("SentCount")
+  @WxXmlAlias("SentCount")
   @JacksonXmlProperty(localName = "SentCount")
   private Integer sentCount;
   /**
    * 发送失败的粉丝数.
    */
-  @XStreamAlias("ErrorCount")
+  @WxXmlAlias("ErrorCount")
   @JacksonXmlProperty(localName = "ErrorCount")
   private Integer errorCount;
 
@@ -251,19 +250,19 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 创建或关闭客服会话时的客服帐号.
    */
-  @XStreamAlias("KfAccount")
+  @WxXmlAlias("KfAccount")
   @JacksonXmlProperty(localName = "KfAccount")
   private String kfAccount;
   /**
    * 转接客服会话时的转入客服帐号.
    */
-  @XStreamAlias("ToKfAccount")
+  @WxXmlAlias("ToKfAccount")
   @JacksonXmlProperty(localName = "ToKfAccount")
   private String toKfAccount;
   /**
    * 转接客服会话时的转出客服帐号.
    */
-  @XStreamAlias("FromKfAccount")
+  @WxXmlAlias("FromKfAccount")
   @JacksonXmlProperty(localName = "FromKfAccount")
   private String fromKfAccount;
 
@@ -271,14 +270,14 @@ public class WxMpXmlMessage implements Serializable {
   // 卡券相关事件推送
   ///////////////////////////////////////
 
-  @XStreamAlias("CardId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("CardId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "CardId")
   @JacksonXmlCData
   private String cardId;
 
-  @XStreamAlias("FriendUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FriendUserName")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "FriendUserName")
   @JacksonXmlCData
   private String friendUserName;
@@ -286,30 +285,30 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 是否为转赠，1代表是，0代表否.
    */
-  @XStreamAlias("IsGiveByFriend")
+  @WxXmlAlias("IsGiveByFriend")
   @JacksonXmlProperty(localName = "IsGiveByFriend")
   private Integer isGiveByFriend;
 
-  @XStreamAlias("UserCardCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UserCardCode")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "UserCardCode")
   @JacksonXmlCData
   private String userCardCode;
 
-  @XStreamAlias("OldUserCardCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OldUserCardCode")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "OldUserCardCode")
   @JacksonXmlCData
   private String oldUserCardCode;
 
-  @XStreamAlias("OuterId")
+  @WxXmlAlias("OuterId")
   @JacksonXmlProperty(localName = "OuterId")
   private Integer outerId;
 
   /**
    * 用户删除会员卡后可重新找回，当用户本次操作为找回时，该值为1，否则为0.
    */
-  @XStreamAlias("IsRestoreMemberCard")
+  @WxXmlAlias("IsRestoreMemberCard")
   @JacksonXmlProperty(localName = "IsRestoreMemberCard")
   private String isRestoreMemberCard;
 
@@ -322,21 +321,21 @@ public class WxMpXmlMessage implements Serializable {
    * OuterStr：商户自定义二维码渠道参数，用于标识本次扫码打开会员卡来源来自于某个渠道值的二维码
    * </pre>
    */
-  @XStreamAlias("OuterStr")
+  @WxXmlAlias("OuterStr")
   @JacksonXmlProperty(localName = "OuterStr")
   private String outerStr;
 
   /**
    * 是否转赠退回，0代表不是，1代表是.
    */
-  @XStreamAlias("IsReturnBack")
+  @WxXmlAlias("IsReturnBack")
   @JacksonXmlProperty(localName = "IsReturnBack")
   private String isReturnBack;
 
   /**
    * 是否是群转赠，0代表不是，1代表是.
    */
-  @XStreamAlias("IsChatRoom")
+  @WxXmlAlias("IsChatRoom")
   @JacksonXmlProperty(localName = "IsChatRoom")
   private String isChatRoom;
 
@@ -344,7 +343,7 @@ public class WxMpXmlMessage implements Serializable {
    * 核销来源.
    * 支持开发者统计API核销（FROM_API）、公众平台核销（FROM_MP）、卡券商户助手核销（FROM_MOBILE_HELPER）（核销员微信号）
    */
-  @XStreamAlias("ConsumeSource")
+  @WxXmlAlias("ConsumeSource")
   @JacksonXmlProperty(localName = "ConsumeSource")
   private String consumeSource;
 
@@ -352,28 +351,28 @@ public class WxMpXmlMessage implements Serializable {
    * 门店名称.
    * 当前卡券核销的门店名称（只有通过自助核销和买单核销时才会出现该字段）
    */
-  @XStreamAlias("LocationName")
+  @WxXmlAlias("LocationName")
   @JacksonXmlProperty(localName = "LocationName")
   private String locationName;
 
   /**
    * 核销该卡券核销员的openid（只有通过卡券商户助手核销时才会出现）.
    */
-  @XStreamAlias("StaffOpenId")
+  @WxXmlAlias("StaffOpenId")
   @JacksonXmlProperty(localName = "StaffOpenId")
   private String staffOpenId;
 
   /**
    * 自助核销时，用户输入的验证码.
    */
-  @XStreamAlias("VerifyCode")
+  @WxXmlAlias("VerifyCode")
   @JacksonXmlProperty(localName = "VerifyCode")
   private String verifyCode;
 
   /**
    * 自助核销时，用户输入的备注金额.
    */
-  @XStreamAlias("RemarkAmount")
+  @WxXmlAlias("RemarkAmount")
   @JacksonXmlProperty(localName = "RemarkAmount")
   private String remarkAmount;
 
@@ -383,7 +382,7 @@ public class WxMpXmlMessage implements Serializable {
    * Detail：报警详细信息.
    * </pre>
    */
-  @XStreamAlias("Detail")
+  @WxXmlAlias("Detail")
   @JacksonXmlProperty(localName = "Detail")
   private String detail;
 
@@ -393,7 +392,7 @@ public class WxMpXmlMessage implements Serializable {
    * ModifyBonus：变动的积分值.
    * </pre>
    */
-  @XStreamAlias("ModifyBonus")
+  @WxXmlAlias("ModifyBonus")
   @JacksonXmlProperty(localName = "ModifyBonus")
   private String modifyBonus;
 
@@ -403,7 +402,7 @@ public class WxMpXmlMessage implements Serializable {
    * ModifyBalance：变动的余额值.
    * </pre>
    */
-  @XStreamAlias("ModifyBalance")
+  @WxXmlAlias("ModifyBalance")
   @JacksonXmlProperty(localName = "ModifyBalance")
   private String modifyBalance;
 
@@ -413,7 +412,7 @@ public class WxMpXmlMessage implements Serializable {
    * TransId：微信支付交易订单号（只有使用买单功能核销的卡券才会出现）.
    * </pre>
    */
-  @XStreamAlias("TransId")
+  @WxXmlAlias("TransId")
   @JacksonXmlProperty(localName = "TransId")
   private String transId;
 
@@ -423,7 +422,7 @@ public class WxMpXmlMessage implements Serializable {
    * LocationId：门店ID，当前卡券核销的门店ID（只有通过卡券商户助手和买单核销时才会出现）
    * </pre>
    */
-  @XStreamAlias("LocationId")
+  @WxXmlAlias("LocationId")
   @JacksonXmlProperty(localName = "LocationId")
   private String locationId;
 
@@ -433,7 +432,7 @@ public class WxMpXmlMessage implements Serializable {
    * Fee：实付金额，单位为分
    * </pre>
    */
-  @XStreamAlias("Fee")
+  @WxXmlAlias("Fee")
   @JacksonXmlProperty(localName = "Fee")
   private String fee;
 
@@ -443,86 +442,86 @@ public class WxMpXmlMessage implements Serializable {
    * OriginalFee：应付金额，单位为分
    * </pre>
    */
-  @XStreamAlias("OriginalFee")
+  @WxXmlAlias("OriginalFee")
   @JacksonXmlProperty(localName = "OriginalFee")
   private String originalFee;
 
-  @XStreamAlias("ScanCodeInfo")
+  @WxXmlAlias("ScanCodeInfo")
   @JacksonXmlProperty(localName = "ScanCodeInfo")
   private ScanCodeInfo scanCodeInfo = new ScanCodeInfo();
 
-  @XStreamAlias("SendPicsInfo")
+  @WxXmlAlias("SendPicsInfo")
   @JacksonXmlProperty(localName = "SendPicsInfo")
   private SendPicsInfo sendPicsInfo = new SendPicsInfo();
 
-  @XStreamAlias("SendLocationInfo")
+  @WxXmlAlias("SendLocationInfo")
   @JacksonXmlProperty(localName = "SendLocationInfo")
   private SendLocationInfo sendLocationInfo = new SendLocationInfo();
 
-  @XStreamAlias("ArticleUrlResult")
+  @WxXmlAlias("ArticleUrlResult")
   @JacksonXmlProperty(localName = "ArticleUrlResult")
   private ArticleUrlResult articleUrlResult = new ArticleUrlResult();
 
   /**
    * 审核不通过原因
    */
-  @XStreamAlias("RefuseReason")
+  @WxXmlAlias("RefuseReason")
   @JacksonXmlProperty(localName = "RefuseReason")
   private String refuseReason;
 
   /**
    * 是否为朋友推荐，0代表否，1代表是
    */
-  @XStreamAlias("IsRecommendByFriend")
+  @WxXmlAlias("IsRecommendByFriend")
   @JacksonXmlProperty(localName = "IsRecommendByFriend")
   private String isRecommendByFriend;
 
   /**
    * 购买券点时，实际支付成功的时间
    */
-  @XStreamAlias("PayFinishTime")
+  @WxXmlAlias("PayFinishTime")
   @JacksonXmlProperty(localName = "PayFinishTime")
   private String payFinishTime;
 
   /**
    * 购买券点时，支付二维码的生成时间
    */
-  @XStreamAlias("CreateOrderTime")
+  @WxXmlAlias("CreateOrderTime")
   @JacksonXmlProperty(localName = "CreateOrderTime")
   private String createOrderTime;
 
   /**
    * 购买券点时，支付二维码的生成时间
    */
-  @XStreamAlias("Desc")
+  @WxXmlAlias("Desc")
   @JacksonXmlProperty(localName = "Desc")
   private String desc;
 
   /**
    * 剩余免费券点数量
    */
-  @XStreamAlias("FreeCoinCount")
+  @WxXmlAlias("FreeCoinCount")
   @JacksonXmlProperty(localName = "FreeCoinCount")
   private String freeCoinCount;
 
   /**
    * 剩余付费券点数量
    */
-  @XStreamAlias("PayCoinCount")
+  @WxXmlAlias("PayCoinCount")
   @JacksonXmlProperty(localName = "PayCoinCount")
   private String payCoinCount;
 
   /**
    * 本次变动的免费券点数量
    */
-  @XStreamAlias("RefundFreeCoinCount")
+  @WxXmlAlias("RefundFreeCoinCount")
   @JacksonXmlProperty(localName = "RefundFreeCoinCount")
   private String refundFreeCoinCount;
 
   /**
    * 本次变动的付费券点数量
    */
-  @XStreamAlias("RefundPayCoinCount")
+  @WxXmlAlias("RefundPayCoinCount")
   @JacksonXmlProperty(localName = "RefundPayCoinCount")
   private String refundPayCoinCount;
 
@@ -532,21 +531,21 @@ public class WxMpXmlMessage implements Serializable {
    *    ORDER_TYPE_REDUCE 券点兑换库存 ORDER_TYPE_SYS_REDUCE 平台扣减
    * </pre>
    */
-  @XStreamAlias("OrderType")
+  @WxXmlAlias("OrderType")
   @JacksonXmlProperty(localName = "OrderType")
   private String orderType;
 
   /**
    * 系统备注，说明此次变动的缘由，如开通账户奖励、门店奖励、核销奖励以及充值、扣减。
    */
-  @XStreamAlias("Memo")
+  @WxXmlAlias("Memo")
   @JacksonXmlProperty(localName = "Memo")
   private String memo;
 
   /**
    * 所开发票的详情
    */
-  @XStreamAlias("ReceiptInfo")
+  @WxXmlAlias("ReceiptInfo")
   @JacksonXmlProperty(localName = "ReceiptInfo")
   private String receiptInfo;
 
@@ -556,14 +555,14 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 商户自己内部ID，即字段中的sid.
    */
-  @XStreamAlias("UniqId")
+  @WxXmlAlias("UniqId")
   @JacksonXmlProperty(localName = "UniqId")
   private String storeUniqId;
 
   /**
    * 微信的门店ID，微信内门店唯一标示ID.
    */
-  @XStreamAlias("PoiId")
+  @WxXmlAlias("PoiId")
   @JacksonXmlProperty(localName = "PoiId")
   private String poiId;
 
@@ -572,14 +571,14 @@ public class WxMpXmlMessage implements Serializable {
    * <p>
    * 在商品审核结果推送时，verify_ok表示审核通过，verify_not_pass表示审核未通过。
    */
-  @XStreamAlias("Result")
+  @WxXmlAlias("Result")
   @JacksonXmlProperty(localName = "Result")
   private String result;
 
   /**
    * 成功的通知信息，或审核失败的驳回理由.
    */
-  @XStreamAlias("msg")
+  @WxXmlAlias("msg")
   @JacksonXmlProperty(localName = "msg")
   private String msg;
 
@@ -595,33 +594,33 @@ public class WxMpXmlMessage implements Serializable {
    * 年审通知: 有效期 (整形)，指的是时间戳，将于该时间戳认证过期，需尽快年审
    * 认证过期失效通知: 有效期 (整形)，指的是时间戳，表示已于该时间戳认证过期，需要重新发起微信认证
    */
-  @XStreamAlias("ExpiredTime")
+  @WxXmlAlias("ExpiredTime")
   @JacksonXmlProperty(localName = "ExpiredTime")
   private Long expiredTime;
   /**
    * 失败发生时间 (整形)，时间戳.
    */
-  @XStreamAlias("FailTime")
+  @WxXmlAlias("FailTime")
   @JacksonXmlProperty(localName = "FailTime")
   private Long failTime;
   /**
    * 认证失败的原因.
    */
-  @XStreamAlias("FailReason")
+  @WxXmlAlias("FailReason")
   @JacksonXmlProperty(localName = "FailReason")
   private String failReason;
 
   /**
    * 重新填写时间戳（秒数）
    */
-  @XStreamAlias("RefillTime")
+  @WxXmlAlias("RefillTime")
   @JacksonXmlProperty(localName = "RefillTime")
   private Long refillTime;
 
   /**
    * 重新填写原因
    */
-  @XStreamAlias("RefillReason")
+  @WxXmlAlias("RefillReason")
   @JacksonXmlProperty(localName = "RefillReason")
   private String refillReason;
 
@@ -631,8 +630,8 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 订单ID.
    */
-  @XStreamAlias("OrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OrderId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "OrderId")
   @JacksonXmlCData
   private String orderId;
@@ -640,15 +639,15 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 订单状态.
    */
-  @XStreamAlias("OrderStatus")
+  @WxXmlAlias("OrderStatus")
   @JacksonXmlProperty(localName = "OrderStatus")
   private String orderStatus;
 
   /**
    * 商品ID.
    */
-  @XStreamAlias("ProductId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ProductId")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "ProductId")
   @JacksonXmlCData
   private String productId;
@@ -656,8 +655,8 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 商品SKU信息.
    */
-  @XStreamAlias("SkuInfo")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("SkuInfo")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "SkuInfo")
   @JacksonXmlCData
   private String skuInfo;
@@ -669,8 +668,8 @@ public class WxMpXmlMessage implements Serializable {
    * 设备类型.
    * 目前为"公众账号原始ID"
    */
-  @XStreamAlias("DeviceType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("DeviceType")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "DeviceType")
   @JacksonXmlCData
   private String deviceType;
@@ -679,8 +678,8 @@ public class WxMpXmlMessage implements Serializable {
    * 设备ID.
    * 第三方提供
    */
-  @XStreamAlias("DeviceID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("DeviceID")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "DeviceID")
   @JacksonXmlCData
   private String deviceId;
@@ -689,8 +688,8 @@ public class WxMpXmlMessage implements Serializable {
    * 微信客户端生成的session id，用于request和response对应，
    * 因此响应中该字段第三方需要原封不变的带回
    */
-  @XStreamAlias("SessionID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("SessionID")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "SessionID")
   @JacksonXmlCData
   private String sessionId;
@@ -698,13 +697,13 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 微信用户账号的OpenID.
    */
-  @XStreamAlias("OpenID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OpenID")
+  @WxXmlCData
   @JacksonXmlProperty(localName = "OpenID")
   @JacksonXmlCData
   private String openId;
 
-  @XStreamAlias("HardWare")
+  @WxXmlAlias("HardWare")
   @JacksonXmlProperty(localName = "HardWare")
   private HardWare hardWare = new HardWare();
 
@@ -714,7 +713,7 @@ public class WxMpXmlMessage implements Serializable {
    * 1：心跳；（心跳的处理方式跟订阅一样）
    * 2：订阅设备状态
    */
-  @XStreamAlias("OpType")
+  @WxXmlAlias("OpType")
   @JacksonXmlProperty(localName = "OpType")
   private Integer opType;
 
@@ -722,7 +721,7 @@ public class WxMpXmlMessage implements Serializable {
    * 设备状态.
    * 0：未连接；1：已连接
    */
-  @XStreamAlias("DeviceStatus")
+  @WxXmlAlias("DeviceStatus")
   @JacksonXmlProperty(localName = "DeviceStatus")
   private Integer deviceStatus;
 
@@ -732,28 +731,28 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 审核成功时的时间（整形），时间戳
    */
-  @XStreamAlias("SuccTime")
+  @WxXmlAlias("SuccTime")
   @JacksonXmlProperty(localName = "SuccTime")
   private Long successTime;
 
   /**
    * 审核失败的原因
    */
-  @XStreamAlias("Reason")
+  @WxXmlAlias("Reason")
   @JacksonXmlProperty(localName = "Reason")
   private String reason;
 
   /**
    * 审核延后时的时间（整形），时间戳
    */
-  @XStreamAlias("DelayTime")
+  @WxXmlAlias("DelayTime")
   @JacksonXmlProperty(localName = "DelayTime")
   private Long delayTime;
 
   /**
    * 审核不通过的截图示例。用 | 分隔的 media_id 的列表
    */
-  @XStreamAlias("ScreenShot")
+  @WxXmlAlias("ScreenShot")
   @JacksonXmlProperty(localName = "ScreenShot")
   private String screenShot;
 
@@ -763,76 +762,76 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 商品编码标准
    */
-  @XStreamAlias("KeyStandard")
+  @WxXmlAlias("KeyStandard")
   @JacksonXmlProperty(localName = "KeyStandard")
   private String keyStandard;
   /**
    * 商品编码内容
    */
-  @XStreamAlias("KeyStr")
+  @WxXmlAlias("KeyStr")
   @JacksonXmlProperty(localName = "KeyStr")
   private String keyStr;
 
   /**
    * 用户在微信内设置的国家
    */
-  @XStreamAlias("Country")
+  @WxXmlAlias("Country")
   @JacksonXmlProperty(localName = "Country")
   private String country;
 
   /**
    * 用户在微信内设置的省份
    */
-  @XStreamAlias("Province")
+  @WxXmlAlias("Province")
   @JacksonXmlProperty(localName = "Province")
   private String province;
 
   /**
    * 用户在微信内设置的城市
    */
-  @XStreamAlias("City")
+  @WxXmlAlias("City")
   @JacksonXmlProperty(localName = "City")
   private String city;
 
   /**
    * 用户的性别，1为男性，2为女性，0代表未知
    */
-  @XStreamAlias("Sex")
+  @WxXmlAlias("Sex")
   @JacksonXmlProperty(localName = "Sex")
   private String sex;
 
   /**
    * 打开商品主页的场景，1为扫码，2为其他打开场景（如会话、收藏或朋友圈）
    */
-  @XStreamAlias("Scene")
+  @WxXmlAlias("Scene")
   @JacksonXmlProperty(localName = "Scene")
   private String scene;
 
   /**
    * 调用“获取商品二维码接口”时传入的extinfo，为标识参数
    */
-  @XStreamAlias("ExtInfo")
+  @WxXmlAlias("ExtInfo")
   @JacksonXmlProperty(localName = "ExtInfo")
   private String extInfo;
 
   /**
    * 用户的实时地理位置信息（目前只精确到省一级），可在国家统计局网站查到对应明细： http://www.stats.gov.cn/tjsj/tjbz/xzqhdm/201504/t20150415_712722.html
    */
-  @XStreamAlias("RegionCode")
+  @WxXmlAlias("RegionCode")
   @JacksonXmlProperty(localName = "RegionCode")
   private String regionCode;
 
   /**
    * 审核未通过的原因.
    */
-  @XStreamAlias("ReasonMsg")
+  @WxXmlAlias("ReasonMsg")
   @JacksonXmlProperty(localName = "ReasonMsg")
   private String reasonMsg;
 
   /**
    * 给用户发菜单消息类型的客服消息后，用户所点击的菜单ID.
    */
-  @XStreamAlias("bizmsgmenuid")
+  @WxXmlAlias("bizmsgmenuid")
   @JacksonXmlProperty(localName = "bizmsgmenuid")
   private String bizMsgMenuId;
 
@@ -840,42 +839,42 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 授权成功的订单号，与失败订单号两者必显示其一
    */
-  @XStreamAlias("SuccOrderId")
+  @WxXmlAlias("SuccOrderId")
   @JacksonXmlProperty(localName = "SuccOrderId")
   private String succOrderId;
 
   /**
    * 授权失败的订单号，与成功订单号两者必显示其一
    */
-  @XStreamAlias("FailOrderId")
+  @WxXmlAlias("FailOrderId")
   @JacksonXmlProperty(localName = "FailOrderId")
   private String failOrderId;
 
   /**
    * 获取授权页链接的AppId
    */
-  @XStreamAlias("AuthorizeAppId")
+  @WxXmlAlias("AuthorizeAppId")
   @JacksonXmlProperty(localName = "AuthorizeAppId")
   private String authorizeAppId;
 
   /**
    * 授权来源，web：公众号开票，app：app开票，wxa：小程序开票，wap：h5开票
    */
-  @XStreamAlias("source")
+  @WxXmlAlias("source")
   @JacksonXmlProperty(localName = "source")
   private String source;
 
   /**
    * 发票请求流水号，唯一识别发票请求的流水号
    */
-  @XStreamAlias("fpqqlsh")
+  @WxXmlAlias("fpqqlsh")
   @JacksonXmlProperty(localName = "fpqqlsh")
   private String fpqqlsh;
 
   /**
    * 纳税人识别码
    */
-  @XStreamAlias("nsrsbh")
+  @WxXmlAlias("nsrsbh")
   @JacksonXmlProperty(localName = "nsrsbh")
   private String nsrsbh;
 
@@ -883,26 +882,26 @@ public class WxMpXmlMessage implements Serializable {
   /**
    * 授权用户资料变更
    */
-  @XStreamAlias("RevokeInfo")
+  @WxXmlAlias("RevokeInfo")
   @JacksonXmlProperty(localName = "RevokeInfo")
   private String revokeInfo;
 
   /**
    * 加密消息
    */
-  @XStreamAlias("Encrypt")
+  @WxXmlAlias("Encrypt")
   @JacksonXmlProperty(localName = "Encrypt")
   private String encrypt;
 
-  @XStreamAlias("SubscribeMsgPopupEvent")
+  @WxXmlAlias("SubscribeMsgPopupEvent")
   @JacksonXmlProperty(localName = "SubscribeMsgPopupEvent")
   private WxMpSubscribeMsgEvent.SubscribeMsgPopupEvent subscribeMsgPopupEvent;
 
-  @XStreamAlias("SubscribeMsgChangeEvent")
+  @WxXmlAlias("SubscribeMsgChangeEvent")
   @JacksonXmlProperty(localName = "SubscribeMsgChangeEvent")
   private WxMpSubscribeMsgEvent.SubscribeMsgChangeEvent subscribeMsgChangeEvent;
 
-  @XStreamAlias("SubscribeMsgSentEvent")
+  @WxXmlAlias("SubscribeMsgSentEvent")
   @JacksonXmlProperty(localName = "SubscribeMsgSentEvent")
   private WxMpSubscribeMsgEvent.SubscribeMsgSentEvent subscribeMsgSentEvent;
 

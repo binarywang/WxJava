@@ -27,6 +27,7 @@ import org.slf4j.LoggerFactory;
 
 import javax.annotation.concurrent.NotThreadSafe;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -284,7 +285,7 @@ public class ApacheHttpDnsClientBuilder implements ApacheHttpClientBuilder {
   }
 
   public static class IdleConnectionMonitorThread extends Thread {
-    private final HttpClientConnectionManager connMgr;
+    private final WeakReference<HttpClientConnectionManager> connMgr;
     private final int idleConnTimeout;
     private final int checkWaitTime;
     private volatile boolean shutdown;
@@ -294,7 +295,7 @@ public class ApacheHttpDnsClientBuilder implements ApacheHttpClientBuilder {
      */
     public IdleConnectionMonitorThread(HttpClientConnectionManager connMgr, int idleConnTimeout, int checkWaitTime) {
       super("IdleConnectionMonitorThread");
-      this.connMgr = connMgr;
+      this.connMgr = new WeakReference<>(connMgr);
       this.idleConnTimeout = idleConnTimeout;
       this.checkWaitTime = checkWaitTime;
     }
@@ -302,16 +303,28 @@ public class ApacheHttpDnsClientBuilder implements ApacheHttpClientBuilder {
     @Override
     public void run() {
       try {
-        while (!this.shutdown) {
-          synchronized (this) {
+        synchronized (this) {
+          while (!this.shutdown) {
             wait(this.checkWaitTime);
-            this.connMgr.closeExpiredConnections();
-            this.connMgr.closeIdleConnections(this.idleConnTimeout, TimeUnit.MILLISECONDS);
+            if (this.shutdown || !cleanConnections()) {
+              return;
+            }
           }
         }
       } catch (InterruptedException ignore) {
         Thread.currentThread().interrupt();
       }
+    }
+
+    // 仅在清理期间持有强引用，避免监控线程在等待时阻止废弃连接池回收。
+    private boolean cleanConnections() {
+      HttpClientConnectionManager manager = this.connMgr.get();
+      if (manager == null) {
+        return false;
+      }
+      manager.closeExpiredConnections();
+      manager.closeIdleConnections(this.idleConnTimeout, TimeUnit.MILLISECONDS);
+      return true;
     }
 
     /**

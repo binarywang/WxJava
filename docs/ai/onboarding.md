@@ -1,0 +1,206 @@
+# 在已有项目中首次接入 WxJava
+
+可直接使用 [wxjava-init](../../skills/wxjava-init/SKILL.md) 和[安装脚本](tools.md)，或将下面的需求发给已连接 [MCP](mcp.md) 的 Agent。
+
+> 给现有商城接入小程序支付，普通直连商户，需要退款，不分账。先查看现有登录、订单和事务处理，核对实际依赖与配置键。仅追问无法从项目判断的事项，列出改动和离线验证方案。
+
+调用 guide_integration 时从 `{"topic":"payment","answers":{}}` 开始。每轮将返回的 id 和选中的 choices 键追加到 answers。上述需求对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
+
+可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
+
+## 生成接入方案
+
+从源码或解压的文档包根目录运行以下命令。将项目目录和导出的依赖清单换成实际路径。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan payment \
+  --answers '{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}' \
+  --project /absolute/app \
+  --classpath-file /absolute/app/target/wxjava-classpath.txt --verify
+```
+
+接入 MCP 时，在服务启动参数中指定 --project 和 --classpath-file，再调用 plan_integration。已知场景可以直接传 `{"topic":"miniapp-login","answers":{},"verify":true}`。仅规划时省略 verify。没有实际依赖时，示例保留 unchecked。
+
+- **question** 表示还缺少业务选择。将返回的 id 和选项键加入 answers 后再次调用。遇到 id 为 build 时从 builds 选择业务模块，例如单独传 `"build":"app/pom.xml"` 或命令行 `--build app/pom.xml`。此时导出的清单也应来自该模块。
+- **review** 表示需要逐条核对 notes。未覆盖的业务分支可能只有说明，没有实施步骤。未编译、编译失败、版本冲突时不要直接照搬示例。
+- **ready** 表示所列示例编译成功且没有已识别的待确认项。业务实现、测试和真实联调仍需单独完成。CLI 成功输出方案时退出码为 0，自动化请读取 status。
+
+### 如何使用结果
+
+1. 对照 project 的声明和 classpath 的实际版本。dependencies 合并同一产品的依赖建议。reuse 表示发现已有依赖，consider 表示待确认，review 表示装配方式存在歧义。configurationExample 来自配置指南，按业务需要选取占位符，不能推断项目已配齐。
+2. 先看步骤中的 [reuseEvidence](#核对已有实现)，再检查 fileChecks 与 reuseCandidates。后者按启动模块内的文件名匹配，每类最多五项。steps 中的 suggestedFiles 只给出建议文件名，遵循已有包结构和测试风格，避免重复创建适配层。
+3. 逐项检查 requires、examples 和 preflight。启用 verify 时每个场景单独编译，读取对应版本指南的上下文后再改代码。将 acceptance 转成业务测试，按 checklist 完成联调。该工具不会改写业务项目或执行联调。
+
+报告含项目相对路径和依赖信息。发给远程模型前请核对数据范围。
+
+### 核对已有实现
+
+指定 --project 后，plan 和 plan_integration 会按当前版本的示例，在选中模块的 Java 文件内查找可复用位置。无需导出 classpath。每个步骤的 reuseEvidence 最多列出五个文件，每个文件保留一处，按以下顺序优先展示。
+
+| kind | 匹配依据 | 下一步 |
+|---|---|---|
+| call | 同一文件内找到 SDK 类型声明和对应变量的示例调用链 | 查看调用上下文、参数、身份归属与异常处理 |
+| returnType | 方法返回对应 SDK 类型 | 检查是否为已有工厂或 Bean，确认账号选择方式 |
+| declaration | 字段、参数或局部变量使用该 SDK 类型 | 检查初始化与注入方式，判断能否复用 |
+
+例如小程序登录步骤可能返回以下记录。
+
+```json
+{"file":"src/main/java/shop/Gateway.java","line":42,"kind":"call","type":"cn.binarywang.wx.miniapp.api.WxMaService","method":"getUserService.getSessionInfo"}
+```
+
+先读 Gateway.java 第 42 行附近的实现，检查是否能复用登录逻辑。多个支付渠道都可能调用 createOrderV3，需要另查交易类型。证据只含相对路径、行号、匹配类型和方法名，不回传业务源码、变量名或参数值。
+
+匹配依赖显式 import 或全限定类型名。它不解析完整 Java 作用域、重载、通配符导入或间接封装。同名变量可能误匹配，空列表也不能证明项目中没有实现。复用判断与示例编译状态相互独立。
+
+## 接入完整性检查
+
+完成接入后，在源码或解压的文档包根目录执行以下命令。多模块项目用 --build 选择诊断返回的构建文件。已有可信依赖清单时可加 --classpath-file。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/app --review
+```
+
+MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"miniapp-login","answers":{},"review":true}`。该选项与 verify 独立。review 不运行项目代码，verify 只编译指南示例。
+
+逐个查看 steps 中的 review 对象。报告保留 review 状态，不自动判定验收通过。
+
+| 字段 | 如何判断 |
+|---|---|
+| dependency | resolved 表示在导出清单发现建议依赖，declared 仅发现声明，unconfirmed 需核实装配方式。版本差异另见 notes |
+| configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
+| calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
+| business | 在适用场景按[微信业务专项审查](#微信业务专项审查)定位调用和回归用例 |
+| exceptionMarkers | 同文件中首次出现的 catch、emptyCatch 和 throws 位置。需检查是否属于目标调用及异常传播路径 |
+| testCandidates | test 目录中同时有测试注解和目标调用的 Java 文件，最多五个。检查实际断言并单独运行测试 |
+| unreadableFiles | 无法读取的 Java 或配置文件数量 |
+| pending | 结合场景 acceptance 逐项核实。静态线索不能证明异常处理正确或测试覆盖充分 |
+
+### 微信业务专项审查
+
+例如，核查商城支付通知是否会重复入账。先选定业务模块，使用以下命令或向 plan_integration 传入 `{"topic":"pay-notify","answers":{},"review":true}`。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
+```
+
+查看 `steps[].review.business`。多步骤方案按场景分别审查。以下 12 个场景提供专项检查，其他场景沿用通用检查和指南验收项。
+
+| 场景 ID | 核查重点 |
+|---|---|
+| pay-notify | 原始通知与请求头、交易归属、整数分金额与币种、通知和查单的入账幂等 |
+| pay-jsapi、pay-app、pay-native、pay-h5 | 本地订单金额、渠道、回调地址，JSAPI 还需核实付款人绑定 |
+| pay-refund | 原订单总额、可退余额、退款单号复用和成功状态 |
+| miniapp-login、miniapp-phone | 应用与用户绑定、登录与手机号授权的区别 |
+| mp-oauth、cp-oauth | state 消费、应用或企业内的账号归属 |
+| multi-account、multi-tenant | 账号选择失败、线程复用和异常清理 |
+
+1. 按 anchor 找到 SDK 方法。sites 按相对路径及行号最多列出五处调用，truncated 表示还有其他位置。没有匹配时检查业务封装、实际依赖和调用方式。
+2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
+3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
+
+| 组合标记 | 代码线索 | 仍需核对 |
+|---|---|---|
+| totalComparison | getTotal 附近出现比较运算或 equals 等调用 | 比较的是本地订单金额还是其他数值，是否使用正确的数值比较 |
+| conditionalWrite | 出现 putIfAbsent 等常见方法名 | 数据库事务、唯一约束和失败重试 |
+| identityPair | AppID 和 OpenID 按此顺序相邻传递 | 两者来源、持久化键和唯一约束 |
+| cleanupInFinally | 对应的配置持有类在 finally 块内调用 remove | 该块是否覆盖目标调用及嵌套恢复路径 |
+
+工具扫描 Java 文本，忽略注释和字符串，不跟踪跨方法数据流、对象归属或事务。未发现标记时，先追踪其他层的实现。测试类报告不能证明某一条回归用例已运行。
+
+### 核对测试执行记录
+
+使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在所选模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。
+
+| status | 如何处理 |
+|---|---|
+| passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
+| failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
+| skipped / partial | 全部或部分用例被跳过，核实测试条件 |
+| stale | 报告早于测试源码、模块构建文件或已识别的业务调用文件，建议重新执行 |
+| ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
+| unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
+
+有多份报告时选修改时间最新的一份，matchedReports 表示匹配份数。counts 为该类的历史计数。时间戳无法证明依赖、配置、分支或间接调用未改变。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
+
+不返回测试名称、参数、输出或异常原文。单个 XML 上限 8 MiB，每次检查读取的报告总量上限 32 MiB。超限、格式不支持、含 DTD、符号链接或无法读取的报告会跳过，检查 ignoredReports 了解跳过情况。不识别自定义输出目录及嵌套测试类时，请检查实际构建结果。
+
+## 独立启动
+
+需要 Python 3.10+。从可信构建产物取得 wxjava_mcp 开头的 wheel，将下列路径替换为实际文件名。无需克隆 SDK。当前不依赖 PyPI 上已有同名发布。首次安装可能联网解析 MCP 依赖。
+
+```sh
+uvx --from /absolute/path/to/package.whl wxjava-mcp
+```
+
+长期使用可以将 wheel 安装到独立虚拟环境。离线安装需提前准备包含全部依赖的本地目录。
+
+```sh
+python3 -m venv /absolute/venv
+/absolute/venv/bin/python -m pip install /absolute/path/to/package.whl
+```
+
+Codex 的 TOML 配置示例
+
+```toml
+[mcp_servers.wxjava]
+command = "/absolute/venv/bin/wxjava-mcp"
+args = ["--project", "/absolute/app"]
+```
+
+Claude Code 或 Cursor 的项目 MCP JSON 配置示例
+
+```json
+{
+  "mcpServers": {
+    "wxjava": {
+      "command": "/absolute/venv/bin/wxjava-mcp",
+      "args": ["--project", "/absolute/app"]
+    }
+  }
+}
+```
+
+## 核对实际版本
+
+在可信的 Maven 业务启动模块中导出依赖，沿用业务构建的 profile。多模块项目应先准备好内部依赖。
+
+```sh
+mvn dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile=target/wxjava-classpath.txt
+```
+
+Gradle Java 项目可在启动模块的 build.gradle 注册任务，再运行 `./gradlew -q printWxClasspath`。
+
+```groovy
+tasks.register("printWxClasspath") {
+  doLast {
+    file("wxjava-classpath.txt").text = configurations.runtimeClasspath.asPath
+  }
+}
+```
+
+在客户端 args 中追加 `"--classpath-file", "/absolute/app/target/wxjava-classpath.txt", "--sdk-version", "auto"`，Gradle 请换成实际导出路径。依赖变更后重新导出并重启。服务不会执行项目构建脚本。仅检查原始 WxJava JAR，使用 PATH 中的 javap 读取方法。先查 resolve_project_dependencies 的缺失和重复项，再核对重载。未收录的配置键仍需检查动态绑定。最终用业务项目编译和测试验证。
+
+默认使用内置索引。auto 优先读取导出的依赖，没有导出文件时参考项目声明，无法确定唯一版本时停止。也可指定 `--sdk-version 4.8.7`。缺少对应索引时可显式加 `--fetch`，仅尝试从 GitHub Release 下载该正式版本的 AI 文档包，缓存数据到 `~/.cache/wxjava-mcp`，可用 --cache 更换目录。早期版本可能没有文档包，开发版需从同版源码生成。仅核对 JAR 时可省略 --sdk-version，注意区分 indexVersion 和实际依赖版本。
+
+## 场景编译预检
+
+导出可信业务模块的完整依赖后，让 Agent 调用 `preflight_scenario({"scenario":"miniapp-phone"})`。也可在源码或解压后的 AI 文档包根目录执行以下命令。
+
+```sh
+python3 scripts/ai-docs/wxjava.py preflight miniapp-phone --classpath-file /absolute/app/target/wxjava-classpath.txt
+```
+
+| status | 退出码 | 下一步 |
+|---|---|---|
+| compiled | 0 | 示例可编译，继续在业务模块构建并测试 |
+| failed | 1 | 根据 diagnostics 的指南行号、列号和编译器错误码检查依赖和 API |
+| blocked | 2 | 先修复缺失的 JAR、重复的 SDK 类或 JDK 环境。参数错误也退出 2 |
+
+例如用 4.8.0 的小程序和公共模块预检 4.8.7.B 的 [手机号示例](scenarios/miniapp-phone.md)，双参数 getPhoneNumber 调用会编译失败。先核对目标重载及 OpenID 校验需求，不能直接删掉第二个参数。未导出某个依赖也可能导致编译失败，需结合 dependencies 判断。
+
+预检只接受已有场景 ID，在临时目录使用 PATH 中的 javac 编译该指南的 Java 代码块，禁用注解处理，不运行示例。仅使用导出列表中的 JAR，忽略类目录，不复现项目编译插件或 Java 目标版本。报告不含源码、原始编译器输出或本地路径。每次编译限时 20 秒。
+
+## 维护者构建
+
+在仓库根目录执行 scripts/ai-docs/check.sh 后，安装 setuptools 和 wheel，再运行 `python3 -B scripts/ai-docs/build_wheel.py`。产物位于 target。开发版的 Python 包版本使用 b0 和提交标识，SDK 版本以 api/version.txt 为准。

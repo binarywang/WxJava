@@ -63,6 +63,7 @@ import com.binarywang.wxjava.store.bean.order.RealNumberViewAuditResponse;
 import com.binarywang.wxjava.store.bean.order.VirtualTelNumberResponse;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 
 /**
@@ -189,14 +190,14 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
 
   @Override
   public VirtualTelNumberResponse getVirtualTelNumber(String orderId) throws WxErrorException {
-    String reqJson = "{\"order_id\":\"" + orderId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("order_id", String.valueOf(orderId)).toString();
     String resJson = shopService.post(VIRTUAL_TEL_NUMBER_URL, reqJson);
     return ResponseUtils.decode(resJson, VirtualTelNumberResponse.class);
   }
 
   @Override
   public DecodeSensitiveInfoResponse decodeSensitiveInfo(String orderId) throws WxErrorException {
-    String reqJson = "{\"order_id\":\"" + orderId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("order_id", String.valueOf(orderId)).toString();
     String resJson = shopService.post(DECODE_SENSITIVE_INFO_URL, reqJson);
     return ResponseUtils.decode(resJson, DecodeSensitiveInfoResponse.class);
   }

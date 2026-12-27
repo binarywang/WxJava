@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -21,7 +21,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
 
   /**
@@ -35,7 +35,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("body")
+  @WxXmlAlias("body")
   private String body;
 
   /**
@@ -49,7 +49,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -63,7 +63,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -77,7 +77,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -91,7 +91,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -105,7 +105,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -118,7 +118,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * trade_type=JSAPI时，此参数必传，用户在商户appid下的唯一标识。
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -131,7 +131,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * 商品名称明细列表
    * </pre>
    */
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -144,7 +144,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * 附加数据，在查询API和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -157,7 +157,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * 符合ISO 4217标准的三位字母代码，默认人民币：CNY
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -170,7 +170,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * 订单生成时间，格式为yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_start")
+  @WxXmlAlias("time_start")
   private String timeStart;
 
   /**
@@ -183,7 +183,7 @@ public class WxDepositUnifiedOrderRequest extends BaseWxPayRequest {
    * 订单失效时间，格式为yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_expire")
+  @WxXmlAlias("time_expire")
   private String timeExpire;
 
   @Override

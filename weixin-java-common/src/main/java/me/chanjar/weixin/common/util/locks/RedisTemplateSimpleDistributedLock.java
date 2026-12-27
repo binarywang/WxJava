@@ -78,7 +78,14 @@ public class RedisTemplateSimpleDistributedLock implements Lock {
     
     // Check if we already hold the lock (reentrant behavior)
     String currentValue = redisTemplate.opsForValue().get(key);
-    return value.equals(currentValue);
+    if (value.equals(currentValue)) {
+      return true;
+    }
+    // 流水线或事务中的写入可能尚未完成，只有确定失败时才清理。
+    if (Boolean.FALSE.equals(lockAcquired)) {
+      valueThreadLocal.remove();
+    }
+    return false;
   }
 
   @Override

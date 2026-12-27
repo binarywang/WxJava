@@ -24,4 +24,18 @@ public class HttpResponseProxyTest {
     assertNotNull(filename);
     assertEquals(filename, "营业执照.jpg");
   }
+
+  @Test(invocationCount = 8, threadPoolSize = 4)
+  public void testIndependentFileNameMatchers() throws WxErrorException {
+    String name = Thread.currentThread().getId() + ".csv";
+    String header = "attachment; filename=\"" + name + "\"";
+    assertEquals(HttpResponseProxy.extractFileNameFromContentString(header), name);
+    assertEquals(HttpResponseProxy.extractFileNameFromContentString(header + "; filename*=utf-8''new%20" + name),
+      "new " + name);
+  }
+
+  @Test(expectedExceptions = WxErrorException.class)
+  public void testMissingFileName() throws WxErrorException {
+    HttpResponseProxy.extractFileNameFromContentString("attachment");
+  }
 }

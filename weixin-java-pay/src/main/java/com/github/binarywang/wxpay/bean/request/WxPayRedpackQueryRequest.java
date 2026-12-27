@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -24,7 +24,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayRedpackQueryRequest extends BaseWxPayRequest {
 
   @Override
@@ -40,7 +40,7 @@ public class WxPayRedpackQueryRequest extends BaseWxPayRequest {
    * String(28)
    * 商户发放红包的商户订单号
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
@@ -51,7 +51,7 @@ public class WxPayRedpackQueryRequest extends BaseWxPayRequest {
    * String(32)
    * MCHT:通过商户订单号获取红包信息。
    */
-  @XStreamAlias("bill_type")
+  @WxXmlAlias("bill_type")
   private String billType;
 
   @Override

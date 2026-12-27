@@ -14,14 +14,13 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaServiceJoddHttpImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceOkHttpImpl;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
+import me.chanjar.weixin.common.util.DataUtils;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.stream.Collectors;
 
 /**
  * WxMaConfigStorage 抽象配置类
@@ -45,16 +44,8 @@ public abstract class AbstractWxMaConfiguration {
      *
      * 查看 {@link cn.binarywang.wx.miniapp.config.impl.WxMaRedisConfigImpl#setAppId(String)}
      */
-    Collection<WxMaSingleProperties> apps = appsMap.values();
-    if (apps.size() > 1) {
-      // 校验 appId 是否唯一
-      boolean multi = apps.stream()
-        // 没有 appId，如果不判断是否为空，这里会报 NPE 异常
-        .collect(Collectors.groupingBy(c -> c.getAppId() == null ? 0 : c.getAppId(), Collectors.counting()))
-        .entrySet().stream().anyMatch(e -> e.getValue() > 1);
-      if (multi) {
-        throw new RuntimeException("请确保微信小程序配置 appId 的唯一性");
-      }
+    if (DataUtils.hasDuplicateAppId(appsMap.values(), WxMaSingleProperties::getAppId)) {
+      throw new RuntimeException("请确保微信小程序配置 appId 的唯一性");
     }
 
     // 根据配置选择多租户模式

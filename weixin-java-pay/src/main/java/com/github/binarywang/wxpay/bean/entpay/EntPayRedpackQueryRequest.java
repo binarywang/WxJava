@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -18,14 +18,14 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayRedpackQueryRequest extends BaseWxPayRequest {
 
 
   /**
    * 商户订单号
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
 

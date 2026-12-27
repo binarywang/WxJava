@@ -1,9 +1,8 @@
 package me.chanjar.weixin.cp.demo;
 
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import lombok.ToString;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 
 import java.io.InputStream;
@@ -13,7 +12,7 @@ import java.io.InputStream;
  *
  * @author Daniel Qian
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @ToString
 public class WxCpDemoInMemoryConfigStorage extends WxCpDefaultConfigImpl {
   /**
@@ -23,9 +22,7 @@ public class WxCpDemoInMemoryConfigStorage extends WxCpDefaultConfigImpl {
    * @return the wx cp demo in memory config storage
    */
   public static WxCpDemoInMemoryConfigStorage fromXml(InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(WxCpDemoInMemoryConfigStorage.class);
-    return (WxCpDemoInMemoryConfigStorage) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(WxCpDemoInMemoryConfigStorage.class, is);
   }
 
 }

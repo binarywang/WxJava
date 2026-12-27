@@ -1,12 +1,12 @@
 package com.github.binarywang.wxpay.testbase;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.config.WxPayConfig;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 
 /**
  * The type Xml wx pay config.
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class XmlWxPayConfig extends WxPayConfig {
   private String openid;
 

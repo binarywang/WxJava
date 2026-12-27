@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,41 +20,41 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayBankQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -8336631015989500746L;
 
   /**
    * 商户企业付款单号
    */
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
    * 微信企业付款单号.
    * 即为微信内部业务单号
    */
-  @XStreamAlias("payment_no")
+  @WxXmlAlias("payment_no")
   private String paymentNo;
 
   /**
    * 银行卡号.
    * 收款用户银行卡号(MD5加密)
    */
-  @XStreamAlias("bank_no_md5")
+  @WxXmlAlias("bank_no_md5")
   private String bankNoMd5;
 
   /**
    * 用户真实姓名.
    * 收款人真实姓名（MD5加密）
    */
-  @XStreamAlias("true_name_md5")
+  @WxXmlAlias("true_name_md5")
   private String trueNameMd5;
 
   /**
    * 付款金额.
    */
-  @XStreamAlias("amount")
+  @WxXmlAlias("amount")
   private Integer amount;
 
   /**
@@ -66,34 +66,34 @@ public class EntPayBankQueryResult extends BaseWxPayResult implements Serializab
    * BANK_FAIL（银行退票，订单状态由付款成功流转至退票,退票时付款金额和手续费会自动退还）
    * </pre>
    */
-  @XStreamAlias("status")
+  @WxXmlAlias("status")
   private String status;
 
   /**
    * 手续费金额
    */
-  @XStreamAlias("cmms_amt")
+  @WxXmlAlias("cmms_amt")
   private Integer cmmsAmount;
 
   /**
    * 商户下单时间.
    * 微信侧订单创建时间
    */
-  @XStreamAlias("create_time")
+  @WxXmlAlias("create_time")
   private String createTime;
 
   /**
    * 成功付款时间.
    * 微信侧付款成功时间（但无法保证银行不会退票）
    */
-  @XStreamAlias("pay_succ_time")
+  @WxXmlAlias("pay_succ_time")
   private String paySuccessTime;
 
   /**
    * 失败原因.
    * 订单失败原因（如：余额不足）
    */
-  @XStreamAlias("reason")
+  @WxXmlAlias("reason")
   private String failReason;
 
   @Override

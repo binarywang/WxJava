@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,28 +19,28 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPaySendRedpackResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -4837415036337132073L;
 
   private static final String PROCESSING = "PROCESSING";
 
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
-  @XStreamAlias("wxappid")
+  @WxXmlAlias("wxappid")
   private String wxAppId;
 
-  @XStreamAlias("re_openid")
+  @WxXmlAlias("re_openid")
   private String reOpenid;
 
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
-  @XStreamAlias("send_time")
+  @WxXmlAlias("send_time")
   private String sendTime;
 
-  @XStreamAlias("send_listid")
+  @WxXmlAlias("send_listid")
   private String sendListId;
 
   /**

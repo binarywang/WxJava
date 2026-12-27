@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -13,7 +13,7 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayCommonResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -8051324891539367420L;
 

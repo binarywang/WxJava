@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -22,7 +22,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -3849864122189552906L;
 
@@ -36,7 +36,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：商户使用查询API填写的商户单号的原路返回
    * </pre>
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
@@ -49,7 +49,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：使用API发放现金红包时返回的红包单号
    * </pre>
    */
-  @XStreamAlias("detail_id")
+  @WxXmlAlias("detail_id")
   private String detailId;
 
   /**
@@ -67,7 +67,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * REFUND:已退款
    * </pre>
    */
-  @XStreamAlias("status")
+  @WxXmlAlias("status")
   private String status;
 
   /**
@@ -82,7 +82,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    *  ACTIVITY:通过活动方式发放
    * </pre>
    */
-  @XStreamAlias("send_type")
+  @WxXmlAlias("send_type")
   private String sendType;
 
   /**
@@ -96,7 +96,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    *  NORMAL:普通红包
    * </pre>
    */
-  @XStreamAlias("hb_type")
+  @WxXmlAlias("hb_type")
   private String hbType;
 
   /**
@@ -109,7 +109,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：红包个数
    * </pre>
    */
-  @XStreamAlias("total_num")
+  @WxXmlAlias("total_num")
   private Integer totalNum;
 
   /**
@@ -122,7 +122,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：红包总金额（单位分）
    * </pre>
    */
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
   /**
@@ -135,7 +135,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：发送失败原因
    * </pre>
    */
-  @XStreamAlias("reason")
+  @WxXmlAlias("reason")
   private String reason;
 
   /**
@@ -148,7 +148,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：红包的发送时间
    * </pre>
    */
-  @XStreamAlias("send_time")
+  @WxXmlAlias("send_time")
   private String sendTime;
 
   /**
@@ -161,7 +161,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：红包的退款时间（如果其未领取的退款）
    * </pre>
    */
-  @XStreamAlias("refund_time")
+  @WxXmlAlias("refund_time")
   private String refundTime;
 
   /**
@@ -174,7 +174,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：红包退款金额
    * </pre>
    */
-  @XStreamAlias("refund_amount")
+  @WxXmlAlias("refund_amount")
   private Integer refundAmount;
 
   /**
@@ -187,7 +187,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：祝福语
    * </pre>
    */
-  @XStreamAlias("wishing")
+  @WxXmlAlias("wishing")
   private String wishing;
 
   /**
@@ -200,7 +200,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：活动描述，低版本微信可见
    * </pre>
    */
-  @XStreamAlias("remark")
+  @WxXmlAlias("remark")
   private String remark;
 
   /**
@@ -213,7 +213,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明：发红包的活动名称
    * </pre>
    */
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
@@ -224,7 +224,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * 字段说明： 裂变红包的领取列表
    * </pre>
    */
-  @XStreamAlias("hblist")
+  @WxXmlAlias("hblist")
   private List<RedpackInfo> redpackList;
 
   /**
@@ -269,7 +269,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
    * The type Redpack info.
    */
   @Data
-  @XStreamAlias("hbinfo")
+  @WxXmlAlias("hbinfo")
   public static class RedpackInfo implements Serializable {
     private static final long serialVersionUID = 7829773321457772100L;
     /**
@@ -282,7 +282,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
      * 字段说明：领取红包的openid
      * </pre>
      */
-    @XStreamAlias("openid")
+    @WxXmlAlias("openid")
     private String openid;
 
     /**
@@ -295,7 +295,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
      * 字段说明：领取金额
      * </pre>
      */
-    @XStreamAlias("amount")
+    @WxXmlAlias("amount")
     private Integer amount;
 
     /**
@@ -308,7 +308,7 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
      * 字段说明：领取红包的时间
      * </pre>
      */
-    @XStreamAlias("rcv_time")
+    @WxXmlAlias("rcv_time")
     private String receiveTime;
   }
 

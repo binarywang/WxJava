@@ -4,12 +4,15 @@ import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import java.io.File;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.enums.TicketType;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
@@ -76,6 +79,10 @@ public class WxOpenInMemoryConfigStorage implements WxOpenConfigStorage {
   private String accessTokenUrl;
 
   private ApacheHttpClientBuilder apacheHttpClientBuilder;
+
+  @Getter(AccessLevel.NONE)
+  @ToString.Exclude
+  private final transient AtomicLong nextTokenCleanup = new AtomicLong();
 
   private Map<String, Token> authorizerRefreshTokens = new ConcurrentHashMap<>();
   private Map<String, Token> authorizerAccessTokens = new ConcurrentHashMap<>();
@@ -153,31 +160,49 @@ public class WxOpenInMemoryConfigStorage implements WxOpenConfigStorage {
 
   private String getTokenString(Map<String, Token> map, String key) {
     Token token = map.get(key);
-    if (token == null
-        || (token.expiresTime != null && System.currentTimeMillis() > token.expiresTime)) {
+    if (token == null) {
+      return null;
+    }
+    if (token.expiresTime != null && System.currentTimeMillis() > token.expiresTime) {
+      map.remove(key, token);
       return null;
     }
     return token.token;
   }
 
   private void expireToken(Map<String, Token> map, String key) {
-    Token token = map.get(key);
-    if (token != null) {
-      token.expiresTime = 0L;
-    }
+    map.remove(key);
   }
 
   private void updateToken(
       Map<String, Token> map, String key, String tokenString, Integer expiresInSeconds) {
-    Token token = map.get(key);
-    if (token == null) {
-      token = new Token();
-      map.put(key, token);
-    }
+    long now = System.currentTimeMillis();
+    // 完整构造后一次发布，避免旧值的过期清理误删新值。
+    Token token = new Token();
     token.token = tokenString;
     if (expiresInSeconds != null && expiresInSeconds != -1) {
-      token.expiresTime = System.currentTimeMillis() + (expiresInSeconds - 200) * 1000L;
+      token.expiresTime = now + (expiresInSeconds - 200) * 1000L;
     }
+    map.put(key, token);
+    long next = nextTokenCleanup.get();
+    if (now >= next && nextTokenCleanup.compareAndSet(next, now + 60_000L)) {
+      // 写入时至多每分钟扫描一次，不额外启动线程，也不清理长期有效的刷新令牌。
+      removeExpired(authorizerAccessTokens, now);
+      removeExpired(jsapiTickets, now);
+      removeExpired(cardApiTickets, now);
+    }
+  }
+
+  private static void removeExpired(Map<String, Token> map, long now) {
+    if (!(map instanceof ConcurrentMap)) {
+      map.values().removeIf(token -> token != null && token.expiresTime != null && now > token.expiresTime);
+      return;
+    }
+    map.forEach((key, token) -> {
+      if (token.expiresTime != null && now > token.expiresTime) {
+        map.remove(key, token);
+      }
+    });
   }
 
   @Override

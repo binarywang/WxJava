@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxWithholdRequest extends BaseWxPayRequest {
 
   /**
@@ -34,7 +34,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("body")
+  @WxXmlAlias("body")
   private String body;
 
   /**
@@ -47,7 +47,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * 商品名称明细列表
    * </pre>
    */
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -60,7 +60,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * 商家数据包
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -74,7 +74,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -88,7 +88,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -101,7 +101,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * 默认人民币：CNY
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -114,7 +114,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * 用户的客户端IP
    * </pre>
    */
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -127,7 +127,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * 商品标记，代金券或立减优惠功能参数
    * </pre>
    */
-  @XStreamAlias("goods_tag")
+  @WxXmlAlias("goods_tag")
   private String goodsTag;
 
   /**
@@ -141,7 +141,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -155,7 +155,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -169,7 +169,7 @@ public class WxWithholdRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
   @Override

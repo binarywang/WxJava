@@ -10,6 +10,8 @@ description: 为 Java、Spring Boot 或 Solon 项目规划、实施和验证 WxJ
 1. 在用户的业务仓库检查启动模块、Maven 或 Gradle 依赖树、配置和已有微信 Bean，确认产品、框架、单/多账号和部署节点。只追问无法从代码确定且影响实现的选择。不要索取真实凭据。
 2. 阅读[接入约束](references/integration.md)。按[场景表](https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md)选择任务对应的指南，核对[配置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/configuration.md)。有 WxJava 源码时可直接读其 docs/ai/ 目录。离线时用已解析的依赖源码、类签名和配置属性核对。
 3. 优先使用业务项目实际版本，其次查该版本标签和 Javadoc。develop 示例可能晚于发布版。不得猜测方法或配置键，不为匹配示例擅自升级。
+4. 使用 [plan_integration 或 plan 命令](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#生成接入方案)汇总依赖、候选文件和验收项。按 steps[].reuseEvidence 优先查看调用链、返回类型和变量声明，确认账号、参数及实际业务用途后复用。缺少匹配时继续查找项目封装。已验证的示例无需重复预检。
+5. 已导出依赖时用 preflight_scenario 或[预检命令](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#场景编译预检)编译目标示例。blocked 先补齐环境，failed 按行核对依赖、类型和重载。不要为了编译通过删掉身份校验等业务约束。
 
 ## 实施和验收
 

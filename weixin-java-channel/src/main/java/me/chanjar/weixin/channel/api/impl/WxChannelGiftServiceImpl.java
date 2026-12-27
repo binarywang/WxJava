@@ -24,6 +24,7 @@ import me.chanjar.weixin.channel.bean.product.SkuStockParam;
 import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
  * 微信小店赠品与买赠活动服务实现。
@@ -52,14 +53,14 @@ public class WxChannelGiftServiceImpl implements WxChannelGiftService {
 
   @Override
   public WxChannelBaseResponse setProductAsGift(String productId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
     String resJson = shopService.post(GIFT_PRODUCT_ON_SALE_SET_URL, reqJson);
     return ResponseUtils.decode(resJson, WxChannelBaseResponse.class);
   }
 
   @Override
   public GiftProductGetResponse getGiftProduct(String productId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
     String resJson = shopService.post(GIFT_PRODUCT_GET_URL, reqJson);
     return ResponseUtils.decode(resJson, GiftProductGetResponse.class);
   }
@@ -90,14 +91,14 @@ public class WxChannelGiftServiceImpl implements WxChannelGiftService {
 
   @Override
   public WxChannelBaseResponse deleteGiftActivity(String activityId) throws WxErrorException {
-    String reqJson = "{\"activity_id\":\"" + activityId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("activity_id", String.valueOf(activityId)).toString();
     String resJson = shopService.post(GIFT_ACTIVITY_DELETE_URL, reqJson);
     return ResponseUtils.decode(resJson, WxChannelBaseResponse.class);
   }
 
   @Override
   public WxChannelBaseResponse stopGiftActivity(String activityId) throws WxErrorException {
-    String reqJson = "{\"activity_id\":\"" + activityId + "\"}";
+    String reqJson = GsonHelper.buildJsonObject("activity_id", String.valueOf(activityId)).toString();
     String resJson = shopService.post(GIFT_ACTIVITY_STOP_URL, reqJson);
     return ResponseUtils.decode(resJson, WxChannelBaseResponse.class);
   }

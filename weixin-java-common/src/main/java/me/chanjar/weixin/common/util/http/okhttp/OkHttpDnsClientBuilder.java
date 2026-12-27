@@ -3,106 +3,18 @@ package me.chanjar.weixin.common.util.http.okhttp;
 import okhttp3.*;
 
 import java.net.Proxy;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 /**
  * OkHttpClient 连接管理器 多一个DNS解析.
- * <p>大部分代码拷贝自：DefaultOkHttpClientBuilder</p>
  *
  * @author wulang
  **/
 public class OkHttpDnsClientBuilder implements OkHttpClientBuilder {
 
-  /**
-   * 代理
-   */
-  private Proxy proxy;
-
-  /**
-   * 授权
-   */
-  private Authenticator authenticator;
-
-  /**
-   * 拦截器
-   */
-  private final List<Interceptor> interceptorList = new ArrayList<>();
-
-  /**
-   * 请求调度管理
-   */
-  private Dispatcher dispatcher;
-
-  /**
-   * 连接池
-   */
-  private ConnectionPool connectionPool;
-
-  /**
-   * 监听网络请求过程
-   */
-  private EventListener.Factory eventListenerFactory;
-
-  /**
-   * 是否支持失败重连
-   */
-  private Boolean retryOnConnectionFailure;
-
-  /**
-   * 是否允许重定向操作
-   */
-  private Boolean followRedirects;
-
-  /**
-   * 连接建立的超时时长
-   */
-  private Long connectTimeout;
-
-  /**
-   * 连接建立的超时时间单位
-   */
-  private TimeUnit connectTimeUnit;
-
-  /**
-   * 完整的请求过程超时时长
-   */
-  private Long callTimeout;
-
-  /**
-   * 完整的请求过程超时时间单位
-   */
-  private TimeUnit callTimeUnit;
-
-  /**
-   * 连接的IO读操作超时时长
-   */
-  private Long readTimeout;
-
-  /**
-   * 连接的IO读操作超时时间单位
-   */
-  private TimeUnit readTimeUnit;
-
-  /**
-   * 连接的IO写操作超时时长
-   */
-  private Long writeTimeout;
-
-  /**
-   * 连接的IO写操作超时时间单位
-   */
-  private TimeUnit writeTimeUnit;
-
-  /**
-   * ping的时间间隔
-   */
-  private Integer pingInterval;
-
+  // 每个 DNS 构建器独立保存配置，不修改默认单例。
+  private final DefaultOkHttpClientBuilder options = new DefaultOkHttpClientBuilder();
   private Dns dns;
-
-  private OkHttpClient okHttpClient;
 
   private OkHttpDnsClientBuilder() {
 
@@ -121,137 +33,89 @@ public class OkHttpDnsClientBuilder implements OkHttpClientBuilder {
   }
 
   @Override
-  public OkHttpClient build() {
-    prepare();
-    return this.okHttpClient;
+  public synchronized OkHttpClient build() {
+    OkHttpClient.Builder builder = options.newClientBuilder();
+    if (dns != null) {
+      builder.dns(dns);
+    }
+    return builder.build();
   }
 
   @Override
   public OkHttpClientBuilder proxy(Proxy proxy) {
-    this.proxy = proxy;
+    options.proxy(proxy);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder authenticator(Authenticator authenticator) {
-    this.authenticator = authenticator;
+    options.authenticator(authenticator);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder addInterceptor(Interceptor interceptor) {
-    this.interceptorList.add(interceptor);
+    options.addInterceptor(interceptor);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setDispatcher(Dispatcher dispatcher) {
-    this.dispatcher = dispatcher;
+    options.setDispatcher(dispatcher);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setConnectionPool(ConnectionPool connectionPool) {
-    this.connectionPool = connectionPool;
+    options.setConnectionPool(connectionPool);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setEventListenerFactory(EventListener.Factory eventListenerFactory) {
-    this.eventListenerFactory = eventListenerFactory;
+    options.setEventListenerFactory(eventListenerFactory);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setRetryOnConnectionFailure(Boolean retryOnConnectionFailure) {
-    this.retryOnConnectionFailure = retryOnConnectionFailure;
+    options.setRetryOnConnectionFailure(retryOnConnectionFailure);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setFollowRedirects(Boolean followRedirects) {
-    this.followRedirects = followRedirects;
+    options.setFollowRedirects(followRedirects);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder connectTimeout(Long timeout, TimeUnit unit) {
-    this.connectTimeout = timeout;
-    this.connectTimeUnit = unit;
+    options.connectTimeout(timeout, unit);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder callTimeout(Long timeout, TimeUnit unit) {
-    this.callTimeout = timeout;
-    this.callTimeUnit = unit;
+    options.callTimeout(timeout, unit);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder readTimeout(Long timeout, TimeUnit unit) {
-    this.readTimeout = timeout;
-    this.readTimeUnit = unit;
+    options.readTimeout(timeout, unit);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder writeTimeout(Long timeout, TimeUnit unit) {
-    this.writeTimeout = timeout;
-    this.writeTimeUnit = unit;
+    options.writeTimeout(timeout, unit);
     return this;
   }
 
   @Override
   public OkHttpClientBuilder setPingInterval(Integer pingInterval) {
-    this.pingInterval = pingInterval;
+    options.setPingInterval(pingInterval);
     return this;
-  }
-
-  private synchronized void prepare() {
-    OkHttpClient.Builder builder = new OkHttpClient.Builder();
-    if (this.authenticator != null) {
-      builder.authenticator(this.authenticator);
-    }
-    if (this.proxy != null) {
-      builder.proxy(this.proxy);
-    }
-    for (Interceptor interceptor : this.interceptorList) {
-      builder.addInterceptor(interceptor);
-    }
-    if (this.dispatcher != null) {
-      builder.dispatcher(dispatcher);
-    }
-    if (this.connectionPool != null) {
-      builder.connectionPool(connectionPool);
-    }
-    if (this.eventListenerFactory != null) {
-      builder.eventListenerFactory(this.eventListenerFactory);
-    }
-    if (this.retryOnConnectionFailure != null) {
-      builder.setRetryOnConnectionFailure$okhttp(this.retryOnConnectionFailure);
-    }
-    if (this.followRedirects != null) {
-      builder.followRedirects(this.followRedirects);
-    }
-    if (this.dns != null) {
-      builder.dns(this.dns);
-    }
-    if (this.connectTimeout != null && this.connectTimeUnit != null) {
-      builder.connectTimeout(this.connectTimeout, this.connectTimeUnit);
-    }
-    if (this.callTimeout != null && this.callTimeUnit != null) {
-      builder.callTimeout(this.callTimeout, this.callTimeUnit);
-    }
-    if (this.readTimeout != null && this.readTimeUnit != null) {
-      builder.readTimeout(this.readTimeout, this.readTimeUnit);
-    }
-    if (this.writeTimeout != null && this.writeTimeUnit != null) {
-      builder.writeTimeout(this.writeTimeout, this.writeTimeUnit);
-    }
-    if (this.pingInterval != null) {
-      builder.setPingInterval$okhttp(this.pingInterval);
-    }
-    this.okHttpClient = builder.build();
   }
 }
