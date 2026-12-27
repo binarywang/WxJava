@@ -34,4 +34,11 @@ public class WxCpChainCustomerTest {
     assertEquals(user.getExternalUserId(), "user");
     assertTrue(service.unionIdToExternalUserId("union", "open", "corp", "test").getExternalUserIdInfo().isEmpty());
   }
+
+  @Test
+  public void looksUpPendingIdBeforeCustomerIsAdded() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/corpgroup/unionid_to_pending_id",
+      "{\"unionid\":\"union\",\"openid\":\"open\"}")).thenReturn("{\"errcode\":0,\"pending_id\":\"pending\"}");
+    assertEquals(new WxCpCorpGroupServiceImpl(cp).unionIdToPendingId("union", "open").getPendingId(), "pending");
+  }
 }

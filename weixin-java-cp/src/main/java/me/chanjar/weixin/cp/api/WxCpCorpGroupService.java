@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainExternalUserResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 
@@ -151,5 +152,17 @@ public interface WxCpCorpGroupService {
   default WxCpChainExternalUserResult unionIdToExternalUserId(
     String unionId, String openId, String corpId, String massCallTicket) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询上下游已添加客户的外部联系人 ID");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97357">获取上下游未添加客户的临时外部联系人 ID</a>。
+   *
+   * @param unionId 微信客户 unionid
+   * @param openId 微信客户 openid
+   * @return 未添加客户的 pendingId
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainPendingIdResult unionIdToPendingId(String unionId, String openId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取上下游未添加客户的临时外部联系人 ID");
   }
 }

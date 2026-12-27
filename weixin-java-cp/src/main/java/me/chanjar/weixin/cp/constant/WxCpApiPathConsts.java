@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 获取上下游未添加客户的临时外部联系人 ID。 */
+    String CHAIN_UNIONID_TO_PENDING_ID = "/cgi-bin/corpgroup/unionid_to_pending_id";
+
     /** 查询上下游已添加客户的外部联系人 ID。 */
     String CHAIN_UNIONID_TO_EXTERNAL_USERID = "/cgi-bin/corpgroup/unionid_to_external_userid";
 
