@@ -28,4 +28,14 @@ public interface GlobalTransactionService {
    */
   GlobalTransactionResult queryOrderByOutTradeNo(String outTradeNo, String subMchId)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013014140">关闭未支付订单</a>。
+   * 订单生成后至少间隔 5 分钟才能关单，成功时无响应体。
+   *
+   * @param outTradeNo 商户订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  void closeOrder(String outTradeNo, String subMchId) throws WxPayException;
 }

@@ -35,4 +35,14 @@ public class GlobalTransactionTest {
     assertEquals(result.getTradeState(), "NOTPAY");
     assertNull(result.getAmount());
   }
+
+  @Test
+  public void closesUnpaidOrderWithoutQueryString() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("");
+    client.getGlobalTransactionService().closeOrder("001", "sub");
+    client.check("POST", "/v3/global/transactions/out-trade-no/001/close",
+      "{\"sp_mchid\":\"merchant\",\"sub_mchid\":\"sub\"}");
+    client.getGlobalTransactionService().closeOrder("002", null);
+    client.check("POST", "/v3/global/transactions/out-trade-no/002/close", "{\"mchid\":\"merchant\"}");
+  }
 }

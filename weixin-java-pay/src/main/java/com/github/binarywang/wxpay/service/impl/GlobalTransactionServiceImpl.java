@@ -32,4 +32,16 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String path = String.format("/v3/global/transactions/out-trade-no/%s", GlobalPayUtils.encode(outTradeNo));
     return getOrder(path, subMchId);
   }
+
+  private void postMerchant(String path, String subMchId) throws WxPayException {
+    JsonObject body = GlobalPayUtils.merchant(payService.getConfig(), subMchId);
+    payService.postV3WithWechatpaySerial(GlobalPayUtils.baseUrl(payService.getConfig()) + path, body.toString());
+  }
+
+  @Override
+  public void closeOrder(String outTradeNo, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/transactions/out-trade-no/%s/close",
+      GlobalPayUtils.encode(outTradeNo));
+    postMerchant(path, subMchId);
+  }
 }
