@@ -1,5 +1,9 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.google.gson.JsonObject;
+import com.binarywang.wxjava.store.util.JsonUtils;
+import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreVipService;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
@@ -64,5 +68,58 @@ public class WxStoreVipServiceImpl implements WxStoreVipService {
     VipGradeParam param = new VipGradeParam(openId, score);
     String respJson = shopService.post(GRADE_UPDATE_URL, param);
     return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse addMiniappVip(String sessionId, String openId, MiniappVipInfo info) throws WxErrorException {
+    return writeMiniappVip(MINIAPP_VIP_ADD_URL, new MiniappVipWriteRequest(sessionId, openId, info));
+  }
+
+  @Override
+  public WxStoreBaseResponse updateMiniappVip(String openId, MiniappVipInfo info) throws WxErrorException {
+    return writeMiniappVip(MINIAPP_VIP_UPDATE_URL, new MiniappVipWriteRequest(null, openId, info));
+  }
+
+  @Override
+  public MiniappVipInfoResponse getMiniappVip(String openId) throws WxErrorException {
+    return shopService.postSensitive(MINIAPP_VIP_GET_URL, miniappUser(openId), MiniappVipInfoResponse.class);
+  }
+
+  @Override
+  public MiniappVipListResponse listMiniappVips(long offset, int limit) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("offset", offset);
+    request.addProperty("limit", limit);
+    return shopService.postSensitive(MINIAPP_VIP_LIST_URL, request.toString(), MiniappVipListResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse deleteMiniappVip(String openId) throws WxErrorException {
+    return shopService.postSensitive(MINIAPP_VIP_DELETE_URL, miniappUser(openId), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public MiniappVipShopListResponse listMiniappVipShops() throws WxErrorException {
+    return shopService.postSensitive(MINIAPP_VIP_SHOP_LIST_URL, "{}", MiniappVipShopListResponse.class);
+  }
+
+  private WxStoreBaseResponse writeMiniappVip(String url, MiniappVipWriteRequest request) throws WxErrorException {
+    return shopService.postSensitive(url, JsonUtils.encode(request), WxStoreBaseResponse.class);
+  }
+
+  private static String miniappUser(String openId) {
+    JsonObject request = new JsonObject();
+    request.addProperty("wxa_openid", openId);
+    return request.toString();
+  }
+
+  @AllArgsConstructor
+  private static class MiniappVipWriteRequest {
+    @JsonProperty("session_id")
+    private final String sessionId;
+    @JsonProperty("wxa_openid")
+    private final String openId;
+    @JsonProperty("info")
+    private final MiniappVipInfo info;
   }
 }

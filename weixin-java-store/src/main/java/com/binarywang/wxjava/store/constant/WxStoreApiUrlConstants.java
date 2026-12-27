@@ -605,6 +605,13 @@ public class WxStoreApiUrlConstants {
 
   /** 会员功能接口 */
   public interface Vip {
+    String MINIAPP_VIP_ADD_URL = "https://api.weixin.qq.com/wxa/vip/user/info/add";
+    String MINIAPP_VIP_UPDATE_URL = "https://api.weixin.qq.com/wxa/vip/user/info/update";
+    String MINIAPP_VIP_GET_URL = "https://api.weixin.qq.com/wxa/vip/user/info/get";
+    String MINIAPP_VIP_LIST_URL = "https://api.weixin.qq.com/wxa/vip/user/list/get";
+    String MINIAPP_VIP_DELETE_URL = "https://api.weixin.qq.com/wxa/vip/user/info/delete";
+    String MINIAPP_VIP_SHOP_LIST_URL = "https://api.weixin.qq.com/wxa/vip/shop/list/get";
+
     /** 拉取用户详情 */
     String VIP_USER_INFO_URL = "https://api.weixin.qq.com/channels/ec/vip/user/info/get";
     /** 拉取用户列表 */

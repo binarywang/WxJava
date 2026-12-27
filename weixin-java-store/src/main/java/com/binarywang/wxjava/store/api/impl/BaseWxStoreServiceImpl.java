@@ -1,6 +1,9 @@
 package com.binarywang.wxjava.store.api.impl;
 
 
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
+import com.binarywang.wxjava.store.util.ResponseUtils;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import com.google.gson.JsonObject;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.*;
@@ -181,6 +184,18 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   @Override
   public <T, E> T executeWithoutLog(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException {
     return execute0(executor, uri, data, false);
+  }
+
+  <T extends WxStoreBaseResponse> T postSensitive(String uri, String body, Class<T> type) throws WxErrorException {
+    try {
+      String response = executeWithoutLog(SimplePostRequestExecutor.create(this), uri, body);
+      T result = JsonUtils.decodeWithoutLog(response, type);
+      return result == null ? ResponseUtils.internalError(type) : result;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   protected <T, E> T execute0(RequestExecutor<T, E> executor, String uri, E data, boolean printResult)
