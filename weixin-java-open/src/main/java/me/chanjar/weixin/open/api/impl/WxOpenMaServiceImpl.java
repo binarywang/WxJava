@@ -596,4 +596,14 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     String url = API_GET_ASYNC_COMMIT_RESULT + "?task_id=" + SensitiveRequestUtils.encodeQueryValue(taskId);
     return postSensitive(url, new JsonObject(), WxOpenMaAsyncCommitResult.class);
   }
+
+  @Override
+  public WxOpenMaEffectiveDomainResult getEffectiveDomain() throws WxErrorException {
+    return WxMaGsonBuilder.create().fromJson(post(API_GET_EFFECTIVE_DOMAIN, "{}"), WxOpenMaEffectiveDomainResult.class);
+  }
+
+  @Override
+  public WxOpenMaEffectiveWebViewDomainResult getEffectiveWebViewDomain() throws WxErrorException {
+    return WxMaGsonBuilder.create().fromJson(post(API_GET_EFFECTIVE_WEBVIEW_DOMAIN, "{}"), WxOpenMaEffectiveWebViewDomainResult.class);
+  }
 }

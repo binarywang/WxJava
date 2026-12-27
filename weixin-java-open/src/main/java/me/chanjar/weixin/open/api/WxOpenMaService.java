@@ -987,4 +987,30 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenMaAsyncCommitResult getAsyncCommitResult(String taskId) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持获取异步上传代码结果");
   }
+
+  /** 获取发布后生效服务器域名列表。 */
+  String API_GET_EFFECTIVE_DOMAIN = "https://api.weixin.qq.com/wxa/get_effective_domain";
+
+  /** 获取发布后生效业务域名列表。 */
+  String API_GET_EFFECTIVE_WEBVIEW_DOMAIN = "https://api.weixin.qq.com/wxa/get_effective_webviewdomain";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_geteffectiveserverdomain.html">获取发布后生效服务器域名列表</a>。
+   *
+   * @return 公众平台、第三方平台、直接配置和最后一次提交或发布后生效的域名
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaEffectiveDomainResult getEffectiveDomain() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取发布后生效服务器域名列表");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_geteffectivejumpdomain.html">获取发布后生效业务域名列表</a>。
+   *
+   * @return 公众平台、第三方平台、直接配置和最后一次提交或发布后生效的域名
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaEffectiveWebViewDomainResult getEffectiveWebViewDomain() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取发布后生效业务域名列表");
+  }
 }
