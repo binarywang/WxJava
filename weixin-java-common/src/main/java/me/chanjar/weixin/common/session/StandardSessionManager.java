@@ -93,6 +93,7 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
     }
     if (session != null) {
       session.access();
+      SessionAccessScope.record(this, session);
       return session.getSession();
     }
 
@@ -108,6 +109,7 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
     }
 
     session.access();
+    SessionAccessScope.record(this, session);
     return session.getSession();
   }
 

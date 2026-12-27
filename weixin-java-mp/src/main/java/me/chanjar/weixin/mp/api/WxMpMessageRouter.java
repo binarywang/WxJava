@@ -6,8 +6,7 @@ import me.chanjar.weixin.common.api.MessageRouterExecutors;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.api.WxMessageDuplicateChecker;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateCheckerSingleton;
-import me.chanjar.weixin.common.session.InternalSession;
-import me.chanjar.weixin.common.session.InternalSessionManager;
+import me.chanjar.weixin.common.session.SessionAccessScope;
 import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.LogExceptionHandler;
@@ -245,15 +244,14 @@ public class WxMpMessageRouter {
     }
 
     WxMpXmlOutMessage res = null;
-    final List<Future<?>> futures = new ArrayList<>();
 
     for (final WxMpMessageRouterRule rule : matchRules) {
       // 返回最后一个非异步的rule的执行结果
       if (rule.isAsync()) {
         //获取当前线程使用的实际appId。兼容只有一个appId，且未显式设置当前使用的appId的情况
         String appId = mpService.getWxMpConfigStorage().getAppId();
-        futures.add(
-          this.executorService.submit(() -> {
+        this.executorService.submit(() -> {
+          try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, wxMessage.getFromUser())) {
             String previous = WxMpConfigStorageHolder.get();
             try {
               mpService.switchoverTo(appId);
@@ -266,35 +264,17 @@ public class WxMpMessageRouter {
                 WxMpConfigStorageHolder.set(previous);
               }
             }
-          })
-        );
+          } catch (Throwable error) {
+            log.error("异步消息处理失败", error);
+          }
+        });
       } else {
-        res = rule.service(wxMessage, context, mpService, this.sessionManager, this.exceptionHandler);
-        // 在同步操作结束，session访问结束
-        log.debug("End session access: async=false, sessionId={}", wxMessage.getFromUser());
-        sessionEndAccess(wxMessage);
-      }
-    }
-
-    if (futures.isEmpty()) {
-      return res;
-    }
-
-    this.executorService.submit(() -> {
-      for (Future<?> future : futures) {
-        try {
-          future.get();
-          log.debug("End session access: async=true, sessionId={}", wxMessage.getFromUser());
-          // 异步操作结束，session访问结束
-          sessionEndAccess(wxMessage);
-        } catch (InterruptedException e) {
-          log.error("Error happened when wait task finish", e);
-          Thread.currentThread().interrupt();
-        } catch (ExecutionException e) {
-          log.error("Error happened when wait task finish", e);
+        try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, wxMessage.getFromUser())) {
+          res = rule.service(wxMessage, context, mpService, this.sessionManager, this.exceptionHandler);
         }
       }
-    });
+    }
+
     return res;
   }
 
@@ -338,15 +318,5 @@ public class WxMpMessageRouter {
 
     return this.messageDuplicateChecker.isDuplicate(messageId.toString());
 
-  }
-
-  /**
-   * 对session的访问结束.
-   */
-  private void sessionEndAccess(WxMpXmlMessage wxMessage) {
-    InternalSession session = ((InternalSessionManager) this.sessionManager).findSession(wxMessage.getFromUser());
-    if (session != null) {
-      session.endAccess();
-    }
   }
 }
