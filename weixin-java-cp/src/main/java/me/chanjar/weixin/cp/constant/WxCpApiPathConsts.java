@@ -780,6 +780,12 @@ public interface WxCpApiPathConsts {
     String WEDOC_SMARTDOC_DELETE_SMARTSHEET = "/cgi-bin/wedoc/smartdoc/delete_smartsheet";
     /** 更新数据表。 */
     String WEDOC_SMARTDOC_UPDATE_SMARTSHEET = "/cgi-bin/wedoc/smartdoc/update_smartsheet";
+    /** 发布智能文档。 */
+    String WEDOC_SMARTDOC_PUBLISH = "/cgi-bin/wedoc/smartdoc/publish";
+    /** 取消发布智能文档。 */
+    String WEDOC_SMARTDOC_CANCEL_PUBLISH = "/cgi-bin/wedoc/smartdoc/cancel_publish";
+    /** 修改发布页可查看范围。 */
+    String WEDOC_SMARTDOC_PUBLISH_SETTING = "/cgi-bin/wedoc/smartdoc/publish_setting";
     String WEDOC_SMARTSHEET_ADD_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/add_field_group";
     String WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/delete_field_groups";
     String WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/update_field_group";

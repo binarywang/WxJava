@@ -143,4 +143,31 @@ public interface WxCpSmartDocService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxCpSmartDocSheetResult updateSmartSheet(String docId, WxCpSmartDocSheet info) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101616">发布智能文档</a>。
+   *
+   * @param request 发布参数，默认仅企业内可见，指定成员时须提供 authList
+   * @return 发布智能文档响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocPublishResult publish(WxCpSmartDocPublishRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101617">取消发布智能文档</a>。
+   *
+   * @param docId 智能文档 ID
+   * @return 取消发布智能文档响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpBaseResp cancelPublish(String docId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101618">修改发布页可查看范围</a>。
+   *
+   * @param request 指定发布范围，范围为 4 时须提供成员或部门列表
+   * @return 修改发布页可查看范围响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpBaseResp publishSetting(WxCpSmartDocPublishRequest request) throws WxErrorException;
 }

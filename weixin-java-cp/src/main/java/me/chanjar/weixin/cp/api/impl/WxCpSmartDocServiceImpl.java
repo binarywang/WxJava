@@ -120,4 +120,19 @@ public class WxCpSmartDocServiceImpl implements WxCpSmartDocService {
     body.add("info", WxCpGsonBuilder.create().toJsonTree(info));
     return post(WEDOC_SMARTDOC_UPDATE_SMARTSHEET, body, WxCpSmartDocSheetResult.class);
   }
+
+  @Override
+  public WxCpSmartDocPublishResult publish(WxCpSmartDocPublishRequest request) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_PUBLISH, request, WxCpSmartDocPublishResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp cancelPublish(String docId) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_CANCEL_PUBLISH, document(docId), WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpBaseResp publishSetting(WxCpSmartDocPublishRequest request) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_PUBLISH_SETTING, request, WxCpBaseResp.class);
+  }
 }
