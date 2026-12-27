@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -27,6 +28,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_EXTERNAL_USERID_TO_PENDING_ID;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_LIST_IDS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_UNIONID_TO_EXTERNAL_USERID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_UNIONID_TO_PENDING_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_CORPINFO;
@@ -208,5 +210,12 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
       request.addProperty("chat_id", chatId);
     }
     return executeChainRequest(CHAIN_EXTERNAL_USERID_TO_PENDING_ID, request, WxCpChainPendingIdListResult.class);
+  }
+
+  @Override
+  public WxCpChainRuleIdsResult listChainRuleIds(String chainId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    return executeChainRequest(CHAIN_LIST_IDS, request, WxCpChainRuleIdsResult.class);
   }
 }

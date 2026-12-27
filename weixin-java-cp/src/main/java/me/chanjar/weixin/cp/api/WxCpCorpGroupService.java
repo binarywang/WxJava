@@ -11,6 +11,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 
@@ -178,5 +179,16 @@ public interface WxCpCorpGroupService {
   default WxCpChainPendingIdListResult externalUserIdToPendingId(List<String> externalUserIds, String chatId)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持批量查询上下游客户原有的临时外部联系人 ID");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95631">获取上下游对接规则 ID 列表</a>。
+   *
+   * @param chainId 上下游 ID
+   * @return 当前上下游的对接规则 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainRuleIdsResult listChainRuleIds(String chainId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取上下游对接规则 ID 列表");
   }
 }

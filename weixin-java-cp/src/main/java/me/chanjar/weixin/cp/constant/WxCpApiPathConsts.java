@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 获取上下游对接规则 ID 列表。 */
+    String CHAIN_LIST_IDS = "/cgi-bin/corpgroup/rule/list_ids";
+
     /** 批量查询上下游客户原有的临时外部联系人 ID。 */
     String CHAIN_EXTERNAL_USERID_TO_PENDING_ID = "/cgi-bin/corpgroup/batch/external_userid_to_pending_id";
 
