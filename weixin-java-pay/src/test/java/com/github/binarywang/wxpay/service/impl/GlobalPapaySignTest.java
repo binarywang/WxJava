@@ -43,4 +43,17 @@ public class GlobalPapaySignTest {
         + "\"return_appid\":\"back\",\"return_url\":\"https://example.org/done\"}");
     assertEquals(request.getAppId(), "unused");
   }
+
+  @Test
+  public void jsapiUsesConfiguredGatewayAndExplicitApp() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"sign_url\":\"https://example.org/js\"}");
+    client.getConfig().setApiHostUrl("https://proxy.test/");
+    client.getConfig().setApiHostUrlPath("/gateway/");
+    GlobalPapaySignRequest request = request().setAppId("app").setOpenId("u").setUserClientIp("unused")
+      .setReturnUrl("https://example.org/done").setExpiredTime("2027-01-01T12:00:00+08:00");
+    assertEquals(client.getGlobalPapayService().preSignJsapi(request).getSignUrl(), "https://example.org/js");
+    client.check("POST", "https://proxy.test/gateway/v3/global/papay/contracts/jsapi-pre-entrust-sign",
+      COMMON + "\"appid\":\"app\",\"openid\":\"u\",\"return_url\":\"https://example.org/done\","
+        + "\"expired_time\":\"2027-01-01T12:00:00+08:00\"}");
+  }
 }

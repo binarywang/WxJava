@@ -56,4 +56,12 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     body.remove("openid");
     return sign("/v3/global/papay/contracts/h5-pre-entrust-sign", body);
   }
+
+  @Override
+  public GlobalPapaySignResult preSignJsapi(GlobalPapaySignRequest request) throws WxPayException {
+    JsonObject body = signBody(request);
+    body.remove("return_appid");
+    body.remove("user_client_ip");
+    return sign("/v3/global/papay/contracts/jsapi-pre-entrust-sign", body);
+  }
 }
