@@ -4,11 +4,18 @@ import com.github.binarywang.wxpay.bean.productcoupon.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.codec.digest.DigestUtils;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.io.UnsupportedEncodingException;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -207,5 +214,36 @@ public class ProductCouponServiceImpl implements ProductCouponService {
   public CouponNotifyConfig setNotifyConfig(SetNotifyConfigRequest request) throws WxPayException {
     String url = url("/v3/marketing/partner/product-coupon/notify-configs");
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), CouponNotifyConfig.class);
+  }
+
+  @Override
+  public SubmitImageTaskResult submitImageTask(SubmitImageTaskRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/image-generation-tasks");
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), SubmitImageTaskResult.class);
+  }
+
+  @Override
+  public ImageTaskResult getImageTask(String taskId, GetImageTaskRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/image-generation-tasks/%s",
+      taskId);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), ImageTaskResult.class);
+  }
+
+  @Override
+  public CouponImageResult uploadImage(File image) throws WxPayException, IOException {
+    String url = url("/v3/marketing/partner/product-coupon/media/upload-image");
+    String filename = image.getName();
+    if (filename.indexOf('"') >= 0 || filename.indexOf('\\') >= 0 || filename.chars().anyMatch(Character::isISOControl)) {
+      throw new IllegalArgumentException("Invalid image filename");
+    }
+    String digest;
+    try (InputStream input = new FileInputStream(image)) {
+      digest = DigestUtils.sha256Hex(input);
+    }
+    try (InputStream input = new FileInputStream(image)) {
+      WechatPayUploadHttpPost post = new WechatPayUploadHttpPost.Builder(URI.create(url))
+        .withImage(filename, digest, input).build();
+      return GSON.fromJson(payService.postV3(url, post), CouponImageResult.class);
+    }
   }
 }

@@ -1,5 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.apache.http.client.methods.HttpPost;
 import org.testng.Assert;
 
@@ -9,6 +12,7 @@ class ProductCouponTestClient extends WxPayServiceImpl {
   private String url;
   private String body;
   HttpPost upload;
+  String multipart;
 
   ProductCouponTestClient(String response) {
     this.response = response;
@@ -27,6 +31,13 @@ class ProductCouponTestClient extends WxPayServiceImpl {
   @Override
   public String postV3(String url, HttpPost post) {
     this.upload = post;
+    try {
+      ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+      post.getEntity().writeTo(bytes);
+      this.multipart = new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      throw new AssertionError(e);
+    }
     return record("POST", url, null);
   }
 

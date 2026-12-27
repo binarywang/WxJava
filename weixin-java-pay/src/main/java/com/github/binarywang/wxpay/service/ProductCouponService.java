@@ -3,6 +3,9 @@ package com.github.binarywang.wxpay.service;
 import com.github.binarywang.wxpay.bean.productcoupon.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
+import java.io.File;
+import java.io.IOException;
+
 /** 微信支付服务商商品券，支持单券和券组。 */
 public interface ProductCouponService {
 
@@ -269,4 +272,36 @@ public interface ProductCouponService {
    * @throws WxPayException 微信支付接口调用失败
    */
   CouponNotifyConfig setNotifyConfig(SetNotifyConfigRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327735">提交图片生成任务（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327752">提交图片生成任务（多次优惠）</a>。
+   *
+   * @param request 提交图片生成任务参数
+   * @return 提交图片生成任务结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  SubmitImageTaskResult submitImageTask(SubmitImageTaskRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327739">查询图片生成任务执行结果（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327753">查询图片生成任务执行结果（多次优惠）</a>。
+   *
+   * @param taskId 任务 ID
+   * @param request 查询图片生成任务执行结果参数
+   * @return 查询图片生成任务执行结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  ImageTaskResult getImageTask(String taskId, GetImageTaskRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781275">图片上传（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435731">图片上传（多次优惠）</a>。
+   *
+   * @param image 待上传的 JPG、BMP 或 PNG 图片
+   * @return 图片上传结果
+   * @throws WxPayException 微信支付接口调用失败
+   * @throws IOException 读取图片失败
+   */
+  CouponImageResult uploadImage(File image) throws WxPayException, IOException;
 }
