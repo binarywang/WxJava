@@ -14,6 +14,12 @@ public class WxStoreApiUrlConstants {
   public interface Present {
     String LIST_ACTIVITIES = "https://api.weixin.qq.com/channels/ec/b2c/activity/list/promoter/get";
     String GET_ACTIVITY = "https://api.weixin.qq.com/channels/ec/b2c/activity/info/promoter/get";
+    String SET_RECEIVER = "https://api.weixin.qq.com/channels/ec/order/presentorder/receiver/set";
+    String CREATE_ORDER = "https://api.weixin.qq.com/channels/ec/order/presentorder/create";
+    String LIST_ORDERS = "https://api.weixin.qq.com/channels/ec/order/presentlist/get";
+    String LIST_RECEIVER_ORDERS = "https://api.weixin.qq.com/channels/ec/order/receiverorderlist/get";
+    String GET_ORDER = "https://api.weixin.qq.com/channels/ec/order/present/get";
+    String SET_WISH_MESSAGE = "https://api.weixin.qq.com/channels/ec/order/presentorder/wishmessage/set";
   }
 
   /**
