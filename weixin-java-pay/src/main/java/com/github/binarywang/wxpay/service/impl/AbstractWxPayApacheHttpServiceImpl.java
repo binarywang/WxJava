@@ -36,9 +36,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLContext;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -169,28 +170,54 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     HttpGet httpGet = new WxPayV3DownloadHttpGet(url);
     this.configureRequest(httpGet);
     CloseableHttpClient httpClient = this.createApiV3HttpClient();
-    try (CloseableHttpResponse response = httpClient.execute(httpGet)) {
-      //v3已经改为通过状态码判断200 204 成功
+    CloseableHttpResponse response = null;
+    try {
+      response = httpClient.execute(httpGet);
       int statusCode = response.getStatusLine().getStatusCode();
       Header contentType = response.getFirstHeader(HttpHeaders.CONTENT_TYPE);
-      boolean isJsonContentType = Objects.nonNull(contentType) && ContentType.APPLICATION_JSON.getMimeType()
-        .equals(ContentType.parse(String.valueOf(contentType.getValue())).getMimeType());
-      if ((HttpStatus.SC_OK == statusCode || HttpStatus.SC_NO_CONTENT == statusCode) && !isJsonContentType) {
-        log.info("\n【请求地址】：{}\n", url);
-        return response.getEntity().getContent();
+      boolean isJsonContentType = contentType != null && ContentType.APPLICATION_JSON.getMimeType()
+        .equals(ContentType.parse(contentType.getValue()).getMimeType());
+      HttpEntity entity = response.getEntity();
+      if (entity == null) {
+        throw new WxPayException("微信支付下载响应为空");
       }
-
-      //response里的header有content-type=json说明返回了错误信息
-      //有错误提示信息返回
-      String responseString = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
-      JsonObject jsonObject = GsonParser.parse(responseString);
-      throw convertException(jsonObject);
+      if ((statusCode == HttpStatus.SC_OK || statusCode == HttpStatus.SC_NO_CONTENT) && !isJsonContentType) {
+        log.info("微信支付文件下载，响应状态码：{}", statusCode);
+        return downloadStream(httpGet, response, entity.getContent());
+      }
+      throw convertException(GsonParser.parse(EntityUtils.toString(entity, StandardCharsets.UTF_8)));
     } catch (Exception e) {
-      log.error("\n【请求地址】：{}\n【异常信息】：{}", url, e.getMessage());
+      try {
+        if (response != null) {
+          response.close();
+        }
+      } catch (IOException closeError) {
+        e.addSuppressed(closeError);
+      } finally {
+        httpGet.releaseConnection();
+      }
+      log.error("微信支付文件下载失败，异常类型：{}", e.getClass().getSimpleName());
       throw (e instanceof WxPayException) ? (WxPayException) e : new WxPayException(e.getMessage(), e);
-    } finally {
-      httpGet.releaseConnection();
     }
+  }
+
+  private static InputStream downloadStream(HttpGet request, CloseableHttpResponse response, InputStream content) {
+    return new FilterInputStream(content) {
+      private boolean closed;
+
+      @Override
+      public synchronized void close() throws IOException {
+        if (closed) {
+          return;
+        }
+        closed = true;
+        try (CloseableHttpResponse ignored = response) {
+          super.close();
+        } finally {
+          request.releaseConnection();
+        }
+      }
+    };
   }
 
   @Override

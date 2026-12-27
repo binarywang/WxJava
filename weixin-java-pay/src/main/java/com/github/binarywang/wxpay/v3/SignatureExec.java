@@ -92,8 +92,9 @@ public class SignatureExec implements ClientExecChain {
     // 对成功应答验签
     StatusLine statusLine = response.getStatusLine();
     if (statusLine.getStatusCode() >= 200 && statusLine.getStatusCode() < 300) {
-      convertToRepeatableResponseEntity(response);
+      // 下载响应无需重复读取，账单文件可能超过单个字节数组的容量。
       if (!(request.getOriginal() instanceof WxPayV3DownloadHttpGet)) {
+        convertToRepeatableResponseEntity(response);
         if (!validator.validate(response)) {
           throw new HttpException("应答的微信支付签名验证失败");
         }

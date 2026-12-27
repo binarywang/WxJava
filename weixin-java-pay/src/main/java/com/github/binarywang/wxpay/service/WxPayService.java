@@ -248,8 +248,8 @@ public interface WxPayService {
    * 发送下载 V3请求，得到响应流.
    *
    * @param url 请求地址
-   * @return 返回请求响应流 input stream
-   * @throws WxPayException the wx pay exception
+   * @return 文件响应流，调用方须使用 try-with-resources 关闭以释放连接
+   * @throws WxPayException 微信返回错误或下载失败
    */
   InputStream downloadV3(String url) throws WxPayException;
 
@@ -1491,8 +1491,8 @@ public interface WxPayService {
    * </pre>
    *
    * @param url 微信返回的账单地址。
-   * @return 返回数据 return input stream
-   * @throws WxPayException the wx pay exception
+   * @return 原始账单流，调用方须使用 try-with-resources 关闭以释放连接
+   * @throws WxPayException 微信返回错误或下载失败
    */
   InputStream downloadBill(String url) throws WxPayException;
 
