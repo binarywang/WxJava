@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 更新上下游对接规则。 */
+    String CHAIN_MODIFY_RULE = "/cgi-bin/corpgroup/rule/modify_rule";
+
     /** 新增上下游对接规则。 */
     String CHAIN_ADD_RULE = "/cgi-bin/corpgroup/rule/add_rule";
 

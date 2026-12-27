@@ -218,4 +218,17 @@ public interface WxCpCorpGroupService {
   default WxCpChainRuleIdResult addChainRule(String chainId, WxCpChainRule ruleInfo) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持新增上下游对接规则");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95635">更新上下游对接规则</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param ruleId 对接规则 ID
+   * @param ruleInfo 同时包含上下游两侧的对接范围
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp modifyChainRule(String chainId, Long ruleId, WxCpChainRule ruleInfo) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新上下游对接规则");
+  }
 }

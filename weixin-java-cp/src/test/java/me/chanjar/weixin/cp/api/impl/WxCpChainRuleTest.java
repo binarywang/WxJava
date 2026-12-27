@@ -50,4 +50,15 @@ public class WxCpChainRuleTest {
       .setMemberCorpRange(new WxCpChainRule.MemberRange().setCorpIds(Collections.singletonList("corp")));
     assertEquals(new WxCpCorpGroupServiceImpl(cp).addChainRule("one", rule).getRuleId().longValue(), 10L);
   }
+
+  @Test
+  public void updatesRuleWithDepartmentAndGroupRanges() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/corpgroup/rule/modify_rule", "{\"chain_id\":\"one\",\"rule_id\":10,"
+      + "\"rule_info\":{\"owner_corp_range\":{\"departmentids\":[\"01\"]},\"member_corp_range\":{\"groupids\":[\"02\"]}}}"))
+      .thenReturn("{\"errcode\":0}");
+    WxCpChainRule rule = new WxCpChainRule()
+      .setOwnerCorpRange(new WxCpChainRule.OwnerRange().setDepartmentIds(Collections.singletonList("01")))
+      .setMemberCorpRange(new WxCpChainRule.MemberRange().setGroupIds(Collections.singletonList("02")));
+    assertTrue(new WxCpCorpGroupServiceImpl(cp).modifyChainRule("one", 10L, rule).success());
+  }
 }
