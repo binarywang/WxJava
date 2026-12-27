@@ -74,6 +74,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("review", plan["steps"][0])
     review = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True)
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")
+    business = review["steps"][0]["review"]["business"]
+    self.assertEqual(business["checks"][0]["id"], "app_identity")
+    self.assertEqual(business["sites"][0]["file"], "Gateway.java")
+    self.assertEqual(business["sites"][0]["observed"], {})
     execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
     self.assertEqual(execution["status"], "passed")
     self.assertNotIn("do-not-return", json.dumps(review))

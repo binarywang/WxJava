@@ -9,6 +9,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 有本地工具时使用 [plan --review 或 plan_integration](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#接入完整性检查) 收集目标模块线索。按 steps[].review.pending 验证调用与异常处理的关联、配置来源和测试断言。核实 testCandidates[].execution 的匹配范围和时效。区分未找到报告、执行失败与跳过，不将历史类级结果当作当前场景覆盖率。
 
+若返回 [review.business](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#微信业务专项审查)，从 sites 进入实际调用，按 checks[].verify 追踪到状态变更和持久化边界，用 regression 核查测试断言。observed 只帮助定位，不能据此认定检查通过或存在缺陷。没有命中时继续查看间接封装。
+
 ## 选择检查路径
 
 1. 从启动模块和构建产物确认实际依赖、激活的配置及账号模式，参考[版本核对](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)。按同版本源码核实 API 与默认行为。避免输出完整配置、签名原文、令牌或用户数据。

@@ -70,10 +70,43 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | dependency | resolved 表示在导出清单发现建议依赖，declared 仅发现声明，unconfirmed 需核实装配方式。版本差异另见 notes |
 | configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
 | calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
+| business | 在适用场景按[微信业务专项审查](#微信业务专项审查)定位调用和回归用例 |
 | exceptionMarkers | 同文件中首次出现的 catch、emptyCatch 和 throws 位置。需检查是否属于目标调用及异常传播路径 |
 | testCandidates | test 目录中同时有测试注解和目标调用的 Java 文件，最多五个。检查实际断言并单独运行测试 |
 | unreadableFiles | 无法读取的 Java 或配置文件数量 |
 | pending | 结合场景 acceptance 逐项核实。静态线索不能证明异常处理正确或测试覆盖充分 |
+
+### 微信业务专项审查
+
+例如，核查商城支付通知是否会重复入账。先选定业务模块，使用以下命令或向 plan_integration 传入 `{"topic":"pay-notify","answers":{},"review":true}`。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
+```
+
+查看 `steps[].review.business`。多步骤方案按场景分别审查。以下 12 个场景提供专项检查，其他场景沿用通用检查和指南验收项。
+
+| 场景 ID | 核查重点 |
+|---|---|
+| pay-notify | 原始通知与请求头、交易归属、整数分金额与币种、通知和查单的入账幂等 |
+| pay-jsapi、pay-app、pay-native、pay-h5 | 本地订单金额、渠道、回调地址，JSAPI 还需核实付款人绑定 |
+| pay-refund | 原订单总额、可退余额、退款单号复用和成功状态 |
+| miniapp-login、miniapp-phone | 应用与用户绑定、登录与手机号授权的区别 |
+| mp-oauth、cp-oauth | state 消费、应用或企业内的账号归属 |
+| multi-account、multi-tenant | 账号选择失败、线程复用和异常清理 |
+
+1. 按 anchor 找到 SDK 方法。sites 按相对路径及行号最多列出五处调用，truncated 表示还有其他位置。没有匹配时检查业务封装、实际依赖和调用方式。
+2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
+3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
+
+| 组合标记 | 代码线索 | 仍需核对 |
+|---|---|---|
+| totalComparison | getTotal 附近出现比较运算或 equals 等调用 | 比较的是本地订单金额还是其他数值，是否使用正确的数值比较 |
+| conditionalWrite | 出现 putIfAbsent 等常见方法名 | 数据库事务、唯一约束和失败重试 |
+| identityPair | AppID 和 OpenID 按此顺序相邻传递 | 两者来源、持久化键和唯一约束 |
+| cleanupInFinally | 对应的配置持有类在 finally 块内调用 remove | 该块是否覆盖目标调用及嵌套恢复路径 |
+
+工具扫描 Java 文本，忽略注释和字符串，不跟踪跨方法数据流、对象归属或事务。未发现标记时，先追踪其他层的实现。测试类报告不能证明某一条回归用例已运行。
 
 ### 核对测试执行记录
 

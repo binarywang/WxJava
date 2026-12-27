@@ -10,3 +10,4 @@ python3 scripts/ai-docs/check.py "$@"
 python3 -B scripts/ai-docs/test_tools.py
 python3 -B scripts/ai-docs/test_diagnostics.py
 python3 -B scripts/ai-docs/test_integration.py
+python3 -B scripts/ai-docs/test_business.py

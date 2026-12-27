@@ -31,7 +31,8 @@ def candidates(project, builds, build, steps, review):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
-  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {}, "classes": {}, "unreadable": 0}
+  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
+              "classes": {}, "business": {}, "unreadable": 0}
   for step in steps:
     step["reuseEvidence"] = []
   if not build:

@@ -6,6 +6,8 @@ IGNORED = re.compile(r'''(?://[^\n]*|/\*.*?(?:\*/|\Z)|""".*?(?:"""|\Z)|"(?:\\.|[
 IMPORT = re.compile(r"\bimport\s+([\w.]+)\s*;")
 COMPONENT = re.compile(r"Wx\w*(?:Services?|ConfigImpl|RedisOps)$")
 CALL = re.compile(r"(?<![\w$.])(?:this\s*\.\s*)?([\w$]+)((?:\s*\.\s*\w+\s*\(\s*\))*\s*\.\s*\w+\s*\()")
+CHANNELS = {"pay-jsapi": "JSAPI", "pay-app": "APP", "pay-h5": "H5", "pay-native": "NATIVE"}
+TRADE_TYPE = re.compile(r"\s*(?:[\w.]+\.)?TradeTypeEnum\s*\.\s*(\w+)\s*,")
 
 
 def clean(source):
@@ -27,7 +29,9 @@ def declarations(source, types):
 
 def calls(source):
   for match in CALL.finditer(source):
-    yield match[1], ".".join(re.findall(r"\.\s*(\w+)", match[2])), match.start()
+    chain = ".".join(re.findall(r"\.\s*(\w+)", match[2]))
+    channel = TRADE_TYPE.match(source, match.end()) if chain == "createOrderV3" else None
+    yield match[1], chain, match.start(), channel
 
 
 def targets(examples):
@@ -39,7 +43,7 @@ def targets(examples):
     for name, variable, _, factory in declarations(source, types):
       methods = result.setdefault(name, set())
       if not factory:
-        methods.update(chain for receiver, chain, _ in calls(source) if receiver == variable)
+        methods.update(chain for receiver, chain, _, _ in calls(source) if receiver == variable)
   return result
 
 
@@ -56,8 +60,9 @@ def inspect_java(path, relative, scenarios):
   if not declared:
     return
   references = {}
-  for receiver, chain, offset in calls(source):
-    references.setdefault(receiver, {}).setdefault(chain, offset)
+  for receiver, chain, offset, channel in calls(source):
+    key = (receiver, chain, channel[1] if channel else None)
+    references.setdefault(key, offset)
   for scenario, target in scenarios.items():
     hits = []
     for name, variable, offset, factory in declared:
@@ -66,8 +71,10 @@ def inspect_java(path, relative, scenarios):
       hits.append((1 if factory else 2, offset, name, ""))
       if not factory:
         for chain in target[name]:
-          if chain in references.get(variable, {}):
-            hits.append((0, references[variable][chain], name, chain))
+          for channel in {None, CHANNELS.get(scenario)}:
+            location = references.get((variable, chain, channel))
+            if location is not None:
+              hits.append((0, location, name, chain))
     if hits:
       rank, offset, name, chain = min(hits)
       evidence = {"file": relative, "line": source.count("\n", 0, offset) + 1,

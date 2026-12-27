@@ -120,7 +120,7 @@ def main():
   planner.add_argument("--build", default="")
   planner.add_argument("--classpath-file", type=Path)
   planner.add_argument("--verify", action="store_true")
-  planner.add_argument("--review", action="store_true", help="检查业务模块的接入线索")
+  planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)
