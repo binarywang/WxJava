@@ -107,6 +107,7 @@ public interface WxMpUserService {
     /**
      * <pre>
      * 获取用户列表（全部）
+     * 若微信返回重复的分页游标，抛出 WxErrorException，不返回部分列表。
      * 公众号可通过本接口来获取账号的关注者列表，
      * 关注者列表由一串OpenID（加密后的微信号，每个用户对每个公众号的OpenID是唯一的）组成。
      * @return 用户列表，包含所有关注者的OpenID列表
