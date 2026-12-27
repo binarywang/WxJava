@@ -365,6 +365,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Setting {
+    /** 查询域名配置。 */
+    String GET_DOMAIN_INFO_URL = "https://api.weixin.qq.com/wxa/getwxadevinfo";
+
     /**
      * 修改服务器地址：https://open.weixin.qq.com/cgi-bin/showdocument?action=dir_list&t=resource/res_list&verify=1&id=open1489138143_WPbOO&token=&lang=zh_CN
      * access_token 为 authorizer_access_token

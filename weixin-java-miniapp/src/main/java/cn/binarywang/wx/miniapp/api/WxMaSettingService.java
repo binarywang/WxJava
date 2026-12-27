@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api;
 
 import cn.binarywang.wx.miniapp.bean.WxMaDomainAction;
+import cn.binarywang.wx.miniapp.bean.WxMaDomainInfoResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -50,4 +51,15 @@ public interface WxMaSettingService {
    * @throws WxErrorException 失败时抛出，具体错误码请看文档
    */
   void unbindTester(String wechatId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getdomaininfo.html">查询小程序域名配置</a>。
+   *
+   * @param action getbizdomain 查询业务域名，getserverdomain 查询服务器域名，传 null 查询全部
+   * @return 配置的域名列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaDomainInfoResult getDomainInfo(String action) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询小程序域名配置");
+  }
 }
