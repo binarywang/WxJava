@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 
 import java.util.List;
@@ -24,4 +25,14 @@ public interface WxCpCorpGroupService {
    * @throws WxErrorException the wx error exception
    */
   List<WxCpCorpGroupCorp> listAppShareInfo(Long agentId, Integer businessType, String corpId, Integer limit, String cursor) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95820">获取上下游列表</a>。
+   *
+   * @return 应用可见的上下游 ID 及名称
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainListResult getChainList() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取上下游列表");
+  }
 }

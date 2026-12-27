@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 获取上下游列表。 */
+    String GET_CHAIN_LIST = "/cgi-bin/corpgroup/corp/get_chain_list";
+
     /**
      * 获取应用共享信息
      * https://developer.work.weixin.qq.com/document/path/93403

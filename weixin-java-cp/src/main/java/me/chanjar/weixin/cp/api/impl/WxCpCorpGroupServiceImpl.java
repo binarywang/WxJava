@@ -3,15 +3,21 @@ package me.chanjar.weixin.cp.api.impl;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpCorpGroupService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
 
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
 
 /**
@@ -41,5 +47,27 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
       new TypeToken<List<WxCpCorpGroupCorp>>() {
       }.getType()
     );
+  }
+
+  @Override
+  public WxCpChainListResult getChainList() throws WxErrorException {
+    return executeChainRequest(GET_CHAIN_LIST, null, WxCpChainListResult.class);
+  }
+
+  private <T extends WxCpBaseResp> T executeChainRequest(String path, JsonObject request, Class<T> responseType)
+    throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+    try {
+      String response = request == null ? cpService.get(url, null) : cpService.post(url, request.toString());
+      WxError error = WxError.fromJson(response, WxType.CP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
+      return WxCpGsonBuilder.create().fromJson(response, responseType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }
