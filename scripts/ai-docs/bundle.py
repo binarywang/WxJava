@@ -56,7 +56,7 @@ def bundle(tag=None, directory=ROOT / "target"):
   sources = ["llms.txt", "LICENSE", "docs/ai", "skills"]
   sources.extend("scripts/ai-docs/" + file for file in
                  ("wxjava.py", "doctor.py", "guide.py", "launch.py", "local_sdk.py", "preflight.py",
-                  "plan.py", "reuse.py", "completeness.py", "reports.py", "business.py",
+                  "plan.py", "reuse.py", "completeness.py", "reports.py", "business.py", "call_paths.py",
                   "wxjava_mcp.py", "mcp-requirements.txt"))
   files = {}
   for item in sources:

@@ -107,6 +107,14 @@ def expression(signal):
   return r"\b" + name + r"\s*\("
 
 
+class Method(NamedTuple):
+  header: int
+  body: int
+  end: int
+  name: str
+  declaration: int
+
+
 def method_ranges(source):
   """Pair braces and recognize method bodies, including annotated parameters and throws."""
   stack = []
@@ -115,7 +123,7 @@ def method_ranges(source):
     if token[0] == "{":
       header = source[previous:token.start()]
       end = re.search(r"\)\s*(?:throws\s+[\w.,$\s]+)?$", header)
-      method = False
+      method = None
       if end:
         depth = 1
         for i in range(end.start() - 1, -1, -1):
@@ -125,13 +133,14 @@ def method_ranges(source):
             depth -= 1
             if depth == 0:
               word = re.search(r"([\w$]+)\s*$", header[:i])
-              method = word and word[1] not in ("if", "for", "while", "catch", "switch", "try", "synchronized")
+              if word and word[1] not in ("if", "for", "while", "catch", "switch", "try", "synchronized"):
+                method = (word[1], previous + word.start())
               break
       stack.append((previous, token.end(), method))
     elif token[0] == "}" and stack:
       header_start, start, method = stack.pop()
       if method:
-        yield header_start, start, token.start()
+        yield Method(header_start, start, token.start(), *method)
     previous = token.end()
 
 
@@ -150,7 +159,7 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def sites(source, relative, scenarios):
+def sites(source, relative, scenarios, ranges):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
   if not active or "Wx" not in source:
@@ -159,10 +168,9 @@ def sites(source, relative, scenarios):
   declared = [(sdk, var, offset) for sdk, var, offset, factory in declarations(source, types) if not factory]
   if not declared:
     return
-  ranges = list(method_ranges(source))
 
   def enclosing(offset):
-    return next((bounds for bounds in ranges if bounds[0] <= offset < bounds[2]), None)
+    return next((bounds for bounds in ranges if bounds.header <= offset < bounds.end), None)
 
   receivers = {(sdk, var, enclosing(offset)) for sdk, var, offset in declared}
   for receiver, chain, offset, channel in calls(source):
@@ -171,34 +179,43 @@ def sites(source, relative, scenarios):
       if chain.split(".")[-1] != anchor:
         continue
       bounds = enclosing(offset)
-      if not bounds or offset < bounds[1]:
+      if not bounds or offset < bounds.body:
         continue
       if not any(chain in methods and ((sdk, receiver, bounds) in receivers or (sdk, receiver, None) in receivers)
                  for sdk, methods in target.items()):
         continue
-      _, start, end = bounds
       observed = {}
       if channel:
         if channel[1] != CHANNELS.get(name):
           continue
         observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start(1)) + 1
-      for check in checks:
-        for signal in check.signals:
-          if signal.startswith("TradeTypeEnum."):
-            continue
-          if signal == "cleanupInFinally":
-            holder = next(label for label in check.signals if label.endswith(".remove"))
-            location = cleanup_in_finally(source, start, end, holder)
-            if location is not None:
-              observed[signal] = source.count("\n", 0, location) + 1
-            continue
-          match = re.compile(expression(signal)).search(source, start, end)
-          if match:
-            observed[signal] = source.count("\n", 0, match.start()) + 1
-      yield name, {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
+      observed.update(observations(source, bounds, checks))
+      yield name, {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}, bounds
 
 
-def business_review(name, locations):
+def observations(source, bounds, checks):
+  """Return only allowlisted signal names and line numbers inside this method."""
+  start, end = bounds.body, bounds.end
+  observed = {}
+  for check in checks:
+    for signal in check.signals:
+      if signal.startswith("TradeTypeEnum."):
+        continue
+      if signal == "cleanupInFinally":
+        holder = next(label for label in check.signals if label.endswith(".remove"))
+        location = cleanup_in_finally(source, start, end, holder)
+        if location is not None:
+          observed[signal] = source.count("\n", 0, location) + 1
+        continue
+      match = re.compile(expression(signal)).search(source, start, end)
+      if match:
+        observed[signal] = source.count("\n", 0, match.start()) + 1
+  return observed
+
+
+def business_review(name, locations, graph):
   anchor, checks = RULES[name]
-  return {"anchor": anchor, "sites": locations[:5], "truncated": len(locations) > 5,
+  selected = locations[:5]
+  return {"anchor": anchor, "sites": [site for site, _ in selected], "truncated": len(locations) > 5,
+          "traces": graph.trace(selected, checks, observations),
           "checks": [check._asdict() for check in checks]}

@@ -78,6 +78,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(business["checks"][0]["id"], "app_identity")
     self.assertEqual(business["sites"][0]["file"], "Gateway.java")
     self.assertEqual(business["sites"][0]["observed"], {})
+    path = business["traces"]["paths"][0]
+    self.assertEqual(path["direction"], "callee")
+    self.assertIn("identityPair", path["observed"])
     execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
     self.assertEqual(execution["status"], "passed")
     self.assertNotIn("do-not-return", json.dumps(review))
@@ -128,7 +131,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
       (project / "Gateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService; class Gateway {'
-        'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return");}}')
+        'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return"); bind();}'
+        'void bind() {accounts.find(appId, openId);}}')
       tests = project / "src/test/java"
       tests.mkdir(parents=True)
       (tests / "LoginTest.java").write_text(

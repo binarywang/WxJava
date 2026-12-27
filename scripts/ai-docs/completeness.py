@@ -2,11 +2,11 @@
 import re
 
 if __package__:
-  from .business import RULES, business_review, sites
+  from .business import RULES, business_review, method_ranges, sites
   from .doctor import config_keys
   from .reuse import clean, inspect_java
 else:
-  from business import RULES, business_review, sites
+  from business import RULES, business_review, method_ranges, sites
   from doctor import config_keys
   from reuse import clean, inspect_java
 
@@ -35,10 +35,14 @@ def collect(path, relative, scenarios, evidence):
           if re.search(r"\bclass\s+" + re.escape(path.stem) + r"\b", source):
             evidence["classes"][hit["file"]] = (package[1] + "." if package else "") + path.stem
     return
-  for name, site in sites(source, relative.as_posix(), scenarios):
+  ranges = []
+  if evidence["graph"] is not None:
+    ranges = list(method_ranges(source))
+    evidence["graph"].add(relative.as_posix(), source, ranges)
+  for name, site, method in sites(source, relative.as_posix(), scenarios, ranges):
     entries = evidence["business"].setdefault(name, [])
-    entries.append(site)
-    entries.sort(key=lambda entry: (entry["file"], entry["line"]))
+    entries.append((site, method))
+    entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
     del entries[6:]
   for match in re.finditer(r"\b(catch\s*\([^)]*\)\s*\{|throws\s+[\w.]+)", source):
     marker = "throws" if match[1].startswith("throws") else "catch"
@@ -84,7 +88,7 @@ def summarize(step, dependency, evidence, resolved):
             "unreadableFiles": evidence["unreadable"], "pending": pending}
   scenario = step["scenario"]
   if scenario in RULES:
-    review["business"] = business_review(scenario, evidence["business"].get(scenario, []))
+    review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
     if not review["business"]["sites"]:
       pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
     pending.append("核对 business.checks 中的业务约束与回归用例，字段出现不代表已校验")

@@ -91,6 +91,12 @@ def attach_reports(project, build, steps, classes):
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
+    business = review.get("business", {})
+    sources = {build, *(call["file"] for call in review["calls"])}
+    for trace in business.get("traces", {}).get("paths", []):
+      sources.add(business["sites"][trace["siteIndex"]]["file"])
+      sources.add(trace["file"])
+      sources.update(hop["file"] for hop in trace["calls"])
     for test in review["testCandidates"]:
       matches = reports.get(classes.get(test["file"]), [])
       if not matches:
@@ -103,9 +109,8 @@ def attach_reports(project, build, steps, classes):
       status = next(key for key in ("failed", "flaky", "skipped", "passed") if counts[key])
       if status == "skipped" and counts["passed"]:
         status = "partial"
-      sources = [build, test["file"], *(call["file"] for call in review["calls"])]
       try:
-        if any((project / file).stat().st_mtime_ns > timestamp for file in sources):
+        if any((project / file).stat().st_mtime_ns > timestamp for file in sources | {test["file"]}):
           status = "stale"
       except OSError:
         status = "unknown"

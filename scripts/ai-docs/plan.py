@@ -5,6 +5,8 @@ import re
 
 if __package__:
   from .doctor import diagnose, files
+  from .business import RULES
+  from .call_paths import CallGraph
   from .completeness import collect, summarize
   from .guide import guide
   from .preflight import preflight
@@ -12,6 +14,8 @@ if __package__:
   from .reports import attach_reports
 else:
   from doctor import diagnose, files
+  from business import RULES
+  from call_paths import CallGraph
   from completeness import collect, summarize
   from guide import guide
   from preflight import preflight
@@ -33,6 +37,7 @@ def candidates(project, builds, build, steps, review):
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
               "classes": {}, "business": {}, "unreadable": 0}
+  evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
     step["reuseEvidence"] = []
   if not build:
@@ -59,6 +64,8 @@ def candidates(project, builds, build, steps, review):
       continue
     if role and len(result.setdefault(role, [])) < 5:
       result[role].append(relative.as_posix())
+  if evidence["graph"] is not None:
+    evidence["graph"].link()
   for step in steps:
     step["reuseEvidence"] = [row for _, row in ranked[step["scenario"]]]
   return result, evidence

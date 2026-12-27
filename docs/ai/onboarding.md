@@ -106,7 +106,35 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | identityPair | AppID 和 OpenID 按此顺序相邻传递 | 两者来源、持久化键和唯一约束 |
 | cleanupInFinally | 对应的配置持有类在 finally 块内调用 remove | 该块是否覆盖目标调用及嵌套恢复路径 |
 
-工具扫描 Java 文本，忽略注释和字符串，不跟踪跨方法数据流、对象归属或事务。未发现标记时，先追踪其他层的实现。测试类报告不能证明某一条回归用例已运行。
+工具扫描 Java 文本，忽略注释和字符串，不跟踪跨方法数据流、对象归属或事务。未发现标记时，先查看[跨方法调用路径](#跨方法调用路径)，再查找其他层的实现。测试类报告不能证明某一条回归用例已运行。
+
+### 跨方法调用路径
+
+对上述 12 个场景，使用同一条 `plan --review` 命令或 `plan_integration` 的 `review=true`。在 `steps[].review.business.traces.paths` 中，工具从每个已定位的 SDK 调用方法向上查调用方（caller），向下查辅助方法（callee），每个方向最多两层。只列出包含该场景标记的方法。
+
+例如，支付通知入口调用订单服务，订单服务再调用入账方法。下面是一条示意记录。
+
+```json
+{
+  "siteIndex": 0,
+  "direction": "callee",
+  "calls": [
+    {"file": "Entry.java", "line": 11},
+    {"file": "Book.java", "line": 3}
+  ],
+  "file": "Book.java",
+  "line": 4,
+  "observed": {"getTransactionId": 5, "conditionalWrite": 6}
+}
+```
+
+1. 用从 0 开始的 siteIndex 找到 business.sites 中的 SDK 调用。直接方法的 observed 和关联方法的 observed 分开记录。
+2. 按 calls 的实际调用顺序逐个打开文件。外层 file 和 line 是命中标记的方法声明，observed 指向该方法体中的行号。示例中应从 Entry.java 第 11 行追踪到 Book.java 第 3 行，再看第 4 行声明的方法。
+3. 对照实际参数、返回值和事务边界，确认第 5 行的交易号是否参与了第 6 行的条件写入，并补充重复通知与查单并发到达的回归测试。路径仅说明存在候选调用关系，不能证明某次请求经过了这些方法。
+
+范围限于同一构建模块的 Java 业务文件。支持同类直接调用、this 调用和能按声明类型定位的跨类调用。同名重载、重复类型和单文件多类型不做推断。接口动态分派、通配符导入、反射、复杂嵌套及异步任务需要手工跟踪。存在多条路径时每个方向对同一目标方法只保留一条。
+
+每个模块最多索引 4,194,304 个清理后的源码字符和 25,000 个调用候选，每个起点每个方向最多访问 64 个方法，每个场景最多返回 5 条路径。traces.truncated 表示触及容量或结果上限。即使未截断，空列表也不能证明没有关联实现。输出只包含位置、方向和预定义标记，不回传业务代码和参数值。
 
 ### 核对测试执行记录
 
@@ -117,7 +145,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件或已识别的业务调用文件，建议重新执行 |
+| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回路径涉及的源码，建议重新执行 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 
