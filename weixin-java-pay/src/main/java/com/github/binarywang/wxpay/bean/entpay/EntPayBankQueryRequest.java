@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,7 +16,7 @@ import lombok.NoArgsConstructor;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayBankQueryRequest extends EntPayQueryRequest {
   private static final long serialVersionUID = -479088843124447119L;
 

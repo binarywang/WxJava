@@ -1,7 +1,12 @@
 package me.chanjar.weixin.common.util.json;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
+import com.google.gson.annotations.SerializedName;
 import org.testng.annotations.Test;
+
+import java.util.Arrays;
+import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -137,6 +142,51 @@ public class GsonHelperTest {
     System.out.println(GsonHelper.buildJsonObject("num", 2, "string", "cde", "char", 'a', "bool", true));
   }
 
+  @Test
+  public void testBuildJsonObjectWithObjectList() {
+    JsonObject json = GsonHelper.buildJsonObject("items", Arrays.asList(new Item("a", 1), new Item("b", null)));
+    assertThat(json.toString()).isEqualTo("{\"items\":[{\"item_name\":\"a\",\"count\":1},{\"item_name\":\"b\"}]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithNumberList() {
+    JsonObject json = GsonHelper.buildJsonObject("ids", Arrays.asList(1L, 2L));
+    assertThat(json.toString()).isEqualTo("{\"ids\":[1,2]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithJsonElementList() {
+    JsonObject element = new JsonObject();
+    element.addProperty("id", 1);
+
+    JsonObject json = GsonHelper.buildJsonObject("items", Arrays.asList(new JsonPrimitive("x"), element));
+    assertThat(json.toString()).isEqualTo("{\"items\":[\"x\",{\"id\":1}]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithNullInList() {
+    JsonObject json = GsonHelper.buildJsonObject("items", Arrays.asList("a", null));
+    assertThat(json.toString()).isEqualTo("{\"items\":[\"a\",null]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithStringList() {
+    JsonObject json = GsonHelper.buildJsonObject("ids", Arrays.asList("a", "1", "<b>&\"c\""));
+    assertThat(json.toString()).isEqualTo("{\"ids\":[\"a\",\"1\",\"<b>&\\\"c\\\"\"]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithEmptyList() {
+    JsonObject json = GsonHelper.buildJsonObject("ids", Collections.emptyList());
+    assertThat(json.toString()).isEqualTo("{\"ids\":[]}");
+  }
+
+  @Test
+  public void testBuildJsonObjectWithArray() {
+    JsonObject json = GsonHelper.buildJsonObject("ids", new Long[]{1L, 2L});
+    assertThat(json.toString()).isEqualTo("{\"ids\":[1,2]}");
+  }
+
   /**
    * If the JSON property exists but is NOT a JSON array (e.g. a plain string),
    * getIntArray should return null gracefully rather than throwing ClassCastException.
@@ -160,5 +210,16 @@ public class GsonHelperTest {
     JsonObject json = new JsonObject();
     json.addProperty("items", "not-an-array");
     assertThat(GsonHelper.getLongArray(json, "items")).isNull();
+  }
+
+  private static class Item {
+    @SerializedName("item_name")
+    private final String itemName;
+    private final Integer count;
+
+    private Item(String itemName, Integer count) {
+      this.itemName = itemName;
+      this.count = count;
+    }
   }
 }

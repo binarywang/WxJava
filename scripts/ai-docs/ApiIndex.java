@@ -65,6 +65,42 @@ public class ApiIndex {
     return service;
   }
 
+  private static void collectBeans(ClassTree type, String parent, Map<String, Object> beans) {
+    String name = parent + "." + type.getSimpleName();
+    Map<String, Object> bean = new LinkedHashMap<>();
+    if (type.getExtendsClause() != null) {
+      bean.put("extends", type.getExtendsClause().toString());
+    }
+    List<Map<String, String>> fields = new ArrayList<>();
+    for (Tree member : type.getMembers()) {
+      if (member instanceof ClassTree && member.getKind() == Tree.Kind.CLASS) {
+        collectBeans((ClassTree) member, name, beans);
+      }
+      if (!(member instanceof VariableTree)) {
+        continue;
+      }
+      VariableTree variable = (VariableTree) member;
+      Set<Modifier> flags = variable.getModifiers().getFlags();
+      if (flags.contains(Modifier.STATIC) || flags.contains(Modifier.TRANSIENT)) {
+        continue;
+      }
+      Map<String, String> field = new LinkedHashMap<>();
+      field.put("name", variable.getName().toString());
+      field.put("type", variable.getType().toString());
+      for (AnnotationTree annotation : variable.getModifiers().getAnnotations()) {
+        String kind = annotation.getAnnotationType().toString();
+        kind = kind.substring(kind.lastIndexOf('.') + 1);
+        if (kind.equals("SerializedName") || kind.equals("JsonProperty")
+          || kind.equals("XStreamAlias") || kind.equals("WxXmlAlias")) {
+          field.put(kind, annotation.toString());
+        }
+      }
+      fields.add(field);
+    }
+    bean.put("fields", fields);
+    beans.put(name, bean);
+  }
+
   public static void main(String[] args) throws Exception {
     Path output = Paths.get(args[0]);
     List<File> sources = new ArrayList<>();
@@ -80,7 +116,16 @@ public class ApiIndex {
       for (CompilationUnitTree unit : task.parse()) {
         Path source = Paths.get("").toAbsolutePath().relativize(Paths.get(unit.getSourceFile().toUri()));
         for (Tree tree : unit.getTypeDecls()) {
-          if (tree.getKind() != Tree.Kind.INTERFACE) {
+          if (tree.getKind() == Tree.Kind.CLASS && unit.getPackageName() != null
+              && (unit.getPackageName() + ".").contains(".bean.")
+              && source.getFileName().toString().equals(((ClassTree) tree).getSimpleName() + ".java")) {
+            Map<String, Object> beans = new TreeMap<>();
+            collectBeans((ClassTree) tree, unit.getPackageName().toString(), beans);
+            String name = unit.getPackageName() + "." + ((ClassTree) tree).getSimpleName();
+            Path folder = Files.createDirectories(output.resolve(source.getName(0)).resolve("fields"));
+            Files.write(folder.resolve(name + ".json"), JSON.toJson(beans).getBytes(UTF_8));
+          }
+          if (tree.getKind() != Tree.Kind.INTERFACE || !source.toString().endsWith("Service.java")) {
             continue;
           }
           ClassTree type = (ClassTree) tree;

@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.entwxpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntWxEmpPayRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -3677217123742740648L;
 
@@ -33,7 +33,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
@@ -47,7 +47,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -60,7 +60,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * 描述：微信支付分配的终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -76,7 +76,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("check_name")
+  @WxXmlAlias("check_name")
   private String checkName;
 
   /**
@@ -90,7 +90,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * 如果check_name设置为FORCE_CHECK或OPTION_CHECK，  则必填用户真实姓名
    * </pre>
    */
-  @XStreamAlias("re_user_name")
+  @WxXmlAlias("re_user_name")
   private String reUserName;
 
   /**
@@ -104,7 +104,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("amount")
+  @WxXmlAlias("amount")
   private Integer amount;
 
   /**
@@ -118,7 +118,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("desc")
+  @WxXmlAlias("desc")
   private String description;
 
   /**
@@ -132,7 +132,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -145,7 +145,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("ww_msg_type")
+  @WxXmlAlias("ww_msg_type")
   private String wwMsgType;
 
   /**
@@ -157,7 +157,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    *   描述：ww_msg_type为APPROVAL _MSG时，需要填写approval_number
    * </pre>
    */
-  @XStreamAlias("approval_number")
+  @WxXmlAlias("approval_number")
   private String approvalNumber;
 
   /**
@@ -169,7 +169,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    *   描述：ww_msg_type为APPROVAL _MSG时，需要填写1
    * </pre>
    */
-  @XStreamAlias("approval_type")
+  @WxXmlAlias("approval_type")
   private Integer approvalType;
 
 
@@ -183,7 +183,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
@@ -195,7 +195,7 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
    *   描述：以企业应用的名义付款，企业应用id，整型，可在企业微信管理端应用的设置页面查看。
    * </pre>
    */
-  @XStreamAlias("agentid")
+  @WxXmlAlias("agentid")
   private Integer agentId;
 
 

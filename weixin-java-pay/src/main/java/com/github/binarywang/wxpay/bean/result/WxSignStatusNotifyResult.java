@@ -1,15 +1,14 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
@@ -23,7 +22,7 @@ import org.w3c.dom.Document;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxSignStatusNotifyResult extends BaseWxPayResult {
 
   private static final long serialVersionUID = 1L;
@@ -31,57 +30,57 @@ public class WxSignStatusNotifyResult extends BaseWxPayResult {
   /**
    * 签约协议号
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
    * 模板ID
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
    * 用户表示
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openId;
 
   /**
    * 变更类型， ADD：签约，DELETE：解约
    */
-  @XStreamAlias("change_type")
+  @WxXmlAlias("change_type")
   private String changeType;
 
   /**
    * 操作时间
    */
-  @XStreamAlias("operate_time")
+  @WxXmlAlias("operate_time")
   private String operateTime;
 
   /**
    * 委托代扣协议ID
    */
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
   /**
    * 协议到期时间，ADD会有，长期有效，忽略
    * 非必传
    */
-  @XStreamAlias("contract_expired_time")
+  @WxXmlAlias("contract_expired_time")
   private String contractExpiredTime;
 
   /**
    * DELETE时返回，0: 未解约，1：有效期过期自动解约，2：用户主动解约，3：商户api解约，4：商户平台解约，5：用户账号注销
    * 非必传
    */
-  @XStreamAlias("contract_termination_mode")
+  @WxXmlAlias("contract_termination_mode")
   private Integer contractTerminationMode;
 
   /**
    * 请求序列号
    */
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
@@ -110,9 +109,7 @@ public class WxSignStatusNotifyResult extends BaseWxPayResult {
    * @return the wx sign result
    */
   public static WxSignStatusNotifyResult fromXML(String xmlString) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(WxSignStatusNotifyResult.class);
-    WxSignStatusNotifyResult result = (WxSignStatusNotifyResult) xstream.fromXML(xmlString);
+    WxSignStatusNotifyResult result = WxXmlMapper.fromXml(WxSignStatusNotifyResult.class, xmlString);
     result.setXmlString(xmlString);
     return result;
   }

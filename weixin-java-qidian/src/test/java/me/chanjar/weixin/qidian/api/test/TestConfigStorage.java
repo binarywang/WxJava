@@ -1,12 +1,12 @@
 package me.chanjar.weixin.qidian.api.test;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.qidian.config.impl.WxQidianDefaultConfigImpl;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.util.concurrent.locks.Lock;
 
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class TestConfigStorage extends WxQidianDefaultConfigImpl {
 
   private String openid;

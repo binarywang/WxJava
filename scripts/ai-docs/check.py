@@ -88,7 +88,8 @@ def examples(work, cp):
 def index(work, cp, update):
   pom = ET.parse("pom.xml")
   modules = [m.text for m in pom.findall("./{*}modules/{*}module") if m.text.startswith("weixin-java-")]
-  inputs = sorted(p for module in modules for p in Path(module, "src/main/java").rglob("*Service.java"))
+  inputs = sorted(p for module in modules for p in Path(module, "src/main/java").rglob("*.java")
+                  if p.name.endswith("Service.java") or ("bean" in p.parts and p.stem != "package-info"))
   manifest = work / "sources.txt"
   manifest.write_text("".join(f"{p}\n" for p in inputs))
   output = work / "reference"

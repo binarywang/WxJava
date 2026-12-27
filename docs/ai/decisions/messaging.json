@@ -1,0 +1,19 @@
+{
+  "start": "recipient",
+  "steps": {
+    "recipient": {
+      "question": "消息要发给谁？",
+      "options": {
+        "member": ["企业成员", "cp-message"],
+        "robot": ["已配置机器人的企业微信群", "cp-robot"],
+        "subscriber": ["已订阅的小程序用户", "miniapp-subscribe"],
+        "follower": ["公众号用户", "@direction"],
+        "personal": ["个人微信群", "!不要把企业微信群机器人当作个人微信群发信接口。先确认产品能力。"]
+      }
+    },
+    "direction": {
+      "question": "主动发送通知还是被动回复？",
+      "options": {"push": ["模板通知", "mp-template"], "reply": ["收到消息后回复", "mp-message"]}
+    }
+  }
+}

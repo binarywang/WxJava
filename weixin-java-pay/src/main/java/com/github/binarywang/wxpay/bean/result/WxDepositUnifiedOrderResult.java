@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositUnifiedOrderResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -37,7 +37,7 @@ public class WxDepositUnifiedOrderResult extends BaseWxPayResult implements Seri
    * 交易类型，取值为：JSAPI，NATIVE，APP等
    * </pre>
    */
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -50,7 +50,7 @@ public class WxDepositUnifiedOrderResult extends BaseWxPayResult implements Seri
    * 微信生成的预支付会话标识，用于后续接口调用中使用，该值有效期为2小时
    * </pre>
    */
-  @XStreamAlias("prepay_id")
+  @WxXmlAlias("prepay_id")
   private String prepayId;
 
   /**
@@ -63,7 +63,7 @@ public class WxDepositUnifiedOrderResult extends BaseWxPayResult implements Seri
    * trade_type 为 NATIVE 时有返回，可将该参数值生成二维码展示出来进行扫码支付
    * </pre>
    */
-  @XStreamAlias("code_url")
+  @WxXmlAlias("code_url")
   private String codeUrl;
 
   /**
@@ -76,7 +76,7 @@ public class WxDepositUnifiedOrderResult extends BaseWxPayResult implements Seri
    * 微信支付分配的交易会话标识
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   @Override

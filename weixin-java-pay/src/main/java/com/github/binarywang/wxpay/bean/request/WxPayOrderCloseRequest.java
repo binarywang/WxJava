@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayOrderCloseRequest extends BaseWxPayRequest {
 
   /**
@@ -31,7 +31,7 @@ public class WxPayOrderCloseRequest extends BaseWxPayRequest {
    * 商户系统内部的订单号，当没提供transaction_id时需要传这个。
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   @Override

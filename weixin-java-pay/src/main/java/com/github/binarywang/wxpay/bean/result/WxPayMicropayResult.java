@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayMicropayResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 529670965722059189L;
 
@@ -33,7 +33,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 用户在商户appid 下的唯一标识
    * </pre>
    **/
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -46,7 +46,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 用户是否关注公众账号，仅在公众账号类型支付有效，取值范围：Y或N;Y-关注;N-未关注
    * </pre>
    **/
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
   
   /**
@@ -59,7 +59,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 子商户appid下用户唯一标识，如需返回则请求时需要传sub_appid
    * </pre>
    **/
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenid;
 
   /**
@@ -72,7 +72,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 用户是否关注子公众账号，仅在公众账号类型支付有效，取值范围：Y或N;Y-关注;N-未关注
    * </pre>
    **/
-  @XStreamAlias("sub_is_subscribe")
+  @WxXmlAlias("sub_is_subscribe")
   private String subIsSubscribe;
 
   /**
@@ -85,7 +85,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 支付类型为MICROPAY(即扫码支付)
    * </pre>
    **/
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -98,7 +98,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 银行类型，采用字符串类型的银行标识，值列表详见银行类型
    * </pre>
    **/
-  @XStreamAlias("bank_type")
+  @WxXmlAlias("bank_type")
   private String bankType;
 
   /**
@@ -111,7 +111,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    **/
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -124,7 +124,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 订单总金额，单位为分，只能为整数，详见支付金额
    * </pre>
    **/
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -137,7 +137,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 应结订单金额=订单金额-非充值代金券金额，应结订单金额<=订单金额。
    * </pre>
    **/
-  @XStreamAlias("settlement_total_fee")
+  @WxXmlAlias("settlement_total_fee")
   private Integer settlementTotalFee;
 
   /**
@@ -150,7 +150,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * “代金券”金额<=订单金额，订单金额-“代金券”金额=现金支付金额，详见支付金额
    * </pre>
    **/
-  @XStreamAlias("coupon_fee")
+  @WxXmlAlias("coupon_fee")
   private Integer couponFee;
 
   /**
@@ -163,7 +163,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    **/
-  @XStreamAlias("cash_fee_type")
+  @WxXmlAlias("cash_fee_type")
   private String cashFeeType;
 
   /**
@@ -176,7 +176,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 订单现金支付金额，详见支付金额
    * </pre>
    **/
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
@@ -189,7 +189,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 微信支付订单号
    * </pre>
    **/
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -202,7 +202,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 商户系统的订单号，与请求一致。
    * </pre>
    **/
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -215,7 +215,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 商家数据包，原样返回
    * </pre>
    **/
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -228,7 +228,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 订单生成时间，格式为yyyyMMddHHmmss，如2009年12月25日9点10分10秒表示为20091225091010。详见时间规则
    * </pre>
    **/
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**
@@ -241,7 +241,7 @@ public class WxPayMicropayResult extends BaseWxPayResult implements Serializable
    * 新增返回，单品优惠功能字段，需要接入请见详细说明
    * </pre>
    **/
-  @XStreamAlias("promotion_detail")
+  @WxXmlAlias("promotion_detail")
   private String promotionDetail;
 
   /**

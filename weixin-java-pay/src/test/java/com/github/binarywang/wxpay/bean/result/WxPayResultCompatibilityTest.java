@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
@@ -21,6 +22,20 @@ public class WxPayResultCompatibilityTest {
     assertEquals(fields.get("item"), "last");
     fields.clear();
     assertEquals(result.toMap().size(), 3);
+  }
+
+  @Test
+  public void testCouponIndexAndUnknownFieldsSurviveXmlMapping() {
+    WxPayOrderNotifyResult result = WxPayOrderNotifyResult.fromXML(
+      "<xml><coupon_count>1</coupon_count><coupon_id_0><![CDATA[test&coupon]]></coupon_id_0>"
+        + "<coupon_fee_0>15</coupon_fee_0><extra_field>extra</extra_field></xml>");
+    assertEquals(result.getCouponList().size(), 1);
+    assertEquals(result.getCouponList().get(0).getCouponId(), "test&coupon");
+    assertEquals(result.getCouponList().get(0).getCouponFee(), Integer.valueOf(15));
+    Map<String, String> fields = result.toMap();
+    assertEquals(fields.get("coupon_id_0"), "test&coupon");
+    assertEquals(fields.get("coupon_fee_0"), "15");
+    assertEquals(fields.get("extra_field"), "extra");
   }
 
   @Test

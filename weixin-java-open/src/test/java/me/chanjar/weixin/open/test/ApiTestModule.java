@@ -1,11 +1,10 @@
 package me.chanjar.weixin.open.test;
 
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.google.inject.Binder;
 import com.google.inject.Module;
-import com.thoughtworks.xstream.XStream;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.test.MockWeixinServer;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
 import me.chanjar.weixin.open.api.WxOpenMaService;
 import me.chanjar.weixin.open.api.WxOpenMpService;
@@ -113,10 +112,7 @@ public class ApiTestModule implements Module {
 
   @SuppressWarnings("unchecked")
   private <T> T fromXml(Class<T> clazz, InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.alias("xml", clazz);
-    xstream.processAnnotations(clazz);
-    return (T) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(clazz, is);
   }
 
 }

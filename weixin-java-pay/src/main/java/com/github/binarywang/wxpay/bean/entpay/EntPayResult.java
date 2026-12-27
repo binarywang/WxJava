@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,57 +20,57 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayResult extends BaseWxPayResult  implements Serializable {
   private static final long serialVersionUID = 8523569987269603097L;
 
   /**
    * 商户号.
    */
-  @XStreamAlias("mchid")
+  @WxXmlAlias("mchid")
   private String mchId;
 
   /**
    * 商户appid.
    */
-  @XStreamAlias("mch_appid")
+  @WxXmlAlias("mch_appid")
   private String mchAppid;
 
   /**
    * 设备号.
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   //############以下字段在return_code 和result_code都为SUCCESS的时候有返回##############
   /**
    * 商户订单号.
    */
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
    * 微信订单号.
    */
-  @XStreamAlias("payment_no")
+  @WxXmlAlias("payment_no")
   private String paymentNo;
 
   /**
    * 微信支付成功时间.
    */
-  @XStreamAlias("payment_time")
+  @WxXmlAlias("payment_time")
   private String paymentTime;
 
   /**
    * 企业付款失败时返回的状态码.
    */
-  @XStreamAlias("retcode")
+  @WxXmlAlias("retcode")
   protected String retCode;
 
   /**
    * 企业付款失败时返回的信息.
    */
-  @XStreamAlias("retmsg")
+  @WxXmlAlias("retmsg")
   protected String retMsg;
 
   @Override

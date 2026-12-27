@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import org.apache.commons.lang3.StringUtils;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxWithholdOrderQueryRequest extends BaseWxPayRequest {
   /**
    * <pre>
@@ -30,7 +30,7 @@ public class WxWithholdOrderQueryRequest extends BaseWxPayRequest {
    * 微信生成的单号，支付通知中返回
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -43,7 +43,7 @@ public class WxWithholdOrderQueryRequest extends BaseWxPayRequest {
    * 商户系统内部订单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
 

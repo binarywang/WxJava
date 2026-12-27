@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,7 +24,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 8647710192770447579L;
 
@@ -38,7 +38,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：微信分配的公众账号ID（企业号corpid即为此appId）
    * </pre>
    */
-  @XStreamAlias("mch_appid")
+  @WxXmlAlias("mch_appid")
   private String mchAppid;
 
   /**
@@ -51,7 +51,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：微信支付分配的商户号
    * </pre>
    */
-  @XStreamAlias("mchid")
+  @WxXmlAlias("mchid")
   private String mchId;
 
   /**
@@ -64,7 +64,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：微信支付分配的终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -78,7 +78,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
@@ -92,7 +92,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -108,7 +108,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("check_name")
+  @WxXmlAlias("check_name")
   private String checkName;
 
   /**
@@ -122,7 +122,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 如果check_name设置为FORCE_CHECK或OPTION_CHECK，  则必填用户真实姓名
    * </pre>
    */
-  @XStreamAlias("re_user_name")
+  @WxXmlAlias("re_user_name")
   private String reUserName;
 
   /**
@@ -136,7 +136,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("amount")
+  @WxXmlAlias("amount")
   private Integer amount;
 
   /**
@@ -150,7 +150,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("desc")
+  @WxXmlAlias("desc")
   private String description;
 
   /**
@@ -164,7 +164,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -177,7 +177,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：BRAND_REDPACKET：品牌红包，其他值或不传则默认为普通付款到零钱
    * </pre>
    */
-  @XStreamAlias("scene")
+  @WxXmlAlias("scene")
   private String scene;
 
   /**
@@ -190,7 +190,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：品牌在微信支付的唯一标识。仅在付款场景为品牌红包时必填
    * </pre>
    */
-  @XStreamAlias("brand_id")
+  @WxXmlAlias("brand_id")
   private Integer brandId;
 
   /**
@@ -203,7 +203,7 @@ public class EntPayRequest extends BaseWxPayRequest {
    * 描述：品牌所配置的消息模板的唯一标识。仅在付款场景为品牌红包时必填。
    * </pre>
    */
-  @XStreamAlias("finder_template_id")
+  @WxXmlAlias("finder_template_id")
   private String finderTemplateId;
 
   @Override

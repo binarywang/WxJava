@@ -1,25 +1,24 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 
 @Data
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
 @EqualsAndHashCode(callSuper = true)
 public class WxMpXmlOutMusicMessage extends WxMpXmlOutMessage {
   private static final long serialVersionUID = -4159937804975448945L;
 
-  @XStreamAlias("Music")
+  @WxXmlAlias("Music")
   @JacksonXmlProperty(localName = "Music")
   protected final Music music = new Music();
 
@@ -28,37 +27,37 @@ public class WxMpXmlOutMusicMessage extends WxMpXmlOutMessage {
   }
 
   @Data
-  @XStreamAlias("Music")
+  @WxXmlAlias("Music")
   @JacksonXmlRootElement(localName = "Music")
   public static class Music implements Serializable {
     private static final long serialVersionUID = -5492592401691895334L;
 
-    @XStreamAlias("Title")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Title")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "Title")
     @JacksonXmlCData
     private String title;
 
-    @XStreamAlias("Description")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Description")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "Description")
     @JacksonXmlCData
     private String description;
 
-    @XStreamAlias("ThumbMediaId")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("ThumbMediaId")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "ThumbMediaId")
     @JacksonXmlCData
     private String thumbMediaId;
 
-    @XStreamAlias("MusicUrl")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("MusicUrl")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "MusicUrl")
     @JacksonXmlCData
     private String musicUrl;
 
-    @XStreamAlias("HQMusicUrl")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("HQMusicUrl")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "HQMusicUrl")
     @JacksonXmlCData
     private String hqMusicUrl;

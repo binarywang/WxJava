@@ -1,0 +1,17 @@
+{
+  "start": "mode",
+  "steps": {
+    "mode": {
+      "question": "谁持有应用凭据？",
+      "options": {"single": ["自有单账号", "@nodes"], "multi": ["自有多账号", "@product"], "delegated": ["第三方平台授权", "open-authorize"]}
+    },
+    "product": {
+      "question": "需要切换哪类账号？",
+      "options": {"mp": ["公众号", "multi-account"], "miniapp": ["小程序", "multi-tenant"], "other": ["其他产品", "!按实际产品检查对应 multi Starter 与账号选择接口。"]}
+    },
+    "nodes": {
+      "question": "部署在哪种环境？",
+      "options": {"local": ["单实例", "!按产品使用单账号配置。"], "cluster": ["公众号多节点", "shared-redis"], "other": ["其他集群", "!核对所用模块的共享存储与刷新机制。"]}
+    }
+  }
+}

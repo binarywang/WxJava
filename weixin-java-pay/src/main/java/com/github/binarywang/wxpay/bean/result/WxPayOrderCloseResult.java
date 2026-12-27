@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,13 +19,13 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayOrderCloseResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 800873502890274834L;
   /**
    * 业务结果描述
    */
-  @XStreamAlias("result_msg")
+  @WxXmlAlias("result_msg")
   private String resultMsg;
 
   /**

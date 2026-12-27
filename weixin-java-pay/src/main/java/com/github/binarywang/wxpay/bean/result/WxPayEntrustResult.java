@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayEntrustResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -30,79 +30,79 @@ public class WxPayEntrustResult extends BaseWxPayResult implements Serializable 
   /**
    * 预签约结果
    */
-  @XStreamAlias("contract_result_code")
+  @WxXmlAlias("contract_result_code")
   private String contractResultCode;
 
   /**
    * 预约签约错误码
    */
-  @XStreamAlias("contract_err_code")
+  @WxXmlAlias("contract_err_code")
   private String contractErrCode;
 
   /**
    * 预签约错误描述
    */
-  @XStreamAlias("contract_err_code_des")
+  @WxXmlAlias("contract_err_code_des")
   private String contractErrCodeDes;
 
   /**
    * 预支付ID
    */
-  @XStreamAlias("prepay_id")
+  @WxXmlAlias("prepay_id")
   private String prepayId;
 
   /**
    * 交易类型
    */
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
    * 二维码链接
    * 非必传
    */
-  @XStreamAlias("code_url")
+  @WxXmlAlias("code_url")
   private String codeUrl;
 
   /**
    * 模板ID
    * 非必传
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private Integer planId;
 
   /**
    * 请求序列号
    * 非必传
    */
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
    * 签约协议号
    * 非必传
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
    * 用户账户展示名称
    * 非必传
    */
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
    * 支付跳转链接
    * 非必传
    */
-  @XStreamAlias("mweb_url")
+  @WxXmlAlias("mweb_url")
   private String mwebUrl;
 
   /**
    * 商户订单号
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
 

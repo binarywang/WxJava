@@ -1,9 +1,9 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.google.common.collect.Lists;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
@@ -24,7 +24,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 5392369423225328754L;
   /**
@@ -37,7 +37,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -50,7 +50,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：微信订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -63,7 +63,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：商户系统内部的订单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -76,7 +76,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：订单总金额，单位为分，只能为整数，详见支付金额
    * </pre>
    */
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -89,7 +89,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：各退款单的退款金额累加，单位为分，只能为整数，
    * </pre>
    */
-  @XStreamAlias("refund_fee")
+  @WxXmlAlias("refund_fee")
   private Integer refundFee;
 
   /**
@@ -102,7 +102,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：各退款单的代金券退款金额累加，单位为分，只能为整数，
    * </pre>
    */
-  @XStreamAlias("coupon_refund_fee")
+  @WxXmlAlias("coupon_refund_fee")
   private Integer couponRefundFee;
 
   /**
@@ -115,7 +115,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：退款给用户的金额，不包含所有优惠券金额，单位为分，只能为整数，
    * </pre>
    */
-  @XStreamAlias("cash_refund_fee")
+  @WxXmlAlias("cash_refund_fee")
   private Integer cashRefundFee;
 
   /**
@@ -128,7 +128,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：应结订单金额=订单金额-非充值代金券金额，应结订单金额<=订单金额。
    * </pre>
    */
-  @XStreamAlias("settlement_total_fee")
+  @WxXmlAlias("settlement_total_fee")
   private Integer settlementTotalFee;
 
   /**
@@ -141,7 +141,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：订单金额货币类型，符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -154,7 +154,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：现金支付金额，单位为分，只能为整数，详见支付金额
    * </pre>
    */
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
@@ -167,7 +167,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    * 描述：退款记录数
    * </pre>
    */
-  @XStreamAlias("refund_count")
+  @WxXmlAlias("refund_count")
   private Integer refundCount;
 
   private List<RefundRecord> refundRecords;
@@ -175,7 +175,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
   /**
    * 营销详情.
    */
-  @XStreamAlias("promotion_detail")
+  @WxXmlAlias("promotion_detail")
   private String promotionDetailString;
 
   private List<WxPayRefundPromotionDetail> promotionDetails;
@@ -205,34 +205,37 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
    */
   public void composeRefundRecords() {
     if (this.refundCount != null && this.refundCount > 0) {
+      IndexedFields fields = indexedFields();
+      fields.reserve(this.refundCount);
       this.refundRecords = Lists.newArrayList();
 
       for (int i = 0; i < this.refundCount; i++) {
         RefundRecord refundRecord = new RefundRecord();
         this.refundRecords.add(refundRecord);
 
-        refundRecord.setOutRefundNo(this.getXmlValue("xml/out_refund_no_" + i));
-        refundRecord.setRefundId(this.getXmlValue("xml/refund_id_" + i));
-        refundRecord.setRefundChannel(this.getXmlValue("xml/refund_channel_" + i));
-        refundRecord.setRefundFee(this.getXmlValueAsInt("xml/refund_fee_" + i));
-        refundRecord.setSettlementRefundFee(this.getXmlValueAsInt("xml/settlement_refund_fee_" + i));
-        refundRecord.setCouponRefundFee(this.getXmlValueAsInt("xml/coupon_refund_fee_" + i));
-        refundRecord.setCouponRefundCount(this.getXmlValueAsInt("xml/coupon_refund_count_" + i));
-        refundRecord.setRefundStatus(this.getXmlValue("xml/refund_status_" + i));
-        refundRecord.setRefundRecvAccount(this.getXmlValue("xml/refund_recv_accout_" + i));
-        refundRecord.setRefundSuccessTime(this.getXmlValue("xml/refund_success_time_" + i));
+        refundRecord.setOutRefundNo(fields.text("out_refund_no_" + i));
+        refundRecord.setRefundId(fields.text("refund_id_" + i));
+        refundRecord.setRefundChannel(fields.text("refund_channel_" + i));
+        refundRecord.setRefundFee(fields.number("refund_fee_" + i));
+        refundRecord.setSettlementRefundFee(fields.number("settlement_refund_fee_" + i));
+        refundRecord.setCouponRefundFee(fields.number("coupon_refund_fee_" + i));
+        refundRecord.setCouponRefundCount(fields.number("coupon_refund_count_" + i));
+        refundRecord.setRefundStatus(fields.text("refund_status_" + i));
+        refundRecord.setRefundRecvAccount(fields.text("refund_recv_accout_" + i));
+        refundRecord.setRefundSuccessTime(fields.text("refund_success_time_" + i));
 
         if (refundRecord.getCouponRefundCount() == null || refundRecord.getCouponRefundCount() == 0) {
           continue;
         }
 
+        fields.reserve(refundRecord.getCouponRefundCount());
         List<WxPayRefundCouponInfo> coupons = Lists.newArrayList();
         for (int j = 0; j < refundRecord.getCouponRefundCount(); j++) {
           coupons.add(
             new WxPayRefundCouponInfo(
-              this.getXmlValue("xml/coupon_refund_id_" + i + "_" + j),
-              this.getXmlValueAsInt("xml/coupon_refund_fee_" + i + "_" + j),
-              this.getXmlValue("xml/coupon_type_" + i + "_" + j)
+              fields.text("coupon_refund_id_" + i + "_" + j),
+              fields.number("coupon_refund_fee_" + i + "_" + j),
+              fields.text("coupon_type_" + i + "_" + j)
             )
           );
         }
@@ -279,7 +282,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：商户退款单号
      * </pre>
      */
-    @XStreamAlias("out_refund_no")
+    @WxXmlAlias("out_refund_no")
     private String outRefundNo;
 
     /**
@@ -292,7 +295,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：微信退款单号
      * </pre>
      */
-    @XStreamAlias("refund_id")
+    @WxXmlAlias("refund_id")
     private String refundId;
 
     /**
@@ -305,7 +308,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：ORIGINAL—原路退款 BALANCE—退回到余额
      * </pre>
      */
-    @XStreamAlias("refund_channel")
+    @WxXmlAlias("refund_channel")
     private String refundChannel;
 
     /**
@@ -318,7 +321,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：退款总金额,单位为分,可以做部分退款
      * </pre>
      */
-    @XStreamAlias("refund_fee")
+    @WxXmlAlias("refund_fee")
     private Integer refundFee;
 
     /**
@@ -331,7 +334,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：退款金额=申请退款金额-非充值代金券退款金额，退款金额<=申请退款金额
      * </pre>
      */
-    @XStreamAlias("settlement_refund_fee")
+    @WxXmlAlias("settlement_refund_fee")
     private Integer settlementRefundFee;
 
     /**
@@ -344,7 +347,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：REFUND_SOURCE_RECHARGE_FUNDS---可用余额退款/基本账户, REFUND_SOURCE_UNSETTLED_FUNDS---未结算资金退款
      * </pre>
      */
-    @XStreamAlias("refund_account")
+    @WxXmlAlias("refund_account")
     private String refundAccount;
 
     /**
@@ -357,7 +360,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：代金券退款金额<=退款金额，退款金额-代金券或立减优惠退款金额为现金，说明详见代金券或立减优惠
      * </pre>
      */
-    @XStreamAlias("coupon_refund_fee")
+    @WxXmlAlias("coupon_refund_fee")
     private Integer couponRefundFee;
 
     /**
@@ -370,7 +373,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：退款代金券使用数量 ,$n为下标,从0开始编号
      * </pre>
      */
-    @XStreamAlias("coupon_refund_count")
+    @WxXmlAlias("coupon_refund_count")
     private Integer couponRefundCount;
 
     private List<WxPayRefundCouponInfo> refundCoupons;
@@ -390,7 +393,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 退款到银行发现用户的卡作废或者冻结了，导致原路退款银行卡失败，资金回流到商户的现金帐号，需要商户人工干预，通过线下或者财付通转账的方式进行退款。
      * </pre>
      */
-    @XStreamAlias("refund_status")
+    @WxXmlAlias("refund_status")
     private String refundStatus;
 
     /**
@@ -403,7 +406,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：取当前退款单的退款入账方，1）退回银行卡：{银行名称}{卡类型}{卡尾号}，2）退回支付用户零钱:支付用户零钱
      * </pre>
      */
-    @XStreamAlias("refund_recv_accout")
+    @WxXmlAlias("refund_recv_accout")
     private String refundRecvAccount;
 
     /**
@@ -416,7 +419,7 @@ public class WxPayRefundQueryResult extends BaseWxPayResult implements Serializa
      * 描述：退款成功时间，当退款状态为退款成功时有返回。$n为下标，从0开始编号。
      * </pre>
      */
-    @XStreamAlias("refund_success_time")
+    @WxXmlAlias("refund_success_time")
     private String refundSuccessTime;
 
   }

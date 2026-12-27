@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.profitsharing.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,18 +16,18 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingOrderAmountQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 7355605400662796198L;
   /**
    * 微信订单号.
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
   /**
    * 订单剩余待分金额.
    */
-  @XStreamAlias("unsplit_amount")
+  @WxXmlAlias("unsplit_amount")
   private Integer unSplitAmount;
 
   @Override

@@ -1,18 +1,17 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.BeanUtils;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.StringUtils;
 import org.dom4j.Document;
 import org.dom4j.DocumentHelper;
@@ -49,7 +48,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：微信分配的公众账号ID（企业号corpid即为此appId）
    * </pre>
    */
-  @XStreamAlias("appid")
+  @WxXmlAlias("appid")
   protected String appid;
   /**
    * <pre>
@@ -61,7 +60,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：微信支付分配的商户号
    * </pre>
    */
-  @XStreamAlias("mch_id")
+  @WxXmlAlias("mch_id")
   protected String mchId;
   /**
    * <pre>
@@ -73,7 +72,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：微信分配的子商户公众账号ID
    * </pre>
    */
-  @XStreamAlias("sub_appid")
+  @WxXmlAlias("sub_appid")
   protected String subAppId;
   /**
    * <pre>
@@ -85,7 +84,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：微信支付分配的子商户号，开发者模式下必填
    * </pre>
    */
-  @XStreamAlias("sub_mch_id")
+  @WxXmlAlias("sub_mch_id")
   protected String subMchId;
   /**
    * <pre>
@@ -97,7 +96,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：随机字符串，不长于32位。推荐随机数生成算法
    * </pre>
    */
-  @XStreamAlias("nonce_str")
+  @WxXmlAlias("nonce_str")
   protected String nonceStr;
   /**
    * <pre>
@@ -109,7 +108,7 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 描述：签名，详见签名生成算法
    * </pre>
    */
-  @XStreamAlias("sign")
+  @WxXmlAlias("sign")
   protected String sign;
 
   /**
@@ -122,14 +121,14 @@ public abstract class BaseWxPayRequest implements Serializable {
    * 签名类型，目前支持HMAC-SHA256和MD5
    * </pre>
    */
-  @XStreamAlias("sign_type")
+  @WxXmlAlias("sign_type")
   private String signType;
 
 
   /**
    * 企业微信签名
    */
-  @XStreamAlias("workwx_sign")
+  @WxXmlAlias("workwx_sign")
   private String workWxSign;
 
   public String getWorkWxSign() {
@@ -240,9 +239,7 @@ public abstract class BaseWxPayRequest implements Serializable {
     if (XmlConfig.fastMode) {
       return toFastXml();
     }
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(this.getClass());
-    return xstream.toXML(this);
+    return WxXmlMapper.toXml(this);
   }
 
   /**

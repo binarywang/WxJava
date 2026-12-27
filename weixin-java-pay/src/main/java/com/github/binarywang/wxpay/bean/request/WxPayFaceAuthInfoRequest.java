@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.annotation.Required;
@@ -22,7 +22,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -2909189635374300870L;
 
@@ -37,7 +37,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("store_id")
+  @WxXmlAlias("store_id")
   private String storeId;
 
   /**
@@ -51,7 +51,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("store_name")
+  @WxXmlAlias("store_name")
   private String storeName;
 
   /**
@@ -65,7 +65,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("device_id")
+  @WxXmlAlias("device_id")
   private String deviceId;
 
   /**
@@ -78,7 +78,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * 描述：附加字段。字段格式使用Json
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -92,7 +92,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("rawdata")
+  @WxXmlAlias("rawdata")
   private String rawdata;
 
   /**
@@ -106,7 +106,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("now")
+  @WxXmlAlias("now")
   private String now;
 
   /**
@@ -120,7 +120,7 @@ public class WxPayFaceAuthInfoRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   @Override

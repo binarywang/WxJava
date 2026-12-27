@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxSignQueryResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -30,90 +30,90 @@ public class WxSignQueryResult extends BaseWxPayResult implements Serializable {
   /**
    * 委托代扣协议ID
    */
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
   /**
    * 模板ID
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
    * 请求序列号
    */
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
    * 签约协议号
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
    * 用户账户展示名称
    */
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
    * 协议状态
    */
-  @XStreamAlias("contract_state")
+  @WxXmlAlias("contract_state")
   private Integer contractState;
 
   /**
    * 协议签署时间
    */
-  @XStreamAlias("contract_signed_time")
+  @WxXmlAlias("contract_signed_time")
   private String contractSignedTime;
 
   /**
    * 协议到期时间
    */
-  @XStreamAlias("contract_expired_time")
+  @WxXmlAlias("contract_expired_time")
   private String contractExpiredTime;
 
   /**
    * 协议解约时间
    * 非必传
    */
-  @XStreamAlias("contract_terminated_time")
+  @WxXmlAlias("contract_terminated_time")
   private String contractTerminatedTime;
 
   /**
    * 协议解约方式
    * 非必传
    */
-  @XStreamAlias("contract_termination_mode")
+  @WxXmlAlias("contract_termination_mode")
   private Integer contractTerminatedMode;
 
   /**
    * 解约备注
    * 非必传
    */
-  @XStreamAlias("contract_termination_remark")
+  @WxXmlAlias("contract_termination_remark")
   private String contractTerminationRemark;
 
   /**
    * 用户表示
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openId;
 
   /**
    * 变更类型， ADD：签约，DELETE：解约
    * 签约/解约回调通知时返回
    */
-  @XStreamAlias("change_type")
+  @WxXmlAlias("change_type")
   private String changeType;
 
   /**
    * 操作时间
    * 签约/解约回调通知时返回
    */
-  @XStreamAlias("operate_time")
+  @WxXmlAlias("operate_time")
   private String operateTime;
 
   /**

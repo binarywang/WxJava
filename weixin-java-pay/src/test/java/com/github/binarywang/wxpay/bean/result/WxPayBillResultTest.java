@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.github.binarywang.wxpay.constant.WxPayConstants;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -80,5 +81,65 @@ public class WxPayBillResultTest {
     assertEquals(result.getBillInfoList().get(0).getTotalAmount(), "0.01");
     assertEquals(result.getBillInfoList().get(0).getFeeRemark(), "");
 
+  }
+
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class)
+  public void testTruncatedSummary(String type, String sample) {
+    int header = sample.indexOf("总交易单数");
+    String truncated = sample.substring(0, sample.indexOf('\n', header) + 1) + "`1,`2,`3,`4,`5";
+    WxPayBillResult.fromRawBillResultString(truncated, type);
+  }
+
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class)
+  public void testBlankSummaryValue(String type, String sample) {
+    int start = sample.indexOf('\n', sample.indexOf("总交易单数")) + 1;
+    WxPayBillResult.fromRawBillResultString(sample.substring(0, start) + "`1,`2,`3,`4,`5,`  ,`7", type);
+  }
+
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class,
+    expectedExceptionsMessageRegExp = ".*第 1 条.*")
+  public void testTwoTruncatedRowsWithCompleteCombinedWidth(String type, String sample) {
+    String[] lines = sample.split("\n");
+    int split = lines[1].indexOf(",`");
+    for (int i = 1; i < lines[0].split(",").length / 2; i++) {
+      split = lines[1].indexOf(",`", split + 2);
+    }
+    String input = String.join("\r\n", lines[0], lines[1].substring(0, split),
+      lines[1].substring(split + 1), lines[2], lines[3]);
+    WxPayBillResult.fromRawBillResultString(input, type);
+  }
+
+  @Test
+  public void testLegacySummaryWithCrLf() {
+    WxPayBillResult bill = WxPayBillResult.fromRawBillResultString(
+      PAY_BILL_RESULT_ALL_CONTENT_1.replace("\n", "\r\n"), "ALL");
+    assertEquals(bill.getTotalRecord(), "2");
+    assertEquals(bill.getTotalPoundageFee(), "0");
+  }
+
+  @DataProvider
+  public Object[][] billSamples() {
+    return new Object[][]{
+      {"ALL", PAY_BILL_RESULT_ALL_CONTENT},
+      {"SUCCESS", PAY_BILL_RESULT_SUCCESS_CONTENT},
+      {"REFUND", PAY_BILL_RESULT_REFUND_CONTENT},
+      {"RECHARGE_REFUND", PAY_BILL_RESULT_REFUND_CONTENT}
+    };
+  }
+
+  @Test(dataProvider = "billSamples")
+  public void testIncompleteBill(String type, String sample) {
+    assertEquals(WxPayBillResult.fromRawBillResultString(sample, type).getBillInfoList().size(), 1);
+    String details = sample.substring(0, sample.indexOf("总交易单数"));
+    String summary = sample.substring(details.length());
+    for (String input : new String[]{null, "", details, details + "总交易单数\n`1",
+      details + "`partial,`row\n" + summary, "a,b\n`1,`2\n" + summary}) {
+      try {
+        WxPayBillResult.fromRawBillResultString(input, type);
+        org.testng.Assert.fail("应拒绝残缺账单");
+      } catch (IllegalArgumentException expected) {
+        org.testng.Assert.assertTrue(expected.getMessage().contains(type));
+      }
+    }
   }
 }

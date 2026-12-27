@@ -1,0 +1,33 @@
+{
+  "start": "merchant",
+  "steps": {
+    "merchant": {
+      "question": "收款使用哪种商户模式？",
+      "options": {
+        "direct": ["普通商户 V3", "@channel"],
+        "partner": ["服务商及子商户", "!查询 WxPayService 的服务商下单与回调声明，核对子商户及子应用信息。现有普通商户示例不适用。"],
+        "legacy": ["现有 V2 集成", "!先核对现有 V2 协议与迁移目标，不混用 V3 的请求和通知类型。"]
+      }
+    },
+    "channel": {
+      "question": "付款人在哪个终端完成支付？",
+      "options": {
+        "miniapp": ["小程序", "miniapp-login", "pay-jsapi"],
+        "wechat": ["微信内网页", "mp-oauth", "pay-jsapi"],
+        "native": ["扫描商户展示的二维码", "pay-native"],
+        "app": ["原生 APP", "pay-app"],
+        "h5": ["微信外移动浏览器", "pay-h5"]
+      }
+    },
+    "refund": {
+      "question": "本次是否还要接入退款？",
+      "options": {"yes": ["包含退款", "pay-refund"], "no": ["仅收款"]}
+    },
+    "sharing": {
+      "question": "是否需要分账？",
+      "options": {"yes": ["需要", "!另查对应商户模式的分账接口和下单参数，确认权限后再确定实现。"], "no": ["不需要"]}
+    }
+  },
+  "next": {"channel": "refund", "refund": "sharing"},
+  "append": {"channel": ["pay-notify"]}
+}

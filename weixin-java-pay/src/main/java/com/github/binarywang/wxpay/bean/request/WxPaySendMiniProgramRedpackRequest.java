@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -16,7 +16,7 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Accessors(chain = true)
 public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -2035425086824987567L;
@@ -31,7 +31,7 @@ public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
    * 商户订单号（每个订单号必须唯一）
    * 组成：mch_id+yyyymmdd+10位一天内不能重复的数字。  接口根据商户订单号支持重入，如出现超时可再调用。
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
@@ -39,56 +39,56 @@ public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
    * 商户名称
    * 红包发送者名称
    */
-  @XStreamAlias("send_name")
+  @WxXmlAlias("send_name")
   private String sendName;
 
   /**
    * re_openid.
    * 接受红包的用户   用户在wxappid下的openid
    */
-  @XStreamAlias("re_openid")
+  @WxXmlAlias("re_openid")
   private String reOpenid;
 
   /**
    * total_amount.
    * 红包总额
    */
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
   /**
    * total_num
    * 红包发放总人数
    */
-  @XStreamAlias("total_num")
+  @WxXmlAlias("total_num")
   private Integer totalNum;
 
   /**
    * wishing.
    * 红包祝福语
    */
-  @XStreamAlias("wishing")
+  @WxXmlAlias("wishing")
   private String wishing;
 
   /**
    * act_name.
    * 活动名称
    */
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
    * remark.
    * 备注
    */
-  @XStreamAlias("remark")
+  @WxXmlAlias("remark")
   private String remark;
 
   /**
    * 通知用户形式	.
    * 通过JSAPI方式领取红包,小程序红包固定传MINI_PROGRAM_JSAPI
    */
-  @XStreamAlias("notify_way")
+  @WxXmlAlias("notify_way")
   private String notifyWay = "MINI_PROGRAM_JSAPI";
 
   /**
@@ -104,7 +104,7 @@ public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
    * PRODUCT_8:税务刮奖
    * </pre>
    */
-  @XStreamAlias("scene_id")
+  @WxXmlAlias("scene_id")
   private String sceneId;
 
   /**
@@ -113,7 +113,7 @@ public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
    * 接口传入的所有appid应该为公众号的appid（在mp.weixin.qq.com申请的），
    * 不能为APP的appid（在open.weixin.qq.com申请的）
    */
-  @XStreamAlias("wxappid")
+  @WxXmlAlias("wxappid")
   private String wxAppid;
 
   @Override
