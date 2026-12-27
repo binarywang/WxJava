@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
@@ -695,5 +696,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpSecurityVipService getSecurityVipService() {
     return new WxCpSecurityVipServiceImpl(this);
+  }
+
+  /**
+   * @return 客户联系和客户朋友圈规则组服务
+   */
+  default WxCpExternalContactStrategyService getExternalContactStrategyService() {
+    return new WxCpExternalContactStrategyServiceImpl(this);
   }
 }

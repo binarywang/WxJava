@@ -1,0 +1,52 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import com.google.gson.JsonObject;
+import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService;
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.ExternalContactStrategy.*;
+
+@RequiredArgsConstructor
+public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalContactStrategyService {
+  private final WxCpService cpService;
+
+  private <T extends WxCpBaseResp> T post(String path, Object request, Class<T> type) throws WxErrorException {
+    try {
+      String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+      String response = cpService.post(url, WxCpGsonBuilder.create().toJson(request));
+      WxError error = WxError.fromJson(response, WxType.CP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
+      return WxCpGsonBuilder.create().fromJson(response, type);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private JsonObject page(String cursor, Integer limit) {
+    JsonObject request = new JsonObject();
+    if (cursor != null) {
+      request.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      request.addProperty("limit", limit);
+    }
+    return request;
+  }
+
+  @Override
+  public WxCpStrategyList getCustomerStrategyList(String cursor, Integer limit) throws WxErrorException {
+    return post(CUSTOMER_STRATEGY_LIST, page(cursor, limit), WxCpStrategyList.class);
+  }
+}

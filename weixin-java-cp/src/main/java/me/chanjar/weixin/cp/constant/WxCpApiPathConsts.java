@@ -2052,4 +2052,11 @@ public interface WxCpApiPathConsts {
     String SUBMIT_BATCH_ADD_JOB = "/cgi-bin/security/vip/submit_batch_add_job";
 
   }
+
+  /** 客户联系、客户朋友圈规则组及其标签。 */
+  interface ExternalContactStrategy {
+    /** 获取客户联系规则组列表。 */
+    String CUSTOMER_STRATEGY_LIST = "/cgi-bin/externalcontact/customer_strategy/list";
+
+  }
 }

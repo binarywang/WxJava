@@ -1,0 +1,22 @@
+package me.chanjar.weixin.cp.api;
+
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
+
+/**
+ * 客户联系和客户朋友圈规则组管理。应用只能管理本应用创建的规则组和标签。
+ * 子规则组继承父组权限，管理范围必须是父组的子集，最多支持五层。
+ * 创建和编辑规则组时请串行调用。
+ */
+public interface WxCpExternalContactStrategyService {
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94883">获取客户联系规则组列表</a>。
+   *
+   * @param cursor 首次查询传 null，续查传上一页的 nextCursor
+   * @param limit 每页条数，传 null 时默认 1000，最大 1000
+   * @return 规则组 ID 和下一页游标
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpStrategyList getCustomerStrategyList(String cursor, Integer limit) throws WxErrorException;
+}
