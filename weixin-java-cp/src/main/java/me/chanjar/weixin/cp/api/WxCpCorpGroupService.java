@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainExternalUserResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
@@ -164,5 +165,18 @@ public interface WxCpCorpGroupService {
    */
   default WxCpChainPendingIdResult unionIdToPendingId(String unionId, String openId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取上下游未添加客户的临时外部联系人 ID");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97357">批量查询上下游客户原有的临时外部联系人 ID</a>。
+   *
+   * @param externalUserIds 外部联系人 ID，最多 100 个，上游应用须已调用 unionIdToPendingId
+   * @param chatId 可选，传入后仅查询该群内客户
+   * @return 外部联系人 ID 与 pendingId 的对应关系
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainPendingIdListResult externalUserIdToPendingId(List<String> externalUserIds, String chatId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持批量查询上下游客户原有的临时外部联系人 ID");
   }
 }

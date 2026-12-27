@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Arrays;
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainExternalUserResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdListResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -40,5 +43,19 @@ public class WxCpChainCustomerTest {
     when(cp.post("https://api.test/cgi-bin/corpgroup/unionid_to_pending_id",
       "{\"unionid\":\"union\",\"openid\":\"open\"}")).thenReturn("{\"errcode\":0,\"pending_id\":\"pending\"}");
     assertEquals(new WxCpCorpGroupServiceImpl(cp).unionIdToPendingId("union", "open").getPendingId(), "pending");
+  }
+
+  @Test
+  public void batchLookupUsesSingularArrayKeyAndOptionalChat() throws Exception {
+    String url = "https://api.test/cgi-bin/corpgroup/batch/external_userid_to_pending_id";
+    when(cp.post(url, "{\"external_userid\":[\"a\",\"b\"],\"chat_id\":\"chat\"}"))
+      .thenReturn("{\"errcode\":0,\"result\":[{\"external_userid\":\"b\",\"pending_id\":\"p\"}]}");
+    when(cp.post(url, "{\"external_userid\":[\"a\"]}")).thenReturn("{\"errcode\":0,\"result\":[]}");
+    WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
+    WxCpChainPendingIdListResult.Mapping mapping = service.externalUserIdToPendingId(Arrays.asList("a", "b"), "chat")
+      .getResult().get(0);
+    assertEquals(mapping.getExternalUserId(), "b");
+    assertEquals(mapping.getPendingId(), "p");
+    assertTrue(service.externalUserIdToPendingId(Collections.singletonList("a"), null).getResult().isEmpty());
   }
 }
