@@ -16,4 +16,16 @@ public interface GlobalTransactionService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalTransactionResult queryOrder(String transactionId, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013913">按商户订单号查单</a>。
+   * 网络超时或未收到支付通知时，可使用原商户订单号查单。
+   *
+   * @param outTradeNo 商户订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @return 交易状态、支付者及金额等订单信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalTransactionResult queryOrderByOutTradeNo(String outTradeNo, String subMchId)
+    throws WxPayException;
 }

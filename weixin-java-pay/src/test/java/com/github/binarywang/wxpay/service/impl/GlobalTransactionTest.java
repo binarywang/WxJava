@@ -26,4 +26,13 @@ public class GlobalTransactionTest {
   public void rejectsUnsupportedJoddClient() {
     new WxPayServiceJoddHttpImpl().getGlobalTransactionService();
   }
+
+  @Test
+  public void queriesMerchantNumberInDirectMode() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"out_trade_no\":\"order\",\"trade_state\":\"NOTPAY\"}");
+    GlobalTransactionResult result = client.getGlobalTransactionService().queryOrderByOutTradeNo("a/b", null);
+    client.check("GET", "/v3/global/transactions/out-trade-no/a%2Fb?mchid=merchant", null);
+    assertEquals(result.getTradeState(), "NOTPAY");
+    assertNull(result.getAmount());
+  }
 }

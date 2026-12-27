@@ -25,4 +25,11 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String path = String.format("/v3/global/transactions/id/%s", GlobalPayUtils.encode(transactionId));
     return getOrder(path, subMchId);
   }
+
+  @Override
+  public GlobalTransactionResult queryOrderByOutTradeNo(String outTradeNo, String subMchId)
+    throws WxPayException {
+    String path = String.format("/v3/global/transactions/out-trade-no/%s", GlobalPayUtils.encode(outTradeNo));
+    return getOrder(path, subMchId);
+  }
 }
