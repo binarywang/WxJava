@@ -117,4 +117,11 @@ public class WxCpCustomerStrategyTest {
       .setRangeDel(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("user")));
     assertTrue(service.editCustomerStrategy(change).success());
   }
+
+  @Test
+  public void deletesByStrategyId() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/customer_strategy/del";
+    when(cp.post(url, "{\"strategy_id\":88}")).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    assertTrue(service.deleteCustomerStrategy(88).success());
+  }
 }

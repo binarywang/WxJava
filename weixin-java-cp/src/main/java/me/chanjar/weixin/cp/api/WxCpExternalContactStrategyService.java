@@ -67,4 +67,13 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpBaseResp editCustomerStrategy(WxCpCustomerStrategyEditRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94883">删除客户联系规则组</a>。
+   *
+   * @param strategyId 规则组 ID
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp deleteCustomerStrategy(long strategyId) throws WxErrorException;
 }

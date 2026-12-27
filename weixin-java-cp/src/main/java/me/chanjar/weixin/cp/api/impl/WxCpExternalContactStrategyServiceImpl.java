@@ -84,4 +84,9 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
   public WxCpBaseResp editCustomerStrategy(WxCpCustomerStrategyEditRequest request) throws WxErrorException {
     return post(CUSTOMER_STRATEGY_EDIT, request, WxCpBaseResp.class);
   }
+
+  @Override
+  public WxCpBaseResp deleteCustomerStrategy(long strategyId) throws WxErrorException {
+    return post(CUSTOMER_STRATEGY_DEL, strategyId(strategyId), WxCpBaseResp.class);
+  }
 }
