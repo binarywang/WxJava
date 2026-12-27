@@ -1,5 +1,11 @@
 package com.binarywang.wxjava.store.api;
 
+import com.binarywang.wxjava.store.bean.order.BlindBoxItemSetParam;
+import com.binarywang.wxjava.store.bean.order.BlindBoxItemSetResponse;
+import com.binarywang.wxjava.store.bean.order.DeliveryNegotiationResultResponse;
+import com.binarywang.wxjava.store.bean.order.DeliveryNegotiationSubmitParam;
+import com.binarywang.wxjava.store.bean.order.UserBookingListParam;
+import com.binarywang.wxjava.store.bean.order.UserBookingListResponse;
 import java.util.List;
 import com.binarywang.wxjava.store.bean.base.AddressInfo;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
@@ -323,4 +329,48 @@ public interface WxStoreOrderService {
    * @throws WxErrorException 异常
    */
   WxStoreBaseResponse compensationDelivery(OrderCompensationDeliveryParam param) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_submitdeliverynegotiation.html">提交发货协商申请</a>。
+   *
+   * @param param 待发货订单、预计发货时间和协商原因，须在最晚发货前至少四小时提交
+   * @return 发货协商申请结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse submitDeliveryNegotiation(DeliveryNegotiationSubmitParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_querydeliverynegotiation.html">获取发货协商结果</a>。
+   *
+   * @param orderIds 要查询的订单 ID，按 JSON 数字传入
+   * @return 各订单的发货协商结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default DeliveryNegotiationResultResponse getDeliveryNegotiationResults(List<Long> orderIds) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_pullshopuserbookinglist.html">获取用户预约发货列表</a>。
+   *
+   * @param param 下单时间与预约时间范围、可选订单筛选及分页条件
+   * @return 用户预约发货记录和分页参数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default UserBookingListResponse listUserBookingDeliveries(UserBookingListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_setblindboxitem.html">设置潮玩订单盲盒款式</a>。
+   *
+   * @param param 订单 ID 及各件商品的盲盒款式
+   * @return 操作结果及失败的盲盒款式项
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default BlindBoxItemSetResponse setBlindBoxItems(BlindBoxItemSetParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }

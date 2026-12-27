@@ -6,6 +6,9 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Delive
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.ACCEPT_ADDRESS_MODIFY_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.DECODE_SENSITIVE_INFO_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.DELIVERY_COMPENSATION_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.BLIND_BOX_ITEM_SET_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.DELIVERY_NEGOTIATION_GET_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.DELIVERY_NEGOTIATION_SUBMIT_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.ORDER_GET_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.ORDER_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.ORDER_SEARCH_URL;
@@ -22,6 +25,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.UPDATE_PRICE_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.UPDATE_REMARK_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.UPLOAD_FRESH_INSPECT_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.USER_BOOKING_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.VIRTUAL_NUMBER_APPLY_AGAIN_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.VIRTUAL_NUMBER_DELAY_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Order.VIRTUAL_TEL_NUMBER_URL;
@@ -61,6 +65,15 @@ import com.binarywang.wxjava.store.bean.order.PrivateNumberGetPhoneResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberSendVerifyCodeParam;
 import com.binarywang.wxjava.store.bean.order.RealNumberViewAuditResponse;
 import com.binarywang.wxjava.store.bean.order.VirtualTelNumberResponse;
+import com.binarywang.wxjava.store.bean.order.UserBookingListResponse;
+import com.binarywang.wxjava.store.bean.order.UserBookingListParam;
+import com.binarywang.wxjava.store.bean.order.DeliveryNegotiationSubmitParam;
+import com.binarywang.wxjava.store.bean.order.DeliveryNegotiationResultResponse;
+import com.binarywang.wxjava.store.bean.order.BlindBoxItemSetResponse;
+import com.binarywang.wxjava.store.bean.order.BlindBoxItemSetParam;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
@@ -291,5 +304,29 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
     throws WxErrorException {
     String resJson = shopService.post(DELIVERY_COMPENSATION_URL, param);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse submitDeliveryNegotiation(DeliveryNegotiationSubmitParam param) throws WxErrorException {
+    return shopService.postSensitive(DELIVERY_NEGOTIATION_SUBMIT_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public DeliveryNegotiationResultResponse getDeliveryNegotiationResults(List<Long> orderIds) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    JsonArray ids = new JsonArray();
+    orderIds.forEach(ids::add);
+    request.add("order_id_list", ids);
+    return shopService.postSensitive(DELIVERY_NEGOTIATION_GET_URL, request.toString(), DeliveryNegotiationResultResponse.class);
+  }
+
+  @Override
+  public UserBookingListResponse listUserBookingDeliveries(UserBookingListParam param) throws WxErrorException {
+    return shopService.postSensitive(USER_BOOKING_LIST_URL, JsonUtils.encode(param), UserBookingListResponse.class);
+  }
+
+  @Override
+  public BlindBoxItemSetResponse setBlindBoxItems(BlindBoxItemSetParam param) throws WxErrorException {
+    return shopService.postSensitive(BLIND_BOX_ITEM_SET_URL, JsonUtils.encode(param), BlindBoxItemSetResponse.class);
   }
 }

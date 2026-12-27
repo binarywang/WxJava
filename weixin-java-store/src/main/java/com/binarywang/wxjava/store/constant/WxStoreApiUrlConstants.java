@@ -303,6 +303,11 @@ public class WxStoreApiUrlConstants {
 
   /** 订单相关接口 */
   public interface Order {
+    String DELIVERY_NEGOTIATION_SUBMIT_URL = "https://api.weixin.qq.com/channels/ec/order/deliverynegotiation/submit";
+    String DELIVERY_NEGOTIATION_GET_URL = "https://api.weixin.qq.com/channels/ec/order/deliverynegotiation/result/get";
+    String USER_BOOKING_LIST_URL = "https://api.weixin.qq.com/channels/ec/order/userbooking/list";
+    String BLIND_BOX_ITEM_SET_URL = "https://api.weixin.qq.com/channels/ec/order/blindboxitem/set";
+
 
     /** 获取订单列表 */
     String ORDER_LIST_URL = "https://api.weixin.qq.com/channels/ec/order/list/get";
