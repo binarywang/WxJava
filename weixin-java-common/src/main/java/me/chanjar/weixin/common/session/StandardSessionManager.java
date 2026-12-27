@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.util.res.StringManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -192,25 +193,8 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
 
   @Override
   public void add(InternalSession session) {
-    // 当第一次有session创建的时候，开启session清理线程
-    if (!this.backgroundProcessStarted.getAndSet(true)) {
-      Thread t = new Thread(() -> {
-        while (true) {
-          try {
-            // 每秒清理一次
-            Thread.sleep(StandardSessionManager.this.backgroundProcessorDelay * 1000L);
-            backgroundProcess();
-          } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            StandardSessionManager.this.log.error("SessionManagerImpl.backgroundProcess error", e);
-          }
-        }
-      });
-      t.setDaemon(true);
-      t.start();
-    }
-
     this.sessions.put(session.getIdInternal(), session);
+    startCleanerIfNeeded();
     int size = getActiveSessions();
     if (size > this.maxActive) {
       synchronized (this.maxActiveUpdateLock) {
@@ -220,6 +204,59 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
       }
     }
 
+  }
+
+  private void startCleanerIfNeeded() {
+    if (backgroundProcessStarted.compareAndSet(false, true)) {
+      Thread cleaner = new Thread(new SessionCleaner(this), "WxSessionCleaner");
+      cleaner.setDaemon(true);
+      cleaner.start();
+    }
+  }
+
+  // 等待期间不持有管理器，避免后台线程延长整个会话集合的生命周期。
+  private static final class SessionCleaner implements Runnable {
+    private final WeakReference<StandardSessionManager> owner;
+    private int delay;
+
+    SessionCleaner(StandardSessionManager manager) {
+      owner = new WeakReference<>(manager);
+      delay = manager.backgroundProcessorDelay;
+    }
+
+    @Override
+    public void run() {
+      try {
+        do {
+          Thread.sleep(Math.max(1, delay) * 1000L);
+        } while (process());
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        StandardSessionManager manager = owner.get();
+        if (manager != null) {
+          manager.backgroundProcessStarted.set(false);
+          // 中断退出期间可能已有新会话加入，不能依赖下一次 add 才恢复清理。
+          if (!manager.sessions.isEmpty()) {
+            manager.startCleanerIfNeeded();
+          }
+        }
+      }
+    }
+
+    private boolean process() {
+      StandardSessionManager manager = owner.get();
+      if (manager == null) {
+        return false;
+      }
+      manager.backgroundProcess();
+      delay = manager.backgroundProcessorDelay;
+      if (!manager.sessions.isEmpty()) {
+        return true;
+      }
+      // 释放标记后复查，覆盖新会话恰好在退出期间加入的情况。
+      manager.backgroundProcessStarted.set(false);
+      return !manager.sessions.isEmpty() && manager.backgroundProcessStarted.compareAndSet(false, true);
+    }
   }
 
   /**
