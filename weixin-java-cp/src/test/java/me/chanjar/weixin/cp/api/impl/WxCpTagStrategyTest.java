@@ -65,4 +65,13 @@ public class WxCpTagStrategyTest {
     assertEquals(group.getCreateTime().longValue(), 123L);
     assertEquals(group.getTag().get(0).getId(), "t");
   }
+
+  @Test
+  public void editsNameOrOrderIndependently() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/edit_strategy_tag";
+    when(cp.post(url, "{\"id\":\"tag\",\"name\":\"south\"}")).thenReturn("{\"errcode\":0}");
+    when(cp.post(url, "{\"id\":\"group\",\"order\":4294967295}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.editStrategyTag("tag", "south", null).success());
+    assertTrue(service.editStrategyTag("group", null, 4294967295L).success());
+  }
 }

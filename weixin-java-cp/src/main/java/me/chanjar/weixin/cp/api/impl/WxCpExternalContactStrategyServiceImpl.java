@@ -157,4 +157,17 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
   public WxCpUserExternalTagGroupInfo addStrategyTag(WxCpStrategyTagAddRequest request) throws WxErrorException {
     return post(ADD_STRATEGY_TAG, request, WxCpUserExternalTagGroupInfo.class);
   }
+
+  @Override
+  public WxCpBaseResp editStrategyTag(String id, String name, Long order) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("id", id);
+    if (name != null) {
+      request.addProperty("name", name);
+    }
+    if (order != null) {
+      request.addProperty("order", order);
+    }
+    return post(EDIT_STRATEGY_TAG, request, WxCpBaseResp.class);
+  }
 }

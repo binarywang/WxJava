@@ -168,4 +168,16 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpUserExternalTagGroupInfo addStrategyTag(WxCpStrategyTagAddRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94882">编辑规则组下的客户标签或标签组</a>。
+   * 此接口不能更换所属规则组。
+   *
+   * @param id 标签或标签组 ID
+   * @param name 新名称，最多 30 个字符，不修改传 null
+   * @param order 排序值，0 至 4294967295，不修改传 null
+   * @return 编辑结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp editStrategyTag(String id, String name, Long order) throws WxErrorException;
 }

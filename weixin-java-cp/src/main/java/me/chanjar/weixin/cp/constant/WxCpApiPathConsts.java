@@ -2055,6 +2055,9 @@ public interface WxCpApiPathConsts {
 
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
+    /** 编辑规则组下的客户标签或标签组。 */
+    String EDIT_STRATEGY_TAG = "/cgi-bin/externalcontact/edit_strategy_tag";
+
     /** 为一级规则组添加客户标签。 */
     String ADD_STRATEGY_TAG = "/cgi-bin/externalcontact/add_strategy_tag";
 
