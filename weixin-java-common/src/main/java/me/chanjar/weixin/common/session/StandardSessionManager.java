@@ -20,6 +20,7 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
    */
   private static final String name = "SessionManagerImpl";
   protected final Logger log = LoggerFactory.getLogger(StandardSessionManager.class);
+  private final Object sessionCreationLock = new Object();
   private final Object maxActiveUpdateLock = new Object();
   /**
    * 后台清理线程是否已经开启
@@ -101,7 +102,13 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
       return null;
     }
 
-    session = createSession(sessionId);
+    // 仅首次创建需要互斥，等待期间其他线程可能已创建同一会话。
+    synchronized (sessionCreationLock) {
+      session = findSession(sessionId);
+      if (session == null || !session.isValid()) {
+        session = createSession(sessionId);
+      }
+    }
 
     if (session == null) {
       return null;
@@ -118,8 +125,10 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
 
   @Override
   public void remove(InternalSession session, boolean update) {
-    if (session.getIdInternal() != null) {
-      this.sessions.remove(session.getIdInternal());
+    String id = session.getIdInternal();
+    if (id != null) {
+      // 旧会话延迟失效时，保留同一 ID 下已发布的新实例。
+      this.sessions.computeIfPresent(id, (key, current) -> current == session ? null : current);
     }
   }
 
