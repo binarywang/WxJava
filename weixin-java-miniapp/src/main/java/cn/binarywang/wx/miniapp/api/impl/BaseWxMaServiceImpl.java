@@ -323,7 +323,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   public String post(String url, String postData) throws WxErrorException {
     if (isApiSignatureRequired(url)) {
       // 接口需要签名
-      log.debug("已经配置接口需要签名，接口{}将走加密访问路径", url);
       JsonObject jsonObject = GSON.fromJson(postData == null ? "{}" : postData, JsonObject.class);
       return postWithSignature(url, jsonObject);
     } else {
@@ -335,7 +334,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   public String post(String url, Object obj) throws WxErrorException {
     if (isApiSignatureRequired(url)) {
       // 接口需要签名
-      log.debug("已经配置接口需要签名，接口{}将走加密访问路径", url);
       return postWithSignature(url, obj);
     } else {
       return this.execute(
@@ -381,7 +379,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public <R, T> R executeWithoutToken(RequestExecutor<R, T> executor, String uri, T data)
       throws WxErrorException {
-    return executeWithRetry(url -> executor.execute(url, data, WxType.MiniApp), uri, null, false);
+    return executeWithRetry(url -> executor.execute(url, data, WxType.MiniApp), uri, null, false, true);
   }
 
   @Override
@@ -391,11 +389,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       Map<String, String> headers,
       String data)
       throws WxErrorException {
-    String dataForLog = "Headers: " + headers.toString() + " Body: " + DataUtils.handleDataWithSecret(data);
+    // 签名请求的请求头、请求体和响应都可能包含敏感数据。
     return executeWithRetry(
         (uriWithAccessToken) -> executor.execute(uriWithAccessToken, headers, data, WxType.MiniApp),
-        uri,
-        dataForLog);
+        uri, null, true, true);
   }
 
   private static interface ExecutorAction<R> {
@@ -404,16 +401,15 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
 
   private <R, T> R executeWithRetry(ExecutorAction<R> executor, String uri, String dataForLog)
       throws WxErrorException {
-    return executeWithRetry(executor, uri, dataForLog, true);
+    return executeWithRetry(executor, uri, dataForLog, true, isSensitiveRequest(uri));
   }
 
   private <R> R executeWithRetry(ExecutorAction<R> executor, String uri, String dataForLog,
-      boolean withToken) throws WxErrorException {
+      boolean withToken, boolean sensitiveRequest) throws WxErrorException {
     int retryTimes = 0;
     do {
       try {
-        return this.executeInternal(executor, uri, dataForLog, false,
-          !withToken || isSensitiveRequest(uri), withToken);
+        return this.executeInternal(executor, uri, dataForLog, false, sensitiveRequest, withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
           log.warn("重试达到最大次数【{}】", maxRetryTimes);
@@ -1029,7 +1025,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
     jsonObject.addProperty("_timestamp", timestamp);
 
     String plainText = jsonObject.toString();
-    log.debug("URL:{}加密前请求数据:{}", url, plainText);
     String urlPath;
     if (url.contains("?")) {
       urlPath = url.substring(0, url.indexOf("?"));
@@ -1041,7 +1036,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
     try {
       realKey = Base64.getDecoder().decode(aesKey);
     } catch (Exception ex) {
-      log.error("解析AESKEY失败 {}", aesKey, ex);
       throw new SecurityException("解析AES KEY失败，请检查ApiSignatureAesKey是否正确", ex);
     }
     byte[] realIv = generateRandomBytes(12);
@@ -1079,7 +1073,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
         PKCS8EncodedKeySpec rsaKeySpec = new PKCS8EncodedKeySpec(decoded);
         priKey = (RSAPrivateKey) KeyFactory.getInstance("RSA").generatePrivate(rsaKeySpec);
       } catch (Exception ex) {
-        log.error("解析RSA KEY失败 {}", aesKey, ex);
         throw new SecurityException("解析RSA KEY失败，请检查ApiSignatureRsaPrivateKey是否正确，需要PKCS8格式私钥", ex);
       }
       Signature signature = Signature.getInstance("RSASSA-PSS");
@@ -1097,7 +1090,6 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       header.put("Wechatmp-Appid", appId);
       header.put("Wechatmp-TimeStamp", String.valueOf(timestamp));
       header.put("Wechatmp-Serial", rsaKeySn);
-      log.debug("发送请求uri:{}, headers:{}, postData:{}", url, header, requestJson);
       WxMaApiResponse response =
           this.execute(ApiSignaturePostRequestExecutor.create(this), url, header, requestJson);
       String respTs = response.getHeaders().get("Wechatmp-TimeStamp");
@@ -1107,17 +1099,14 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       }
       // 省略验证平台签名部分，直接解密内容，返回明文
       String decryptedData = aesDecodeResponse(response, respAad, aesKeySpec);
-      log.debug("解密后的响应:{}", decryptedData);
       WxError error = WxError.fromJson(decryptedData, WxType.MiniApp);
       if (error.getErrorCode() != 0) {
-        log.debug("调用API出错， uri:{}, postData:{}, response:{}", url, plainText, error);
         throw new WxErrorException(error);
       }
       return decryptedData;
     } catch (WxErrorException | SecurityException ex) {
       throw ex;
     } catch (Exception e) {
-      log.error("postWithSignature", e);
       throw new RuntimeException(e);
     }
   }

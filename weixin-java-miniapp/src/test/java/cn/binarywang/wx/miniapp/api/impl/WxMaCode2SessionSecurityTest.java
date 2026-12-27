@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import cn.binarywang.wx.miniapp.bean.WxMaApiResponse;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressGetContactRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
@@ -13,6 +14,7 @@ import cn.binarywang.wx.miniapp.bean.vod.WxMaVodSubmitModifyDramaBasicInfoReques
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
+import cn.binarywang.wx.miniapp.executor.ApiSignaturePostRequestExecutor;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.sun.net.httpserver.HttpServer;
 import java.io.Closeable;
@@ -682,6 +684,47 @@ public class WxMaCode2SessionSecurityTest {
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);
         assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void signingConfigurationErrorsDoNotLogPlaintextOrKey() throws Exception {
+    TestService service = service();
+    WxMaDefaultConfigImpl config = (WxMaDefaultConfigImpl) service.getWxMaConfig();
+    config.setApiSignatureRsaPrivateKeySn("test-serial");
+    config.setApiSignatureAesKey(SECRET);
+    try (LogCapture logs = new LogCapture()) {
+      try {
+        service.postWithSignature("https://api.weixin.qq.com/wxa/getpluginopenpid",
+          Collections.singletonMap("code", "FAKE_CODE"));
+        fail("Expected invalid fixture key");
+      } catch (SecurityException expected) {
+        assertTrue(expected.getMessage().contains("ApiSignatureAesKey"));
+      }
+      logs.assertAbsent(SECRET);
+      logs.assertAbsent("FAKE_CODE");
+    }
+  }
+
+  @Test
+  public void signedExecutorRedactsHeadersBodyAndResponseOnSuccessAndFailure() throws Exception {
+    TestService service = service();
+    ApiSignaturePostRequestExecutor<?, ?> signed = mock(ApiSignaturePostRequestExecutor.class);
+    String url = "https://api.weixin.qq.com/custom";
+    Map<String, String> headers = Collections.singletonMap("Wechatmp-Signature", SECRET);
+    WxMaApiResponse response = new WxMaApiResponse();
+    response.setContent(SESSION);
+    when(signed.execute(url + "?access_token=" + TOKEN, headers, "FAKE_CODE", WxType.MiniApp))
+      .thenReturn(response).thenThrow(error(40097));
+    try (LogCapture logs = new LogCapture()) {
+      assertSame(service.execute(signed, url, headers, "FAKE_CODE"), response);
+      try {
+        service.execute(signed, url, headers, "FAKE_CODE");
+        fail("Expected request failure");
+      } catch (WxErrorException expected) {
+        assertEquals(expected.getError().getErrorCode(), 40097);
       }
       logs.assertSafe();
     }
