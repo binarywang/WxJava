@@ -160,4 +160,94 @@ public interface ProductCouponService {
    * @throws WxPayException 微信支付接口调用失败
    */
   UploadCouponCodesResult uploadCouponCodes(String productCouponId, String stockId, UploadCouponCodesRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781605">向用户发放商品券</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param request 向用户发放商品券参数
+   * @return 向用户发放商品券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon sendCoupon(String openid, SendCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781575">确认发放用户商品券（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435562">确认发放用户商品券（多次优惠）</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param couponCode 用户券码
+   * @param request 确认发放用户商品券参数
+   * @return 确认发放用户商品券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon confirmCoupon(String openid, String couponCode, ConfirmCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016434365">向用户预发放商品券</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param request 向用户预发放商品券参数
+   * @return 向用户预发放商品券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  PreSendCouponResult preSendCoupon(String openid, PreSendCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781608">核销用户商品券（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435636">核销用户商品券（多次优惠）</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param couponCode 用户券码
+   * @param request 核销用户商品券参数
+   * @return 核销用户商品券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon useCoupon(String openid, String couponCode, UseCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781582">查询用户商品券详情（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435702">查询用户商品券详情（多次优惠）</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param couponCode 用户券码
+   * @param request 查询用户商品券详情参数
+   * @return 查询用户商品券详情结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon getUserCoupon(String openid, String couponCode, GetUserCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781590">指定券状态查询用户商品券列表（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435703">指定券状态查询用户商品券列表（多次优惠）</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param request 指定券状态查询用户商品券列表参数
+   * @return 指定券状态查询用户商品券列表结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCouponPage listUserCoupons(String openid, ListUserCouponsRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781578">失效用户商品券</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param couponCode 用户券码
+   * @param request 失效用户商品券参数
+   * @return 失效用户商品券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon deactivateUserCoupon(String openid, String couponCode, DeactivateUserCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781599">退券（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435674">退券（多次优惠）</a>。
+   *
+   * @param openid 用户 OpenID
+   * @param couponCode 用户券码
+   * @param request 退券参数
+   * @return 退券结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UserCoupon returnCoupon(String openid, String couponCode, ConfirmCouponRequest request) throws WxPayException;
 }

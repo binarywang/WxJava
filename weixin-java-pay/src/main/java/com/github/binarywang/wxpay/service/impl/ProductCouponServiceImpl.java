@@ -140,4 +140,60 @@ public class ProductCouponServiceImpl implements ProductCouponService {
       productCouponId, stockId);
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UploadCouponCodesResult.class);
   }
+
+  @Override
+  public UserCoupon sendCoupon(String openid, SendCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons",
+      openid);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
+  }
+
+  @Override
+  public UserCoupon confirmCoupon(String openid, String couponCode, ConfirmCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons/%s/confirm",
+      openid, couponCode);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
+  }
+
+  @Override
+  public PreSendCouponResult preSendCoupon(String openid, PreSendCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/pre-send-coupon",
+      openid);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), PreSendCouponResult.class);
+  }
+
+  @Override
+  public UserCoupon useCoupon(String openid, String couponCode, UseCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons/%s/use",
+      openid, couponCode);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
+  }
+
+  @Override
+  public UserCoupon getUserCoupon(String openid, String couponCode, GetUserCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons/%s",
+      openid, couponCode);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), UserCoupon.class);
+  }
+
+  @Override
+  public UserCouponPage listUserCoupons(String openid, ListUserCouponsRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons",
+      openid);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), UserCouponPage.class);
+  }
+
+  @Override
+  public UserCoupon deactivateUserCoupon(String openid, String couponCode, DeactivateUserCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons/%s/deactivate",
+      openid, couponCode);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
+  }
+
+  @Override
+  public UserCoupon returnCoupon(String openid, String couponCode, ConfirmCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/users/%s/coupons/%s/return",
+      openid, couponCode);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
+  }
 }
