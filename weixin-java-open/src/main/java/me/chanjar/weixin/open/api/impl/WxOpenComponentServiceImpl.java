@@ -55,85 +55,69 @@ import java.util.concurrent.locks.Lock;
 @AllArgsConstructor
 public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
-  private static final Map<String, WxOpenMaService> WX_OPEN_MA_SERVICE_MAP = new ConcurrentHashMap<>();
-  private static final Map<String, WxOpenMpService> WX_OPEN_MP_SERVICE_MAP = new ConcurrentHashMap<>();
-  private static final Map<String, WxOpenFastMaService> WX_OPEN_FAST_MA_SERVICE_MAP = new ConcurrentHashMap<>();
-
-  private static final Map<String, WxOpenMinishopService> WX_OPEN_MINISHOP_SERVICE_MAP = new ConcurrentHashMap<>();
+  // 授权服务持有当前组件及其配置，不能跨组件共享。
+  private final Map<String, WxOpenMpService> mpServices = new ConcurrentHashMap<>();
+  private final Map<String, WxOpenMaService> maServices = new ConcurrentHashMap<>();
+  private final Map<String, WxOpenFastMaService> fastMaServices = new ConcurrentHashMap<>();
+  private final Map<String, WxOpenMinishopService> minishopServices = new ConcurrentHashMap<>();
 
   private final WxOpenService wxOpenService;
 
   @Override
   public WxOpenMpService getWxMpServiceByAppid(String appId) {
-    WxOpenMpService wxMpService = WX_OPEN_MP_SERVICE_MAP.get(appId);
-    if (wxMpService == null) {
-      synchronized (WX_OPEN_MP_SERVICE_MAP) {
-        wxMpService = WX_OPEN_MP_SERVICE_MAP.get(appId);
-        if (wxMpService == null) {
-          WxOpenConfigStorage storage = this.getWxOpenConfigStorage();
-          wxMpService = new WxOpenMpServiceImpl(this, appId, storage.getWxMpConfigStorage(appId));
-          // 配置重试次数和重试间隔
-          wxMpService.setMaxRetryTimes(storage.getMaxRetryTimes());
-          wxMpService.setRetrySleepMillis(storage.getRetrySleepMillis());
-          WX_OPEN_MP_SERVICE_MAP.put(appId, wxMpService);
-        }
-      }
+    WxOpenMpService cached = mpServices.get(appId);
+    if (cached != null) {
+      return cached;
     }
-    return wxMpService;
+    return mpServices.computeIfAbsent(appId, id -> {
+      WxOpenConfigStorage storage = getWxOpenConfigStorage();
+      WxOpenMpService service = new WxOpenMpServiceImpl(this, id, storage.getWxMpConfigStorage(id));
+      service.setMaxRetryTimes(storage.getMaxRetryTimes());
+      service.setRetrySleepMillis(storage.getRetrySleepMillis());
+      return service;
+    });
   }
 
   @Override
   public WxOpenMaService getWxMaServiceByAppid(String appId) {
-    WxOpenMaService wxOpenMaService = WX_OPEN_MA_SERVICE_MAP.get(appId);
-    if (wxOpenMaService == null) {
-      synchronized (WX_OPEN_MA_SERVICE_MAP) {
-        wxOpenMaService = WX_OPEN_MA_SERVICE_MAP.get(appId);
-        if (wxOpenMaService == null) {
-          WxOpenConfigStorage storage = this.getWxOpenConfigStorage();
-          wxOpenMaService = new WxOpenMaServiceImpl(this, appId, storage.getWxMaConfig(appId));
-          // 配置重试次数和重试间隔
-          wxOpenMaService.setMaxRetryTimes(storage.getMaxRetryTimes());
-          wxOpenMaService.setRetrySleepMillis(storage.getRetrySleepMillis());
-          WX_OPEN_MA_SERVICE_MAP.put(appId, wxOpenMaService);
-        }
-      }
+    WxOpenMaService cached = maServices.get(appId);
+    if (cached != null) {
+      return cached;
     }
-    return wxOpenMaService;
+    return maServices.computeIfAbsent(appId, id -> {
+      WxOpenConfigStorage storage = getWxOpenConfigStorage();
+      WxOpenMaService service = new WxOpenMaServiceImpl(this, id, storage.getWxMaConfig(id));
+      service.setMaxRetryTimes(storage.getMaxRetryTimes());
+      service.setRetrySleepMillis(storage.getRetrySleepMillis());
+      return service;
+    });
   }
 
   @Override
   public WxOpenFastMaService getWxFastMaServiceByAppid(String appId) {
-    WxOpenFastMaService fastMaService = WX_OPEN_FAST_MA_SERVICE_MAP.get(appId);
-    if (fastMaService == null) {
-      synchronized (WX_OPEN_FAST_MA_SERVICE_MAP) {
-        fastMaService = WX_OPEN_FAST_MA_SERVICE_MAP.get(appId);
-        if (fastMaService == null) {
-          WxOpenConfigStorage storage = this.getWxOpenConfigStorage();
-          fastMaService = new WxOpenFastMaServiceImpl(this, appId, storage.getWxMaConfig(appId));
-          // 配置重试次数和重试间隔
-          fastMaService.setMaxRetryTimes(storage.getMaxRetryTimes());
-          fastMaService.setRetrySleepMillis(storage.getRetrySleepMillis());
-          WX_OPEN_FAST_MA_SERVICE_MAP.put(appId, fastMaService);
-        }
-      }
+    WxOpenFastMaService cached = fastMaServices.get(appId);
+    if (cached != null) {
+      return cached;
     }
-    return fastMaService;
+    return fastMaServices.computeIfAbsent(appId, id -> {
+      WxOpenConfigStorage storage = getWxOpenConfigStorage();
+      WxOpenFastMaService service = new WxOpenFastMaServiceImpl(this, id, storage.getWxMaConfig(id));
+      service.setMaxRetryTimes(storage.getMaxRetryTimes());
+      service.setRetrySleepMillis(storage.getRetrySleepMillis());
+      return service;
+    });
   }
 
   @Override
   public WxOpenMinishopService getWxMinishopServiceByAppid(String appId) {
-    WxOpenMinishopService minishopService = WX_OPEN_MINISHOP_SERVICE_MAP.get(appId);
-    if (minishopService == null) {
-      synchronized (WX_OPEN_MINISHOP_SERVICE_MAP) {
-        minishopService = WX_OPEN_MINISHOP_SERVICE_MAP.get(appId);
-        if (minishopService == null) {
-          minishopService = new WxOpenMinishopServiceImpl(this, appId, getWxOpenConfigStorage().getWxMaConfig(appId));
-          WX_OPEN_MINISHOP_SERVICE_MAP.put(appId, minishopService);
-        }
-      }
+    WxOpenMinishopService cached = minishopServices.get(appId);
+    if (cached != null) {
+      return cached;
     }
-
-    return minishopService;
+    return minishopServices.computeIfAbsent(appId, id -> {
+      WxOpenConfigStorage storage = getWxOpenConfigStorage();
+      return new WxOpenMinishopServiceImpl(this, id, storage.getWxMaConfig(id));
+    });
   }
 
   public WxOpenService getWxOpenService() {
