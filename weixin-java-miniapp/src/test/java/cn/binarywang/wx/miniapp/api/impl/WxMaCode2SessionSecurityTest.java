@@ -298,6 +298,25 @@ public class WxMaCode2SessionSecurityTest {
     assertEquals(service.jsCode2SessionInfo("FAKE_CODE").getSessionKey(), SESSION);
   }
 
+  @Test
+  public void resetSessionShouldHideQueryResponseAndFailures() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      service.getWxMaConfig().setApiHostUrl("http://proxy.invalid");
+      when(service.executor.execute(anyString(), any(), eq(WxType.MiniApp)))
+        .thenReturn(RESULT).thenThrow(error(40097));
+      assertEquals(service.getUserService().resetUserSessionKey("FAKE_OPENID", SECRET).getSessionKey(), SESSION);
+      try {
+        service.getUserService().resetUserSessionKey("FAKE_OPENID", SECRET);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
   private static WxMaDefaultConfigImpl config() {
     WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
     config.setAppid("FAKE_APP_ID");

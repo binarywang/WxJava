@@ -14,6 +14,7 @@ import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.SignUtils;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -119,7 +120,13 @@ public class WxMaUserServiceImpl implements WxMaUserService {
   @Override
   public WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException {
     String signature = SignUtils.createHmacSha256Sign("", sessionKey).toLowerCase();
-    String url = String.format(RESET_USER_SESSION_KEY_URL, openid, signature);
-    return WxMaJscode2SessionResult.fromJson(this.service.get(url, null));
+    String url = String.format(RESET_USER_SESSION_KEY_URL, SensitiveRequestUtils.encodeQueryValue(openid), signature);
+    try {
+      return WxMaJscode2SessionResult.fromJson(this.service.get(url, null));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

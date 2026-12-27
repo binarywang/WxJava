@@ -408,7 +408,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
     do {
       try {
         return this.executeInternal(executor, uri, dataForLog, false,
-          !withToken || JSCODE_TO_SESSION_URL.equals(uri), withToken);
+          !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?"), withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
           log.warn("重试达到最大次数【{}】", maxRetryTimes);
@@ -442,7 +442,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
 
   private <R, T> R executeInternal(
       ExecutorAction<R> executor, String uri, String dataForLog, boolean doNotAutoRefreshToken,
-      boolean code2Session, boolean withToken)
+      boolean sensitiveRequest, boolean withToken)
       throws WxErrorException {
 
     if (withToken && uri.contains("access_token=")) {
@@ -459,10 +459,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
         withToken ? uri + (uri.contains("?") ? "&" : "?") + "access_token=" + accessToken : uri;
     try {
       R result = executor.execute(uriWithAccessToken);
-      if (code2Session) {
-        log.debug("code2Session request completed");
+      if (sensitiveRequest) {
+        log.debug("Sensitive request completed");
       } else {
-        log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken, dataForLog, result);
+        log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uri, dataForLog, result);
       }
       return result;
     } catch (WxErrorException e) {
@@ -483,31 +483,31 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
         if (this.getWxMaConfig().autoRefreshToken() && !doNotAutoRefreshToken) {
           log.warn(
               "即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
-              code2Session ? "[redacted]" : error.getErrorMsg());
+              sensitiveRequest ? "[redacted]" : error.getErrorMsg());
           // 下一次不再自动重试
           // 当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
-          return this.executeInternal(executor, uri, dataForLog, true, code2Session, withToken);
+          return this.executeInternal(executor, uri, dataForLog, true, sensitiveRequest, withToken);
         }
       }
 
       if (error.getErrorCode() != 0) {
-        if (code2Session) {
-          log.warn("code2Session request failed, error code: {}", error.getErrorCode());
+        if (sensitiveRequest) {
+          log.warn("Sensitive request failed, error code: {}", error.getErrorCode());
         } else if (error.getErrorCode() == WxMaErrorMsgEnum.CODE_43101.getCode()) {
           // 43101 日志太多, 打印为debug, 其他情况打印为warn
-          log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+          log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uri, dataForLog, error);
         } else {
-          log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+          log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uri, dataForLog, error);
         }
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      if (code2Session) {
-        log.warn("code2Session request failed, exception type: {}", e.getClass().getName());
+      if (sensitiveRequest) {
+        log.warn("Sensitive request failed, exception type: {}", e.getClass().getName());
       } else {
         log.warn(
-            "\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken, dataForLog, e.getMessage());
+            "\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uri, dataForLog, e.getMessage());
       }
       throw new WxRuntimeException(e);
     }
