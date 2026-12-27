@@ -56,4 +56,14 @@ public class GlobalPapaySignTest {
       COMMON + "\"appid\":\"app\",\"openid\":\"u\",\"return_url\":\"https://example.org/done\","
         + "\"expired_time\":\"2027-01-01T12:00:00+08:00\"}");
   }
+
+  @Test
+  public void webReadsDisplayPageInsteadOfSignUrl() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"show_code_url\":\"https://example.org/show\"}");
+    GlobalPapaySignRequest request = request().setSpAppId("provider").setSubMchId("sub")
+      .setOpenId("unused").setUserClientIp("unused").setReturnAppId("unused").setReturnUrl("https://example.org");
+    assertEquals(client.getGlobalPapayService().preSignWeb(request).getShowCodeUrl(), "https://example.org/show");
+    client.check("POST", "/v3/global/papay/contracts/web-pre-entrust-sign",
+      COMMON + "\"sp_appid\":\"provider\",\"sub_mchid\":\"sub\",\"return_url\":\"https://example.org\"}");
+  }
 }
