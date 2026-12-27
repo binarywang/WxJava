@@ -9,49 +9,49 @@ import java.util.concurrent.locks.Lock;
  */
 public abstract class AbstractInMemoryTicketStorage {
   /** @return JSAPI 票据 */
-  public abstract String getJsapiTicket();
+  protected abstract String getStoredJsapiTicket();
 
   /** @param value JSAPI 票据 */
-  public abstract void setJsapiTicket(String value);
+  protected abstract void setStoredJsapiTicket(String value);
 
   /** @return JSAPI 票据过期时间（毫秒时间戳） */
-  public abstract long getJsapiTicketExpiresTime();
+  protected abstract long getStoredJsapiTicketExpiresTime();
 
   /** @param value JSAPI 票据过期时间（毫秒时间戳） */
-  public abstract void setJsapiTicketExpiresTime(long value);
+  protected abstract void setStoredJsapiTicketExpiresTime(long value);
 
   /** @return JSAPI 票据刷新锁 */
-  public abstract Lock getJsapiTicketLock();
+  protected abstract Lock getStoredJsapiTicketLock();
 
   /** @return SDK 票据 */
-  public abstract String getSdkTicket();
+  protected abstract String getStoredSdkTicket();
 
   /** @param value SDK 票据 */
-  public abstract void setSdkTicket(String value);
+  protected abstract void setStoredSdkTicket(String value);
 
   /** @return SDK 票据过期时间（毫秒时间戳） */
-  public abstract long getSdkTicketExpiresTime();
+  protected abstract long getStoredSdkTicketExpiresTime();
 
   /** @param value SDK 票据过期时间（毫秒时间戳） */
-  public abstract void setSdkTicketExpiresTime(long value);
+  protected abstract void setStoredSdkTicketExpiresTime(long value);
 
   /** @return SDK 票据刷新锁 */
-  public abstract Lock getSdkTicketLock();
+  protected abstract Lock getStoredSdkTicketLock();
 
   /** @return 微信卡券 票据 */
-  public abstract String getCardApiTicket();
+  protected abstract String getStoredCardApiTicket();
 
   /** @param value 微信卡券 票据 */
-  public abstract void setCardApiTicket(String value);
+  protected abstract void setStoredCardApiTicket(String value);
 
   /** @return 微信卡券 票据过期时间（毫秒时间戳） */
-  public abstract long getCardApiTicketExpiresTime();
+  protected abstract long getStoredCardApiTicketExpiresTime();
 
   /** @param value 微信卡券 票据过期时间（毫秒时间戳） */
-  public abstract void setCardApiTicketExpiresTime(long value);
+  protected abstract void setStoredCardApiTicketExpiresTime(long value);
 
   /** @return 微信卡券 票据刷新锁 */
-  public abstract Lock getCardApiTicketLock();
+  protected abstract Lock getStoredCardApiTicketLock();
 
   /**
    * @param type 票据类型
@@ -60,11 +60,11 @@ public abstract class AbstractInMemoryTicketStorage {
   public String getTicket(TicketType type) {
     switch (type) {
       case JSAPI:
-        return getJsapiTicket();
+        return getStoredJsapiTicket();
       case SDK:
-        return getSdkTicket();
+        return getStoredSdkTicket();
       case WX_CARD:
-        return getCardApiTicket();
+        return getStoredCardApiTicket();
       default:
         return null;
     }
@@ -82,13 +82,13 @@ public abstract class AbstractInMemoryTicketStorage {
   private void writeTicket(TicketType type, String ticket) {
     switch (type) {
       case JSAPI:
-        setJsapiTicket(ticket);
+        setStoredJsapiTicket(ticket);
         break;
       case SDK:
-        setSdkTicket(ticket);
+        setStoredSdkTicket(ticket);
         break;
       case WX_CARD:
-        setCardApiTicket(ticket);
+        setStoredCardApiTicket(ticket);
         break;
       default:
     }
@@ -101,11 +101,11 @@ public abstract class AbstractInMemoryTicketStorage {
   public Lock getTicketLock(TicketType type) {
     switch (type) {
       case JSAPI:
-        return getJsapiTicketLock();
+        return getStoredJsapiTicketLock();
       case SDK:
-        return getSdkTicketLock();
+        return getStoredSdkTicketLock();
       case WX_CARD:
-        return getCardApiTicketLock();
+        return getStoredCardApiTicketLock();
       default:
         return null;
     }
@@ -118,11 +118,11 @@ public abstract class AbstractInMemoryTicketStorage {
   public boolean isTicketExpired(TicketType type) {
     switch (type) {
       case JSAPI:
-        return System.currentTimeMillis() > getJsapiTicketExpiresTime();
+        return System.currentTimeMillis() > getStoredJsapiTicketExpiresTime();
       case SDK:
-        return System.currentTimeMillis() > getSdkTicketExpiresTime();
+        return System.currentTimeMillis() > getStoredSdkTicketExpiresTime();
       case WX_CARD:
-        return System.currentTimeMillis() > getCardApiTicketExpiresTime();
+        return System.currentTimeMillis() > getStoredCardApiTicketExpiresTime();
       default:
         return false;
     }
@@ -150,13 +150,13 @@ public abstract class AbstractInMemoryTicketStorage {
   private void setExpiration(TicketType type, long timestamp) {
     switch (type) {
       case JSAPI:
-        setJsapiTicketExpiresTime(timestamp);
+        setStoredJsapiTicketExpiresTime(timestamp);
         break;
       case SDK:
-        setSdkTicketExpiresTime(timestamp);
+        setStoredSdkTicketExpiresTime(timestamp);
         break;
       case WX_CARD:
-        setCardApiTicketExpiresTime(timestamp);
+        setStoredCardApiTicketExpiresTime(timestamp);
         break;
       default:
     }

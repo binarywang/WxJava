@@ -120,4 +120,79 @@ public class WxMpDefaultConfigImpl extends AbstractInMemoryTicketStorage impleme
     this.hostConfig = hostConfig;
   }
 
+  // 直接访问原字段，避免下游覆盖的公开访问器反向委托时递归。
+  @Override
+  protected String getStoredJsapiTicket() {
+    return this.jsapiTicket;
+  }
+
+  @Override
+  protected void setStoredJsapiTicket(String value) {
+    this.jsapiTicket = value;
+  }
+
+  @Override
+  protected long getStoredJsapiTicketExpiresTime() {
+    return this.jsapiTicketExpiresTime;
+  }
+
+  @Override
+  protected void setStoredJsapiTicketExpiresTime(long value) {
+    this.jsapiTicketExpiresTime = value;
+  }
+
+  @Override
+  protected Lock getStoredJsapiTicketLock() {
+    return this.jsapiTicketLock;
+  }
+
+  @Override
+  protected String getStoredSdkTicket() {
+    return this.sdkTicket;
+  }
+
+  @Override
+  protected void setStoredSdkTicket(String value) {
+    this.sdkTicket = value;
+  }
+
+  @Override
+  protected long getStoredSdkTicketExpiresTime() {
+    return this.sdkTicketExpiresTime;
+  }
+
+  @Override
+  protected void setStoredSdkTicketExpiresTime(long value) {
+    this.sdkTicketExpiresTime = value;
+  }
+
+  @Override
+  protected Lock getStoredSdkTicketLock() {
+    return this.sdkTicketLock;
+  }
+
+  @Override
+  protected String getStoredCardApiTicket() {
+    return this.cardApiTicket;
+  }
+
+  @Override
+  protected void setStoredCardApiTicket(String value) {
+    this.cardApiTicket = value;
+  }
+
+  @Override
+  protected long getStoredCardApiTicketExpiresTime() {
+    return this.cardApiTicketExpiresTime;
+  }
+
+  @Override
+  protected void setStoredCardApiTicketExpiresTime(long value) {
+    this.cardApiTicketExpiresTime = value;
+  }
+
+  @Override
+  protected Lock getStoredCardApiTicketLock() {
+    return this.cardApiTicketLock;
+  }
 }

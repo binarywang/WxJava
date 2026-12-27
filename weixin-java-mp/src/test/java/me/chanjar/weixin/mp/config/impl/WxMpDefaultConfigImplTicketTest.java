@@ -46,4 +46,29 @@ public class WxMpDefaultConfigImplTicketTest {
       assertEquals(restored.getTicket(TicketType.JSAPI), "JSAPI");
     }
   }
+
+  @Test
+  public void testDelegatingSubclass() {
+    WxMpDefaultConfigImpl config = new WxMpDefaultConfigImpl() {
+      @Override
+      public String getJsapiTicket() {
+        return getTicket(TicketType.JSAPI);
+      }
+
+      @Override
+      public void setJsapiTicket(String value) {
+        setTicket(TicketType.JSAPI, value);
+      }
+
+      @Override
+      public Lock getJsapiTicketLock() {
+        return getTicketLock(TicketType.JSAPI);
+      }
+    };
+    config.setJsapiTicket("one");
+    assertEquals(config.getJsapiTicket(), "one");
+    config.updateTicket(TicketType.JSAPI, "two", 3600);
+    assertEquals(config.getJsapiTicket(), "two");
+    assertNotNull(config.getJsapiTicketLock());
+  }
 }
