@@ -404,6 +404,13 @@ public interface WxPayService {
   }
 
   /**
+   * @return 服务商商品券服务
+   */
+  default ProductCouponService getProductCouponService() {
+    return new com.github.binarywang.wxpay.service.impl.ProductCouponServiceImpl(this);
+  }
+
+  /**
    * 获取连锁品牌分账服务。
    * @return 品牌分账服务
    */

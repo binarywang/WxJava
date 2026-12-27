@@ -91,8 +91,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
 
       if (HttpStatus.SC_OK == statusCode || HttpStatus.SC_NO_CONTENT == statusCode
         || (HttpStatus.SC_ACCEPTED == statusCode && url.endsWith("/codepay"))) {
-        if (java.net.URI.create(url).getPath().contains("/v3/brand/")) {
-          log.info("\n【请求地址】：{}\n【响应状态码】：{}", url, statusCode);
+        if (isSensitiveV3Url(url)) {
+          log.info("\n【请求地址】：{}\n【响应状态码】：{}", logUrl(url), statusCode);
         } else {
           this.logRequestAndResponse(url, requestStr, responseString);
         }
@@ -103,8 +103,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       JsonObject jsonObject = GsonParser.parse(responseString);
       throw convertException(jsonObject);
     } catch (Exception e) {
-      if (java.net.URI.create(url).getPath().contains("/v3/brand/")) {
-        log.error("\n【请求地址】：{}\n【异常类型】：{}", url, e.getClass().getSimpleName());
+      if (isSensitiveV3Url(url)) {
+        log.error("\n【请求地址】：{}\n【异常类型】：{}", logUrl(url), e.getClass().getSimpleName());
       } else {
         this.logError(url, requestStr, e);
       }
@@ -133,7 +133,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       }
 
       if (HttpStatus.SC_OK == statusCode || HttpStatus.SC_NO_CONTENT == statusCode || HttpStatus.SC_ACCEPTED == statusCode) {
-        log.info("\n【请求地址】：{}\n【响应状态码】：{}", url, statusCode);
+        log.info("\n【请求地址】：{}\n【响应状态码】：{}", logUrl(url), statusCode);
         return responseString;
       }
 
@@ -141,7 +141,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       JsonObject jsonObject = GsonParser.parse(responseString);
       throw convertException(jsonObject);
     } catch (Exception e) {
-      log.error("\n【请求地址】：{}\n【异常类型】：{}", url, e.getClass().getSimpleName());
+      log.error("\n【请求地址】：{}\n【异常类型】：{}", logUrl(url), e.getClass().getSimpleName());
       throw (e instanceof WxPayException) ? (WxPayException) e : new WxPayException(e.getMessage(), e);
     } finally {
       httpRequest.releaseConnection();
@@ -229,8 +229,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       }
 
       if (HttpStatus.SC_OK == statusCode || HttpStatus.SC_NO_CONTENT == statusCode || HttpStatus.SC_ACCEPTED == statusCode) {
-        if (java.net.URI.create(url).getPath().contains("/v3/brand/")) {
-          log.info("\n【请求地址】：{}\n【响应状态码】：{}", url, statusCode);
+        if (isSensitiveV3Url(url)) {
+          log.info("\n【请求地址】：{}\n【响应状态码】：{}", logUrl(url), statusCode);
         } else {
           this.logRequestAndResponse(url, requestStr, responseString);
         }
@@ -241,8 +241,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       JsonObject jsonObject = GsonParser.parse(responseString);
       throw convertException(jsonObject);
     } catch (Exception e) {
-      if (java.net.URI.create(url).getPath().contains("/v3/brand/")) {
-        log.error("\n【请求地址】：{}\n【异常类型】：{}", url, e.getClass().getSimpleName());
+      if (isSensitiveV3Url(url)) {
+        log.error("\n【请求地址】：{}\n【异常类型】：{}", logUrl(url), e.getClass().getSimpleName());
       } else {
         this.logError(url, requestStr, e);
       }
@@ -429,5 +429,15 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       // 返回空字符串而不是抛出异常，让请求继续进行，由微信服务器判断是否需要Wechatpay-Serial
       return "";
     }
+  }
+
+  private static boolean isSensitiveV3Url(String url) {
+    String path = java.net.URI.create(url).getPath();
+    return path.contains("/v3/brand/") || path.contains("/v3/marketing/partner/product-coupon/");
+  }
+
+  private static String logUrl(String url) {
+    // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
+    return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;
   }
 }
