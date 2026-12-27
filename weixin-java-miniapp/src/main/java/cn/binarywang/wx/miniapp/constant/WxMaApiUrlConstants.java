@@ -796,6 +796,10 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface OrderShipping {
+    String APPLY_FAMOUS_BRAND_URL = "https://api.weixin.qq.com/wxa/sec/famousbrand/apply";
+    String GET_FAMOUS_BRAND_APPLY_STATUS_URL = "https://api.weixin.qq.com/wxa/sec/famousbrand/get_status";
+    String APPLY_TRADE_TYPE_CHANGE_URL = "https://api.weixin.qq.com/wxa/sec/order/setwxatradetypecgi";
+
 
     /**
      * 查询小程序是否已开通发货信息管理服务.

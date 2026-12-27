@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.shop.request.shipping.*;
 import cn.binarywang.wx.miniapp.bean.shop.response.*;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -104,4 +105,42 @@ public interface WxMaOrderShippingService {
    */
   WxMaOrderShippingInfoBaseResponse opSpecialOrder(String orderId, Integer type, Long delayTo)
     throws WxErrorException;
+
+  /**
+   * 申请小程序品牌。
+   *
+   * @param application 申请类型及适用的审核资料
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/order_shipping/api_famousbrandapply.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse applyFamousBrand(WxMaFamousBrandApplication application) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 applyFamousBrand");
+  }
+
+  /**
+   * 查询品牌申请及审核进度。
+   *
+   * @return 申请及审核状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/order_shipping/api_getfamousbrandapplystatus.html">微信官方文档</a>
+   */
+  default WxMaFamousBrandStatusResponse getFamousBrandApplyStatus() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getFamousBrandApplyStatus");
+  }
+
+  /**
+   * 申请变更小程序交易类型。微信限制每个账号只能申请一次。
+   *
+   * @param request 目标交易类型、证明材料及理由
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/order_shipping/api_setwxatradetypecgi.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse applyTradeTypeChange(WxMaTradeTypeApplication request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 applyTradeTypeChange");
+  }
 }

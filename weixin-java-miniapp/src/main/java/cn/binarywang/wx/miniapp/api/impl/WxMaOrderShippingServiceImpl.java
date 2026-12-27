@@ -1,5 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import java.util.Collections;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.api.WxMaOrderShippingService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.shop.request.WxMaOrderShippingIsTradeManagedRequest;
@@ -154,5 +156,20 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
     return WxMaGsonBuilder.create().fromJson(responseContent, resultT);
+  }
+
+  @Override
+  public WxMaBaseResponse applyFamousBrand(WxMaFamousBrandApplication application) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, APPLY_FAMOUS_BRAND_URL, Collections.singletonMap("Application", application), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaFamousBrandStatusResponse getFamousBrandApplyStatus() throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, GET_FAMOUS_BRAND_APPLY_STATUS_URL, null, WxMaFamousBrandStatusResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse applyTradeTypeChange(WxMaTradeTypeApplication request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, APPLY_TRADE_TYPE_CHANGE_URL, request, WxMaBaseResponse.class);
   }
 }
