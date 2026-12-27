@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 查询上下游对接规则详情。 */
+    String CHAIN_GET_RULE_INFO = "/cgi-bin/corpgroup/rule/get_rule_info";
+
     /** 获取上下游对接规则 ID 列表。 */
     String CHAIN_LIST_IDS = "/cgi-bin/corpgroup/rule/list_ids";
 
