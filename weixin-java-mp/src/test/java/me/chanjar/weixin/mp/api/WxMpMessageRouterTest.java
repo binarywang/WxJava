@@ -12,6 +12,8 @@ import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import org.testng.*;
 import org.testng.annotations.*;
 
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.Map;
@@ -23,6 +25,27 @@ import java.util.Map;
  */
 @Test
 public class WxMpMessageRouterTest {
+
+  @Test
+  public void testAsyncFailureRestoresAccount() throws Exception {
+    ExecutorService worker = Executors.newSingleThreadExecutor();
+    try {
+      WxMpMessageRouter router = new WxMpMessageRouter(newTestService(), worker);
+      CompletableFuture<String> account = new CompletableFuture<>();
+      router.rule().async(true).handler((message, context, service, sessions) -> {
+        account.complete(WxMpConfigStorageHolder.get());
+        throw new IllegalStateException("模拟处理失败");
+      }).end();
+      WxMpXmlMessage message = new WxMpXmlMessage();
+      message.setFromUser("async-failure");
+      router.route(message);
+      Assert.assertEquals(account.get(5, TimeUnit.SECONDS), "test-app-id");
+      Assert.assertEquals(worker.submit(WxMpConfigStorageHolder::get)
+        .get(5, TimeUnit.SECONDS), "default");
+    } finally {
+      worker.shutdownNow();
+    }
+  }
 
   private WxMpService newTestService() {
     String prev = WxMpConfigStorageHolder.get();
