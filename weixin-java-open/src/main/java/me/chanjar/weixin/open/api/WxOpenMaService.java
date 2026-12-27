@@ -1067,4 +1067,43 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenMaMpLinkResult getMpLinksForShow(int page, int num) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持获取可设置公众号列表");
   }
+
+  /** 申请开通物流消息。 */
+  String API_OPEN_LOGISTICS_MESSAGE = "https://api.weixin.qq.com/cgi-bin/express/delivery/open_msg/open_openmsg";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/logistics-service/api_applymsgplugin.html">申请开通物流消息</a>。需要物流服务权限集 45。
+   *
+   * @return 微信受理结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult openLogisticsMessage() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持申请开通物流消息");
+  }
+
+  /** 申请开通物流退货组件。 */
+  String API_OPEN_LOGISTICS_RETURN = "https://api.weixin.qq.com/cgi-bin/express/delivery/return/open_return";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/logistics-service/api_applyreturnplugin.html">申请开通物流退货组件</a>。需要物流服务权限集 45。
+   *
+   * @return 微信受理结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult openLogisticsReturn() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持申请开通物流退货组件");
+  }
+
+  /** 申请开通物流查询组件。 */
+  String API_OPEN_LOGISTICS_QUERY_PLUGIN = "https://api.weixin.qq.com/cgi-bin/express/delivery/open_msg/open_query_plugin";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/logistics-service/api_applyqueryplugin.html">申请开通物流查询组件</a>。需要物流服务权限集 45。
+   *
+   * @return 微信受理结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult openLogisticsQueryPlugin() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持申请开通物流查询组件");
+  }
 }

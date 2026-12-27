@@ -637,4 +637,19 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     String response = get(API_GET_MP_LINK_FOR_SHOW, "page=" + page + "&num=" + num);
     return WxMaGsonBuilder.create().fromJson(response, WxOpenMaMpLinkResult.class);
   }
+
+  @Override
+  public WxOpenResult openLogisticsMessage() throws WxErrorException {
+    return WxOpenResult.fromJson(post(API_OPEN_LOGISTICS_MESSAGE, "{}"));
+  }
+
+  @Override
+  public WxOpenResult openLogisticsReturn() throws WxErrorException {
+    return WxOpenResult.fromJson(post(API_OPEN_LOGISTICS_RETURN, "{}"));
+  }
+
+  @Override
+  public WxOpenResult openLogisticsQueryPlugin() throws WxErrorException {
+    return WxOpenResult.fromJson(post(API_OPEN_LOGISTICS_QUERY_PLUGIN, "{}"));
+  }
 }
