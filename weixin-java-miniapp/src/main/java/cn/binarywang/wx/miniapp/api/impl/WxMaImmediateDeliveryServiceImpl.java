@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressUpdateFollowWaybillGoodsRequest;
 import cn.binarywang.wx.miniapp.api.WxMaImmediateDeliveryService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
@@ -10,6 +11,8 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.InstantDelivery.*;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -17,6 +20,7 @@ import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.InstantDelivery.UPDATE_FOLLOW_WAYBILL_GOODS_URL;
 import static me.chanjar.weixin.common.api.WxConsts.ERR_CODE;
 
 /**
@@ -244,4 +248,8 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
     return WxMaDeliveryBaseResponse.fromJson(responseContent, valueType);
   }
 
+  @Override
+  public WxMaBaseResponse updateFollowWaybillGoods(WxMaExpressUpdateFollowWaybillGoodsRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.wxMaService, UPDATE_FOLLOW_WAYBILL_GOODS_URL, request, WxMaBaseResponse.class);
+  }
 }

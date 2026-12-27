@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressDeliveryUserBindingResult;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressGetContactResult;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressPreviewTemplateResult;
@@ -243,5 +244,31 @@ public interface WxMaExpressService {
    */
   default WxMaBaseResponse scatterUpdateOrderStatus(WxMaExpressScatterUpdateStatusRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 scatterUpdateOrderStatus");
+  }
+
+  /**
+   * 物流服务商查询手机号是否绑定微信物流服务。
+   *
+   * @param request 待查询的手机号
+   * @return 绑定状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/weixin-express/msgpush/api_deliveryuserquery.html">微信官方文档</a>
+   */
+  default WxMaExpressDeliveryUserBindingResult deliveryUserQuery(WxMaExpressDeliveryUserQueryRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 deliveryUserQuery");
+  }
+
+  /**
+   * 物流服务商推送已绑定运单的物流轨迹。
+   *
+   * @param request 寄件人、收件人、运单及轨迹节点
+   * @return 绑定状态与推送结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/weixin-express/msgpush/api_deliverypathnotify.html">微信官方文档</a>
+   */
+  default WxMaExpressDeliveryUserBindingResult deliveryPathNotify(WxMaExpressDeliveryPathNotifyRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 deliveryPathNotify");
   }
 }

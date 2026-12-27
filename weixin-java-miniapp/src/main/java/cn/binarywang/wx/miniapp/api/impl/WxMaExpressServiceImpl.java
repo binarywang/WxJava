@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressDeliveryUserBindingResult;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressGetContactResult;
 import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressPreviewTemplateResult;
@@ -139,5 +140,15 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
   @Override
   public WxMaBaseResponse scatterUpdateOrderStatus(WxMaExpressScatterUpdateStatusRequest request) throws WxErrorException {
     return WxMaExpressApi.post(this.service, SCATTER_UPDATE_ORDER_STATUS_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaExpressDeliveryUserBindingResult deliveryUserQuery(WxMaExpressDeliveryUserQueryRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, DELIVERY_USER_QUERY_URL, request, WxMaExpressDeliveryUserBindingResult.class);
+  }
+
+  @Override
+  public WxMaExpressDeliveryUserBindingResult deliveryPathNotify(WxMaExpressDeliveryPathNotifyRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, DELIVERY_PATH_NOTIFY_URL, request, WxMaExpressDeliveryUserBindingResult.class);
   }
 }

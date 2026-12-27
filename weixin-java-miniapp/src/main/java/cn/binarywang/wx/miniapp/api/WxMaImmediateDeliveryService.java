@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressUpdateFollowWaybillGoodsRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.delivery.*;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -171,4 +172,16 @@ public interface WxMaImmediateDeliveryService {
    */
   WxMaBaseResponse updateWaybillGoods(UpdateWaybillGoodsRequest request) throws WxErrorException;
 
+  /**
+   * 更新物流消息组件展示的物品信息。
+   *
+   * @param request 查询 ID、用户 OpenID 和最新物品信息
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/weixin-express/express-msg/api_update_follow_waybill_goods.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse updateFollowWaybillGoods(WxMaExpressUpdateFollowWaybillGoodsRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 updateFollowWaybillGoods");
+  }
 }
