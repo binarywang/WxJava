@@ -7,7 +7,11 @@ import cn.binarywang.wx.miniapp.bean.b2b.*;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.SignUtils;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+
+import java.net.URI;
+import java.util.Locale;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.B2b.*;
 
@@ -74,5 +78,41 @@ public class WxMaB2bServiceImpl implements WxMaB2bService {
   @Override
   public WxMaB2bUpdateBankTransferFeeResponse getBankTransferFee(WxMaB2bGetBankTransferFeeRequest request) throws WxErrorException {
     return post(GET_BANK_TRANSFER_FEE_URL, request, WxMaB2bUpdateBankTransferFeeResponse.class);
+  }
+
+  private <T> T postSigned(String url, Object request, String appKey, Class<T> resultType) throws WxErrorException {
+    if (appKey == null || appKey.isEmpty()) {
+      throw new IllegalArgumentException("appKey is required");
+    }
+    // 支付签名使用原始路径和实际发送的 JSON，避免二次序列化改变签名内容。
+    String body = WxMaGsonBuilder.create().toJson(request);
+    String message = URI.create(url).getRawPath() + "&" + body;
+    String signature = SignUtils.createHmacSha256Sign(message, appKey).toLowerCase(Locale.ROOT);
+    return execute(url + "?pay_sig=" + signature, body, resultType);
+  }
+
+  @Override
+  public WxMaB2bGetAppKeyResponse getAppKey(WxMaB2bGetAppKeyRequest request) throws WxErrorException {
+    return post(GET_APP_KEY_URL, request, WxMaB2bGetAppKeyResponse.class);
+  }
+
+  @Override
+  public WxMaB2bGetOrderResponse getOrder(WxMaB2bGetOrderRequest request, String appKey) throws WxErrorException {
+    return postSigned(GET_ORDER_URL, request, appKey, WxMaB2bGetOrderResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse closeOrder(WxMaB2bGetOrderRequest request, String appKey) throws WxErrorException {
+    return postSigned(CLOSE_ORDER_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaB2bRefundResponse refund(WxMaB2bRefundRequest request, String appKey) throws WxErrorException {
+    return postSigned(REFUND_URL, request, appKey, WxMaB2bRefundResponse.class);
+  }
+
+  @Override
+  public WxMaB2bGetRefundResponse getRefund(WxMaB2bGetRefundRequest request, String appKey) throws WxErrorException {
+    return postSigned(GET_REFUND_URL, request, appKey, WxMaB2bGetRefundResponse.class);
   }
 }

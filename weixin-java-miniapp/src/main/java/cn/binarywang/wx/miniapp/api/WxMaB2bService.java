@@ -86,4 +86,53 @@ public interface WxMaB2bService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaB2bUpdateBankTransferFeeResponse getBankTransferFee(WxMaB2bGetBankTransferFeeRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_getappkey.html">获取密钥AppKey</a>。
+   *
+   * @param request 获取密钥AppKey参数
+   * @return 获取密钥AppKey结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bGetAppKeyResponse getAppKey(WxMaB2bGetAppKeyRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_getorder.html">查询订单</a>。
+   *
+   * @param request 查询订单参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询订单结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bGetOrderResponse getOrder(WxMaB2bGetOrderRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_closeb2border.html">关闭订单</a>。
+   *
+   * @param request 关闭订单参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 关闭订单结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse closeOrder(WxMaB2bGetOrderRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_refundorder.html">退款</a>。
+   *
+   * @param request 退款参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 退款结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bRefundResponse refund(WxMaB2bRefundRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_getrefund.html">查询退款</a>。
+   *
+   * @param request 查询退款参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询退款结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bGetRefundResponse getRefund(WxMaB2bGetRefundRequest request, String appKey) throws WxErrorException;
 }

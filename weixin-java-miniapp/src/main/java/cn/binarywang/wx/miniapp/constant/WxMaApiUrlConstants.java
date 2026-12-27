@@ -1105,5 +1105,15 @@ public class WxMaApiUrlConstants {
     String UPDATE_BANK_TRANSFER_FEE_URL = "https://api.weixin.qq.com/retail/B2b/updatewqfchargefee";
     /** 查询银行转账的技术服务费率。 */
     String GET_BANK_TRANSFER_FEE_URL = "https://api.weixin.qq.com/retail/B2b/getwqfchargefee";
+    /** 获取密钥AppKey。 */
+    String GET_APP_KEY_URL = "https://api.weixin.qq.com/retail/B2b/getappkey";
+    /** 查询订单。 */
+    String GET_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/getorder";
+    /** 关闭订单。 */
+    String CLOSE_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/closeb2border";
+    /** 退款。 */
+    String REFUND_URL = "https://api.weixin.qq.com/retail/B2b/refund";
+    /** 查询退款。 */
+    String GET_REFUND_URL = "https://api.weixin.qq.com/retail/B2b/getrefund";
   }
 }
