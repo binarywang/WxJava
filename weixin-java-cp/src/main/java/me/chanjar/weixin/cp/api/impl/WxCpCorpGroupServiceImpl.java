@@ -28,6 +28,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAI
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_USER_CUSTOM_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CORP_SHARED_CHAIN_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.REMOVE_CORP;
 
 /**
  * 企业互联相关接口实现类
@@ -142,5 +143,18 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
       request.addProperty("corpid", corpId);
     }
     return executeChainRequest(GET_CORP_SHARED_CHAIN_LIST, request, WxCpChainListResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp removeChainCorp(String chainId, String corpId, String pendingCorpId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    if (corpId != null) {
+      request.addProperty("corpid", corpId);
+    }
+    if (pendingCorpId != null) {
+      request.addProperty("pending_corpid", pendingCorpId);
+    }
+    return executeChainRequest(REMOVE_CORP, request, WxCpBaseResp.class);
   }
 }

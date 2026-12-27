@@ -107,4 +107,14 @@ public class WxCpChainDirectoryTest {
     assertTrue(service.getCorpSharedChainList(null).getChains().isEmpty());
     assertEquals(service.getCorpSharedChainList("corp").getChains().get(0).getChainId(), "shared");
   }
+
+  @Test
+  public void removesOnlyTheSpecifiedCompany() throws Exception {
+    String url = "https://api.test/cgi-bin/corpgroup/corp/remove_corp";
+    when(cp.post(url, "{\"chain_id\":\"one\",\"pending_corpid\":\"pending\"}")).thenReturn("{\"errcode\":0}");
+    when(cp.post(url, "{\"chain_id\":\"one\",\"corpid\":\"corp\"}")).thenReturn("{\"errcode\":0}");
+    WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
+    assertTrue(service.removeChainCorp("one", null, "pending").success());
+    assertTrue(service.removeChainCorp("one", "corp", null).success());
+  }
 }

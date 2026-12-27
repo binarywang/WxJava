@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 从上下游移除企业。 */
+    String REMOVE_CORP = "/cgi-bin/corpgroup/corp/remove_corp";
+
     /** 查询下级企业加入的上下游。 */
     String GET_CORP_SHARED_CHAIN_LIST = "/cgi-bin/corpgroup/get_corp_shared_chain_list";
 

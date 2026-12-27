@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
@@ -106,5 +107,18 @@ public interface WxCpCorpGroupService {
    */
   default WxCpChainListResult getCorpSharedChainList(String corpId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询下级企业加入的上下游");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95822">从上下游移除企业</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param corpId 已加入企业 ID，与 pendingCorpId 至少传一个，同时传时优先
+   * @param pendingCorpId 待加入企业 ID
+   * @return 移除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp removeChainCorp(String chainId, String corpId, String pendingCorpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持从上下游移除企业");
   }
 }
