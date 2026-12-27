@@ -772,6 +772,14 @@ public interface WxCpApiPathConsts {
     String WEDOC_SMARTDOC_EXPORT_TASK = "/cgi-bin/wedoc/smartdoc/export_task";
     /** 查询导出任务进度，完成后返回 Markdown。 */
     String WEDOC_SMARTDOC_GET_EXPORT_RESULT = "/cgi-bin/wedoc/smartdoc/get_export_result";
+    /** 获取数据源，尚未绑定时会创建数据源。 */
+    String WEDOC_SMARTDOC_GET_SMARTSHEET_INFO = "/cgi-bin/wedoc/smartdoc/get_smartsheet_info";
+    /** 添加数据表。 */
+    String WEDOC_SMARTDOC_ADD_SMARTSHEET = "/cgi-bin/wedoc/smartdoc/add_smartsheet";
+    /** 删除数据表。 */
+    String WEDOC_SMARTDOC_DELETE_SMARTSHEET = "/cgi-bin/wedoc/smartdoc/delete_smartsheet";
+    /** 更新数据表。 */
+    String WEDOC_SMARTDOC_UPDATE_SMARTSHEET = "/cgi-bin/wedoc/smartdoc/update_smartsheet";
     String WEDOC_SMARTSHEET_ADD_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/add_field_group";
     String WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/delete_field_groups";
     String WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/update_field_group";

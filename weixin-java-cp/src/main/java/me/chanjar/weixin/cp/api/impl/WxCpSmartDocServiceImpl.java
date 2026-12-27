@@ -94,4 +94,30 @@ public class WxCpSmartDocServiceImpl implements WxCpSmartDocService {
     body.addProperty("task_id", taskId);
     return post(WEDOC_SMARTDOC_GET_EXPORT_RESULT, body, WxCpSmartDocExportResult.class);
   }
+
+  @Override
+  public WxCpSmartDocDataSourceResult getSmartSheetInfo(String docId) throws WxErrorException {
+    return post(WEDOC_SMARTDOC_GET_SMARTSHEET_INFO, document(docId), WxCpSmartDocDataSourceResult.class);
+  }
+
+  @Override
+  public WxCpSmartDocSheetResult addSmartSheet(String docId, WxCpSmartDocSheet info) throws WxErrorException {
+    JsonObject body = document(docId);
+    body.add("info", WxCpGsonBuilder.create().toJsonTree(info));
+    return post(WEDOC_SMARTDOC_ADD_SMARTSHEET, body, WxCpSmartDocSheetResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp deleteSmartSheet(String docId, String blockId) throws WxErrorException {
+    JsonObject body = document(docId);
+    body.addProperty("block_id", blockId);
+    return post(WEDOC_SMARTDOC_DELETE_SMARTSHEET, body, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpSmartDocSheetResult updateSmartSheet(String docId, WxCpSmartDocSheet info) throws WxErrorException {
+    JsonObject body = document(docId);
+    body.add("info", WxCpGsonBuilder.create().toJsonTree(info));
+    return post(WEDOC_SMARTDOC_UPDATE_SMARTSHEET, body, WxCpSmartDocSheetResult.class);
+  }
 }

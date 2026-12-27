@@ -104,4 +104,43 @@ public interface WxCpSmartDocService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxCpSmartDocExportResult getExportResult(String taskId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101628">获取数据源，尚未绑定时会创建数据源</a>。
+   *
+   * @param docId 智能文档 ID
+   * @return 获取数据源，尚未绑定时会创建数据源响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocDataSourceResult getSmartSheetInfo(String docId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101629">添加数据表</a>。
+   *
+   * @param docId 智能文档 ID
+   * @param info 标题及排序位置
+   * @return 添加数据表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocSheetResult addSmartSheet(String docId, WxCpSmartDocSheet info) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101630">删除数据表</a>。
+   *
+   * @param docId 智能文档 ID
+   * @param blockId 数据表的块 ID
+   * @return 删除数据表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpBaseResp deleteSmartSheet(String docId, String blockId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101631">更新数据表</a>。
+   *
+   * @param docId 智能文档 ID
+   * @param info 指定 blockId 和需要变更的字段
+   * @return 更新数据表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocSheetResult updateSmartSheet(String docId, WxCpSmartDocSheet info) throws WxErrorException;
 }
