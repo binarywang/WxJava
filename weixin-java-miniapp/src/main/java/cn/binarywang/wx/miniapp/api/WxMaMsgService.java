@@ -1,5 +1,7 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.message.WxMaChatToolMessageRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaKefuMessage;
 import cn.binarywang.wx.miniapp.bean.WxMaSubscribeMessage;
 import cn.binarywang.wx.miniapp.bean.WxMaUniformMessage;
@@ -77,4 +79,17 @@ public interface WxMaMsgService {
    * @throws WxErrorException .
    */
   void setUpdatableMsg(WxMaUpdatableMsg msg) throws WxErrorException;
+
+  /**
+   * 更新聊天工具中的动态卡片消息。
+   *
+   * @param request 活动、模板和聊天室成员状态
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/mp-message-management/updatable-message/api_setchattoolmsg.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setChatToolMessage(WxMaChatToolMessageRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setChatToolMessage");
+  }
 }

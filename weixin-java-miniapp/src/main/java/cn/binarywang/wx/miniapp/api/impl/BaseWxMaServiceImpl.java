@@ -452,6 +452,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/wxa/sec/vod/")
       || uri.contains("/wxadrama/")
       || uri.contains("/wxaapi/comment/")
+      || uri.contains("/cgi-bin/message/wxopen/chattoolmsg/send")
       || uri.contains("/cgi-bin/message/custom/business/typing")
       || uri.contains("/customservice/kfaccount/setadmin")
       || uri.contains("/customservice/kfaccount/canceladmin")

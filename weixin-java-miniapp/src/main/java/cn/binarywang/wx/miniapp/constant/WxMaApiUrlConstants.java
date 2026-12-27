@@ -89,6 +89,8 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Msg {
+    String SET_CHAT_TOOL_MESSAGE_URL = "https://api.weixin.qq.com/cgi-bin/message/wxopen/chattoolmsg/send";
+
     String KEFU_MESSAGE_SEND_URL = "https://api.weixin.qq.com/cgi-bin/message/custom/send";
     String TEMPLATE_MSG_SEND_URL = "https://api.weixin.qq.com/cgi-bin/message/wxopen/template/send";
     String SUBSCRIBE_MSG_SEND_URL = "https://api.weixin.qq.com/cgi-bin/message/subscribe/send";

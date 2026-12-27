@@ -1,5 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.message.WxMaChatToolMessageRequest;
 import cn.binarywang.wx.miniapp.api.WxMaMsgService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaKefuMessage;
@@ -59,4 +61,8 @@ public class WxMaMsgServiceImpl implements WxMaMsgService {
     this.service.post(UPDATABLE_MSG_SEND_URL, WxMaGsonBuilder.create().toJson(msg));
   }
 
+  @Override
+  public WxMaBaseResponse setChatToolMessage(WxMaChatToolMessageRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, SET_CHAT_TOOL_MESSAGE_URL, request, WxMaBaseResponse.class);
+  }
 }
