@@ -18,7 +18,7 @@ public class WxMaB2bDownloadBillRequest implements Serializable {
   @SerializedName("mchid")
   private String mchid;
 
-  /** 必填，账单日期。 */
+  /** 必填，账单日期，格式为 yyyyMMdd。 */
   @SerializedName("bill_date")
   private String billDate;
 }

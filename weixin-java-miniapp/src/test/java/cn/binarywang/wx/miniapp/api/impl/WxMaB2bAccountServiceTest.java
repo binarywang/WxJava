@@ -17,10 +17,10 @@ public class WxMaB2bAccountServiceTest {
   public void downloadBill() throws Exception {
     WxMaB2bDownloadBillRequest request = new WxMaB2bDownloadBillRequest()
       .setMchid("m")
-      .setBillDate("2025-01-01");
+      .setBillDate("20250101");
     when(client.post("https://api.weixin.qq.com/retail/B2b/downloadbill"
-      + "?pay_sig=97d784a6ddee7fa5ee85c9295a942a77ca11a0c231d020d925bc7d2768b795c7",
-      "{\"mchid\":\"m\",\"bill_date\":\"2025-01-01\"}"))
+      + "?pay_sig=9307e5998713eebc316f49ddb0badf241b73ed2c9b8a67149140892ee04b7339",
+      "{\"mchid\":\"m\",\"bill_date\":\"20250101\"}"))
       .thenReturn("{\"errcode\":0,\"ended_day_total_amt\":8000000000}");
     assertEquals(service.downloadBill(request, "test-key").getEndedDayTotalAmt().longValue(), 8000000000L);
   }
