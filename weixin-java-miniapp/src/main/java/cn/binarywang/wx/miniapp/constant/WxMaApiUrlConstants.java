@@ -1041,6 +1041,9 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface XPay {
+    /** 发送虚拟支付订阅扣款预通知。 */
+    String SEND_SUBSCRIBE_PRE_PAYMENT_URL = "https://api.weixin.qq.com/xpay/send_subscribe_pre_payment?pay_sig=%s";
+
     /** 查询虚拟支付订阅签约关系。 */
     String QUERY_SUBSCRIBE_CONTRACT_URL = "https://api.weixin.qq.com/xpay/query_subscribe_contract?pay_sig=%s";
 

@@ -364,4 +364,17 @@ public interface WxMaXPayService {
     WxMaXPayQuerySubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询虚拟支付订阅签约关系");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_send_subscribe_pre_payment.html">发送虚拟支付订阅扣款预通知</a>。
+   *
+   * @param request 签约信息及预通知金额，按参数表应为 100 分至道具价格
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 预通知结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse sendSubscribePrePayment(
+    WxMaXPaySendSubscribePrePaymentRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持发送虚拟支付订阅扣款预通知");
+  }
 }
