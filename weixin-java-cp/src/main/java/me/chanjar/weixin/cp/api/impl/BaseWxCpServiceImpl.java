@@ -388,7 +388,9 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
    * @throws WxErrorException the wx error exception
    */
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
-    E dataForLog = DataUtils.handleDataWithSecret(data);
+    boolean smartSheet = uri.contains("/cgi-bin/wedoc/smartsheet/");
+    String uriForLog = redactQueryString(uri);
+    Object dataForLog = smartSheet ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 
     if (uri.contains("access_token=")) {
       throw new IllegalArgumentException("uri参数中不允许有access_token: " + uri);
@@ -399,7 +401,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.CP);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken, dataForLog, result);
+      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriForLog, dataForLog,
+        smartSheet ? "[redacted]" : result);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -408,7 +411,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
         // 强制设置wxCpConfigStorage它的access token过期了，这样在下一次请求里就会刷新access token
         this.configStorage.expireAccessToken();
         if (this.getWxCpConfigStorage().autoRefreshToken() && !doNotAutoRefresh) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
+            smartSheet ? "[redacted]" : error.getErrorMsg());
           //下一次不再自动重试
           //当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
           return this.executeInternal(executor, uri, data, true);
@@ -416,12 +420,14 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       }
 
       if (error.getErrorCode() != 0) {
-        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriForLog, dataForLog,
+          smartSheet ? error.getErrorCode() : error);
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken, dataForLog, e.getMessage());
+      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriForLog, dataForLog,
+        smartSheet ? e.getClass().getSimpleName() : e.getMessage());
       throw new WxRuntimeException(e);
     }
   }
