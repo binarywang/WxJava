@@ -77,4 +77,21 @@ public class WxCpSmartDocServiceImpl implements WxCpSmartDocService {
   public WxCpSmartDocBlocksResult getBlockList(WxCpSmartDocBlockListRequest request) throws WxErrorException {
     return post(WEDOC_SMARTDOC_GET_BLOCK_LIST, request, WxCpSmartDocBlocksResult.class);
   }
+
+  @Override
+  public WxCpSmartDocExportTaskResult exportTask(String docId, String pageId) throws WxErrorException {
+    JsonObject body = document(docId);
+    body.addProperty("content_type", 1);
+    if (pageId != null) {
+      body.addProperty("page_id", pageId);
+    }
+    return post(WEDOC_SMARTDOC_EXPORT_TASK, body, WxCpSmartDocExportTaskResult.class);
+  }
+
+  @Override
+  public WxCpSmartDocExportResult getExportResult(String taskId) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("task_id", taskId);
+    return post(WEDOC_SMARTDOC_GET_EXPORT_RESULT, body, WxCpSmartDocExportResult.class);
+  }
 }

@@ -85,4 +85,23 @@ public interface WxCpSmartDocService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxCpSmartDocBlocksResult getBlockList(WxCpSmartDocBlockListRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101627">提交 Markdown 导出任务</a>。
+   *
+   * @param docId 智能文档 ID
+   * @param pageId 指定页面及其子块，传 null 导出整篇文档
+   * @return 提交 Markdown 导出任务响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocExportTaskResult exportTask(String docId, String pageId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101627">查询导出任务进度，完成后返回 Markdown</a>。
+   *
+   * @param taskId 提交导出任务返回的任务 ID
+   * @return 查询导出任务进度，完成后返回 Markdown响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxCpSmartDocExportResult getExportResult(String taskId) throws WxErrorException;
 }

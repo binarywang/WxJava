@@ -768,6 +768,10 @@ public interface WxCpApiPathConsts {
     String WEDOC_SMARTDOC_DELETE_BLOCKS = "/cgi-bin/wedoc/smartdoc/delete_blocks";
     /** 获取内容块列表。 */
     String WEDOC_SMARTDOC_GET_BLOCK_LIST = "/cgi-bin/wedoc/smartdoc/get_block_list";
+    /** 提交 Markdown 导出任务。 */
+    String WEDOC_SMARTDOC_EXPORT_TASK = "/cgi-bin/wedoc/smartdoc/export_task";
+    /** 查询导出任务进度，完成后返回 Markdown。 */
+    String WEDOC_SMARTDOC_GET_EXPORT_RESULT = "/cgi-bin/wedoc/smartdoc/get_export_result";
     String WEDOC_SMARTSHEET_ADD_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/add_field_group";
     String WEDOC_SMARTSHEET_DELETE_FIELD_GROUPS = "/cgi-bin/wedoc/smartsheet/delete_field_groups";
     String WEDOC_SMARTSHEET_UPDATE_FIELD_GROUP = "/cgi-bin/wedoc/smartsheet/update_field_group";
