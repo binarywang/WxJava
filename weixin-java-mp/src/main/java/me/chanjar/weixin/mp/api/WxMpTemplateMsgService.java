@@ -1,6 +1,7 @@
 package me.chanjar.weixin.mp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.bean.template.WxMpBlockedTemplateResult;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplate;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateIndustry;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateMessage;
@@ -182,4 +183,18 @@ public interface WxMpTemplateMsgService {
      * @see <a href="http://mp.weixin.qq.com/wiki?t=resource/res_main&id=mp1433751277">删除模板</a>
      */
     boolean delPrivateTemplate(String templateId) throws WxErrorException;
+
+    /**
+     * <a href="https://developers.weixin.qq.com/doc/service/api/notify/template/api_queryblocktmplmsg.html">查询被拦截的模板消息</a>。
+     *
+     * @param templateMessageId 被拦截的模板消息 ID
+     * @param largestId 上一页中最大的记录 ID，首次传 0
+     * @param limit 每页记录数，最多 100
+     * @return 被拦截的消息及记录 ID
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default WxMpBlockedTemplateResult queryBlockedTemplateMessages(String templateMessageId, long largestId, int limit)
+        throws WxErrorException {
+        throw new UnsupportedOperationException("当前实现未提供拦截模板消息查询接口");
+    }
 }

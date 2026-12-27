@@ -10,12 +10,14 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpTemplateMsgService;
+import me.chanjar.weixin.mp.bean.template.WxMpBlockedTemplateResult;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplate;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateIndustry;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateMessage;
 
 import java.util.Collections;
 import java.util.List;
+import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.TemplateMsg.*;
 
@@ -99,4 +101,14 @@ public class WxMpTemplateMsgServiceImpl implements WxMpTemplateMsgService {
     throw new WxErrorException(error);
   }
 
+  @Override
+  public WxMpBlockedTemplateResult queryBlockedTemplateMessages(String templateMessageId, long largestId, int limit)
+      throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("tmpl_msg_id", templateMessageId);
+    body.addProperty("largest_id", largestId);
+    body.addProperty("limit", limit);
+    String response = wxMpService.post(QUERY_BLOCKED_TEMPLATE_MESSAGES, body.toString());
+    return WxMpGsonBuilder.create().fromJson(response, WxMpBlockedTemplateResult.class);
+  }
 }

@@ -363,7 +363,9 @@ public interface WxMpApiUrl {
     /**
      * del_private_template.
      */
-    TEMPLATE_DEL_PRIVATE_TEMPLATE(API_DEFAULT_HOST_URL, "/cgi-bin/template/del_private_template");
+    TEMPLATE_DEL_PRIVATE_TEMPLATE(API_DEFAULT_HOST_URL, "/cgi-bin/template/del_private_template"),
+    /** 查询拦截的模板消息。 */
+    QUERY_BLOCKED_TEMPLATE_MESSAGES(API_DEFAULT_HOST_URL, "/wxa/sec/queryblocktmplmsg");
 
     private final String prefix;
     private final String path;
