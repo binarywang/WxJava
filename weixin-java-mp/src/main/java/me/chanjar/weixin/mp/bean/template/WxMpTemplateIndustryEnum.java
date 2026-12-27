@@ -3,7 +3,10 @@ package me.chanjar.weixin.mp.bean.template;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 模版消息行业枚举.
@@ -179,6 +182,16 @@ public enum WxMpTemplateIndustryEnum {
    */
   OTHER("其他", "其他", 41);
 
+  private static final Map<Integer, WxMpTemplateIndustryEnum> BY_CODE = new HashMap<>();
+  private static final Map<String, List<WxMpTemplateIndustryEnum>> BY_FIRST_CLASS = new HashMap<>();
+
+  static {
+    for (WxMpTemplateIndustryEnum industry : values()) {
+      BY_CODE.putIfAbsent(industry.code, industry);
+      BY_FIRST_CLASS.computeIfAbsent(industry.firstClass, key -> new ArrayList<>()).add(industry);
+    }
+  }
+
   /**
    * 主行业（一级行业）
    */
@@ -200,10 +213,15 @@ public enum WxMpTemplateIndustryEnum {
    * @return 如果找不到, 返回null
    */
   public static WxMpTemplateIndustryEnum findByClass(String firstClass, String secondClass) {
-    return Arrays.stream(WxMpTemplateIndustryEnum.values())
-      .filter(industryEnum -> industryEnum.firstClass.equals(firstClass)
-        && industryEnum.secondClass.contains(secondClass))
-      .findFirst().orElse(null);
+    List<WxMpTemplateIndustryEnum> candidates = BY_FIRST_CLASS.get(firstClass);
+    if (candidates != null) {
+      for (WxMpTemplateIndustryEnum industry : candidates) {
+        if (industry.secondClass.contains(secondClass)) {
+          return industry;
+        }
+      }
+    }
+    return null;
   }
 
   /**
@@ -213,8 +231,6 @@ public enum WxMpTemplateIndustryEnum {
    * @return .
    */
   public static WxMpTemplateIndustryEnum findByCode(int code) {
-    return Arrays.stream(WxMpTemplateIndustryEnum.values())
-      .filter(industryEnum -> industryEnum.code == code)
-      .findFirst().orElse(null);
+    return BY_CODE.get(code);
   }
 }
