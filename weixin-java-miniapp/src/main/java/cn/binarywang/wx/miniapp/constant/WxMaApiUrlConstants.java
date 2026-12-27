@@ -1308,6 +1308,9 @@ public class WxMaApiUrlConstants {
 
   /** 小程序用户反馈。 */
   public interface Feedback {
+    /** 下载用户反馈图片。 */
+    String GET_FEEDBACK_MEDIA_URL = "https://api.weixin.qq.com/cgi-bin/media/getfeedbackmedia";
+
     /** 获取用户反馈列表。 */
     String GET_FEEDBACK_URL = "https://api.weixin.qq.com/wxaapi/feedback/list";
   }

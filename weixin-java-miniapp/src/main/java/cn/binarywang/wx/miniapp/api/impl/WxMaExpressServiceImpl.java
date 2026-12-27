@@ -177,7 +177,7 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
     body.addProperty("date", date);
     body.addProperty("type", type);
     try {
-      return service.execute(new WxMaExpressBillExecutor(service.getRequestHttp(), output),
+      return service.execute(WxMaFileDownloadExecutor.post(service.getRequestHttp(), output),
         SCATTER_GET_BILL_URL, body.toString());
     } catch (WxErrorException e) {
       throw SensitiveRequestUtils.sanitize(e);
