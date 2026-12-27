@@ -1919,4 +1919,12 @@ public interface WxPayService {
   default GlobalRefundService getGlobalRefundService() {
     return new com.github.binarywang.wxpay.service.impl.GlobalRefundServiceImpl(this);
   }
+
+  /**
+   * @return 境外订单及付款码支付
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default GlobalTransactionService getGlobalTransactionService() {
+    return new com.github.binarywang.wxpay.service.impl.GlobalTransactionServiceImpl(this);
+  }
 }

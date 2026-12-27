@@ -149,6 +149,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   private final ProductCouponService productCouponService = new ProductCouponServiceImpl(this);
 
   @Getter
+  private final GlobalTransactionService globalTransactionService = new GlobalTransactionServiceImpl(this);
+
+  @Getter
   private final GlobalRefundService globalRefundService = new GlobalRefundServiceImpl(this);
 
   @Getter

@@ -83,20 +83,9 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalRefundResult.class);
   }
 
-  private JsonObject merchantQuery(String subMchId) {
-    JsonObject query = new JsonObject();
-    String mchId = payService.getConfig().getMchId();
-    if (StringUtils.isBlank(subMchId)) {
-      query.addProperty("mchid", mchId);
-    } else {
-      query.addProperty("sp_mchid", mchId);
-      query.addProperty("sub_mchid", subMchId);
-    }
-    return query;
-  }
-
   private GlobalRefundResult getRefund(String path, String subMchId) throws WxPayException {
-    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(merchantQuery(subMchId));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(
+      GlobalPayUtils.merchant(payService.getConfig(), subMchId));
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundResult.class);
   }
 
@@ -121,7 +110,7 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     if (offset < 0 || count <= 0 || count > 20) {
       throw new WxPayException("退款分页起始位置不能为负数，每页笔数应在 1 至 20 之间");
     }
-    JsonObject query = merchantQuery(subMchId);
+    JsonObject query = GlobalPayUtils.merchant(payService.getConfig(), subMchId);
     if (StringUtils.isNotBlank(transactionId)) {
       query.addProperty("transaction_id", transactionId);
     } else {

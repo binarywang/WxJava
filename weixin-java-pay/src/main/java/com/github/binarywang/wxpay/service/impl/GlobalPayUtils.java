@@ -42,4 +42,16 @@ final class GlobalPayUtils {
       throw new WxPayException("微信支付通知签名头不完整");
     }
   }
+
+  static JsonObject merchant(WxPayConfig config, String subMchId) {
+    JsonObject query = new JsonObject();
+    String mchId = config.getMchId();
+    if (StringUtils.isBlank(subMchId)) {
+      query.addProperty("mchid", mchId);
+    } else {
+      query.addProperty("sp_mchid", mchId);
+      query.addProperty("sub_mchid", subMchId);
+    }
+    return query;
+  }
 }

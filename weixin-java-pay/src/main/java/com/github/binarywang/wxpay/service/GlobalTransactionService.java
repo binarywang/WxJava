@@ -1,0 +1,19 @@
+package com.github.binarywang.wxpay.service;
+
+import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
+import com.github.binarywang.wxpay.exception.WxPayException;
+
+/** 境外订单及付款码支付。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
+public interface GlobalTransactionService {
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013913">按微信支付订单号查单</a>。
+   * 适用于普通境外交易，委托代扣请使用 GlobalPapayService。
+   *
+   * @param transactionId 微信支付订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @return 交易状态、支付者及金额等订单信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalTransactionResult queryOrder(String transactionId, String subMchId) throws WxPayException;
+}
