@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
-import com.github.binarywang.utils.qrcode.QrcodeUtils;
+import com.github.binarywang.utils.qrcode.BufferedImageLuminanceSource;
 import com.github.binarywang.wxpay.bean.coupon.*;
 import com.github.binarywang.wxpay.bean.notify.*;
 import com.github.binarywang.wxpay.bean.order.WxPayAppOrderResult;
@@ -25,6 +25,10 @@ import com.github.binarywang.wxpay.util.XmlConfig;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.inject.Inject;
+import com.google.zxing.BinaryBitmap;
+import com.google.zxing.DecodeHintType;
+import com.google.zxing.common.HybridBinarizer;
+import com.google.zxing.qrcode.QRCodeReader;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.RandomUtils;
@@ -32,13 +36,15 @@ import org.testng.annotations.DataProvider;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
+import javax.imageio.ImageIO;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -401,27 +407,43 @@ public class BaseWxPayServiceImplTest {
   public void testCreateScanPayQrcodeMode1() throws Exception {
     String productId = "abc";
     byte[] bytes = this.payService.createScanPayQrcodeMode1(productId, null, null);
-    Path qrcodeFilePath = Files.createTempFile("qrcode_", ".jpg");
-    Files.write(qrcodeFilePath, bytes);
-    String qrcodeContent = QrcodeUtils.decodeQrcode(qrcodeFilePath.toFile());
-    log.info(qrcodeContent);
+    String qrcodeContent = decodeGeneratedQrcode(bytes);
 
     assertTrue(qrcodeContent.startsWith("weixin://wxpay/bizpayurl?"));
     assertTrue(qrcodeContent.contains("product_id=" + productId));
   }
 
   /**
-   * Test create scan pay qrcode mode 2.
-   *
-   * @throws Exception the exception
+   * @return 用于验证扫码支付二维码往返解码的短文本和固定模拟链接
    */
-  @Test
-  public void testCreateScanPayQrcodeMode2() throws Exception {
-    String qrcodeContent = "abc";
+  @DataProvider
+  public Object[][] scanPayQrcodeContents() {
+    // 用模式二重放固定的模式一链接。此模拟数据生成的图案会使 ZXing 3.5.0 自动定位失败。
+    return new Object[][]{
+      {"abc"},
+      {"weixin://wxpay/bizpayurl?nonce_str=1700000000000&time_stamp=1700000000&appid=wxmock1234567890ab"
+        + "&product_id=abc&sign=22A118A19BF6CBE9ACC0C2DAF3D5758E&mch_id=1900000109"}
+    };
+  }
+
+  /**
+   * 验证扫码支付模式二生成的二维码能完整还原输入内容。
+   *
+   * @param qrcodeContent 待编码的文本
+   * @throws Exception 生成或解码二维码失败
+   */
+  @Test(dataProvider = "scanPayQrcodeContents")
+  public void testCreateScanPayQrcodeMode2(String qrcodeContent) throws Exception {
     byte[] bytes = this.payService.createScanPayQrcodeMode2(qrcodeContent, null, null);
-    Path qrcodeFilePath = Files.createTempFile("qrcode_", ".jpg");
-    Files.write(qrcodeFilePath, bytes);
-    assertEquals(QrcodeUtils.decodeQrcode(qrcodeFilePath.toFile()), qrcodeContent);
+    assertEquals(decodeGeneratedQrcode(bytes), qrcodeContent);
+  }
+
+  private static String decodeGeneratedQrcode(byte[] bytes) throws Exception {
+    BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+    assertNotNull(image, "扫码支付返回的字节应能解析为图片");
+    BinaryBitmap bitmap = new BinaryBitmap(new HybridBinarizer(new BufferedImageLuminanceSource(image)));
+    // SDK 直接生成的无 Logo 正向二维码无需场景定位，避免把数据区的图案误判为定位标记。
+    return new QRCodeReader().decode(bitmap, Collections.singletonMap(DecodeHintType.PURE_BARCODE, true)).getText();
   }
 
   /**
