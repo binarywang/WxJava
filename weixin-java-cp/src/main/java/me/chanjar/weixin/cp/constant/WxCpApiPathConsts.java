@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 获取上下游分组中的企业。 */
+    String GET_CHAIN_CORPINFO_LIST = "/cgi-bin/corpgroup/corp/get_chain_corpinfo_list";
+
     /** 获取上下游通讯录分组。 */
     String GET_CHAIN_GROUP = "/cgi-bin/corpgroup/corp/get_chain_group";
 

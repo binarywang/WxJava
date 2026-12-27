@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -51,5 +52,24 @@ public class WxCpChainDirectoryTest {
     WxCpChainGroupResult.Group group = service.getChainGroup("one", 2L).getGroups().get(0);
     assertEquals(group.getParentId().longValue(), 1L);
     assertEquals(group.getOrder().longValue(), 4294967295L);
+  }
+
+  @Test
+  public void keepsPendingAndJoinedCompaniesAndPaginates() throws Exception {
+    String url = "https://api.test/cgi-bin/corpgroup/corp/get_chain_corpinfo_list";
+    when(cp.post(url, "{\"chain_id\":\"one\",\"groupid\":2,\"need_pending\":true,\"limit\":10}"))
+      .thenReturn("{\"errcode\":0,\"has_more\":true,\"next_cursor\":\"next\",\"group_corps\":["
+        + "{\"corpid\":\"corp\",\"is_joined\":1,\"invite_userid\":\"member\"},"
+        + "{\"pending_corpid\":\"pending\",\"is_joined\":false}]}");
+    when(cp.post(url, "{\"chain_id\":\"one\",\"groupid\":2,\"need_pending\":true,\"cursor\":\"next\",\"limit\":10}"))
+      .thenReturn("{\"errcode\":0,\"has_more\":false,\"group_corps\":[]}");
+    WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
+    WxCpChainCorpListResult result = service.getChainCorpInfoList("one", 2L, true, null, 10);
+    assertTrue(result.getHasMore());
+    assertTrue(result.getGroupCorps().get(0).getJoined());
+    assertEquals(result.getGroupCorps().get(0).getInviteUserId(), "member");
+    assertFalse(result.getGroupCorps().get(1).getJoined());
+    assertEquals(result.getGroupCorps().get(1).getPendingCorpId(), "pending");
+    assertFalse(service.getChainCorpInfoList("one", 2L, true, result.getNextCursor(), 10).getHasMore());
   }
 }
