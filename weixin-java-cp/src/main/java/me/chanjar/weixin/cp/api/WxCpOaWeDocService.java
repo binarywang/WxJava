@@ -678,4 +678,21 @@ public interface WxCpOaWeDocService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持新增智能表格成员额外权限规则");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99935">更新智能表格额外权限规则的成员</a>。
+   *
+   * @param docId 智能表格 ID
+   * @param ruleId 成员额外权限规则 ID，最多可设置 50 个成员
+   * @param addUserIds 待新增的成员 userid，无新增传 null
+   * @param deleteUserIds 待移除的成员 userid，无移除传 null
+   * @return 成员调整结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp smartSheetModifyPrivilegeRuleMembers(
+    String docId, long ruleId, List<String> addUserIds,
+    List<String> deleteUserIds)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新智能表格额外权限规则的成员");
+  }
 }

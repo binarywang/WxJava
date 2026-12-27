@@ -275,6 +275,9 @@ public interface WxCpApiPathConsts {
    * The interface Oa.
    */
   interface Oa {
+    /** 更新智能表格额外权限规则的成员。 */
+    String WEDOC_SMARTSHEET_MOD_RULE_MEMBER = "/cgi-bin/wedoc/smartsheet/content_priv/mod_rule_member";
+
     /** 新增智能表格成员额外权限规则。 */
     String WEDOC_SMARTSHEET_CREATE_RULE = "/cgi-bin/wedoc/smartsheet/content_priv/create_rule";
 

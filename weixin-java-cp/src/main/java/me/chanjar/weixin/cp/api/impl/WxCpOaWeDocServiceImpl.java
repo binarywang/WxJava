@@ -430,4 +430,25 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     request.addProperty("name", name);
     return postSheetPrivilege(WEDOC_SMARTSHEET_CREATE_RULE, request, WxCpDocSmartSheetRuleResult.class);
   }
+
+  private void addPrivilegeMembers(JsonObject request, String key, List<String> userIds) {
+    if (userIds != null && !userIds.isEmpty()) {
+      JsonObject range = new JsonObject();
+      range.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+      request.add(key, range);
+    }
+  }
+
+  @Override
+  public WxCpBaseResp smartSheetModifyPrivilegeRuleMembers(
+    String docId, long ruleId, List<String> addUserIds,
+    List<String> deleteUserIds)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("docid", docId);
+    request.addProperty("rule_id", ruleId);
+    addPrivilegeMembers(request, "add_member_range", addUserIds);
+    addPrivilegeMembers(request, "del_member_range", deleteUserIds);
+    return postSheetPrivilege(WEDOC_SMARTSHEET_MOD_RULE_MEMBER, request, WxCpBaseResp.class);
+  }
 }

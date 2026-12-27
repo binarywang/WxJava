@@ -95,4 +95,19 @@ public class WxCpDocSmartSheetPrivilegeTest {
     expect("create_rule", "{\"docid\":\"d\",\"name\":\"项目组\"}", "{\"errcode\":0,\"rule_id\":4000000000}");
     assertThat(docs.smartSheetCreatePrivilegeRule("d", "项目组").getRuleId()).isEqualTo(4000000000L);
   }
+
+  @Test
+  public void changesBothMemberRanges() throws WxErrorException {
+    expect("mod_rule_member", "{\"docid\":\"d\",\"rule_id\":3,\"add_member_range\":{\"userid_list\":[\"one\"]},"
+      + "\"del_member_range\":{\"userid_list\":[\"two\"]}}", "{\"errcode\":0}");
+    assertThat(docs.smartSheetModifyPrivilegeRuleMembers("d", 3L, singletonList("one"), singletonList("two"))
+      .success()).isTrue();
+  }
+
+  @Test
+  public void omitsUnusedMemberRange() throws WxErrorException {
+    expect("mod_rule_member", "{\"docid\":\"d\",\"rule_id\":3,\"del_member_range\":{\"userid_list\":[\"two\"]}}",
+      "{\"errcode\":0}");
+    assertThat(docs.smartSheetModifyPrivilegeRuleMembers("d", 3L, null, singletonList("two")).success()).isTrue();
+  }
 }
