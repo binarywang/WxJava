@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 查询下级企业加入的上下游。 */
+    String GET_CORP_SHARED_CHAIN_LIST = "/cgi-bin/corpgroup/get_corp_shared_chain_list";
+
     /** 查询上下游成员自定义 ID。 */
     String GET_CHAIN_USER_CUSTOM_ID = "/cgi-bin/corpgroup/corp/get_chain_user_custom_id";
 

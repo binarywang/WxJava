@@ -97,4 +97,14 @@ public class WxCpChainDirectoryTest {
     assertEquals(new WxCpCorpGroupServiceImpl(cp).getChainUserCustomId("one", "corp", "member").getUserCustomId(),
       "18446744073709551614");
   }
+
+  @Test
+  public void sharedChainsUsePostEvenWhenCompanyIdIsOmitted() throws Exception {
+    String url = "https://api.test/cgi-bin/corpgroup/get_corp_shared_chain_list";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"chains\":[]}");
+    when(cp.post(url, "{\"corpid\":\"corp\"}")).thenReturn("{\"errcode\":0,\"chains\":[{\"chain_id\":\"shared\"}]}");
+    WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
+    assertTrue(service.getCorpSharedChainList(null).getChains().isEmpty());
+    assertEquals(service.getCorpSharedChainList("corp").getChains().get(0).getChainId(), "shared");
+  }
 }

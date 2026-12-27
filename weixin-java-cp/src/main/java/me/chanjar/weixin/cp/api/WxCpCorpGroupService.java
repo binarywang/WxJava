@@ -96,4 +96,15 @@ public interface WxCpCorpGroupService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询上下游成员自定义 ID");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97442">查询下级企业加入的上下游</a>。
+   *
+   * @param corpId 可选，已加入的企业 ID
+   * @return 下级企业加入的上下游列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainListResult getCorpSharedChainList(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询下级企业加入的上下游");
+  }
 }
