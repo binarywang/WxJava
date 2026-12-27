@@ -12,6 +12,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 
 import java.util.Collections;
+import java.util.List;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Novel.*;
 
@@ -104,5 +105,35 @@ public class WxMaNovelServiceImpl implements WxMaNovelService {
   @Override
   public WxMaBaseResponse updateChapterSeq(WxMaNovelUpdateChapterSeqRequest request) throws WxErrorException {
     return post(UPDATE_CHAPTER_SEQ_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaNovelBookAuthBatchResponse addBookAuth(List<WxMaNovelBookGrant> books) throws WxErrorException {
+    return post(ADD_BOOK_AUTH_URL, Collections.singletonMap("books", books), WxMaNovelBookAuthBatchResponse.class);
+  }
+
+  @Override
+  public WxMaNovelQueryBookAuthResponse queryBookAuth(WxMaNovelQueryBookAuthRequest request) throws WxErrorException {
+    return post(QUERY_BOOK_AUTH_URL, request, WxMaNovelQueryBookAuthResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteBookAuth(WxMaNovelDeleteBookAuthRequest request) throws WxErrorException {
+    return post(DELETE_BOOK_AUTH_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaNovelBookAuthBatchResponse addBookAuthByAppid(List<WxMaNovelAccountGrant> infos) throws WxErrorException {
+    return post(ADD_BOOK_AUTH_BY_APPID_URL, Collections.singletonMap("infos", infos), WxMaNovelBookAuthBatchResponse.class);
+  }
+
+  @Override
+  public WxMaNovelQueryBookAuthV2Response queryBookAuthV2(WxMaNovelQueryBookAuthV2Request request) throws WxErrorException {
+    return post(QUERY_BOOK_AUTH_V2_URL, request, WxMaNovelQueryBookAuthV2Response.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteBookAuthByAppid(String granteeAppid) throws WxErrorException {
+    return post(DELETE_BOOK_AUTH_BY_APPID_URL, Collections.singletonMap("grantee_appid", granteeAppid), WxMaBaseResponse.class);
   }
 }

@@ -4,6 +4,8 @@ import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.novel.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 
+import java.util.List;
+
 /** 小程序小说作品、章节、授权与阅读运营接口。 */
 public interface WxMaNovelService {
 
@@ -146,4 +148,64 @@ public interface WxMaNovelService {
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_updatechapterseq.html">微信官方文档</a>
    */
   WxMaBaseResponse updateChapterSeq(WxMaNovelUpdateChapterSeqRequest request) throws WxErrorException;
+
+  /**
+   * 批量为指定账号授予小说权限。
+   *
+   * @param books 授出作品、被授权账号和到期时间
+   * @return 每条授权关系的处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_addbookauth.html">微信官方文档</a>
+   */
+  WxMaNovelBookAuthBatchResponse addBookAuth(List<WxMaNovelBookGrant> books) throws WxErrorException;
+
+  /**
+   * 按偏移分页查询授出或收到的作品授权。
+   *
+   * @param request 授权方向、作品筛选及分页参数
+   * @return 作品授权记录与可选总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_querybookauth.html">微信官方文档</a>
+   */
+  WxMaNovelQueryBookAuthResponse queryBookAuth(WxMaNovelQueryBookAuthRequest request) throws WxErrorException;
+
+  /**
+   * 删除指定账号的单部作品授权。
+   *
+   * @param request 作品和被授权账号
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_delbookauth.html">微信官方文档</a>
+   */
+  WxMaBaseResponse deleteBookAuth(WxMaNovelDeleteBookAuthRequest request) throws WxErrorException;
+
+  /**
+   * 批量为其他账号开通小说权限。
+   *
+   * @param infos 被授权账号和到期时间，每次最多 20 条
+   * @return 每条授权关系的处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_addbookauthbyappid.html">微信官方文档</a>
+   */
+  WxMaNovelBookAuthBatchResponse addBookAuthByAppid(List<WxMaNovelAccountGrant> infos) throws WxErrorException;
+
+  /**
+   * 按游标查询账号授权或筛选作品授权。
+   *
+   * @param request 授权方向、筛选条件及分页参数
+   * @return 账号或作品授权列表及下一页游标
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_querybookauthv2.html">微信官方文档</a>
+   */
+  WxMaNovelQueryBookAuthV2Response queryBookAuthV2(WxMaNovelQueryBookAuthV2Request request) throws WxErrorException;
+
+  /**
+   * 删除对指定账号的授权。
+   *
+   * @param granteeAppid 被授权账号 AppID
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/auth/api_delbookauthbyappid.html">微信官方文档</a>
+   */
+  WxMaBaseResponse deleteBookAuthByAppid(String granteeAppid) throws WxErrorException;
 }
