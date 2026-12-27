@@ -77,4 +77,16 @@ public class GlobalRefundTest {
   public void rejectsUnsupportedJoddClient() {
     new WxPayServiceJoddHttpImpl().getGlobalRefundService();
   }
+
+  @Test
+  public void queriesSingleRefundForDirectMerchant() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"0001\",\"transaction_id\":\"t\","
+      + "\"status\":\"SUCCESS\",\"recv_account\":\"account\",\"channel\":\"ORIGINAL\","
+      + "\"amount\":{\"refund\":500,\"currency\":\"HKD\",\"payer_refund\":300,\"payer_currency\":\"CNY\"}}");
+    GlobalRefundResult result = client.getGlobalRefundService().queryRefund("0001", null);
+    client.check("GET", "/v3/global/refunds/id/0001?mchid=merchant", null);
+    assertEquals(result.getStatus(), "SUCCESS");
+    assertEquals(result.getRecvAccount(), "account");
+    assertEquals(result.getAmount().getPayerRefund().longValue(), 300L);
+  }
 }

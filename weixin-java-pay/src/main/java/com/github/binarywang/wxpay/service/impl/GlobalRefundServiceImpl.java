@@ -78,4 +78,27 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     String url = GlobalPayUtils.baseUrl(config) + "/v3/global/refunds";
     return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalRefundResult.class);
   }
+
+  private JsonObject merchantQuery(String subMchId) {
+    JsonObject query = new JsonObject();
+    String mchId = payService.getConfig().getMchId();
+    if (StringUtils.isBlank(subMchId)) {
+      query.addProperty("mchid", mchId);
+    } else {
+      query.addProperty("sp_mchid", mchId);
+      query.addProperty("sub_mchid", subMchId);
+    }
+    return query;
+  }
+
+  private GlobalRefundResult getRefund(String path, String subMchId) throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(merchantQuery(subMchId));
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundResult.class);
+  }
+
+  @Override
+  public GlobalRefundResult queryRefund(String refundId, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/refunds/id/%s", GlobalPayUtils.encode(refundId));
+    return getRefund(path, subMchId);
+  }
 }

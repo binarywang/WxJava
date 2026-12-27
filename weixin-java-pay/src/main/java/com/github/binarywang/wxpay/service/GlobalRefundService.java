@@ -16,4 +16,15 @@ public interface GlobalRefundService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalRefundResult refund(GlobalRefundRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4012354684">按退款单号查询退款</a>。
+   * 商户号或机构商户号取当前配置。
+   *
+   * @param refundId 微信支付退款单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @return 退款状态、金额与资金来源
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundResult queryRefund(String refundId, String subMchId) throws WxPayException;
 }
