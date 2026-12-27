@@ -1013,4 +1013,29 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenMaEffectiveWebViewDomainResult getEffectiveWebViewDomain() throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持获取发布后生效业务域名列表");
   }
+
+  /** 转正为个人升级版小程序。 */
+  String API_FAST_NORMALIZE_BETA_WEAPP = "https://api.weixin.qq.com/wxa/component/fastnormalizebetaweapp";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-regist-beta/api_fastnormalizebetaweapp.html">创建试用小程序转正为个人升级版的任务</a>。仅可代试用小程序调用，同一信息的任务须串行。
+   *
+   * @param componentPhone 服务商联系电话，用于认证结果通知
+   * @return 任务 ID、认证链接和转正状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaBetaUpgradeResult createBetaUpgradeTask(String componentPhone) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持创建试用小程序转正为个人升级版的任务");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-regist-beta/api_fastnormalizebetaweapp.html">查询个人升级版转正进度</a>。仅可代试用小程序调用，同一信息的任务须串行。
+   *
+   * @param taskId 创建任务时返回的任务 ID
+   * @return 任务 ID、认证链接和转正状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaBetaUpgradeResult queryBetaUpgradeTask(String taskId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询个人升级版转正进度");
+  }
 }

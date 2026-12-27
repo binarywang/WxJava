@@ -558,6 +558,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   protected boolean isSensitiveRequest(String uri) {
     return super.isSensitiveRequest(uri)
+      || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
       || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?");
   }
 
@@ -605,5 +606,21 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   public WxOpenMaEffectiveWebViewDomainResult getEffectiveWebViewDomain() throws WxErrorException {
     return WxMaGsonBuilder.create().fromJson(post(API_GET_EFFECTIVE_WEBVIEW_DOMAIN, "{}"), WxOpenMaEffectiveWebViewDomainResult.class);
+  }
+
+  @Override
+  public WxOpenMaBetaUpgradeResult createBetaUpgradeTask(String componentPhone) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("component_phone", componentPhone);
+    body.addProperty("new_version", true);
+    return postSensitive(API_FAST_NORMALIZE_BETA_WEAPP + "?action=createtask", body, WxOpenMaBetaUpgradeResult.class);
+  }
+
+  @Override
+  public WxOpenMaBetaUpgradeResult queryBetaUpgradeTask(String taskId) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("taskid", taskId);
+    body.addProperty("new_version", true);
+    return postSensitive(API_FAST_NORMALIZE_BETA_WEAPP + "?action=query", body, WxOpenMaBetaUpgradeResult.class);
   }
 }
