@@ -1,0 +1,68 @@
+package cn.binarywang.wx.miniapp.api.impl;
+
+import cn.binarywang.wx.miniapp.api.WxMaNovelService;
+import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.novel.*;
+import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
+import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+
+import java.util.Collections;
+
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Novel.*;
+
+@RequiredArgsConstructor
+public class WxMaNovelServiceImpl implements WxMaNovelService {
+  private final WxMaService service;
+
+  private <T extends WxMaBaseResponse> T post(String url, Object request, Class<T> resultType)
+    throws WxErrorException {
+    try {
+      String body = WxMaGsonBuilder.create().toJson(request);
+      String response = this.service.post(url, body);
+      WxError error = WxError.fromJson(response, WxType.MiniApp);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
+      return WxMaGsonBuilder.create().fromJson(response, resultType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public WxMaNovelCreateBookResponse createBook(WxMaNovelCreateBookRequest request) throws WxErrorException {
+    return post(CREATE_BOOK_URL, request, WxMaNovelCreateBookResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse updateBook(WxMaNovelUpdateBookRequest request) throws WxErrorException {
+    return post(UPDATE_BOOK_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteBook(String bookId) throws WxErrorException {
+    return post(DELETE_BOOK_URL, Collections.singletonMap("book_id", bookId), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaNovelListBookResponse listBook(WxMaNovelListBookRequest request) throws WxErrorException {
+    return post(LIST_BOOK_URL, request, WxMaNovelListBookResponse.class);
+  }
+
+  @Override
+  public WxMaNovelGetBookResponse getBook(WxMaNovelGetBookRequest request) throws WxErrorException {
+    return post(GET_BOOK_URL, request, WxMaNovelGetBookResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse auditBook(String bookId) throws WxErrorException {
+    return post(AUDIT_BOOK_URL, Collections.singletonMap("book_id", bookId), WxMaBaseResponse.class);
+  }
+}

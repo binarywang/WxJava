@@ -7,6 +7,7 @@ import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressGetContactRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
+import cn.binarywang.wx.miniapp.bean.novel.WxMaNovelCreateBookRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
 import cn.binarywang.wx.miniapp.bean.vod.WxMaVodSubmitModifyDramaBasicInfoRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
@@ -618,6 +619,26 @@ public class WxMaCode2SessionSecurityTest {
         .getFinderEventList().get(0).getEncryptedEventId(), SESSION);
       try {
         service.getWxMaVodService().getFinderEvent(Collections.singletonList(SECRET));
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void novelRequestsShouldHidePrivateRequestAndResponseData() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"book_id\":\"" + SESSION + "\"}")
+        .thenThrow(error(40097));
+      WxMaNovelCreateBookRequest request = WxMaNovelCreateBookRequest.builder().coverMediaId(SECRET).build();
+      assertEquals(service.getNovelService().createBook(request).getBookId(), SESSION);
+      try {
+        service.getNovelService().createBook(request);
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);

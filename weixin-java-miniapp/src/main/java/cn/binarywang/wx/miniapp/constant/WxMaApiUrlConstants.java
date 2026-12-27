@@ -909,6 +909,15 @@ public class WxMaApiUrlConstants {
     String CONFIRM_COMPROMISE_URL = "https://api.weixin.qq.com/wxaapi/comment/confirmcompromise";
   }
 
+  public interface Novel {
+    String CREATE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/createbook";
+    String UPDATE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/updatebook";
+    String DELETE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/deletebook";
+    String LIST_BOOK_URL = "https://api.weixin.qq.com/wxa/book/listbook";
+    String GET_BOOK_URL = "https://api.weixin.qq.com/wxa/book/getbook";
+    String AUDIT_BOOK_URL = "https://api.weixin.qq.com/wxa/book/auditbook";
+  }
+
   public interface Vod {
     String SET_PLAYER_DRAMA_RECOMMENDATION_SWITCH_URL = "https://api.weixin.qq.com/wxadrama/setplayerdramarecmdswitch";
     String SET_FLUSH_DRAMA_URL = "https://api.weixin.qq.com/wxadrama/developersetflushdrama";

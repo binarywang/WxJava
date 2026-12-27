@@ -163,6 +163,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaOpenApiService wxMaOpenApiService = new WxMaOpenApiServiceImpl(this);
   private final WxMaVodService wxMaVodService = new WxMaVodServiceImpl(this);
   private final WxMaCommentService commentService = new WxMaCommentServiceImpl(this);
+  private final WxMaNovelService novelService = new WxMaNovelServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
   private final WxMaB2bService wxMaB2bService = new WxMaB2bServiceImpl(this);
   private final WxMaFreightInsuranceService wxMaFreightInsuranceService = new WxMaFreightInsuranceServiceImpl(this);
@@ -451,6 +452,8 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/wxa/sec/vod/")
       || uri.contains("/wxadrama/")
       || uri.contains("/wxaapi/comment/")
+      || uri.contains("/wxa/book/")
+      || uri.contains("/wxa/business/novelreader/")
       || uri.contains("/cgi-bin/express/delivery/")
       || uri.endsWith("/wxa/queryscheme")
       || uri.contains("/xpay/query_punishment_reasons?")
@@ -914,6 +917,11 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaCommentService getCommentService() {
     return this.commentService;
+  }
+
+  @Override
+  public WxMaNovelService getNovelService() {
+    return this.novelService;
   }
 
   @Override
