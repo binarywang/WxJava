@@ -42,6 +42,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 @RequiredArgsConstructor
 public class WxCpExternalContactServiceImpl implements WxCpExternalContactService {
+  private static final Gson GSON = new Gson();
   private final WxCpService mainService;
 
   @Override
@@ -186,7 +187,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpNewExternalUserIdList getNewExternalUserId(String[] externalUserIdList) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(externalUserIdList)) {
-      json.add("external_userid_list", new Gson().toJsonTree(externalUserIdList).getAsJsonArray());
+      json.add("external_userid_list", GSON.toJsonTree(externalUserIdList).getAsJsonArray());
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_NEW_EXTERNAL_USERID);
     return WxCpNewExternalUserIdList.fromJson(this.mainService.post(url, json.toString()));
@@ -214,7 +215,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     throws WxErrorException {
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CONTACT_DETAIL_BATCH);
     JsonObject json = new JsonObject();
-    json.add("userid_list", new Gson().toJsonTree(userIdList).getAsJsonArray());
+    json.add("userid_list", GSON.toJsonTree(userIdList).getAsJsonArray());
     if (StringUtils.isNotBlank(cursor)) {
       json.addProperty("cursor", cursor);
     }
@@ -338,10 +339,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     if (ArrayUtils.isNotEmpty(userIds) || ArrayUtils.isNotEmpty(partyIds)) {
       JsonObject ownerFilter = new JsonObject();
       if (ArrayUtils.isNotEmpty(userIds)) {
-        ownerFilter.add("userid_list", new Gson().toJsonTree(userIds).getAsJsonArray());
+        ownerFilter.add("userid_list", GSON.toJsonTree(userIds).getAsJsonArray());
       }
       if (ArrayUtils.isNotEmpty(partyIds)) {
-        ownerFilter.add("partyid_list", new Gson().toJsonTree(partyIds).getAsJsonArray());
+        ownerFilter.add("partyid_list", GSON.toJsonTree(partyIds).getAsJsonArray());
       }
       json.add("owner_filter", ownerFilter);
     }
@@ -358,7 +359,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     if (ArrayUtils.isNotEmpty(userIds)) {
       JsonObject ownerFilter = new JsonObject();
       if (ArrayUtils.isNotEmpty(userIds)) {
-        ownerFilter.add("userid_list", new Gson().toJsonTree(userIds).getAsJsonArray());
+        ownerFilter.add("userid_list", GSON.toJsonTree(userIds).getAsJsonArray());
       }
       json.add("owner_filter", ownerFilter);
     }
@@ -379,7 +380,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpUserExternalGroupChatTransferResp transferGroupChat(String[] chatIds, String newOwner) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(chatIds)) {
-      json.add("chat_id_list", new Gson().toJsonTree(chatIds).getAsJsonArray());
+      json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
     }
     json.addProperty("new_owner", newOwner);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_TRANSFER);
@@ -390,7 +391,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpUserExternalGroupChatTransferResp onjobTransferGroupChat(String[] chatIds, String newOwner) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(chatIds)) {
-      json.add("chat_id_list", new Gson().toJsonTree(chatIds).getAsJsonArray());
+      json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
     }
     json.addProperty("new_owner", newOwner);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_ONJOB_TRANSFER);
@@ -405,10 +406,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     json.addProperty("end_time", endTime.getTime() / 1000);
     if (ArrayUtils.isNotEmpty(userIds) || ArrayUtils.isNotEmpty(partyIds)) {
       if (ArrayUtils.isNotEmpty(userIds)) {
-        json.add("userid", new Gson().toJsonTree(userIds).getAsJsonArray());
+        json.add("userid", GSON.toJsonTree(userIds).getAsJsonArray());
       }
       if (ArrayUtils.isNotEmpty(partyIds)) {
-        json.add("partyid", new Gson().toJsonTree(partyIds).getAsJsonArray());
+        json.add("partyid", GSON.toJsonTree(partyIds).getAsJsonArray());
       }
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_USER_BEHAVIOR_DATA);
@@ -428,10 +429,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     if (ArrayUtils.isNotEmpty(userIds) || ArrayUtils.isNotEmpty(partyIds)) {
       JsonObject ownerFilter = new JsonObject();
       if (ArrayUtils.isNotEmpty(userIds)) {
-        ownerFilter.add("userid_list", new Gson().toJsonTree(userIds).getAsJsonArray());
+        ownerFilter.add("userid_list", GSON.toJsonTree(userIds).getAsJsonArray());
       }
       if (ArrayUtils.isNotEmpty(partyIds)) {
-        ownerFilter.add("partyid_list", new Gson().toJsonTree(partyIds).getAsJsonArray());
+        ownerFilter.add("partyid_list", GSON.toJsonTree(partyIds).getAsJsonArray());
       }
       json.add("owner_filter", ownerFilter);
     }
@@ -473,7 +474,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpUserExternalTagGroupList getCorpTagList(String[] tagId) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(tagId)) {
-      json.add("tag_id", new Gson().toJsonTree(tagId).getAsJsonArray());
+      json.add("tag_id", GSON.toJsonTree(tagId).getAsJsonArray());
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_TAG_LIST);
     return WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString()));
@@ -483,10 +484,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpUserExternalTagGroupList getCorpTagList(String[] tagId, String[] groupId) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(tagId)) {
-      json.add("tag_id", new Gson().toJsonTree(tagId).getAsJsonArray());
+      json.add("tag_id", GSON.toJsonTree(tagId).getAsJsonArray());
     }
     if (ArrayUtils.isNotEmpty(groupId)) {
-      json.add("group_id", new Gson().toJsonTree(groupId).getAsJsonArray());
+      json.add("group_id", GSON.toJsonTree(groupId).getAsJsonArray());
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_TAG_LIST);
     return WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString()));
@@ -514,10 +515,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpBaseResp delCorpTag(String[] tagId, String[] groupId) throws WxErrorException {
     JsonObject json = new JsonObject();
     if (ArrayUtils.isNotEmpty(tagId)) {
-      json.add("tag_id", new Gson().toJsonTree(tagId).getAsJsonArray());
+      json.add("tag_id", GSON.toJsonTree(tagId).getAsJsonArray());
     }
     if (ArrayUtils.isNotEmpty(groupId)) {
-      json.add("group_id", new Gson().toJsonTree(groupId).getAsJsonArray());
+      json.add("group_id", GSON.toJsonTree(groupId).getAsJsonArray());
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CORP_TAG);
@@ -531,10 +532,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     json.addProperty("external_userid", externalUserid);
 
     if (ArrayUtils.isNotEmpty(addTag)) {
-      json.add("add_tag", new Gson().toJsonTree(addTag).getAsJsonArray());
+      json.add("add_tag", GSON.toJsonTree(addTag).getAsJsonArray());
     }
     if (ArrayUtils.isNotEmpty(removeTag)) {
-      json.add("remove_tag", new Gson().toJsonTree(removeTag).getAsJsonArray());
+      json.add("remove_tag", GSON.toJsonTree(removeTag).getAsJsonArray());
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(MARK_TAG);
