@@ -755,4 +755,14 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     body.addProperty("uid", uid);
     return postSensitive(API_WE_DATA_UNBIND_USER, body, WxOpenResult.class);
   }
+
+  @Override
+  public WxOpenWeDataLoginResult getWeDataLoginUrl(String userSession, String uid, String clientIp, String userAgent) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("user_session", userSession);
+    body.addProperty("uid", uid);
+    body.addProperty("client_ip", clientIp);
+    body.addProperty("user_agent", userAgent);
+    return postSensitive(API_WE_DATA_LOGIN, body, WxOpenWeDataLoginResult.class);
+  }
 }

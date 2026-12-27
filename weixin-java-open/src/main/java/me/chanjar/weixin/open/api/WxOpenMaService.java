@@ -1246,4 +1246,21 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenResult unbindWeDataUser(String uid) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持解绑 We 分析用户");
   }
+
+  /** 获取 We 分析 PC 端登录链接。 */
+  String API_WE_DATA_LOGIN = "https://api.weixin.qq.com/wedata/wedata_login";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedata_login.html">获取 We 分析 PC 端登录链接</a>。须先配置登录态反查地址并为用户分配权限。
+   *
+   * @param userSession 用户在服务商系统中的登录会话
+   * @param uid 服务商系统中的用户唯一标识
+   * @param clientIp 用户外网 IP，须与访问登录链接时一致
+   * @param userAgent 用户浏览器标识，须与访问登录链接时一致
+   * @return 业务返回码、登录链接和过期时间，使用链接前请检查 isSuccess()
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenWeDataLoginResult getWeDataLoginUrl(String userSession, String uid, String clientIp, String userAgent) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取 We 分析 PC 端登录链接");
+  }
 }
