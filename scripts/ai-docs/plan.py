@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 if __package__:
+  from .compiled_injection import CompiledInjections
   from .doctor import diagnose, files
   from .business import RULES
   from .call_paths import CallGraph
@@ -13,6 +14,7 @@ if __package__:
   from .reuse import inspect_java, targets
   from .reports import attach_reports
 else:
+  from compiled_injection import CompiledInjections
   from doctor import diagnose, files
   from business import RULES
   from call_paths import CallGraph
@@ -189,6 +191,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "acceptance": page.partition("## 验收")[2].strip()})
   reuse, evidence = candidates(project, builds, build, steps, review)
   if review:
+    evidence["compiled"] = CompiledInjections(project, build)
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)

@@ -127,6 +127,7 @@ class CallGraph:
     self.contracts = {}
     self.implementations = defaultdict(dict)
     self.beans = SpringBeans()
+    self.lombok_fields = {}
     self.candidate_locations = {}
     self.unresolved = defaultdict(list)
     self.edges = []
@@ -159,6 +160,11 @@ class CallGraph:
 
     registration = self.beans.add(file, source, declaration, methods, qualify)
     points = injection_points(source, declaration, methods, qualify, registration)
+    # Field identifiers are local lookup keys only. Never include them in review JSON.
+    for (_, field, declared_type), hint in points.items():
+      if hint and hint["kind"] == "lombokConstructor":
+        location = (file, hint["line"])
+        self.lombok_fields[location] = None if location in self.lombok_fields else (owner, field, declared_type)
     if declaration[1] == "interface":
       self.contracts[owner] = interface_methods(source, declaration.end())
     elif declaration[1] == "class" and not re.search(r"\babstract\b", source[:declaration.start()]):

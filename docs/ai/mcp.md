@@ -36,6 +36,8 @@ python3 -m venv .venv-wxjava
 - `--project /path/to/my-app` 启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
 - `--compare /path/to/older-bundle` 同时读取旧版文档包、源码索引或已解压的 API 索引目录。当前版本为新版本。无对应参数时诊断或比较工具会解释如何启用。
 
+使用 `plan_integration` 的 `review=true` 时，若识别出带限定注解的 Lombok 构造器注入候选，工具还会读取所选模块的现有编译产物，[核对参数注解](onboarding.md#核对编译后的参数注解)。结果位于 `injection.compiled`，不含注解值。
+
 ## 试用 16 个工具
 
 | 工具 | 示例参数 | 结果 |

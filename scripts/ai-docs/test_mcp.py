@@ -11,6 +11,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from bundle import ROOT, bundle
+from test_compiled_injection import compile_fixture
 from test_integration import fixture_classpath
 
 
@@ -85,6 +86,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(generated["fieldAnnotations"], {"Qualifier": 4})
     self.assertNotIn("parameterAnnotations", generated)
     self.assertEqual(generated["configFiles"], ["lombok.config"])
+    self.assertEqual(generated["compiled"], {
+      "status": "present", "file": "build/classes/java/main/OtherGateway.class",
+      "parameterIndex": 0, "annotations": ["Qualifier"],
+    })
     path = business["traces"]["paths"][0]
     self.assertEqual(path["direction"], "callee")
     self.assertIn("identityPair", path["observed"])
@@ -143,13 +148,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       project.mkdir()
       (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
-      (project / "lombok.config").write_text("# do-not-return")
+      (project / "lombok.config").write_text(
+        "# do-not-return\nconfig.stopBubbling = true\n"
+        "lombok.copyableAnnotations += org.springframework.beans.factory.annotation.Qualifier\n")
       (project / "OtherGateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService;\n'
         '@org.springframework.stereotype.Service\n'
         '@lombok.RequiredArgsConstructor class OtherGateway {\n'
         '@org.springframework.beans.factory.annotation.Qualifier("do-not-return") private final WxMaService client;\n'
-        'void run() {client.getUserService().getSessionInfo("do-not-return");}}')
+        'void run() throws Exception {client.getUserService().getSessionInfo("do-not-return");}}')
+      compile_fixture(project, project / "OtherGateway.java", product="miniapp")
       (project / "Gateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService;\n'
         '@org.springframework.stereotype.Service class Gateway {\n'

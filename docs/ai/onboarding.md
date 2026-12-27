@@ -171,7 +171,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 ### 核对 Lombok 构造器
 
-使用 `plan --review` 或 MCP 的 `review=true` 检查用 Lombok 简化构造器的 Spring 组件。若退款入口通过字段调用 `WxPayService`，`business.sites[].injection` 可能返回下面的记录。业务服务调用路径的 `calls[].injection` 采用相同格式。
+使用 `plan --review` 或 MCP 的 `review=true` 检查用 Lombok 简化构造器的 Spring 组件。若退款入口通过字段调用 `WxPayService`，可从 `business.sites[].injection` 读取下面的字段。业务服务调用路径的 `calls[].injection` 采用相同格式。
 
 ```json
 {
@@ -184,10 +184,37 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 ```
 
 1. 读第 11 行的 Lombok 注解和第 14 行的字段声明。`@RequiredArgsConstructor` 追踪未初始化的 `final` 或 `@lombok.NonNull` 字段。`@AllArgsConstructor` 也追踪普通可变字段。两者都跳过静态字段和已初始化的 `final` 字段。
-2. 第 13 行的 `@Qualifier` 只说明字段带有限定注解。检查 `lombok.copyableAnnotations` 和编译产物中对应构造器的参数注解，再对照同类型的工厂方法核实商户。若限定条件没有传递到参数，可改用显式构造器并直接标注参数。用两个商户验证退款服务的选择。
+2. 第 13 行的 `@Qualifier` 只说明字段带有限定注解。先[核对编译后的参数注解](#核对编译后的参数注解)，再对照同类型的工厂方法核实商户。若限定条件没有传递到参数，可改用显式构造器并直接标注参数。用两个商户验证退款服务的选择。
 3. `configFiles` 按由近到远列出所选模块内源码目录及其祖先目录中的 `lombok.config`，最多五个，超限时 `traces.truncated` 为 true。工具只记录路径，不读取配置值、跟随导入或判断继承是否生效。还需核对模块外的父级配置和 `config.stopBubbling`。
 
 工具不会运行注解处理器。仅在识别出 Spring 组件、未发现显式构造器且上述构造器注解唯一时提示生成候选。遇到 `@NoArgsConstructor` 并存、仅有 `@Data`、组合注解等情况，请检查实际编译结果。字段注解不会填入 `parameterAnnotations`。
+
+### 核对编译后的参数注解
+
+当 `lombokConstructor` 的字段带有 Spring `@Qualifier` 或 `javax.inject.Named`、`jakarta.inject.Named` 时，查看 `injection.compiled`。例如支付模块的构造器有两个参数，第二个参数是退款服务，检查结果可能如下。
+
+```json
+{
+  "file": "payments/target/classes/shop/Entry.class",
+  "status": "present",
+  "parameterIndex": 1,
+  "annotations": ["Qualifier"]
+}
+```
+
+`parameterIndex` 从 0 开始。`annotations` 只列出字段和参数共有的、运行时可见的限定注解类型。工具跳过注解值，不输出字段名或参数名。即使类型相同，也需核实限定值、实际装配和商户隔离。
+
+| status | 如何处理 |
+|---|---|
+| present | 参数上找到了对应的限定注解类型，继续核实实际注入的服务 |
+| missing | 参数缺少至少一种字段上的限定注解，检查 lombok.copyableAnnotations、编译配置或显式构造器 |
+| ambiguous | 存在多个构造器、同类型参数无法按名称区分或源码位置不唯一，手工核对生成的构造器 |
+| stale | 编译产物早于源码、模块构建文件或关联的 lombok.config，请重新编译后再检查 |
+| notFound | 标准位置没有对应的编译产物，确认模块和输出目录 |
+| mismatch | 编译类、字段、限定注解或参数与源码无法对应，核实构建版本 |
+| unreadable | 文件无法解析、受大小限制或路径含符号链接，无法据此判断注解是否存在 |
+
+工具只读所选模块的 Maven `target/classes` 或 Gradle `build/classes/java/main`，按包名及类名定位文件。只匹配单个构造器中的对应参数。多个参数类型相同时，需有可唯一匹配字段名的 `MethodParameters` 元数据，例如使用 `-parameters` 编译。不会按字段顺序猜测。单个文件上限 1 MiB，每次方案最多读取 8 MiB。检查不加载业务类、不执行构建脚本。时间戳只能提示可能过期，无法确认线上运行版本。
 
 ### 核对接口实现候选
 
@@ -252,7 +279,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的文件（含接口、实现候选、工厂方法和 Lombok 配置），建议重新执行 |
+| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的文件（含接口、实现候选、工厂方法、Lombok 配置和已定位的编译类），建议重新执行 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 

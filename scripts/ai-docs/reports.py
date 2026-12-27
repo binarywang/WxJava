@@ -94,7 +94,10 @@ def business_sources(business):
   for item in items:
     if "file" in item:
       yield item["file"]
-    yield from item.get("injection", {}).get("configFiles", [])
+    hint = item.get("injection", {})
+    yield from hint.get("configFiles", [])
+    if "file" in hint.get("compiled", {}):
+      yield hint["compiled"]["file"]
     for name in ("interface", "implementation"):
       if name in item:
         yield item[name]["file"]

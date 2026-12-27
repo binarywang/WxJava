@@ -12,3 +12,4 @@ python3 -B scripts/ai-docs/test_diagnostics.py
 python3 -B scripts/ai-docs/test_integration.py
 python3 -B scripts/ai-docs/test_business.py
 python3 -B scripts/ai-docs/test_call_paths.py
+python3 -B scripts/ai-docs/test_compiled_injection.py

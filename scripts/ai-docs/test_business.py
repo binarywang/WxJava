@@ -117,7 +117,7 @@ public final class Entry {
     first, second, *ignored = review["business"]["sites"]
     self.assertEqual(first["injection"], {
       "kind": "lombokConstructor", "line": 10, "annotations": {"RequiredArgsConstructor": 6},
-      "fieldAnnotations": {"Qualifier": 9},
+      "fieldAnnotations": {"Qualifier": 9}, "compiled": {"status": "notFound"},
     })
     self.assertEqual(second["injection"]["fieldAnnotations"], {"NonNull": 11})
     self.assertFalse(any("injection" in site for site in ignored))
