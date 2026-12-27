@@ -1,0 +1,37 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.mockito.Mockito.*;
+import static org.testng.Assert.*;
+
+public class WxCpMomentStrategyTest {
+  private WxCpService cp;
+  private WxCpExternalContactStrategyServiceImpl service;
+
+  @BeforeMethod
+  public void setUp() {
+    cp = mock(WxCpService.class);
+    service = new WxCpExternalContactStrategyServiceImpl(cp);
+    WxCpConfigStorage config = mock(WxCpConfigStorage.class);
+    when(cp.getWxCpConfigStorage()).thenReturn(config);
+    when(config.getApiUrl(anyString())).thenAnswer(call -> "https://api.test" + call.getArgument(0));
+  }
+
+  @Test
+  public void listsStrategiesWithOptionalCursor() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/moment_strategy/list";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"strategy\":[{\"strategy_id\":4294967296}],"
+      + "\"next_cursor\":\"next\"}");
+    when(cp.post(url, "{\"cursor\":\"next\",\"limit\":1000}")).thenReturn("{\"errcode\":0,\"strategy\":[]}");
+    WxCpStrategyList first = service.getMomentStrategyList(null, null);
+    assertEquals(first.getStrategy().get(0).getStrategyId().longValue(), 4294967296L);
+    WxCpStrategyList last = service.getMomentStrategyList(first.getNextCursor(), 1000);
+    assertTrue(last.getStrategy().isEmpty());
+    assertNull(last.getNextCursor());
+  }
+}

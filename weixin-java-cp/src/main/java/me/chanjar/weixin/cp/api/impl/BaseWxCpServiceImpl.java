@@ -399,6 +399,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/security/vip/")
       || uri.contains("/cgi-bin/wedoc/vip/batch_add")
       || uri.contains("/cgi-bin/externalcontact/customer_strategy/")
+      || uri.contains("/cgi-bin/externalcontact/moment_strategy/")
       || uri.contains("/cgi-bin/contactrule/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
