@@ -6,6 +6,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpAgentWorkBenchService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpAgentWorkBench;
+import me.chanjar.weixin.cp.bean.workbench.WxCpWorkBenchDataResult;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.WorkBench.*;
 
@@ -43,5 +45,15 @@ public class WxCpAgentWorkBenchServiceImpl implements WxCpAgentWorkBenchService 
   public void batchSetWorkBenchData(WxCpAgentWorkBench wxCpAgentWorkBench) throws WxErrorException {
     final String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(WORKBENCH_BATCH_DATA_SET));
     this.mainService.post(url, wxCpAgentWorkBench.toBatchUserDataString());
+  }
+
+  @Override
+  public WxCpWorkBenchDataResult getWorkBenchData(Long agentId, String userId) throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(WORKBENCH_DATA_GET);
+    JsonObject request = new JsonObject();
+    request.addProperty("agentid", agentId);
+    request.addProperty("userid", userId);
+    String response = mainService.post(url, request.toString());
+    return WxCpGsonBuilder.create().fromJson(response, WxCpWorkBenchDataResult.class);
   }
 }

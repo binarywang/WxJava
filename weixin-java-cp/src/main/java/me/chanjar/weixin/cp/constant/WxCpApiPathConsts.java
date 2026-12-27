@@ -122,6 +122,9 @@ public interface WxCpApiPathConsts {
    * The interface Work bench.
    */
   interface WorkBench {
+    /** 获取应用在成员工作台展示的数据。 */
+    String WORKBENCH_DATA_GET = "/cgi-bin/agent/get_workbench_data";
+
     /**
      * The constant WORKBENCH_TEMPLATE_SET.
      */
