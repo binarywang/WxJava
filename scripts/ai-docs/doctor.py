@@ -74,10 +74,10 @@ def config_keys(path):
     yield ".".join(item[1] for item in stack), number
 
 
-def deprecations():
-  api = ROOT / "api"
+def deprecations(root=ROOT):
+  api = root / "api"
   if not api.exists():
-    api = ROOT / "target/ai-reference"
+    api = root / "target/ai-reference"
   if not (api / "version.txt").is_file():
     return None, {}
   result = {}
@@ -169,11 +169,11 @@ def inspect_module(build, sources, deprecated, root):
           "modules": {m: sorted(v) for m, v in modes.items()}, "findings": findings}
 
 
-def diagnose(root):
+def diagnose(root, index_root=ROOT):
   root = root.expanduser().resolve()
   if not root.is_dir():
     raise ValueError("项目目录不存在")
-  version, deprecated = deprecations()
+  version, deprecated = deprecations(index_root)
   builds = []
   candidates = []
   sources = {}

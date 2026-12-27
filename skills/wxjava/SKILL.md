@@ -11,6 +11,7 @@ description: 在 Java 业务项目或 WxJava 源码仓库中处理微信相关�
 
 | 用户目标 | 专项指南 | 交付重点 |
 |---|---|---|
+| 首次接入，业务流程有待确认 | [wxjava-init](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-init/SKILL.md) | 按决策树逐项确认并复用现有架构 |
 | 不清楚产品、依赖或账号模式 | [wxjava-module-selector](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md) | 推荐模块与选择依据 |
 | 在现有系统中实现登录、支付或消息等业务 | [wxjava-integration-guide](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-guide/SKILL.md) | 复用业务架构，补测试及联调说明 |
 | 检查已有业务接入是否正确 | [wxjava-integration-review](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-review/SKILL.md) | 代码证据、业务影响与回归用例 |

@@ -41,7 +41,7 @@ jobs:
           python-version: '3.11'
       - name: Test local MCP tools over stdio
         run: |
-          python -m pip install -r scripts/ai-docs/mcp-requirements.txt
+          python -m pip install setuptools wheel -r scripts/ai-docs/mcp-requirements.txt
           python -B scripts/ai-docs/test_mcp.py
       - name: Run reference integrations
         run: python3 -B scripts/ai-docs/evaluate.py baseline
@@ -53,11 +53,17 @@ jobs:
       - name: Bundle versioned guides and Skills
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: python3 scripts/ai-docs/bundle.py --tag "$RELEASE_TAG"
+        run: |
+          python -B scripts/ai-docs/bundle.py --tag "$RELEASE_TAG"
+          python -B scripts/ai-docs/build_wheel.py --tag "$RELEASE_TAG"
+          python -m pip install --no-deps target/wxjava_mcp-*.whl
+          WXJAVA_MCP_COMMAND="$(command -v wxjava-mcp)" python -B scripts/ai-docs/test_mcp.py
       - uses: actions/upload-artifact@v4
         with:
           name: wxjava-ai-docs
-          path: target/wxjava-ai-*.zip
+          path: |
+            target/wxjava-ai-*.zip
+            target/wxjava_mcp-*.whl
           if-no-files-found: error
 
   publish:
@@ -75,4 +81,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" "bundle/wxjava-ai-${RELEASE_TAG#v}.zip" --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$RELEASE_TAG" "bundle/wxjava-ai-${RELEASE_TAG#v}.zip" bundle/wxjava_mcp-*.whl --repo "$GITHUB_REPOSITORY"

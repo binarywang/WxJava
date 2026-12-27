@@ -4,6 +4,7 @@
 
 ## Integration
 
+- [首次接入向导与本地 JAR 检查](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md)
 - [本地 MCP Server](https://github.com/binarywang/WxJava/blob/develop/docs/ai/mcp.md)
 - [本地项目诊断](https://github.com/binarywang/WxJava/blob/develop/docs/ai/doctor.md)
 - [Agent 接入评测](https://github.com/binarywang/WxJava/blob/develop/docs/ai/evaluation.md)

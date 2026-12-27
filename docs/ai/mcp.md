@@ -2,6 +2,8 @@
 
 在支持 stdio 的 MCP 客户端中查询 WxJava API、Bean、配置和场景。服务进程使用本地索引，不启动 HTTP 端口，不调用微信，不需要 AppID 或密钥。安装 Python 依赖和首次构建源码可能需要联网。
 
+也可以[用独立 wheel 启动并选择 SDK 版本](onboarding.md)。默认只查本地，显式使用 --fetch 时允许启动阶段下载同版发布包。
+
 ## 准备索引和运行环境
 
 选择与业务依赖匹配的[文档包](tools.md#版本化文档包)，解压后确认根目录有 api/version.txt 和 scripts/ai-docs/wxjava_mcp.py。若从源码运行，在仓库根目录先执行 `scripts/ai-docs/check.sh` 生成 target/ai-reference，环境要求见[索引说明](reference/README.md)。切换版本或修改源码后重新生成索引并重启服务。
@@ -31,10 +33,10 @@ python3 -m venv .venv-wxjava
 
 服务启动后等待客户端握手，直接从终端启动时不会显示交互菜单。需要扩展读取范围时，在 args 中追加以下可选参数。目录由启动者选定，工具参数不接受任意文件路径。
 
-- `--project /path/to/my-app` 仅启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
+- `--project /path/to/my-app` 启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
 - `--compare /path/to/older-bundle` 同时读取旧版文档包、源码索引或已解压的 API 索引目录。当前版本为新版本。无对应参数时诊断或比较工具会解释如何启用。
 
-## 试用 8 个工具
+## 试用 14 个工具
 
 | 工具 | 示例参数 | 结果 |
 |---|---|---|
@@ -46,6 +48,14 @@ python3 -m venv .venv-wxjava
 | get_bean | `{"name":"WxMaJscode2SessionResult"}` | 声明字段、类型和显式映射。嵌套类可用 WxPayUnifiedOrderV3Request.Amount |
 | compare_versions | `{"service":"WxMaUserService","method":"getPhoneNumber"}` | 两份索引的声明差异。省略 method 比较整个服务 |
 | diagnose_project | `{}` | 启动时选定项目的静态诊断 |
+| guide_integration | `{"topic":"login","answers":{}}` | 下一问或场景清单 |
+| resolve_project_dependencies | `{}` | 优先使用导出的 classpath，否则只查项目声明 |
+| inspect_local_sdk | `{"service":"WxMaUserService","offset":0,"limit":20}` | 本地 JAR 公开方法 |
+| check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
+| find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |
+| check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
+
+最后四项需要 --classpath-file，前三项方法查询还需 JDK 的 javap。
 
 可直接向 Agent 提问“用 WxJava MCP 核对小程序登录的依赖、方法和返回字段，列出与我的版本有关的待确认项”。先核对返回的 version，重名类使用全限定名。搜索与版本比较支持 offset 和 limit 分页，单页最多 50 条。
 

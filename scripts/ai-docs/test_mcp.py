@@ -1,5 +1,6 @@
 """Exercise the actual MCP transport, including the packaged server."""
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -10,11 +11,14 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 
 from bundle import ROOT, bundle
+from test_integration import fixture_classpath
 
 
 class ServerTests(unittest.IsolatedAsyncioTestCase):
   async def connect(self, server, *options):
-    params = StdioServerParameters(command=sys.executable, args=["-B", str(server), *map(str, options)])
+    command = sys.executable if server else os.environ["WXJAVA_MCP_COMMAND"]
+    args = ["-B", str(server)] if server else []
+    params = StdioServerParameters(command=command, args=[*args, *map(str, options)])
     async with stdio_client(params) as streams:
       async with ClientSession(*streams) as session:
         await session.initialize()
@@ -32,7 +36,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     listing = await session.list_tools()
     self.assertEqual({tool.name for tool in listing.tools}, {
       "search_capability", "search_api", "get_method", "get_bean", "get_example",
-      "get_configuration", "compare_versions", "diagnose_project"})
+      "get_configuration", "compare_versions", "diagnose_project", "guide_integration",
+      "resolve_project_dependencies", "inspect_local_sdk", "check_method_available",
+      "find_compatible_api", "check_configuration_keys"})
     self.assertTrue(all(tool.annotations.readOnlyHint for tool in listing.tools))
     for tool, args in [("diagnose_project", {}), ("compare_versions", {"service": "WxMaService"}),
                        ("get_example", {"scenario": "../configuration"}),
@@ -60,6 +66,20 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(comparison["from"], "fixture")
     self.assertEqual(comparison["total"], 1)
     self.assertIsNone(comparison["items"][0]["before"])
+    first = await self.call(session, "guide_integration", topic="payment", answers={"merchant": "direct"})
+    self.assertEqual(first["id"], "channel")
+    artifacts = await self.call(session, "resolve_project_dependencies")
+    self.assertEqual(len(artifacts["dependencies"]), 2)
+    service = "WxMaUserService"
+    local = await self.call(session, "inspect_local_sdk", service=service)
+    self.assertTrue(local["total"])
+    available = await self.call(session, "check_method_available", service=service,
+                                method="getPhoneNumber", parameter_types=["java.lang.String", "java.lang.String"])
+    self.assertTrue(available["available"])
+    candidates = await self.call(session, "find_compatible_api", service=service, keyword="Phone")
+    self.assertGreaterEqual(candidates["total"], 2)
+    metadata = await self.call(session, "check_configuration_keys", keys=["wx.miniapp.secret"])
+    self.assertTrue(metadata["keys"][0]["sources"])
     report = await self.call(session, "diagnose_project")
     self.assertEqual(report["projects"][0]["modules"], {"miniapp": ["single"]})
     self.assertNotIn("do-not-return", json.dumps(report))
@@ -87,7 +107,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       project.mkdir()
       (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
-      await self.connect(folder / "scripts/ai-docs/wxjava_mcp.py", "--project", project, "--compare", old)
+      options = ("--project", project, "--compare", old, "--classpath-file", fixture_classpath(folder))
+      await self.connect(folder / "scripts/ai-docs/wxjava_mcp.py", *options)
+      if os.getenv("WXJAVA_MCP_COMMAND"):
+        await self.connect(None, *options)
 
 
 if __name__ == "__main__":

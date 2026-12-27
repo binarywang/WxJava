@@ -1,0 +1,47 @@
+"""Select immutable, data-only SDK indexes. Download only on explicit startup opt-in."""
+import json
+from pathlib import Path
+import re
+import shutil
+import tempfile
+from urllib.request import urlopen
+from zipfile import ZipFile
+
+
+def select_root(root, version, cache, fetch=False):
+  if not version:
+    return root
+  if not re.fullmatch(r"\d+\.\d+\.\d+(?:\.B)?", version):
+    raise ValueError("SDK 版本应为 X.Y.Z 或 X.Y.Z.B")
+  for folder in (root, cache / version):
+    for location in ("api", "target/ai-reference"):
+      marker = folder / location / "version.txt"
+      if marker.exists() and marker.read_text().strip() == version:
+        return folder
+  if not fetch or version.endswith(".B"):
+    raise ValueError(f"无 {version} 本地索引。可用 --fetch 下载已发布的正式版，或使用同版源码生成索引")
+  url = f"https://github.com/binarywang/WxJava/releases/download/v{version}/wxjava-ai-{version}.zip"
+  cache.mkdir(parents=True, exist_ok=True)
+  dest = cache / version
+  if dest.exists():
+    raise ValueError("缓存目录版本不符，请检查后再试")
+  with tempfile.TemporaryDirectory(dir=cache) as tmp:
+    archive = Path(tmp) / "data.zip"
+    with urlopen(url, timeout=30) as response, archive.open("wb") as output:
+      shutil.copyfileobj(response, output)
+    stage = Path(tmp) / "index"
+    with ZipFile(archive) as package:
+      meta = json.loads(package.read("manifest.json"))
+      if meta.get("version") != version or meta.get("tag") != "v" + version or meta.get("dirty"):
+        raise ValueError("文档包与 SDK 发布标签不匹配")
+      for item in package.infolist():
+        name = item.filename
+        if name.startswith(("api/", "docs/ai/")) and name.endswith((".json", ".txt", ".md")):
+          package.extract(item, stage)
+    for name in ("api/modules.json", "docs/ai/capabilities.json", "docs/ai/configuration.md"):
+      if not (stage / name).is_file():
+        raise ValueError("文档包缺少必要数据")
+    if (stage / "api/version.txt").read_text().strip() != version:
+      raise ValueError("索引版本不一致")
+    stage.rename(dest)
+  return dest

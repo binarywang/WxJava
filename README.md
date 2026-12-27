@@ -32,7 +32,7 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [退款](docs/ai/scenarios/pay-refund.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
-[连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
+[首次接入与独立安装](docs/ai/onboarding.md) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
 
 [更多 28 个场景](docs/ai/business.md)覆盖订阅消息、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
 
@@ -71,7 +71,7 @@
 - **主流框架开箱即用**：内置官方 Spring Boot Starters（支持单账号与多账号）和 Solon Plugins，同时提供 [Quarkus 集成指南](docs/QUARKUS_SUPPORT.md) 与 GraalVM Native Image 辅助支持（`weixin-graal`）。
 - **灵活的存储与 HTTP 适配**：支持 Memory、Jedis、RedisTemplate、Redisson 等多配置存储，支持 Apache HttpClient 4.x / 5.x、OkHttp、Jodd-Http 切换。
 - **统一版本管理**：提供 `wx-java-bom` 统一管理多模块依赖版本，基础环境要求 `JDK 8+`。
-- **原生 AI 编程支持**：提供统一入口和 6 个专项 Skill，覆盖模块选型、业务接入、接入检查、排障、贡献和升级。
+- **原生 AI 编程支持**：提供统一入口和 7 个专项 Skill，覆盖首次接入、模块选型、业务接入、接入检查、排障、贡献和升级。
 
 ---
 
@@ -291,6 +291,7 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 
 - [统一入口（wxjava）](skills/wxjava/SKILL.md) · 例如 `使用 $wxjava 为当前项目接入小程序登录`
 - [模块选择（wxjava-module-selector）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-module-selector)
+- [首次接入向导（wxjava-init）](skills/wxjava-init/SKILL.md)
 - [接入指南（wxjava-integration-guide）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-integration-guide)
 - [业务接入检查（wxjava-integration-review）](skills/wxjava-integration-review/SKILL.md)
 - [故障排查（wxjava-troubleshooter）](https://github.com/binarywang/WxJava/tree/develop/skills/wxjava-troubleshooter)
@@ -301,7 +302,7 @@ WxMaJscode2SessionResult result = wxMaService.getUserService().getSessionInfo("j
 
 ### 一键安装全部 Skill
 
-在可信的 WxJava 源码或同版 AI 文档包根目录运行。以下命令将 7 个 Skill 安装到指定业务项目。请将路径换成实际项目目录。
+在可信的 WxJava 源码或同版 AI 文档包根目录运行。以下命令将 8 个 Skill 安装到指定业务项目。请将路径换成实际项目目录。
 
 ```shell
 python3 scripts/ai-docs/wxjava.py install --agent codex --project /path/to/my-app

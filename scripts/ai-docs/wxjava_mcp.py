@@ -4,12 +4,23 @@ import json
 from pathlib import Path
 import re
 import sys
+from zipfile import BadZipFile
 
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from doctor import diagnose
-from wxjava import ROOT, search
+if __package__:
+  from .doctor import diagnose
+  from .guide import guide
+  from .launch import select_root
+  from .local_sdk import LocalSdk
+  from .wxjava import ROOT, search
+else:
+  from doctor import diagnose
+  from guide import guide
+  from launch import select_root
+  from local_sdk import LocalSdk
+  from wxjava import ROOT, search
 
 
 def read(path):
@@ -82,9 +93,9 @@ class Index:
             for m in self.service(service)["methods"] if not method or m["name"] == method}
 
 
-def create_server(project=None, previous=None):
-  index = Index(ROOT)
-  docs = ROOT / "docs/ai"
+def create_server(project=None, previous=None, local=None, root=ROOT):
+  index = Index(root)
+  docs = root / "docs/ai"
   guides = {p.stem: p for p in (docs / "scenarios").glob("*.md")}
   config = (docs / "configuration.md").read_text(encoding="utf-8")
   sections = re.split(r"^## ([a-z]+)\s*$", config, flags=re.M)
@@ -97,7 +108,7 @@ def create_server(project=None, previous=None):
     """按中文业务需求检索指南。歧义时返回澄清问题和候选场景 ID。"""
     if not query.strip():
       raise ValueError("请输入业务需求")
-    return {"version": index.version, **search(query)}
+    return {"version": index.version, **search(query, root)}
 
   @server.tool(annotations=hints)
   def search_api(query: str, module: str = "", offset: int = 0, limit: int = 10) -> dict:
@@ -173,21 +184,84 @@ def create_server(project=None, previous=None):
     """只读检查启动参数 --project 指定的业务目录。仅分析声明，不运行候选项目。"""
     if project is None:
       raise ValueError("项目诊断未启用，请在启动时指定 --project")
-    return diagnose(project)
+    return diagnose(project, root)
+
+  def sdk():
+    if local is None:
+      raise ValueError("需要在启动时用 --classpath-file 指定已解析的 classpath")
+    return local
+
+  @server.tool(annotations=hints)
+  def guide_integration(topic: str, answers: dict[str, str]) -> dict:
+    """逐步选择 login、payment、messaging、authorization、transfer 或 account-mode。初次 answers 传空对象。"""
+    return guide(ROOT, topic, answers)
+
+  @server.tool(annotations=hints)
+  def resolve_project_dependencies() -> dict:
+    """返回导出的 classpath 中的 SDK 坐标。无 classpath 时只报告声明版本。"""
+    if local:
+      return {"indexVersion": index.version, **local.report()}
+    if not project:
+      raise ValueError("请指定 --project 或 --classpath-file")
+    return diagnose(project, root)
+
+  @server.tool(annotations=hints)
+  def inspect_local_sdk(service: str, offset: int = 0, limit: int = 20) -> dict:
+    """读取实际 SDK JAR 中的公开方法，使用 JDK javap，不加载业务类。"""
+    return window(sdk().methods(service), offset, limit)
+
+  @server.tool(annotations=hints)
+  def check_method_available(service: str, method: str, parameter_types: list[str]) -> dict:
+    """按 JVM 擦除后的参数顺序精确核对重载。引用类型传全限定名，数组用 []。"""
+    return sdk().check(service, method, parameter_types)
+
+  @server.tool(annotations=hints)
+  def find_compatible_api(service: str, keyword: str) -> dict:
+    """在已安装的服务中按方法名片段查候选重载。必须另行核对业务语义。"""
+    if not keyword.strip():
+      raise ValueError("请输入方法名片段")
+    rows = [m for m in sdk().methods(service) if keyword.casefold() in m["method"].casefold()]
+    return window(rows, 0, 50)
+
+  @server.tool(annotations=hints)
+  def check_configuration_keys(keys: list[str]) -> dict:
+    """用本地 Starter JAR 的 Spring 配置元数据核对键名，不传配置值。"""
+    return sdk().keys(keys)
 
   return server
 
 
-if __name__ == "__main__":
+def main():
   parser = argparse.ArgumentParser()
   parser.add_argument("--project", type=Path)
   parser.add_argument("--compare", type=Path)
+  parser.add_argument("--classpath-file", type=Path)
+  parser.add_argument("--sdk-version", help="X.Y.Z、X.Y.Z.B 或 auto")
+  parser.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
+  parser.add_argument("--fetch", action="store_true", help="允许启动时下载指定正式版本的 GitHub Release 文档包")
   args = parser.parse_args()
   try:
     project = args.project.expanduser().resolve(strict=True) if args.project else None
     if project and not project.is_dir():
       parser.error("--project 应指向业务项目目录")
     old = Index(args.compare.expanduser()) if args.compare else None
-    create_server(project, old).run(transport="stdio")
-  except (ValueError, OSError) as error:
+    local = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
+    version = args.sdk_version
+    if version == "auto":
+      if local:
+        versions = {d["version"] for d in local.artifacts}
+      elif project:
+        versions = {d["version"] for p in diagnose(project)["projects"] for d in p["dependencies"] if d["version"]}
+      else:
+        versions = set()
+      if len(versions) != 1:
+        parser.error("不能确定唯一版本，请提供已解析 classpath 或显式指定 --sdk-version")
+      version = versions.pop()
+    root = select_root(ROOT, version, args.cache.expanduser(), args.fetch)
+    create_server(project, old, local, root).run(transport="stdio")
+  except (ValueError, OSError, BadZipFile, KeyError) as error:
     sys.exit(str(error))
+
+
+if __name__ == "__main__":
+  main()
