@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaCheckEncryptedDataResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginOpenPidResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.testng.annotations.Test;
@@ -8,6 +9,7 @@ import org.testng.annotations.Test;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -30,5 +32,21 @@ public class WxMaUserIdentityTest {
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40029);
     }
+  }
+
+  @Test
+  public void readsDocumentedVaildSpellingAndPreservesInvalidResult() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    String url = "https://api.weixin.qq.com/wxa/business/checkencryptedmsg";
+    String hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    when(service.post(url, "{\"encrypted_msg_hash\":\"" + hash + "\"}"))
+      .thenReturn("{\"errcode\":0,\"vaild\":true,\"create_time\":3000000000}")
+      .thenReturn("{\"errcode\":0,\"valid\":false}");
+    WxMaUserServiceImpl users = new WxMaUserServiceImpl(service);
+    WxMaCheckEncryptedDataResult result = users.checkEncryptedData(hash);
+    assertTrue(result.getValid());
+    assertEquals(result.getCreateTime().longValue(), 3000000000L);
+    assertFalse(users.checkEncryptedData(hash).getValid());
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(url));
   }
 }

@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaCheckEncryptedDataResult;
 import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
@@ -162,5 +163,16 @@ public interface WxMaUserService {
    */
   default WxMaPluginOpenPidResult getPluginOpenPid(String code) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取插件用户标识");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/user-info/basic-info/api_checkencrypteddata.html">检查加密信息</a>。
+   *
+   * @param encryptedMsgHash 加密数据的 SHA-256 摘要，使用十六进制编码
+   * @return 数据是否合法及生成时间
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaCheckEncryptedDataResult checkEncryptedData(String encryptedMsgHash) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持检查加密信息");
   }
 }

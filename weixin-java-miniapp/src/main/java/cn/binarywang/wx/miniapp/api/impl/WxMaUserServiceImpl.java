@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.api.WxMaUserService;
+import cn.binarywang.wx.miniapp.bean.WxMaCheckEncryptedDataResult;
 import cn.binarywang.wx.miniapp.bean.WxMaCode2VerifyInfoResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
@@ -22,6 +23,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CHECK_ENCRYPTED_DATA_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CHECK_SESSION_KEY_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.CODE_2_VERIFY_INFO_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL;
@@ -137,5 +139,12 @@ public class WxMaUserServiceImpl implements WxMaUserService {
     JsonObject request = new JsonObject();
     request.addProperty("code", code);
     return WxMaSensitiveRequest.post(service, GET_PLUGIN_OPEN_PID_URL, request, WxMaPluginOpenPidResult.class);
+  }
+
+  @Override
+  public WxMaCheckEncryptedDataResult checkEncryptedData(String encryptedMsgHash) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("encrypted_msg_hash", encryptedMsgHash);
+    return WxMaSensitiveRequest.post(service, CHECK_ENCRYPTED_DATA_URL, request, WxMaCheckEncryptedDataResult.class);
   }
 }

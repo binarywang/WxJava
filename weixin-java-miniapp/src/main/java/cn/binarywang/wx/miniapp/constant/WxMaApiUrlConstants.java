@@ -419,6 +419,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface User {
+    /** 检查加密信息。 */
+    String CHECK_ENCRYPTED_DATA_URL = "https://api.weixin.qq.com/wxa/business/checkencryptedmsg";
+
     /** 获取插件用户标识。 */
     String GET_PLUGIN_OPEN_PID_URL = "https://api.weixin.qq.com/wxa/getpluginopenpid";
 
