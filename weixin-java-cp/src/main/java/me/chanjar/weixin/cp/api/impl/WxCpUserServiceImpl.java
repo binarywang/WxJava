@@ -5,6 +5,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.reflect.TypeToken;
+import java.util.Collections;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -15,6 +16,7 @@ import me.chanjar.weixin.cp.bean.WxCpOpenUseridToUseridResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 import me.chanjar.weixin.cp.bean.WxCpUseridToOpenUseridResult;
 import me.chanjar.weixin.cp.bean.external.contact.WxCpExternalContactInfo;
+import me.chanjar.weixin.cp.bean.user.WxCpContactRule;
 import me.chanjar.weixin.cp.bean.user.WxCpDeptUserResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.time.FastDateFormat;
@@ -289,5 +291,54 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     body.add("rule_ids", WxCpGsonBuilder.create().toJsonTree(ruleIds));
     String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_DELETE);
     mainService.post(url, body.toString());
+  }
+
+  @Override
+  public List<Long> createContactRules(List<WxCpContactRule> rules) throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_CREATE);
+    String response = mainService.post(url, contactRuleBody(rules, false));
+    return WxCpGsonBuilder.create().fromJson(GsonParser.parse(response).get("rule_ids"),
+      new TypeToken<List<Long>>() { }.getType());
+  }
+
+  @Override
+  public List<WxCpContactRule> listContactRules() throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_LIST);
+    return parseContactRules(mainService.post(url, "{}"));
+  }
+
+  @Override
+  public List<WxCpContactRule> updateContactRules(List<WxCpContactRule> rules) throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_UPDATE);
+    return parseContactRules(mainService.post(url, contactRuleBody(rules, true)));
+  }
+
+  private static String contactRuleBody(List<WxCpContactRule> rules, boolean update) {
+    if (rules == null || rules.isEmpty() || rules.size() > 100) {
+      throw new IllegalArgumentException("请提供 1 至 100 条通讯录隐藏规则");
+    }
+    JsonArray items = new JsonArray();
+    for (WxCpContactRule rule : rules) {
+      if (rule == null || rule.getRuleType() == null || rule.getRange() == null) {
+        throw new IllegalArgumentException("请提供规则类型和目标范围");
+      }
+      if (update && rule.getRuleId() == null) {
+        throw new IllegalArgumentException("修改规则时必须提供规则 ID");
+      }
+      JsonObject item = WxCpGsonBuilder.create().toJsonTree(rule).getAsJsonObject();
+      if (!update) {
+        item.remove("rule_id");
+      }
+      items.add(item);
+    }
+    JsonObject body = new JsonObject();
+    body.add("rules", items);
+    return body.toString();
+  }
+
+  private static List<WxCpContactRule> parseContactRules(String response) {
+    JsonArray rules = GsonParser.parse(response).getAsJsonArray("rules");
+    return rules == null ? Collections.emptyList() : WxCpGsonBuilder.create().fromJson(rules,
+      new TypeToken<List<WxCpContactRule>>() { }.getType());
   }
 }

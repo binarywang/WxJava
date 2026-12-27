@@ -32,16 +32,16 @@ public class BaseWxCpServiceImplLogTest {
   @Test
   @SuppressWarnings("unchecked")
   public void shouldHideSmartSheetDetailsAndToken() throws Exception {
-    assertSensitiveDocumentLogs("smartsheet/groupchat/get", "smartsheet/add_field_group");
+    assertSensitiveLogs("wedoc/smartsheet/groupchat/get", "wedoc/smartsheet/add_field_group");
   }
 
   @Test
   public void shouldHideSmartDocDetailsAndToken() throws Exception {
-    assertSensitiveDocumentLogs("smartdoc/get_export_result", "smartdoc/publish");
+    assertSensitiveLogs("wedoc/smartdoc/get_export_result", "wedoc/smartdoc/publish");
   }
 
   @SuppressWarnings("unchecked")
-  private void assertSensitiveDocumentLogs(String success, String failure) throws Exception {
+  private void assertSensitiveLogs(String success, String failure) throws Exception {
     WxCpServiceImpl service = new WxCpServiceImpl() {
       @Override
       public String getAccessToken(boolean forceRefresh) {
@@ -58,7 +58,7 @@ public class BaseWxCpServiceImplLogTest {
     logger.addAppender(appender);
     logger.setLevel(Level.DEBUG);
     try {
-      String base = "https://api.test/cgi-bin/wedoc/";
+      String base = "https://api.test/cgi-bin/";
       assertEquals(service.execute(executor, base + success, "test-chat"), "test-members");
       try {
         service.execute(executor, base + failure, "test-field");
@@ -75,5 +75,10 @@ public class BaseWxCpServiceImplLogTest {
       logger.setLevel(previous);
       appender.stop();
     }
+  }
+
+  @Test
+  public void shouldHideContactRuleMembersAndToken() throws Exception {
+    assertSensitiveLogs("contactrule/list", "contactrule/update");
   }
 }

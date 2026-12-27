@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.WxCpOpenUseridToUseridResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 import me.chanjar.weixin.cp.bean.WxCpUseridToOpenUseridResult;
 import me.chanjar.weixin.cp.bean.external.contact.WxCpExternalContactInfo;
+import me.chanjar.weixin.cp.bean.user.WxCpContactRule;
 import me.chanjar.weixin.cp.bean.user.WxCpDeptUserResult;
 
 import java.util.ArrayList;
@@ -294,5 +295,42 @@ public interface WxCpUserService {
    */
   default void deleteContactRules(List<Long> ruleIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现未提供删除通讯录隐藏规则接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101536">批量创建通讯录隐藏规则</a>。
+   * 仅通讯录同步应用可调用，创建、修改、删除共用频率限制。
+   *
+   * @param rules 1 至 100 条规则，须提供规则类型和目标范围
+   * @return 按请求顺序生成的规则 ID
+   * @throws IllegalArgumentException 规则数量或必填字段不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default List<Long> createContactRules(List<WxCpContactRule> rules) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供创建通讯录隐藏规则接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101537">读取通讯录隐藏规则列表</a>。
+   * 仅通讯录同步应用可调用，无需分页。
+   *
+   * @return 通讯录隐藏规则列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default List<WxCpContactRule> listContactRules() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供查询通讯录隐藏规则接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101539">批量修改通讯录隐藏规则</a>。
+   * 仅通讯录同步应用可调用，须传入原有规则类型，不可变更类型。
+   *
+   * @param rules 1 至 100 条规则，须提供规则 ID、类型和目标范围
+   * @return 企业微信返回的规则列表，未返回 rules 时为空列表
+   * @throws IllegalArgumentException 规则数量或必填字段不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default List<WxCpContactRule> updateContactRules(List<WxCpContactRule> rules) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供修改通讯录隐藏规则接口");
   }
 }

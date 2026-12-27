@@ -1235,6 +1235,12 @@ public interface WxCpApiPathConsts {
    * The interface User.
    */
   interface User {
+    /** 创建通讯录隐藏规则。 */
+    String CONTACT_RULE_CREATE = "/cgi-bin/contactrule/create";
+    /** 查询通讯录隐藏规则。 */
+    String CONTACT_RULE_LIST = "/cgi-bin/contactrule/list";
+    /** 修改通讯录隐藏规则。 */
+    String CONTACT_RULE_UPDATE = "/cgi-bin/contactrule/update";
     /** 删除通讯录隐藏规则。 */
     String CONTACT_RULE_DELETE = "/cgi-bin/contactrule/delete";
     /**
