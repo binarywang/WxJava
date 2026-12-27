@@ -958,4 +958,33 @@ public interface WxOpenMaService extends WxMaService {
    * @throws WxErrorException 微信接口调用失败时抛出
    */
   WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException;
+
+  /** 获取异步上传代码结果。 */
+  String API_GET_ASYNC_COMMIT_RESULT = "https://api.weixin.qq.com/wxa/getasynccommitweappresult";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_commit.html">异步上传小程序代码</a>。
+   *
+   * @param templateId 代码库中的模板 ID
+   * @param userVersion 版本号，最多 64 个字符
+   * @param userDesc 代码描述
+   * @param extJsonObject 扩展配置对象，SDK 将它序列化为 ext_json 字符串
+   * @return 异步上传任务 ID，可用 {@link #getAsyncCommitResult(String)} 查询进度
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaAsyncCommitResult codeCommitAsync(Long templateId, String userVersion, String userDesc,
+                                            Object extJsonObject) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持异步上传小程序代码");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_getasynccommitweappresult.html">获取异步上传代码结果</a>。
+   *
+   * @param taskId 异步上传时返回的原始任务 ID
+   * @return 任务状态，0 成功，1 运行中，2 失败
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaAsyncCommitResult getAsyncCommitResult(String taskId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取异步上传代码结果");
+  }
 }

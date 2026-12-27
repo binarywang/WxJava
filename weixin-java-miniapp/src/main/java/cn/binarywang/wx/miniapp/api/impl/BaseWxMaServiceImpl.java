@@ -411,16 +411,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
     do {
       try {
         return this.executeInternal(executor, uri, dataForLog, false,
-          !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
-            || uri.contains("/retail/B2b/")
-            || uri.contains("/wxa/business/insurance_freight/")
-            || uri.contains("/wxa/sec/vod/")
-            || uri.contains("/wxadrama/")
-            || uri.contains("/wxaapi/comment/")
-            || uri.contains("/cgi-bin/express/delivery/")
-            || uri.endsWith("/wxa/queryscheme")
-            || uri.contains("/xpay/query_punishment_reasons?")
-            || uri.contains("/xpay/query_order_id_by_ios_order?"), withToken);
+          !withToken || isSensitiveRequest(uri), withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
           log.warn("重试达到最大次数【{}】", maxRetryTimes);
@@ -450,6 +441,20 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
 
     log.warn("重试达到最大次数【{}】", this.maxRetryTimes);
     throw new WxRuntimeException("微信服务端异常，超出重试次数");
+  }
+
+  /** 判断请求是否包含不应写入日志的业务数据，子类可补充专属接口。 */
+  protected boolean isSensitiveRequest(String uri) {
+    return JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
+      || uri.contains("/retail/B2b/")
+      || uri.contains("/wxa/business/insurance_freight/")
+      || uri.contains("/wxa/sec/vod/")
+      || uri.contains("/wxadrama/")
+      || uri.contains("/wxaapi/comment/")
+      || uri.contains("/cgi-bin/express/delivery/")
+      || uri.endsWith("/wxa/queryscheme")
+      || uri.contains("/xpay/query_punishment_reasons?")
+      || uri.contains("/xpay/query_order_id_by_ios_order?");
   }
 
   private <R, T> R executeInternal(

@@ -15,6 +15,7 @@ import com.google.gson.JsonObject;
 import lombok.Getter;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.*;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
@@ -250,12 +251,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult codeCommit(Long templateId, String userVersion, String userDesc, Object extJsonObject) throws WxErrorException {
-    JsonObject params = new JsonObject();
-    params.addProperty("template_id", templateId);
-    params.addProperty("user_version", userVersion);
-    params.addProperty("user_desc", userDesc);
-    //注意：ext_json必须是字符串类型
-    params.addProperty("ext_json", GSON.toJson(extJsonObject));
+    JsonObject params = codeCommitParams(templateId, userVersion, userDesc, extJsonObject);
     String response = post(API_CODE_COMMIT, GSON.toJson(params));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
@@ -557,5 +553,47 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   public WxOpenMaAiAgentConfigResult getAiAgentConfig() throws WxErrorException {
     String response = post(API_GET_AI_AGENT_CONFIG, "{}");
     return WxMaGsonBuilder.create().fromJson(response, WxOpenMaAiAgentConfigResult.class);
+  }
+
+  @Override
+  protected boolean isSensitiveRequest(String uri) {
+    return super.isSensitiveRequest(uri)
+      || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?");
+  }
+
+  private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)
+    throws WxErrorException {
+    try {
+      String response = post(url, GSON.toJson(body));
+      return WxMaGsonBuilder.create().fromJson(response, resultType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private JsonObject codeCommitParams(Long templateId, String userVersion, String userDesc, Object extJsonObject) {
+    JsonObject params = new JsonObject();
+    params.addProperty("template_id", templateId);
+    params.addProperty("user_version", userVersion);
+    params.addProperty("user_desc", userDesc);
+    //注意：ext_json必须是字符串类型
+    params.addProperty("ext_json", GSON.toJson(extJsonObject));
+    return params;
+  }
+
+  @Override
+  public WxOpenMaAsyncCommitResult codeCommitAsync(Long templateId, String userVersion, String userDesc,
+                                            Object extJsonObject) throws WxErrorException {
+    JsonObject params = codeCommitParams(templateId, userVersion, userDesc, extJsonObject);
+    params.addProperty("async", 1);
+    return postSensitive(API_CODE_COMMIT, params, WxOpenMaAsyncCommitResult.class);
+  }
+
+  @Override
+  public WxOpenMaAsyncCommitResult getAsyncCommitResult(String taskId) throws WxErrorException {
+    String url = API_GET_ASYNC_COMMIT_RESULT + "?task_id=" + SensitiveRequestUtils.encodeQueryValue(taskId);
+    return postSensitive(url, new JsonObject(), WxOpenMaAsyncCommitResult.class);
   }
 }
