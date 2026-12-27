@@ -150,6 +150,9 @@ public interface WxOpenComponentService {
    */
   String FAST_REGISTER_PERSONAL_WEAPP_SEARCH_URL = "https://api.weixin.qq.com/wxa/component/fastregisterpersonalweapp?action=query";
 
+  /** 快速注册个人升级版小程序接口，使用 action 区分创建和查询。 */
+  String FAST_REGISTER_TRANSACTION_WEAPP_URL = "https://api.weixin.qq.com/wxa/component/fastregistertransactionweapp";
+
   /**
    * 快速创建试用小程序接口.
    */
@@ -701,6 +704,32 @@ public interface WxOpenComponentService {
    * @throws WxErrorException
    */
   WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeappSearch(String taskid) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ind/api_fastregistertransactionweapp.html">快速注册个人升级版小程序</a>。
+   * 平台必须开通个人升级版小程序能力。同一用户的任务须串行创建，验证链接仅限该用户打开，有效期为一天。
+   * 创建完成后的 AppID 和授权码由 {@code notify_third_fasteregister} 事件推送。
+   *
+   * @param openid 微信用户的 OpenID
+   * @param componentPhone 第三方平台联系电话
+   * @return 创建任务的 ID、验证链接和状态
+   * @throws WxErrorException 微信接口或凭证获取失败
+   */
+  default WxOpenRegisterPersonalWeappResult fastRegisterTransactionWeapp(String openid, String componentPhone)
+    throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ind/api_fastregistertransactionweapp.html">查询个人升级版小程序注册任务状态</a>。
+   *
+   * @param taskid 创建接口返回的任务 ID
+   * @return 任务 ID、验证链接和任务状态。状态 12 表示创建成功，非零状态可出现在成功响应中
+   * @throws WxErrorException 微信接口或凭证获取失败，例如任务不存在或已超时
+   */
+  default WxOpenRegisterPersonalWeappResult fastRegisterTransactionWeappQuery(String taskid) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 
   /**
    * https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/beta_Mini_Programs/fastregister.html

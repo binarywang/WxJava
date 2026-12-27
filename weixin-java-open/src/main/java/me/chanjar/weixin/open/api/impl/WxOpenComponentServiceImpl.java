@@ -185,8 +185,15 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public String post(String uri, String postData, String accessTokenKey) throws WxErrorException {
+    return postWithComponentToken(uri, postData, accessTokenKey, true);
+  }
+
+  private String postWithComponentToken(String uri, String postData, String accessTokenKey, boolean allowAutoRefresh)
+    throws WxErrorException {
+    boolean sensitive = WxOpenServiceAbstractImpl.isSensitiveRequest(uri);
     String componentAccessToken = getComponentAccessToken(false);
-    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + componentAccessToken;
+    String tokenParam = sensitive ? SensitiveRequestUtils.encodeQueryValue(componentAccessToken) : componentAccessToken;
+    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + tokenParam;
     try {
       return getWxOpenService().post(uriWithComponentAccessToken, postData);
     } catch (WxErrorException e) {
@@ -205,8 +212,12 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
           lock.unlock();
         }
 
-        if (this.getWxOpenConfigStorage().autoRefreshToken()) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+        if (allowAutoRefresh && this.getWxOpenConfigStorage().autoRefreshToken()) {
+          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
+            sensitive ? "[redacted]" : error.getErrorMsg());
+          if (sensitive) {
+            return postWithComponentToken(uri, postData, accessTokenKey, false);
+          }
           return this.post(uri, postData, accessTokenKey);
         }
       }
@@ -336,11 +347,17 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     }
     //快速创建小程序
     if (StringUtils.equalsIgnoreCase(wxMessage.getInfoType(), "notify_third_fasteregister") && wxMessage.getStatus() == 0) {
-      WxOpenQueryAuthResult queryAuth = wxOpenService.getWxOpenComponentService().getQueryAuth(wxMessage.getAuthCode());
-      if (queryAuth == null || queryAuth.getAuthorizationInfo() == null || queryAuth.getAuthorizationInfo().getAuthorizerAppid() == null) {
-        throw new NullPointerException("getQueryAuth");
+      try {
+        WxOpenQueryAuthResult queryAuth = wxOpenService.getWxOpenComponentService().getQueryAuth(wxMessage.getAuthCode());
+        if (queryAuth == null || queryAuth.getAuthorizationInfo() == null || queryAuth.getAuthorizationInfo().getAuthorizerAppid() == null) {
+          throw new NullPointerException("getQueryAuth");
+        }
+        return "success";
+      } catch (WxErrorException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      } catch (RuntimeException e) {
+        throw SensitiveRequestUtils.sanitize(e);
       }
-      return "success";
     }
     return "";
   }
@@ -685,6 +702,36 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     jsonObject.addProperty("taskid", taskid);
     String response = post(FAST_REGISTER_PERSONAL_WEAPP_SEARCH_URL, jsonObject.toString(), "component_access_token");
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+  }
+
+  @Override
+  public WxOpenRegisterPersonalWeappResult fastRegisterTransactionWeapp(String openid, String componentPhone)
+    throws WxErrorException {
+    JsonObject payload = new JsonObject();
+    payload.addProperty("openid", openid);
+    payload.addProperty("component_phone", componentPhone);
+    return registerTransactionWeapp("create", payload);
+  }
+
+  @Override
+  public WxOpenRegisterPersonalWeappResult fastRegisterTransactionWeappQuery(String taskid) throws WxErrorException {
+    JsonObject payload = new JsonObject();
+    payload.addProperty("taskid", taskid);
+    return registerTransactionWeapp("query", payload);
+  }
+
+  private WxOpenRegisterPersonalWeappResult registerTransactionWeapp(String action, JsonObject payload)
+    throws WxErrorException {
+    payload.addProperty("new_version", true);
+    try {
+      String response = post(FAST_REGISTER_TRANSACTION_WEAPP_URL + "?action=" + action, payload.toString(),
+        "access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

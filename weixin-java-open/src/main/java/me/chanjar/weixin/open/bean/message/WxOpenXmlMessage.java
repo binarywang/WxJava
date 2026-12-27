@@ -3,6 +3,7 @@ package me.chanjar.weixin.open.bean.message;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
+import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
@@ -71,6 +72,7 @@ public class WxOpenXmlMessage implements Serializable {
   private int status;
 
   @WxXmlAlias("auth_code")
+  @ToString.Exclude
   private String authCode;
 
   @WxXmlAlias("msg")
@@ -194,6 +196,7 @@ public class WxOpenXmlMessage implements Serializable {
   /**
    * 原始通知内容
    */
+  @ToString.Exclude
   private String context;
 
   //endregion
@@ -261,6 +264,12 @@ public class WxOpenXmlMessage implements Serializable {
     @WxXmlCData
     private String uniqueId;
 
+    /** 快速注册个人升级版小程序接口返回的任务 ID。 */
+    @WxXmlAlias("taskid")
+    @WxXmlCData
+    @ToString.Exclude
+    private String taskId;
+
   }
 
   /**
@@ -321,13 +330,17 @@ public class WxOpenXmlMessage implements Serializable {
                                                   String timestamp, String nonce, String msgSignature) {
     WxOpenCryptUtil cryptUtil = new WxOpenCryptUtil(wxOpenConfigStorage);
     String plainText = cryptUtil.decryptXml(msgSignature, timestamp, nonce, encryptedXml);
-    log.debug("解密后的原始xml消息内容：{}", plainText);
-    
+
     if (plainText == null || plainText.trim().isEmpty()) {
       throw new WxRuntimeException("解密后的xml消息内容为空，请检查加密参数是否正确");
     }
-    
+
     WxOpenXmlMessage wxOpenXmlMessage = fromXml(plainText);
+    if ("notify_third_fasteregister".equalsIgnoreCase(wxOpenXmlMessage.getInfoType())) {
+      log.debug("收到快速注册小程序通知，状态：{}", wxOpenXmlMessage.getStatus());
+    } else {
+      log.debug("解密后的原始xml消息内容：{}", plainText);
+    }
     wxOpenXmlMessage.setContext(plainText);
     return wxOpenXmlMessage;
   }

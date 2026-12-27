@@ -76,7 +76,11 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
   static boolean isSensitiveRequest(String uri) {
     String loginUrl = WxOpenComponentService.MINIAPP_JSCODE_2_SESSION.split("\\?", 2)[0];
     String tokenUrl = WxOpenComponentService.API_COMPONENT_TOKEN_URL;
+    String registrationUrl = WxOpenComponentService.FAST_REGISTER_TRANSACTION_WEAPP_URL;
+    String queryAuthUrl = WxOpenComponentService.API_QUERY_AUTH_URL;
     return uri.equals(loginUrl) || uri.startsWith(loginUrl + "?")
-      || uri.equals(tokenUrl) || uri.startsWith(tokenUrl + "?");
+      || uri.equals(tokenUrl) || uri.startsWith(tokenUrl + "?")
+      || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
+      || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }
 }
