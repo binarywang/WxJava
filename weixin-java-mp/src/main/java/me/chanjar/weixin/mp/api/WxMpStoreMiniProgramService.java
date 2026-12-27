@@ -1,0 +1,43 @@
+package me.chanjar.weixin.mp.api;
+
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.bean.storemini.*;
+
+/** 公众号门店小程序管理，独立于旧版 POI 门店服务。 */
+public interface WxMpStoreMiniProgramService {
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_getwxastorecatelist.html">拉取门店小程序类目</a>。
+   *
+   * @return 拉取门店小程序类目响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreCategoryResult getMerchantCategory() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_applywxastore.html">创建门店小程序</a>。
+   *
+   * @param request 创建门店小程序参数
+   * @return 创建门店小程序响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreMiniResult applyMerchant(WxMpStoreApplyMerchantRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_getwxastoreauditinfo.html">获取门店小程序审核结果</a>。
+   *
+   * @param auditId 审核单 ID，传 null 时按官方示例省略该参数
+   * @return 获取门店小程序审核结果响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreMerchantAuditResult getMerchantAuditInfo(Long auditId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_modifywxastore.html">修改门店小程序信息</a>。
+   *
+   * @param request 修改门店小程序信息参数
+   * @return 修改门店小程序信息响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreMiniResult modifyMerchant(WxMpStoreModifyMerchantRequest request) throws WxErrorException;
+}

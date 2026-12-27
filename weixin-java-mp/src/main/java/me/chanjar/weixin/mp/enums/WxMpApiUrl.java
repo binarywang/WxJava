@@ -971,7 +971,15 @@ public interface WxMpApiUrl {
     /**
      * addpoi.
      */
-    POI_ADD_URL(API_DEFAULT_HOST_URL, "/cgi-bin/poi/addpoi");
+    POI_ADD_URL(API_DEFAULT_HOST_URL, "/cgi-bin/poi/addpoi"),
+    /** 拉取门店小程序类目。 */
+    MINI_GET_MERCHANT_CATEGORY(API_DEFAULT_HOST_URL, "/wxa/get_merchant_category"),
+    /** 创建门店小程序。 */
+    MINI_APPLY_MERCHANT(API_DEFAULT_HOST_URL, "/wxa/apply_merchant"),
+    /** 获取门店小程序审核结果。 */
+    MINI_GET_MERCHANT_AUDIT_INFO(API_DEFAULT_HOST_URL, "/wxa/get_merchant_audit_info"),
+    /** 修改门店小程序信息。 */
+    MINI_MODIFY_MERCHANT(API_DEFAULT_HOST_URL, "/wxa/modify_merchant");
 
     private final String prefix;
     private final String path;

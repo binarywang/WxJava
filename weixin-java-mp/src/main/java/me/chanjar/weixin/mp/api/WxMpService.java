@@ -12,6 +12,7 @@ import me.chanjar.weixin.common.service.WxService;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.mp.api.impl.WxMpStoreMiniProgramServiceImpl;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
 import me.chanjar.weixin.mp.bean.result.WxMpSemanticQueryResult;
@@ -866,4 +867,11 @@ public interface WxMpService extends WxService {
    * @param freePublishService 发布能力服务接口
    */
   void setFreePublishService(WxMpFreePublishService freePublishService);
+
+  /**
+   * @return 门店小程序服务
+   */
+  default WxMpStoreMiniProgramService getStoreMiniProgramService() {
+    return new WxMpStoreMiniProgramServiceImpl(this);
+  }
 }

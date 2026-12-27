@@ -76,6 +76,7 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Getter
   @Setter
   private WxMpStoreService storeService = new WxMpStoreServiceImpl(this);
+  private final WxMpStoreMiniProgramService storeMiniProgramService = new WxMpStoreMiniProgramServiceImpl(this);
   @Getter
   @Setter
   private WxMpDataCubeService dataCubeService = new WxMpDataCubeServiceImpl(this);
@@ -660,5 +661,10 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Override
   public void setGuideService(WxMpGuideService guideService) {
     this.guideService = guideService;
+  }
+
+  @Override
+  public WxMpStoreMiniProgramService getStoreMiniProgramService() {
+    return storeMiniProgramService;
   }
 }
