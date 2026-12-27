@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import me.chanjar.weixin.cp.api.WxCpOaWeDocService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.doc.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -73,5 +74,17 @@ public class WxCpDocSmartSheetFieldGroupTest {
       "{\"errcode\":0}");
     assertThat(docs.smartSheetDeleteFieldGroups(request()
       .setFieldGroupIds(java.util.Arrays.asList("g1", "g2"))).success()).isTrue();
+  }
+
+  @Test
+  public void keepsFieldGroupsOptionalForCustomImplementations() throws Exception {
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetAddFieldGroup", WxCpDocSmartSheetFieldGroupRequest.class).isDefault()).isTrue();
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetDeleteFieldGroups", WxCpDocSmartSheetFieldGroupRequest.class).isDefault()).isTrue();
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetUpdateFieldGroup", WxCpDocSmartSheetFieldGroupRequest.class).isDefault()).isTrue();
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetGetFieldGroups", WxCpDocSmartSheetFieldGroupRequest.class).isDefault()).isTrue();
   }
 }

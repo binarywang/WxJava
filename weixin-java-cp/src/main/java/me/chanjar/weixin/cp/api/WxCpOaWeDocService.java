@@ -468,9 +468,12 @@ public interface WxCpOaWeDocService {
    * @param request 文档 ID、子表 ID、编组名称及可选字段列表
    * @return 新增的编组
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpDocSmartSheetFieldGroupResult smartSheetAddFieldGroup(
-    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+  default WxCpDocSmartSheetFieldGroupResult smartSheetAddFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格字段编组");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/101102">批量删除智能表格字段编组</a>。
@@ -478,8 +481,11 @@ public interface WxCpOaWeDocService {
    * @param request 文档 ID、子表 ID 和待删除的编组 ID 列表
    * @return 删除结果
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpBaseResp smartSheetDeleteFieldGroups(@NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+  default WxCpBaseResp smartSheetDeleteFieldGroups(@NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格字段编组");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/101101">更新智能表格字段编组</a>。
@@ -487,9 +493,12 @@ public interface WxCpOaWeDocService {
    * @param request 文档 ID、子表 ID、编组 ID 及待修改的名称或字段列表
    * @return 更新后的编组
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpDocSmartSheetFieldGroupResult smartSheetUpdateFieldGroup(
-    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+  default WxCpDocSmartSheetFieldGroupResult smartSheetUpdateFieldGroup(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格字段编组");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/101103">分页查询智能表格字段编组</a>。
@@ -497,9 +506,12 @@ public interface WxCpOaWeDocService {
    * @param request 文档 ID、子表 ID 及可选分页参数
    * @return 编组列表、总数及下一页偏移量
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpDocSmartSheetFieldGroupResult smartSheetGetFieldGroups(
-    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException;
+  default WxCpDocSmartSheetFieldGroupResult smartSheetGetFieldGroups(
+    @NonNull WxCpDocSmartSheetFieldGroupRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格字段编组");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/100989">分页查询智能表格自动化创建的群聊</a>。
