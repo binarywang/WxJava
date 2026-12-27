@@ -683,6 +683,15 @@ public class WxStoreApiUrlConstants {
    */
   public interface CompassShop {
 
+    /** 洞察类目列表 */
+    String INSIGHT_CATEGORY_LIST_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/market/insight/category/list";
+    /** 商家推荐 */
+    String MARKET_MERCHANT_RECOMMEND_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/market/merchant/recommend";
+    /** 商品推荐 */
+    String MARKET_PRODUCT_RECOMMEND_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/market/product/recommend";
+    /** 搜索词 */
+    String MARKET_SEARCH_WORD_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/market/search/word";
+
     /** 商品分析 */
     String PRODUCT_ANALYSIS_V2_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/product/analysis";
     /** 小店与卡包推荐数据 */

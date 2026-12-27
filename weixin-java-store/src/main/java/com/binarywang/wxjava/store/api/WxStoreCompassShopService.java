@@ -256,4 +256,47 @@ public interface WxStoreCompassShopService {
   default ShopProductDetailV2Response getProductDetail(ShopProductDetailV2Param param) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_insight-category-v2.html">洞察类目列表</a>。
+   *
+   * @return 小店有权限使用的分级类目树
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopInsightCategoryListResponse listInsightCategories() throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_merchant-recommend-v2.html">商家推荐</a>。
+   *
+   * @param param 日期区间、类目路径、榜单类型和分页，结束日期最晚为昨天
+   * @return 商家推荐及各热度指标
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopMarketMerchantRecommendResponse listMerchantRecommendations(ShopMarketRankParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_product-recommend-v2.html">商品推荐</a>。
+   *
+   * @param param 日期区间、类目路径、榜单类型和分页，结束日期最晚为昨天
+   * @return 市场商品推荐和各热度指标
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopMarketProductRecommendResponse listProductRecommendations(ShopMarketRankParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_search-word-v2.html">搜索词</a>。
+   *
+   * @param param 日期区间、类目路径、榜单类型和分页，结束日期最晚为昨天
+   * @return 搜索词及曝光和点击指标
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopMarketSearchWordResponse listMarketSearchWords(ShopMarketRankParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }

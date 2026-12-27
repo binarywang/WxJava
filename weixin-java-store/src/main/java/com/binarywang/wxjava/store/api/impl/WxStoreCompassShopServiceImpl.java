@@ -194,4 +194,24 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
   public ShopProductDetailV2Response getProductDetail(ShopProductDetailV2Param param) throws WxErrorException {
     return shopService.postSensitive(CompassShop.PRODUCT_DETAIL_V2_URL, JsonUtils.encode(param), ShopProductDetailV2Response.class);
   }
+
+  @Override
+  public ShopInsightCategoryListResponse listInsightCategories() throws WxErrorException {
+    return shopService.postSensitive(CompassShop.INSIGHT_CATEGORY_LIST_V2_URL, "{}", ShopInsightCategoryListResponse.class);
+  }
+
+  @Override
+  public ShopMarketMerchantRecommendResponse listMerchantRecommendations(ShopMarketRankParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.MARKET_MERCHANT_RECOMMEND_V2_URL, JsonUtils.encode(param), ShopMarketMerchantRecommendResponse.class);
+  }
+
+  @Override
+  public ShopMarketProductRecommendResponse listProductRecommendations(ShopMarketRankParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.MARKET_PRODUCT_RECOMMEND_V2_URL, JsonUtils.encode(param), ShopMarketProductRecommendResponse.class);
+  }
+
+  @Override
+  public ShopMarketSearchWordResponse listMarketSearchWords(ShopMarketRankParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.MARKET_SEARCH_WORD_V2_URL, JsonUtils.encode(param), ShopMarketSearchWordResponse.class);
+  }
 }
