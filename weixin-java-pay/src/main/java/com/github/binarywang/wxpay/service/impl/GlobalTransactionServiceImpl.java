@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
@@ -72,6 +73,11 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
 
   @Override
   public GlobalTransactionResult micropay(GlobalMicropayRequest request) throws WxPayException {
+    return pay(request);
+  }
+
+  @Override
+  public GlobalTransactionResult deposit(GlobalDepositRequest request) throws WxPayException {
     return pay(request);
   }
 }

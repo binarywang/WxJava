@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -49,4 +50,14 @@ public interface GlobalTransactionService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalTransactionResult micropay(GlobalMicropayRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4039153915">付款码押金支付</a>。
+   * 押金业务请设置 deposit 为 Y。与普通付款码支付共用路径，detail 按数组发送。
+   *
+   * @param request 押金标记、订单、付款码和金额等支付信息
+   * @return 交易状态及支付详情
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalTransactionResult deposit(GlobalDepositRequest request) throws WxPayException;
 }

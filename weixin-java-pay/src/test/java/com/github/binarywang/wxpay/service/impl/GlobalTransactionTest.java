@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
@@ -71,5 +72,24 @@ public class GlobalTransactionTest {
         + "\"wxpay_goods_id\":\"wx\",\"price\":500,\"quantity\":1}]}}");
     assertNull(request.getMchId());
     assertEquals(result.getTradeState(), "USERPAYING");
+  }
+
+  @Test
+  public void depositUsesArrayOfReceiptsAndPartnerIdentity() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"deal\",\"trade_state\":\"SUCCESS\"}");
+    GlobalDepositRequest request = new GlobalDepositRequest().setDeposit("Y");
+    request.setSubMchId("sub").setSubAppId("child").setMchId("unused").setDescription("押金")
+      .setMerchantCategoryCode("4111").setOutTradeNo("o")
+      .setPayer(new GlobalMicropayBase.Payer().setAuthCode("test-code"))
+      .setAmount(new GlobalMicropayBase.Amount().setTotal(500L).setCurrency("HKD"));
+    request.setDetail(Collections.singletonList(new GlobalMicropayBase.Detail().setGoodsDetail(
+      Collections.singletonList(new GlobalMicropayBase.Goods().setGoodsId("g").setQuantity(1).setPrice(500L)))));
+    assertEquals(client.getGlobalTransactionService().deposit(request).getId(), "deal");
+    client.check("POST", "/v3/global/micropay/transactions/pay",
+      "{\"trade_type\":\"MICROPAY\",\"deposit\":\"Y\",\"sp_appid\":\"configured\",\"sp_mchid\":\"merchant\","
+        + "\"sub_appid\":\"child\",\"sub_mchid\":\"sub\",\"out_trade_no\":\"o\",\"description\":\"押金\","
+        + "\"merchant_category_code\":\"4111\",\"payer\":{\"auth_code\":\"test-code\"},"
+        + "\"amount\":{\"total\":500,\"currency\":\"HKD\"},\"detail\":[{\"goods_detail\":[{\"goods_id\":\"g\","
+        + "\"quantity\":1,\"price\":500}]}]}");
   }
 }
