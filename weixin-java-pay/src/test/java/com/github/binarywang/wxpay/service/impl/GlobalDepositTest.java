@@ -61,4 +61,20 @@ public class GlobalDepositTest {
     client.getGlobalTransactionService().queryDeposit(order().setSubAppId(" "));
     client.check("GET", "/v3/global/settle/deposit-orders/order%2F%2B?sp_appid=configured&sub_mchid=sub", null);
   }
+
+  @Test
+  public void releasesUnusedDepositWithNoAmount() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"consumption_state\":\"REVERSED\","
+      + "\"consume_time\":\"2026-03-01T12:00:00Z\"}");
+    GlobalDepositResult result = client.getGlobalTransactionService().reverseDeposit(order().setSubAppId("child"));
+    client.check("POST", "/v3/global/settle/deposit-orders/order%2F%2B/reverse",
+      "{\"sp_appid\":\"configured\",\"sub_appid\":\"child\",\"sub_mchid\":\"sub\"}");
+    assertEquals(result.getConsumptionState(), "REVERSED");
+    assertEquals(result.getConsumeTime(), "2026-03-01T12:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMissingOriginalOrderNumber() throws WxPayException {
+    new GlobalPayTestClient("{}").getGlobalTransactionService().reverseDeposit(order().setOutTradeNo(null));
+  }
 }

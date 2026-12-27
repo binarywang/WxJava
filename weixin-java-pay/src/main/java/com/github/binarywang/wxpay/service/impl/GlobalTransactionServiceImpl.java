@@ -153,4 +153,13 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(params);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalDepositResult.class);
   }
+
+  @Override
+  public GlobalDepositResult reverseDeposit(GlobalDepositOrder order) throws WxPayException {
+    JsonObject body = depositMerchant(order);
+    String path = String.format("/v3/global/settle/deposit-orders/%s/reverse",
+      GlobalPayUtils.encode(order.getOutTradeNo()));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path;
+    return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalDepositResult.class);
+  }
 }
