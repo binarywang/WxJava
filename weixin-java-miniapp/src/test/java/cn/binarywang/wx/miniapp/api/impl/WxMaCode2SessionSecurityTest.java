@@ -6,6 +6,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
+import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.sun.net.httpserver.HttpServer;
@@ -455,6 +456,27 @@ public class WxMaCode2SessionSecurityTest {
       service.getWxMaB2bService().getRegistrationOrder(request);
       try {
         service.getWxMaB2bService().getRegistrationOrder(request);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void schemeQueryShouldHideSensitiveData() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"scheme_info\":{\"query\":\"" + SESSION + "\"}}")
+        .thenThrow(error(40097));
+      WxMaQuerySchemeRequest request = WxMaQuerySchemeRequest.builder()
+        .scheme("weixin://dl/business/?t=" + SECRET).build();
+      assertEquals(service.getWxMaSchemeService().queryScheme(request).getSchemeInfo().getQuery(), SESSION);
+      try {
+        service.getWxMaSchemeService().queryScheme(request);
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);

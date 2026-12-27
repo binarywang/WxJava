@@ -4,16 +4,21 @@ import cn.binarywang.wx.miniapp.api.WxMaSchemeService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaGenerateNfcSchemeRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaGenerateSchemeRequest;
+import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
+import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeResponse;
+import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Scheme.GENERATE_NFC_SCHEME_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Scheme.GENERATE_SCHEME_URL;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Scheme.QUERY_SCHEME_URL;
 
 /**
  * @author : cofedream
@@ -55,5 +60,18 @@ public class WxMaSchemeServiceImpl implements WxMaSchemeService {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
     return jsonObject.get("openlink").getAsString();
+  }
+
+  @Override
+  public WxMaQuerySchemeResponse queryScheme(WxMaQuerySchemeRequest request) throws WxErrorException {
+    try {
+      String body = WxMaGsonBuilder.create().toJson(request);
+      String response = this.wxMaService.post(QUERY_SCHEME_URL, body);
+      return WxMaGsonBuilder.create().fromJson(response, WxMaQuerySchemeResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

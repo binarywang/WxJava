@@ -294,6 +294,7 @@ public class WxMaApiUrlConstants {
   public interface Scheme {
     String GENERATE_SCHEME_URL = "https://api.weixin.qq.com/wxa/generatescheme";
     String GENERATE_NFC_SCHEME_URL = "https://api.weixin.qq.com/wxa/generatenfcscheme";
+    String QUERY_SCHEME_URL = "https://api.weixin.qq.com/wxa/queryscheme";
   }
 
   public interface Link {
