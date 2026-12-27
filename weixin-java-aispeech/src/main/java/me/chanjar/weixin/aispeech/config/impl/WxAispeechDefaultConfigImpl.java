@@ -15,6 +15,7 @@ public class WxAispeechDefaultConfigImpl implements WxAispeechConfigStorage {
   private String secretKey;
   private String dialogApiBaseUrl = "https://openaiapi.weixin.qq.com";
   private String knowledgeApiBaseUrl = "https://weknora.weixin.qq.com";
+  private String kefuApiBaseUrl = WxAispeechConfigStorage.super.getKefuApiBaseUrl();
   private String httpProxyHost;
   private int httpProxyPort;
   private String httpProxyUsername;

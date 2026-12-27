@@ -1,19 +1,31 @@
 package me.chanjar.weixin.aispeech.api.impl;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
+import java.io.StringWriter;
 import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
+import javax.xml.stream.XMLOutputFactory;
+import javax.xml.stream.XMLStreamException;
+import javax.xml.stream.XMLStreamWriter;
 import me.chanjar.weixin.aispeech.api.WxAispeechDialogService;
+import me.chanjar.weixin.aispeech.api.WxAispeechKefuService;
 import me.chanjar.weixin.aispeech.api.WxAispeechKnowledgeService;
 import me.chanjar.weixin.aispeech.api.WxAispeechService;
 import me.chanjar.weixin.aispeech.config.WxAispeechConfigStorage;
 import me.chanjar.weixin.aispeech.util.WxAispeechSignUtil;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.common.util.crypto.WxCryptUtil;
 import me.chanjar.weixin.common.util.http.hc.DefaultHttpComponentsClientBuilder;
 import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -36,9 +48,11 @@ import org.apache.hc.client5.http.entity.mime.MultipartEntityBuilder;
 
 public class WxAispeechServiceImpl implements WxAispeechService {
   private static final Gson GSON = new Gson();
+  private static final SecureRandom KEFU_RANDOM = new SecureRandom();
 
   private final WxAispeechDialogService dialogService = new WxAispeechDialogServiceImpl(this);
   private final WxAispeechKnowledgeService knowledgeService = new WxAispeechKnowledgeServiceImpl(this);
+  private final WxAispeechKefuService kefuService = new WxAispeechKefuServiceImpl(this);
 
   private WxAispeechConfigStorage configStorage;
   private CloseableHttpClient httpClient;
@@ -52,6 +66,11 @@ public class WxAispeechServiceImpl implements WxAispeechService {
   @Override
   public WxAispeechKnowledgeService getKnowledgeService() {
     return knowledgeService;
+  }
+
+  @Override
+  public WxAispeechKefuService getKefuService() {
+    return kefuService;
   }
 
   @Override
@@ -114,6 +133,74 @@ public class WxAispeechServiceImpl implements WxAispeechService {
     }
     request.setEntity(new StringEntity(body, ContentType.APPLICATION_JSON));
     return executeRequest(request);
+  }
+
+  String executeKefuPost(String path, Object requestBody) throws WxErrorException {
+    WxAispeechConfigStorage config = getConfigStorage();
+    if (config == null) {
+      throw new WxErrorException("第三方客服接口需要设置配置");
+    }
+    String appid = config.getAppid();
+    String token = config.getToken();
+    String aesKey = config.getAesKey();
+    if (StringUtils.isAnyBlank(appid, token, aesKey)) {
+      throw new WxErrorException("第三方客服接口需要配置 AppID、Token 和 EncodingAESKey");
+    }
+    try {
+      if (Base64.getDecoder().decode(aesKey).length != 32) {
+        throw new WxErrorException("第三方客服接口的 EncodingAESKey 格式错误");
+      }
+    } catch (IllegalArgumentException e) {
+      throw new WxErrorException("第三方客服接口的 EncodingAESKey 格式错误");
+    }
+
+    HttpPost request;
+    String baseUrl = config.getKefuApiBaseUrl();
+    if (StringUtils.isBlank(baseUrl)) {
+      throw new WxErrorException("第三方客服接口需要配置 API 基础地址");
+    }
+    try {
+      URI uri = new URIBuilder(StringUtils.removeEnd(baseUrl, "/"))
+        .appendPath(path).appendPathSegments(token).build();
+      if (uri.getHost() == null || !StringUtils.equalsAnyIgnoreCase(uri.getScheme(), "http", "https")) {
+        throw new WxErrorException("第三方客服接口地址格式错误");
+      }
+      request = new HttpPost(uri);
+    } catch (URISyntaxException | IllegalArgumentException e) {
+      throw new WxErrorException("第三方客服接口地址格式错误");
+    }
+
+    try {
+      JsonObject fields = GSON.toJsonTree(requestBody).getAsJsonObject();
+      byte[] nonceBytes = new byte[12];
+      KEFU_RANDOM.nextBytes(nonceBytes);
+      String nonce = Base64.getEncoder().encodeToString(nonceBytes);
+      String encrypted = new WxCryptUtil(token, aesKey, appid).encrypt(nonce, toKefuXml(fields));
+      JsonObject envelope = new JsonObject();
+      envelope.addProperty("encrypt", encrypted);
+      request.setEntity(new StringEntity(GSON.toJson(envelope), ContentType.APPLICATION_JSON));
+    } catch (XMLStreamException | WxRuntimeException e) {
+      throw new WxErrorException("第三方客服消息加密失败");
+    }
+    return executeRequest(request, true);
+  }
+
+  private static String toKefuXml(JsonObject fields) throws XMLStreamException {
+    StringWriter xml = new StringWriter();
+    XMLStreamWriter writer = XMLOutputFactory.newFactory().createXMLStreamWriter(xml);
+    try {
+      writer.writeStartElement("xml");
+      for (Map.Entry<String, JsonElement> field : fields.entrySet()) {
+        writer.writeStartElement(field.getKey());
+        writer.writeCharacters(field.getValue().getAsString());
+        writer.writeEndElement();
+      }
+      writer.writeEndElement();
+      writer.flush();
+      return xml.toString();
+    } finally {
+      writer.close();
+    }
   }
 
   protected String executeKnowledgeGet(String path, Map<String, String> queryParams) throws WxErrorException {
@@ -204,21 +291,32 @@ public class WxAispeechServiceImpl implements WxAispeechService {
   }
 
   private String executeRequest(HttpUriRequestBase request) throws WxErrorException {
-    if (this.proxy != null) {
-      RequestConfig requestConfig = RequestConfig.custom().setProxy(this.proxy).build();
+    return executeRequest(request, false);
+  }
+
+  private String executeRequest(HttpUriRequestBase request, boolean sensitivePath) throws WxErrorException {
+    if (this.proxy != null || sensitivePath) {
+      RequestConfig requestConfig = RequestConfig.custom().setProxy(this.proxy)
+        .setRedirectsEnabled(!sensitivePath).build();
       request.setConfig(requestConfig);
     }
 
     try (CloseableHttpResponse response = httpClient.execute(request)) {
       int statusCode = response.getCode();
       HttpEntity entity = response.getEntity();
-      String body = entity == null ? "" : EntityUtils.toString(entity, StandardCharsets.UTF_8);
       if (statusCode >= 200 && statusCode < 300) {
-        return body;
+        return entity == null ? "" : EntityUtils.toString(entity, StandardCharsets.UTF_8);
       }
 
-      throw new WxErrorException(WxError.builder().errorCode(statusCode).errorMsg(body).build());
+      String errorMessage = "第三方客服接口 HTTP 请求失败";
+      if (!sensitivePath) {
+        errorMessage = entity == null ? "" : EntityUtils.toString(entity, StandardCharsets.UTF_8);
+      }
+      throw new WxErrorException(WxError.builder().errorCode(statusCode).errorMsg(errorMessage).build());
     } catch (IOException | ParseException e) {
+      if (sensitivePath) {
+        throw new WxErrorException("第三方客服接口通信失败");
+      }
       throw toWxErrorException(e);
     }
   }

@@ -19,6 +19,15 @@ public interface WxAispeechConfigStorage {
 
   String getKnowledgeApiBaseUrl();
 
+  /**
+   * 获取第三方客服接口的基础地址。
+   *
+   * @return 第三方客服 API 基础地址
+   */
+  default String getKefuApiBaseUrl() {
+    return "https://chatbot.weixin.qq.com";
+  }
+
   String getHttpProxyHost();
 
   int getHttpProxyPort();

@@ -7,6 +7,15 @@ public interface WxAispeechService {
 
   WxAispeechKnowledgeService getKnowledgeService();
 
+  /**
+   * 获取微信智能对话第三方客服服务。
+   *
+   * @return 第三方客服服务
+   */
+  default WxAispeechKefuService getKefuService() {
+    throw new UnsupportedOperationException();
+  }
+
   WxAispeechConfigStorage getConfigStorage();
 
   void setConfigStorage(WxAispeechConfigStorage configStorage);
