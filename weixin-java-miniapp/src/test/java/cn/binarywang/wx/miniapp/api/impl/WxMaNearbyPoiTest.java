@@ -61,4 +61,12 @@ public class WxMaNearbyPoiTest {
     WxMaNearbyPoiRequest update = new WxMaNearbyPoiRequest().setPoiId("009").setMapPoiId("010");
     assertEquals(new WxMaNearbyPoiServiceImpl(service).addNearbyPoi(update).getData().getPoiId().longValue(), 9L);
   }
+
+  @Test
+  public void deletesByStringId() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    when(service.post("https://api.weixin.qq.com/wxa/delnearbypoi", "{\"poi_id\":\"0009\"}"))
+      .thenReturn("{\"errcode\":0}");
+    assertEquals(new WxMaNearbyPoiServiceImpl(service).deleteNearbyPoi("0009").getErrcode().intValue(), 0);
+  }
 }

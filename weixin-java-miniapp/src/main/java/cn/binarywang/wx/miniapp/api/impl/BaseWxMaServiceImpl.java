@@ -480,6 +480,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/wxaapi/feedback/list")
       || uri.endsWith("/cgi-bin/media/getfeedbackmedia")
       || uri.endsWith("/wxa/addnearbypoi")
+      || uri.endsWith("/wxa/delnearbypoi")
       || uri.endsWith("/wxa/queryscheme")
       || uri.contains("/xpay/query_subscribe_contract?")
       || uri.contains("/xpay/send_subscribe_pre_payment?")

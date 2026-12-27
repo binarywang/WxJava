@@ -1,11 +1,14 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.NearbyPoi.ADD_NEARBY_POI_URL;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.NearbyPoi.DELETE_NEARBY_POI_URL;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.api.WxMaNearbyPoiService;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiResult;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -16,5 +19,12 @@ public class WxMaNearbyPoiServiceImpl implements WxMaNearbyPoiService {
   @Override
   public WxMaNearbyPoiResult addNearbyPoi(WxMaNearbyPoiRequest request) throws WxErrorException {
     return WxMaSensitiveRequest.post(service, ADD_NEARBY_POI_URL, request, WxMaNearbyPoiResult.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteNearbyPoi(String poiId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("poi_id", poiId);
+    return WxMaSensitiveRequest.post(service, DELETE_NEARBY_POI_URL, request, WxMaBaseResponse.class);
   }
 }

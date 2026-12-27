@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiResult;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -15,4 +16,13 @@ public interface WxMaNearbyPoiService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaNearbyPoiResult addNearbyPoi(WxMaNearbyPoiRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/nearby-poi/api_deletenearbypoi.html">删除附近地点</a>。
+   *
+   * @param poiId 附近地点 ID，不是腾讯地图地点标识
+   * @return 删除结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse deleteNearbyPoi(String poiId) throws WxErrorException;
 }
