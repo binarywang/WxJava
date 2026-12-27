@@ -79,6 +79,10 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
     String registrationUrl = WxOpenComponentService.FAST_REGISTER_TRANSACTION_WEAPP_URL;
     String queryAuthUrl = WxOpenComponentService.API_QUERY_AUTH_URL;
     return uri.equals(loginUrl) || uri.startsWith(loginUrl + "?")
+      || uri.equals(WxOpenComponentService.API_WE_DATA_GET_LOGIN_CONFIG)
+      || uri.startsWith(WxOpenComponentService.API_WE_DATA_GET_LOGIN_CONFIG + "?")
+      || uri.equals(WxOpenComponentService.API_WE_DATA_SET_LOGIN_CONFIG)
+      || uri.startsWith(WxOpenComponentService.API_WE_DATA_SET_LOGIN_CONFIG + "?")
       || uri.equals(tokenUrl) || uri.startsWith(tokenUrl + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");

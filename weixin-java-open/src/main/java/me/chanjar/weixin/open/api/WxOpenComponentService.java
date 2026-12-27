@@ -1249,4 +1249,42 @@ public interface WxOpenComponentService {
    */
   WxOpenMaWebDomainResult modifyWxaJumpDomainInfo(String action, List<String> domainList) throws WxErrorException;
 
+  /** 查询 We 分析登录配置。 */
+  String API_WE_DATA_GET_LOGIN_CONFIG = "https://api.weixin.qq.com/wedata/wedata_get_login_config";
+
+  /** 设置 We 分析登录配置。 */
+  String API_WE_DATA_SET_LOGIN_CONFIG = "https://api.weixin.qq.com/wedata/wedata_set_login_config";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedatagetloginconfig.html">查询服务商的 We 分析登录配置</a>。
+   *
+   * @return 服务商信息、反查地址及已关联的小程序
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenWeDataLoginConfigResult getWeDataLoginConfig() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询服务商的 We 分析登录配置");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedatasetloginconfig.html">设置 We 分析 PC 端登录反查地址</a>。
+   *
+   * @param recheckUrl 服务商提供的登录态反查地址，空字符串表示删除
+   * @return 配置结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult setWeDataRecheckUrl(String recheckUrl) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置 We 分析 PC 端登录反查地址");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/we-analysis/api_wedatasetloginconfig.html">配置 We 分析小程序端登录关联</a>。
+   *
+   * @param appIds 服务商发起跳转的小程序 AppID，最多 5 个，传空列表删除关联
+   * @return 配置结果
+   * @throws IllegalArgumentException 列表为 null、超过 5 个或包含空白 AppID
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult setWeDataAssociatedApps(List<String> appIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持配置 We 分析小程序端登录关联");
+  }
 }

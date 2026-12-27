@@ -1419,4 +1419,41 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     }
     return jsonArray;
   }
+
+  @Override
+  public WxOpenWeDataLoginConfigResult getWeDataLoginConfig() throws WxErrorException {
+    return postWeDataConfig(API_WE_DATA_GET_LOGIN_CONFIG, new JsonObject(), WxOpenWeDataLoginConfigResult.class);
+  }
+
+  @Override
+  public WxOpenResult setWeDataRecheckUrl(String recheckUrl) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("set_type", 1);
+    body.addProperty("recheck_url", java.util.Objects.requireNonNull(recheckUrl, "recheckUrl"));
+    return postWeDataConfig(API_WE_DATA_SET_LOGIN_CONFIG, body, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenResult setWeDataAssociatedApps(List<String> appIds) throws WxErrorException {
+    if (appIds == null || appIds.size() > 5 || appIds.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("请提供最多 5 个有效的关联小程序 AppID，清空时请传空列表");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("set_type", 2);
+    body.add("associate_appid", DEFAULT_GSON.toJsonTree(appIds));
+    return postWeDataConfig(API_WE_DATA_SET_LOGIN_CONFIG, body, WxOpenResult.class);
+  }
+
+  private <T extends WxOpenResult> T postWeDataConfig(String url, JsonObject body, Class<T> resultType)
+    throws WxErrorException {
+    try {
+      // 该接口使用第三方平台令牌，但查询参数名为 access_token。
+      String response = post(url, body.toString(), "access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, resultType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
 }
