@@ -119,6 +119,19 @@ public interface PayScoreService {
   WxPayScoreResult createServiceOrder(WxPayScoreRequest request) throws WxPayException;
 
   /**
+   * <a href="https://pay.wechatpay.cn/doc/v3/merchant/4012924361">创单结单合并</a>。
+   * 仅适用于已开通权限且用户已授权的免确认订单。无需收款时请勿传入回调地址。
+   *
+   * @param request 服务完成后的订单信息，包含商户服务订单号、服务时间和总金额（分）
+   * @return 微信支付分服务订单详情
+   * @throws WxPayException 调用微信支付接口失败
+   * @throws UnsupportedOperationException 自定义实现未支持该接口
+   */
+  default WxPayScoreResult directCompleteService(WxPayScoreRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持创单结单合并");
+  }
+
+  /**
    * <pre>
    * 支付分查询订单API.
    * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/payscore/chapter3_2.shtml
