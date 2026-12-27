@@ -1,5 +1,15 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import com.google.gson.JsonObject;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfGetBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfListBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfRegisterBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfGetBusinessRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfRegisterBusinessRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfTypingRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfUpdateBusinessRequest;
 import cn.binarywang.wx.miniapp.api.WxMaKefuService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfInfo;
@@ -10,6 +20,8 @@ import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfAccountRequest;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfSessionRequest;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Kefu.*;
 
 /**
  * 小程序客服管理服务实现.
@@ -88,5 +100,55 @@ public class WxMaKefuServiceImpl implements WxMaKefuService {
     String url = String.format(KFSESSION_LIST_URL, kfAccount);
     String responseContent = this.service.get(url, null);
     return WxMaKfSessionList.fromJson(responseContent);
+  }
+
+  @Override
+  public WxMaBaseResponse setTyping(WxMaKfTypingRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, SET_TYPING_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setKfAdmin(String kfOpenid, String businessId) throws WxErrorException {
+    return WxMaSensitiveRequest.get(this.service, SET_KF_ADMIN_URL, adminQuery(kfOpenid, businessId), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse cancelKfAdmin(String kfOpenid, String businessId) throws WxErrorException {
+    return WxMaSensitiveRequest.get(this.service, CANCEL_KF_ADMIN_URL, adminQuery(kfOpenid, businessId), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaKfRegisterBusinessResponse registerBusiness(WxMaKfRegisterBusinessRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, REGISTER_BUSINESS_URL, request, WxMaKfRegisterBusinessResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse updateBusiness(WxMaKfUpdateBusinessRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, UPDATE_BUSINESS_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaKfGetBusinessResponse getBusiness(WxMaKfGetBusinessRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, GET_BUSINESS_URL, request, WxMaKfGetBusinessResponse.class);
+  }
+
+  @Override
+  public WxMaKfListBusinessResponse listBusiness(int offset, int count) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.service, LIST_BUSINESS_URL, businessPage(offset, count), WxMaKfListBusinessResponse.class);
+  }
+
+  private String adminQuery(String openid, String businessId) {
+    String query = "kf_openid=" + SensitiveRequestUtils.encodeQueryValue(openid);
+    if (businessId != null) {
+      return query + "&business_id=" + SensitiveRequestUtils.encodeQueryValue(businessId);
+    }
+    return query;
+  }
+
+  private JsonObject businessPage(int offset, int count) {
+    JsonObject body = new JsonObject();
+    body.addProperty("offset", offset);
+    body.addProperty("count", count);
+    return body;
   }
 }

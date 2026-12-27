@@ -77,6 +77,17 @@ public class WxMaApiUrlConstants {
     String SEND_SMS_V2_URL = "https://api.weixin.qq.com/tcb/sendsmsv2";
   }
 
+  public interface Kefu {
+    String SET_TYPING_URL = "https://api.weixin.qq.com/cgi-bin/message/custom/business/typing";
+    String SET_KF_ADMIN_URL = "https://api.weixin.qq.com/customservice/kfaccount/setadmin";
+    String CANCEL_KF_ADMIN_URL = "https://api.weixin.qq.com/customservice/kfaccount/canceladmin";
+    String REGISTER_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/register";
+    String UPDATE_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/update";
+    String GET_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/get";
+    String LIST_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/list";
+
+  }
+
   public interface Msg {
     String KEFU_MESSAGE_SEND_URL = "https://api.weixin.qq.com/cgi-bin/message/custom/send";
     String TEMPLATE_MSG_SEND_URL = "https://api.weixin.qq.com/cgi-bin/message/wxopen/template/send";

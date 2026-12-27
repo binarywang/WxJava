@@ -1,5 +1,13 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfGetBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfListBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfRegisterBusinessResponse;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfGetBusinessRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfRegisterBusinessRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfTypingRequest;
+import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfUpdateBusinessRequest;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfInfo;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfList;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSession;
@@ -125,4 +133,97 @@ public interface WxMaKefuService {
    */
   WxMaKfSessionList kfSessionList(String kfAccount) throws WxErrorException;
 
+  /**
+   * 设置小程序用户看到的客服输入状态。
+   *
+   * @param request 用户 OpenID、输入命令和可选子商户
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_typing.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setTyping(WxMaKfTypingRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setTyping");
+  }
+
+  /**
+   * 设置客服管理员。
+   *
+   * @param kfOpenid 客服账号的 OpenID
+   * @param businessId 子商户 ID，普通客服账号传 null
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_setkfadmin.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setKfAdmin(String kfOpenid, String businessId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setKfAdmin");
+  }
+
+  /**
+   * 取消客服管理员。
+   *
+   * @param kfOpenid 客服账号的 OpenID
+   * @param businessId 子商户 ID，普通客服账号传 null
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_cancelkfadmin.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse cancelKfAdmin(String kfOpenid, String businessId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 cancelKfAdmin");
+  }
+
+  /**
+   * 创建客服子商户。
+   *
+   * @param request 账号名、昵称、头像及转发设置
+   * @return 分配的商户 ID
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-management/api_registerbusiness.html">微信官方文档</a>
+   */
+  default WxMaKfRegisterBusinessResponse registerBusiness(WxMaKfRegisterBusinessRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 registerBusiness");
+  }
+
+  /**
+   * 更新客服子商户的昵称或头像。
+   *
+   * @param request 子商户 ID 和需要更新的字段
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-management/api_updatebusiness.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse updateBusiness(WxMaKfUpdateBusinessRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 updateBusiness");
+  }
+
+  /**
+   * 按商户 ID 或账号名查询客服子商户。
+   *
+   * @param request 子商户 ID 或账号名
+   * @return 子商户资料
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-management/api_getbusiness.html">微信官方文档</a>
+   */
+  default WxMaKfGetBusinessResponse getBusiness(WxMaKfGetBusinessRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getBusiness");
+  }
+
+  /**
+   * 分页查询客服子商户。页面实际记录数小于 count 时已到末页。
+   *
+   * @param offset 分页偏移，从 0 开始
+   * @param count 分页大小，最多 200
+   * @return 当前页的子商户资料
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-management/api_listbusiness.html">微信官方文档</a>
+   */
+  default WxMaKfListBusinessResponse listBusiness(int offset, int count) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 listBusiness");
+  }
 }

@@ -647,4 +647,22 @@ public class WxMaCode2SessionSecurityTest {
       logs.assertSafe();
     }
   }
+
+  @Test
+  public void kefuAdminQueryShouldHideOpenIdAndBusinessId() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      String uri = "https://api.weixin.qq.com/customservice/kfaccount/setadmin?access_token=" + TOKEN;
+      String query = "kf_openid=FAKE_OPENID%2B%26&business_id=" + SECRET;
+      when(service.executor.execute(uri, query, WxType.MiniApp)).thenThrow(error(40097));
+      try {
+        service.getKefuService().setKfAdmin("FAKE_OPENID+&", SECRET);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
 }
