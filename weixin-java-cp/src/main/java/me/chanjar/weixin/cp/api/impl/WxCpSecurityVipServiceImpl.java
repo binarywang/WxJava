@@ -50,4 +50,18 @@ public class WxCpSecurityVipServiceImpl implements WxCpSecurityVipService {
     request.addProperty("jobid", jobId);
     return post(BATCH_ADD_JOB_RESULT, request, WxCpSecurityVipJobResult.class);
   }
+
+  @Override
+  public WxCpSecurityVipJob submitBatchDeleteJob(List<String> userIds) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    return post(SUBMIT_BATCH_DEL_JOB, request, WxCpSecurityVipJob.class);
+  }
+
+  @Override
+  public WxCpSecurityVipJobResult getBatchDeleteJobResult(String jobId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("jobid", jobId);
+    return post(BATCH_DEL_JOB_RESULT, request, WxCpSecurityVipJobResult.class);
+  }
 }

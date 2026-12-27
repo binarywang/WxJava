@@ -50,4 +50,19 @@ public class WxCpSecurityVipTest {
       assertFalse(e.getMessage().contains("private-user"));
     }
   }
+
+  @Test
+  public void followsDeleteJobAndSeparatesInvalidFromFailedMembers() throws Exception {
+    String base = "https://api.test/cgi-bin/security/vip/";
+    when(cp.post(base + "submit_batch_del_job", "{\"userid_list\":[\"a\",\"b\",\"c\"]}"))
+      .thenReturn("{\"errcode\":0,\"jobid\":\"task\",\"invalid_userid_list\":[\"c\"]}");
+    when(cp.post(base + "batch_del_job_result", "{\"jobid\":\"task\"}"))
+      .thenReturn("{\"errcode\":0,\"job_result\":{\"succ_userid_list\":[\"a\"],\"fail_userid_list\":[\"b\"]}}");
+    WxCpSecurityVipServiceImpl vip = new WxCpSecurityVipServiceImpl(cp);
+    WxCpSecurityVipJob job = vip.submitBatchDeleteJob(Arrays.asList("a", "b", "c"));
+    assertEquals(job.getInvalidUserIdList().get(0), "c");
+    WxCpSecurityVipJobResult result = vip.getBatchDeleteJobResult(job.getJobId());
+    assertEquals(result.getJobResult().getSuccessUserIdList().get(0), "a");
+    assertEquals(result.getJobResult().getFailedUserIdList().get(0), "b");
+  }
 }

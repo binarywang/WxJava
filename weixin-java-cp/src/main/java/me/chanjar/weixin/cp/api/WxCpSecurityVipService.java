@@ -26,4 +26,22 @@ public interface WxCpSecurityVipService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpSecurityVipJobResult getBatchAddJobResult(String jobId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99505">批量取消分配安全管理高级功能账号</a>。
+   *
+   * @param userIds 应用可见范围内的成员 userid 列表，单次最多 100 个
+   * @return 异步任务编号及无效成员列表，使用 getBatchDeleteJobResult 查询执行结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpSecurityVipJob submitBatchDeleteJob(List<String> userIds) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99505">查询安全管理高级功能账号取消分配结果</a>。
+   *
+   * @param jobId 提交取消分配任务时返回的 jobid
+   * @return 执行成功及失败的成员列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpSecurityVipJobResult getBatchDeleteJobResult(String jobId) throws WxErrorException;
 }

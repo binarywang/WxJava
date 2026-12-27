@@ -2033,6 +2033,12 @@ public interface WxCpApiPathConsts {
 
   /** 安全管理高级功能账号。 */
   interface SecurityVip {
+    /** 查询安全管理高级功能账号取消分配结果。 */
+    String BATCH_DEL_JOB_RESULT = "/cgi-bin/security/vip/batch_del_job_result";
+
+    /** 批量取消分配安全管理高级功能账号。 */
+    String SUBMIT_BATCH_DEL_JOB = "/cgi-bin/security/vip/submit_batch_del_job";
+
     /** 查询安全管理高级功能账号分配结果。 */
     String BATCH_ADD_JOB_RESULT = "/cgi-bin/security/vip/batch_add_job_result";
 
