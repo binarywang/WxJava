@@ -174,4 +174,24 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
     }
     return body.toString();
   }
+
+  @Override
+  public ShopProductAnalysisResponse getProductAnalysis(ShopProductAnalysisParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.PRODUCT_ANALYSIS_V2_URL, JsonUtils.encode(param), ShopProductAnalysisResponse.class);
+  }
+
+  @Override
+  public ShopProductCardRecommendResponse getProductCardRecommendation(CompassShopPagedDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.PRODUCT_CARD_RECOMMEND_V2_URL, JsonUtils.encode(param), ShopProductCardRecommendResponse.class);
+  }
+
+  @Override
+  public ShopProductCardSearchResponse getProductCardSearch(CompassShopPagedDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.PRODUCT_CARD_SEARCH_V2_URL, JsonUtils.encode(param), ShopProductCardSearchResponse.class);
+  }
+
+  @Override
+  public ShopProductDetailV2Response getProductDetail(ShopProductDetailV2Param param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.PRODUCT_DETAIL_V2_URL, JsonUtils.encode(param), ShopProductDetailV2Response.class);
+  }
 }

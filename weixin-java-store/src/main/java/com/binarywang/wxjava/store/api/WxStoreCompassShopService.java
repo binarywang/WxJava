@@ -212,4 +212,48 @@ public interface WxStoreCompassShopService {
   default ShopVideoInsightResponse getVideoInsight(ShopMediaInsightParam param) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_product-analysis-v2.html">商品分析</a>。
+   *
+   * @param param 查询日期区间、拆分维度及可选商品 ID，按商品维度查询可分页
+   * @return 商品分析指标及分页总数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopProductAnalysisResponse getProductAnalysis(ShopProductAnalysisParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_product-card-recommend-v2.html">小店与卡包推荐数据</a>。
+   *
+   * @param param 查询日期区间、拆分维度和分页，可查询当天实时数据
+   * @return 小店与卡包推荐的商品卡数据
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopProductCardRecommendResponse getProductCardRecommendation(CompassShopPagedDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_product-card-search-v2.html">商品卡搜索</a>。
+   *
+   * @param param 查询日期区间、拆分维度和分页，结束日期最晚为昨天
+   * @return 商品卡搜索数据，含搜索词或商品信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopProductCardSearchResponse getProductCardSearch(CompassShopPagedDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_product-detail-v2.html">商品详情</a>。
+   *
+   * @param param 商品 ID、日期区间和拆分维度，可查询当天实时数据
+   * @return 商品详情、指标及所请求维度的帐号或 SKU 信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopProductDetailV2Response getProductDetail(ShopProductDetailV2Param param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }
