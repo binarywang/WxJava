@@ -164,6 +164,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaVodService wxMaVodService = new WxMaVodServiceImpl(this);
   private final WxMaCommentService commentService = new WxMaCommentServiceImpl(this);
   private final WxMaNovelService novelService = new WxMaNovelServiceImpl(this);
+  private final WxMaServiceMarketService serviceMarketService = new WxMaServiceMarketServiceImpl(this);
   private final WxMaTradeGuaranteeService tradeGuaranteeService = new WxMaTradeGuaranteeServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
   private final WxMaB2bService wxMaB2bService = new WxMaB2bServiceImpl(this);
@@ -466,6 +467,8 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/cgi-bin/soter/verify_signature")
       || uri.endsWith("/wxa/getwxadevinfo")
       || uri.endsWith("/wxa/devplugin")
+      || uri.endsWith("/wxa/servicemarket")
+      || uri.endsWith("/wxa/servicemarketretrieve")
       || uri.endsWith("/wxa/queryscheme")
       || uri.contains("/xpay/query_punishment_reasons?")
       || uri.contains("/xpay/query_order_id_by_ios_order?");
@@ -1168,5 +1171,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaB2bService getWxMaB2bService() {
     return this.wxMaB2bService;
+  }
+
+  @Override
+  public WxMaServiceMarketService getServiceMarketService() {
+    return serviceMarketService;
   }
 }

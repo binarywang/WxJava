@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.api.impl.WxMaServiceMarketServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaTradeGuaranteeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
@@ -742,5 +743,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaTradeGuaranteeService getTradeGuaranteeService() {
     return new WxMaTradeGuaranteeServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序服务市场服务
+   */
+  default WxMaServiceMarketService getServiceMarketService() {
+    return new WxMaServiceMarketServiceImpl(this);
   }
 }

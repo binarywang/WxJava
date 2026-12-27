@@ -1278,4 +1278,13 @@ public class WxMaApiUrlConstants {
     /** 查询分账回退结果。 */
     String QUERY_PROFIT_SHARING_REFUND_URL = "https://api.weixin.qq.com/retail/B2b/queryrefundprofitsharingorder";
   }
+
+  /** 小程序服务市场。 */
+  public interface ServiceMarket {
+    /** 异步获取处理数据。 */
+    String RETRIEVE_SERVICE_URL = "https://api.weixin.qq.com/wxa/servicemarketretrieve";
+
+    /** 调用服务市场接口。 */
+    String INVOKE_SERVICE_URL = "https://api.weixin.qq.com/wxa/servicemarket";
+  }
 }
