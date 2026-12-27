@@ -115,4 +115,29 @@ public class WxMaB2bServiceImpl implements WxMaB2bService {
   public WxMaB2bGetRefundResponse getRefund(WxMaB2bGetRefundRequest request, String appKey) throws WxErrorException {
     return postSigned(GET_REFUND_URL, request, appKey, WxMaB2bGetRefundResponse.class);
   }
+
+  @Override
+  public WxMaB2bDownloadBillResponse downloadBill(WxMaB2bDownloadBillRequest request, String appKey) throws WxErrorException {
+    return postSigned(DOWNLOAD_BILL_URL, request, appKey, WxMaB2bDownloadBillResponse.class);
+  }
+
+  @Override
+  public WxMaB2bGetBalanceResponse getBalance(WxMaB2bGetBalanceRequest request, String appKey) throws WxErrorException {
+    return postSigned(GET_BALANCE_URL, request, appKey, WxMaB2bGetBalanceResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse withdraw(WxMaB2bWithdrawRequest request, String appKey) throws WxErrorException {
+    return postSigned(WITHDRAW_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaB2bQueryWithdrawResponse queryWithdraw(WxMaB2bQueryWithdrawRequest request, String appKey) throws WxErrorException {
+    return postSigned(QUERY_WITHDRAW_URL, request, appKey, WxMaB2bQueryWithdrawResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setAutoWithdraw(WxMaB2bSetAutoWithdrawRequest request, String appKey) throws WxErrorException {
+    return postSigned(SET_AUTO_WITHDRAW_URL, request, appKey, WxMaBaseResponse.class);
+  }
 }

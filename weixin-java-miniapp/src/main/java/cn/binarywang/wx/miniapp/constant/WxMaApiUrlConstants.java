@@ -1115,5 +1115,15 @@ public class WxMaApiUrlConstants {
     String REFUND_URL = "https://api.weixin.qq.com/retail/B2b/refund";
     /** 查询退款。 */
     String GET_REFUND_URL = "https://api.weixin.qq.com/retail/B2b/getrefund";
+    /** 接口下载交易账单与资金账单。 */
+    String DOWNLOAD_BILL_URL = "https://api.weixin.qq.com/retail/B2b/downloadbill";
+    /** 查询账户余额。 */
+    String GET_BALANCE_URL = "https://api.weixin.qq.com/retail/B2b/getmchbalance";
+    /** 发起手动提现。 */
+    String WITHDRAW_URL = "https://api.weixin.qq.com/retail/B2b/withdraw";
+    /** 查询提现状态。 */
+    String QUERY_WITHDRAW_URL = "https://api.weixin.qq.com/retail/B2b/querywithdraw";
+    /** 微信支付自动提现接口。 */
+    String SET_AUTO_WITHDRAW_URL = "https://api.weixin.qq.com/retail/B2b/setautowithdraw";
   }
 }

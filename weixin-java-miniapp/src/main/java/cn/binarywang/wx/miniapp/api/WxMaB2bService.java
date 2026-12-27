@@ -135,4 +135,54 @@ public interface WxMaB2bService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaB2bGetRefundResponse getRefund(WxMaB2bGetRefundRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_downloadbill.html">接口下载交易账单与资金账单</a>。
+   *
+   * @param request 接口下载交易账单与资金账单参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 接口下载交易账单与资金账单结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bDownloadBillResponse downloadBill(WxMaB2bDownloadBillRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_getmchbalance.html">查询账户余额</a>。
+   *
+   * @param request 查询账户余额参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询账户余额结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bGetBalanceResponse getBalance(WxMaB2bGetBalanceRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_manualwithdraw.html">发起手动提现</a>。
+   *
+   * @param request 发起手动提现参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 发起手动提现结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse withdraw(WxMaB2bWithdrawRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_querywithdraw.html">查询提现状态</a>。
+   *
+   * @param request 查询提现状态参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询提现状态结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bQueryWithdrawResponse queryWithdraw(WxMaB2bQueryWithdrawRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_setautowithdraw.html">微信支付自动提现接口</a>。
+   *
+   * @param request 微信支付自动提现接口参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 微信支付自动提现接口结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse setAutoWithdraw(WxMaB2bSetAutoWithdrawRequest request, String appKey) throws WxErrorException;
 }
