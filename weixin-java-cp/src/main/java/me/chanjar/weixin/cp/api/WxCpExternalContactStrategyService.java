@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
@@ -86,4 +87,13 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpStrategyList getMomentStrategyList(String cursor, Integer limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94890">获取客户朋友圈规则组详情</a>。
+   *
+   * @param strategyId 规则组 ID
+   * @return 包含管理员和权限的规则组信息
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMomentStrategyInfo getMomentStrategy(long strategyId) throws WxErrorException;
 }
