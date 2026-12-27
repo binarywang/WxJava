@@ -1342,6 +1342,9 @@ public class WxMaApiUrlConstants {
 
   /** 附近的小程序地点管理。 */
   public interface NearbyPoi {
+    /** 查看附近地点。 */
+    String GET_NEARBY_POI_LIST_URL = "https://api.weixin.qq.com/wxa/getnearbypoilist";
+
     /** 删除附近地点。 */
     String DELETE_NEARBY_POI_URL = "https://api.weixin.qq.com/wxa/delnearbypoi";
 

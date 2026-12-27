@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiListResult;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiRequest;
 import cn.binarywang.wx.miniapp.bean.WxMaNearbyPoiResult;
 import com.google.gson.JsonObject;
@@ -68,5 +69,24 @@ public class WxMaNearbyPoiTest {
     when(service.post("https://api.weixin.qq.com/wxa/delnearbypoi", "{\"poi_id\":\"0009\"}"))
       .thenReturn("{\"errcode\":0}");
     assertEquals(new WxMaNearbyPoiServiceImpl(service).deleteNearbyPoi("0009").getErrcode().intValue(), 0);
+  }
+
+  @Test
+  public void readsQuotaAndJsonEncodedPoiList() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    when(service.post("https://api.weixin.qq.com/wxa/getnearbypoilist", "{\"page\":1,\"page_rows\":100}"))
+      .thenReturn("{\"errcode\":0,\"data\":{\"left_apply_num\":9,\"max_apply_num\":10,"
+        + "\"data\":\"{\\\"poi_list\\\":[{\\\"poi_id\\\":\\\"0009\\\",\\\"audit_status\\\":3,"
+        + "\\\"display_status\\\":0,\\\"qualification_address\\\":\\\"地址\\\"}]}\"}}")
+      .thenReturn("{\"errcode\":0,\"data\":{\"left_apply_num\":10,\"data\":\"\"}}");
+    WxMaNearbyPoiServiceImpl places = new WxMaNearbyPoiServiceImpl(service);
+    WxMaNearbyPoiListResult result = places.getNearbyPoiList(1, 100);
+    assertEquals(result.getData().getLeftApplyNum().intValue(), 9);
+    assertEquals(result.getData().getMaxApplyNum().intValue(), 10);
+    WxMaNearbyPoiListResult.Poi poi = result.getPoiList().get(0);
+    assertEquals(poi.getPoiId(), "0009");
+    assertEquals(poi.getQualificationAddress(), "地址");
+    assertEquals(poi.getDisplayStatus().intValue(), 0);
+    assertTrue(places.getNearbyPoiList(1, 100).getPoiList().isEmpty());
   }
 }
