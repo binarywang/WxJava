@@ -1,5 +1,7 @@
 package me.chanjar.weixin.cp.demo;
 
+import com.sun.net.httpserver.HttpServer;
+import me.chanjar.weixin.common.test.DemoHttpHandler;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlOutMessage;
@@ -8,12 +10,10 @@ import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import me.chanjar.weixin.cp.constant.WxCpConsts;
 import me.chanjar.weixin.cp.message.WxCpMessageHandler;
 import me.chanjar.weixin.cp.message.WxCpMessageRouter;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetSocketAddress;
 
 /**
  * The type Wx cp demo server.
@@ -33,20 +33,11 @@ public class WxCpDemoServer {
   public static void main(String[] args) throws Exception {
     initWeixin();
 
-    Server server = new Server(8080);
-
-    ServletHandler servletHandler = new ServletHandler();
-    server.setHandler(servletHandler);
-
-    ServletHolder endpointServletHolder = new ServletHolder(new WxCpEndpointServlet(wxCpConfigStorage, wxCpService,
-      wxCpMessageRouter));
-    servletHandler.addServletWithMapping(endpointServletHolder, "/*");
-
-    ServletHolder oauthServletHolder = new ServletHolder(new WxCpOAuth2Servlet(wxCpService));
-    servletHandler.addServletWithMapping(oauthServletHolder, "/oauth2/*");
-
+    HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+    DemoHttpHandler.register(server,
+      new WxCpEndpointHandler(wxCpConfigStorage, wxCpService, wxCpMessageRouter),
+      new WxCpOAuth2Handler(wxCpService));
     server.start();
-    server.join();
   }
 
   private static void initWeixin() throws IOException {

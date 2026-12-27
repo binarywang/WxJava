@@ -1,17 +1,17 @@
 package me.chanjar.weixin.mp.demo;
 
+import com.sun.net.httpserver.HttpServer;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.mp.config.WxMpConfigStorage;
+import me.chanjar.weixin.common.test.DemoHttpHandler;
 import me.chanjar.weixin.mp.api.WxMpMessageHandler;
 import me.chanjar.weixin.mp.api.WxMpMessageRouter;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceHttpClientImpl;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
+import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetSocketAddress;
 
 public class WxMpDemoServer {
 
@@ -22,20 +22,11 @@ public class WxMpDemoServer {
   public static void main(String[] args) throws Exception {
     initWeixin();
 
-    Server server = new Server(8080);
-
-    ServletHandler servletHandler = new ServletHandler();
-    server.setHandler(servletHandler);
-
-    ServletHolder endpointServletHolder = new ServletHolder(new WxMpEndpointServlet(wxMpConfigStorage, wxMpService,
-      wxMpMessageRouter));
-    servletHandler.addServletWithMapping(endpointServletHolder, "/*");
-
-    ServletHolder oauthServletHolder = new ServletHolder(new WxMpOAuth2Servlet(wxMpService));
-    servletHandler.addServletWithMapping(oauthServletHolder, "/oauth2/*");
-
+    HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+    DemoHttpHandler.register(server,
+      new WxMpEndpointHandler(wxMpConfigStorage, wxMpService, wxMpMessageRouter),
+      new WxMpOAuth2Handler(wxMpService));
     server.start();
-    server.join();
   }
 
   private static void initWeixin() {

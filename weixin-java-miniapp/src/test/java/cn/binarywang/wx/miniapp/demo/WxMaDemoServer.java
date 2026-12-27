@@ -11,17 +11,16 @@ import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
 import cn.binarywang.wx.miniapp.message.WxMaOutMessage;
 import cn.binarywang.wx.miniapp.message.WxMaXmlOutMessage;
 import cn.binarywang.wx.miniapp.test.TestConfig;
+import com.sun.net.httpserver.HttpServer;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.bean.result.WxMediaUploadResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.session.WxSessionManager;
-import org.eclipse.jetty.server.Server;
-import org.eclipse.jetty.servlet.ServletHandler;
-import org.eclipse.jetty.servlet.ServletHolder;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.InetSocketAddress;
 import java.util.Calendar;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
@@ -114,16 +113,9 @@ public class WxMaDemoServer {
   public static void main(String[] args) throws Exception {
     init();
 
-    Server server = new Server(8080);
-
-    ServletHandler servletHandler = new ServletHandler();
-    server.setHandler(servletHandler);
-
-    ServletHolder endpointServletHolder = new ServletHolder(new WxMaPortalServlet(config, service, router));
-    servletHandler.addServletWithMapping(endpointServletHolder, "/*");
-
+    HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+    server.createContext("/", new WxMaPortalHandler(config, service, router));
     server.start();
-    server.join();
   }
 
   private static void init() {

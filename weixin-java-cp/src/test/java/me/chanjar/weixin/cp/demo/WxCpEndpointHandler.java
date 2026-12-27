@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.demo;
 
+import me.chanjar.weixin.common.test.DemoHttpHandler;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlMessage;
 import me.chanjar.weixin.cp.bean.message.WxCpXmlOutMessage;
@@ -8,18 +9,17 @@ import me.chanjar.weixin.cp.message.WxCpMessageRouter;
 import me.chanjar.weixin.cp.util.crypto.WxCpCryptUtil;
 import org.apache.commons.lang3.StringUtils;
 
-import javax.servlet.http.HttpServlet;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintWriter;
+import java.util.Map;
 
 /**
- * The type Wx cp endpoint servlet.
+ * The type Wx cp endpoint handler.
  *
  * @author Daniel Qian
  */
-public class WxCpEndpointServlet extends HttpServlet {
-  private static final long serialVersionUID = 1L;
+public class WxCpEndpointHandler implements DemoHttpHandler {
   /**
    * The Wx cp config storage.
    */
@@ -34,13 +34,13 @@ public class WxCpEndpointServlet extends HttpServlet {
   protected WxCpMessageRouter wxCpMessageRouter;
 
   /**
-   * Instantiates a new Wx cp endpoint servlet.
+   * Instantiates a new Wx cp endpoint handler.
    *
    * @param wxCpConfigStorage the wx cp config storage
    * @param wxCpService       the wx cp service
    * @param wxCpMessageRouter the wx cp message router
    */
-  public WxCpEndpointServlet(WxCpConfigStorage wxCpConfigStorage, WxCpService wxCpService,
+  public WxCpEndpointHandler(WxCpConfigStorage wxCpConfigStorage, WxCpService wxCpService,
                              WxCpMessageRouter wxCpMessageRouter) {
     this.wxCpConfigStorage = wxCpConfigStorage;
     this.wxCpService = wxCpService;
@@ -48,37 +48,31 @@ public class WxCpEndpointServlet extends HttpServlet {
   }
 
   @Override
-  protected void service(HttpServletRequest request, HttpServletResponse response)
-    throws IOException {
+  public void service(Map<String, String> params, InputStream body, PrintWriter writer) throws IOException {
 
-    response.setContentType("text/html;charset=utf-8");
-    response.setStatus(HttpServletResponse.SC_OK);
-
-    String msgSignature = request.getParameter("msg_signature");
-    String nonce = request.getParameter("nonce");
-    String timestamp = request.getParameter("timestamp");
-    String echostr = request.getParameter("echostr");
+    String msgSignature = params.get("msg_signature");
+    String nonce = params.get("nonce");
+    String timestamp = params.get("timestamp");
+    String echostr = params.get("echostr");
 
     if (StringUtils.isNotBlank(echostr)) {
       if (!this.wxCpService.checkSignature(msgSignature, timestamp, nonce, echostr)) {
         // 消息签名不正确，说明不是公众平台发过来的消息
-        response.getWriter().println("非法请求");
+        writer.println("非法请求");
         return;
       }
       WxCpCryptUtil cryptUtil = new WxCpCryptUtil(this.wxCpConfigStorage);
       String plainText = cryptUtil.decrypt(echostr);
       // 说明是一个仅仅用来验证的请求，回显echostr
-      response.getWriter().println(plainText);
+      writer.println(plainText);
       return;
     }
 
     WxCpXmlMessage inMessage = WxCpXmlMessage
-      .fromEncryptedXml(request.getInputStream(), this.wxCpConfigStorage, timestamp, nonce, msgSignature);
+      .fromEncryptedXml(body, this.wxCpConfigStorage, timestamp, nonce, msgSignature);
     WxCpXmlOutMessage outMessage = this.wxCpMessageRouter.route(inMessage);
     if (outMessage != null) {
-      response.getWriter().write(outMessage.toEncryptedXml(this.wxCpConfigStorage));
+      writer.write(outMessage.toEncryptedXml(this.wxCpConfigStorage));
     }
-
   }
-
 }
