@@ -1,9 +1,9 @@
 package com.github.binarywang.wxpay.bean.profitsharing.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingOrderAmountQueryRequest extends BaseWxPayRequest {
 
   private static final long serialVersionUID = 6009448187615691627L;
@@ -32,7 +32,7 @@ public class ProfitSharingOrderAmountQueryRequest extends BaseWxPayRequest {
    * 描述：微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   @Required
   private String transactionId;
 

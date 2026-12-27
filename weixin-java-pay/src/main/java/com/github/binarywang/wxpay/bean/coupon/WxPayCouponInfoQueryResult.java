@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.coupon;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -8328629147291321829L;
 
@@ -34,7 +34,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：微信支付分配的终端设备号，
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -47,7 +47,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券批次Id
    * </pre>
    */
-  @XStreamAlias("coupon_stock_id")
+  @WxXmlAlias("coupon_stock_id")
   private String couponStockId;
 
   /**
@@ -60,7 +60,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券id
    * </pre>
    */
-  @XStreamAlias("coupon_id")
+  @WxXmlAlias("coupon_id")
   private String couponId;
 
   /**
@@ -73,7 +73,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券面值,单位是分
    * </pre>
    */
-  @XStreamAlias("coupon_value")
+  @WxXmlAlias("coupon_value")
   private Integer couponValue;
 
   /**
@@ -86,7 +86,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券使用最低限额,单位是分
    * </pre>
    */
-  @XStreamAlias("coupon_minimum")
+  @WxXmlAlias("coupon_minimum")
   private Integer couponMinimum;
 
   /**
@@ -99,7 +99,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券名称
    * </pre>
    */
-  @XStreamAlias("coupon_name")
+  @WxXmlAlias("coupon_name")
   private String couponName;
 
   /**
@@ -112,7 +112,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券状态：SENDED-可用，USED-已实扣，EXPIRED-已过期
    * </pre>
    */
-  @XStreamAlias("coupon_state")
+  @WxXmlAlias("coupon_state")
   private String couponState;
 
   /**
@@ -125,7 +125,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券描述
    * </pre>
    */
-  @XStreamAlias("coupon_desc")
+  @WxXmlAlias("coupon_desc")
   private String couponDesc;
 
   /**
@@ -138,7 +138,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券实际使用金额
    * </pre>
    */
-  @XStreamAlias("coupon_use_value")
+  @WxXmlAlias("coupon_use_value")
   private Integer couponUseValue;
 
   /**
@@ -151,7 +151,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券剩余金额：部分使用情况下，可能会存在券剩余金额
    * </pre>
    */
-  @XStreamAlias("coupon_remain_value")
+  @WxXmlAlias("coupon_remain_value")
   private Integer couponRemainValue;
 
   /**
@@ -164,7 +164,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("begin_time")
+  @WxXmlAlias("begin_time")
   private String beginTime;
 
   /**
@@ -177,7 +177,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("end_time")
+  @WxXmlAlias("end_time")
   private String endTime;
 
   /**
@@ -190,7 +190,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("send_time")
+  @WxXmlAlias("send_time")
   private String sendTime;
 
   /**
@@ -203,7 +203,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券使用后，消耗方商户id
    * </pre>
    */
-  @XStreamAlias("consumer_mch_id")
+  @WxXmlAlias("consumer_mch_id")
   private String consumerMchId;
 
   /**
@@ -216,7 +216,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：代金券发放来源：FULL_SEND-满送 NORMAL-普通发放场景
    * </pre>
    */
-  @XStreamAlias("send_source")
+  @WxXmlAlias("send_source")
   private String sendSource;
 
   /**
@@ -229,7 +229,7 @@ public class WxPayCouponInfoQueryResult extends BaseWxPayResult implements Seria
    * 说明：该代金券是否允许部分使用标识：1-表示支持部分使用
    * </pre>
    */
-  @XStreamAlias("is_partial_use")
+  @WxXmlAlias("is_partial_use")
   private String isPartialUse;
 
   @Override

@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxTerminationContractResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -28,19 +28,19 @@ public class WxTerminationContractResult extends BaseWxPayResult implements Seri
   /**
    * 委托代扣协议ID
    */
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
   /**
    * 模板ID
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
    * 签约协议号
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
 

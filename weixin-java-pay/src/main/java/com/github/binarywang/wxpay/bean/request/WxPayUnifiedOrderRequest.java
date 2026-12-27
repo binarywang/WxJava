@@ -1,14 +1,13 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants.TradeType;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.*;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.annotation.Required;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
@@ -27,7 +26,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Accessors(chain = true)
 public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 4611350167813931828L;
@@ -44,7 +43,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 更多信息，详见文档：https://pay.weixin.qq.com/wiki/doc/api/danpin.php?chapter=9_102&index=2
    * </pre>
    */
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   /**
@@ -57,7 +56,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：终端设备号(门店号或收银设备Id)，注意：PC网页或公众号内支付请传"WEB"
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -71,7 +70,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("body")
+  @WxXmlAlias("body")
   private String body;
 
   /**
@@ -112,8 +111,8 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * └ body String 可选 1000 商品描述信息
    * </pre>
    */
-  @XStreamAlias("detail")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("detail")
+  @WxXmlCData
   private String detail;
 
   /**
@@ -126,8 +125,8 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：  附加数据，在查询API和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据
    * </pre>
    */
-  @XStreamAlias("attach")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("attach")
+  @WxXmlCData
   private String attach;
 
   /**
@@ -141,7 +140,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -154,7 +153,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述： 符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -168,7 +167,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -182,7 +181,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -195,7 +194,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：订单生成时间，格式为yyyyMMddHHmmss，如2009年12月25日9点10分10秒表示为20091225091010。其他详见时间规则
    * </pre>
    */
-  @XStreamAlias("time_start")
+  @WxXmlAlias("time_start")
   private String timeStart;
 
   /**
@@ -209,7 +208,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    *   注意：最短失效时间间隔必须大于5分钟
    * </pre>
    */
-  @XStreamAlias("time_expire")
+  @WxXmlAlias("time_expire")
   private String timeExpire;
 
   /**
@@ -222,7 +221,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：商品标记，代金券或立减优惠功能的参数，说明详见代金券或立减优惠
    * </pre>
    */
-  @XStreamAlias("goods_tag")
+  @WxXmlAlias("goods_tag")
   private String goodsTag;
 
   /**
@@ -236,7 +235,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -251,7 +250,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -264,7 +263,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：trade_type=NATIVE，此参数必传。此id为二维码中包含的商品Id，商户自行定义。
    * </pre>
    */
-  @XStreamAlias("product_id")
+  @WxXmlAlias("product_id")
   private String productId;
 
   /**
@@ -277,7 +276,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：no_credit--指定不能使用信用卡支付
    * </pre>
    */
-  @XStreamAlias("limit_pay")
+  @WxXmlAlias("limit_pay")
   private String limitPay;
 
   /**
@@ -292,7 +291,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 企业号请使用【企业号OAuth2.0接口】获取企业号内成员userid，再调用【企业号userid转openid接口】进行转换
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -307,7 +306,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 下单前需要调用【网页授权获取用户信息】接口获取到用户的Openid。
    * </pre>
    */
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenid;
 
   /**
@@ -320,7 +319,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 描述：Y，传入Y时，支付成功消息和支付详情页将出现开票入口。需要在微信支付商户平台或微信公众平台开通电子发票功能，传此字段才可生效
    * </pre>
    */
-  @XStreamAlias("receipt")
+  @WxXmlAlias("receipt")
   private String receipt;
 
   /**
@@ -340,7 +339,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * }
    * </pre>
    */
-  @XStreamAlias("scene_info")
+  @WxXmlAlias("scene_info")
   private String sceneInfo;
   /**
    * <pre>
@@ -350,7 +349,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 详细参考 https://pay.weixin.qq.com/wiki/doc/api/H5.php?chapter=15_7&index=6
    * </pre>
    */
-  @XStreamAlias("fingerprint")
+  @WxXmlAlias("fingerprint")
   private String fingerprint;
   /**
    * <pre>
@@ -361,7 +360,7 @@ public class WxPayUnifiedOrderRequest extends BaseWxPayRequest {
    * 详细参考 https://pay.weixin.qq.com/wiki/doc/api/allocation_sl.php?chapter=24_3&index=3
    * </pre>
    */
-  @XStreamAlias("profit_sharing")
+  @WxXmlAlias("profit_sharing")
   private String profitSharing;
 
   /**

@@ -1,0 +1,13 @@
+{
+  "start": "purpose",
+  "steps": {
+    "purpose": {
+      "question": "资金用途是什么？",
+      "options": {"refund": ["原订单退款", "pay-refund"], "transfer": ["新版单笔商家转账", "@confirmation"], "batch": ["存量批量转账", "!核对 MerchantTransferService 与商户已开通的产品。"]}
+    },
+    "confirmation": {
+      "question": "收款人如何确认？",
+      "options": {"confirm": ["逐笔确认", "pay-transfer"], "authorized": ["已取得收款授权", "!核对 TransferService.transferBillsAfterAuthorization 和授权状态，不能直接使用普通单笔示例。"]}
+    }
+  }
+}

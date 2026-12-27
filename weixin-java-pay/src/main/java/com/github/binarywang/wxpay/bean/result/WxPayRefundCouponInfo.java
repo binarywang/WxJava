@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -30,7 +30,7 @@ public class WxPayRefundCouponInfo implements Serializable {
    * 描述：退款代金券ID, $n为下标，$m为下标，从0开始编号
    * </pre>
    */
-  @XStreamAlias("coupon_refund_id")
+  @WxXmlAlias("coupon_refund_id")
   private String couponRefundId;
 
   /**
@@ -43,7 +43,7 @@ public class WxPayRefundCouponInfo implements Serializable {
    * 描述：单个退款代金券支付金额, $n为下标，$m为下标，从0开始编号
    * </pre>
    */
-  @XStreamAlias("coupon_refund_fee")
+  @WxXmlAlias("coupon_refund_fee")
   private Integer couponRefundFee;
 
   /**
@@ -58,7 +58,7 @@ public class WxPayRefundCouponInfo implements Serializable {
    * $n为下标,$m为下标,从0开始编号，举例：coupon_type_$0_$1
    * </pre>
    */
-  @XStreamAlias("coupon_type")
+  @WxXmlAlias("coupon_type")
   private String couponType;
 
 }

@@ -1,15 +1,13 @@
 package com.github.binarywang.wxpay.bean.notify;
 
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
-import com.thoughtworks.xstream.annotations.XStreamOmitField;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
+import me.chanjar.weixin.common.util.xml.WxXmlOmitField;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 
 /**
  * 微信支付订单和退款的异步通知共用的响应类.
@@ -20,18 +18,18 @@ import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayNotifyResponse {
-  @XStreamOmitField
+  @WxXmlOmitField
   private static final transient String FAIL = "FAIL";
-  @XStreamOmitField
+  @WxXmlOmitField
   private static final transient String SUCCESS = "SUCCESS";
 
-  @XStreamAlias("return_code")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("return_code")
+  @WxXmlCData
   private String returnCode;
-  @XStreamConverter(value = XStreamCDataConverter.class)
-  @XStreamAlias("return_msg")
+  @WxXmlCData
+  @WxXmlAlias("return_msg")
   private String returnMsg;
 
   /**
@@ -42,9 +40,7 @@ public class WxPayNotifyResponse {
    */
   public static String fail(String msg) {
     WxPayNotifyResponse response = new WxPayNotifyResponse(FAIL, msg);
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.autodetectAnnotations(true);
-    return xstream.toXML(response).replace("\n", "").replace("  ", "");
+    return WxXmlMapper.toXml(response);
   }
 
   /**
@@ -55,9 +51,7 @@ public class WxPayNotifyResponse {
    */
   public static String success(String msg) {
     WxPayNotifyResponse response = new WxPayNotifyResponse(SUCCESS, msg);
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.autodetectAnnotations(true);
-    return xstream.toXML(response).replace("\n", "").replace("  ", "");
+    return WxXmlMapper.toXml(response);
   }
 
   /**
@@ -67,7 +61,7 @@ public class WxPayNotifyResponse {
    * @return the string
    */
   public static String failResp(String msg) {
-    return generateXml(FAIL, msg);
+    return fail(msg);
   }
 
   /**
@@ -77,14 +71,6 @@ public class WxPayNotifyResponse {
    * @return the string
    */
   public static String successResp(String msg) {
-    return generateXml(SUCCESS, msg);
-  }
-
-
-  /**
-   * 使用格式化字符串生成xml字符串
-   */
-  private static String generateXml(String code, String msg) {
-    return String.format("<xml><return_code><![CDATA[%s]]></return_code><return_msg><![CDATA[%s]]></return_msg></xml>", code, msg);
+    return success(msg);
   }
 }

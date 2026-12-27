@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,7 +25,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayQueryRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 1972288742207813985L;
 
@@ -40,7 +40,7 @@ public class EntPayQueryRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   @Override

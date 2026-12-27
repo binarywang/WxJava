@@ -164,6 +164,15 @@ public class WxPayBillResultTest {
     WxPayBillResult.fromRawBillResultString(input, "SUCCESS");
   }
 
+  @Test(dataProvider = "billSamples", expectedExceptions = IllegalArgumentException.class,
+    expectedExceptionsMessageRegExp = ".*第 2 条.*")
+  public void testTruncatedSecondRowWithCrLf(String type, String sample) {
+    String[] lines = sample.split("\n");
+    String truncated = lines[1].substring(0, lines[1].lastIndexOf(",`"));
+    String input = String.join("\r\n", lines[0], lines[1], truncated, lines[2], lines[3]);
+    WxPayBillResult.fromRawBillResultString(input, type);
+  }
+
   @Test
   public void testManyRowsAndTrailingEmptyField() {
     String[] lines = PAY_BILL_RESULT_SUCCESS_CONTENT.split("\n");

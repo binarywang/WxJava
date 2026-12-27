@@ -1,11 +1,11 @@
 package com.github.binarywang.wxpay.bean.profitsharing.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -23,7 +23,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 7435709584788869456L;
 
@@ -35,29 +35,29 @@ public class ProfitSharingResult extends BaseWxPayResult implements Serializable
   /**
    * 微信订单号.
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
   /**
    * 商户分账单号.
    */
-  @XStreamAlias("out_order_no")
+  @WxXmlAlias("out_order_no")
   private String outOrderNo;
   /**
    * 微信分账单号.
    */
-  @XStreamAlias("order_id")
+  @WxXmlAlias("order_id")
   private String orderId;
 
   /**
    * 分账单状态.
    */
-  @XStreamAlias("status")
+  @WxXmlAlias("status")
   private String status;
 
   /**
    * 分账接收方列表
    */
-  @XStreamAlias("receivers")
+  @WxXmlAlias("receivers")
   private String receivers;
 
   /**

@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -17,7 +17,7 @@ import org.w3c.dom.Document;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayFacepayResult extends BaseWxPayResult {
   private static final long serialVersionUID = -4116580976046716911L;
 
@@ -31,7 +31,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 调用接口提交的终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -44,7 +44,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 用户在商户appid 下的唯一标识
    * </pre>
    **/
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -57,7 +57,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 用户是否关注公众账号，仅在公众账号类型支付有效，取值范围：Y或N;Y-关注;N-未关注
    * </pre>
    **/
-  @XStreamAlias("is_subscribe")
+  @WxXmlAlias("is_subscribe")
   private String isSubscribe;
 
   /**
@@ -70,7 +70,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 子商户appid下用户唯一标识，如需返回则请求时需要传sub_appid
    * </pre>
    **/
-  @XStreamAlias("sub_openid")
+  @WxXmlAlias("sub_openid")
   private String subOpenid;
 
   /**
@@ -83,7 +83,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 用户是否关注子公众账号，仅在公众账号类型支付有效，取值范围：Y或N;Y-关注;N-未关注
    * </pre>
    **/
-  @XStreamAlias("sub_is_subscribe")
+  @WxXmlAlias("sub_is_subscribe")
   private String subsSubscribe;
 
   /**
@@ -96,7 +96,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 支付类型为 FACEPAY(即刷脸支付)
    * </pre>
    **/
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -109,7 +109,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 银行类型，采用字符串类型的银行标识，值列表详见银行类型
    * </pre>
    **/
-  @XStreamAlias("bank_type")
+  @WxXmlAlias("bank_type")
   private String bankType;
 
   /**
@@ -122,7 +122,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    **/
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -135,7 +135,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 订单总金额，单位为分，只能为整数，详见支付金额
    * </pre>
    **/
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -148,7 +148,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    **/
-  @XStreamAlias("cash_fee_type")
+  @WxXmlAlias("cash_fee_type")
   private String cashFeeType;
 
   /**
@@ -161,7 +161,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 订单现金支付金额，详见支付金额
    * </pre>
    **/
-  @XStreamAlias("cash_fee")
+  @WxXmlAlias("cash_fee")
   private Integer cashFee;
 
   /**
@@ -174,7 +174,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 微信支付订单号
    * </pre>
    **/
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -187,7 +187,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 商户系统的订单号，与请求一致。
    * </pre>
    **/
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -200,7 +200,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 实际提交的返回
    * </pre>
    **/
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -213,7 +213,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 商家数据包，原样返回
    * </pre>
    **/
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -226,7 +226,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 新增返回，单品优惠功能字段，需要接入请见详细说明
    * </pre>
    **/
-  @XStreamAlias("promotion_detail")
+  @WxXmlAlias("promotion_detail")
   private String promotionDetail;
 
   /**
@@ -239,7 +239,7 @@ public class WxPayFacepayResult extends BaseWxPayResult {
    * 订单生成时间，格式为yyyyMMddHHmmss，如2009年12月25日9点10分10秒表示为20091225091010。详见时间规则
    * </pre>
    **/
-  @XStreamAlias("time_end")
+  @WxXmlAlias("time_end")
   private String timeEnd;
 
   /**

@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import java.util.Map;
 
 /**
@@ -12,7 +12,7 @@ import java.util.Map;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayDefaultRequest extends BaseWxPayRequest {
   @Override
   protected void checkConstraints() {

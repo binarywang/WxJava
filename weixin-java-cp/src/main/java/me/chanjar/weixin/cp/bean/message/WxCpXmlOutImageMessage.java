@@ -1,23 +1,22 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamMediaIdConverter;
 
 /**
  * The type Wx cp xml out image message.
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class WxCpXmlOutImageMessage extends WxCpXmlOutMessage {
   private static final long serialVersionUID = -1099446240667237313L;
 
-  @XStreamAlias("Image")
-  @XStreamConverter(value = XStreamMediaIdConverter.class)
+  @WxXmlAlias("Image")
+  @WxXmlCData(child = "MediaId")
   private String mediaId;
 
   /**

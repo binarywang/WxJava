@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayQueryCommentRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 2633600418272768186L;
 
@@ -35,7 +35,7 @@ public class WxPayQueryCommentRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("begin_time")
+  @WxXmlAlias("begin_time")
   private String beginTime;
 
   /**
@@ -49,7 +49,7 @@ public class WxPayQueryCommentRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("end_time")
+  @WxXmlAlias("end_time")
   private String endTime;
 
   /**
@@ -63,7 +63,7 @@ public class WxPayQueryCommentRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("offset")
+  @WxXmlAlias("offset")
   private Integer offset;
 
   /**
@@ -76,7 +76,7 @@ public class WxPayQueryCommentRequest extends BaseWxPayRequest {
    * 描述：一次拉取的条数, 最大值是200，默认是200
    * </pre>
    */
-  @XStreamAlias("limit")
+  @WxXmlAlias("limit")
   private Integer limit;
 
   /**

@@ -1,11 +1,10 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -14,7 +13,7 @@ import java.util.List;
 /**
  * The type Wx cp xml out news message.
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class WxCpXmlOutNewsMessage extends WxCpXmlOutMessage {
@@ -23,13 +22,13 @@ public class WxCpXmlOutNewsMessage extends WxCpXmlOutMessage {
   /**
    * The Articles.
    */
-  @XStreamAlias("Articles")
+  @WxXmlAlias("Articles")
   protected final List<Item> articles = new ArrayList<>();
 
   /**
    * The Article count.
    */
-  @XStreamAlias("ArticleCount")
+  @WxXmlAlias("ArticleCount")
   protected int articleCount;
 
   /**
@@ -53,25 +52,25 @@ public class WxCpXmlOutNewsMessage extends WxCpXmlOutMessage {
   /**
    * The type Item.
    */
-  @XStreamAlias("item")
+  @WxXmlAlias("item")
   @Data
   public static class Item implements Serializable {
     private static final long serialVersionUID = -8672761162722733622L;
 
-    @XStreamAlias("Title")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Title")
+    @WxXmlCData
     private String title;
 
-    @XStreamAlias("Description")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Description")
+    @WxXmlCData
     private String description;
 
-    @XStreamAlias("PicUrl")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("PicUrl")
+    @WxXmlCData
     private String picUrl;
 
-    @XStreamAlias("Url")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Url")
+    @WxXmlCData
     private String url;
 
   }

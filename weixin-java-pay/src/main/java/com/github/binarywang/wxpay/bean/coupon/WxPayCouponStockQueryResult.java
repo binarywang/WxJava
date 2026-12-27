@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.coupon;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 4644274730788451926L;
   /**
@@ -35,7 +35,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：微信支付分配的终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -48,7 +48,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券批次Id
    * </pre>
    */
-  @XStreamAlias("coupon_stock_id")
+  @WxXmlAlias("coupon_stock_id")
   private String couponStockId;
 
   /**
@@ -61,7 +61,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券名称
    * </pre>
    */
-  @XStreamAlias("coupon_name")
+  @WxXmlAlias("coupon_name")
   private String couponName;
 
   /**
@@ -74,7 +74,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券面值,单位是分
    * </pre>
    */
-  @XStreamAlias("coupon_value")
+  @WxXmlAlias("coupon_value")
   private Integer couponValue;
 
   /**
@@ -87,7 +87,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券使用最低限额,单位是分
    * </pre>
    */
-  @XStreamAlias("coupon_mininumn")
+  @WxXmlAlias("coupon_mininumn")
   private Integer couponMinimum;
 
   /**
@@ -100,7 +100,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：批次状态： 1-未激活；2-审批中；4-已激活；8-已作废；16-中止发放；
    * </pre>
    */
-  @XStreamAlias("coupon_stock_status")
+  @WxXmlAlias("coupon_stock_status")
   private Integer couponStockStatus;
 
   /**
@@ -113,7 +113,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券数量
    * </pre>
    */
-  @XStreamAlias("coupon_total")
+  @WxXmlAlias("coupon_total")
   private Integer couponTotal;
 
   /**
@@ -126,7 +126,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券每个人最多能领取的数量, 如果为0，则表示没有限制
    * </pre>
    */
-  @XStreamAlias("max_quota")
+  @WxXmlAlias("max_quota")
   private Integer maxQuota;
 
   /**
@@ -139,7 +139,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券已经发送的数量
    * </pre>
    */
-  @XStreamAlias("is_send_num")
+  @WxXmlAlias("is_send_num")
   private Integer isSendNum;
 
   /**
@@ -152,7 +152,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("begin_time")
+  @WxXmlAlias("begin_time")
   private String beginTime;
 
   /**
@@ -165,7 +165,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("end_time")
+  @WxXmlAlias("end_time")
   private String endTime;
 
   /**
@@ -178,7 +178,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：格式为时间戳
    * </pre>
    */
-  @XStreamAlias("create_time")
+  @WxXmlAlias("create_time")
   private String createTime;
 
   /**
@@ -191,7 +191,7 @@ public class WxPayCouponStockQueryResult extends BaseWxPayResult implements Seri
    * 说明：代金券预算额度
    * </pre>
    */
-  @XStreamAlias("coupon_budget")
+  @WxXmlAlias("coupon_budget")
   private Integer couponBudget;
 
   @Override

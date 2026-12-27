@@ -1,0 +1,76 @@
+# WxJava
+
+> 微信生态 Java SDK。为已有业务系统接入功能时，先确认用户项目解析的版本。以下链接指向 develop。
+
+## Integration
+
+- [首次接入向导与本地 JAR 检查](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md)
+- [本地 MCP Server](https://github.com/binarywang/WxJava/blob/develop/docs/ai/mcp.md)
+- [本地项目诊断](https://github.com/binarywang/WxJava/blob/develop/docs/ai/doctor.md)
+- [Agent 接入评测](https://github.com/binarywang/WxJava/blob/develop/docs/ai/evaluation.md)
+- [按业务意图查找能力](https://github.com/binarywang/WxJava/blob/develop/docs/ai/capabilities.json)
+- [接入完整性检查](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#接入完整性检查)
+- [定位已有 SDK 调用与复用候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对已有实现)
+- [生成接入方案与验收清单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#生成接入方案)
+- [搜索、安装与版本化文档](https://github.com/binarywang/WxJava/blob/develop/docs/ai/tools.md)
+- [统一 Skill](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava/SKILL.md)
+- [版本核对](https://github.com/binarywang/WxJava/blob/develop/docs/ai/compatibility.md)
+- [API 索引](https://github.com/binarywang/WxJava/blob/develop/docs/ai/reference/README.md)
+- [Service 源码目录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/reference/modules.json)
+- [业务需求与服务映射](https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md)
+- [依赖、账号与配置](https://github.com/binarywang/WxJava/blob/develop/docs/ai/configuration.md)
+- [模块选择](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-module-selector/SKILL.md)
+- [业务接入](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-guide/SKILL.md)
+- [离线业务示例](https://github.com/binarywang/WxJava/blob/develop/docs/ai/examples/README.md)
+- [常见错误](https://github.com/binarywang/WxJava/blob/develop/docs/ai/troubleshooting/README.md)
+- [接入检查](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-integration-review/SKILL.md)
+- [故障排查](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-troubleshooter/SKILL.md)
+- [升级迁移](https://github.com/binarywang/WxJava/blob/develop/skills/wxjava-upgrade-guide/SKILL.md)
+
+## Scenarios
+
+- [小程序登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-login.md)
+- [小程序获取手机号](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-phone.md)
+- [公众号网页授权登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-oauth.md)
+- [公众号消息接收与回复](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-message.md)
+- [企业微信应用消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-message.md)
+- [微信支付 V3 JSAPI 下单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-jsapi.md)
+- [微信支付 V3 支付成功回调](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-notify.md)
+- [微信支付 V3 退款](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund.md)
+
+## More scenarios
+
+- [业务场景索引](https://github.com/binarywang/WxJava/blob/develop/docs/ai/business.md)
+- [跨模块流程](https://github.com/binarywang/WxJava/blob/develop/docs/ai/workflows.md)
+- [小程序订阅消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-subscribe.md)
+- [生成小程序码](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-code.md)
+- [小程序文本内容安全](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-content.md)
+- [小程序物流助手查轨迹](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-logistics.md)
+- [公众号模板消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-template.md)
+- [公众号菜单管理](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-menu.md)
+- [公众号用户标签](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-tags.md)
+- [公众号 JS-SDK 签名](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-js-sdk.md)
+- [企业微信通讯录同步](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-directory.md)
+- [企业微信客户联系](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-customers.md)
+- [企业微信网页授权](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-oauth.md)
+- [企业微信群机器人](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-robot.md)
+- [普通商户 V3 Native 扫码支付](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-native.md)
+- [普通商户 V3 APP 支付](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-app.md)
+- [普通商户 V3 H5 支付](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-h5.md)
+- [新版商家转账](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-transfer.md)
+- [V3 交易账单下载](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-bill.md)
+- [第三方平台授权](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-authorize.md)
+- [代公众号读取菜单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-mp.md)
+- [代小程序生成小程序码](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-miniapp.md)
+- [微信小店商品管理](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-product.md)
+- [微信小店订单查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-order.md)
+- [微信小店订单发货](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-delivery.md)
+- [微信小店售后查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-after-sale.md)
+- [Redis 共享公众号令牌](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/shared-redis.md)
+- [公众号多账号选择](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/multi-account.md)
+- [小程序多租户](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/multi-tenant.md)
+- [公众号 HTTP 正向代理](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/http-proxy.md)
+
+## SDK development
+
+- [SDK 贡献指南](https://github.com/binarywang/WxJava/blob/develop/AGENTS.md)

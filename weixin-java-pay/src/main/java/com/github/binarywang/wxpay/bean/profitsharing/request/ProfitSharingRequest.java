@@ -1,9 +1,9 @@
 package com.github.binarywang.wxpay.bean.profitsharing.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class ProfitSharingRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 212049937430575842L;
   /**
@@ -31,7 +31,7 @@ public class ProfitSharingRequest extends BaseWxPayRequest {
    * 描述：微信支付订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   @Required
   private String transactionId;
   /**
@@ -44,7 +44,7 @@ public class ProfitSharingRequest extends BaseWxPayRequest {
    * 描述：商户系统内部的分账单号，在商户系统内部唯一（单次分账、多次分账、完结分账应使用不同的商户分账单号），同一分账单号多次请求等同一次。只能是数字、大小写字母_-|*@
    * </pre>
    */
-  @XStreamAlias("out_order_no")
+  @WxXmlAlias("out_order_no")
   @Required
   private String outOrderNo;
   /**
@@ -70,7 +70,7 @@ public class ProfitSharingRequest extends BaseWxPayRequest {
    * 描述：分账接收方列表，不超过50个json对象，不能设置分账方作为分账接受方，使用Json格式
    * </pre>
    */
-  @XStreamAlias("receivers")
+  @WxXmlAlias("receivers")
   @Required
   private String receivers;
 

@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxH5EntrustResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -27,13 +27,13 @@ public class WxH5EntrustResult extends BaseWxPayResult implements Serializable {
   /**
    * 业务结果描述
    */
-  @XStreamAlias("result_msg")
+  @WxXmlAlias("result_msg")
   private String resultMsg;
 
   /**
    * 跳转url
    */
-  @XStreamAlias("redirect_url")
+  @WxXmlAlias("redirect_url")
   private String redirectUrl;
 
   @Override

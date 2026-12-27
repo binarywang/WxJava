@@ -1,0 +1,4 @@
+interface:
+  display_name: "WxJava 接入检查"
+  short_description: "核对业务项目中的 WxJava 接入、版本、账号隔离和状态处理"
+  default_prompt: "使用 $wxjava-integration-review 检查当前项目的微信接入。"

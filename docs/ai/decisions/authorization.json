@@ -1,0 +1,13 @@
+{
+  "start": "subject",
+  "steps": {
+    "subject": {
+      "question": "需要用户授权还是商家授权平台代运营？",
+      "options": {"user": ["用户登录", "!进入 login 决策树确认登录终端。"], "platform": ["第三方平台代运营", "open-authorize", "@product"]}
+    },
+    "product": {
+      "question": "代哪个产品调用？",
+      "options": {"mp": ["公众号", "open-mp"], "miniapp": ["小程序", "open-miniapp"], "both": ["两者", "open-mp", "open-miniapp"]}
+    }
+  }
+}

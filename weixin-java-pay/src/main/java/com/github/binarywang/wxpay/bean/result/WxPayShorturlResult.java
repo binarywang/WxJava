@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayShorturlResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -2121902492357304418L;
 
@@ -33,7 +33,7 @@ public class WxPayShorturlResult extends BaseWxPayResult implements Serializable
    * 转换后的URL
    * </pre>
    */
-  @XStreamAlias("short_url")
+  @WxXmlAlias("short_url")
   private String shortUrl;
 
   /**

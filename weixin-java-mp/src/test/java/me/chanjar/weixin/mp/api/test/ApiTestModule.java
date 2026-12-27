@@ -1,5 +1,6 @@
 package me.chanjar.weixin.mp.api.test;
 
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Map;
@@ -21,8 +22,6 @@ import org.slf4j.LoggerFactory;
 
 import com.google.inject.Binder;
 import com.google.inject.Module;
-import com.thoughtworks.xstream.XStream;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.mp.api.WxMpService;
 
@@ -423,10 +422,7 @@ public class ApiTestModule implements Module {
 
   @SuppressWarnings("unchecked")
   private <T> T fromXml(Class<T> clazz, InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.alias("xml", clazz);
-    xstream.processAnnotations(clazz);
-    return (T) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(clazz, is);
   }
 
 }

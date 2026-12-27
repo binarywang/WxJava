@@ -1,16 +1,15 @@
 package cn.binarywang.wx.miniapp.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import cn.binarywang.wx.miniapp.util.xml.XStreamTransformer;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 
@@ -21,7 +20,7 @@ import java.io.Serializable;
  * created on  2019-06-22
  */
 @Data
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Accessors(chain = true)
 @Builder
 @AllArgsConstructor
@@ -29,19 +28,19 @@ import java.io.Serializable;
 public class WxMaXmlOutMessage implements WxMaOutMessage {
   private static final long serialVersionUID = 4241135225946919153L;
 
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   protected String toUserName;
 
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   protected String fromUserName;
 
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   protected Long createTime;
 
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   protected String msgType;
 
   @SuppressWarnings("unchecked")

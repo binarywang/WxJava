@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -17,7 +17,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayQueryExchangeRateResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 2269734222658532364L;
 
@@ -28,7 +28,7 @@ public class WxPayQueryExchangeRateResult extends BaseWxPayResult implements Ser
    * String(10)
    * SUCCESS	外币币种，详细请见参数规定
    */
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -39,7 +39,7 @@ public class WxPayQueryExchangeRateResult extends BaseWxPayResult implements Ser
    * 20150807131545
    * 格式：yyyyMMddhhmmss
    */
-  @XStreamAlias("rate_time")
+  @WxXmlAlias("rate_time")
   private String rateTime;
 
   /**
@@ -50,7 +50,7 @@ public class WxPayQueryExchangeRateResult extends BaseWxPayResult implements Ser
    * 系统错误
    * 外币标准单位乘以100折算为人民币的金额，保留4位小数(如：100美元按当时汇率折算返回的先汇卖出价是628.2100)
    */
-  @XStreamAlias("rate")
+  @WxXmlAlias("rate")
   private String rate;
 
   @Override

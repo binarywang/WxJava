@@ -1,0 +1,74 @@
+"""Collect evidence for a manual integration review, without executing business code."""
+import re
+
+if __package__:
+  from .doctor import config_keys
+  from .reuse import clean, inspect_java
+else:
+  from doctor import config_keys
+  from reuse import clean, inspect_java
+
+
+def collect(path, relative, scenarios, evidence):
+  if path.suffix != ".java":
+    if "test" not in relative.parts and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
+      try:
+        for key, line in config_keys(path):
+          if key.startswith("wx."):
+            evidence["keys"].setdefault(key.lower().replace("-", ""), {"file": relative.as_posix(), "line": line})
+      except (OSError, UnicodeError):
+        evidence["unreadable"] += 1
+    return
+  try:
+    source = clean(path.read_text(encoding="utf-8"))
+  except (OSError, UnicodeError):
+    evidence["unreadable"] += 1
+    return
+  if "test" in relative.parts:
+    if re.search(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest)\b", source):
+      for name, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
+        if rank == 0 and len(evidence["tests"][name]) < 5:
+          evidence["tests"][name].append(hit)
+    return
+  for match in re.finditer(r"\b(catch\s*\([^)]*\)\s*\{|throws\s+[\w.]+)", source):
+    marker = "throws" if match[1].startswith("throws") else "catch"
+    if marker == "catch" and re.match(r"\s*}", source[match.end():]):
+      marker = "emptyCatch"
+    evidence["exceptions"].setdefault(relative.as_posix(), {}).setdefault(marker, source.count("\n", 0, match.start()) + 1)
+
+
+def summarize(step, dependency, evidence, resolved):
+  artifact = dependency["artifact"]
+  state = "unconfirmed"
+  if artifact and artifact in resolved:
+    state = "resolved"
+  elif artifact and artifact in dependency["existing"]:
+    state = "declared"
+  calls = [hit for hit in step["reuseEvidence"] if hit["kind"] == "call"]
+  markers = []
+  for call in calls:
+    for kind, line in evidence["exceptions"].get(call["file"], {}).items():
+      markers.append({"file": call["file"], "line": line, "kind": kind})
+  keys = []
+  sample = dependency.get("configurationExample", "")
+  prefix = dependency["module"]
+  # Dynamic account names are not fixed configuration keys.
+  if sample.startswith(f"wx:\n  {prefix}:"):
+    for prop in re.findall(r"(?m)^    ([\w-]+):", sample):
+      name = f"wx.{prefix}.{prop}"
+      keys.append({"key": name, "location": evidence["keys"].get(name.replace("-", ""))})
+  tests = evidence["tests"][step["scenario"]]
+  pending = []
+  if state != "resolved":
+    pending.append("核实启动模块实际解析的依赖")
+  if not keys or any(not k["location"] for k in keys):
+    pending.append("核实生效配置、动态绑定及外部配置来源")
+  if not calls:
+    pending.append("跟踪业务入口和间接封装，确认场景调用")
+  if any(row["kind"] == "emptyCatch" for row in markers):
+    pending.append("核对同文件空 catch 是否吞掉业务异常")
+  pending.append("检查实际调用的异常传播、补偿及日志脱敏")
+  pending.append("运行相关隔离测试并核对验收项" if tests else "查找间接测试或补充失败路径测试")
+  return {"dependency": state, "configuration": keys, "calls": calls,
+          "exceptionMarkers": markers, "testCandidates": tests,
+          "unreadableFiles": evidence["unreadable"], "pending": pending}

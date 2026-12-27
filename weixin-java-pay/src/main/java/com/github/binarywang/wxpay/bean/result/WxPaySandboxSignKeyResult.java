@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -18,7 +18,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPaySandboxSignKeyResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -5793375529340378941L;
 
@@ -32,7 +32,7 @@ public class WxPaySandboxSignKeyResult extends BaseWxPayResult implements Serial
    * 返回的沙箱密钥
    * </pre>
    */
-  @XStreamAlias("sandbox_signkey")
+  @WxXmlAlias("sandbox_signkey")
   private String sandboxSignKey;
 
   /**

@@ -1,0 +1,77 @@
+"""Find scenario-specific Java reuse hints without returning application source text."""
+import re
+
+# Mask literals before matching imports, declarations and direct calls. Preserve line numbers.
+IGNORED = re.compile(r'''(?://[^\n]*|/\*.*?(?:\*/|\Z)|""".*?(?:"""|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')''', re.S)
+IMPORT = re.compile(r"\bimport\s+([\w.]+)\s*;")
+COMPONENT = re.compile(r"Wx\w*(?:Services?|ConfigImpl|RedisOps)$")
+CALL = re.compile(r"(?<![\w$.])(?:this\s*\.\s*)?([\w$]+)((?:\s*\.\s*\w+\s*\(\s*\))*\s*\.\s*\w+\s*\()")
+
+
+def clean(source):
+  return IGNORED.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
+
+
+def declarations(source, types):
+  imports = set(IMPORT.findall(source))
+  for name in sorted(types):
+    simple = name.rsplit(".", 1)[-1]
+    if simple not in source:
+      continue
+    pattern = re.escape(name)
+    if name in imports:
+      pattern += "|" + re.escape(simple)
+    for match in re.finditer(r"(?<![\w$.])(?:" + pattern + r")\s+([\w$]+)\s*(?=[,;=)(])", source):
+      yield name, match[1], match.start(), source[match.end()] == "("
+
+
+def calls(source):
+  for match in CALL.finditer(source):
+    yield match[1], ".".join(re.findall(r"\.\s*(\w+)", match[2])), match.start()
+
+
+def targets(examples):
+  """Use the selected guide version as the source of SDK type and method names."""
+  result = {}
+  for example in examples:
+    source = clean(example)
+    types = {name for name in IMPORT.findall(source) if COMPONENT.fullmatch(name.split(".")[-1])}
+    for name, variable, _, factory in declarations(source, types):
+      methods = result.setdefault(name, set())
+      if not factory:
+        methods.update(chain for receiver, chain, _ in calls(source) if receiver == variable)
+  return result
+
+
+def inspect_java(path, relative, scenarios):
+  try:
+    raw = path.read_text(encoding="utf-8")
+  except (UnicodeError, OSError):
+    return
+  if "Wx" not in raw:
+    return
+  source = clean(raw)
+  types = {name for target in scenarios.values() for name in target}
+  declared = list(declarations(source, types))
+  if not declared:
+    return
+  references = {}
+  for receiver, chain, offset in calls(source):
+    references.setdefault(receiver, {}).setdefault(chain, offset)
+  for scenario, target in scenarios.items():
+    hits = []
+    for name, variable, offset, factory in declared:
+      if name not in target:
+        continue
+      hits.append((1 if factory else 2, offset, name, ""))
+      if not factory:
+        for chain in target[name]:
+          if chain in references.get(variable, {}):
+            hits.append((0, references[variable][chain], name, chain))
+    if hits:
+      rank, offset, name, chain = min(hits)
+      evidence = {"file": relative, "line": source.count("\n", 0, offset) + 1,
+                  "type": name, "kind": ("call", "returnType", "declaration")[rank]}
+      if chain:
+        evidence["method"] = chain
+      yield scenario, rank, evidence

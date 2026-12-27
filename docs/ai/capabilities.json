@@ -1,0 +1,494 @@
+{
+  "clarifications": [
+    {
+      "aliases": [
+        "微信登录",
+        "微信扫码登录"
+      ],
+      "candidates": [
+        "miniapp-login",
+        "mp-oauth",
+        "cp-oauth"
+      ],
+      "question": "入口是小程序、公众号内网页、企业微信还是网站扫码？网站扫码需另查开放平台网站应用授权，不套用公众号示例。"
+    },
+    {
+      "aliases": [
+        "微信收款",
+        "微信支付"
+      ],
+      "candidates": [
+        "pay-jsapi",
+        "pay-native",
+        "pay-app",
+        "pay-h5"
+      ],
+      "question": "用户在小程序或微信内网页、扫码场景、原生 APP 还是微信外移动浏览器付款？"
+    },
+    {
+      "aliases": [
+        "给微信群发消息",
+        "微信群通知"
+      ],
+      "candidates": [
+        "cp-robot",
+        "cp-message"
+      ],
+      "question": "收件人是企业微信群、应用可见成员还是普通个人微信群？普通群不套用企业机器人示例。"
+    },
+    {
+      "aliases": [
+        "微信商城发货",
+        "订单发货"
+      ],
+      "candidates": [
+        "store-delivery"
+      ],
+      "question": "订单来自微信小店还是小程序发货信息管理？后者需要另查小程序订单发货接口。"
+    },
+    {
+      "aliases": [
+        "微信授权"
+      ],
+      "candidates": [
+        "mp-oauth",
+        "cp-oauth",
+        "open-authorize"
+      ],
+      "question": "是网页用户登录、企业成员登录，还是商家授权第三方平台？"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "miniapp-login",
+      "title": "小程序登录",
+      "module": "miniapp",
+      "aliases": [
+        "小程序登录",
+        "wx.login",
+        "code2session",
+        "小程序授权登录"
+      ],
+      "requires": "用户在小程序内，有新的登录 code",
+      "guide": "scenarios/miniapp-login.md"
+    },
+    {
+      "id": "miniapp-phone",
+      "title": "小程序获取手机号",
+      "module": "miniapp",
+      "aliases": [
+        "获取手机号",
+        "手机号码",
+        "一键绑定手机",
+        "getPhoneNumber"
+      ],
+      "requires": "拿到手机号按钮授权码，已识别当前用户",
+      "guide": "scenarios/miniapp-phone.md"
+    },
+    {
+      "id": "mp-oauth",
+      "title": "公众号网页授权登录",
+      "module": "mp",
+      "aliases": [
+        "公众号登录",
+        "公众号网页授权",
+        "微信内网页登录",
+        "snsapi_base"
+      ],
+      "requires": "公众号已配置网页授权域名",
+      "guide": "scenarios/mp-oauth.md"
+    },
+    {
+      "id": "mp-message",
+      "title": "公众号消息接收与回复",
+      "module": "mp",
+      "aliases": [
+        "公众号自动回复",
+        "公众号消息接收",
+        "公众号回调"
+      ],
+      "requires": "明确消息模式，示例仅覆盖明文",
+      "guide": "scenarios/mp-message.md"
+    },
+    {
+      "id": "cp-message",
+      "title": "企业微信应用消息",
+      "module": "cp",
+      "aliases": [
+        "给员工发通知",
+        "企业微信应用消息",
+        "企业内部通知"
+      ],
+      "requires": "自建应用可见目标成员",
+      "guide": "scenarios/cp-message.md"
+    },
+    {
+      "id": "pay-jsapi",
+      "title": "微信支付 V3 JSAPI 下单",
+      "module": "pay",
+      "aliases": [
+        "小程序支付",
+        "小程序微信支付",
+        "微信内支付",
+        "JSAPI支付",
+        "公众号支付"
+      ],
+      "requires": "商户绑定应用且已取得同应用 OpenID",
+      "guide": "scenarios/pay-jsapi.md"
+    },
+    {
+      "id": "pay-notify",
+      "title": "微信支付 V3 支付成功回调",
+      "module": "pay",
+      "aliases": [
+        "支付通知",
+        "支付回调",
+        "微信支付回调",
+        "微信支付成功通知"
+      ],
+      "requires": "普通商户 V3 原始报文及完整通知头",
+      "guide": "scenarios/pay-notify.md"
+    },
+    {
+      "id": "pay-refund",
+      "title": "微信支付 V3 退款",
+      "module": "pay",
+      "aliases": [
+        "微信退款",
+        "原路退回",
+        "部分退款"
+      ],
+      "requires": "已支付订单和可退金额",
+      "guide": "scenarios/pay-refund.md"
+    },
+    {
+      "id": "miniapp-subscribe",
+      "title": "小程序订阅消息",
+      "module": "miniapp",
+      "aliases": [
+        "订阅消息",
+        "小程序提醒"
+      ],
+      "requires": "用户已订阅对应模板",
+      "guide": "scenarios/miniapp-subscribe.md"
+    },
+    {
+      "id": "miniapp-code",
+      "title": "生成小程序码",
+      "module": "miniapp",
+      "aliases": [
+        "小程序码",
+        "小程序二维码",
+        "无限码"
+      ],
+      "requires": "有可访问的小程序页面",
+      "guide": "scenarios/miniapp-code.md"
+    },
+    {
+      "id": "miniapp-content",
+      "title": "小程序文本内容安全",
+      "module": "miniapp",
+      "aliases": [
+        "内容安全",
+        "文本审核",
+        "敏感词审核",
+        "msgSecCheck"
+      ],
+      "requires": "用户身份与内容场景明确",
+      "guide": "scenarios/miniapp-content.md"
+    },
+    {
+      "id": "miniapp-logistics",
+      "title": "小程序物流助手查轨迹",
+      "module": "miniapp",
+      "aliases": [
+        "物流助手",
+        "查快递",
+        "查轨迹"
+      ],
+      "requires": "已有物流助手运单",
+      "guide": "scenarios/miniapp-logistics.md"
+    },
+    {
+      "id": "mp-template",
+      "title": "公众号模板消息",
+      "module": "mp",
+      "aliases": [
+        "模板消息",
+        "公众号通知"
+      ],
+      "requires": "公众号已选择模板",
+      "guide": "scenarios/mp-template.md"
+    },
+    {
+      "id": "mp-menu",
+      "title": "公众号菜单管理",
+      "module": "mp",
+      "aliases": [
+        "自定义菜单",
+        "公众号菜单"
+      ],
+      "requires": "有菜单管理权限",
+      "guide": "scenarios/mp-menu.md"
+    },
+    {
+      "id": "mp-tags",
+      "title": "公众号用户标签",
+      "module": "mp",
+      "aliases": [
+        "粉丝标签",
+        "用户打标签",
+        "用户标签"
+      ],
+      "requires": "标签和用户属于同一公众号",
+      "guide": "scenarios/mp-tags.md"
+    },
+    {
+      "id": "mp-js-sdk",
+      "title": "公众号 JS-SDK 签名",
+      "module": "mp",
+      "aliases": [
+        "JS-SDK",
+        "页面签名",
+        "wx.config"
+      ],
+      "requires": "已配置业务页面域名",
+      "guide": "scenarios/mp-js-sdk.md"
+    },
+    {
+      "id": "cp-directory",
+      "title": "企业微信通讯录同步",
+      "module": "cp",
+      "aliases": [
+        "同步通讯录",
+        "通讯录同步",
+        "部门列表"
+      ],
+      "requires": "应用具备对应读取范围",
+      "guide": "scenarios/cp-directory.md"
+    },
+    {
+      "id": "cp-customers",
+      "title": "企业微信客户联系",
+      "module": "cp",
+      "aliases": [
+        "外部联系人",
+        "客户联系",
+        "企业微信客户"
+      ],
+      "requires": "成员在客户联系可见范围内",
+      "guide": "scenarios/cp-customers.md"
+    },
+    {
+      "id": "cp-oauth",
+      "title": "企业微信网页授权",
+      "module": "cp",
+      "aliases": [
+        "企业微信登录",
+        "企微网页授权",
+        "员工登录"
+      ],
+      "requires": "企业应用有可信回调域名",
+      "guide": "scenarios/cp-oauth.md"
+    },
+    {
+      "id": "cp-robot",
+      "title": "企业微信群机器人",
+      "module": "cp",
+      "aliases": [
+        "企业微信群机器人",
+        "企微群通知",
+        "企业微信群发消息"
+      ],
+      "requires": "已配置业务群机器人",
+      "guide": "scenarios/cp-robot.md"
+    },
+    {
+      "id": "pay-native",
+      "title": "普通商户 V3 Native 扫码支付",
+      "module": "pay",
+      "aliases": [
+        "扫码收款",
+        "Native支付",
+        "扫码支付",
+        "微信扫码支付",
+        "支付二维码"
+      ],
+      "requires": "商户展示二维码供用户扫描",
+      "guide": "scenarios/pay-native.md"
+    },
+    {
+      "id": "pay-app",
+      "title": "普通商户 V3 APP 支付",
+      "module": "pay",
+      "aliases": [
+        "APP支付",
+        "移动应用支付",
+        "原生应用支付"
+      ],
+      "requires": "已绑定移动应用",
+      "guide": "scenarios/pay-app.md"
+    },
+    {
+      "id": "pay-h5",
+      "title": "普通商户 V3 H5 支付",
+      "module": "pay",
+      "aliases": [
+        "H5支付",
+        "外部浏览器支付",
+        "手机网页支付"
+      ],
+      "requires": "使用微信外移动浏览器",
+      "guide": "scenarios/pay-h5.md"
+    },
+    {
+      "id": "pay-transfer",
+      "title": "新版商家转账",
+      "module": "pay",
+      "aliases": [
+        "商家转账",
+        "给用户打款",
+        "发放佣金"
+      ],
+      "requires": "已开通相应单笔转账场景并通过业务审批",
+      "guide": "scenarios/pay-transfer.md"
+    },
+    {
+      "id": "pay-bill",
+      "title": "V3 交易账单下载",
+      "module": "pay",
+      "aliases": [
+        "下载账单",
+        "交易账单",
+        "对账单"
+      ],
+      "requires": "已确认商户和对账日",
+      "guide": "scenarios/pay-bill.md"
+    },
+    {
+      "id": "open-authorize",
+      "title": "第三方平台授权",
+      "module": "open",
+      "aliases": [
+        "第三方平台授权",
+        "代运营授权"
+      ],
+      "requires": "已有第三方平台及有效票据",
+      "guide": "scenarios/open-authorize.md"
+    },
+    {
+      "id": "open-mp",
+      "title": "代公众号读取菜单",
+      "module": "open",
+      "aliases": [
+        "代公众号调用",
+        "代公众号管理"
+      ],
+      "requires": "已取得对应公众号授权",
+      "guide": "scenarios/open-mp.md"
+    },
+    {
+      "id": "open-miniapp",
+      "title": "代小程序生成小程序码",
+      "module": "open",
+      "aliases": [
+        "代小程序调用",
+        "代小程序生成码"
+      ],
+      "requires": "已取得对应小程序授权",
+      "guide": "scenarios/open-miniapp.md"
+    },
+    {
+      "id": "store-product",
+      "title": "微信小店商品管理",
+      "module": "store",
+      "aliases": [
+        "微信小店商品",
+        "商品草稿",
+        "小店商品管理"
+      ],
+      "requires": "使用独立小店模块及商品 ID",
+      "guide": "scenarios/store-product.md"
+    },
+    {
+      "id": "store-order",
+      "title": "微信小店订单查询",
+      "module": "store",
+      "aliases": [
+        "微信小店订单",
+        "小店查单"
+      ],
+      "requires": "已核对店铺和订单归属",
+      "guide": "scenarios/store-order.md"
+    },
+    {
+      "id": "store-delivery",
+      "title": "微信小店订单发货",
+      "module": "store",
+      "aliases": [
+        "微信小店发货",
+        "小店订单发货"
+      ],
+      "requires": "小店订单可发货且有包裹明细",
+      "guide": "scenarios/store-delivery.md"
+    },
+    {
+      "id": "store-after-sale",
+      "title": "微信小店售后查询",
+      "module": "store",
+      "aliases": [
+        "微信小店售后",
+        "售后查询"
+      ],
+      "requires": "有该店铺的售后单号",
+      "guide": "scenarios/store-after-sale.md"
+    },
+    {
+      "id": "shared-redis",
+      "title": "Redis 共享公众号令牌",
+      "module": "mp",
+      "aliases": [
+        "Redis",
+        "共享令牌",
+        "集群token"
+      ],
+      "requires": "公众号节点共享存储",
+      "guide": "scenarios/shared-redis.md"
+    },
+    {
+      "id": "multi-account",
+      "title": "公众号多账号选择",
+      "module": "mp",
+      "aliases": [
+        "多公众号",
+        "多账号切换"
+      ],
+      "requires": "公众号服务已注册多个配置",
+      "guide": "scenarios/multi-account.md"
+    },
+    {
+      "id": "multi-tenant",
+      "title": "小程序多租户",
+      "module": "ma",
+      "aliases": [
+        "多租户",
+        "小程序多账号",
+        "多小程序"
+      ],
+      "requires": "使用小程序 multi Starter 和可信租户键",
+      "guide": "scenarios/multi-tenant.md"
+    },
+    {
+      "id": "http-proxy",
+      "title": "公众号 HTTP 正向代理",
+      "module": "mp",
+      "aliases": [
+        "正向代理",
+        "HTTP代理",
+        "出站代理"
+      ],
+      "requires": "明确公众号出站代理参数",
+      "guide": "scenarios/http-proxy.md"
+    }
+  ]
+}

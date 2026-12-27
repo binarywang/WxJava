@@ -1,7 +1,7 @@
 package cn.binarywang.wx.miniapp.bean.xpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -13,7 +13,7 @@ import java.io.Serializable;
  */
 @Data
 @NoArgsConstructor
-@XStreamAlias("TeamInfo")
+@WxXmlAlias("TeamInfo")
 public class WxMaXPayTeamInfo implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -21,14 +21,14 @@ public class WxMaXPayTeamInfo implements Serializable {
    * 活动id.
    */
   @SerializedName("ActivityId")
-  @XStreamAlias("ActivityId")
+  @WxXmlAlias("ActivityId")
   private String activityId;
 
   /**
    * 团id.
    */
   @SerializedName("TeamId")
-  @XStreamAlias("TeamId")
+  @WxXmlAlias("TeamId")
   private String teamId;
 
   /**
@@ -36,13 +36,13 @@ public class WxMaXPayTeamInfo implements Serializable {
    * 1-支付全部，拼成退款
    */
   @SerializedName("TeamType")
-  @XStreamAlias("TeamType")
+  @WxXmlAlias("TeamType")
   private Integer teamType;
 
   /**
    * 0-创团 1-参团.
    */
   @SerializedName("TeamAction")
-  @XStreamAlias("TeamAction")
+  @WxXmlAlias("TeamAction")
   private Integer teamAction;
 }

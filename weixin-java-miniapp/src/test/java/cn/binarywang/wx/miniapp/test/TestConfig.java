@@ -1,9 +1,8 @@
 package cn.binarywang.wx.miniapp.test;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 
 import java.io.InputStream;
@@ -12,7 +11,7 @@ import java.util.concurrent.locks.Lock;
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class TestConfig extends WxMaDefaultConfigImpl {
 
   private String openid;
@@ -20,9 +19,7 @@ public class TestConfig extends WxMaDefaultConfigImpl {
   private String templateId;
 
   public static TestConfig fromXml(InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(TestConfig.class);
-    return (TestConfig) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(TestConfig.class, is);
   }
 
   public String getOpenid() {

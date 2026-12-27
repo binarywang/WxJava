@@ -1,0 +1,69 @@
+# WxJava 本地 MCP Server
+
+在支持 stdio 的 MCP 客户端中查询 WxJava API、Bean、配置和场景。服务进程使用本地索引，不启动 HTTP 端口，不调用微信，不需要 AppID 或密钥。安装 Python 依赖和首次构建源码可能需要联网。
+
+也可以[用独立 wheel 启动并选择 SDK 版本](onboarding.md)。默认只查本地，显式使用 --fetch 时允许启动阶段下载同版发布包。
+
+## 准备索引和运行环境
+
+选择与业务依赖匹配的[文档包](tools.md#版本化文档包)，解压后确认根目录有 api/version.txt 和 scripts/ai-docs/wxjava_mcp.py。若从源码运行，在仓库根目录先执行 `scripts/ai-docs/check.sh` 生成 target/ai-reference，环境要求见[索引说明](reference/README.md)。切换版本或修改源码后重新生成索引并重启服务。
+
+在上述根目录使用 Python 3.10+ 创建独立环境。MCP 依赖只供此服务和协议测试使用。
+
+```shell
+python3 -m venv .venv-wxjava
+.venv-wxjava/bin/python -m pip install -r scripts/ai-docs/mcp-requirements.txt
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava_mcp.py --help
+```
+
+## 连接客户端
+
+以下为采用 mcpServers 配置结构的客户端示例。把两个绝对路径改为实际位置。在其他客户端中分别填写相同的启动命令和参数，选择 stdio。Windows 的虚拟环境解释器通常位于 Scripts/python.exe。
+
+```json
+{
+  "mcpServers": {
+    "wxjava": {
+      "command": "/path/to/WxJava/.venv-wxjava/bin/python",
+      "args": ["-B", "/path/to/WxJava/scripts/ai-docs/wxjava_mcp.py"]
+    }
+  }
+}
+```
+
+服务启动后等待客户端握手，直接从终端启动时不会显示交互菜单。需要扩展读取范围时，在 args 中追加以下可选参数。目录由启动者选定，工具参数不接受任意文件路径。
+
+- `--project /path/to/my-app` 启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
+- `--compare /path/to/older-bundle` 同时读取旧版文档包、源码索引或已解压的 API 索引目录。当前版本为新版本。无对应参数时诊断或比较工具会解释如何启用。
+
+## 试用 16 个工具
+
+| 工具 | 示例参数 | 结果 |
+|---|---|---|
+| search_capability | `{"query":"小程序登录"}` | 业务前置条件与场景 ID，模糊需求返回澄清问题 |
+| get_example | `{"scenario":"miniapp-login"}` | 场景指南、Java 示例和验收建议 |
+| get_configuration | `{"module":"miniapp"}` | 单账号 Starter 与占位配置。多账号小程序用 ma |
+| search_api | `{"query":"getSessionInfo","module":"miniapp"}` | 直接声明该方法的服务和重载 |
+| get_method | `{"service":"WxMaUserService","method":"getSessionInfo"}` | 参数、返回类型、异常、相关导入和源码位置 |
+| get_bean | `{"name":"WxMaJscode2SessionResult"}` | 声明字段、类型和显式映射。嵌套类可用 WxPayUnifiedOrderV3Request.Amount |
+| compare_versions | `{"service":"WxMaUserService","method":"getPhoneNumber"}` | 两份索引的声明差异。省略 method 比较整个服务 |
+| diagnose_project | `{}` | 启动时选定项目的静态诊断 |
+| guide_integration | `{"topic":"login","answers":{}}` | 下一问或场景清单 |
+| resolve_project_dependencies | `{}` | 优先使用导出的 classpath，否则只查项目声明 |
+| plan_integration | `{"topic":"payment","answers":{},"verify":false}` | [生成接入方案](onboarding.md#生成接入方案)，可用 build 选择模块，按步骤返回[复用依据](onboarding.md#核对已有实现)，review=true 启用[完整性检查](onboarding.md#接入完整性检查) |
+| inspect_local_sdk | `{"service":"WxMaUserService","offset":0,"limit":20}` | 本地 JAR 公开方法 |
+| check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
+| find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |
+| check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
+| preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行 |
+
+最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
+
+可直接向 Agent 提问“用 WxJava MCP 核对小程序登录的依赖、方法和返回字段，列出与我的版本有关的待确认项”。先核对返回的 version，重名类使用全限定名。搜索与版本比较支持 offset 和 limit 分页，单页最多 50 条。
+
+## 结果边界与验证
+
+- 方法与字段都只取直接声明。字段索引位于每个模块的 fields 目录，覆盖 bean 包中的普通类及其嵌套类，忽略 static、transient 和字段初始值。保留 SerializedName、JsonProperty 和 WxXmlAlias 注解。继承、自定义适配器和全局命名策略需再查源码。
+- 比较以方法名和参数声明为键，参数改名也可能显示为删除和新增。只变更注释或行号会忽略该差异。不能据此判断完整二进制兼容性。
+- 旧索引没有 fields 时，工具会提示重新生成或查看相应源码。缺少整个索引时服务会退出并提示构建命令。
+- 在已构建索引的源码仓库运行 `.venv-wxjava/bin/python -B scripts/ai-docs/test_mcp.py`，可通过真实 stdio 连接验证源码和解压包。版本差异测试使用本地模拟的旧接口声明。
