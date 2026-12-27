@@ -470,6 +470,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/wxa/servicemarket")
       || uri.endsWith("/wxa/servicemarketretrieve")
       || uri.endsWith("/wxa/business/performance/boot")
+      || uri.endsWith("/wxaapi/log/get_scene")
       || uri.endsWith("/wxa/queryscheme")
       || uri.contains("/xpay/query_punishment_reasons?")
       || uri.contains("/xpay/query_order_id_by_ios_order?");

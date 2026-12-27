@@ -31,6 +31,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Analysis {
+    /** 获取访问来源。 */
+    String GET_SCENE_LIST_URL = "https://api.weixin.qq.com/wxaapi/log/get_scene";
+
     /** 获取小程序性能指标。 */
     String GET_PERFORMANCE_DATA_URL = "https://api.weixin.qq.com/wxa/business/performance/boot";
 

@@ -122,4 +122,9 @@ public class WxMaAnalysisServiceImpl implements WxMaAnalysisService {
   public WxMaPerformanceDataResult getPerformanceData(WxMaPerformanceDataRequest request) throws WxErrorException {
     return WxMaSensitiveRequest.post(service, GET_PERFORMANCE_DATA_URL, request, WxMaPerformanceDataResult.class);
   }
+
+  @Override
+  public WxMaSceneListResult getSceneList() throws WxErrorException {
+    return WxMaSensitiveRequest.get(service, GET_SCENE_LIST_URL, null, WxMaSceneListResult.class);
+  }
 }

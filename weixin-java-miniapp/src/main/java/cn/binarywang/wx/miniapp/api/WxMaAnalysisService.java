@@ -139,4 +139,14 @@ public interface WxMaAnalysisService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取小程序性能指标");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getscenelist.html">获取访问来源</a>。
+   *
+   * @return 可用于性能查询的来源名称和值
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaSceneListResult getSceneList() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取访问来源");
+  }
 }
