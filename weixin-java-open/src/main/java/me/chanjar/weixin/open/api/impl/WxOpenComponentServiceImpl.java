@@ -61,6 +61,7 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   private static final Map<String, WxOpenMinishopService> WX_OPEN_MINISHOP_SERVICE_MAP = new ConcurrentHashMap<>();
 
+  private static final Gson DEFAULT_GSON = new Gson();
   private final WxOpenService wxOpenService;
 
   @Override
@@ -1309,8 +1310,7 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public ShareCloudBaseEnvResponse shareCloudBaseEnv(ShareCloudBaseEnvRequest request) throws WxErrorException {
-    Gson gson = new Gson();
-    String response = post(BATCH_SHARE_ENV, gson.toJson(request));
+    String response = post(BATCH_SHARE_ENV, DEFAULT_GSON.toJson(request));
     return WxOpenGsonBuilder.create().fromJson(response, ShareCloudBaseEnvResponse.class);
   }
 
@@ -1334,8 +1334,7 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
    */
   @Override
   public WxOpenResult applySetOrderPathInfo(WxOpenMaApplyOrderPathInfo info) throws WxErrorException {
-    Gson gson = new Gson();
-    String response = post(OPEN_APPLY_SET_ORDER_PATH_INFO, gson.toJson(info));
+    String response = post(OPEN_APPLY_SET_ORDER_PATH_INFO, DEFAULT_GSON.toJson(info));
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
 
