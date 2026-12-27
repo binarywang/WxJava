@@ -9,7 +9,9 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -69,5 +71,11 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
     JsonObject request = page(cursor, limit);
     request.addProperty("strategy_id", strategyId);
     return post(CUSTOMER_STRATEGY_GET_RANGE, request, WxCpStrategyRange.class);
+  }
+
+  @Override
+  public WxCpStrategyCreateResult createCustomerStrategy(WxCpCustomerStrategyCreateRequest request)
+    throws WxErrorException {
+    return post(CUSTOMER_STRATEGY_CREATE, request, WxCpStrategyCreateResult.class);
   }
 }

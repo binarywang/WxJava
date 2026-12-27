@@ -1,10 +1,14 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyPrivilege;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRangeNode;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -83,5 +87,18 @@ public class WxCpCustomerStrategyTest {
     assertEquals(last.getRange().get(0).getType().intValue(), 2);
     assertEquals(last.getRange().get(0).getPartyId().longValue(), 3L);
     assertNull(last.getNextCursor());
+  }
+
+  @Test
+  public void createsWithExplicitFalseAndMemberRange() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/customer_strategy/create";
+    when(cp.post(url, "{\"parent_id\":0,\"strategy_name\":\"sales\",\"admin_list\":[\"boss\"],"
+      + "\"privilege\":{\"share_customer\":false},\"range\":[{\"type\":1,\"userid\":\"u\"}]}"))
+      .thenReturn("{\"errcode\":0,\"strategy_id\":125}");
+    WxCpCustomerStrategyCreateRequest request = new WxCpCustomerStrategyCreateRequest()
+      .setParentId(0L).setStrategyName("sales").setAdminList(Collections.singletonList("boss"))
+      .setPrivilege(new WxCpCustomerStrategyPrivilege().setShareCustomer(false))
+      .setRange(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("u")));
+    assertEquals(service.createCustomerStrategy(request).getStrategyId().longValue(), 125L);
   }
 }

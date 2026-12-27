@@ -2055,6 +2055,9 @@ public interface WxCpApiPathConsts {
 
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
+    /** 创建客户联系规则组。 */
+    String CUSTOMER_STRATEGY_CREATE = "/cgi-bin/externalcontact/customer_strategy/create";
+
     /** 获取客户联系规则组管理范围。 */
     String CUSTOMER_STRATEGY_GET_RANGE = "/cgi-bin/externalcontact/customer_strategy/get_range";
 

@@ -1,7 +1,9 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
 
@@ -41,5 +43,16 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpStrategyRange getCustomerStrategyRange(long strategyId, String cursor, Integer limit)
+    throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94883">创建客户联系规则组</a>。
+   * 请串行创建，子组继承父组权限。
+   *
+   * @param request 名称、管理员、权限和管理范围。单次最多 100 个管理节点。
+   * @return 新规则组 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpStrategyCreateResult createCustomerStrategy(WxCpCustomerStrategyCreateRequest request)
     throws WxErrorException;
 }
