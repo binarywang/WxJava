@@ -74,6 +74,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("review", plan["steps"][0])
     review = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True)
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")
+    execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
+    self.assertEqual(execution["status"], "passed")
     self.assertNotIn("do-not-return", json.dumps(review))
     self.assertNotIn("do-not-return", json.dumps(plan))
     first = await self.call(session, "guide_integration", topic="payment", answers={"merchant": "direct"})
@@ -123,6 +125,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       (project / "Gateway.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService; class Gateway {'
         'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return");}}')
+      tests = project / "src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "LoginTest.java").write_text(
+        'import cn.binarywang.wx.miniapp.api.WxMaService; class LoginTest {'
+        '@Test void run(WxMaService client) {client.getUserService().getSessionInfo(null);}}')
+      reports = project / "build/test-results/test"
+      reports.mkdir(parents=True)
+      (reports / "TEST-LoginTest.xml").write_text(
+        '<testsuite><testcase classname="LoginTest" name="do-not-return"/></testsuite>')
       options = ("--project", project, "--compare", old, "--classpath-file", fixture_classpath(folder))
       await self.connect(folder / "scripts/ai-docs/wxjava_mcp.py", *options)
       if os.getenv("WXJAVA_MCP_COMMAND"):

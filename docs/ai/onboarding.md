@@ -75,6 +75,23 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | unreadableFiles | 无法读取的 Java 或配置文件数量 |
 | pending | 结合场景 acceptance 逐项核实。静态线索不能证明异常处理正确或测试覆盖充分 |
 
+### 核对测试执行记录
+
+使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在所选模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。
+
+| status | 如何处理 |
+|---|---|
+| passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
+| failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
+| skipped / partial | 全部或部分用例被跳过，核实测试条件 |
+| stale | 报告早于测试源码、模块构建文件或已识别的业务调用文件，建议重新执行 |
+| ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
+| unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
+
+有多份报告时选修改时间最新的一份，matchedReports 表示匹配份数。counts 为该类的历史计数。时间戳无法证明依赖、配置、分支或间接调用未改变。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
+
+不返回测试名称、参数、输出或异常原文。单个 XML 上限 8 MiB，每次检查读取的报告总量上限 32 MiB。超限、格式不支持、含 DTD、符号链接或无法读取的报告会跳过，检查 ignoredReports 了解跳过情况。不识别自定义输出目录及嵌套测试类时，请检查实际构建结果。
+
 ## 独立启动
 
 需要 Python 3.10+。从可信构建产物取得 wxjava_mcp 开头的 wheel，将下列路径替换为实际文件名。无需克隆 SDK。当前不依赖 PyPI 上已有同名发布。首次安装可能联网解析 MCP 依赖。

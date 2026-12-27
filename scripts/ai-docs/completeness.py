@@ -29,6 +29,9 @@ def collect(path, relative, scenarios, evidence):
       for name, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
         if rank == 0 and len(evidence["tests"][name]) < 5:
           evidence["tests"][name].append(hit)
+          package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)
+          if re.search(r"\bclass\s+" + re.escape(path.stem) + r"\b", source):
+            evidence["classes"][hit["file"]] = (package[1] + "." if package else "") + path.stem
     return
   for match in re.finditer(r"\b(catch\s*\([^)]*\)\s*\{|throws\s+[\w.]+)", source):
     marker = "throws" if match[1].startswith("throws") else "catch"
