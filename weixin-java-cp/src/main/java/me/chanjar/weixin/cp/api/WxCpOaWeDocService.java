@@ -695,4 +695,17 @@ public interface WxCpOaWeDocService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持更新智能表格额外权限规则的成员");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99935">删除智能表格成员额外权限规则</a>。
+   *
+   * @param docId 智能表格 ID
+   * @param ruleIds 需要删除的成员额外权限规则 ID 列表，不能为空
+   * @return 删除结果
+   * @throws IllegalArgumentException 规则 ID 列表为空
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp smartSheetDeletePrivilegeRules(String docId, List<Long> ruleIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持删除智能表格成员额外权限规则");
+  }
 }

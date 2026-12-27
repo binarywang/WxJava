@@ -8,6 +8,8 @@ import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.util.Arrays;
+
 import static java.util.Collections.singletonList;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -109,5 +111,16 @@ public class WxCpDocSmartSheetPrivilegeTest {
     expect("mod_rule_member", "{\"docid\":\"d\",\"rule_id\":3,\"del_member_range\":{\"userid_list\":[\"two\"]}}",
       "{\"errcode\":0}");
     assertThat(docs.smartSheetModifyPrivilegeRuleMembers("d", 3L, null, singletonList("two")).success()).isTrue();
+  }
+
+  @Test
+  public void removesRulesByNumericIdList() throws WxErrorException {
+    expect("delete_rule", "{\"docid\":\"d\",\"rule_id_list\":[3,4294967295]}", "{\"errcode\":0}");
+    assertThat(docs.smartSheetDeletePrivilegeRules("d", Arrays.asList(3L, 4294967295L)).success()).isTrue();
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsMissingIdsBeforeSending() throws WxErrorException {
+    docs.smartSheetDeletePrivilegeRules("d", null);
   }
 }

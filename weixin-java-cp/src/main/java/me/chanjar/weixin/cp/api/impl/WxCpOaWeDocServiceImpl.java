@@ -451,4 +451,15 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     addPrivilegeMembers(request, "del_member_range", deleteUserIds);
     return postSheetPrivilege(WEDOC_SMARTSHEET_MOD_RULE_MEMBER, request, WxCpBaseResp.class);
   }
+
+  @Override
+  public WxCpBaseResp smartSheetDeletePrivilegeRules(String docId, List<Long> ruleIds) throws WxErrorException {
+    if (ruleIds == null || ruleIds.isEmpty()) {
+      throw new IllegalArgumentException("待删除的规则 ID 列表不能为空");
+    }
+    JsonObject request = new JsonObject();
+    request.addProperty("docid", docId);
+    request.add("rule_id_list", WxCpGsonBuilder.create().toJsonTree(ruleIds));
+    return postSheetPrivilege(WEDOC_SMARTSHEET_DELETE_RULE, request, WxCpBaseResp.class);
+  }
 }
