@@ -972,6 +972,10 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface ExpressDeliveryReturn {
+    String ADD_RETURN_ID_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/no_worry_return/add";
+    String GET_RETURN_ID_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/no_worry_return/get";
+    String UNBIND_RETURN_ID_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/no_worry_return/unbind";
+
     String ADD_DELIVERY_RETURN_URL =
         "https://api.weixin.qq.com/cgi-bin/express/delivery/return/add";
     String GET_DELIVERY_RETURN_URL =

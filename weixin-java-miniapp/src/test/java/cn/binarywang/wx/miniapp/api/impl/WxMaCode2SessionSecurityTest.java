@@ -5,6 +5,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
+import cn.binarywang.wx.miniapp.bean.express.request.WxMaExpressGetContactRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
 import cn.binarywang.wx.miniapp.bean.vod.WxMaVodSubmitModifyDramaBasicInfoRequest;
@@ -553,6 +554,27 @@ public class WxMaCode2SessionSecurityTest {
       assertEquals(service.getWxMaVodService().submitModifyDramaBasicInfo(request).getErrmsg(), SESSION);
       try {
         service.getWxMaVodService().submitModifyDramaBasicInfo(request);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void expressContactShouldHideEventTokenAndPersonalInformation() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"sender\":{\"mobile\":\"" + SESSION + "\"}}")
+        .thenThrow(error(40097));
+      WxMaExpressGetContactRequest request = WxMaExpressGetContactRequest.builder()
+        .token(SECRET).waybillId("FAKE_WAYBILL").build();
+      assertEquals(service.getExpressService().getContact(request).getSender().getMobile(), SESSION);
+      try {
+        service.getExpressService().getContact(request);
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);
