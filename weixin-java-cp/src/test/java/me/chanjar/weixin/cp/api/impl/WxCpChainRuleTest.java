@@ -61,4 +61,11 @@ public class WxCpChainRuleTest {
       .setMemberCorpRange(new WxCpChainRule.MemberRange().setGroupIds(Collections.singletonList("02")));
     assertTrue(new WxCpCorpGroupServiceImpl(cp).modifyChainRule("one", 10L, rule).success());
   }
+
+  @Test
+  public void deletesOnlyTheSelectedRule() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/corpgroup/rule/delete_rule", "{\"chain_id\":\"one\",\"rule_id\":10}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(new WxCpCorpGroupServiceImpl(cp).deleteChainRule("one", 10L).success());
+  }
 }

@@ -31,6 +31,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_ADD_RULE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_DELETE_RULE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_EXTERNAL_USERID_TO_PENDING_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_GET_RULE_INFO;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_LIST_IDS;
@@ -248,5 +249,13 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
     request.addProperty("rule_id", ruleId);
     request.add("rule_info", WxCpGsonBuilder.create().toJsonTree(ruleInfo));
     return executeChainRequest(CHAIN_MODIFY_RULE, request, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpBaseResp deleteChainRule(String chainId, Long ruleId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    request.addProperty("rule_id", ruleId);
+    return executeChainRequest(CHAIN_DELETE_RULE, request, WxCpBaseResp.class);
   }
 }
