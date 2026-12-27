@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalPapayChargeRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContract;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayTransaction;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -119,5 +121,16 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     JsonObject body = merchantParams(merchant);
     body.addProperty("termination_note", terminationNote);
     payService.postV3WithWechatpaySerial(GlobalPayUtils.baseUrl(payService.getConfig()) + path, body.toString());
+  }
+
+  @Override
+  public GlobalPapayTransaction charge(GlobalPapayChargeRequest request) throws WxPayException {
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    setMerchant(body);
+    if (StringUtils.isBlank(request.getNotifyUrl())) {
+      body.addProperty("notify_url", payService.getConfig().getNotifyUrl());
+    }
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/papay/transactions";
+    return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalPapayTransaction.class);
   }
 }

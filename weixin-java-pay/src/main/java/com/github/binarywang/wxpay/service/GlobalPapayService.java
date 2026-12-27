@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalPapayChargeRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContract;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayTransaction;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外委托代扣。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -93,4 +95,14 @@ public interface GlobalPapayService {
    */
   void terminateContract(String contractId, String terminationNote, GlobalPapayMerchant merchant)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015482">提交扣款</a>。
+   * 超时或状态未知时请按订单号查询或等待扣款通知，避免重复扣款。
+   *
+   * @param request 代扣协议、订单、商户、金额及通知地址
+   * @return 扣款结果，请检查交易状态 tradeState
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapayTransaction charge(GlobalPapayChargeRequest request) throws WxPayException;
 }
