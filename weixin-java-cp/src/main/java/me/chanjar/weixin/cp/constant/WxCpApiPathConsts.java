@@ -2030,4 +2030,14 @@ public interface WxCpApiPathConsts {
      */
     String TODO_UPDATE = "/cgi-bin/todo/update";
   }
+
+  /** 安全管理高级功能账号。 */
+  interface SecurityVip {
+    /** 查询安全管理高级功能账号分配结果。 */
+    String BATCH_ADD_JOB_RESULT = "/cgi-bin/security/vip/batch_add_job_result";
+
+    /** 批量分配安全管理高级功能账号。 */
+    String SUBMIT_BATCH_ADD_JOB = "/cgi-bin/security/vip/submit_batch_add_job";
+
+  }
 }

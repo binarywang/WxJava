@@ -61,6 +61,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaWeDriveService oaWeDriveService = new WxCpOaWeDriveServiceImpl(this);
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
   private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
+  private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMsgAuditService msgAuditService = new WxCpMsgAuditServiceImpl(this);
   private final WxCpTaskCardService taskCardService = new WxCpTaskCardServiceImpl(this);
   private final WxCpExternalContactService externalContactService = new WxCpExternalContactServiceImpl(this);
@@ -393,6 +394,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/groupchat/statistic_group_by_day")
       || uri.contains("/cgi-bin/agent/get_workbench_data")
       || uri.contains("/cgi-bin/corpgroup/")
+      || uri.contains("/cgi-bin/security/vip/")
       || uri.contains("/cgi-bin/contactrule/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
@@ -780,5 +782,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpSmartDocService getSmartDocService() {
     return smartDocService;
+  }
+
+  @Override
+  public WxCpSecurityVipService getSecurityVipService() {
+    return securityVipService;
   }
 }

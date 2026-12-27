@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
 import me.chanjar.weixin.cp.bean.WxCpMaJsCode2SessionResult;
@@ -687,5 +688,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpSmartDocService getSmartDocService() {
     return new WxCpSmartDocServiceImpl(this);
+  }
+
+  /**
+   * @return 安全管理高级功能账号服务
+   */
+  default WxCpSecurityVipService getSecurityVipService() {
+    return new WxCpSecurityVipServiceImpl(this);
   }
 }
