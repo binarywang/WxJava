@@ -377,4 +377,17 @@ public interface WxMaXPayService {
     WxMaXPaySendSubscribePrePaymentRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持发送虚拟支付订阅扣款预通知");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_submit_subscribe_pay_order.html">发起虚拟支付订阅扣款</a>。
+   *
+   * @param request 仅限正式环境，购买数量填 1，币种填 CNY，业务订单号不可重复使用
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 扣款请求结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse submitSubscribePayOrder(
+    WxMaXPaySubmitSubscribePayOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持发起虚拟支付订阅扣款");
+  }
 }

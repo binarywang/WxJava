@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQuerySubscribeContractRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQuerySubscribeContractResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySendSubscribePrePaymentRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySubmitSubscribePayOrderRequest;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.testng.annotations.Test;
 
@@ -60,6 +61,33 @@ public class WxMaXPaySubscriptionTest {
     assertEquals(result.getErrcode().intValue(), 0);
     try {
       new WxMaXPayServiceImpl(service).sendSubscribePrePayment(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
+  }
+
+  @Test
+  public void submitsCentsAndPreservesMerchantAttachment() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/submit_subscribe_pay_order?pay_sig="
+      + "404d1afc9668dc9869863ec96ffa63d4f3785202397272020faf55110fde9360";
+    String body = "{\"openid\":\"user\",\"offer_id\":\"offer\",\"buy_quantity\":1,\"env\":0,\"currency_type\":\"CNY\","
+      + "\"product_id\":\"product\",\"deduct_price\":200,\"order_id\":\"order-123\",\"attach\":\"测试&1\"}";
+    WxMaXPaySubmitSubscribePayOrderRequest request = WxMaXPaySubmitSubscribePayOrderRequest.builder()
+      .openId("user").offerId("offer").buyQuantity(1).env(0).currencyType("CNY").productId("product")
+      .deductPrice(200L).orderId("order-123").attach("测试&1").build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaBaseResponse result =
+      new WxMaXPayServiceImpl(service).submitSubscribePayOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getErrcode().intValue(), 0);
+    try {
+      new WxMaXPayServiceImpl(service).submitSubscribePayOrder(request, params);
       fail("Expected WeChat error");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40097);
