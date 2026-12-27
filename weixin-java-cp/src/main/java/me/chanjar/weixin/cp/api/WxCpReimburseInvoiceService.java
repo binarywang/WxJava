@@ -1,11 +1,13 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceBatch;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
 
 import java.util.List;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceReimburseStatus;
 
 /** 企业微信电子发票报销，仅认证企业微信账号有调用权限。 */
 public interface WxCpReimburseInvoiceService {
@@ -29,4 +31,16 @@ public interface WxCpReimburseInvoiceService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpInvoiceBatch getInvoiceBatch(List<WxCpInvoiceItem> items) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/90285">更新单张电子发票报销状态</a>。
+   * 发起报销时锁定，报销失败时解锁。核销后发票会从用户卡包移除，操作不可逆。
+   *
+   * @param item 包含卡券 ID 和加密 code 的发票凭证
+   * @param status 要设置的报销状态
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp updateInvoiceStatus(WxCpInvoiceItem item, WxCpInvoiceReimburseStatus status)
+    throws WxErrorException;
 }

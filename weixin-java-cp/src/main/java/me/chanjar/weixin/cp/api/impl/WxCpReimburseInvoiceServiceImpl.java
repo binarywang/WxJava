@@ -9,9 +9,11 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpReimburseInvoiceService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceBatch;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceReimburseStatus;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
@@ -48,5 +50,13 @@ public class WxCpReimburseInvoiceServiceImpl implements WxCpReimburseInvoiceServ
     JsonObject request = new JsonObject();
     request.add("item_list", WxCpGsonBuilder.create().toJsonTree(items));
     return post(GET_INVOICE_BATCH, request, WxCpInvoiceBatch.class);
+  }
+
+  @Override
+  public WxCpBaseResp updateInvoiceStatus(@NonNull WxCpInvoiceItem item, @NonNull WxCpInvoiceReimburseStatus status)
+    throws WxErrorException {
+    JsonObject request = WxCpGsonBuilder.create().toJsonTree(item).getAsJsonObject();
+    request.addProperty("reimburse_status", status.name());
+    return post(UPDATE_INVOICE_STATUS, request, WxCpBaseResp.class);
   }
 }

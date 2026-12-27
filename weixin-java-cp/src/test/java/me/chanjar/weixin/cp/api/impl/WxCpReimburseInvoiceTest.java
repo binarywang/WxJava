@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceBatch;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
 import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceReimburseStatus;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -81,5 +82,17 @@ public class WxCpReimburseInvoiceTest {
     assertEquals(invoice.getUserInfo().getCheckCode(), "01");
     assertEquals(invoice.getUserInfo().getOrderId(), "0003");
     assertEquals(invoice.getUserInfo().getReimburseStatus(), "INVOICE_REIMBURSE_LOCK");
+  }
+
+  @Test
+  public void sendsEachDocumentedStatusWithCardAndCode() throws Exception {
+    String url = "https://api.test/cgi-bin/card/invoice/reimburse/updateinvoicestatus";
+    WxCpReimburseInvoiceServiceImpl service = new WxCpReimburseInvoiceServiceImpl(cp);
+    WxCpInvoiceItem invoice = item();
+    for (String status : new String[]{"INVOICE_REIMBURSE_LOCK", "INVOICE_REIMBURSE_INIT", "INVOICE_REIMBURSE_CLOSURE"}) {
+      when(cp.post(url, "{\"card_id\":\"card\",\"encrypt_code\":\"code\",\"reimburse_status\":\"" + status + "\"}"))
+        .thenReturn("{\"errcode\":0}");
+      assertTrue(service.updateInvoiceStatus(invoice, WxCpInvoiceReimburseStatus.valueOf(status)).success());
+    }
   }
 }
