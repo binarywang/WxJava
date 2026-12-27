@@ -13,6 +13,7 @@ from launch import select_root
 from local_sdk import LocalSdk, types
 from preflight import preflight
 from plan import plan
+from reuse import targets
 
 
 def fixture_classpath(folder):
@@ -96,6 +97,7 @@ class IntegrationTests(unittest.TestCase):
     for item in catalog["capabilities"]:
       result = plan(ROOT, None, None, item["id"], {})
       step = result["steps"][0]
+      self.assertTrue(any(targets(step["examples"]).values()), item["id"])
       self.assertTrue(step["acceptance"] and step["examples"], item["id"])
       self.assertEqual(step["preflight"]["status"], "unchecked")
       self.assertEqual(result["status"], "review")
@@ -137,6 +139,51 @@ class IntegrationTests(unittest.TestCase):
       solon = plan(ROOT, app, None, "miniapp-login", {})["dependencies"][0]
       self.assertEqual(solon["artifact"], "wx-java-miniapp-solon-plugin")
       self.assertNotIn("configurationExample", solon)
+
+  def test_reuse_evidence(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "pom.xml").write_text("<project/>")
+      sdk_type = "cn.binarywang.wx.miniapp.api.WxMaService"
+      header = f"import {sdk_type};\n"
+      call = 'this.internalClient.getUserService()\n  .getSessionInfo("not-for-report");'
+      source = header + "class Gateway {\n  private WxMaService internalClient;\n  void apply() {\n" + call + "\n}}"
+      (project / "Gateway.java").write_text(source)
+      (project / "Factory.java").write_text(f"class Factory {{ {sdk_type} make() {{return null;}} }}")
+      (project / "Other.java").write_text(source.replace(sdk_type, "other.WxMaService"))
+      (project / "Ignored.java").write_text(header + """
+        /* WxMaService mock; */
+        // WxMaService mock;
+        class Ignored {
+          String note = "WxMaService mock;";
+          String block = \"\"\"
+            WxMaService mock;
+          \"\"\";
+        }
+      """)
+      for folder in ("test", "target", "another"):
+        (project / folder).mkdir()
+        (project / folder / "Hidden.java").write_text(source)
+      (project / "another/pom.xml").write_text("<project/>")
+      (project / "Mirror.java").symlink_to(project / "Gateway.java")
+
+      def evidence(name):
+        result = plan(ROOT, project, None, name, {}, "pom.xml")
+        self.assertNotIn("internalClient", json.dumps(result))
+        self.assertNotIn("not-for-report", json.dumps(result))
+        return result["steps"][0]["reuseEvidence"]
+
+      rows = evidence("miniapp-login")
+      self.assertEqual([row["file"] for row in rows], ["Gateway.java", "Factory.java"])
+      self.assertEqual(rows[0], {"file": "Gateway.java", "line": 5, "kind": "call", "type": sdk_type,
+                                 "method": "getUserService.getSessionInfo"})
+      self.assertEqual(rows[1]["kind"], "returnType")
+      self.assertEqual(evidence("miniapp-phone")[1]["kind"], "declaration")
+      self.assertEqual(evidence("pay-notify"), [])
+      for i in range(7):
+        (project / f"A{i}.java").write_text(header + f"class A{i} {{ WxMaService service; }}")
+      self.assertEqual([row["file"] for row in evidence("miniapp-login")],
+                       ["Gateway.java", "Factory.java", "A0.java", "A1.java", "A2.java"])
 
   def test_verified_plan(self):
     with tempfile.TemporaryDirectory() as tmp:

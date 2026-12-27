@@ -70,6 +70,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(plan["project"]["build"], "build.gradle")
     self.assertIn("getSessionInfo", plan["steps"][0]["examples"][0])
     self.assertEqual(plan["steps"][0]["preflight"]["status"], "unchecked")
+    self.assertEqual(plan["steps"][0]["reuseEvidence"][0]["kind"], "call")
     self.assertNotIn("do-not-return", json.dumps(plan))
     first = await self.call(session, "guide_integration", topic="payment", answers={"merchant": "direct"})
     self.assertEqual(first["id"], "channel")
@@ -115,6 +116,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       project.mkdir()
       (project / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
       (project / "application.properties").write_text("wx.miniapp.secret=do-not-return")
+      (project / "Gateway.java").write_text(
+        'import cn.binarywang.wx.miniapp.api.WxMaService; class Gateway {'
+        'void run(WxMaService client) {client.getUserService().getSessionInfo("do-not-return");}}')
       options = ("--project", project, "--compare", old, "--classpath-file", fixture_classpath(folder))
       await self.connect(folder / "scripts/ai-docs/wxjava_mcp.py", *options)
       if os.getenv("WXJAVA_MCP_COMMAND"):

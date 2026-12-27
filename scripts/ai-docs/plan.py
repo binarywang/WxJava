@@ -7,10 +7,12 @@ if __package__:
   from .doctor import diagnose, files
   from .guide import guide
   from .preflight import preflight
+  from .reuse import inspect_java, targets
 else:
   from doctor import diagnose, files
   from guide import guide
   from preflight import preflight
+  from reuse import inspect_java, targets
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -21,8 +23,12 @@ ROLES = {
 }
 
 
-def candidates(project, builds, build):
+def candidates(project, builds, build, steps):
   result = {}
+  scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
+  ranked = {name: [] for name in scenarios}
+  for step in steps:
+    step["reuseEvidence"] = []
   if not build:
     return result
   modules = {Path(b).parent for b in builds}
@@ -35,11 +41,18 @@ def candidates(project, builds, build):
     if re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       role = "配置"
     elif path.suffix == ".java":
+      for scenario, rank, evidence in inspect_java(path, relative.as_posix(), scenarios):
+        rows = ranked[scenario]
+        rows.append((rank, evidence))
+        rows.sort(key=lambda item: (item[0], item[1]["file"]))
+        del rows[5:]
       role = next((k for k, pattern in ROLES.items() if re.search(pattern, path.stem, re.I)), None)
     else:
       continue
     if role and len(result.setdefault(role, [])) < 5:
       result[role].append(relative.as_posix())
+  for step in steps:
+    step["reuseEvidence"] = [row for _, row in ranked[step["scenario"]]]
   return result
 
 
@@ -157,7 +170,7 @@ def plan(root, project, local, topic, answers, build="", verify=False):
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S),
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse = candidates(project, builds, build)
+  reuse = candidates(project, builds, build, steps)
   file_checks = []
   if build:
     file_checks.append({"file": build, "task": "仅补充缺少的依赖，沿用现有版本管理"})

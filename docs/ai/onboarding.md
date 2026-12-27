@@ -28,10 +28,30 @@ python3 scripts/ai-docs/wxjava.py plan payment \
 ### 如何使用结果
 
 1. 对照 project 的声明和 classpath 的实际版本。dependencies 合并同一产品的依赖建议。reuse 表示发现已有依赖，consider 表示待确认，review 表示装配方式存在歧义。configurationExample 来自配置指南，按业务需要选取占位符，不能推断项目已配齐。
-2. 先检查 fileChecks 与 reuseCandidates。候选按启动模块内的文件名匹配，每类最多五项，需读代码确认。steps 中的 suggestedFiles 只给出建议文件名，遵循已有包结构和测试风格，避免重复创建适配层。
+2. 先看步骤中的 [reuseEvidence](#核对已有实现)，再检查 fileChecks 与 reuseCandidates。后者按启动模块内的文件名匹配，每类最多五项。steps 中的 suggestedFiles 只给出建议文件名，遵循已有包结构和测试风格，避免重复创建适配层。
 3. 逐项检查 requires、examples 和 preflight。启用 verify 时每个场景单独编译，读取对应版本指南的上下文后再改代码。将 acceptance 转成业务测试，按 checklist 完成联调。该工具不会改写业务项目或执行联调。
 
 报告含项目相对路径和依赖信息。发给远程模型前请核对数据范围。
+
+### 核对已有实现
+
+指定 --project 后，plan 和 plan_integration 会按当前版本的示例，在选中模块的 Java 文件内查找可复用位置。无需导出 classpath。每个步骤的 reuseEvidence 最多列出五个文件，每个文件保留一处，按以下顺序优先展示。
+
+| kind | 匹配依据 | 下一步 |
+|---|---|---|
+| call | 同一文件内找到 SDK 类型声明和对应变量的示例调用链 | 查看调用上下文、参数、身份归属与异常处理 |
+| returnType | 方法返回对应 SDK 类型 | 检查是否为已有工厂或 Bean，确认账号选择方式 |
+| declaration | 字段、参数或局部变量使用该 SDK 类型 | 检查初始化与注入方式，判断能否复用 |
+
+例如小程序登录步骤可能返回以下记录。
+
+```json
+{"file":"src/main/java/shop/Gateway.java","line":42,"kind":"call","type":"cn.binarywang.wx.miniapp.api.WxMaService","method":"getUserService.getSessionInfo"}
+```
+
+先读 Gateway.java 第 42 行附近的实现，检查是否能复用登录逻辑。多个支付渠道都可能调用 createOrderV3，需要另查交易类型。证据只含相对路径、行号、匹配类型和方法名，不回传业务源码、变量名或参数值。
+
+匹配依赖显式 import 或全限定类型名。它不解析完整 Java 作用域、重载、通配符导入或间接封装。同名变量可能误匹配，空列表也不能证明项目中没有实现。复用判断与示例编译状态相互独立。
 
 ## 独立启动
 
