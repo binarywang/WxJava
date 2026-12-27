@@ -141,4 +141,12 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/refund/recharge-balance";
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundBalance.class);
   }
+
+  @Override
+  public GlobalRefundBalance querySubMerchantRechargeBalance(String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/refund/partner/recharge-balance/sub-mchid/%s",
+      GlobalPayUtils.encode(subMchId));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path;
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundBalance.class);
+  }
 }

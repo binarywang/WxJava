@@ -132,4 +132,12 @@ public class GlobalRefundTest {
     assertEquals(balance.getRemainingAmount().longValue(), 4000000000L);
     assertEquals(balance.getCurrency(), "HKD");
   }
+
+  @Test
+  public void queriesSubMerchantBalanceWithoutExposingIdInQueryString() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"remaining_amount\":0,\"currency\":\"USD\"}");
+    GlobalRefundBalance result = client.getGlobalRefundService().querySubMerchantRechargeBalance("sub+01");
+    client.check("GET", "/v3/global/refund/partner/recharge-balance/sub-mchid/sub%2B01", null);
+    assertEquals(result.getRemainingAmount().longValue(), 0L);
+  }
 }

@@ -80,4 +80,13 @@ public interface GlobalRefundService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalRefundBalance queryRechargeBalance() throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013068934">查询特约商户充值退款余额</a>。
+   *
+   * @param subMchId 特约商户号，普通服务商代查时必填
+   * @return 特约商户的充值退款余额和币种
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundBalance querySubMerchantRechargeBalance(String subMchId) throws WxPayException;
 }
