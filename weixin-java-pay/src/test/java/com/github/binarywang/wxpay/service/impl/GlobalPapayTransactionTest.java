@@ -49,4 +49,13 @@ public class GlobalPapayTransactionTest {
     assertEquals(result.getPromotionDetail().get(0).getWxpayContributeAmount().longValue(), 4L);
     assertEquals(result.getPromotionDetail().get(0).getGoodsDetail().get(1).getDiscountAmount().longValue(), 4L);
   }
+
+  @Test
+  public void queriesByEscapedMerchantOrderNumber() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"trade_state\":\"USERPAYING\",\"out_trade_no\":\"o1\"}");
+    GlobalPapayTransaction result = client.getGlobalPapayService().queryTransactionByOutTradeNo("a/b+1", "a+b");
+    client.check("GET", "/v3/global/papay/transactions/out-trade-no/a%2Fb%2B1?sub_mchid=a%2Bb", null);
+    assertEquals(result.getTradeState(), "USERPAYING");
+    assertNull(result.getAmount());
+  }
 }

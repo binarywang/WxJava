@@ -147,4 +147,12 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     String path = String.format("/v3/global/papay/transactions/%s", GlobalPayUtils.encode(transactionId));
     return getTransaction(path, subMchId);
   }
+
+  @Override
+  public GlobalPapayTransaction queryTransactionByOutTradeNo(String outTradeNo, String subMchId)
+    throws WxPayException {
+    String path = String.format("/v3/global/papay/transactions/out-trade-no/%s",
+      GlobalPayUtils.encode(outTradeNo));
+    return getTransaction(path, subMchId);
+  }
 }
