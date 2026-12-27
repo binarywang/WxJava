@@ -11,6 +11,9 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Compas
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.CompassShop.GET_SHOP_PRODUCT_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.CompassShop.GET_SHOP_SALE_PROFILE_DATA_URL;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreCompassShopService;
 import com.binarywang.wxjava.store.bean.compass.CompassFinderBaseParam;
@@ -125,5 +128,50 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
   @Override
   public ShopSaleProfileV2Response getShopSaleProfileV2(ShopSaleProfileV2Param param) throws WxErrorException {
     return shopService.postSensitive(CompassShop.SALE_PROFILE_V2_URL, JsonUtils.encode(param), ShopSaleProfileV2Response.class);
+  }
+
+  @Override
+  public ShopLiveAnalysisResponse getLiveAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.LIVE_ANALYSIS_V2_URL, JsonUtils.encode(param), ShopLiveAnalysisResponse.class);
+  }
+
+  @Override
+  public ShopLiveDetailResponse getLiveDetail(CompassShopDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.LIVE_DETAIL_V2_URL, JsonUtils.encode(param), ShopLiveDetailResponse.class);
+  }
+
+  @Override
+  public ShopLiveInsightResponse getLiveInsight(ShopMediaInsightParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.LIVE_INSIGHT_V2_URL, mediaInsightBody(param), ShopLiveInsightResponse.class);
+  }
+
+  @Override
+  public ShopVideoAnalysisResponse getVideoAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.VIDEO_ANALYSIS_V2_URL, JsonUtils.encode(param), ShopVideoAnalysisResponse.class);
+  }
+
+  @Override
+  public ShopVideoDetailResponse getVideoDetail(CompassShopDimensionsParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.VIDEO_DETAIL_V2_URL, JsonUtils.encode(param), ShopVideoDetailResponse.class);
+  }
+
+  @Override
+  public ShopVideoInsightResponse getVideoInsight(ShopMediaInsightParam param) throws WxErrorException {
+    return shopService.postSensitive(CompassShop.VIDEO_INSIGHT_V2_URL, mediaInsightBody(param), ShopVideoInsightResponse.class);
+  }
+
+  private static String mediaInsightBody(ShopMediaInsightParam param) {
+    if (param.getCategoryId() != null && param.getCategoryIdPath() != null) {
+      throw new IllegalArgumentException("单个类目 ID 与类目路径只能填写一种");
+    }
+    JsonObject body = JsonParser.parseString(JsonUtils.encode(param)).getAsJsonObject();
+    if (param.getCategoryIdPath() != null) {
+      JsonArray categoryIds = new JsonArray();
+      param.getCategoryIdPath().forEach(categoryIds::add);
+      body.add("cat_id", categoryIds);
+    } else if (param.getCategoryId() != null) {
+      body.addProperty("cat_id", param.getCategoryId());
+    }
+    return body.toString();
   }
 }

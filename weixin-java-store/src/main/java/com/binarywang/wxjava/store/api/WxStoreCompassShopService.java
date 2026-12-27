@@ -146,4 +146,70 @@ public interface WxStoreCompassShopService {
   default ShopSaleProfileV2Response getShopSaleProfileV2(ShopSaleProfileV2Param param) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_live-analysis-v2.html">直播分析</a>。
+   *
+   * @param param 查询日期区间和拆分维度，可查询当天实时数据
+   * @return 各维度的直播指标和帐号信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopLiveAnalysisResponse getLiveAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_live-detail-v2.html">直播明细</a>。
+   *
+   * @param param 查询日期区间和拆分维度，可查询当天实时数据
+   * @return 直播详情及各维度的直播指标
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopLiveDetailResponse getLiveDetail(CompassShopDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_live-insight-v2.html">直播洞察</a>。
+   *
+   * @param param 日期区间、类目、交易来源和分页条件，结束日期最晚为昨天
+   * @return 直播洞察榜单
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopLiveInsightResponse getLiveInsight(ShopMediaInsightParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_video-analysis-v2.html">短视频分析</a>。
+   *
+   * @param param 查询日期区间和拆分维度，可查询当天实时数据
+   * @return 各维度的短视频指标和帐号信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopVideoAnalysisResponse getVideoAnalysis(CompassShopDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_video-detail-v2.html">短视频明细</a>。
+   *
+   * @param param 查询日期区间和拆分维度，可查询当天实时数据
+   * @return 短视频详情及各维度的指标
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopVideoDetailResponse getVideoDetail(CompassShopDimensionsParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/compass/v2/api_video-insight-v2.html">短视频洞察</a>。
+   *
+   * @param param 日期区间、类目、交易来源和分页条件，结束日期最晚为昨天
+   * @return 短视频洞察榜单
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ShopVideoInsightResponse getVideoInsight(ShopMediaInsightParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }
