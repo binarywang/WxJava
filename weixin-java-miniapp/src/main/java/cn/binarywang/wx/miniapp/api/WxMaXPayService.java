@@ -390,4 +390,17 @@ public interface WxMaXPayService {
     WxMaXPaySubmitSubscribePayOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持发起虚拟支付订阅扣款");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_cancel_subscribe_contract.html">商家解除虚拟支付订阅</a>。
+   *
+   * @param request 签约信息及解约原因，使用小程序自己的接口调用凭证
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 解约结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse cancelSubscribeContract(
+    WxMaXPayCancelSubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持商家解除虚拟支付订阅");
+  }
 }

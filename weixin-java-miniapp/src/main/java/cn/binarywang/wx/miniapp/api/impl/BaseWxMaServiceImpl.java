@@ -482,6 +482,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/xpay/query_subscribe_contract?")
       || uri.contains("/xpay/send_subscribe_pre_payment?")
       || uri.contains("/xpay/submit_subscribe_pay_order?")
+      || uri.contains("/xpay/cancel_subscribe_contract?")
       || uri.contains("/xpay/query_punishment_reasons?")
       || uri.contains("/xpay/query_order_id_by_ios_order?");
   }

@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayCancelSubscribeContractRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQuerySubscribeContractRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQuerySubscribeContractResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySendSubscribePrePaymentRequest;
@@ -88,6 +89,32 @@ public class WxMaXPaySubscriptionTest {
     assertEquals(result.getErrcode().intValue(), 0);
     try {
       new WxMaXPayServiceImpl(service).submitSubscribePayOrder(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
+  }
+
+  @Test
+  public void cancelsSpecifiedContractAndSendsReason() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/cancel_subscribe_contract?pay_sig="
+      + "59608644defc0c088a8f5624d897967a2a5f5244dc41544b01203e5bca4eb729";
+    String body = "{\"openid\":\"user\",\"termination_reason\":\"停止续订\",\"product_id\":\"product\","
+      + "\"out_contract_code\":\"contract\"}";
+    WxMaXPayCancelSubscribeContractRequest request = WxMaXPayCancelSubscribeContractRequest.builder()
+      .openId("user").terminationReason("停止续订").productId("product").outContractCode("contract").build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaBaseResponse result =
+      new WxMaXPayServiceImpl(service).cancelSubscribeContract(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getErrcode().intValue(), 0);
+    try {
+      new WxMaXPayServiceImpl(service).cancelSubscribeContract(request, params);
       fail("Expected WeChat error");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40097);

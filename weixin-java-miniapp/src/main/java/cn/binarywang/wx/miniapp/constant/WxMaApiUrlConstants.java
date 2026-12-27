@@ -1041,6 +1041,9 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface XPay {
+    /** 商家解除虚拟支付订阅。 */
+    String CANCEL_SUBSCRIBE_CONTRACT_URL = "https://api.weixin.qq.com/xpay/cancel_subscribe_contract?pay_sig=%s";
+
     /** 发起虚拟支付订阅扣款。 */
     String SUBMIT_SUBSCRIBE_PAY_ORDER_URL = "https://api.weixin.qq.com/xpay/submit_subscribe_pay_order?pay_sig=%s";
 

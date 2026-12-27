@@ -516,4 +516,11 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
     return postSensitiveQuery(SUBMIT_SUBSCRIBE_PAY_ORDER_URL, request.toJson(), sigParams,
       WxMaBaseResponse.class);
   }
+
+  @Override
+  public WxMaBaseResponse cancelSubscribeContract(
+    WxMaXPayCancelSubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(CANCEL_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams,
+      WxMaBaseResponse.class);
+  }
 }
