@@ -66,4 +66,50 @@ public interface WxMpStoreMiniProgramService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMpStoreCreateMapResult createMapPoi(WxMpStoreCreateMapRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_addentityshop.html">新增门店</a>。
+   *
+   * @param request 新增门店参数
+   * @return 新增门店响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreChangeResult addStore(WxMpStoreAddRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_newgetpoi.html">获取门店详情</a>。
+   *
+   * @param poiId 门店 ID
+   * @return 获取门店详情响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreInfoResult getStoreInfo(String poiId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_newgetpoilist.html">获取门店列表</a>。
+   *
+   * @param offset 从 0 开始的偏移量
+   * @param limit 查询数量
+   * @return 获取门店列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStorePageResult getStoreList(int offset, int limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_newdelpoi.html">删除门店</a>。
+   *
+   * @param poiId 门店 ID
+   * @return 删除门店响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreMiniResult deleteStore(String poiId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_newupdatepoi.html">更新门店信息</a>。
+   *
+   * @param request 更新门店信息参数
+   * @return 更新门店信息响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreChangeResult updateStore(WxMpStoreUpdateRequest request) throws WxErrorException;
 }

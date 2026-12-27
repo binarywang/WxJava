@@ -985,7 +985,17 @@ public interface WxMpApiUrl {
     /** 搜索门店地图信息。 */
     MINI_SEARCH_MAP_POI(API_DEFAULT_HOST_URL, "/wxa/search_map_poi"),
     /** 在地图中创建门店。 */
-    MINI_CREATE_MAP_POI(API_DEFAULT_HOST_URL, "/wxa/create_map_poi");
+    MINI_CREATE_MAP_POI(API_DEFAULT_HOST_URL, "/wxa/create_map_poi"),
+    /** 新增门店。 */
+    MINI_ADD_STORE(API_DEFAULT_HOST_URL, "/wxa/add_store"),
+    /** 获取门店详情。 */
+    MINI_GET_STORE_INFO(API_DEFAULT_HOST_URL, "/wxa/get_store_info"),
+    /** 获取门店列表。 */
+    MINI_GET_STORE_LIST(API_DEFAULT_HOST_URL, "/wxa/get_store_list"),
+    /** 删除门店。 */
+    MINI_DEL_STORE(API_DEFAULT_HOST_URL, "/wxa/del_store"),
+    /** 更新门店信息。 */
+    MINI_UPDATE_STORE(API_DEFAULT_HOST_URL, "/wxa/update_store");
 
     private final String prefix;
     private final String path;
