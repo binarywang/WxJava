@@ -352,4 +352,16 @@ public interface WxMaXPayService {
    */
   WxMaXPayDownloadAdverfundsOrderResponse downloadAdverfundsOrder(WxMaXPayDownloadAdverfundsOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException;
 
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_subscribe_contract.html">查询虚拟支付订阅签约关系</a>。
+   *
+   * @param request 用户、订阅道具及签约时传入的协议号
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 协议状态，已解约的协议号不能再次签约
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaXPayQuerySubscribeContractResponse querySubscribeContract(
+    WxMaXPayQuerySubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询虚拟支付订阅签约关系");
+  }
 }

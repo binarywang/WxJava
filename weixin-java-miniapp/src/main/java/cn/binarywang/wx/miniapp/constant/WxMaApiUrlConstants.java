@@ -1041,6 +1041,9 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface XPay {
+    /** 查询虚拟支付订阅签约关系。 */
+    String QUERY_SUBSCRIBE_CONTRACT_URL = "https://api.weixin.qq.com/xpay/query_subscribe_contract?pay_sig=%s";
+
     String QUERY_USER_BALANCE_URL =
         "https://api.weixin.qq.com/xpay/query_user_balance?pay_sig=%s&signature=%s";
     String CURRENCY_PAY_URL = "https://api.weixin.qq.com/xpay/currency_pay?pay_sig=%s&signature=%s";

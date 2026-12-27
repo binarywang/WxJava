@@ -495,4 +495,11 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
     }
     return getDetailResponse;
   }
+
+  @Override
+  public WxMaXPayQuerySubscribeContractResponse querySubscribeContract(
+    WxMaXPayQuerySubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(QUERY_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams,
+      WxMaXPayQuerySubscribeContractResponse.class);
+  }
 }
