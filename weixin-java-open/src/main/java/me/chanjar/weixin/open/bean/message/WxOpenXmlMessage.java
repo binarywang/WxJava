@@ -37,6 +37,45 @@ public class WxOpenXmlMessage implements Serializable {
   @WxXmlAlias("CreateTime")
   private Long createTime;
 
+  @WxXmlAlias("ToUserName")
+  @ToString.Exclude
+  private String toUser;
+
+  @WxXmlAlias("FromUserName")
+  @ToString.Exclude
+  private String fromUser;
+
+  @WxXmlAlias("MsgType")
+  private String msgType;
+
+  @WxXmlAlias("Event")
+  private String event;
+
+  /** 试用小程序转正通知，事件名 betaapp_personal_authorization_apply_event。 */
+  @WxXmlAlias("ApplyPersonalAuthorizationInfoNotify")
+  @ToString.Exclude
+  private PersonalAuthorizationNotify personalAuthorizationNotify;
+
+  @Data
+  public static class PersonalAuthorizationNotify implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("appid")
+    @ToString.Exclude
+    private String appId;
+
+    /** 通知状态，0 成功，-1 系统错误，其余失败原因见转正接口文档。 */
+    @WxXmlAlias("status")
+    private Integer status;
+
+    @WxXmlAlias("msg")
+    @ToString.Exclude
+    private String msg;
+
+    @WxXmlAlias("operation_time")
+    private Long operationTime;
+  }
+
   @WxXmlAlias("InfoType")
   @WxXmlCData
   private String infoType;
@@ -338,6 +377,9 @@ public class WxOpenXmlMessage implements Serializable {
     WxOpenXmlMessage wxOpenXmlMessage = fromXml(plainText);
     if ("notify_third_fasteregister".equalsIgnoreCase(wxOpenXmlMessage.getInfoType())) {
       log.debug("收到快速注册小程序通知，状态：{}", wxOpenXmlMessage.getStatus());
+    } else if (wxOpenXmlMessage.getPersonalAuthorizationNotify() != null
+      || "betaapp_personal_authorization_apply_event".equals(wxOpenXmlMessage.getEvent())) {
+      log.debug("收到试用小程序个人转正通知");
     } else {
       log.debug("解密后的原始xml消息内容：{}", plainText);
     }

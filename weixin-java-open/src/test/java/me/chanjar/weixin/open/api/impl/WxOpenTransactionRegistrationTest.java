@@ -236,4 +236,37 @@ public class WxOpenTransactionRegistrationTest {
       return super.execute(executor, uri, data);
     }
   }
+
+  @Test
+  public void parsesPersonalUpgradeNotificationWithoutLoggingItsContents() throws Exception {
+    String xml = "<xml><ToUserName>to</ToUserName><FromUserName>" + OPENID + "</FromUserName>"
+      + "<CreateTime>1600000000</CreateTime><MsgType>event</MsgType>"
+      + "<Event><![CDATA[betaapp_personal_authorization_apply_event]]></Event>"
+      + "<ApplyPersonalAuthorizationInfoNotify><appid>" + APPID + "</appid><status>-1</status>"
+      + "<msg>" + PHONE + "</msg><operation_time>2200000000</operation_time>"
+      + "</ApplyPersonalAuthorizationInfoNotify></xml>";
+    try (LogCapture logs = new LogCapture()) {
+      WxOpenXmlMessage message = decryptEvent(xml);
+      assertEquals(message.getEvent(), "betaapp_personal_authorization_apply_event");
+      assertEquals(message.getFromUser(), OPENID);
+      WxOpenXmlMessage.PersonalAuthorizationNotify notify = message.getPersonalAuthorizationNotify();
+      assertEquals(notify.getStatus(), Integer.valueOf(-1));
+      assertEquals(notify.getAppId(), APPID);
+      assertEquals(notify.getOperationTime(), Long.valueOf(2200000000L));
+      assertEquals(notify.getMsg(), PHONE);
+      assertSafe(message.toString());
+      assertSafe(notify.toString());
+      logs.assertSafe();
+    }
+  }
+
+  private WxOpenXmlMessage decryptEvent(String xml) throws Exception {
+    WxOpenInMemoryConfigStorage config = (WxOpenInMemoryConfigStorage) new TestService().getWxOpenConfigStorage();
+    String timestamp = "1535442403";
+    String nonce = "test-nonce";
+    String encrypted = new WxOpenCryptUtil(config).encrypt("test-random-0123", xml);
+    String signature = SHA1.gen(config.getComponentToken(), timestamp, nonce, encrypted);
+    String envelope = "<xml><Encrypt><![CDATA[" + encrypted + "]]></Encrypt></xml>";
+    return WxOpenXmlMessage.fromEncryptedXml(envelope, config, timestamp, nonce, signature);
+  }
 }
