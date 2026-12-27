@@ -1402,4 +1402,18 @@ public interface WxCpExternalContactService {
    * @throws WxErrorException the wx error exception
    */
   WxCpCustomerAcquisitionStatistic customerAcquisitionStatistic(String linkId, Date startTime, Date endTime) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/92133">按自然日查询客户群统计</a>。
+   *
+   * @param startTime 开始日期，最近 180 天内，最晚为昨天
+   * @param endTime 结束日期，包含当天，传 null 只查一天，查询跨度最多 30 天
+   * @param userIds 群主 ID 列表，最多 100 个，省略时查询应用可见范围内的群主
+   * @return 按日期聚合的客户群统计数据
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpUserExternalGroupChatStatistic getGroupChatStatisticByDay(Date startTime, Date endTime, String[] userIds)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持按自然日查询客户群统计");
+  }
 }

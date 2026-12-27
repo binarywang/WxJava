@@ -921,4 +921,21 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_JOIN_WAY);
     return WxCpBaseResp.fromJson(this.mainService.post(url, json));
   }
+
+  @Override
+  public WxCpUserExternalGroupChatStatistic getGroupChatStatisticByDay(Date startTime, Date endTime, String[] userIds)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("day_begin_time", startTime.getTime() / 1000);
+    if (endTime != null) {
+      request.addProperty("day_end_time", endTime.getTime() / 1000);
+    }
+    if (ArrayUtils.isNotEmpty(userIds)) {
+      JsonObject filter = new JsonObject();
+      filter.add("userid_list", GSON.toJsonTree(userIds));
+      request.add("owner_filter", filter);
+    }
+    String url = mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_STATISTIC_BY_DAY);
+    return WxCpUserExternalGroupChatStatistic.fromJson(mainService.post(url, request.toString()));
+  }
 }

@@ -36,6 +36,10 @@ public class WxCpUserExternalGroupChatStatistic extends WxCpBaseResp {
   public static class StatisticItem implements Serializable {
     private static final long serialVersionUID = -7272935708787587856L;
 
+    /** 按自然日聚合时返回的当日零点时间戳（秒）。 */
+    @SerializedName("stat_time")
+    private Long statTime;
+
     @SerializedName("owner")
     private String owner;
 
@@ -92,6 +96,10 @@ public class WxCpUserExternalGroupChatStatistic extends WxCpBaseResp {
      */
     @SerializedName("msg_total")
     private int msgTotal;
+
+    /** 当日新增迁移群数，仅教培行业返回。 */
+    @SerializedName("migrate_trainee_chat_cnt")
+    private Integer migrateTraineeChatCnt;
   }
 
   /**

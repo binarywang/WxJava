@@ -1332,6 +1332,9 @@ public interface WxCpApiPathConsts {
    * The interface External contact.
    */
   interface ExternalContact {
+    /** 按自然日查询客户群统计。 */
+    String GROUP_CHAT_STATISTIC_BY_DAY = "/cgi-bin/externalcontact/groupchat/statistic_group_by_day";
+
     /**
      * The constant GET_EXTERNAL_CONTACT.
      */

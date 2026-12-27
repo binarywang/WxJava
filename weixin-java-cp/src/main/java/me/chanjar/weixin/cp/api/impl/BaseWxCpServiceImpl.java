@@ -390,6 +390,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
    */
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
     boolean sensitiveRequest = uri.contains("/cgi-bin/wedoc/smartsheet/") || uri.contains("/cgi-bin/wedoc/smartdoc/")
+      || uri.contains("/cgi-bin/externalcontact/groupchat/statistic_group_by_day")
       || uri.contains("/cgi-bin/contactrule/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
