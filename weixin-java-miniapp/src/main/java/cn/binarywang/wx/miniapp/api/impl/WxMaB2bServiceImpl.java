@@ -140,4 +140,49 @@ public class WxMaB2bServiceImpl implements WxMaB2bService {
   public WxMaBaseResponse setAutoWithdraw(WxMaB2bSetAutoWithdrawRequest request, String appKey) throws WxErrorException {
     return postSigned(SET_AUTO_WITHDRAW_URL, request, appKey, WxMaBaseResponse.class);
   }
+
+  @Override
+  public WxMaBaseResponse addProfitSharingAccount(WxMaB2bAddProfitSharingAccountRequest request, String appKey) throws WxErrorException {
+    return postSigned(ADD_PROFIT_SHARING_ACCOUNT_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteProfitSharingAccount(WxMaB2bDeleteProfitSharingAccountRequest request, String appKey) throws WxErrorException {
+    return postSigned(DELETE_PROFIT_SHARING_ACCOUNT_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaB2bQueryProfitSharingAccountsResponse queryProfitSharingAccounts(WxMaB2bQueryProfitSharingAccountsRequest request, String appKey) throws WxErrorException {
+    return postSigned(QUERY_PROFIT_SHARING_ACCOUNTS_URL, request, appKey, WxMaB2bQueryProfitSharingAccountsResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse createProfitSharingOrder(WxMaB2bCreateProfitSharingOrderRequest request, String appKey) throws WxErrorException {
+    return postSigned(CREATE_PROFIT_SHARING_ORDER_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaB2bQueryProfitSharingOrderResponse queryProfitSharingOrder(WxMaB2bQueryProfitSharingOrderRequest request, String appKey) throws WxErrorException {
+    return postSigned(QUERY_PROFIT_SHARING_ORDER_URL, request, appKey, WxMaB2bQueryProfitSharingOrderResponse.class);
+  }
+
+  @Override
+  public WxMaB2bQueryProfitSharingRemainingResponse queryProfitSharingRemaining(WxMaB2bQueryProfitSharingRemainingRequest request, String appKey) throws WxErrorException {
+    return postSigned(QUERY_PROFIT_SHARING_REMAINING_URL, request, appKey, WxMaB2bQueryProfitSharingRemainingResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse finishProfitSharingOrder(WxMaB2bFinishProfitSharingOrderRequest request, String appKey) throws WxErrorException {
+    return postSigned(FINISH_PROFIT_SHARING_ORDER_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse refundProfitSharing(WxMaB2bRefundProfitSharingRequest request, String appKey) throws WxErrorException {
+    return postSigned(REFUND_PROFIT_SHARING_URL, request, appKey, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaB2bQueryProfitSharingRefundResponse queryProfitSharingRefund(WxMaB2bQueryProfitSharingRefundRequest request, String appKey) throws WxErrorException {
+    return postSigned(QUERY_PROFIT_SHARING_REFUND_URL, request, appKey, WxMaB2bQueryProfitSharingRefundResponse.class);
+  }
 }

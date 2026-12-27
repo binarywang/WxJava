@@ -1125,5 +1125,23 @@ public class WxMaApiUrlConstants {
     String QUERY_WITHDRAW_URL = "https://api.weixin.qq.com/retail/B2b/querywithdraw";
     /** 微信支付自动提现接口。 */
     String SET_AUTO_WITHDRAW_URL = "https://api.weixin.qq.com/retail/B2b/setautowithdraw";
+    /** 添加分账方。 */
+    String ADD_PROFIT_SHARING_ACCOUNT_URL = "https://api.weixin.qq.com/retail/B2b/addprofitsharingaccount";
+    /** 删除分账方。 */
+    String DELETE_PROFIT_SHARING_ACCOUNT_URL = "https://api.weixin.qq.com/retail/B2b/delprofitsharingaccount";
+    /** 查询分账方。 */
+    String QUERY_PROFIT_SHARING_ACCOUNTS_URL = "https://api.weixin.qq.com/retail/B2b/queryprofitsharingaccount";
+    /** 请求分账。 */
+    String CREATE_PROFIT_SHARING_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/createprofitsharingorder";
+    /** 查询分账结果。 */
+    String QUERY_PROFIT_SHARING_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/queryprofitsharingorder";
+    /** 查询分账剩余金额。 */
+    String QUERY_PROFIT_SHARING_REMAINING_URL = "https://api.weixin.qq.com/retail/B2b/queryprofitsharingremainamt";
+    /** 完成分账。 */
+    String FINISH_PROFIT_SHARING_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/finishprofitsharingorder";
+    /** 请求分账回退。 */
+    String REFUND_PROFIT_SHARING_URL = "https://api.weixin.qq.com/retail/B2b/refundprofitsharing";
+    /** 查询分账回退结果。 */
+    String QUERY_PROFIT_SHARING_REFUND_URL = "https://api.weixin.qq.com/retail/B2b/queryrefundprofitsharingorder";
   }
 }

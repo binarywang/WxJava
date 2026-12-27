@@ -185,4 +185,94 @@ public interface WxMaB2bService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaBaseResponse setAutoWithdraw(WxMaB2bSetAutoWithdrawRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_addprofitsharingaccount.html">添加分账方</a>。
+   *
+   * @param request 添加分账方参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 添加分账方结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse addProfitSharingAccount(WxMaB2bAddProfitSharingAccountRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_delprofitsharingaccount.html">删除分账方</a>。
+   *
+   * @param request 删除分账方参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 删除分账方结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse deleteProfitSharingAccount(WxMaB2bDeleteProfitSharingAccountRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_queryprofitsharingaccount.html">查询分账方</a>。
+   *
+   * @param request 查询分账方参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询分账方结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bQueryProfitSharingAccountsResponse queryProfitSharingAccounts(WxMaB2bQueryProfitSharingAccountsRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_createprofitsharingorder.html">请求分账</a>。
+   *
+   * @param request 请求分账参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 请求分账结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse createProfitSharingOrder(WxMaB2bCreateProfitSharingOrderRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_queryprofitsharingorder.html">查询分账结果</a>。
+   *
+   * @param request 查询分账结果参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询分账结果结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bQueryProfitSharingOrderResponse queryProfitSharingOrder(WxMaB2bQueryProfitSharingOrderRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_queryprofitsharingremainamt.html">查询分账剩余金额</a>。
+   *
+   * @param request 查询分账剩余金额参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询分账剩余金额结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bQueryProfitSharingRemainingResponse queryProfitSharingRemaining(WxMaB2bQueryProfitSharingRemainingRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_finishprofitsharingorder.html">完成分账</a>。
+   *
+   * @param request 完成分账参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 完成分账结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse finishProfitSharingOrder(WxMaB2bFinishProfitSharingOrderRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_refundprofitsharing.html">请求分账回退</a>。
+   *
+   * @param request 请求分账回退参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 请求分账回退结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaBaseResponse refundProfitSharing(WxMaB2bRefundProfitSharingRequest request, String appKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/B2b/bill/api_queryrefundprofitsharingorder.html">查询分账回退结果</a>。
+   *
+   * @param request 查询分账回退结果参数
+   * @param appKey 当前环境的商户 AppKey，用于计算支付签名
+   * @return 查询分账回退结果结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMaB2bQueryProfitSharingRefundResponse queryProfitSharingRefund(WxMaB2bQueryProfitSharingRefundRequest request, String appKey) throws WxErrorException;
 }
