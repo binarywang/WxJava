@@ -5,6 +5,7 @@ import me.chanjar.weixin.channel.bean.lead.component.request.GetFinderLiveLeadsD
 import me.chanjar.weixin.channel.bean.lead.component.response.FinderAttrResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveDataListResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveLeadsDataResponse;
+import me.chanjar.weixin.channel.bean.live.FinderLiveNoticeRecordListResponse;
 import me.chanjar.weixin.channel.bean.live.FinderLiveRecordListResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -47,6 +48,17 @@ public interface WxFinderLiveService {
    * @throws WxErrorException 微信接口调用失败
    */
   default FinderLiveRecordListResponse getFinderLiveRecordList() throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/channels/live/api_getfinderlivenoticerecordlist.html">获取当前直播预约记录</a>。
+   * 视频号助手须开启相应的开放能力。第三方平台可使用已获授权的商家令牌调用。
+   *
+   * @return 直播预约记录列表及接口状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default FinderLiveNoticeRecordListResponse getFinderLiveNoticeRecordList() throws WxErrorException {
     throw new UnsupportedOperationException();
   }
 

@@ -9,6 +9,7 @@ import me.chanjar.weixin.channel.bean.lead.component.request.GetFinderLiveLeadsD
 import me.chanjar.weixin.channel.bean.lead.component.response.FinderAttrResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveDataListResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetFinderLiveLeadsDataResponse;
+import me.chanjar.weixin.channel.bean.live.FinderLiveNoticeRecordListResponse;
 import me.chanjar.weixin.channel.bean.live.FinderLiveRecordListResponse;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -17,6 +18,7 @@ import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_ATTR_BY_APPID;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_DATA_LIST;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_LEADS_DATA;
+import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_NOTICE_RECORD_LIST;
 import static me.chanjar.weixin.channel.constant.WxChannelApiUrlConstants.FinderLive.GET_FINDER_LIVE_RECORD_LIST;
 
 /**
@@ -53,5 +55,12 @@ public class WxFinderLiveServiceImpl implements WxFinderLiveService {
     String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
       GET_FINDER_LIVE_RECORD_LIST, "{}");
     return ResponseUtils.decode(response, FinderLiveRecordListResponse.class);
+  }
+
+  @Override
+  public FinderLiveNoticeRecordListResponse getFinderLiveNoticeRecordList() throws WxErrorException {
+    String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
+      GET_FINDER_LIVE_NOTICE_RECORD_LIST, "{}");
+    return ResponseUtils.decode(response, FinderLiveNoticeRecordListResponse.class);
   }
 }

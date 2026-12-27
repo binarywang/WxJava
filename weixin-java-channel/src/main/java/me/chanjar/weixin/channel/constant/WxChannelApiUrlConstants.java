@@ -692,6 +692,9 @@ public class WxChannelApiUrlConstants {
     String GET_FINDER_LIVE_LEADS_DATA = "https://api.weixin.qq.com/channels/finderlive/get_finder_live_leads_data";
     /** 获取当前直播记录 */
     String GET_FINDER_LIVE_RECORD_LIST = "https://api.weixin.qq.com/channels/ec/finderlive/getfinderliverecordlist";
+    /** 获取当前直播预约记录 */
+    String GET_FINDER_LIVE_NOTICE_RECORD_LIST =
+      "https://api.weixin.qq.com/channels/ec/finderlive/getfinderlivenoticerecordlist";
   }
 
 
