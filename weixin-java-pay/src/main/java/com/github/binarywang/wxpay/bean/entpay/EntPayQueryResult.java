@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,68 +20,68 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 3948485732447456947L;
 
   /**
    * 商户订单号.
    */
-  @XStreamAlias("partner_trade_no")
+  @WxXmlAlias("partner_trade_no")
   private String partnerTradeNo;
 
   /**
    * 付款单号.
    */
-  @XStreamAlias("detail_id")
+  @WxXmlAlias("detail_id")
   private String detailId;
 
   /**
    * 转账状态.
    */
-  @XStreamAlias("status")
+  @WxXmlAlias("status")
   private String status;
 
   /**
    * 失败原因.
    */
-  @XStreamAlias("reason")
+  @WxXmlAlias("reason")
   private String reason;
 
   /**
    * 收款用户openid.
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
    * 收款用户姓名.
    */
-  @XStreamAlias("transfer_name")
+  @WxXmlAlias("transfer_name")
   private String transferName;
 
   /**
    * 付款金额.
    */
-  @XStreamAlias("payment_amount")
+  @WxXmlAlias("payment_amount")
   private Integer paymentAmount;
 
   /**
    * 发起转账的时间.
    */
-  @XStreamAlias("transfer_time")
+  @WxXmlAlias("transfer_time")
   private String transferTime;
 
   /**
    * 企业付款成功时间.
    */
-  @XStreamAlias("payment_time")
+  @WxXmlAlias("payment_time")
   private String paymentTime;
 
   /**
    * 付款描述.
    */
-  @XStreamAlias("desc")
+  @WxXmlAlias("desc")
   private String desc;
 
   @Override

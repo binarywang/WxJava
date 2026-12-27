@@ -1,5 +1,8 @@
 package cn.binarywang.wx.miniapp.bean;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
+import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayGoodsInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayTeamInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayWeChatPayInfo;
@@ -8,13 +11,9 @@ import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import cn.binarywang.wx.miniapp.util.xml.XStreamTransformer;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
-import com.thoughtworks.xstream.annotations.XStreamImplicit;
 import lombok.Data;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.XmlUtils;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -28,7 +27,7 @@ import java.util.Map;
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 public class WxMaMessage implements Serializable {
   private static final long serialVersionUID = -3586245291677274914L;
@@ -39,114 +38,114 @@ public class WxMaMessage implements Serializable {
   private Map<String, Object> allFieldsMap;
 
   @SerializedName("Encrypt")
-  @XStreamAlias("Encrypt")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Encrypt")
+  @WxXmlCData
   private String encrypt;
 
   @SerializedName("ToUserName")
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   private String toUser;
 
   @SerializedName("FromUserName")
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   private String fromUser;
 
   @SerializedName("CreateTime")
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   private Integer createTime;
 
   @SerializedName("MsgType")
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   private String msgType;
 
   @SerializedName("MsgDataFormat")
-  @XStreamAlias("MsgDataFormat")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgDataFormat")
+  @WxXmlCData
   private String msgDataFormat;
 
   @SerializedName("Content")
-  @XStreamAlias("Content")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Content")
+  @WxXmlCData
   private String content;
 
   @SerializedName("MsgId")
-  @XStreamAlias("MsgId")
+  @WxXmlAlias(value = "MsgId", alternate = "MsgID")
   private Long msgId;
 
   @SerializedName("PicUrl")
-  @XStreamAlias("PicUrl")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PicUrl")
+  @WxXmlCData
   private String picUrl;
 
   @SerializedName("MediaId")
-  @XStreamAlias("MediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MediaId")
+  @WxXmlCData
   private String mediaId;
 
   @SerializedName("Event")
-  @XStreamAlias("Event")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Event")
+  @WxXmlCData
   private String event;
 
   @SerializedName("Title")
-  @XStreamAlias("Title")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Title")
+  @WxXmlCData
   private String title;
 
   @SerializedName("AppId")
-  @XStreamAlias("AppId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AppId")
+  @WxXmlCData
   private String appId;
 
   @SerializedName("PagePath")
-  @XStreamAlias("PagePath")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PagePath")
+  @WxXmlCData
   private String pagePath;
 
   @SerializedName("ThumbUrl")
-  @XStreamAlias("ThumbUrl")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ThumbUrl")
+  @WxXmlCData
   private String thumbUrl;
 
   @SerializedName("ThumbMediaId")
-  @XStreamAlias("ThumbMediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ThumbMediaId")
+  @WxXmlCData
   private String thumbMediaId;
 
   @SerializedName("SessionFrom")
-  @XStreamAlias("SessionFrom")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("SessionFrom")
+  @WxXmlCData
   private String sessionFrom;
 
   /**
    * 以下是异步校验图片/音频是否含有违法违规内容的异步检测结果推送报文中的参数
    */
   @SerializedName("isrisky")
-  @XStreamAlias("isrisky")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("isrisky")
+  @WxXmlCData
   private String isRisky;
 
   @SerializedName("extra_info_json")
-  @XStreamAlias("extra_info_json")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("extra_info_json")
+  @WxXmlCData
   private String extraInfoJson;
 
   @SerializedName("appid")
-  @XStreamAlias("appid")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("appid")
+  @WxXmlCData
   private String appid;
 
   @SerializedName("trace_id")
-  @XStreamAlias("trace_id")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("trace_id")
+  @WxXmlCData
   private String traceId;
 
   @SerializedName("status_code")
-  @XStreamAlias("status_code")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("status_code")
+  @WxXmlCData
   private String statusCode;
 
   /**
@@ -154,65 +153,65 @@ public class WxMaMessage implements Serializable {
    * @since 2.0
    */
   @SerializedName("version")
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private Integer version;
   /**
    * 异步校验图片/音频内容安全 综合结果
    * @since 2.0
    */
   @SerializedName("result")
-  @XStreamAlias("result")
+  @WxXmlAlias("result")
   private WxMaMediaAsyncCheckResult.ResultBean result;
   /**
    * 异步校验图片/音频内容安全 详细检测结果
    * @since 2.0
    */
   @SerializedName("detail")
-  @XStreamAlias("detail")
-  @XStreamImplicit
+  @WxXmlAlias("detail")
+  @WxXmlImplicit
   private List<WxMaMediaAsyncCheckResult.DetailBean> detail;
 
   @SerializedName("Scene")
-  @XStreamAlias("Scene")
+  @WxXmlAlias("Scene")
   private Integer scene;
 
   @SerializedName("Query")
-  @XStreamAlias("Query")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Query")
+  @WxXmlCData
   private String query;
 
   @SerializedName("AppID")
-  @XStreamAlias("AppID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AppID")
+  @WxXmlCData
   private String appID;
 
   @SerializedName("RevokeInfo")
-  @XStreamAlias("RevokeInfo")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("RevokeInfo")
+  @WxXmlCData
   private String revokeInfo;
 
   @SerializedName(value = "OpenID", alternate = {"OpenId"})
-  @XStreamAlias("OpenID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias(value = "OpenID", alternate = "OpenId")
+  @WxXmlCData
   private String openId;
 
   @SerializedName("PluginID")
-  @XStreamAlias("PluginID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PluginID")
+  @WxXmlCData
   private String pluginId;
 
   @SerializedName("OpenPID")
-  @XStreamAlias("OpenPID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OpenPID")
+  @WxXmlCData
   private String openPid;
 
-  @XStreamAlias("SubscribeMsgPopupEvent")
+  @WxXmlAlias("SubscribeMsgPopupEvent")
   private WxMaSubscribeMsgEvent.SubscribeMsgPopupEvent subscribeMsgPopupEvent;
 
-  @XStreamAlias("SubscribeMsgChangeEvent")
+  @WxXmlAlias("SubscribeMsgChangeEvent")
   private WxMaSubscribeMsgEvent.SubscribeMsgChangeEvent subscribeMsgChangeEvent;
 
-  @XStreamAlias("SubscribeMsgSentEvent")
+  @WxXmlAlias("SubscribeMsgSentEvent")
   private WxMaSubscribeMsgEvent.SubscribeMsgSentEvent subscribeMsgSentEvent;
 
   /**
@@ -220,8 +219,8 @@ public class WxMaMessage implements Serializable {
    * xpay_goods_deliver_notify
    */
   @SerializedName("OutTradeNo")
-  @XStreamAlias("OutTradeNo")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OutTradeNo")
+  @WxXmlCData
   private String outTradeNo;
 
   /**
@@ -229,7 +228,7 @@ public class WxMaMessage implements Serializable {
    * xpay_goods_deliver_notify
    */
   @SerializedName("WeChatPayInfo")
-  @XStreamAlias("WeChatPayInfo")
+  @WxXmlAlias("WeChatPayInfo")
   private WxMaXPayWeChatPayInfo weChatPayInfo;
 
   /**
@@ -237,7 +236,7 @@ public class WxMaMessage implements Serializable {
    * xpay_goods_deliver_notify
    */
   @SerializedName("GoodsInfo")
-  @XStreamAlias("GoodsInfo")
+  @WxXmlAlias("GoodsInfo")
   private WxMaXPayGoodsInfo goodsInfo;
 
   // 小程序基本信息
@@ -247,37 +246,37 @@ public class WxMaMessage implements Serializable {
   /**
    * 返回值
    */
-  @XStreamAlias("ret")
+  @WxXmlAlias("ret")
   private String ret;
 
   /**
    * 一级类目id
    */
-  @XStreamAlias("first")
+  @WxXmlAlias("first")
   private String first;
 
   /**
    * 二级类目id
    */
-  @XStreamAlias("second")
+  @WxXmlAlias("second")
   private String second;
 
   /**
    * 驳回原因
    */
-  @XStreamAlias("reason")
+  @WxXmlAlias("reason")
   private String reason;
 
   /**
    * 小程序代码审核驳回原因
    */
-  @XStreamAlias("Reason")
+  @WxXmlAlias("Reason")
   private String weAppReason;
 
   /**
    * 昵称
    */
-  @XStreamAlias("nickname")
+  @WxXmlAlias("nickname")
   private String nickname;
 
   /**
@@ -288,57 +287,57 @@ public class WxMaMessage implements Serializable {
   /**
    * 微信支付订单号
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
   /**
    * 商户号
    */
-  @XStreamAlias("merchant_id")
+  @WxXmlAlias("merchant_id")
   private String merchantId;
   /**
    * 子商户号
    */
-  @XStreamAlias("sub_merchant_id")
+  @WxXmlAlias("sub_merchant_id")
   private String subMerchantId;
   /**
    * 商户订单号
    */
-  @XStreamAlias("merchant_trade_no")
+  @WxXmlAlias("merchant_trade_no")
   private String merchantTradeNo;
   /**
    * 支付成功时间，秒级时间戳
    */
-  @XStreamAlias("pay_time")
+  @WxXmlAlias("pay_time")
   private Long payTime;
   /**
    * 消息文本内容
    */
-  @XStreamAlias("msg")
+  @WxXmlAlias("msg")
   private String msg;
   /**
    * 发货时间，秒级时间戳
    */
-  @XStreamAlias("shipped_time")
+  @WxXmlAlias("shipped_time")
   private Long shippedTime;
   /**
    * 预计结算时间，秒级时间戳。发货时推送才有该字段
    */
-  @XStreamAlias("estimated_settlement_time")
+  @WxXmlAlias("estimated_settlement_time")
   private Long estimatedSettlementTime;
   /**
    * 确认收货方式：1. 手动确认收货；2. 自动确认收货。结算时推送才有该字段
    */
-  @XStreamAlias("confirm_receive_method")
+  @WxXmlAlias("confirm_receive_method")
   private Integer confirmReceiveMethod;
   /**
    * 确认收货时间，秒级时间戳。结算时推送才有该字段
    */
-  @XStreamAlias("confirm_receive_time")
+  @WxXmlAlias("confirm_receive_time")
   private Long confirmReceiveTime;
   /**
    * 订单结算时间，秒级时间戳。结算时推送才有该字段
    */
-  @XStreamAlias("settlement_time")
+  @WxXmlAlias("settlement_time")
   private Long settlementTime;
 
   // xpay_refund_notify 退款推送字段
@@ -348,8 +347,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("WxRefundId")
-  @XStreamAlias("WxRefundId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("WxRefundId")
+  @WxXmlCData
   private String wxRefundId;
 
   /**
@@ -357,8 +356,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("MchRefundId")
-  @XStreamAlias("MchRefundId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MchRefundId")
+  @WxXmlCData
   private String mchRefundId;
 
   /**
@@ -366,8 +365,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("WxOrderId")
-  @XStreamAlias("WxOrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("WxOrderId")
+  @WxXmlCData
   private String wxOrderId;
 
   /**
@@ -375,8 +374,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("MchOrderId")
-  @XStreamAlias("MchOrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MchOrderId")
+  @WxXmlCData
   private String mchOrderId;
 
   /**
@@ -384,7 +383,7 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RefundFee")
-  @XStreamAlias("RefundFee")
+  @WxXmlAlias("RefundFee")
   private Integer refundFee;
 
   /**
@@ -392,7 +391,7 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RetCode")
-  @XStreamAlias("RetCode")
+  @WxXmlAlias("RetCode")
   private Integer retCode;
 
   /**
@@ -400,8 +399,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RetMsg")
-  @XStreamAlias("RetMsg")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("RetMsg")
+  @WxXmlCData
   private String retMsg;
 
   /**
@@ -409,7 +408,7 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RefundStartTimestamp")
-  @XStreamAlias("RefundStartTimestamp")
+  @WxXmlAlias("RefundStartTimestamp")
   private Long refundStartTimestamp;
 
   /**
@@ -417,7 +416,7 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RefundSuccTimestamp")
-  @XStreamAlias("RefundSuccTimestamp")
+  @WxXmlAlias("RefundSuccTimestamp")
   private Long refundSuccTimestamp;
 
   /**
@@ -425,8 +424,8 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("WxpayRefundTransactionId")
-  @XStreamAlias("WxpayRefundTransactionId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("WxpayRefundTransactionId")
+  @WxXmlCData
   private String wxpayRefundTransactionId;
 
   /**
@@ -434,7 +433,7 @@ public class WxMaMessage implements Serializable {
    * xpay_refund_notify
    */
   @SerializedName("RetryTimes")
-  @XStreamAlias("RetryTimes")
+  @WxXmlAlias("RetryTimes")
   private Integer retryTimes;
 
   /**
@@ -442,7 +441,7 @@ public class WxMaMessage implements Serializable {
    * xpay_goods_deliver_notify, xpay_refund_notify
    */
   @SerializedName("TeamInfo")
-  @XStreamAlias("TeamInfo")
+  @WxXmlAlias("TeamInfo")
   private WxMaXPayTeamInfo teamInfo;
 
   // xpay_complaint_notify 用户投诉推送字段
@@ -452,8 +451,8 @@ public class WxMaMessage implements Serializable {
    * xpay_complaint_notify
    */
   @SerializedName("TransactionId")
-  @XStreamAlias("TransactionId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TransactionId")
+  @WxXmlCData
   private String complaintTransactionId;
 
   /**
@@ -461,8 +460,8 @@ public class WxMaMessage implements Serializable {
    * xpay_complaint_notify
    */
   @SerializedName("ComplaintId")
-  @XStreamAlias("ComplaintId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ComplaintId")
+  @WxXmlCData
   private String complaintId;
 
   /**
@@ -470,8 +469,8 @@ public class WxMaMessage implements Serializable {
    * xpay_complaint_notify
    */
   @SerializedName("ComplaintDetail")
-  @XStreamAlias("ComplaintDetail")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ComplaintDetail")
+  @WxXmlCData
   private String complaintDetail;
 
   /**
@@ -479,7 +478,7 @@ public class WxMaMessage implements Serializable {
    * xpay_complaint_notify
    */
   @SerializedName("ComplaintTime")
-  @XStreamAlias("ComplaintTime")
+  @WxXmlAlias("ComplaintTime")
   private Long complaintTime;
 
   /**
@@ -487,8 +486,8 @@ public class WxMaMessage implements Serializable {
    * xpay_complaint_notify
    */
   @SerializedName("RequestId")
-  @XStreamAlias("RequestId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("RequestId")
+  @WxXmlCData
   private String requestId;
 
   // xpay_subscribe_ios_refund_query_notify iOS退款查询通知字段
@@ -498,8 +497,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("refund_time")
-  @XStreamAlias("refund_time")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("refund_time")
+  @WxXmlCData
   private String refundTime;
 
   /**
@@ -507,8 +506,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("order_time")
-  @XStreamAlias("order_time")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("order_time")
+  @WxXmlCData
   private String orderTime;
 
   /**
@@ -516,8 +515,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("channel_bill")
-  @XStreamAlias("channel_bill")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("channel_bill")
+  @WxXmlCData
   private String channelBill;
 
   /**
@@ -525,8 +524,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("bundleid")
-  @XStreamAlias("bundleid")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("bundleid")
+  @WxXmlCData
   private String bundleid;
 
   /**
@@ -534,8 +533,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("product_id")
-  @XStreamAlias("product_id")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("product_id")
+  @WxXmlCData
   private String xpayProductId;
 
   /**
@@ -543,8 +542,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("p_count")
-  @XStreamAlias("p_count")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("p_count")
+  @WxXmlCData
   private String pCount;
 
   /**
@@ -552,8 +551,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("refund_request_reason")
-  @XStreamAlias("refund_request_reason")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("refund_request_reason")
+  @WxXmlCData
   private String refundRequestReason;
 
   /**
@@ -561,8 +560,8 @@ public class WxMaMessage implements Serializable {
    * xpay_subscribe_ios_refund_query_notify
    */
   @SerializedName("provide_status")
-  @XStreamAlias("provide_status")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("provide_status")
+  @WxXmlCData
   private String provideStatus;
 
   /**

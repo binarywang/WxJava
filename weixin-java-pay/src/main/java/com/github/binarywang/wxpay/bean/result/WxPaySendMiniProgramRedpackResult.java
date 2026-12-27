@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -16,44 +16,44 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPaySendMiniProgramRedpackResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 5847928569755121611L;
 
   /**
    * 商户订单号.
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
    * 公众账号appid.
    */
-  @XStreamAlias("wxappid")
+  @WxXmlAlias("wxappid")
   private String wxAppid;
 
   /**
    * 用户openid.
    */
-  @XStreamAlias("re_openid")
+  @WxXmlAlias("re_openid")
   private String reOpenid;
 
   /**
    * 付款金额.
    */
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private int totalAmount;
 
   /**
    * 返回jaspi的入参package的值.
    */
-  @XStreamAlias("package")
+  @WxXmlAlias("package")
   private String packageName;
 
   /**
    * 微信单号.
    */
-  @XStreamAlias("send_listid")
+  @WxXmlAlias("send_listid")
   private String sendListId;
 
   @Override

@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayOrderReverseResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 3615350465758009338L;
   /**
@@ -32,7 +32,7 @@ public class WxPayOrderReverseResult extends BaseWxPayResult implements Serializ
    * 是否需要继续调用撤销，Y-需要，N-不需要
    * </pre>
    **/
-  @XStreamAlias("recall")
+  @WxXmlAlias("recall")
   private String isRecall;
 
   /**

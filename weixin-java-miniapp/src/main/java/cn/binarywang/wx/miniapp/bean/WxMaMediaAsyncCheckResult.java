@@ -1,12 +1,11 @@
 package cn.binarywang.wx.miniapp.bean;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Builder;
 import lombok.Data;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 import java.util.List;
@@ -41,19 +40,19 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
    */
   @Data
   @Builder
-  @XStreamAlias("result")
+  @WxXmlAlias("result")
   public static class ResultBean implements Serializable {
     /**
      * suggest : risky
      * label : 20001
      */
     @SerializedName("suggest")
-    @XStreamAlias("suggest")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("suggest")
+    @WxXmlCData
     private String suggest;
     @SerializedName("label")
-    @XStreamAlias("label")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("label")
+    @WxXmlCData
     private String label;
   }
 
@@ -62,7 +61,7 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
    */
   @Data
   @Builder
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   public static class DetailBean implements Serializable {
     /**
      * strategy : content_model
@@ -72,22 +71,22 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
      * prob : 90
      */
     @SerializedName("strategy")
-    @XStreamAlias("strategy")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("strategy")
+    @WxXmlCData
     private String strategy;
     @SerializedName("errcode")
-    @XStreamAlias("errcode")
+    @WxXmlAlias("errcode")
     private Integer errcode;
     @SerializedName("suggest")
-    @XStreamAlias("suggest")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("suggest")
+    @WxXmlCData
     private String suggest;
     @SerializedName("label")
-    @XStreamAlias("label")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("label")
+    @WxXmlCData
     private String label;
     @SerializedName("prob")
-    @XStreamAlias("prob")
+    @WxXmlAlias("prob")
     private Integer prob;
   }
 

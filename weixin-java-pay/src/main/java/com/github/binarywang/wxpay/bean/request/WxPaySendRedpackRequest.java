@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -16,7 +16,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPaySendRedpackRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -2035425086824987567L;
 
@@ -30,7 +30,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 商户订单号（每个订单号必须唯一）
    * 组成：mch_id+yyyymmdd+10位一天内不能重复的数字。  接口根据商户订单号支持重入，如出现超时可再调用。
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
@@ -38,28 +38,28 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 商户名称
    * 红包发送者名称
    */
-  @XStreamAlias("send_name")
+  @WxXmlAlias("send_name")
   private String sendName;
 
   /**
    * re_openid.
    * 接受红包的用户   用户在wxappid下的openid
    */
-  @XStreamAlias("re_openid")
+  @WxXmlAlias("re_openid")
   private String reOpenid;
 
   /**
    * total_amount.
    * 红包总额
    */
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
   /**
    * total_num
    * 红包发放总人数
    */
-  @XStreamAlias("total_num")
+  @WxXmlAlias("total_num")
   private Integer totalNum;
 
   /**
@@ -68,14 +68,14 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * ALL_RAND—全部随机,商户指定总金额和红包发放总人数，由微信支付随机计算出各红包金额
    * 裂变红包必填
    */
-  @XStreamAlias("amt_type")
+  @WxXmlAlias("amt_type")
   private String amtType;
 
   /**
    * wishing.
    * 红包祝福语
    */
-  @XStreamAlias("wishing")
+  @WxXmlAlias("wishing")
   private String wishing;
 
   /**
@@ -83,21 +83,21 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 服务器Ip地址
    * 调用接口的机器Ip地址
    */
-  @XStreamAlias("client_ip")
+  @WxXmlAlias("client_ip")
   private String clientIp;
 
   /**
    * act_name.
    * 活动名称
    */
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
    * remark.
    * 备注
    */
-  @XStreamAlias("remark")
+  @WxXmlAlias("remark")
   private String remark;
 
   /**
@@ -106,7 +106,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 接口传入的所有appid应该为公众号的appid（在mp.weixin.qq.com申请的），
    * 不能为APP的appid（在open.weixin.qq.com申请的）
    */
-  @XStreamAlias("wxappid")
+  @WxXmlAlias("wxappid")
   private String wxAppid;
 
   /**
@@ -119,7 +119,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 服务商模式下必填，服务商模式下填入的子商户appid必须在微信支付商户平台中先录入，否则会校验不过。
    * </pre>
    */
-  @XStreamAlias("msgappid")
+  @WxXmlAlias("msgappid")
   private String msgAppid;
 
   /**
@@ -137,7 +137,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 非必填字段
    * </pre>
    */
-  @XStreamAlias("scene_id")
+  @WxXmlAlias("scene_id")
   private String sceneId;
 
   /**
@@ -153,7 +153,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    *  非必填字段
    * </pre>
    */
-  @XStreamAlias("risk_info")
+  @WxXmlAlias("risk_info")
   private String riskInfo;
 
   /**
@@ -165,7 +165,7 @@ public class WxPaySendRedpackRequest extends BaseWxPayRequest {
    * 非必填字段
    * </pre>
    */
-  @XStreamAlias("consume_mch_id")
+  @WxXmlAlias("consume_mch_id")
   private String consumeMchId;
 
   @Override

@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.realname;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,7 +20,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class RealNameResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -34,7 +34,7 @@ public class RealNameResult extends BaseWxPayResult implements Serializable {
    * 描述：用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -47,7 +47,7 @@ public class RealNameResult extends BaseWxPayResult implements Serializable {
    * 描述：Y-已实名认证 N-未实名认证
    * </pre>
    */
-  @XStreamAlias("is_certified")
+  @WxXmlAlias("is_certified")
   private String isCertified;
 
   /**
@@ -60,7 +60,7 @@ public class RealNameResult extends BaseWxPayResult implements Serializable {
    * 描述：实名认证的相关信息，如姓名等（加密）
    * </pre>
    */
-  @XStreamAlias("cert_info")
+  @WxXmlAlias("cert_info")
   private String certInfo;
 
   /**
@@ -73,7 +73,7 @@ public class RealNameResult extends BaseWxPayResult implements Serializable {
    * 描述：未实名时，引导用户进行实名认证的URL
    * </pre>
    */
-  @XStreamAlias("guide_url")
+  @WxXmlAlias("guide_url")
   private String guideUrl;
 
   /**

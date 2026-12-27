@@ -1,12 +1,12 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlOmitField;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamOmitField;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -24,7 +24,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxMaEntrustRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = -2823017402712927893L;
 
@@ -40,7 +40,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    */
   @Required
   @SerializedName(value = "plan_id")
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
@@ -55,7 +55,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    */
   @Required
   @SerializedName(value = "contract_code")
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
@@ -70,7 +70,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    */
   @Required
   @SerializedName(value = "request_serial")
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
@@ -85,7 +85,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    */
   @Required
   @SerializedName(value = "contract_display_account")
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
@@ -100,15 +100,15 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    */
   @Required
   @SerializedName(value = "notify_url")
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
    * @deprecated 小程序纯签约接口不支持该参数，设置后不会参与请求序列化或签名。
    */
   @Deprecated
-  @XStreamOmitField
-  @XStreamAlias("version")
+  @WxXmlOmitField
+  @WxXmlAlias("version")
   private transient String version;
 
 
@@ -123,7 +123,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("timestamp")
+  @WxXmlAlias("timestamp")
   private String timestamp;
 
   /**
@@ -136,7 +136,7 @@ public class WxMaEntrustRequest extends BaseWxPayRequest {
    * 用户在商户侧的标识
    * </pre>
    */
-  @XStreamAlias("outerid")
+  @WxXmlAlias("outerid")
   private String outerId;
 
   @Override

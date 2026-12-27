@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -18,7 +18,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayRedpackQueryResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = 3127509905347445197L;
 
@@ -26,14 +26,14 @@ public class EntPayRedpackQueryResult extends BaseWxPayResult implements Seriali
    * 商户订单号
    * 商户使用查询API填写的商户单号的原路返回
    */
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   protected String mchBillNo;
 
   /**
    * 红包单号
    * 使用API发放现金红包时返回的红包单号
    */
-  @XStreamAlias("detailId")
+  @WxXmlAlias("detailId")
   private String detailId;
   /**
    * 红包状态
@@ -44,94 +44,94 @@ public class EntPayRedpackQueryResult extends BaseWxPayResult implements Seriali
    * RECEIVED:已领取
    * RFUND_ING:退款中 REFUND:已退款
    */
-  @XStreamAlias("status")
+  @WxXmlAlias("status")
   private String status;
 
   /**
    * 发放类型
    * API:通过API接口发放
    */
-  @XStreamAlias("send_type")
+  @WxXmlAlias("send_type")
   private String sendType;
 
   /**
    * 红包金额
    * 红包总金额（单位分）
    */
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
   /**
    * 失败原因
    * 发送失败原因
    */
-  @XStreamAlias("reason")
+  @WxXmlAlias("reason")
   private String reason;
 
   /**
    * 红包发送时间
    */
-  @XStreamAlias("send_time")
+  @WxXmlAlias("send_time")
   private String sendTime;
   /**
    * 红包的退款时间
    */
-  @XStreamAlias("refund_time")
+  @WxXmlAlias("refund_time")
   private String refundTime;
 
   /**
    * 红包退款金额
    */
-  @XStreamAlias("refund_amount")
+  @WxXmlAlias("refund_amount")
   private Integer refundAmount;
 
   /**
    * 祝福语
    */
-  @XStreamAlias("wishing")
+  @WxXmlAlias("wishing")
   private String wishing;
 
   /**
    * 备注
    */
-  @XStreamAlias("remark")
+  @WxXmlAlias("remark")
   private String remark;
 
   /**
    * 活动名称
    */
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
    * 领取红包的Openid
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
    * 金额
    */
-  @XStreamAlias("amount")
+  @WxXmlAlias("amount")
   private Integer amount;
 
   /**
    * 接收时间
    */
-  @XStreamAlias("rcv_time")
+  @WxXmlAlias("rcv_time")
   private String rcvTime;
 
   /**
    * 发送者名称
    */
-  @XStreamAlias("sender_name")
+  @WxXmlAlias("sender_name")
   private String senderName;
 
   /**
    * 发送者头像
    * 通过企业微信开放接口上传获取
    */
-  @XStreamAlias("sender_header_media_id")
+  @WxXmlAlias("sender_header_media_id")
   private String senderHeaderMediaId;
 
   @Override

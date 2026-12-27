@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -19,7 +19,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayEntrustRequest extends BaseWxPayRequest {
 
   /**
@@ -33,7 +33,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_mchid")
+  @WxXmlAlias("contract_mchid")
   private String contractMchId;
 
   /**
@@ -47,7 +47,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_appid")
+  @WxXmlAlias("contract_appid")
   private String contractAppId;
 
   /**
@@ -61,7 +61,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -74,7 +74,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 终端设备号，若为PC网页或公众号内则传WEB
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -88,7 +88,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("body")
+  @WxXmlAlias("body")
   private String body;
 
   /**
@@ -101,7 +101,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 商品名称明细列表
    * </pre>
    */
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -114,7 +114,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 商家数据包
    * </pre>
    */
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -128,7 +128,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -142,7 +142,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -156,7 +156,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -169,7 +169,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 订单生成时间，格式yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_start")
+  @WxXmlAlias("time_start")
   private String timeStart;
 
   /**
@@ -182,7 +182,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 订单失效时间，格式yyyyMMddHHmmss
    * </pre>
    */
-  @XStreamAlias("time_expire")
+  @WxXmlAlias("time_expire")
   private String timeExpire;
 
   /**
@@ -195,7 +195,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 商品标记，代金券或立减优惠功能参数
    * </pre>
    */
-  @XStreamAlias("goods_tag")
+  @WxXmlAlias("goods_tag")
   private String goodsTag;
 
   /**
@@ -209,7 +209,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("trade_type")
+  @WxXmlAlias("trade_type")
   private String tradeType;
 
   /**
@@ -222,7 +222,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 二维码支付必传，二维码中包含商品ID
    * </pre>
    */
-  @XStreamAlias("product_id")
+  @WxXmlAlias("product_id")
   private String productId;
 
   /**
@@ -235,7 +235,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * no_credit--指定不能使用信用卡支付
    * </pre>
    */
-  @XStreamAlias("limit_pay")
+  @WxXmlAlias("limit_pay")
   private String limitPay;
 
   /**
@@ -248,7 +248,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * tradetype=JSAPI 则必传
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openId;
 
   /**
@@ -262,7 +262,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
@@ -276,7 +276,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
@@ -290,7 +290,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
@@ -304,7 +304,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
@@ -318,7 +318,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_notify_url")
+  @WxXmlAlias("contract_notify_url")
   private String contractNotifyUrl;
 
   /**
@@ -331,7 +331,7 @@ public class WxPayEntrustRequest extends BaseWxPayRequest {
    * 用于多账户签约，值与contract_display_account相同即可，同一模板下唯一
    * </pre>
    */
-  @XStreamAlias("contract_outerid")
+  @WxXmlAlias("contract_outerid")
   private String contractOuterId;
 
   @Override

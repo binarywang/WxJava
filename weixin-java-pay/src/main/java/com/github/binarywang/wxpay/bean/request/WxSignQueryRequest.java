@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 import org.apache.commons.lang3.StringUtils;
@@ -21,7 +21,7 @@ import java.util.Objects;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxSignQueryRequest extends BaseWxPayRequest {
 
   //方式1. 使用contract_id查
@@ -35,7 +35,7 @@ public class WxSignQueryRequest extends BaseWxPayRequest {
    * 签约成功后由微信返回
    * </pre>
    */
-  @XStreamAlias("contract_id")
+  @WxXmlAlias("contract_id")
   private String contractId;
 
   /**
@@ -49,7 +49,7 @@ public class WxSignQueryRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   //方式2. 使用plan_id和contract_code查
@@ -63,7 +63,7 @@ public class WxSignQueryRequest extends BaseWxPayRequest {
    * 代扣模板ID
    * </pre>
    */
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private Integer planId;
 
   /**
@@ -76,7 +76,7 @@ public class WxSignQueryRequest extends BaseWxPayRequest {
    * 商户侧唯一
    * </pre>
    */
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
 

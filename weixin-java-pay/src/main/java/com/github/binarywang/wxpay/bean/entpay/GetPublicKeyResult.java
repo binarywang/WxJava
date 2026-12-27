@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.w3c.dom.Document;
@@ -18,20 +18,20 @@ import java.io.Serializable;
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class GetPublicKeyResult extends BaseWxPayResult  implements Serializable {
   private static final long serialVersionUID = -9150517427082709997L;
 
   /**
    * 商户号.
    */
-  @XStreamAlias("mch_id")
+  @WxXmlAlias("mch_id")
   private String mchId;
 
   /**
    * 密钥
    */
-  @XStreamAlias("pub_key")
+  @WxXmlAlias("pub_key")
   private String pubKey;
 
   @Override

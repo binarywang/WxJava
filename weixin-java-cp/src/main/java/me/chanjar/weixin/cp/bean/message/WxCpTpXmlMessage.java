@@ -1,14 +1,10 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
-import com.thoughtworks.xstream.converters.basic.IntConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.util.XmlUtils;
-import me.chanjar.weixin.common.util.xml.IntegerArrayConverter;
-import me.chanjar.weixin.common.util.xml.StringArrayConverter;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 import me.chanjar.weixin.cp.util.crypto.WxCpTpCryptUtil;
 import me.chanjar.weixin.cp.util.xml.XStreamTransformer;
@@ -24,7 +20,7 @@ import java.util.Map;
  *
  * @author zhenjun cai
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Slf4j
 @Data
 public class WxCpTpXmlMessage implements Serializable {
@@ -38,492 +34,488 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Suite id.
    */
-  @XStreamAlias("SuiteId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("SuiteId")
+  @WxXmlCData
   protected String suiteId;
 
   /**
    * The Info type.
    */
-  @XStreamAlias("InfoType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("InfoType")
+  @WxXmlCData
   protected String infoType;
 
   /**
    * The Time stamp.
    */
-  @XStreamAlias("TimeStamp")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TimeStamp")
+  @WxXmlCData
   protected String timeStamp;
 
   /**
    * The Suite ticket.
    */
-  @XStreamAlias("SuiteTicket")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("SuiteTicket")
+  @WxXmlCData
   protected String suiteTicket;
 
   /**
    * The Auth code.
    */
-  @XStreamAlias("AuthCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AuthCode")
+  @WxXmlCData
   protected String authCode;
 
   /**
    * The Auth corp id.
    */
-  @XStreamAlias("AuthCorpId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AuthCorpId")
+  @WxXmlCData
   protected String authCorpId;
 
   /**
    * The Change type.
    */
-  @XStreamAlias("ChangeType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ChangeType")
+  @WxXmlCData
   protected String changeType;
 
   /**
    * The User id.
    */
-  @XStreamAlias("UserID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UserID")
+  @WxXmlCData
   protected String userID;
 
   /**
    * The Department.
    */
-  @XStreamAlias("Department")
-  @XStreamConverter(value = IntegerArrayConverter.class)
+  @WxXmlAlias("Department")
+  @WxXmlCData
   protected Integer[] department;
 
   /**
    * The Main department.
    */
-  @XStreamAlias("MainDepartment")
-  @XStreamConverter(value = IntConverter.class)
+  @WxXmlAlias("MainDepartment")
   protected Integer mainDepartment;
 
   /**
    * The Is leader in dept.
    */
-  @XStreamAlias("IsLeaderInDept")
-  @XStreamConverter(value = IntegerArrayConverter.class)
+  @WxXmlAlias("IsLeaderInDept")
+  @WxXmlCData
   protected Integer[] isLeaderInDept;
 
   /**
    * The Mobile.
    */
-  @XStreamAlias("Mobile")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Mobile")
+  @WxXmlCData
   protected String mobile;
 
   /**
    * The Position.
    */
-  @XStreamAlias("Position")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Position")
+  @WxXmlCData
   protected String position;
 
   /**
    * The Gender.
    */
-  @XStreamAlias("Gender")
-  @XStreamConverter(value = IntConverter.class)
+  @WxXmlAlias("Gender")
   protected Integer gender;
 
   /**
    * The Email.
    */
-  @XStreamAlias("Email")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Email")
+  @WxXmlCData
   protected String email;
 
   /**
    * The Status.
    */
-  @XStreamAlias("Status")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Status")
+  @WxXmlCData
   protected String status;
 
   /**
    * The Avatar.
    */
-  @XStreamAlias("Avatar")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Avatar")
+  @WxXmlCData
   protected String avatar;
 
   /**
    * The Alias.
    */
-  @XStreamAlias("Alias")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Alias")
+  @WxXmlCData
   protected String alias;
 
   /**
    * The Telephone.
    */
-  @XStreamAlias("Telephone")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Telephone")
+  @WxXmlCData
   protected String telephone;
 
   /**
    * The Id.
    */
-  @XStreamAlias("Id")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Id")
+  @WxXmlCData
   protected String id;
 
   /**
    * The Name.
    */
-  @XStreamAlias("Name")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Name")
+  @WxXmlCData
   protected String name;
 
   /**
    * The Parent id.
    */
-  @XStreamAlias("ParentId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ParentId")
+  @WxXmlCData
   protected String parentId;
 
   /**
    * The Order.
    */
-  @XStreamAlias("Order")
-  @XStreamConverter(value = IntConverter.class)
+  @WxXmlAlias("Order")
   protected Integer order;
 
   /**
    * The Tag id.
    */
-  @XStreamAlias("TagId")
-  @XStreamConverter(value = IntConverter.class)
+  @WxXmlAlias("TagId")
   protected Integer tagId;
 
   /**
    * The Add user items.
    */
-  @XStreamAlias("AddUserItems")
-  @XStreamConverter(value = StringArrayConverter.class)
+  @WxXmlAlias("AddUserItems")
+  @WxXmlCData
   protected String[] addUserItems;
 
   /**
    * The Del user items.
    */
-  @XStreamAlias("DelUserItems")
-  @XStreamConverter(value = StringArrayConverter.class)
+  @WxXmlAlias("DelUserItems")
+  @WxXmlCData
   protected String[] delUserItems;
 
   /**
    * The Add party items.
    */
-  @XStreamAlias("AddPartyItems")
-  @XStreamConverter(value = IntegerArrayConverter.class)
+  @WxXmlAlias("AddPartyItems")
+  @WxXmlCData
   protected Integer[] addPartyItems;
 
   /**
    * The Del party items.
    */
-  @XStreamAlias("DelPartyItems")
-  @XStreamConverter(value = IntegerArrayConverter.class)
+  @WxXmlAlias("DelPartyItems")
+  @WxXmlCData
   protected Integer[] delPartyItems;
 
   /**
    * The Service corp id.
    */
 //ref: https://work.weixin.qq.com/api/doc/90001/90143/90585
-  @XStreamAlias("ServiceCorpId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ServiceCorpId")
+  @WxXmlCData
   protected String serviceCorpId;
 
   /**
    * The Register code.
    */
-  @XStreamAlias("RegisterCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("RegisterCode")
+  @WxXmlCData
   protected String registerCode;
 
   /**
    * The Contact sync.
    */
-  @XStreamAlias("ContactSync")
+  @WxXmlAlias("ContactSync")
   protected ContactSync contactSync;
 
   /**
    * The Auth user info.
    */
-  @XStreamAlias("AuthUserInfo")
+  @WxXmlAlias("AuthUserInfo")
   protected AuthUserInfo authUserInfo;
 
   /**
    * The Template id.
    */
-  @XStreamAlias("TemplateId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TemplateId")
+  @WxXmlCData
   protected String templateId;
 
   /**
    * The Create time.
    */
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   protected Long createTime;
 
   /**
    * The To user name.
    */
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   protected String toUserName;
 
   /**
    * The From user name.
    */
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   protected String fromUserName;
 
   /**
    * The Msg type.
    */
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   protected String msgType;
 
   /**
    * The Event.
    */
-  @XStreamAlias("Event")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Event")
+  @WxXmlCData
   protected String event;
 
   /**
    * The Batch job.
    */
-  @XStreamAlias("BatchJob")
+  @WxXmlAlias("BatchJob")
   protected BatchJob batchJob;
 
   /**
    * The External user id.
    */
-  @XStreamAlias("ExternalUserID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ExternalUserID")
+  @WxXmlCData
   protected String externalUserID;
 
   /**
    * The State.
    */
-  @XStreamAlias("State")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("State")
+  @WxXmlCData
   protected String state;
 
   /**
    * The Source.
    */
-  @XStreamAlias("Source")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Source")
+  @WxXmlCData
   protected String source;
 
   /**
    * The Fail reason.
    */
-  @XStreamAlias("FailReason")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FailReason")
+  @WxXmlCData
   protected String failReason;
 
   /**
    * The Chat id.
    */
-  @XStreamAlias("ChatId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ChatId")
+  @WxXmlCData
   protected String chatId;
 
   /**
    * The Update detail.
    */
-  @XStreamAlias("UpdateDetail")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UpdateDetail")
+  @WxXmlCData
   protected String updateDetail;
 
   /**
    * The Join scene.
    */
-  @XStreamAlias("JoinScene")
+  @WxXmlAlias("JoinScene")
   protected Integer joinScene;
 
   /**
    * The Quit scene.
    */
-  @XStreamAlias("QuitScene")
+  @WxXmlAlias("QuitScene")
   protected Integer quitScene;
 
   /**
    * The Mem change cnt.
    */
-  @XStreamAlias("MemChangeCnt")
+  @WxXmlAlias("MemChangeCnt")
   protected Integer memChangeCnt;
 
   /**
    * The Tag type.
    */
-  @XStreamAlias("TagType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TagType")
+  @WxXmlCData
   protected String tagType;
 
   /**
    * The Welcome code.
    */
-  @XStreamAlias("WelcomeCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("WelcomeCode")
+  @WxXmlCData
   protected String welcomeCode;
 
   /**
    * The From user.
    */
-  @XStreamAlias("FromUser")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUser")
+  @WxXmlCData
   protected String fromUser;
 
   /**
    * The Content.
    */
-  @XStreamAlias("Content")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Content")
+  @WxXmlCData
   protected String content;
 
   /**
    * The Msg id.
    */
-  @XStreamAlias("MsgId")
+  @WxXmlAlias("MsgId")
   protected String msgId;
 
   /**
    * The Agent id.
    */
-  @XStreamAlias("AgentID")
+  @WxXmlAlias("AgentID")
   protected Integer agentID;
 
   /**
    * The Pic url.
    */
-  @XStreamAlias("PicUrl")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PicUrl")
+  @WxXmlCData
   protected String picUrl;
 
   /**
    * The Media id.
    */
-  @XStreamAlias("MediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MediaId")
+  @WxXmlCData
   protected String mediaId;
 
-  @XStreamAlias("Format")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Format")
+  @WxXmlCData
   private String format;
 
-  @XStreamAlias("ThumbMediaId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ThumbMediaId")
+  @WxXmlCData
   private String thumbMediaId;
 
-  @XStreamAlias("Location_X")
+  @WxXmlAlias("Location_X")
   private Double locationX;
 
-  @XStreamAlias("Location_Y")
+  @WxXmlAlias("Location_Y")
   private Double locationY;
 
-  @XStreamAlias("Scale")
+  @WxXmlAlias("Scale")
   private Double scale;
 
-  @XStreamAlias("Label")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Label")
+  @WxXmlCData
   private String label;
 
-  @XStreamAlias("Title")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Title")
+  @WxXmlCData
   private String title;
 
-  @XStreamAlias("Description")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Description")
+  @WxXmlCData
   private String description;
 
-  @XStreamAlias("Url")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Url")
+  @WxXmlCData
   private String url;
 
-  @XStreamAlias("EventKey")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("EventKey")
+  @WxXmlCData
   private String eventKey;
 
-  @XStreamAlias("Latitude")
+  @WxXmlAlias("Latitude")
   private Double latitude;
 
-  @XStreamAlias("Longitude")
+  @WxXmlAlias("Longitude")
   private Double longitude;
 
-  @XStreamAlias("Precision")
+  @WxXmlAlias("Precision")
   private Double precision;
 
-  @XStreamAlias("AppType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("AppType")
+  @WxXmlCData
   private String appType;
 
-  @XStreamAlias("ScanCodeInfo")
+  @WxXmlAlias("ScanCodeInfo")
   private WxCpXmlMessage.ScanCodeInfo scanCodeInfo = new WxCpXmlMessage.ScanCodeInfo();
 
-  @XStreamAlias("SendPicsInfo")
+  @WxXmlAlias("SendPicsInfo")
   private WxCpXmlMessage.SendPicsInfo sendPicsInfo = new WxCpXmlMessage.SendPicsInfo();
 
-  @XStreamAlias("SendLocationInfo")
+  @WxXmlAlias("SendLocationInfo")
   private WxCpXmlMessage.SendLocationInfo sendLocationInfo = new WxCpXmlMessage.SendLocationInfo();
 
-  @XStreamAlias("ApprovalInfo")
+  @WxXmlAlias("ApprovalInfo")
   private WxCpXmlApprovalInfo approvalInfo = new WxCpXmlApprovalInfo();
 
-  @XStreamAlias("TaskId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TaskId")
+  @WxXmlCData
   private String taskId;
 
-  @XStreamAlias("PaidCorpId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("PaidCorpId")
+  @WxXmlCData
   private String paidCorpId;
 
-  @XStreamAlias("OrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OrderId")
+  @WxXmlCData
   private String orderId;
 
-  @XStreamAlias("OperatorId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OperatorId")
+  @WxXmlCData
   private String operatorId;
 
-  @XStreamAlias("OldOrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("OldOrderId")
+  @WxXmlCData
   private String oldOrderId;
 
-  @XStreamAlias("NewOrderId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("NewOrderId")
+  @WxXmlCData
   private String newOrderId;
 
   /**
    * The type Contact sync.
    */
   @Data
-  @XStreamAlias("ContactSync")
+  @WxXmlAlias("ContactSync")
   public static class ContactSync implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
 
     /**
      * The Access token.
      */
-    @XStreamAlias("AccessToken")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("AccessToken")
+    @WxXmlCData
     protected String accessToken;
 
     /**
      * The Expires in.
      */
-    @XStreamAlias("ExpiresIn")
+    @WxXmlAlias("ExpiresIn")
     protected Integer expiresIn;
   }
 
@@ -531,13 +523,13 @@ public class WxCpTpXmlMessage implements Serializable {
    * The type Auth user info.
    */
   @Data
-  @XStreamAlias("AuthUserInfo")
+  @WxXmlAlias("AuthUserInfo")
   public static class AuthUserInfo implements Serializable {
     /**
      * The User id.
      */
-    @XStreamAlias("UserId")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("UserId")
+    @WxXmlCData
     protected String userId;
   }
 
@@ -545,36 +537,35 @@ public class WxCpTpXmlMessage implements Serializable {
    * The type Batch job.
    */
   @Data
-  @XStreamAlias("BatchJob")
+  @WxXmlAlias("BatchJob")
   public static class BatchJob implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
 
     /**
      * The Job id.
      */
-    @XStreamAlias("JobId")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("JobId")
+    @WxXmlCData
     protected String JobId;
 
     /**
      * The Job type.
      */
-    @XStreamAlias("JobType")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("JobType")
+    @WxXmlCData
     protected String jobType;
 
     /**
      * The Err code.
      */
-    @XStreamAlias("ErrCode")
-    @XStreamConverter(value = IntConverter.class)
+    @WxXmlAlias("ErrCode")
     protected Integer errCode;
 
     /**
      * The Err msg.
      */
-    @XStreamAlias("ErrMsg")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("ErrMsg")
+    @WxXmlCData
     protected String errMsg;
   }
 
@@ -583,80 +574,80 @@ public class WxCpTpXmlMessage implements Serializable {
    * @deprecated 无法同时适配不同回调下的实体字段，使用WxCpXmlApprovalInfo可完美适配
    */
   @Data
-  @XStreamAlias("ApprovalInfo")
+  @WxXmlAlias("ApprovalInfo")
   public static class ApprovalInfo implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
 
     /**
      * The Third no.
      */
-    @XStreamAlias("ThirdNo")
+    @WxXmlAlias("ThirdNo")
     protected String thirdNo;
 
     /**
      * The Open sp name.
      */
-    @XStreamAlias("OpenSpName")
+    @WxXmlAlias("OpenSpName")
     protected String openSpName;
 
     /**
      * The Open template id.
      */
-    @XStreamAlias("OpenTemplateId")
+    @WxXmlAlias("OpenTemplateId")
     protected String openTemplateId;
 
     /**
      * The Open sp status.
      */
-    @XStreamAlias("OpenSpStatus")
+    @WxXmlAlias("OpenSpStatus")
     protected Integer openSpStatus;
 
     /**
      * The Apply time.
      */
-    @XStreamAlias("ApplyTime")
+    @WxXmlAlias("ApplyTime")
     protected Long applyTime;
 
     /**
      * The Apply user name.
      */
-    @XStreamAlias("ApplyUserName")
+    @WxXmlAlias("ApplyUserName")
     protected String applyUserName;
 
     /**
      * The Apply user id.
      */
-    @XStreamAlias("ApplyUserId")
+    @WxXmlAlias("ApplyUserId")
     protected String applyUserId;
 
     /**
      * The Apply user party.
      */
-    @XStreamAlias("ApplyUserParty")
+    @WxXmlAlias("ApplyUserParty")
     protected String applyUserParty;
 
     /**
      * The Apply user image.
      */
-    @XStreamAlias("ApplyUserImage")
+    @WxXmlAlias("ApplyUserImage")
     protected String applyUserImage;
 
     /**
      * The Approval nodes.
      */
-    @XStreamAlias("ApprovalNodes")
+    @WxXmlAlias("ApprovalNodes")
     protected List<ApprovalNode> approvalNodes;
 
     /**
      * The Notify nodes.
      */
-    @XStreamAlias("NotifyNodes")
+    @WxXmlAlias("NotifyNodes")
     protected List<NotifyNode> notifyNodes;
 
     /**
      * The Approverstep.
      */
-    @XStreamAlias("approverstep")
+    @WxXmlAlias("approverstep")
     protected Integer approverstep;
 
     /**
@@ -667,71 +658,71 @@ public class WxCpTpXmlMessage implements Serializable {
     //1.自建/第三方应用调用审批流程引擎发起申请之后，审批状态发生变化时
     //2.自建/第三方应用调用审批流程引擎发起申请之后，在“审批中”状态，有任意审批人进行审批操作时
     @Data
-    @XStreamAlias("ApprovalNode")
+    @WxXmlAlias("ApprovalNode")
     public static class ApprovalNode implements Serializable {
       private static final long serialVersionUID = 6031833682211475786L;
 
       /**
        * The Node status.
        */
-      @XStreamAlias("NodeStatus")
+      @WxXmlAlias("NodeStatus")
       protected Integer nodeStatus;
 
       /**
        * The Node attr.
        */
-      @XStreamAlias("NodeAttr")
+      @WxXmlAlias("NodeAttr")
       protected Integer nodeAttr;
 
       /**
        * The Node type.
        */
-      @XStreamAlias("NodeType")
+      @WxXmlAlias("NodeType")
       protected Integer nodeType;
 
       /**
        * The Items.
        */
-      @XStreamAlias("Items")
+      @WxXmlAlias("Items")
       protected List<Item> items;
 
       /**
        * The type Item.
        */
       @Data
-      @XStreamAlias("Item")
+      @WxXmlAlias("Item")
       public static class Item implements Serializable {
         private static final long serialVersionUID = 6031833682211475786L;
 
         /**
          * The Item name.
          */
-        @XStreamAlias("ItemName")
+        @WxXmlAlias("ItemName")
         protected String itemName;
         /**
          * The Item user id.
          */
-        @XStreamAlias("ItemUserId")
+        @WxXmlAlias("ItemUserId")
         protected String itemUserId;
         /**
          * The Item image.
          */
-        @XStreamAlias("ItemImage")
+        @WxXmlAlias("ItemImage")
         protected String itemImage;
         /**
          * The Item status.
          */
-        @XStreamAlias("ItemStatus")
+        @WxXmlAlias("ItemStatus")
         protected Integer itemStatus;
         /**
          * The Item speech.
          */
-        @XStreamAlias("ItemSpeech")
+        @WxXmlAlias("ItemSpeech")
         protected String itemSpeech;
         /**
          * The Item op time.
          */
-        @XStreamAlias("ItemOpTime")
+        @WxXmlAlias("ItemOpTime")
         protected Long itemOpTime;
       }
     }
@@ -740,24 +731,24 @@ public class WxCpTpXmlMessage implements Serializable {
      * The type Notify node.
      */
     @Data
-    @XStreamAlias("NotifyNode")
+    @WxXmlAlias("NotifyNode")
     public static class NotifyNode implements Serializable {
       private static final long serialVersionUID = 6031833682211475786L;
 
       /**
        * The Item name.
        */
-      @XStreamAlias("ItemName")
+      @WxXmlAlias("ItemName")
       protected String itemName;
       /**
        * The Item user id.
        */
-      @XStreamAlias("ItemUserId")
+      @WxXmlAlias("ItemUserId")
       protected String itemUserId;
       /**
        * The Item image.
        */
-      @XStreamAlias("ItemImage")
+      @WxXmlAlias("ItemImage")
       protected String itemImage;
     }
   }

@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.testbase;
 
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -12,10 +13,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.inject.Binder;
 import com.google.inject.Module;
-import com.thoughtworks.xstream.XStream;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.test.MockWeixinServer;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.http.impl.client.CloseableHttpClient;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
@@ -541,10 +540,7 @@ public class ApiTestModule implements Module {
 
   @SuppressWarnings("unchecked")
   private <T> T fromXml(Class<T> clazz, InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.alias("xml", clazz);
-    xstream.processAnnotations(clazz);
-    return (T) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(clazz, is);
   }
 
 }
