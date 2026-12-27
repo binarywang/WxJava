@@ -54,6 +54,15 @@ public interface WxStoreService extends BaseWxStoreService {
   }
 
   /**
+   * 获取合作送礼服务。
+   *
+   * @return 礼物活动和礼物订单服务
+   */
+  default WxStorePresentService getPresentService() {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
    * 限时抢购服务
    *
    * @return 限时抢购服务

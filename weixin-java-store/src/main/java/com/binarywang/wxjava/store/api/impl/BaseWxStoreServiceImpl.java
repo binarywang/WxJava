@@ -38,6 +38,7 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   private final WxStoreCategoryService categoryService = new WxStoreCategoryServiceImpl(this);
   private final WxStoreBrandService brandService = new WxStoreBrandServiceImpl(this);
   private final WxStoreGiftService giftService = new WxStoreGiftServiceImpl(this);
+  private final WxStorePresentService presentService = new WxStorePresentServiceImpl(this);
   private final WxStoreLimitedDiscountService limitedDiscountService =
     new WxStoreLimitedDiscountServiceImpl(this);
   private final WxStoreProductStockService productStockService = new WxStoreProductStockServiceImpl(this);
@@ -257,7 +258,8 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
           lock.unlock();
         }
         if (config.autoRefreshToken() && !doNotAutoRefreshToken) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
+          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
+            printResult ? error.getErrorMsg() : "[redacted]");
           //下一次不再自动重试
           //当小程序误调用第三方平台专属接口时,第三方无法使用小程序的access token,如果可以继续自动获取token会导致无限循环重试,直到栈溢出
           return this.executeInternal(executor, uri, data, true, printResult);
@@ -340,6 +342,11 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   @Override
   public WxStoreGiftService getGiftService() {
     return giftService;
+  }
+
+  @Override
+  public WxStorePresentService getPresentService() {
+    return presentService;
   }
 
   @Override

@@ -10,6 +10,12 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class WxStoreApiUrlConstants {
 
+  /** 小店合作送礼。 */
+  public interface Present {
+    String LIST_ACTIVITIES = "https://api.weixin.qq.com/channels/ec/b2c/activity/list/promoter/get";
+    String GET_ACTIVITY = "https://api.weixin.qq.com/channels/ec/b2c/activity/info/promoter/get";
+  }
+
   /**
    * 获取access_token.
    */
