@@ -79,6 +79,10 @@ public class WxCpTpMessageRouter {
     this.messageDuplicateChecker = WxMessageInMemoryDuplicateCheckerSingleton.getInstance();
     this.sessionManager = wxCpTpService.getSessionManager();
     this.exceptionHandler = new LogExceptionHandler();
+    // 只回收默认线程池的空闲线程，外部执行器由调用方管理。
+    ThreadPoolExecutor pool = (ThreadPoolExecutor) this.executorService;
+    pool.setKeepAliveTime(60, TimeUnit.SECONDS);
+    pool.allowCoreThreadTimeOut(true);
   }
 
   /**
