@@ -979,7 +979,13 @@ public interface WxMpApiUrl {
     /** 获取门店小程序审核结果。 */
     MINI_GET_MERCHANT_AUDIT_INFO(API_DEFAULT_HOST_URL, "/wxa/get_merchant_audit_info"),
     /** 修改门店小程序信息。 */
-    MINI_MODIFY_MERCHANT(API_DEFAULT_HOST_URL, "/wxa/modify_merchant");
+    MINI_MODIFY_MERCHANT(API_DEFAULT_HOST_URL, "/wxa/modify_merchant"),
+    /** 获取省市区信息。 */
+    MINI_GET_DISTRICT(API_DEFAULT_HOST_URL, "/wxa/get_district"),
+    /** 搜索门店地图信息。 */
+    MINI_SEARCH_MAP_POI(API_DEFAULT_HOST_URL, "/wxa/search_map_poi"),
+    /** 在地图中创建门店。 */
+    MINI_CREATE_MAP_POI(API_DEFAULT_HOST_URL, "/wxa/create_map_poi");
 
     private final String prefix;
     private final String path;

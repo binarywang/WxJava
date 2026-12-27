@@ -40,4 +40,30 @@ public interface WxMpStoreMiniProgramService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxMpStoreMiniResult modifyMerchant(WxMpStoreModifyMerchantRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_getdistrictlist.html">获取省市区信息</a>。
+   *
+   * @return 获取省市区信息响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreDistrictResult getDistrict() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_poilistsearch.html">搜索门店地图信息</a>。
+   *
+   * @param request 搜索门店地图信息参数
+   * @return 搜索门店地图信息响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreSearchMapResult searchMapPoi(WxMpStoreSearchMapRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/service/api/stores/miniapp/api_createnewpoid.html">在地图中创建门店</a>。
+   *
+   * @param request 在地图中创建门店参数
+   * @return 在地图中创建门店响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxMpStoreCreateMapResult createMapPoi(WxMpStoreCreateMapRequest request) throws WxErrorException;
 }

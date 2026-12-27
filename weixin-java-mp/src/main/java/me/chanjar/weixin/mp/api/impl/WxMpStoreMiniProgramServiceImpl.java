@@ -42,4 +42,19 @@ public class WxMpStoreMiniProgramServiceImpl implements WxMpStoreMiniProgramServ
   public WxMpStoreMiniResult modifyMerchant(WxMpStoreModifyMerchantRequest request) throws WxErrorException {
     return post(MINI_MODIFY_MERCHANT, request, WxMpStoreMiniResult.class);
   }
+
+  @Override
+  public WxMpStoreDistrictResult getDistrict() throws WxErrorException {
+    return get(MINI_GET_DISTRICT, null, WxMpStoreDistrictResult.class);
+  }
+
+  @Override
+  public WxMpStoreSearchMapResult searchMapPoi(WxMpStoreSearchMapRequest request) throws WxErrorException {
+    return post(MINI_SEARCH_MAP_POI, request, WxMpStoreSearchMapResult.class);
+  }
+
+  @Override
+  public WxMpStoreCreateMapResult createMapPoi(WxMpStoreCreateMapRequest request) throws WxErrorException {
+    return post(MINI_CREATE_MAP_POI, request, WxMpStoreCreateMapResult.class);
+  }
 }
