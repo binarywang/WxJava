@@ -66,4 +66,27 @@ public class WxCpDocSmartSheetPrivilegeTest {
     assertThat(rule.getName()).isEqualTo("team");
     assertThat(rule.getPrivList().get(0).getPriv()).isEqualTo("4");
   }
+
+  @Test
+  public void updatesFieldsAndCreatorRuleWithoutDefaultFieldRule() throws WxErrorException {
+    expect("update_sheet_priv", "{\"docid\":\"d\",\"type\":2,\"rule_id\":3,\"name\":\"team\",\"priv_list\":[{"
+      + "\"sheet_id\":\"s\",\"priv\":\"2\",\"can_insert_record\":false,\"clear\":false,"
+      + "\"field_priv\":{\"field_range_type\":2,\"field_rule_list\":[{\"field_id\":\"f\","
+      + "\"field_type\":\"FIELD_TYPE_TEXT\",\"can_edit\":false,\"can_view\":true,\"can_insert\":true}]},"
+      + "\"record_priv\":{\"record_range_type\":3,\"other_priv\":2,"
+      + "\"record_rule_list\":[{\"field_id\":\"CREATED_USER\",\"oper_type\":1}]}}]}", "{\"errcode\":0}");
+    WxCpDocSmartSheetPrivilege.FieldRule field = new WxCpDocSmartSheetPrivilege.FieldRule()
+      .setFieldId("f").setFieldType("FIELD_TYPE_TEXT").setCanEdit(false).setCanView(true).setCanInsert(true);
+    WxCpDocSmartSheetPrivilege.RecordRule creator = new WxCpDocSmartSheetPrivilege.RecordRule()
+      .setFieldId("CREATED_USER").setOperType(1);
+    WxCpDocSmartSheetPrivilege permission = new WxCpDocSmartSheetPrivilege().setSheetId("s").setPriv("2")
+      .setCanInsertRecord(false).setClear(false)
+      .setFieldPriv(new WxCpDocSmartSheetPrivilege.FieldPrivilege()
+        .setFieldRangeType(2).setFieldRuleList(singletonList(field)))
+      .setRecordPriv(new WxCpDocSmartSheetPrivilege.RecordPrivilege()
+        .setRecordRangeType(3).setOtherPriv(2).setRecordRuleList(singletonList(creator)));
+    WxCpDocSmartSheetPrivilegeRequest request = new WxCpDocSmartSheetPrivilegeRequest()
+      .setDocId("d").setType(2).setRuleId(3L).setName("team").setPrivList(singletonList(permission));
+    assertThat(docs.smartSheetUpdateSheetPrivilege(request).success()).isTrue();
+  }
 }

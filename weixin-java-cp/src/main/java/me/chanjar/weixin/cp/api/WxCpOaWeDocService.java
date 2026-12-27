@@ -653,4 +653,16 @@ public interface WxCpOaWeDocService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询智能表格子表权限");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99935">更新智能表格子表权限</a>。
+   *
+   * @param request 全员或成员额外权限，成员额外权限需指定规则 ID
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp smartSheetUpdateSheetPrivilege(@NonNull WxCpDocSmartSheetPrivilegeRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新智能表格子表权限");
+  }
 }

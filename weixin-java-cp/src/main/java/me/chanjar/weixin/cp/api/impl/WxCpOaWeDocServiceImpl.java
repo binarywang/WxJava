@@ -415,4 +415,10 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     }
     return postSheetPrivilege(WEDOC_SMARTSHEET_GET_SHEET_PRIV, request, WxCpDocSmartSheetRuleList.class);
   }
+
+  @Override
+  public WxCpBaseResp smartSheetUpdateSheetPrivilege(@NonNull WxCpDocSmartSheetPrivilegeRequest request)
+    throws WxErrorException {
+    return postSheetPrivilege(WEDOC_SMARTSHEET_UPDATE_SHEET_PRIV, request, WxCpBaseResp.class);
+  }
 }
