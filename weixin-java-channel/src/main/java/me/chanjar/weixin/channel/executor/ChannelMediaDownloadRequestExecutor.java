@@ -3,6 +3,7 @@ package me.chanjar.weixin.channel.executor;
 import me.chanjar.weixin.channel.bean.image.ChannelImageResponse;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -74,14 +75,7 @@ public abstract class ChannelMediaDownloadRequestExecutor<H, P> implements Reque
    * @return 拼接后的请求地址
    */
   protected String appendDataToUri(String uri, String data) {
-    if (data == null) {
-      return uri;
-    }
-    String result = uri;
-    if (result.indexOf('?') == -1) {
-      result += '?';
-    }
-    return result + (result.endsWith("?") ? data : '&' + data);
+    return URIUtil.appendQuery(uri, data);
   }
 
   /**

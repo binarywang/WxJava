@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.ResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.InputStreamResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.Utf8ResponseHandler;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.ClientProtocolException;
@@ -32,12 +33,7 @@ public class HttpComponentsStoreMediaDownloadRequestExecutor extends StoreMediaD
 
   @Override
   public StoreImageResponse execute(String uri, String data, WxType wxType) throws WxErrorException, IOException {
-    if (data != null) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?") ? data : '&' + data;
-    }
+    uri = URIUtil.appendQuery(uri, data);
 
     HttpGet httpGet = new HttpGet(uri);
     if (requestHttp.getRequestHttpProxy() != null) {

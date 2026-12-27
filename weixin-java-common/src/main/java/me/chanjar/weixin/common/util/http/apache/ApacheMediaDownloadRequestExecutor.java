@@ -7,6 +7,7 @@ import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.BaseMediaDownloadRequestExecutor;
 import me.chanjar.weixin.common.util.http.HttpResponseProxy;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.common.util.http.URIUtil;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.Header;
@@ -34,12 +35,7 @@ public class ApacheMediaDownloadRequestExecutor extends BaseMediaDownloadRequest
 
   @Override
   public File execute(String uri, String queryParam, WxType wxType) throws WxErrorException, IOException {
-    if (queryParam != null) {
-      if (uri.indexOf('?') == -1) {
-        uri += '?';
-      }
-      uri += uri.endsWith("?") ? queryParam : '&' + queryParam;
-    }
+    uri = URIUtil.appendQuery(uri, queryParam);
 
     HttpGet httpGet = new HttpGet(uri);
     if (requestHttp.getRequestHttpProxy() != null) {
