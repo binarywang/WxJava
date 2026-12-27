@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.complaint.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -156,4 +157,69 @@ public interface WxMaComplaintService {
    * @throws IOException      IO异常
    */
   String uploadResponseImage(InputStream inputStream, String fileName) throws WxErrorException, IOException;
+
+  /**
+   * 回应交易保障投诉并确认是否同意和解。
+   *
+   * @param request 投诉单号、和解操作及文字或图片凭证
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/transaction-guarantee/complaint/api_respondcomplaint.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse respondComplaint(WxMaTradeRespondComplaintRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 respondComplaint");
+  }
+
+  /**
+   * 补充交易保障投诉的处理凭证。
+   *
+   * @param request 投诉单号及文字或图片凭证
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/transaction-guarantee/complaint/api_supplyproof.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse supplyComplaintProof(WxMaTradeComplaintEvidenceRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 supplyComplaintProof");
+  }
+
+  /**
+   * 提交交易保障投诉的退款凭证。
+   *
+   * @param request 投诉单号、文字或图片凭证和可选退货信息
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/transaction-guarantee/complaint/api_submitrefund.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse supplyComplaintRefund(WxMaTradeComplaintRefundRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 supplyComplaintRefund");
+  }
+
+  /**
+   * 查询交易保障投诉的详情。
+   *
+   * @param complaintOrderId 交易保障投诉单 ID
+   * @return 投诉单、处理进度和退货信息
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/transaction-guarantee/complaint/api_getorderdetail.html">微信官方文档</a>
+   */
+  default WxMaTradeComplaintOrderDetailResponse getComplaintOrderDetail(String complaintOrderId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getComplaintOrderDetail");
+  }
+
+  /**
+   * 提交交易保障投诉申诉材料。
+   *
+   * @param request 投诉单号及文字或图片材料
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/transaction-guarantee/complaint/api_busiappeal.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse appealComplaint(WxMaTradeComplaintEvidenceRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 appealComplaint");
+  }
 }

@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaComplaintService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.complaint.*;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.JsonObject;
@@ -10,6 +11,7 @@ import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.fs.FileUtils;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -101,5 +103,32 @@ public class WxMaComplaintServiceImpl implements WxMaComplaintService {
         tmpFile.delete();
       }
     }
+  }
+
+  @Override
+  public WxMaBaseResponse respondComplaint(WxMaTradeRespondComplaintRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, RESPOND_COMPLAINT_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse supplyComplaintProof(WxMaTradeComplaintEvidenceRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, SUPPLY_COMPLAINT_PROOF_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse supplyComplaintRefund(WxMaTradeComplaintRefundRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, SUPPLY_COMPLAINT_REFUND_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaTradeComplaintOrderDetailResponse getComplaintOrderDetail(String complaintOrderId) throws WxErrorException {
+    String query = "complaintOrderId=" + SensitiveRequestUtils.encodeQueryValue(complaintOrderId);
+    return WxMaSensitiveRequest.get(this.wxMaService, GET_COMPLAINT_ORDER_DETAIL_URL, query,
+      WxMaTradeComplaintOrderDetailResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse appealComplaint(WxMaTradeComplaintEvidenceRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(this.wxMaService, APPEAL_COMPLAINT_URL, request, WxMaBaseResponse.class);
   }
 }

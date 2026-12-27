@@ -665,4 +665,25 @@ public class WxMaCode2SessionSecurityTest {
       logs.assertSafe();
     }
   }
+
+  @Test
+  public void complaintDetailShouldHideQueryAndCustomerInformation() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      String uri = "https://api.weixin.qq.com/wxaapi/minishop/complaintOrderDetail?access_token=" + TOKEN;
+      when(service.executor.execute(uri, "complaintOrderId=FAKE_CODE%2B%26", WxType.MiniApp))
+        .thenReturn("{\"complaintOrder\":{\"openId\":\"" + SESSION + "\"}}")
+        .thenThrow(error(40097));
+      assertEquals(service.getComplaintService().getComplaintOrderDetail("FAKE_CODE+&")
+        .getComplaintOrder().getOpenid(), SESSION);
+      try {
+        service.getComplaintService().getComplaintOrderDetail("FAKE_CODE+&");
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
 }

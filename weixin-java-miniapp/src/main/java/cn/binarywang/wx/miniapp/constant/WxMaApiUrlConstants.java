@@ -1124,6 +1124,12 @@ public class WxMaApiUrlConstants {
    * </pre>
    */
   public interface Complaint {
+    String RESPOND_COMPLAINT_URL = "https://api.weixin.qq.com/wxaapi/minishop/bussiRespondComplaint";
+    String SUPPLY_COMPLAINT_PROOF_URL = "https://api.weixin.qq.com/wxaapi/minishop/bussiSupplyProof";
+    String SUPPLY_COMPLAINT_REFUND_URL = "https://api.weixin.qq.com/wxaapi/minishop/bussiSupplyRefund";
+    String GET_COMPLAINT_ORDER_DETAIL_URL = "https://api.weixin.qq.com/wxaapi/minishop/complaintOrderDetail";
+    String APPEAL_COMPLAINT_URL = "https://api.weixin.qq.com/wxaapi/minishop/busiAppeal";
+
     /** 查询投诉单列表 */
     String QUERY_COMPLAINTS_URL = "https://api.weixin.qq.com/cgi-bin/miniapp/complaint/list";
     /** 查询投诉单详情 */
