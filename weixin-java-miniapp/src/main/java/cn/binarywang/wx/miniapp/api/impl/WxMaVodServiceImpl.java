@@ -268,4 +268,34 @@ public class WxMaVodServiceImpl implements WxMaVodService {
   public WxMaVodListPackagesResponse listPackages(WxMaVodListPackagesRequest request) throws WxErrorException {
     return postVod(LIST_PACKAGES_URL, request, WxMaVodListPackagesResponse.class);
   }
+
+  @Override
+  public WxMaVodAuthorizationObjectsResponse getAuthorizedObjects(WxMaVodGetAuthorizedObjectsRequest request) throws WxErrorException {
+    return postVod(GET_AUTHORIZED_OBJECTS_URL, request, WxMaVodAuthorizationObjectsResponse.class);
+  }
+
+  @Override
+  public WxMaVodDramaAuthorizationResultResponse deauthorizeDrama(WxMaVodDeauthorizeDramaRequest request) throws WxErrorException {
+    return postVod(DEAUTHORIZE_DRAMA_URL, request, WxMaVodDramaAuthorizationResultResponse.class);
+  }
+
+  @Override
+  public WxMaVodAuthorizationObjectsResponse getAuthorizeObjects(WxMaVodGetAuthorizeObjectsRequest request) throws WxErrorException {
+    return postVod(GET_AUTHORIZE_OBJECTS_URL, request, WxMaVodAuthorizationObjectsResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse authorizeApp(WxMaVodAuthorizeAppRequest request) throws WxErrorException {
+    return postVod(AUTHORIZE_APP_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deauthorizeApp(WxMaVodDeauthorizeAppRequest request) throws WxErrorException {
+    return postVod(DEAUTHORIZE_APP_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaVodAuthorizationObjectsResponse getAuthorizeApps() throws WxErrorException {
+    return postVod(GET_AUTHORIZE_APPS_URL, null, WxMaVodAuthorizationObjectsResponse.class);
+  }
 }

@@ -249,4 +249,81 @@ public interface WxMaVodService {
   default WxMaVodListPackagesResponse listPackages(WxMaVodListPackagesRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 listPackages");
   }
+
+  /**
+   * 查询当前小程序获授权的剧目，包含剧目授权和账号授权带来的播放权限。
+   *
+   * @param request 授权方筛选和分页参数
+   * @return 被授权的剧目及分页总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizedrama/api_getauthorizedobjects.html">微信官方文档</a>
+   */
+  default WxMaVodAuthorizationObjectsResponse getAuthorizedObjects(WxMaVodGetAuthorizedObjectsRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getAuthorizedObjects");
+  }
+
+  /**
+   * 批量解除剧目的播放授权。
+   *
+   * @param request 剧目 ID 列表和被授权方 AppID
+   * @return 各剧目的解除结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizedrama/api_deauthorizedrama.html">微信官方文档</a>
+   */
+  default WxMaVodDramaAuthorizationResultResponse deauthorizeDrama(WxMaVodDeauthorizeDramaRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 deauthorizeDrama");
+  }
+
+  /**
+   * 查询当前小程序授予的剧目播放权限。
+   *
+   * @param request 剧目、被授权方筛选及分页参数
+   * @return 剧目播放授权记录和分页总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizedrama/api_getauthorizeobjects.html">微信官方文档</a>
+   */
+  default WxMaVodAuthorizationObjectsResponse getAuthorizeObjects(WxMaVodGetAuthorizeObjectsRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getAuthorizeObjects");
+  }
+
+  /**
+   * 为指定小程序开通短剧账号授权。
+   *
+   * @param request 被授权方 AppID 和可选到期时间
+   * @return 授权结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizeapp/api_authorizeapp.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse authorizeApp(WxMaVodAuthorizeAppRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 authorizeApp");
+  }
+
+  /**
+   * 解除指定小程序的短剧账号授权。
+   *
+   * @param request 被授权方 AppID
+   * @return 解除结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizeapp/api_deauthorizeapp.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse deauthorizeApp(WxMaVodDeauthorizeAppRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 deauthorizeApp");
+  }
+
+  /**
+   * 查询当前小程序授予其他小程序的短剧账号授权。
+   *
+   * @return 账号授权记录
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizeapp/api_getauthorizeapps.html">微信官方文档</a>
+   */
+  default WxMaVodAuthorizationObjectsResponse getAuthorizeApps() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getAuthorizeApps");
+  }
 }
