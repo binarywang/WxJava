@@ -74,4 +74,22 @@ public class WxCpTagStrategyTest {
     assertTrue(service.editStrategyTag("tag", "south", null).success());
     assertTrue(service.editStrategyTag("group", null, 4294967295L).success());
   }
+
+  @Test
+  public void deletesTagsAndGroupsTogether() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/del_strategy_tag";
+    when(cp.post(url, "{\"tag_id\":[\"t\"],\"group_id\":[\"g\"]}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.deleteStrategyTag(Collections.singletonList("t"), Collections.singletonList("g")).success());
+  }
+
+  @Test
+  public void rejectsEmptyDeletionLocally() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/del_strategy_tag";
+    try {
+      service.deleteStrategyTag(null, Collections.emptyList());
+      fail("Expected empty deletion to fail");
+    } catch (IllegalArgumentException e) {
+      verify(cp, never()).post(eq(url), anyString());
+    }
+  }
 }

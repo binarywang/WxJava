@@ -180,4 +180,16 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpBaseResp editStrategyTag(String id, String name, Long order) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94882">删除规则组下的客户标签或标签组</a>。
+   * 两种 ID 列表可同时传入。删除组内最后一个标签时企业微信会自动删除该组。
+   *
+   * @param tagIds 待删除的标签 ID 列表
+   * @param groupIds 待删除的标签组 ID 列表
+   * @return 删除结果
+   * @throws IllegalArgumentException 两种 ID 列表同时为空
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp deleteStrategyTag(List<String> tagIds, List<String> groupIds) throws WxErrorException;
 }

@@ -2055,6 +2055,9 @@ public interface WxCpApiPathConsts {
 
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
+    /** 删除规则组下的客户标签或标签组。 */
+    String DEL_STRATEGY_TAG = "/cgi-bin/externalcontact/del_strategy_tag";
+
     /** 编辑规则组下的客户标签或标签组。 */
     String EDIT_STRATEGY_TAG = "/cgi-bin/externalcontact/edit_strategy_tag";
 

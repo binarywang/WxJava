@@ -170,4 +170,13 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
     }
     return post(EDIT_STRATEGY_TAG, request, WxCpBaseResp.class);
   }
+
+  @Override
+  public WxCpBaseResp deleteStrategyTag(List<String> tagIds, List<String> groupIds) throws WxErrorException {
+    JsonObject request = tagIds(tagIds, groupIds);
+    if (!request.has("tag_id") && !request.has("group_id")) {
+      throw new IllegalArgumentException("标签 ID 和标签组 ID 不可同时为空");
+    }
+    return post(DEL_STRATEGY_TAG, request, WxCpBaseResp.class);
+  }
 }
