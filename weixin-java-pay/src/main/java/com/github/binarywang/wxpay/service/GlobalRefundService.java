@@ -27,4 +27,16 @@ public interface GlobalRefundService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalRefundResult queryRefund(String refundId, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4012354684">按商户退款单号查询退款</a>。
+   * 商户号或机构商户号取当前配置。
+   *
+   * @param outRefundNo 商户系统内唯一的退款单号，传入原值，无需预先编码
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @return 退款状态、金额与资金来源
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundResult queryRefundByOutRefundNo(String outRefundNo, String subMchId)
+    throws WxPayException;
 }

@@ -101,4 +101,11 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     String path = String.format("/v3/global/refunds/id/%s", GlobalPayUtils.encode(refundId));
     return getRefund(path, subMchId);
   }
+
+  @Override
+  public GlobalRefundResult queryRefundByOutRefundNo(String outRefundNo, String subMchId)
+    throws WxPayException {
+    String path = String.format("/v3/global/refunds/out-refund-no/%s", GlobalPayUtils.encode(outRefundNo));
+    return getRefund(path, subMchId);
+  }
 }

@@ -89,4 +89,13 @@ public class GlobalRefundTest {
     assertEquals(result.getRecvAccount(), "account");
     assertEquals(result.getAmount().getPayerRefund().longValue(), 300L);
   }
+
+  @Test
+  public void queriesPartnerRefundByMerchantNumber() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"out_refund_no\":\"AB|1@\",\"status\":\"PROCESSING\"}");
+    GlobalRefundResult result = client.getGlobalRefundService().queryRefundByOutRefundNo("AB|1@", "sub");
+    client.check("GET", "/v3/global/refunds/out-refund-no/AB%7C1%40?sp_mchid=merchant&sub_mchid=sub", null);
+    assertEquals(result.getOutRefundNo(), "AB|1@");
+    assertEquals(result.getStatus(), "PROCESSING");
+  }
 }
