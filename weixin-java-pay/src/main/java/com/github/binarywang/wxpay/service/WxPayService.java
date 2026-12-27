@@ -1873,4 +1873,12 @@ public interface WxPayService {
   default SmartGuideService getSmartGuideService() {
     return new com.github.binarywang.wxpay.service.impl.SmartGuideServiceImpl(this);
   }
+
+  /**
+   * @return 商户主体资料变更
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default MerchantSubjectAlterService getMerchantSubjectAlterService() {
+    return new com.github.binarywang.wxpay.service.impl.MerchantSubjectAlterServiceImpl(this);
+  }
 }
