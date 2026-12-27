@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateChecker;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
+import me.chanjar.weixin.common.session.InternalSession;
 import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
@@ -358,6 +359,84 @@ public class WxMpMessageRouterTest {
       return null;
     }
 
+  }
+
+  @Test
+  public void testFinishingRuleDoesNotExpireAnotherRulesSession() throws Exception {
+    StandardSessionManager sessions = new StandardSessionManager();
+    ExecutorService worker = Executors.newFixedThreadPool(2);
+    CompletableFuture<Void> acquired = new CompletableFuture<>();
+    CompletableFuture<Void> secondRan = new CompletableFuture<>();
+    CompletableFuture<Void> release = new CompletableFuture<>();
+    try {
+      WxMpMessageRouter router = new WxMpMessageRouter(newTestService(), worker);
+      router.setSessionManager(sessions);
+      router.rule().async(true).handler((message, context, service, manager) -> {
+        manager.getSession(message.getFromUser()).setAttribute("state", "active");
+        acquired.complete(null);
+        release.join();
+        return null;
+      }).next().rule().async(true).handler((message, context, service, manager) -> {
+        acquired.join();
+        secondRan.complete(null);
+        return null;
+      }).end();
+
+      WxMpXmlMessage message = new WxMpXmlMessage();
+      message.setFromUser("concurrent-access");
+      router.route(message);
+      secondRan.get(5, TimeUnit.SECONDS);
+      // 第一条规则仍被阻塞，只有第二条规则完成清理后才能执行探针。
+      InternalSession session = worker.submit(() -> sessions.findSession(message.getFromUser()))
+        .get(5, TimeUnit.SECONDS);
+      assertActiveDespiteTimeout(session);
+      release.complete(null);
+      worker.shutdown();
+      Assert.assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS));
+      session.setCreationTime(System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(2));
+      Assert.assertFalse(session.isValid(), "所有规则结束后会话应能正常过期");
+    } finally {
+      acquired.complete(null);
+      release.complete(null);
+      worker.shutdownNow();
+    }
+  }
+
+  @Test
+  public void testFailureBeforeSessionAccessPreservesNextAccess() throws Exception {
+    StandardSessionManager sessions = new StandardSessionManager();
+    ExecutorService worker = Executors.newSingleThreadExecutor();
+    try {
+      WxMpMessageRouter router = new WxMpMessageRouter(newTestService(), worker);
+      router.setSessionManager(sessions);
+      WxMpXmlMessage message = new WxMpXmlMessage();
+      message.setFromUser("idle-session");
+      InternalSession session = sessions.createSession(message.getFromUser());
+      CompletableFuture<Void> entered = new CompletableFuture<>();
+      router.rule().async(true).handler((input, context, service, manager) -> {
+        entered.complete(null);
+        throw new IllegalStateException("访问会话前失败");
+      }).end();
+      router.route(message);
+      worker.shutdown();
+      Assert.assertTrue(worker.awaitTermination(5, TimeUnit.SECONDS));
+      Assert.assertTrue(entered.isDone());
+      sessions.getSession(message.getFromUser()).setAttribute("state", "active");
+      try {
+        assertActiveDespiteTimeout(session);
+      } finally {
+        session.endAccess();
+      }
+    } finally {
+      worker.shutdownNow();
+    }
+  }
+
+  private void assertActiveDespiteTimeout(InternalSession session) {
+    session.setMaxInactiveInterval(1);
+    session.setCreationTime(System.currentTimeMillis() - TimeUnit.SECONDS.toMillis(2));
+    Assert.assertTrue(session.isValid(), "仍在访问的会话不应过期");
+    Assert.assertEquals(session.getSession().getAttribute("state"), "active");
   }
 
   @Test
