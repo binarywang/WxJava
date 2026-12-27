@@ -31,6 +31,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Analysis {
+    /** 获取小程序性能指标。 */
+    String GET_PERFORMANCE_DATA_URL = "https://api.weixin.qq.com/wxa/business/performance/boot";
+
     String GET_DAILY_SUMMARY_TREND_URL =
         "https://api.weixin.qq.com/datacube/getweanalysisappiddailysummarytrend";
     String GET_DAILY_VISIT_TREND_URL =

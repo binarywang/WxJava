@@ -127,4 +127,16 @@ public interface WxMaAnalysisService {
    * @throws WxErrorException 获取失败时抛出，具体错误码请看文档
    */
   WxMaUserPortrait getUserPortrait(Date beginDate, Date endDate) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/data-analysis/others/api_getperformancedata.html">获取小程序性能指标</a>。
+   *
+   * @param request 模块、时间范围和过滤条件，时间跨度不能超过 30 天
+   * @return 按指标及日期分组的性能数据
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaPerformanceDataResult getPerformanceData(WxMaPerformanceDataRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取小程序性能指标");
+  }
 }
