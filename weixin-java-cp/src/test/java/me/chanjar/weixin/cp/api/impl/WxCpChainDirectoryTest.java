@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
@@ -71,5 +72,20 @@ public class WxCpChainDirectoryTest {
     assertFalse(result.getGroupCorps().get(1).getJoined());
     assertEquals(result.getGroupCorps().get(1).getPendingCorpId(), "pending");
     assertFalse(service.getChainCorpInfoList("one", 2L, true, result.getNextCursor(), 10).getHasMore());
+  }
+
+  @Test
+  public void readsDetailsForBothCompanyIdentifiers() throws Exception {
+    String url = "https://api.test/cgi-bin/corpgroup/corp/get_chain_corpinfo";
+    when(cp.post(url, "{\"chain_id\":\"one\",\"corpid\":\"corp\"}"))
+      .thenReturn("{\"errcode\":0,\"qualification_status\":3,\"is_joined\":true}");
+    when(cp.post(url, "{\"chain_id\":\"one\",\"pending_corpid\":\"pending\"}"))
+      .thenReturn("{\"errcode\":0,\"groupid\":2,\"custom_id\":\"custom\",\"is_joined\":false}");
+    WxCpCorpGroupServiceImpl service = new WxCpCorpGroupServiceImpl(cp);
+    assertTrue(service.getChainCorpInfo("one", "corp", null).getJoined());
+    WxCpChainCorpInfoResult pending = service.getChainCorpInfo("one", null, "pending");
+    assertNull(pending.getQualificationStatus());
+    assertEquals(pending.getCustomId(), "custom");
+    assertFalse(pending.getJoined());
   }
 }
