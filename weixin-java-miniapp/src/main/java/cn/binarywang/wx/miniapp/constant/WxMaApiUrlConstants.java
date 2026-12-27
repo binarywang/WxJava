@@ -1339,4 +1339,10 @@ public class WxMaApiUrlConstants {
     /** 获取用户反馈列表。 */
     String GET_FEEDBACK_URL = "https://api.weixin.qq.com/wxaapi/feedback/list";
   }
+
+  /** 附近的小程序地点管理。 */
+  public interface NearbyPoi {
+    /** 添加或更新附近地点。 */
+    String ADD_NEARBY_POI_URL = "https://api.weixin.qq.com/wxa/addnearbypoi";
+  }
 }
