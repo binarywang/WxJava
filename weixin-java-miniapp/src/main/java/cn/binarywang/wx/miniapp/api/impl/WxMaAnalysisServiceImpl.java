@@ -142,4 +142,9 @@ public class WxMaAnalysisServiceImpl implements WxMaAnalysisService {
   public WxMaJsErrorListResult getJsErrorList(WxMaJsErrorListRequest request) throws WxErrorException {
     return WxMaSensitiveRequest.post(service, GET_JS_ERROR_LIST_URL, request, WxMaJsErrorListResult.class);
   }
+
+  @Override
+  public WxMaJsErrorDetailResult getJsErrorDetail(WxMaJsErrorDetailRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(service, GET_JS_ERROR_DETAIL_URL, request, WxMaJsErrorDetailResult.class);
+  }
 }

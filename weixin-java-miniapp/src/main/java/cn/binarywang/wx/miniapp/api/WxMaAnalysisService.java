@@ -181,4 +181,15 @@ public interface WxMaAnalysisService {
   default WxMaJsErrorListResult getJsErrorList(WxMaJsErrorListRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询 JavaScript 错误列表");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getjserrdetail.html">查询 JavaScript 错误详情</a>。
+   *
+   * @param request 错误列表返回的两项 MD5 和筛选条件，desc 为 0 升序、1 降序
+   * @return 错误发生时间、用户、设备、堆栈等详情和总条数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaJsErrorDetailResult getJsErrorDetail(WxMaJsErrorDetailRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询 JavaScript 错误详情");
+  }
 }
