@@ -413,6 +413,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
           !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
             || uri.contains("/retail/B2b/")
             || uri.contains("/wxa/business/insurance_freight/")
+            || uri.contains("/wxa/sec/vod/")
             || uri.endsWith("/wxa/queryscheme")
             || uri.contains("/xpay/query_punishment_reasons?")
             || uri.contains("/xpay/query_order_id_by_ios_order?"), withToken);

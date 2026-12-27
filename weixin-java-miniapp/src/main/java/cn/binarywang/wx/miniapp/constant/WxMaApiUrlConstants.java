@@ -892,6 +892,10 @@ public class WxMaApiUrlConstants {
     String COMMIT_UPLOAD_URL = "https://api.weixin.qq.com/wxa/sec/vod/commitupload";
     String GET_CDN_USAGE_DATA_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcdnusagedata";
     String GET_CDN_LOGS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcdnlogs";
+    String SUBMIT_REPLACE_MEDIAS_URL = "https://api.weixin.qq.com/wxa/sec/vod/submitreplacedramamedias";
+    String REPLACE_DRAMA_MEDIA_URL = "https://api.weixin.qq.com/wxa/sec/vod/replacedramamedia";
+    String SUBMIT_MODIFY_DRAMA_BASIC_INFO_URL = "https://api.weixin.qq.com/wxa/sec/vod/modifydramabasicinfo";
+    String GET_DRAMA_LATEST_AUDIT_INFO_URL = "https://api.weixin.qq.com/wxa/sec/vod/getdramalatestauditinfo";
   }
 
   /**

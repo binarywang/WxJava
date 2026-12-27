@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.vod.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -183,4 +184,56 @@ public interface WxMaVodService {
    * @throws WxErrorException 上传失败时抛出
    */
   WxMaVodUploadPartResult uploadPart(File file, String uploadId, Integer partNumber, Integer resourceType) throws WxErrorException;
+
+  /**
+   * 提交剧集替换审核。剧目须已通过审核，替换审核通过后应在 7 天内正式替换。
+   *
+   * @param request 剧目 ID 和待替换的剧集列表
+   * @return 受理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/auditdrama/api_submitreplacemedias.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse submitReplaceMedias(WxMaVodSubmitReplaceMediasRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 submitReplaceMedias");
+  }
+
+  /**
+   * 替换已通过审核的剧集。成功后可用新媒体 ID 获取播放链接。
+   *
+   * @param request 剧目 ID 和新旧剧集媒体 ID
+   * @return 替换结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/auditdrama/api_replacedramamedia.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse replaceDramaMedia(WxMaVodReplaceDramaMediaRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 replaceDramaMedia");
+  }
+
+  /**
+   * 提交剧目基本信息修改审核。微信审核通过后修改生效。
+   *
+   * @param request 剧目 ID 和待修改的基本资料
+   * @return 受理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/auditdrama/api_submitmodifydramabasicinforeq.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse submitModifyDramaBasicInfo(WxMaVodSubmitModifyDramaBasicInfoRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 submitModifyDramaBasicInfo");
+  }
+
+  /**
+   * 查询指定剧目和审核类型的最新审核记录。
+   *
+   * @param request 剧目 ID 和审核类型
+   * @return 最新审核记录
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/auditdrama/api_getdramalatestauditinfo.html">微信官方文档</a>
+   */
+  default WxMaVodGetDramaLatestAuditInfoResponse getDramaLatestAuditInfo(WxMaVodGetDramaLatestAuditInfoRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getDramaLatestAuditInfo");
+  }
 }

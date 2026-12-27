@@ -7,6 +7,7 @@ import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
+import cn.binarywang.wx.miniapp.bean.vod.WxMaVodSubmitModifyDramaBasicInfoRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryOrderIdByIosOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
@@ -537,6 +538,27 @@ public class WxMaCode2SessionSecurityTest {
       logs.assertSafe();
       logs.assertAbsent("pay_sig=");
       logs.assertAbsent("FAKE_IOS_RECEIPT");
+    }
+  }
+
+  @Test
+  public void vodSubmissionShouldHideRequestAndResponseData() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"errmsg\":\"" + SESSION + "\"}")
+        .thenThrow(error(40097));
+      WxMaVodSubmitModifyDramaBasicInfoRequest request = WxMaVodSubmitModifyDramaBasicInfoRequest.builder()
+        .dramaId(10001L).coverMaterialId(SECRET).build();
+      assertEquals(service.getWxMaVodService().submitModifyDramaBasicInfo(request).getErrmsg(), SESSION);
+      try {
+        service.getWxMaVodService().submitModifyDramaBasicInfo(request);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
     }
   }
 }

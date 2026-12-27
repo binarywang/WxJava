@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 
 import java.io.File;
@@ -27,6 +28,22 @@ import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Vod.*;
 public class WxMaVodServiceImpl implements WxMaVodService {
 
   private final WxMaService service;
+
+  private <T extends WxMaBaseResponse> T postVod(String url, Object request, Class<T> responseType) throws WxErrorException {
+    try {
+      String body = request == null ? "{}" : WxMaGsonBuilder.create().toJson(request);
+      String response = this.service.post(url, body);
+      T result = WxMaGsonBuilder.create().fromJson(response, responseType);
+      if (result.getErrcode() != null && result.getErrcode() != 0) {
+        throw new WxErrorException(WxError.fromJson(response, WxType.MiniApp));
+      }
+      return result;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
 
   @Override
   public List<WxMaVodMediaInfo> listMedia(WxMaVodListMediaRequest mediaRequest) throws WxErrorException {
@@ -225,5 +242,25 @@ public class WxMaVodServiceImpl implements WxMaVodService {
     WxMaVodUploadPartResult result = this.service.execute(
       VodUploadPartRequestExecutor.create(this.service.getRequestHttp(), uploadId, partNumber, resourceType), UPLOAD_PART_URL, file);
     return result;
+  }
+
+  @Override
+  public WxMaBaseResponse submitReplaceMedias(WxMaVodSubmitReplaceMediasRequest request) throws WxErrorException {
+    return postVod(SUBMIT_REPLACE_MEDIAS_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse replaceDramaMedia(WxMaVodReplaceDramaMediaRequest request) throws WxErrorException {
+    return postVod(REPLACE_DRAMA_MEDIA_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse submitModifyDramaBasicInfo(WxMaVodSubmitModifyDramaBasicInfoRequest request) throws WxErrorException {
+    return postVod(SUBMIT_MODIFY_DRAMA_BASIC_INFO_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaVodGetDramaLatestAuditInfoResponse getDramaLatestAuditInfo(WxMaVodGetDramaLatestAuditInfoRequest request) throws WxErrorException {
+    return postVod(GET_DRAMA_LATEST_AUDIT_INFO_URL, request, WxMaVodGetDramaLatestAuditInfoResponse.class);
   }
 }
