@@ -42,6 +42,8 @@ public class WxStoreApiUrlConstants {
 
   /** 基础接口 */
   public interface Basics {
+    /** 重置指定接口调用次数。 */
+    String CLEAR_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/clear";
     /** 获取微信 API 服务器 IP。 */
     String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
 

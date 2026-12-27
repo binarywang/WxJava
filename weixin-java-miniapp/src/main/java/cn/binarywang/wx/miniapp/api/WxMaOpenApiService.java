@@ -71,4 +71,16 @@ public interface WxMaOpenApiService {
   default String[] getApiDomainIp() throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供查询微信 API 服务器 IP");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_clearapiquota.html">重置指定接口调用次数</a>。成功重置会消耗本账号当月的一次清零机会。
+   *
+   * @param cgiPath 以斜杠开头、不含域名的接口路径，例如 {@code /channels/ec/basics/info/get}
+   * @return 重置成功时返回 true
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default boolean clearApiQuota(String cgiPath) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
 }

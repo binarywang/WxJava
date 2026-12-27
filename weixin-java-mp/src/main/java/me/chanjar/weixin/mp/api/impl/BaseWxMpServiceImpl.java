@@ -673,4 +673,11 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
     String body = this.get(GET_API_DOMAIN_IP_URL, null);
     return WxGsonBuilder.create().fromJson(GsonParser.parse(body).get("ip_list"), String[].class);
   }
+
+  @Override
+  public void clearApiQuota(String cgiPath) throws WxErrorException {
+    JsonObject params = new JsonObject();
+    params.addProperty("cgi_path", cgiPath);
+    this.post(CLEAR_API_QUOTA_URL, params.toString());
+  }
 }

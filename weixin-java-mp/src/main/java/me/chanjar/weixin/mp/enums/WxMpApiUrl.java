@@ -177,7 +177,10 @@ public interface WxMpApiUrl {
     FETCH_SHORTEN_URL(API_DEFAULT_HOST_URL, "/cgi-bin/shorten/fetch"),
 
     /** 获取微信 API 服务器 IP。 */
-    GET_API_DOMAIN_IP_URL(API_DEFAULT_HOST_URL, "/cgi-bin/get_api_domain_ip");
+    GET_API_DOMAIN_IP_URL(API_DEFAULT_HOST_URL, "/cgi-bin/get_api_domain_ip"),
+
+    /** 重置指定接口调用次数。 */
+    CLEAR_API_QUOTA_URL(API_DEFAULT_HOST_URL, "/cgi-bin/openapi/quota/clear");
 
     private final String prefix;
     private final String path;

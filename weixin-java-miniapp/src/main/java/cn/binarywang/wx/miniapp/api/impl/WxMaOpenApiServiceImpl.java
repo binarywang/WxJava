@@ -83,4 +83,13 @@ public class WxMaOpenApiServiceImpl implements WxMaOpenApiService {
     }
     return WxMaGsonBuilder.create().fromJson(response.get("ip_list"), String[].class);
   }
+
+  @Override
+  public boolean clearApiQuota(String cgiPath) throws WxErrorException {
+    JsonObject params = new JsonObject();
+    params.addProperty("cgi_path", cgiPath);
+    String body = wxMaService.post(WxMaApiUrlConstants.OpenApi.CLEAR_API_QUOTA, params.toString());
+    parseErrorResponse(body);
+    return true;
+  }
 }

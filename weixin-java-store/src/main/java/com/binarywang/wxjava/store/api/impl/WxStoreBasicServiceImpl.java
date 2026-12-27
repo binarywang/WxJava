@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_API_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_IMG_URL;
@@ -213,5 +214,13 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     String response = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService),
       GET_API_DOMAIN_IP, null);
     return ResponseUtils.decode(response, ApiDomainIpResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse clearApiQuota(String cgiPath) throws WxErrorException {
+    String body = GsonHelper.buildJsonObject("cgi_path", cgiPath).toString();
+    String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
+      CLEAR_API_QUOTA, body);
+    return ResponseUtils.decode(response, WxStoreBaseResponse.class);
   }
 }
