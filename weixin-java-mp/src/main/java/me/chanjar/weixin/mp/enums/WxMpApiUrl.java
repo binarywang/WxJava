@@ -174,7 +174,10 @@ public interface WxMpApiUrl {
     /**
      * 短key解析(解析短key的url)
      */
-    FETCH_SHORTEN_URL(API_DEFAULT_HOST_URL, "/cgi-bin/shorten/fetch");
+    FETCH_SHORTEN_URL(API_DEFAULT_HOST_URL, "/cgi-bin/shorten/fetch"),
+
+    /** 获取微信 API 服务器 IP。 */
+    GET_API_DOMAIN_IP_URL(API_DEFAULT_HOST_URL, "/cgi-bin/get_api_domain_ip");
 
     private final String prefix;
     private final String path;

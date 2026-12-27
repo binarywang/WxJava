@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api;
 
+import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import java.io.File;
 import java.util.List;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
@@ -166,4 +167,15 @@ public interface WxStoreBasicService {
    * @throws WxErrorException 微信接口调用失败
    */
   VideoPlayInfoResponse getVideoPlayInfo(String videoUploadKey) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_getapidomainip.html">查询微信 API 服务器 IP</a>。
+   *
+   * @return api.weixin.qq.com 的 IP 地址或网段列表
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default ApiDomainIpResponse getApiDomainIp() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供查询微信 API 服务器 IP");
+  }
 }

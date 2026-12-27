@@ -60,4 +60,15 @@ public interface WxMaOpenApiService {
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/OpenApiDoc/openApi-mgnt/clearQuotaByAppSecret.html">注意事项参考微信文档</a>
    */
   boolean clearQuotaByAppSecret() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_getapidomainip.html">查询微信 API 服务器 IP</a>。
+   *
+   * @return api.weixin.qq.com 的 IP 地址或网段列表
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default String[] getApiDomainIp() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供查询微信 API 服务器 IP");
+  }
 }

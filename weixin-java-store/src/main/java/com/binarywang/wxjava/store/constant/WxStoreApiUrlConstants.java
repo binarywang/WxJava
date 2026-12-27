@@ -42,6 +42,8 @@ public class WxStoreApiUrlConstants {
 
   /** 基础接口 */
   public interface Basics {
+    /** 获取微信 API 服务器 IP。 */
+    String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
 
     /** 获取店铺基本信息 */
     String GET_SHOP_INFO = "https://api.weixin.qq.com/channels/ec/basics/info/get";

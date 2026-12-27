@@ -73,4 +73,14 @@ public class WxMaOpenApiServiceImpl implements WxMaOpenApiService {
       throw new WxErrorException(WxError.fromJson(response, WxType.MiniApp));
     }
   }
+
+  @Override
+  public String[] getApiDomainIp() throws WxErrorException {
+    String body = wxMaService.get(WxMaApiUrlConstants.OpenApi.GET_API_DOMAIN_IP, null);
+    JsonObject response = GsonParser.parse(body);
+    if (response.has(ERR_CODE)) {
+      parseErrorResponse(body);
+    }
+    return WxMaGsonBuilder.create().fromJson(response.get("ip_list"), String[].class);
+  }
 }

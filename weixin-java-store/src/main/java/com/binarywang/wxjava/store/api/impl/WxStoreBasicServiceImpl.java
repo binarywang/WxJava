@@ -1,6 +1,7 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_IMG_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_H5URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_INFO;
@@ -14,6 +15,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_INIT_UPLOAD;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_UPLOAD_PART;
 
+import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.File;
@@ -204,5 +206,12 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     String query = "video_upload_key=" + SensitiveRequestUtils.encodeQueryValue(videoUploadKey);
     String json = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService), VIDEO_GET_PLAY_INFO, query);
     return ResponseUtils.decode(json, VideoPlayInfoResponse.class);
+  }
+
+  @Override
+  public ApiDomainIpResponse getApiDomainIp() throws WxErrorException {
+    String response = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService),
+      GET_API_DOMAIN_IP, null);
+    return ResponseUtils.decode(response, ApiDomainIpResponse.class);
   }
 }

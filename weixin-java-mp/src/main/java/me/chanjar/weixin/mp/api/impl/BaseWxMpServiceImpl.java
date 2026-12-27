@@ -667,4 +667,10 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   public WxMpStoreMiniProgramService getStoreMiniProgramService() {
     return storeMiniProgramService;
   }
+
+  @Override
+  public String[] getApiDomainIp() throws WxErrorException {
+    String body = this.get(GET_API_DOMAIN_IP_URL, null);
+    return WxGsonBuilder.create().fromJson(GsonParser.parse(body).get("ip_list"), String[].class);
+  }
 }

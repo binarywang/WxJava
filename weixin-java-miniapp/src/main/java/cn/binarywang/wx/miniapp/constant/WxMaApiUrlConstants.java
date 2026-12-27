@@ -12,6 +12,8 @@ public class WxMaApiUrlConstants {
 
   /** openApi管理 */
   public interface OpenApi {
+    /** 获取微信 API 服务器 IP。 */
+    String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
     /** 重置API调用次数 */
     String CLEAR_QUOTA = "https://api.weixin.qq.com/cgi-bin/clear_quota";
 
