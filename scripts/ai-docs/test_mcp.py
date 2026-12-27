@@ -38,7 +38,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       "search_capability", "search_api", "get_method", "get_bean", "get_example",
       "get_configuration", "compare_versions", "diagnose_project", "guide_integration",
       "resolve_project_dependencies", "inspect_local_sdk", "check_method_available",
-      "find_compatible_api", "check_configuration_keys", "preflight_scenario"})
+      "find_compatible_api", "check_configuration_keys", "preflight_scenario", "plan_integration"})
     self.assertTrue(all(tool.annotations.readOnlyHint for tool in listing.tools))
     for tool, args in [("preflight_scenario", {"scenario": "miniapp-login"}), ("diagnose_project", {}), ("compare_versions", {"service": "WxMaService"}),
                        ("get_example", {"scenario": "../configuration"}),
@@ -66,6 +66,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(comparison["from"], "fixture")
     self.assertEqual(comparison["total"], 1)
     self.assertIsNone(comparison["items"][0]["before"])
+    plan = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
+    self.assertEqual(plan["project"]["build"], "build.gradle")
+    self.assertIn("getSessionInfo", plan["steps"][0]["examples"][0])
+    self.assertEqual(plan["steps"][0]["preflight"]["status"], "unchecked")
+    self.assertNotIn("do-not-return", json.dumps(plan))
     first = await self.call(session, "guide_integration", topic="payment", answers={"merchant": "direct"})
     self.assertEqual(first["id"], "channel")
     artifacts = await self.call(session, "resolve_project_dependencies")

@@ -113,6 +113,13 @@ def manage(action, dest, root=ROOT):
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  planner = actions.add_parser("plan")
+  planner.add_argument("topic")
+  planner.add_argument("--answers", default="{}")
+  planner.add_argument("--project", type=Path)
+  planner.add_argument("--build", default="")
+  planner.add_argument("--classpath-file", type=Path)
+  planner.add_argument("--verify", action="store_true")
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)
@@ -126,6 +133,19 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "plan":
+    sys.dont_write_bytecode = True
+    from zipfile import BadZipFile
+    from local_sdk import LocalSdk
+    from plan import plan
+    try:
+      sdk = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
+      project = args.project.expanduser().resolve() if args.project else None
+      result = plan(ROOT, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify)
+    except (ValueError, OSError, BadZipFile, KeyError) as error:
+      parser.error(str(error))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return
   if args.action == "preflight":
     sys.dont_write_bytecode = True
     from zipfile import BadZipFile

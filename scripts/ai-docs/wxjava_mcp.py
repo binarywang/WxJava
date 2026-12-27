@@ -15,6 +15,7 @@ if __package__:
   from .launch import select_root
   from .local_sdk import LocalSdk
   from .preflight import preflight
+  from .plan import plan
   from .wxjava import ROOT, search
 else:
   from doctor import diagnose
@@ -22,6 +23,7 @@ else:
   from launch import select_root
   from local_sdk import LocalSdk
   from preflight import preflight
+  from plan import plan
   from wxjava import ROOT, search
 
 
@@ -234,6 +236,11 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   def preflight_scenario(scenario: str) -> dict:
     """用启动时提供的 JAR 编译指定场景，返回指南行号。仅编译，不执行。"""
     return preflight(root, sdk(), scenario)
+
+  @server.tool(annotations=hints)
+  def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False) -> dict:
+    """按向导主题或场景 ID 生成接入方案。answers 初始传 {}，多模块用 build 选诊断中的构建文件。verify 启用逐项编译。"""
+    return plan(root, project, local, topic, answers, build, verify)
 
   return server
 

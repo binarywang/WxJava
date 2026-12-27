@@ -8,6 +8,31 @@
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
+## 生成接入方案
+
+从源码或解压的文档包根目录运行以下命令。将项目目录和导出的依赖清单换成实际路径。
+
+```sh
+python3 scripts/ai-docs/wxjava.py plan payment \
+  --answers '{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}' \
+  --project /absolute/app \
+  --classpath-file /absolute/app/target/wxjava-classpath.txt --verify
+```
+
+接入 MCP 时，在服务启动参数中指定 --project 和 --classpath-file，再调用 plan_integration。已知场景可以直接传 `{"topic":"miniapp-login","answers":{},"verify":true}`。仅规划时省略 verify。没有实际依赖时，示例保留 unchecked。
+
+- **question** 表示还缺少业务选择。将返回的 id 和选项键加入 answers 后再次调用。遇到 id 为 build 时从 builds 选择业务模块，例如单独传 `"build":"app/pom.xml"` 或命令行 `--build app/pom.xml`。此时导出的清单也应来自该模块。
+- **review** 表示需要逐条核对 notes。未覆盖的业务分支可能只有说明，没有实施步骤。未编译、编译失败、版本冲突时不要直接照搬示例。
+- **ready** 表示所列示例编译成功且没有已识别的待确认项。业务实现、测试和真实联调仍需单独完成。CLI 成功输出方案时退出码为 0，自动化请读取 status。
+
+### 如何使用结果
+
+1. 对照 project 的声明和 classpath 的实际版本。dependencies 合并同一产品的依赖建议。reuse 表示发现已有依赖，consider 表示待确认，review 表示装配方式存在歧义。configurationExample 来自配置指南，按业务需要选取占位符，不能推断项目已配齐。
+2. 先检查 fileChecks 与 reuseCandidates。候选按启动模块内的文件名匹配，每类最多五项，需读代码确认。steps 中的 suggestedFiles 只给出建议文件名，遵循已有包结构和测试风格，避免重复创建适配层。
+3. 逐项检查 requires、examples 和 preflight。启用 verify 时每个场景单独编译，读取对应版本指南的上下文后再改代码。将 acceptance 转成业务测试，按 checklist 完成联调。该工具不会改写业务项目或执行联调。
+
+报告含项目相对路径和依赖信息。发给远程模型前请核对数据范围。
+
 ## 独立启动
 
 需要 Python 3.10+。从可信构建产物取得 wxjava_mcp 开头的 wheel，将下列路径替换为实际文件名。无需克隆 SDK。当前不依赖 PyPI 上已有同名发布。首次安装可能联网解析 MCP 依赖。

@@ -4,6 +4,8 @@
 
 支持 stdio 的客户端可[连接本地 MCP Server](mcp.md)。已有业务项目可使用[只读诊断](doctor.md)。需要比较 Agent 首次接入效果时使用[标准样例](evaluation.md)。
 
+可用 [plan 命令](onboarding.md#生成接入方案)根据启动模块和实际依赖生成接入方案与验收项。
+
 ## 查找接口
 
 ```shell

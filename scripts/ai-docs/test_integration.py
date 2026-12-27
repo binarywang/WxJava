@@ -12,6 +12,7 @@ from guide import guide
 from launch import select_root
 from local_sdk import LocalSdk, types
 from preflight import preflight
+from plan import plan
 
 
 def fixture_classpath(folder):
@@ -89,6 +90,63 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("MissingType", json.dumps(report))
       path.write_text(path.read_text() + "\nmissing.jar")
       self.assertEqual(preflight(ROOT, LocalSdk(path), "miniapp-login")["status"], "blocked")
+
+  def test_plan_catalog(self):
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+    for item in catalog["capabilities"]:
+      result = plan(ROOT, None, None, item["id"], {})
+      step = result["steps"][0]
+      self.assertTrue(step["acceptance"] and step["examples"], item["id"])
+      self.assertEqual(step["preflight"]["status"], "unchecked")
+      self.assertEqual(result["status"], "review")
+    self.assertEqual(plan(ROOT, None, None, "payment", {})["id"], "merchant")
+    partner = plan(ROOT, None, None, "payment", {"merchant": "partner"})
+    self.assertTrue(partner["notes"])
+    self.assertFalse(partner["scenarios"])
+
+  def test_plan_modules(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      app = project / "app"
+      app.mkdir()
+      (project / "pom.xml").write_text("<project/>")
+      (project / "OtherOrder.java").touch()
+      (app / "OrderService.java").touch()
+      (app / "application.yml").write_text("wx:\n  miniapp:\n    secret: not-for-report")
+      (app / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:1.0'")
+      answers = dict(merchant="direct", channel="miniapp", refund="yes", sharing="no")
+      question = plan(ROOT, project, None, "payment", answers)
+      self.assertEqual(question["id"], "build")
+      with self.assertRaises(ValueError):
+        plan(ROOT, project, None, "payment", answers, "../pom.xml")
+      result = plan(ROOT, project, None, "payment", answers, "app/build.gradle")
+      self.assertEqual(len(result["steps"]), 4)
+      self.assertEqual(len(result["dependencies"]), 2)
+      self.assertEqual(result["dependencies"][0]["action"], "reuse")
+      self.assertIn("WX_MA_SECRET", result["dependencies"][0]["configurationExample"])
+      self.assertEqual(result["dependencies"][1]["artifact"], "wx-java-pay-spring-boot-starter")
+      self.assertEqual(result["reuseCandidates"]["订单与资金"], ["app/OrderService.java"])
+      self.assertNotIn("not-for-report", json.dumps(result))
+      self.assertNotIn("OtherOrder", json.dumps(result))
+      self.assertNotIn("OrderService", json.dumps(plan(ROOT, project, None, "miniapp-login", {}, "pom.xml")))
+      conflict = plan(ROOT, project, LocalSdk(fixture_classpath(project)), "multi-tenant", {}, "app/build.gradle")
+      self.assertTrue(any("构建声明" in msg for msg in conflict["notes"]))
+      self.assertTrue(any("账号模式" in msg for msg in conflict["notes"]))
+      self.assertNotIn("configurationExample", conflict["dependencies"][0])
+      (app / "build.gradle").write_text("implementation 'com.github.binarywang:wx-java-miniapp-solon-plugin:1.0'")
+      solon = plan(ROOT, app, None, "miniapp-login", {})["dependencies"][0]
+      self.assertEqual(solon["artifact"], "wx-java-miniapp-solon-plugin")
+      self.assertNotIn("configurationExample", solon)
+
+  def test_verified_plan(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      (project / "build.gradle").write_text(f"implementation 'com.github.binarywang:weixin-java-miniapp:{version}'")
+      cp = ROOT / "spring-boot-starters/wx-java-miniapp-spring-boot-starter/target/ai-classpath.txt"
+      result = plan(ROOT, project, LocalSdk(cp), "login", {"entry": "miniapp"}, verify=True)
+      self.assertEqual(result["status"], "ready", result["notes"])
+      self.assertEqual(result["steps"][0]["preflight"]["status"], "compiled")
 
   def test_cache(self):
     with tempfile.TemporaryDirectory() as tmp, patch("launch.urlopen") as fetch:

@@ -36,7 +36,7 @@ python3 -m venv .venv-wxjava
 - `--project /path/to/my-app` 启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
 - `--compare /path/to/older-bundle` 同时读取旧版文档包、源码索引或已解压的 API 索引目录。当前版本为新版本。无对应参数时诊断或比较工具会解释如何启用。
 
-## 试用 15 个工具
+## 试用 16 个工具
 
 | 工具 | 示例参数 | 结果 |
 |---|---|---|
@@ -50,6 +50,7 @@ python3 -m venv .venv-wxjava
 | diagnose_project | `{}` | 启动时选定项目的静态诊断 |
 | guide_integration | `{"topic":"login","answers":{}}` | 下一问或场景清单 |
 | resolve_project_dependencies | `{}` | 优先使用导出的 classpath，否则只查项目声明 |
+| plan_integration | `{"topic":"payment","answers":{},"verify":false}` | [生成接入方案](onboarding.md#生成接入方案)，可用 build 选择模块 |
 | inspect_local_sdk | `{"service":"WxMaUserService","offset":0,"limit":20}` | 本地 JAR 公开方法 |
 | check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
 | find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |
