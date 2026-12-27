@@ -1,6 +1,8 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayDownloadIosSettlementBillRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayDownloadIosSettlementBillResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQueryDownloadOrderResponse;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
@@ -107,5 +109,33 @@ public class WxMaXPayDownloadTest {
     assertEquals(result.getStatus().intValue(), 1);
     assertNull(result.getDownloadUrl());
     assertNull(result.getExpireAt());
+  }
+
+  @Test
+  public void readsIosSettlementMonthsAndLinks() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/download_ios_settlement_bill?pay_sig="
+      + "cbdaff11e53c1914a4425f9542ad97119d46a09b3b433c8f745b73c567475048";
+    String body = "{\"start_month\":\"202601\",\"end_month\":\"202602\"}";
+    WxMaXPayDownloadIosSettlementBillRequest request = WxMaXPayDownloadIosSettlementBillRequest.builder()
+      .startMonth("202601").endMonth("202602").build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"bill_list\":[{\"month\":\"202601\",\"bill_url\":\"https://download.example/jan\"},"
+      + "{\"month\":\"202602\",\"bill_url\":\"https://download.example/feb\"}]}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaXPayDownloadIosSettlementBillResponse result =
+      new WxMaXPayServiceImpl(service).downloadIosSettlementBill(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getBillList().size(), 2);
+    assertEquals(result.getBillList().get(0).getMonth(), "202601");
+    assertEquals(result.getBillList().get(1).getBillUrl(), "https://download.example/feb");
+    try {
+      new WxMaXPayServiceImpl(service).downloadIosSettlementBill(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
   }
 }

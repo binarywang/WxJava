@@ -537,4 +537,11 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
     return postSensitiveQuery(QUERY_DOWNLOAD_ORDER_URL, request.toJson(), sigParams,
       WxMaXPayQueryDownloadOrderResponse.class);
   }
+
+  @Override
+  public WxMaXPayDownloadIosSettlementBillResponse downloadIosSettlementBill(
+    WxMaXPayDownloadIosSettlementBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(DOWNLOAD_IOS_SETTLEMENT_BILL_URL, request.toJson(), sigParams,
+      WxMaXPayDownloadIosSettlementBillResponse.class);
+  }
 }
