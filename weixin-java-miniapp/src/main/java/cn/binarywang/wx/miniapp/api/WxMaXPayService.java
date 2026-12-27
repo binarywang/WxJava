@@ -403,4 +403,17 @@ public interface WxMaXPayService {
     WxMaXPayCancelSubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持商家解除虚拟支付订阅");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_start_download_order.html">发起虚拟支付订单下载任务</a>。
+   *
+   * @param request 起止日期间隔不超过 31 天，道具和订阅订单需指定是否发货
+   * @param sigParams 包含对应环境 AppKey 的签名参数
+   * @return 任务 ID，使用 queryDownloadOrder 查询结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaXPayStartDownloadOrderResponse startDownloadOrder(
+    WxMaXPayStartDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持发起虚拟支付订单下载任务");
+  }
 }

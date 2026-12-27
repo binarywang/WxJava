@@ -1,0 +1,62 @@
+package cn.binarywang.wx.miniapp.api.impl;
+
+import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayStartDownloadOrderResponse;
+import me.chanjar.weixin.common.error.WxErrorException;
+import org.testng.annotations.Test;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
+
+public class WxMaXPayDownloadTest {
+
+  @Test
+  public void startsOrderDownloadUsingBooleanFilter() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/start_download_order?pay_sig="
+      + "4476eab12bc6dc6cd55fe5fff162915cd6e515067f0429022c575b3873f05749";
+    String body = "{\"begin_ds\":20260420,\"end_ds\":20260421,\"order_type\":2,\"order_info\":\"test-1\","
+      + "\"is_provided\":false,\"env\":0,\"pay_channel\":1}";
+    WxMaXPayStartDownloadOrderRequest request = WxMaXPayStartDownloadOrderRequest.builder()
+      .beginDs(20260420).endDs(20260421).orderType(2).orderInfo("test-1").isProvided(false).env(0)
+      .payChannel(1).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"task\"}")
+      .thenReturn("{\"errcode\":40097,\"errmsg\":\"private-order\"}");
+    WxMaXPayStartDownloadOrderResponse result =
+      new WxMaXPayServiceImpl(service).startDownloadOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getTaskId(), "task");
+    try {
+      new WxMaXPayServiceImpl(service).startDownloadOrder(request, params);
+      fail("Expected WeChat error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("private-order"));
+      assertFalse(e.getMessage().contains("pay_sig"));
+    }
+  }
+
+  @Test
+  public void includesRefundStatusWithoutDeliveryFilter() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    String uri = "https://api.weixin.qq.com/xpay/start_download_order?pay_sig="
+      + "8da8a718c80c2a1722f107522d9e5cf6d5b1a3590282723dfc953c8245caa1de";
+    String body = "{\"begin_ds\":20260420,\"end_ds\":20260420,\"order_type\":4,\"refund_status\":2,\"env\":1,"
+      + "\"pay_channel\":2}";
+    WxMaXPayStartDownloadOrderRequest request = WxMaXPayStartDownloadOrderRequest.builder()
+      .beginDs(20260420).endDs(20260420).orderType(4).refundStatus(2).env(1).payChannel(2).build();
+    when(service.post(uri, body)).thenReturn("{\"errcode\":0,\"task_id\":\"refund\"}");
+    WxMaXPayStartDownloadOrderResponse result =
+      new WxMaXPayServiceImpl(service).startDownloadOrder(request, params);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(uri));
+    assertEquals(result.getTaskId(), "refund");
+  }
+}
