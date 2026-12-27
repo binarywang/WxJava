@@ -20,6 +20,7 @@ import me.chanjar.weixin.open.api.*;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
 import me.chanjar.weixin.open.bean.ma.WxMaScheme;
+import me.chanjar.weixin.open.bean.ma.WxOpenMaFetchSource;
 import me.chanjar.weixin.open.bean.message.WxOpenMaSubmitAuditMessage;
 import me.chanjar.weixin.open.bean.message.WxOpenMaVerifyBetaWeappMessage;
 import me.chanjar.weixin.open.bean.result.*;
@@ -558,6 +559,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   protected boolean isSensitiveRequest(String uri) {
     return super.isSensitiveRequest(uri)
+      || API_FETCH_DATA_SETTING.equals(uri)
       || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
       || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?");
   }
@@ -651,5 +653,37 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   public WxOpenResult openLogisticsQueryPlugin() throws WxErrorException {
     return WxOpenResult.fromJson(post(API_OPEN_LOGISTICS_QUERY_PLUGIN, "{}"));
+  }
+
+  @Override
+  public WxOpenMaFetchDataSettingResult getFetchDataSetting() throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty(ACTION, ACTION_GET);
+    return postSensitive(API_FETCH_DATA_SETTING, body, WxOpenMaFetchDataSettingResult.class);
+  }
+
+  @Override
+  public WxOpenResult setPreFetch(boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
+    return setFetchData("pre", enabled, source);
+  }
+
+  @Override
+  public WxOpenResult setPeriodFetch(boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
+    return setFetchData("period", enabled, source);
+  }
+
+  private WxOpenResult setFetchData(String mode, boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty(ACTION, "set_" + mode + "_fetch");
+    body.addProperty("is_" + mode + "_fetch_open", enabled);
+    if (source.getUrl() != null) {
+      body.addProperty(mode + "_fetch_type", 0);
+      body.addProperty(mode + "_fetch_url", source.getUrl());
+    } else {
+      body.addProperty(mode + "_fetch_type", 1);
+      body.addProperty(mode + "_env", source.getEnv());
+      body.addProperty(mode + "_function_name", source.getFunctionName());
+    }
+    return postSensitive(API_FETCH_DATA_SETTING, body, WxOpenResult.class);
   }
 }

@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaUploadAuthMaterialResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.ma.WxMaScheme;
+import me.chanjar.weixin.open.bean.ma.WxOpenMaFetchSource;
 import me.chanjar.weixin.open.bean.message.WxOpenMaSubmitAuditMessage;
 import me.chanjar.weixin.open.bean.message.WxOpenMaVerifyBetaWeappMessage;
 import me.chanjar.weixin.open.bean.result.*;
@@ -1105,5 +1106,42 @@ public interface WxOpenMaService extends WxMaService {
    */
   default WxOpenResult openLogisticsQueryPlugin() throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持申请开通物流查询组件");
+  }
+
+  /** 数据预拉取和数据周期性更新。 */
+  String API_FETCH_DATA_SETTING = "https://api.weixin.qq.com/wxa/fetchdatasetting";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_getfetchdatasetting.html">获取数据预拉取和周期性更新配置</a>。
+   *
+   * @return 两种拉取方式的开关及各自数据来源
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaFetchDataSettingResult getFetchDataSetting() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取数据预拉取和周期性更新配置");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_getfetchdatasetting.html">设置数据预拉取</a>。
+   *
+   * @param enabled 是否开启
+   * @param source 开发者服务器或云函数，关闭时也需传入
+   * @return 微信设置结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult setPreFetch(boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置数据预拉取");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_getfetchdatasetting.html">设置周期性数据更新</a>。
+   *
+   * @param enabled 是否开启
+   * @param source 开发者服务器或云函数，关闭时也需传入
+   * @return 微信设置结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult setPeriodFetch(boolean enabled, WxOpenMaFetchSource source) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置周期性数据更新");
   }
 }
