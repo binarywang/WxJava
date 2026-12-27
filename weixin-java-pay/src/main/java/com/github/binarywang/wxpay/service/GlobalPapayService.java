@@ -16,4 +16,14 @@ public interface GlobalPapayService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalPapaySignResult preSignMiniProgram(GlobalPapaySignRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015443">H5 预签约</a>。
+   * 预签约成功后仍需用户确认，请根据通知或查询结果判断签约状态。
+   *
+   * @param request H5 预签约参数，客户端 IP 必填，可指定返回应用和跳转地址
+   * @return 有效期 10 分钟的签约跳转地址 signUrl
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapaySignResult preSignH5(GlobalPapaySignRequest request) throws WxPayException;
 }

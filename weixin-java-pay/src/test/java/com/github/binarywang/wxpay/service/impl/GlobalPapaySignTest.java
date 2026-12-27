@@ -31,4 +31,16 @@ public class GlobalPapaySignTest {
   public void rejectsUnsupportedJoddClient() {
     new WxPayServiceJoddHttpImpl().getGlobalPapayService();
   }
+
+  @Test
+  public void h5SendsPartnerAndRedirectSettings() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"sign_url\":\"https://example.org/h5\"}");
+    GlobalPapaySignRequest request = request().setAppId("unused").setSubMchId("sub").setSubAppId("child")
+      .setReturnAppId("back").setReturnUrl("https://example.org/done").setOpenId("unused").setUserClientIp("192.0.2.2");
+    assertEquals(client.getGlobalPapayService().preSignH5(request).getSignUrl(), "https://example.org/h5");
+    client.check("POST", "/v3/global/papay/contracts/h5-pre-entrust-sign",
+      COMMON + "\"sp_appid\":\"configured\",\"sub_mchid\":\"sub\",\"sub_appid\":\"child\",\"user_client_ip\":\"192.0.2.2\","
+        + "\"return_appid\":\"back\",\"return_url\":\"https://example.org/done\"}");
+    assertEquals(request.getAppId(), "unused");
+  }
 }

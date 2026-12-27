@@ -49,4 +49,11 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     body.remove("return_url");
     return sign("/v3/global/papay/contracts/miniprogram-pre-entrust-sign", body);
   }
+
+  @Override
+  public GlobalPapaySignResult preSignH5(GlobalPapaySignRequest request) throws WxPayException {
+    JsonObject body = signBody(request);
+    body.remove("openid");
+    return sign("/v3/global/papay/contracts/h5-pre-entrust-sign", body);
+  }
 }
