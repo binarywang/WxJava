@@ -48,4 +48,116 @@ public interface ProductCouponService {
    * @throws WxPayException 微信支付接口调用失败
    */
   ProductCoupon deactivateCoupon(String productCouponId, DeactivateCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781304">添加商品券批次</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param request 添加商品券批次参数
+   * @return 添加商品券批次结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStock createStock(String productCouponId, CreateStockRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781553">查询商品券批次列表（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016434641">查询商品券批次列表（多次优惠）</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param request 查询商品券批次列表参数
+   * @return 查询商品券批次列表结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStockPage listStocks(String productCouponId, ListStocksRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781542">查询商品券指定批次（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016434649">查询商品券指定批次（多次优惠）</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 查询商品券指定批次参数
+   * @return 查询商品券指定批次结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStock getStock(String productCouponId, String stockId, GetStockRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781556">修改商品券批次</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 修改商品券批次参数
+   * @return 修改商品券批次结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStock updateStock(String productCouponId, String stockId, UpdateStockRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781561">修改商品券批次发放预算</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 修改商品券批次发放预算参数
+   * @return 修改商品券批次发放预算结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStock updateStockBudget(String productCouponId, String stockId, UpdateStockBudgetRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781532">失效商品券批次</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 失效商品券批次参数
+   * @return 失效商品券批次结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStock deactivateStock(String productCouponId, String stockId, DeactivateCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781302">批次关联门店</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 批次关联门店参数
+   * @return 批次关联门店结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StoreAssociationResult associateStores(String productCouponId, String stockId, AssociateStoresRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781546">查询批次关联门店列表（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016434665">查询批次关联门店列表（多次优惠）</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 查询批次关联门店列表参数
+   * @return 查询批次关联门店列表结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponStorePage listStores(String productCouponId, String stockId, ListStoresRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781537">批次取消关联门店</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 批次取消关联门店参数
+   * @return 批次取消关联门店结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  StoreAssociationResult disassociateStores(String productCouponId, String stockId, AssociateStoresRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781572">预上传券Code（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016434668">预上传券Code（多次优惠）</a>。
+   *
+   * @param productCouponId 商品券 ID
+   * @param stockId 批次 ID
+   * @param request 预上传券Code参数
+   * @return 预上传券Code结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  UploadCouponCodesResult uploadCouponCodes(String productCouponId, String stockId, UploadCouponCodesRequest request) throws WxPayException;
 }

@@ -70,4 +70,74 @@ public class ProductCouponServiceImpl implements ProductCouponService {
       productCouponId);
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), ProductCoupon.class);
   }
+
+  @Override
+  public CouponStock createStock(String productCouponId, CreateStockRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks",
+      productCouponId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), CouponStock.class);
+  }
+
+  @Override
+  public CouponStockPage listStocks(String productCouponId, ListStocksRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks",
+      productCouponId);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), CouponStockPage.class);
+  }
+
+  @Override
+  public CouponStock getStock(String productCouponId, String stockId, GetStockRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), CouponStock.class);
+  }
+
+  @Override
+  public CouponStock updateStock(String productCouponId, String stockId, UpdateStockRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.patchV3(url, GSON.toJson(request)), CouponStock.class);
+  }
+
+  @Override
+  public CouponStock updateStockBudget(String productCouponId, String stockId, UpdateStockBudgetRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/update-budget",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), CouponStock.class);
+  }
+
+  @Override
+  public CouponStock deactivateStock(String productCouponId, String stockId, DeactivateCouponRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/deactivate",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), CouponStock.class);
+  }
+
+  @Override
+  public StoreAssociationResult associateStores(String productCouponId, String stockId, AssociateStoresRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/associate-stores",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StoreAssociationResult.class);
+  }
+
+  @Override
+  public CouponStorePage listStores(String productCouponId, String stockId, ListStoresRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/associated-stores",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.getV3(withQuery(url, request)), CouponStorePage.class);
+  }
+
+  @Override
+  public StoreAssociationResult disassociateStores(String productCouponId, String stockId, AssociateStoresRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/disassociate-stores",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), StoreAssociationResult.class);
+  }
+
+  @Override
+  public UploadCouponCodesResult uploadCouponCodes(String productCouponId, String stockId, UploadCouponCodesRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/product-coupons/%s/stocks/%s/upload-coupon-codes",
+      productCouponId, stockId);
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UploadCouponCodesResult.class);
+  }
 }
