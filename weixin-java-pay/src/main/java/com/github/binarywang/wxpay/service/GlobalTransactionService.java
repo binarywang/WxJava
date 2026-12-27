@@ -2,7 +2,9 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外订单及付款码支付。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -80,4 +82,17 @@ public interface GlobalTransactionService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   void reverseMicropayByOutTradeNo(String outTradeNo, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013014124">解析普通支付结果通知</a>。
+   * 请核对商户、订单号、币种和金额。委托代扣通知请使用 GlobalPapayService。
+   * 请按通知 ID 和业务状态幂等处理，重复通知不得重复入账。
+   *
+   * @param notifyData 未经修改的 HTTP 请求体
+   * @param header 微信支付签名头，必填
+   * @return 包含通知 ID、事件类型和已解密业务数据的通知
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalTransactionNotifyResult parseTransactionNotify(String notifyData, SignatureHeader header)
+    throws WxPayException;
 }

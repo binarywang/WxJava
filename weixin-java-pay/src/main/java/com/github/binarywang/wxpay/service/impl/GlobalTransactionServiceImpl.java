@@ -3,7 +3,9 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
@@ -93,5 +95,19 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String path = String.format("/v3/global/micropay/transactions/out-trade-no/%s/reverse",
       GlobalPayUtils.encode(outTradeNo));
     postMerchant(path, subMchId);
+  }
+
+  @Override
+  public GlobalTransactionNotifyResult parseTransactionNotify(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    GlobalPayUtils.requireSignature(header);
+    GlobalTransactionNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, GlobalTransactionNotifyResult.class, GlobalTransactionResult.class);
+    String event = notify.getRawData().getEventType();
+    if (notify.getResult() == null || !"TRANSACTION.SUCCESS".equals(event)
+      || StringUtils.isBlank(notify.getResult().getId())) {
+      throw new WxPayException("境外普通支付结果通知类型或数据不符合预期");
+    }
+    return notify;
   }
 }

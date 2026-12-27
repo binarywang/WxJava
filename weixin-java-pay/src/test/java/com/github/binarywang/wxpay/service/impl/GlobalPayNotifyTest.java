@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContractNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
+import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -123,5 +124,21 @@ public class GlobalPayNotifyTest {
   public void rejectsSignedEventOfWrongType() throws Exception {
     String data = body("PAPAY.SIGN", "{\"contract_id\":\"c\"}");
     client.getGlobalRefundService().parseRefundNotify(data, sign(data));
+  }
+
+  @Test
+  public void ordinaryNotificationUsesIdInsteadOfPapayTransactionId() throws Exception {
+    String data = body("TRANSACTION.SUCCESS", "{\"id\":\"global-1\",\"mchid\":\"merchant\",\"appid\":\"app\","
+      + "\"out_trade_no\":\"order\",\"trade_state\":\"SUCCESS\",\"amount\":{\"total\":180,\"currency\":\"HKD\"}}");
+    GlobalTransactionNotifyResult notice = client.getGlobalTransactionService().parseTransactionNotify(data, sign(data));
+    assertEquals(notice.getResult().getId(), "global-1");
+    assertEquals(notice.getResult().getOutTradeNo(), "order");
+    assertEquals(notice.getResult().getAmount().getTotal().longValue(), 180L);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsPapayNotificationsInOrdinaryHandler() throws Exception {
+    String data = body("TRANSACTION.SUCCESS", "{\"transaction_id\":\"tx\",\"contract_id\":\"c\"}");
+    client.getGlobalTransactionService().parseTransactionNotify(data, sign(data));
   }
 }
