@@ -127,4 +127,9 @@ public class WxMaAnalysisServiceImpl implements WxMaAnalysisService {
   public WxMaSceneListResult getSceneList() throws WxErrorException {
     return WxMaSensitiveRequest.get(service, GET_SCENE_LIST_URL, null, WxMaSceneListResult.class);
   }
+
+  @Override
+  public WxMaClientVersionListResult getClientVersionList() throws WxErrorException {
+    return WxMaSensitiveRequest.get(service, GET_CLIENT_VERSION_LIST_URL, null, WxMaClientVersionListResult.class);
+  }
 }

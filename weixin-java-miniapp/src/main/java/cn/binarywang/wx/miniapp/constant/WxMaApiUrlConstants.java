@@ -31,6 +31,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Analysis {
+    /** 获取客户端版本。 */
+    String GET_CLIENT_VERSION_LIST_URL = "https://api.weixin.qq.com/wxaapi/log/get_client_version";
+
     /** 获取访问来源。 */
     String GET_SCENE_LIST_URL = "https://api.weixin.qq.com/wxaapi/log/get_scene";
 

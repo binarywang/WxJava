@@ -149,4 +149,14 @@ public interface WxMaAnalysisService {
   default WxMaSceneListResult getSceneList() throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取访问来源");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getversionlist.html">获取客户端版本</a>。
+   *
+   * @return 客户端和服务直达的版本列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaClientVersionListResult getClientVersionList() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取客户端版本");
+  }
 }
