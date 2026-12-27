@@ -50,8 +50,11 @@ public interface WxStoreKfService {
    *
    * @return 工单分类及回复选项
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  TicketClassConfigResponse getTicketClassConfig() throws WxErrorException;
+  default TicketClassConfigResponse getTicketClassConfig() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供平台客服工单管理");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_getmchticketlist.html">分页查询商家工单</a>。
@@ -59,8 +62,11 @@ public interface WxStoreKfService {
    * @param param 查询条件
    * @return 商家工单列表及总数
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  MchTicketListResponse getMchTicketList(MchTicketListParam param) throws WxErrorException;
+  default MchTicketListResponse getMchTicketList(MchTicketListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供平台客服工单管理");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_getmchticketdetail.html">查询商家工单详情</a>。
@@ -68,8 +74,11 @@ public interface WxStoreKfService {
    * @param ticketId 工单 ID
    * @return 商家工单详情
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  MchTicketDetailResponse getMchTicketDetail(String ticketId) throws WxErrorException;
+  default MchTicketDetailResponse getMchTicketDetail(String ticketId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供平台客服工单管理");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/platformkf/api_operatemchticket.html">处理商家工单</a>。
@@ -77,6 +86,9 @@ public interface WxStoreKfService {
    * @param param 包含工单 ID 和回复选项的处理信息
    * @return 处理结果
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxStoreBaseResponse operateMchTicket(MchTicketOperateParam param) throws WxErrorException;
+  default WxStoreBaseResponse operateMchTicket(MchTicketOperateParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供平台客服工单管理");
+  }
 }

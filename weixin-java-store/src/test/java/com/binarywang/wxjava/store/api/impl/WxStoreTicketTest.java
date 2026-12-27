@@ -74,4 +74,12 @@ public class WxStoreTicketTest {
     });
     assertTrue(kf.operateMchTicket(param).isSuccess());
   }
+
+  @Test
+  public void keepsTicketsOptionalForCustomImplementations() throws Exception {
+    assertTrue(WxStoreKfService.class.getMethod("getTicketClassConfig").isDefault());
+    assertTrue(WxStoreKfService.class.getMethod("getMchTicketList", MchTicketListParam.class).isDefault());
+    assertTrue(WxStoreKfService.class.getMethod("getMchTicketDetail", String.class).isDefault());
+    assertTrue(WxStoreKfService.class.getMethod("operateMchTicket", MchTicketOperateParam.class).isDefault());
+  }
 }
