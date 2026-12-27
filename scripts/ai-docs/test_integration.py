@@ -362,7 +362,9 @@ class DemoTest {
         step = plan(ROOT, project, None, scenario, {}, review=True)["steps"][0]
         candidate, = step["review"]["testCandidates"]
         self.assertFalse(candidate["truncated"])
-        self.assertEqual(len(candidate["methods"]), 2)
+        expected = sum(line.strip() == "@Test" for line in sample.read_text().splitlines())
+        self.assertGreaterEqual(expected, 2, scenario)
+        self.assertEqual(len(candidate["methods"]), expected, scenario)
         for method in candidate["methods"]:
           self.assertIn("http", [item["kind"] for item in method["assertions"]])
           self.assertIn("stub", [item["kind"] for item in method["calls"]])
