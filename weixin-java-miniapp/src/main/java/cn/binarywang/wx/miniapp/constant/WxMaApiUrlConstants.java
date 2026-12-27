@@ -906,6 +906,7 @@ public class WxMaApiUrlConstants {
         "https://api.weixin.qq.com/xpay/query_user_balance?pay_sig=%s&signature=%s";
     String CURRENCY_PAY_URL = "https://api.weixin.qq.com/xpay/currency_pay?pay_sig=%s&signature=%s";
     String QUERY_ORDER_URL = "https://api.weixin.qq.com/xpay/query_order?pay_sig=%s";
+    String QUERY_PUNISHMENT_REASONS_URL = "https://api.weixin.qq.com/xpay/query_punishment_reasons?pay_sig=%s";
     String CANCEL_CURRENCY_PAY_URL =
         "https://api.weixin.qq.com/xpay/cancel_currency_pay?pay_sig=%s&signature=%s";
     String NOTIFY_PROVIDE_GOODS_URL =

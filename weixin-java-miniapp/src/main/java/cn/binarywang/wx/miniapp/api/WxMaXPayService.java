@@ -42,6 +42,16 @@ public interface WxMaXPayService {
   WxMaXPayQueryOrderResponse queryOrder(WxMaXPayQueryOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException;
 
   /**
+   * 查询虚拟支付商户被管控的原因及处理路径。
+   *
+   * @param sigParams 包含虚拟支付 AppKey 的签名参数
+   * @return 商户信息、被管控能力及处理路径
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/VirtualPayment/api_query_punishment_reasons.html">微信官方文档</a>
+   */
+  WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException;
+
+  /**
    * 取消虚拟币充值订单。
    *
    * @param request          取消充值订单请求对象

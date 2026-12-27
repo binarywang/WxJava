@@ -413,7 +413,8 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
           !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
             || uri.contains("/retail/B2b/")
             || uri.contains("/wxa/business/insurance_freight/")
-            || uri.endsWith("/wxa/queryscheme"), withToken);
+            || uri.endsWith("/wxa/queryscheme")
+            || uri.contains("/xpay/query_punishment_reasons?"), withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
           log.warn("重试达到最大次数【{}】", maxRetryTimes);

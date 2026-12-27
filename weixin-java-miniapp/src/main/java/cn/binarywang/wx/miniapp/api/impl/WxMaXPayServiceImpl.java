@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.XPay.*;
 
@@ -60,6 +61,29 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
     return getDetailResponse;
+  }
+
+  @Override
+  public WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException {
+    return postSensitiveQuery(QUERY_PUNISHMENT_REASONS_URL, "{}", sigParams,
+      WxMaXPayQueryPunishmentReasonsResponse.class);
+  }
+
+  private <T extends WxMaBaseResponse> T postSensitiveQuery(String url, String body, WxMaXPaySigParams sigParams,
+                                                           Class<T> responseType) throws WxErrorException {
+    try {
+      String uri = sigParams.signUriWithPay(url, body);
+      String response = this.service.post(uri, body);
+      T result = WxMaGsonBuilder.create().fromJson(response, responseType);
+      if (result.getErrcode() != null && result.getErrcode() != 0) {
+        throw new WxErrorException(WxError.fromJson(response, WxType.MiniApp));
+      }
+      return result;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

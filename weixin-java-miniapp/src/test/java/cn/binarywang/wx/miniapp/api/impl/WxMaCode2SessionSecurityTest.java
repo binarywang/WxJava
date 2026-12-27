@@ -7,6 +7,7 @@ import ch.qos.logback.core.read.ListAppender;
 import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
 import cn.binarywang.wx.miniapp.bean.scheme.WxMaQuerySchemeRequest;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.sun.net.httpserver.HttpServer;
@@ -381,6 +382,12 @@ public class WxMaCode2SessionSecurityTest {
       }
     }
 
+    void assertAbsent(String text) {
+      for (ILoggingEvent event : appender.list) {
+        assertFalse(event.getFormattedMessage().contains(text), "Sensitive data must not appear in logs");
+      }
+    }
+
     @Override
     public void close() {
       logger.detachAppender(appender);
@@ -483,6 +490,27 @@ public class WxMaCode2SessionSecurityTest {
         assertSafe(e);
       }
       logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void punishmentQueryShouldHideSignedUrlResponseAndError() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), eq("{}"), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"merchant_code\":\"" + SESSION + "\"}")
+        .thenThrow(error(40097));
+      WxMaXPaySigParams sigParams = WxMaXPaySigParams.builder().appKey(SECRET).build();
+      assertEquals(service.getWxMaXPayService().queryPunishmentReasons(sigParams).getMerchantCode(), SESSION);
+      try {
+        service.getWxMaXPayService().queryPunishmentReasons(sigParams);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+      logs.assertAbsent("pay_sig=");
     }
   }
 }
