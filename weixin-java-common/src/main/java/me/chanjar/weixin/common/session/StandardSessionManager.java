@@ -183,11 +183,7 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
   @Override
   public void add(InternalSession session) {
     this.sessions.put(session.getIdInternal(), session);
-    if (backgroundProcessStarted.compareAndSet(false, true)) {
-      Thread cleaner = new Thread(new SessionCleaner(this), "WxSessionCleaner");
-      cleaner.setDaemon(true);
-      cleaner.start();
-    }
+    startCleanerIfNeeded();
     int size = getActiveSessions();
     if (size > this.maxActive) {
       synchronized (this.maxActiveUpdateLock) {
@@ -197,6 +193,14 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
       }
     }
 
+  }
+
+  private void startCleanerIfNeeded() {
+    if (backgroundProcessStarted.compareAndSet(false, true)) {
+      Thread cleaner = new Thread(new SessionCleaner(this), "WxSessionCleaner");
+      cleaner.setDaemon(true);
+      cleaner.start();
+    }
   }
 
   // 等待期间不持有管理器，避免后台线程延长整个会话集合的生命周期。
@@ -220,6 +224,10 @@ public class StandardSessionManager implements WxSessionManager, InternalSession
         StandardSessionManager manager = owner.get();
         if (manager != null) {
           manager.backgroundProcessStarted.set(false);
+          // 中断退出期间可能已有新会话加入，不能依赖下一次 add 才恢复清理。
+          if (!manager.sessions.isEmpty()) {
+            manager.startCleanerIfNeeded();
+          }
         }
       }
     }
