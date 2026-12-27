@@ -133,4 +133,18 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/papay/transactions";
     return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalPapayTransaction.class);
   }
+
+  private GlobalPapayTransaction getTransaction(String path, String subMchId) throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path;
+    if (StringUtils.isNotBlank(subMchId)) {
+      url += "?sub_mchid=" + GlobalPayUtils.encode(subMchId);
+    }
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalPapayTransaction.class);
+  }
+
+  @Override
+  public GlobalPapayTransaction queryTransaction(String transactionId, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/papay/transactions/%s", GlobalPayUtils.encode(transactionId));
+    return getTransaction(path, subMchId);
+  }
 }

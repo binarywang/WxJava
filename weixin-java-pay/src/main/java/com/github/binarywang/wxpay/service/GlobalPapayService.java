@@ -105,4 +105,14 @@ public interface GlobalPapayService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalPapayTransaction charge(GlobalPapayChargeRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013026988">按微信支付订单号查询扣款</a>。
+   *
+   * @param transactionId 微信支付订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @return 订单状态和交易详情
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapayTransaction queryTransaction(String transactionId, String subMchId) throws WxPayException;
 }

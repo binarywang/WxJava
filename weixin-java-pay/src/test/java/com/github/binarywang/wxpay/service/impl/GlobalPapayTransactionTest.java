@@ -37,4 +37,16 @@ public class GlobalPapayTransactionTest {
     assertEquals(result.getPromotionDetail().get(0).getWxpayContributeAmount().longValue(), 20L);
     assertEquals(result.getPromotionDetail().get(0).getGoodsDetail().get(0).getGoodsId(), "g");
   }
+
+  @Test
+  public void queriesTransactionWithoutMerchantQueryForDirectMode() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"trade_state\":\"SUCCESS\","
+      + "\"scene_info\":{\"device_id\":\"device\"},\"promotion_detail\":[{\"wechatpay_contribute_amount\":4,"
+      + "\"goods_detail\":[{\"goods_id\":\"g1\"},{\"goods_id\":\"g2\",\"discount_amount\":4}]}]}");
+    GlobalPapayTransaction result = client.getGlobalPapayService().queryTransaction("001", null);
+    client.check("GET", "/v3/global/papay/transactions/001", null);
+    assertEquals(result.getSceneInfo().getDeviceId(), "device");
+    assertEquals(result.getPromotionDetail().get(0).getWxpayContributeAmount().longValue(), 4L);
+    assertEquals(result.getPromotionDetail().get(0).getGoodsDetail().get(1).getDiscountAmount().longValue(), 4L);
+  }
 }
