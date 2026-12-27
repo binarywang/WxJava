@@ -46,4 +46,14 @@ public interface GlobalPapayService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalPapaySignResult preSignWeb(GlobalPapaySignRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015467">APP 预签约</a>。
+   * 预签约成功后仍需用户确认，请根据通知或查询结果判断签约状态。
+   *
+   * @param request 移动应用预签约参数，openid 和客户端 IP 均可选
+   * @return 签约会话 ID，交给 APP 使用 wxpayOverseaEntrustAuthorization 调起签约
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapaySignResult preSignApp(GlobalPapaySignRequest request) throws WxPayException;
 }

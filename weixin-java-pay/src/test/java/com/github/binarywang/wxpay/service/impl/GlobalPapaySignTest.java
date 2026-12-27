@@ -66,4 +66,11 @@ public class GlobalPapaySignTest {
     client.check("POST", "/v3/global/papay/contracts/web-pre-entrust-sign",
       COMMON + "\"sp_appid\":\"provider\",\"sub_mchid\":\"sub\",\"return_url\":\"https://example.org\"}");
   }
+
+  @Test
+  public void appReadsSessionWithoutOpenId() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"session_id\":\"session\"}");
+    assertEquals(client.getGlobalPapayService().preSignApp(request()).getSessionId(), "session");
+    client.check("POST", "/v3/global/papay/contracts/app-pre-entrust-sign", COMMON + "\"appid\":\"configured\"}");
+  }
 }
