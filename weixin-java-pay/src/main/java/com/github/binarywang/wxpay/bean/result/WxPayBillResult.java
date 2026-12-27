@@ -141,8 +141,14 @@ public class WxPayBillResult implements Serializable {
   }
 
   private static String[] summaryFields(String summary, String type) {
-    String[] fields = summary.replace(',', ' ').split("`");
-    if (fields.length < 6) {
+    int lineEnd = summary.indexOf('\n');
+    if (lineEnd < 0) {
+      throw new IllegalArgumentException(type + " 账单缺少汇总数据行");
+    }
+    int columns = summary.substring(0, lineEnd).split(",", -1).length;
+    String values = summary.substring(lineEnd + 1).trim();
+    String[] fields = values.replace(',', ' ').split("`");
+    if (columns < 5 || !values.startsWith("`") || values.contains("\n") || fields.length != columns + 1) {
       throw new IllegalArgumentException(type + " 账单汇总字段不足");
     }
     return fields;
