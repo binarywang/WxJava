@@ -113,6 +113,9 @@ def manage(action, dest, root=ROOT):
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  check = actions.add_parser("preflight")
+  check.add_argument("scenario")
+  check.add_argument("--classpath-file", type=Path, required=True)
   actions.add_parser("doctor").add_argument("project", type=Path)
   actions.add_parser("search").add_argument("query")
   for action in ("install", "update", "uninstall"):
@@ -123,6 +126,17 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "preflight":
+    sys.dont_write_bytecode = True
+    from zipfile import BadZipFile
+    from local_sdk import LocalSdk
+    from preflight import preflight
+    try:
+      report = preflight(ROOT, LocalSdk(args.classpath_file.expanduser()), args.scenario)
+    except (ValueError, OSError, BadZipFile, KeyError) as error:
+      parser.error(str(error))
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    sys.exit({"compiled": 0, "failed": 1, "blocked": 2}[report["status"]])
   if args.action == "doctor":
     sys.dont_write_bytecode = True
     from doctor import diagnose

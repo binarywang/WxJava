@@ -11,6 +11,7 @@ from bundle import ROOT
 from guide import guide
 from launch import select_root
 from local_sdk import LocalSdk, types
+from preflight import preflight
 
 
 def fixture_classpath(folder):
@@ -63,6 +64,31 @@ class IntegrationTests(unittest.TestCase):
       rows = sdk.keys(["wx.miniapp.appid", "wx.miniapp.unknown"])["keys"]
       self.assertTrue(rows[0]["sources"])
       self.assertFalse(rows[1]["sources"])
+
+  def test_preflight(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      path = fixture_classpath(folder)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      common = ROOT / "weixin-java-common/target" / f"weixin-java-common-{version}.jar"
+      path.write_text(path.read_text() + "\n" + str(common))
+      sdk = LocalSdk(path)
+      self.assertEqual(preflight(ROOT, sdk, "miniapp-phone")["status"], "compiled")
+      with self.assertRaises(ValueError):
+        preflight(ROOT, sdk, "../configuration")
+      with patch("preflight.shutil.which", return_value=None):
+        self.assertEqual(preflight(ROOT, sdk, "miniapp-login")["status"], "blocked")
+      docs = folder / "docs/ai/scenarios"
+      docs.mkdir(parents=True)
+      page = docs / "sample.md"
+      page.write_text("# Test\n```java\nclass Sample {\n  MissingType value;\n}\n```\n")
+      report = preflight(folder, sdk, "sample")
+      self.assertEqual(report["status"], "failed")
+      self.assertEqual(report["diagnostics"][0]["line"], 4)
+      self.assertNotIn(tmp, json.dumps(report))
+      self.assertNotIn("MissingType", json.dumps(report))
+      path.write_text(path.read_text() + "\nmissing.jar")
+      self.assertEqual(preflight(ROOT, LocalSdk(path), "miniapp-login")["status"], "blocked")
 
   def test_cache(self):
     with tempfile.TemporaryDirectory() as tmp, patch("launch.urlopen") as fetch:

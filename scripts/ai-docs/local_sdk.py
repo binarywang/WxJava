@@ -22,6 +22,7 @@ def types(descriptor):
 class LocalSdk:
   def __init__(self, classpath):
     self.artifacts = []
+    self.jars = []
     self.classes = {}
     self.properties = {}
     self.duplicates = set()
@@ -37,6 +38,7 @@ class LocalSdk:
       if not path.is_file():
         self.missing += 1
         continue
+      self.jars.append(str(path.absolute()))
       if not path.name.startswith(("weixin-java-", "wx-java-")):
         continue
       with ZipFile(path) as jar:

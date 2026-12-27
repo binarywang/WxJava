@@ -36,7 +36,7 @@ python3 -m venv .venv-wxjava
 - `--project /path/to/my-app` 启用对指定项目的[声明诊断](doctor.md)。返回构建文件相对路径、依赖版本和提示。使用远程模型的客户端可能转发这些结果，请按业务项目的数据要求选择客户端。
 - `--compare /path/to/older-bundle` 同时读取旧版文档包、源码索引或已解压的 API 索引目录。当前版本为新版本。无对应参数时诊断或比较工具会解释如何启用。
 
-## 试用 14 个工具
+## 试用 15 个工具
 
 | 工具 | 示例参数 | 结果 |
 |---|---|---|
@@ -54,8 +54,9 @@ python3 -m venv .venv-wxjava
 | check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
 | find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |
 | check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
+| preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行 |
 
-最后四项需要 --classpath-file，前三项方法查询还需 JDK 的 javap。
+最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
 
 可直接向 Agent 提问“用 WxJava MCP 核对小程序登录的依赖、方法和返回字段，列出与我的版本有关的待确认项”。先核对返回的 version，重名类使用全限定名。搜索与版本比较支持 offset 和 limit 分页，单页最多 50 条。
 

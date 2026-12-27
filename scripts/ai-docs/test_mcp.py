@@ -38,9 +38,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       "search_capability", "search_api", "get_method", "get_bean", "get_example",
       "get_configuration", "compare_versions", "diagnose_project", "guide_integration",
       "resolve_project_dependencies", "inspect_local_sdk", "check_method_available",
-      "find_compatible_api", "check_configuration_keys"})
+      "find_compatible_api", "check_configuration_keys", "preflight_scenario"})
     self.assertTrue(all(tool.annotations.readOnlyHint for tool in listing.tools))
-    for tool, args in [("diagnose_project", {}), ("compare_versions", {"service": "WxMaService"}),
+    for tool, args in [("preflight_scenario", {"scenario": "miniapp-login"}), ("diagnose_project", {}), ("compare_versions", {"service": "WxMaService"}),
                        ("get_example", {"scenario": "../configuration"}),
                        ("get_bean", {"name": "../beans"}), ("search_api", {"query": "list", "limit": 51})]:
       self.assertTrue((await session.call_tool(tool, args)).isError)
@@ -70,6 +70,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(first["id"], "channel")
     artifacts = await self.call(session, "resolve_project_dependencies")
     self.assertEqual(len(artifacts["dependencies"]), 2)
+    incomplete = await self.call(session, "preflight_scenario", scenario="miniapp-login")
+    self.assertEqual(incomplete["status"], "failed")
+    self.assertTrue(incomplete["diagnostics"])
     service = "WxMaUserService"
     local = await self.call(session, "inspect_local_sdk", service=service)
     self.assertTrue(local["total"])

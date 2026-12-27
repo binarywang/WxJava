@@ -14,12 +14,14 @@ if __package__:
   from .guide import guide
   from .launch import select_root
   from .local_sdk import LocalSdk
+  from .preflight import preflight
   from .wxjava import ROOT, search
 else:
   from doctor import diagnose
   from guide import guide
   from launch import select_root
   from local_sdk import LocalSdk
+  from preflight import preflight
   from wxjava import ROOT, search
 
 
@@ -227,6 +229,11 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   def check_configuration_keys(keys: list[str]) -> dict:
     """用本地 Starter JAR 的 Spring 配置元数据核对键名，不传配置值。"""
     return sdk().keys(keys)
+
+  @server.tool(annotations=hints)
+  def preflight_scenario(scenario: str) -> dict:
+    """用启动时提供的 JAR 编译指定场景，返回指南行号。仅编译，不执行。"""
+    return preflight(root, sdk(), scenario)
 
   return server
 

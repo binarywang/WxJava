@@ -66,6 +66,24 @@ tasks.register("printWxClasspath") {
 
 默认使用内置索引。auto 优先读取导出的依赖，没有导出文件时参考项目声明，无法确定唯一版本时停止。也可指定 `--sdk-version 4.8.7`。缺少对应索引时可显式加 `--fetch`，仅尝试从 GitHub Release 下载该正式版本的 AI 文档包，缓存数据到 `~/.cache/wxjava-mcp`，可用 --cache 更换目录。早期版本可能没有文档包，开发版需从同版源码生成。仅核对 JAR 时可省略 --sdk-version，注意区分 indexVersion 和实际依赖版本。
 
+## 场景编译预检
+
+导出可信业务模块的完整依赖后，让 Agent 调用 `preflight_scenario({"scenario":"miniapp-phone"})`。也可在源码或解压后的 AI 文档包根目录执行以下命令。
+
+```sh
+python3 scripts/ai-docs/wxjava.py preflight miniapp-phone --classpath-file /absolute/app/target/wxjava-classpath.txt
+```
+
+| status | 退出码 | 下一步 |
+|---|---|---|
+| compiled | 0 | 示例可编译，继续在业务模块构建并测试 |
+| failed | 1 | 根据 diagnostics 的指南行号、列号和编译器错误码检查依赖和 API |
+| blocked | 2 | 先修复缺失的 JAR、重复的 SDK 类或 JDK 环境。参数错误也退出 2 |
+
+例如用 4.8.0 的小程序和公共模块预检 4.8.7.B 的 [手机号示例](scenarios/miniapp-phone.md)，双参数 getPhoneNumber 调用会编译失败。先核对目标重载及 OpenID 校验需求，不能直接删掉第二个参数。未导出某个依赖也可能导致编译失败，需结合 dependencies 判断。
+
+预检只接受已有场景 ID，在临时目录使用 PATH 中的 javac 编译该指南的 Java 代码块，禁用注解处理，不运行示例。仅使用导出列表中的 JAR，忽略类目录，不复现项目编译插件或 Java 目标版本。报告不含源码、原始编译器输出或本地路径。每次编译限时 20 秒。
+
 ## 维护者构建
 
 在仓库根目录执行 scripts/ai-docs/check.sh 后，安装 setuptools 和 wheel，再运行 `python3 -B scripts/ai-docs/build_wheel.py`。产物位于 target。开发版的 Python 包版本使用 b0 和提交标识，SDK 版本以 api/version.txt 为准。
