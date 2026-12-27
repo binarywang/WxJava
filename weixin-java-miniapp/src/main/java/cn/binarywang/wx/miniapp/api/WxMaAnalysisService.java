@@ -159,4 +159,15 @@ public interface WxMaAnalysisService {
   default WxMaClientVersionListResult getClientVersionList() throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取客户端版本");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getperformance.html">获取小程序耗时数据</a>。
+   *
+   * @param request 耗时类型、时间范围和过滤条件，访问来源由 getSceneList 获取
+   * @return 查询时间段及对比时间段的耗时数据
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaPerformanceResult getPerformance(WxMaPerformanceRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取小程序耗时数据");
+  }
 }

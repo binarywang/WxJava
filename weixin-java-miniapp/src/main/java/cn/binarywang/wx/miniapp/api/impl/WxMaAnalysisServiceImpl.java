@@ -132,4 +132,9 @@ public class WxMaAnalysisServiceImpl implements WxMaAnalysisService {
   public WxMaClientVersionListResult getClientVersionList() throws WxErrorException {
     return WxMaSensitiveRequest.get(service, GET_CLIENT_VERSION_LIST_URL, null, WxMaClientVersionListResult.class);
   }
+
+  @Override
+  public WxMaPerformanceResult getPerformance(WxMaPerformanceRequest request) throws WxErrorException {
+    return WxMaSensitiveRequest.post(service, GET_PERFORMANCE_URL, request, WxMaPerformanceResult.class);
+  }
 }

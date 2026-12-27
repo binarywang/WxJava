@@ -31,6 +31,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Analysis {
+    /** 获取小程序耗时数据。 */
+    String GET_PERFORMANCE_URL = "https://api.weixin.qq.com/wxaapi/log/get_performance";
+
     /** 获取客户端版本。 */
     String GET_CLIENT_VERSION_LIST_URL = "https://api.weixin.qq.com/wxaapi/log/get_client_version";
 
