@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalPapayContractNotifyResult;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -82,5 +83,24 @@ public class GlobalPayNotifyTest {
   public void rejectsChangedBody() throws Exception {
     String data = body("PAPAY.SIGN", "{\"contract_id\":\"c\"}");
     client.getGlobalPapayService().parseContractNotify(data + " ", sign(data));
+  }
+
+  @Test
+  public void readsPaymentWithContractAndPartnerPayer() throws Exception {
+    String data = body("TRANSACTION.SUCCESS", "{\"contract_id\":\"01\",\"trade_state\":\"SUCCESS\","
+      + "\"sub_mchid\":\"sub\",\"transaction_id\":\"tx\",\"payer\":{\"sp_openid\":\"user\"},"
+      + "\"amount\":{\"currency\":\"HKD\",\"total\":45},\"promotion_detail\":[{\"wechatpay_contribute_amount\":7}]}");
+    GlobalPapayTransactionNotifyResult event = client.getGlobalPapayService().parseTransactionNotify(data, sign(data));
+    assertEquals(event.getResult().getSubMchId(), "sub");
+    assertEquals(event.getResult().getContractId(), "01");
+    assertEquals(event.getResult().getPayer().getSpOpenId(), "user");
+    assertEquals(event.getResult().getAmount().getTotal().longValue(), 45L);
+    assertEquals(event.getResult().getPromotionDetail().get(0).getWxpayContributeAmount().longValue(), 7L);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsOrdinaryPaymentsWithoutContract() throws Exception {
+    String data = body("TRANSACTION.SUCCESS", "{\"transaction_id\":\"tx\"}");
+    client.getGlobalPapayService().parseTransactionNotify(data, sign(data));
   }
 }

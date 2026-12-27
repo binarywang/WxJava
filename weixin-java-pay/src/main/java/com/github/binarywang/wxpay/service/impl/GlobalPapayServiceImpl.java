@@ -8,6 +8,7 @@ import com.github.binarywang.wxpay.bean.global.GlobalPapayMerchant;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalPapaySignResult;
 import com.github.binarywang.wxpay.bean.global.GlobalPapayTransaction;
+import com.github.binarywang.wxpay.bean.global.GlobalPapayTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalPapayService;
@@ -179,6 +180,20 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     String event = notify.getRawData().getEventType();
     if (notify.getResult() == null || !("PAPAY.SIGN".equals(event) || "PAPAY.TERMINATE".equals(event))) {
       throw new WxPayException("境外签约与解约通知类型或数据不符合预期");
+    }
+    return notify;
+  }
+
+  @Override
+  public GlobalPapayTransactionNotifyResult parseTransactionNotify(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    GlobalPayUtils.requireSignature(header);
+    GlobalPapayTransactionNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, GlobalPapayTransactionNotifyResult.class, GlobalPapayTransaction.class);
+    String event = notify.getRawData().getEventType();
+    if (notify.getResult() == null || !"TRANSACTION.SUCCESS".equals(event)
+      || StringUtils.isBlank(notify.getResult().getContractId())) {
+      throw new WxPayException("境外扣款结果通知类型或数据不符合预期");
     }
     return notify;
   }
