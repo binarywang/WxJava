@@ -1,7 +1,9 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
@@ -55,4 +57,14 @@ public interface WxCpExternalContactStrategyService {
    */
   WxCpStrategyCreateResult createCustomerStrategy(WxCpCustomerStrategyCreateRequest request)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94883">编辑客户联系规则组及管理范围</a>。
+   * 请串行编辑，传入管理员列表或权限时会覆盖相应的原配置。
+   *
+   * @param request 规则组 ID 和需变更的字段。单次最多 100 个管理节点。
+   * @return 编辑结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp editCustomerStrategy(WxCpCustomerStrategyEditRequest request) throws WxErrorException;
 }

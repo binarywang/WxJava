@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
@@ -77,5 +78,10 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
   public WxCpStrategyCreateResult createCustomerStrategy(WxCpCustomerStrategyCreateRequest request)
     throws WxErrorException {
     return post(CUSTOMER_STRATEGY_CREATE, request, WxCpStrategyCreateResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp editCustomerStrategy(WxCpCustomerStrategyEditRequest request) throws WxErrorException {
+    return post(CUSTOMER_STRATEGY_EDIT, request, WxCpBaseResp.class);
   }
 }
