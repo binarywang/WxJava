@@ -59,4 +59,15 @@ public class WxCpReimburseInvoiceServiceImpl implements WxCpReimburseInvoiceServ
     request.addProperty("reimburse_status", status.name());
     return post(UPDATE_INVOICE_STATUS, request, WxCpBaseResp.class);
   }
+
+  @Override
+  public WxCpBaseResp updateStatusBatch(
+    @NonNull String openId, @NonNull WxCpInvoiceReimburseStatus status, @NonNull List<WxCpInvoiceItem> items)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("openid", openId);
+    request.addProperty("reimburse_status", status.name());
+    request.add("invoice_list", WxCpGsonBuilder.create().toJsonTree(items));
+    return post(UPDATE_STATUS_BATCH, request, WxCpBaseResp.class);
+  }
 }

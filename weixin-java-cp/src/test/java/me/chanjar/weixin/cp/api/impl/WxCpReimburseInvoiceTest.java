@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import java.math.BigDecimal;
+import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -93,6 +94,32 @@ public class WxCpReimburseInvoiceTest {
       when(cp.post(url, "{\"card_id\":\"card\",\"encrypt_code\":\"code\",\"reimburse_status\":\"" + status + "\"}"))
         .thenReturn("{\"errcode\":0}");
       assertTrue(service.updateInvoiceStatus(invoice, WxCpInvoiceReimburseStatus.valueOf(status)).success());
+    }
+  }
+
+  @Test
+  public void submitsOneTransactionWithOpenIdAndInvoiceList() throws Exception {
+    String url = "https://api.test/cgi-bin/card/invoice/reimburse/updatestatusbatch";
+    String body = "{\"openid\":\"member\",\"reimburse_status\":\"INVOICE_REIMBURSE_LOCK\",\"invoice_list\":["
+      + "{\"card_id\":\"card\",\"encrypt_code\":\"code\"},{\"card_id\":\"card2\",\"encrypt_code\":\"code2\"}]}";
+    when(cp.post(url, body)).thenReturn("{\"errcode\":0}");
+    WxCpInvoiceItem second = new WxCpInvoiceItem().setCardId("card2").setEncryptCode("code2");
+    assertTrue(new WxCpReimburseInvoiceServiceImpl(cp).updateStatusBatch("member",
+      WxCpInvoiceReimburseStatus.INVOICE_REIMBURSE_LOCK, Arrays.asList(item(), second)).success());
+    verify(cp, times(1)).post(anyString(), anyString());
+  }
+
+  @Test
+  public void doesNotSplitBatchOnFailure() throws Exception {
+    when(cp.post(anyString(), anyString())).thenReturn("{\"errcode\":40003,\"errmsg\":\"private-invoice\"}");
+    try {
+      new WxCpReimburseInvoiceServiceImpl(cp).updateStatusBatch("member",
+        WxCpInvoiceReimburseStatus.INVOICE_REIMBURSE_INIT, Collections.singletonList(item()));
+      fail("Expected batch failure");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40003);
+      assertFalse(e.getMessage().contains("private-invoice"));
+      verify(cp, times(1)).post(anyString(), anyString());
     }
   }
 }

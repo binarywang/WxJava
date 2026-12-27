@@ -43,4 +43,18 @@ public interface WxCpReimburseInvoiceService {
    */
   WxCpBaseResp updateInvoiceStatus(WxCpInvoiceItem item, WxCpInvoiceReimburseStatus status)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/90286">批量更新电子发票报销状态</a>。
+   * 整批作为一次事务提交，任意一张更新失败时企业微信会回滚整批。
+   *
+   * @param openId 发票所属用户的 openid
+   * @param status 要设置的报销状态，核销不可逆
+   * @param items 属于同一个 openid 的发票凭证列表
+   * @return 整批更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpBaseResp updateStatusBatch(
+    String openId, WxCpInvoiceReimburseStatus status, List<WxCpInvoiceItem> items)
+    throws WxErrorException;
 }
