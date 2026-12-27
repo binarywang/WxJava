@@ -155,4 +155,15 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
       GlobalPayUtils.encode(outTradeNo));
     return getTransaction(path, subMchId);
   }
+
+  @Override
+  public void reverse(String outTradeNo, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/papay/transactions/out-trade-no/%s/reverse",
+      GlobalPayUtils.encode(outTradeNo));
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotBlank(subMchId)) {
+      body.addProperty("sub_mchid", subMchId);
+    }
+    payService.postV3WithWechatpaySerial(GlobalPayUtils.baseUrl(payService.getConfig()) + path, body.toString());
+  }
 }

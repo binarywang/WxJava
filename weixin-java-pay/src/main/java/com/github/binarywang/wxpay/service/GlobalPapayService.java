@@ -126,4 +126,14 @@ public interface GlobalPapayService {
    */
   GlobalPapayTransaction queryTransactionByOutTradeNo(String outTradeNo, String subMchId)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015496">撤销订单</a>。
+   * 成功时无响应体，已支付订单需通过退款接口处理。
+   *
+   * @param outTradeNo 商户订单号
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  void reverse(String outTradeNo, String subMchId) throws WxPayException;
 }

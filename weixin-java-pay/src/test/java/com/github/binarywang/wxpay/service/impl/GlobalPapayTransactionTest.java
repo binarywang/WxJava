@@ -58,4 +58,13 @@ public class GlobalPapayTransactionTest {
     assertEquals(result.getTradeState(), "USERPAYING");
     assertNull(result.getAmount());
   }
+
+  @Test
+  public void reversesWithoutPuttingOrderNumberInBody() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("");
+    client.getGlobalPapayService().reverse("a/b", "sub");
+    client.check("POST", "/v3/global/papay/transactions/out-trade-no/a%2Fb/reverse", "{\"sub_mchid\":\"sub\"}");
+    client.getGlobalPapayService().reverse("002", null);
+    client.check("POST", "/v3/global/papay/transactions/out-trade-no/002/reverse", "{}");
+  }
 }
