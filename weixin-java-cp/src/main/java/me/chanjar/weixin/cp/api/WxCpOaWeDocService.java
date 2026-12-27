@@ -519,9 +519,12 @@ public interface WxCpOaWeDocService {
    * @param request 自建应用创建的智能表格 ID、可选游标和分页大小
    * @return 群聊 ID 和分页信息，依据 hasMore 判断是否继续翻页
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpDocSmartSheetGroupChatResult smartSheetListGroupChats(
-    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException;
+  default WxCpDocSmartSheetGroupChatResult smartSheetListGroupChats(
+    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格群聊管理");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/101028">查询智能表格自动化创建的群聊会话</a>。
@@ -529,9 +532,12 @@ public interface WxCpOaWeDocService {
    * @param request 自建应用创建的智能表格 ID 和群聊 ID
    * @return 群名称、群主及本企业成员
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpDocSmartSheetGroupChatResult smartSheetGetGroupChat(
-    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException;
+  default WxCpDocSmartSheetGroupChatResult smartSheetGetGroupChat(
+    @NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格群聊管理");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/101029">修改智能表格自动化创建的群聊，同一群聊须串行修改</a>。
@@ -539,8 +545,11 @@ public interface WxCpOaWeDocService {
    * @param request 智能表格 ID、群聊 ID 和待变更的群主或成员
    * @return 修改结果
    * @throws WxErrorException 企业微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxCpBaseResp smartSheetUpdateGroupChat(@NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException;
+  default WxCpBaseResp smartSheetUpdateGroupChat(@NonNull WxCpDocSmartSheetGroupChatRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供智能表格群聊管理");
+  }
 
   /**
    * 创建收集表

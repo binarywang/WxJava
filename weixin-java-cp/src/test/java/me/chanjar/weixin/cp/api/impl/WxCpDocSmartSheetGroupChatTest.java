@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import me.chanjar.weixin.cp.api.WxCpOaWeDocService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.doc.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -63,5 +64,15 @@ public class WxCpDocSmartSheetGroupChatTest {
       .setDocId("d").setChatId("g").setOwner("u2").setAddUserList(singletonList("u3"))
       .setDelUserList(singletonList("u1"));
     assertThat(docs.smartSheetUpdateGroupChat(request).success()).isTrue();
+  }
+
+  @Test
+  public void keepsGroupChatsOptionalForCustomImplementations() throws Exception {
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetListGroupChats", WxCpDocSmartSheetGroupChatRequest.class).isDefault()).isTrue();
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetGetGroupChat", WxCpDocSmartSheetGroupChatRequest.class).isDefault()).isTrue();
+    assertThat(WxCpOaWeDocService.class.getMethod(
+      "smartSheetUpdateGroupChat", WxCpDocSmartSheetGroupChatRequest.class).isDefault()).isTrue();
   }
 }
