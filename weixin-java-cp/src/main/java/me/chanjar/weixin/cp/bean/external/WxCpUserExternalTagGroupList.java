@@ -31,6 +31,10 @@ public class WxCpUserExternalTagGroupList extends WxCpBaseResp {
   public static class TagGroup implements Serializable {
     private static final long serialVersionUID = -4301684507150486556L;
 
+    /** 规则组标签所属的规则组 ID。 */
+    @SerializedName("strategy_id")
+    private Long strategyId;
+
     @SerializedName("group_id")
     private String groupId;
 

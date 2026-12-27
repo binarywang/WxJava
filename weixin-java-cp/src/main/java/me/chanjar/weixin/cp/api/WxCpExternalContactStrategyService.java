@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
@@ -11,6 +12,8 @@ import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
+
+import java.util.List;
 
 /**
  * 客户联系和客户朋友圈规则组管理。应用只能管理本应用创建的规则组和标签。
@@ -140,4 +143,17 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpBaseResp deleteMomentStrategy(long strategyId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94882">获取规则组下的客户标签</a>。
+   * 两种 ID 列表均为空时查询全部标签。
+   *
+   * @param strategyId 可选的规则组 ID
+   * @param tagIds 可选的标签 ID 列表
+   * @param groupIds 可选的标签组 ID 列表，非空时忽略标签 ID
+   * @return 标签组及其所属规则组和标签
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpUserExternalTagGroupList getStrategyTagList(
+    Long strategyId, List<String> tagIds, List<String> groupIds) throws WxErrorException;
 }

@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.external.WxCpUserExternalTagGroupList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
@@ -19,6 +20,8 @@ import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+
+import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.ExternalContactStrategy.*;
 
@@ -125,5 +128,26 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
   @Override
   public WxCpBaseResp deleteMomentStrategy(long strategyId) throws WxErrorException {
     return post(MOMENT_STRATEGY_DEL, strategyId(strategyId), WxCpBaseResp.class);
+  }
+
+  private JsonObject tagIds(List<String> tagIds, List<String> groupIds) {
+    JsonObject request = new JsonObject();
+    if (tagIds != null && !tagIds.isEmpty()) {
+      request.add("tag_id", WxCpGsonBuilder.create().toJsonTree(tagIds));
+    }
+    if (groupIds != null && !groupIds.isEmpty()) {
+      request.add("group_id", WxCpGsonBuilder.create().toJsonTree(groupIds));
+    }
+    return request;
+  }
+
+  @Override
+  public WxCpUserExternalTagGroupList getStrategyTagList(
+    Long strategyId, List<String> tagIds, List<String> groupIds) throws WxErrorException {
+    JsonObject request = tagIds(groupIds == null || groupIds.isEmpty() ? tagIds : null, groupIds);
+    if (strategyId != null) {
+      request.addProperty("strategy_id", strategyId);
+    }
+    return post(GET_STRATEGY_TAG_LIST, request, WxCpUserExternalTagGroupList.class);
   }
 }
