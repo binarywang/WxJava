@@ -85,4 +85,9 @@ public class ProductCouponServiceTest {
         + "\"stock_bundle\":{\"remark\":\"bundle\"}}");
     assertEquals(result.getStockBundle().getStockList().get(0).getStockId(), "stock");
   }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class, expectedExceptionsMessageRegExp = ".*APIv3 商品券.*")
+  public void rejectUnsupportedJoddClient() {
+    new WxPayServiceJoddHttpImpl().getProductCouponService();
+  }
 }

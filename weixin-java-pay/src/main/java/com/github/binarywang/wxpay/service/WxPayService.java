@@ -405,6 +405,7 @@ public interface WxPayService {
 
   /**
    * @return 服务商商品券服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
    */
   default ProductCouponService getProductCouponService() {
     return new com.github.binarywang.wxpay.service.impl.ProductCouponServiceImpl(this);
