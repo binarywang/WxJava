@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -107,5 +108,25 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
     throws WxPayException {
     String path = String.format("/v3/global/refunds/out-refund-no/%s", GlobalPayUtils.encode(outRefundNo));
     return getRefund(path, subMchId);
+  }
+
+  @Override
+  public GlobalRefundPage queryRefunds(
+    String transactionId, String outTradeNo, String subMchId, int offset, int count)
+    throws WxPayException {
+    checkOrder(transactionId, outTradeNo);
+    if (offset < 0 || count <= 0 || count > 20) {
+      throw new WxPayException("退款分页起始位置不能为负数，每页笔数应在 1 至 20 之间");
+    }
+    JsonObject query = merchantQuery(subMchId);
+    if (StringUtils.isNotBlank(transactionId)) {
+      query.addProperty("transaction_id", transactionId);
+    } else {
+      query.addProperty("out_trade_no", outTradeNo);
+    }
+    query.addProperty("offset", offset);
+    query.addProperty("count", count);
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/refunds" + GlobalPayUtils.query(query);
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundPage.class);
   }
 }

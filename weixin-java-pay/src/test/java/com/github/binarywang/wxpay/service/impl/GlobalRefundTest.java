@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -97,5 +98,28 @@ public class GlobalRefundTest {
     client.check("GET", "/v3/global/refunds/out-refund-no/AB%7C1%40?sp_mchid=merchant&sub_mchid=sub", null);
     assertEquals(result.getOutRefundNo(), "AB|1@");
     assertEquals(result.getStatus(), "PROCESSING");
+  }
+
+  @Test
+  public void pagesByEitherOriginalOrderNumber() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"tx\",\"total_num\":21,\"current_total_num\":1,"
+      + "\"amount\":{\"total\":990,\"currency\":\"CNY\"},\"data\":[{\"id\":\"r\",\"status\":\"SUCCESS\","
+      + "\"amount\":{\"refund\":5,\"from\":[{\"fund_source\":\"ORDER_REFUNDABLE_BALANCE\",\"amount\":5}]}}]}");
+    GlobalRefundPage page = client.getGlobalRefundService().queryRefunds(null, "trade +1", "sub", 20, 20);
+    client.check("GET", "/v3/global/refunds?sp_mchid=merchant&sub_mchid=sub&out_trade_no=trade%20%2B1"
+      + "&offset=20&count=20", null);
+    assertEquals(page.getId(), "tx");
+    assertEquals(page.getTotalNum().intValue(), 21);
+    assertEquals(page.getCurrentTotalNum().intValue(), 1);
+    assertEquals(page.getAmount().getTotal().longValue(), 990L);
+    assertEquals(page.getData().get(0).getId(), "r");
+    assertEquals(page.getData().get(0).getAmount().getFrom().get(0).getAmount().longValue(), 5L);
+    client.getGlobalRefundService().queryRefunds("tx", null, null, 0, 10);
+    client.check("GET", "/v3/global/refunds?mchid=merchant&transaction_id=tx&offset=0&count=10", null);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsOversizedPage() throws Exception {
+    new GlobalPayTestClient("{}").getGlobalRefundService().queryRefunds("tx", null, null, 0, 21);
   }
 }

@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -38,5 +39,21 @@ public interface GlobalRefundService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalRefundResult queryRefundByOutRefundNo(String outRefundNo, String subMchId)
+    throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4012354686">查询订单的所有退款</a>。
+   * 商户号或机构商户号取当前配置。
+   *
+   * @param transactionId 微信支付订单号，与商户订单号二选一
+   * @param outTradeNo 商户订单号，与微信支付订单号二选一
+   * @param subMchId 机构模式必填子商户号，直连传 null
+   * @param offset 起始位置，从 0 开始
+   * @param count 每页笔数，最大 20
+   * @return 原订单信息、退款总笔数和本页退款列表
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundPage queryRefunds(
+    String transactionId, String outTradeNo, String subMchId, int offset, int count)
     throws WxPayException;
 }
