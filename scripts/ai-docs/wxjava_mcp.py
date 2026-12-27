@@ -13,18 +13,22 @@ from mcp.types import ToolAnnotations
 if __package__:
   from .doctor import diagnose
   from .guide import guide
-  from .launch import select_root
+  from .handoff import handoff as render_handoff
+  from .launch import sdk_version, select_root
   from .local_sdk import LocalSdk
   from .preflight import preflight
   from .plan import plan
+  from .templates import compose
   from .wxjava import ROOT, search
 else:
   from doctor import diagnose
   from guide import guide
-  from launch import select_root
+  from handoff import handoff as render_handoff
+  from launch import sdk_version, select_root
   from local_sdk import LocalSdk
   from preflight import preflight
   from plan import plan
+  from templates import compose
   from wxjava import ROOT, search
 
 
@@ -152,10 +156,16 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return index.bean(name)
 
   @server.tool(annotations=hints)
-  def get_example(scenario: str) -> dict:
-    """按 search_capability 返回的场景 ID 读取已编译验证的指南，例如 miniapp-login。"""
+  def get_example(scenario: str, template: str = "", include_scenarios: Optional[list[str]] = None) -> dict:
+    """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取 Spring MVC 模板，
+    取 all、controller、service、test 或 config。include_scenarios 可追加共用同一产品账号的模板。
+    组合模板按产品合并配置，按 integration 对接现有业务组件。"""
     if scenario not in guides:
       raise ValueError("未知场景，请先调用 search_capability")
+    if template:
+      return {"version": index.version, **compose(root, [scenario, *(include_scenarios or [])], template)}
+    if include_scenarios:
+      raise ValueError("include_scenarios 只适用于模板")
     return {"version": index.version, "scenario": scenario, "guide": guides[scenario].read_text(encoding="utf-8")}
 
   @server.tool(annotations=hints)
@@ -234,22 +244,30 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return sdk().keys(keys)
 
   @server.tool(annotations=hints)
-  def preflight_scenario(scenario: str) -> dict:
-    """用启动时提供的 JAR 编译指定场景，返回指南行号。仅编译，不执行。"""
-    return preflight(root, sdk(), scenario)
+  def preflight_scenario(scenario: str, template: str = "") -> dict:
+    """用实际 JAR 编译指南或模板。template=main 编译 Controller 和 Service，all 包含测试。仅编译，不执行。"""
+    return preflight(root, sdk(), scenario, template)
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
                        review: bool = False, compare_qualifiers: bool = False, injection_summary: bool = False,
-                       injection_detail: Optional[str] = None) -> dict:
-    """按向导主题或场景 ID 生成接入方案，reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+                       injection_detail: Optional[str] = None, include_builds: Optional[list[str]] = None,
+                       with_snapshot: bool = False, baseline: Optional[dict] = None, handoff: bool = False) -> dict:
+    """按中文业务短语、向导主题或场景 ID 生成接入方案。歧义时先回答问题，id=topic 时改传选中的场景 ID。
+    reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+    include_builds 可追加诊断结果中的业务模块一起分析，依赖与 classpath 仍以 build 指定的启动模块为准。
+    完整 review 时用 with_snapshot 获取验收快照，之后将 snapshot 对象传给 baseline 比较同范围的指标变化。
+    handoff=true 仅返回 Markdown 交付清单，包含依赖、配置键、验收及联调建议。需完整方案时关闭此选项。
     verify 启用逐项编译，review 只读检查接入线索、业务约束、调用路径、Spring 注入、Lombok 编译产物及已有测试报告。
     review 时可选 compare_qualifiers，在本地比对注入点与接口实现、候选工厂的限定注解和名称，不输出原值。
     两者均启用时可用 injection_summary 汇总跨场景 injectionChecks、候选位置和 coverage。
     单项回查时关闭 injection_summary，将该项的 detailRef 传给 injection_detail。摘要的 at 从完整方案根节点回查，
     完整方案中 review.injectionChecks 的 at 从当前 review 回查。"""
-    return plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers,
-                injection_summary, injection_detail)
+    if handoff and (injection_summary or injection_detail is not None or with_snapshot):
+      raise ValueError("生成交付清单时请关闭注入摘要、详情和快照输出")
+    result = plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers,
+                  injection_summary, injection_detail, include_builds, with_snapshot, baseline)
+    return render_handoff(result) if handoff else result
 
   return server
 
@@ -269,17 +287,7 @@ def main():
       parser.error("--project 应指向业务项目目录")
     old = Index(args.compare.expanduser()) if args.compare else None
     local = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
-    version = args.sdk_version
-    if version == "auto":
-      if local:
-        versions = {d["version"] for d in local.artifacts}
-      elif project:
-        versions = {d["version"] for p in diagnose(project)["projects"] for d in p["dependencies"] if d["version"]}
-      else:
-        versions = set()
-      if len(versions) != 1:
-        parser.error("不能确定唯一版本，请提供已解析 classpath 或显式指定 --sdk-version")
-      version = versions.pop()
+    version = sdk_version(args.sdk_version, local, project)
     root = select_root(ROOT, version, args.cache.expanduser(), args.fetch)
     create_server(project, old, local, root).run(transport="stdio")
   except (ValueError, OSError, BadZipFile, KeyError) as error:

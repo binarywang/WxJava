@@ -7,7 +7,8 @@ IMPORT = re.compile(r"\bimport\s+([\w.]+)\s*;")
 COMPONENT = re.compile(r"Wx\w*(?:Services?|ConfigImpl|RedisOps)$")
 CALL = re.compile(r"(?<![\w$.])(?:this\s*\.\s*)?([\w$]+)((?:\s*\.\s*\w+\s*\(\s*\))*\s*\.\s*\w+\s*\()")
 CHANNELS = {"pay-jsapi": "JSAPI", "pay-app": "APP", "pay-h5": "H5", "pay-native": "NATIVE"}
-TRADE_TYPE = re.compile(r"\s*(?:[\w.]+\.)?TradeTypeEnum\s*\.\s*(\w+)\s*,")
+TRADE_TYPE = re.compile(r"\s*(?P<matcher>(?:[\w.]+\.)?eq\s*\(\s*)?(?:[\w.]+\.)?TradeTypeEnum\s*\.\s*"
+                        r"(?P<channel>\w+)\s*(?(matcher)\)\s*),")
 
 
 def clean(source):
@@ -61,7 +62,7 @@ def inspect_java(path, relative, scenarios):
     return
   references = {}
   for receiver, chain, offset, channel in calls(source):
-    key = (receiver, chain, channel[1] if channel else None)
+    key = (receiver, chain, channel["channel"] if channel else None)
     references.setdefault(key, offset)
   for scenario, target in scenarios.items():
     hits = []

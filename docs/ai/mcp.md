@@ -4,6 +4,12 @@
 
 也可以[用独立 wheel 启动并选择 SDK 版本](onboarding.md)。默认只查本地，显式使用 --fetch 时允许启动阶段下载同版发布包。
 
+需要[增量验收](onboarding.md#增量验收)时，给 `plan_integration` 传 `review=true` 和 `with_snapshot=true`，保存返回的 `snapshot`。完成修改、编译和测试后，将该对象作为 `baseline` 传入同范围的审查。服务端不读写快照文件。
+
+准备交付时用 `handoff=true` 获取 [Markdown 核对单](onboarding.md#生成交付清单)。其中包含配置键、预检和测试报告摘要、待联调项和上线回退建议。
+
+使用 `plan_integration` 时，先用 `build` 指定启动模块。需要[跨模块检查](onboarding.md#跨模块检查)时，用 `include_builds` 追加诊断中列出的构建文件。按[测试方法和业务断言](onboarding.md#核对测试方法和业务断言)区分测试预设、断言和实际执行记录。
+
 ## 准备索引和运行环境
 
 选择与业务依赖匹配的[文档包](tools.md#版本化文档包)，解压后确认根目录有 api/version.txt 和 scripts/ai-docs/wxjava_mcp.py。若从源码运行，在仓库根目录先执行 `scripts/ai-docs/check.sh` 生成 target/ai-reference，环境要求见[索引说明](reference/README.md)。切换版本或修改源码后重新生成索引并重启服务。
@@ -51,7 +57,7 @@ python3 -m venv .venv-wxjava
 | 工具 | 示例参数 | 结果 |
 |---|---|---|
 | search_capability | `{"query":"小程序登录"}` | 业务前置条件与场景 ID，模糊需求返回澄清问题 |
-| get_example | `{"scenario":"miniapp-login"}` | 场景指南、Java 示例和验收建议 |
+| get_example | `{"scenario":"miniapp-login"}` | 场景指南、Java 示例和验收建议。另传 `"template":"all"` 可读取 [Spring MVC 模板](templates/README.md)，也可按层读取 |
 | get_configuration | `{"module":"miniapp"}` | 单账号 Starter 与占位配置。多账号小程序用 ma |
 | search_api | `{"query":"getSessionInfo","module":"miniapp"}` | 直接声明该方法的服务和重载 |
 | get_method | `{"service":"WxMaUserService","method":"getSessionInfo"}` | 参数、返回类型、异常、相关导入和源码位置 |
@@ -65,7 +71,7 @@ python3 -m venv .venv-wxjava
 | check_method_available | `{"service":"WxMaUserService","method":"getPhoneNumber","parameter_types":["java.lang.String"]}` | 按擦除后参数类型匹配重载 |
 | find_compatible_api | `{"service":"WxMaUserService","keyword":"phone"}` | 最多 50 个候选，需确认语义 |
 | check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
-| preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行 |
+| preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行。另传 `"template":"main"` 或 `"template":"all"` 可[预检业务模板](templates/README.md#用业务项目的依赖预检) |
 
 最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
 

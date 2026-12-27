@@ -1,0 +1,81 @@
+# Spring MVC 接入模板
+
+适用于已有 Spring MVC、Spring Boot 单账号 Starter 的项目。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
+
+| 场景 | 入口 | 需要业务系统提供的实现 |
+|---|---|---|
+| [miniapp-login](../scenarios/miniapp-login.md) | [POST /wechat/miniapp/login](miniapp-login/MiniappLoginController.java) | [MiniappLoginService.Sessions](miniapp-login/MiniappLoginService.java) 对接账号绑定和会话签发 |
+| [miniapp-phone](../scenarios/miniapp-phone.md) | [POST /wechat/miniapp/phone](miniapp-phone/MiniappPhoneController.java) | [MiniappPhoneService.Phones](miniapp-phone/MiniappPhoneService.java) 查登录用户的 OpenID 并检查换绑冲突 |
+| [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
+| [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
+| [cp-message](../scenarios/cp-message.md) | [POST /wechat/cp/events/{eventId}/send](cp-message/CpMessageController.java) | [CpMessageService.Deliveries](cp-message/CpMessageService.java) 校验发送权限、领取单人成员通知并记录结果 |
+| [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
+| [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
+| [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
+
+## 读取和导出
+
+在 WxJava 源码或解压的文档包根目录运行。第一条列出支持的场景，第二条只读取服务层，第三条向**尚不存在**的目录导出全套文件。命令不会修改已有项目。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template
+python3 scripts/ai-docs/wxjava.py template pay-notify --part service
+python3 scripts/ai-docs/wxjava.py template miniapp-login --dest target/login-example
+```
+
+MCP 调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all"}`。可将 `all` 换成 `controller`、`service`、`test` 或 `config`。省略 `template` 时返回原场景指南。MCP 仅读取内容，由 Agent 在目标项目中合并。
+
+### 组合导出
+
+小程序登录、下单、支付通知和退款可以一次导出。先确认三个支付入口共用同一普通商户配置，付款人 OpenID 与下单 AppID 对应。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify pay-refund --dest target/checkout-example
+```
+
+MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-notify","pay-refund"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 12 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，可只选择三个支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
+
+## 用业务项目的依赖预检
+
+查看 `plan` 或 `plan_integration` 的 `steps[].template`。仅当当前版本包含完整模板时才有此项。匹配实际单账号 Starter、元数据包含示例固定键且场景指南编译通过时，状态为 `candidate`。其他情况为 `review`，先核对框架和账号模式。即使是候选模板也需确认业务项目使用 Spring MVC。
+
+先[导出可信的项目依赖](../onboarding.md#核对实际版本)。`main` 预检 Controller 和 Service，`all` 额外编译 MockMvc 测试。测试依赖需包含 Spring Test、Mockito、TestNG 等。Maven 可用 `mvn dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/wxjava-test.txt`，Gradle Java 项目可使用 testCompileClasspath。
+
+```sh
+python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template main --classpath-file /absolute/shop/target/wxjava-classpath.txt
+python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all --classpath-file /absolute/shop/target/wxjava-test.txt
+```
+
+也可向 MCP 的 `preflight_scenario` 传 `{"scenario":"pay-jsapi","template":"all"}`。预检只编译模板 Java 文件，失败时返回文件名、行列和诊断码。不会运行测试、启动框架或验证 YAML 绑定。若选择本地其他版本，预检和导出时使用相同的 `--sdk-version` 与 `--cache`。在业务模块中合并后重新编译并执行测试。
+
+## 迁移到已有工程
+
+1. 根据 `starter` 核对[依赖坐标](../configuration.md)。项目应有 Spring Web MVC 及 JSON 转换器。测试需要 Spring Test、Mockito 与 TestNG，已有 JUnit 的项目可沿用现有测试框架。不要混用不同 Spring 版本。
+2. 将 `src/main/java/example/wxjava` 和 `src/test/java/example/wxjava` 下的包改为项目组件扫描和测试覆盖的包。将 `application-wxjava.yaml` 中需要的键合并到生效配置，或显式启用对应 profile。避免覆盖同名前缀和重复创建 SDK 服务。
+3. 按 `integration` 将上述接口交给已有业务服务实现，并注册为 Spring Bean。模板没有内置数据库、认证或订单实现，单独启动时需要先接好这些依赖。保持支付通知的 HTTP 状态码和消息回复的原始响应，检查全局响应包装、鉴权过滤器和网关重写规则。
+4. 在目标项目执行编译和测试。核查公开入口的限流、请求体大小上限、服务器时钟、敏感字段日志过滤及异常脱敏。模板在读取请求体后检查 1 MiB 上限，网关也应在读取前限制。两个回调的 300 秒窗口是示例业务策略，部署时结合重试策略确认。
+
+### 业务验收
+
+- [登录测试](miniapp-login/MiniappLoginTest.java) 以 JSON 提交一次性 code。会话由自身系统签发，接口只返回业务 token。补测并发首次绑定、不同 AppID 的相同 OpenID、过期与注销。
+- [手机号测试](miniapp-phone/MiniappPhoneTest.java) 从当前业务会话取得用户。JSON 只需 `phoneCode`。从相同小程序的服务端绑定取得 OpenID，确认实际 SDK 实现会传递它。绑定前核对换绑权限，在事务中规范化号码、检查归属并拒绝冲突。响应不带号码。
+- [网页授权测试](mp-oauth/MpOauthTest.java) 使用固定 HTTPS 回调，示例的 state 有效期为 300 秒。实现跨节点共享的一次性状态存储，校验浏览器与 AppID 后原子消费。登录时轮换会话标识，把站内目标 `/account` 换成本项目的固定页面。网关和应用日志要过滤回调查询参数。只做网页授权时可移除公众号消息的 token 配置。
+- [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
+- [企业微信测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
+- [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。响应显式使用 `package`，测试按 JSON 字段比较，避免序列化器的转义差异。
+- [支付测试](pay-notify/PayNotifyTest.java) 使用模拟验签结果。接口必须保留正文和四个请求头，核对普通商户号、AppID、订单、交易号、成功状态、币种及整数分金额。实现 Ledger 时在同一事务内复核订单归属和状态、条件更新、约束交易号唯一、记录后续履约任务。仅在事务提交或确认相同交易已入账后返回 true。冲突返回 false，数据库异常向上抛出并映射到 5xx。另测并发通知、回滚重试与主动查单。
+- [退款测试](pay-refund/PayRefundTest.java) 从已审批的退款单开始。提交及查询均需校验操作权限。事务内按商户及退款单号预留可退余额，重复提交不得再次占用。提交成功仅返回 202，网络异常时保留预留并通过 refresh 查询原单。核对原交易、订单、币种和金额后，只有 SUCCESS 能确认，重复确认必须幂等。409 需核查，禁止自动释放额度或改号重试。补测并发超额、末态冲突和存储回滚。
+
+三个支付模板共用同一份 `wx.pay` 配置。合并时保留一份配置和一个相应账号的 WxPayService。给下单与退款路由接入已有的认证、授权和防重复提交机制，通知路由按 SDK 验签结果处理。
+
+## 维护者验证
+
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 8 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+
+已有构建类路径时可在源码根目录只验证一个模板。重复指定 `--case` 还会检查所选模板的组合，此时需要先生成方法索引并打包相应 Starter。
+
+```shell
+MVN=mvn python3 -B scripts/ai-docs/check_templates.py --case pay-notify
+```
+
+测试不会连接微信。真实签名、证书、后台回调配置、事务与线上路由需在获授权的环境单独验证。

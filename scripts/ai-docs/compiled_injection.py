@@ -4,6 +4,11 @@ from io import BytesIO
 from pathlib import Path
 import re
 
+if __package__:
+  from .doctor import owner_build
+else:
+  from doctor import owner_build
+
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 8 * MAX_FILE
 BEAN = b"Lorg/springframework/context/annotation/Bean;"
@@ -235,12 +240,11 @@ def type_descriptor(declared):
 
 
 class CompiledInjections:
-  """Per-plan cache for standard main output directories of the selected module only."""
-  def __init__(self, project, build, compare=False):
+  """Per-plan cache, sharing one byte budget across selected modules."""
+  def __init__(self, project, builds, compare=False):
     self.project = project
     self.compare = compare
-    self.build = Path(build)
-    self.output = self.build.parent / ("target/classes" if self.build.name == "pom.xml" else "build/classes/java/main")
+    self.builds = builds
     self.cache = {}
     self.remaining = MAX_TOTAL
 
@@ -249,7 +253,9 @@ class CompiledInjections:
     if not re.fullmatch(r"[\w$]+(?:\.[\w$]+)*", qualified):
       return None, {"status": "mismatch"}
     owner = qualified.replace(".", "/")
-    relative = self.output / (owner + ".class")
+    build = Path(owner_build(sources[0], self.builds))
+    output = "target/classes" if build.name == "pom.xml" else "build/classes/java/main"
+    relative = build.parent / output / (owner + ".class")
     path = self.project / relative
     try:
       if any((self.project / part).is_symlink() for part in [*reversed(relative.parents), relative]):
@@ -260,7 +266,7 @@ class CompiledInjections:
         return None, {"status": "unreadable"}
       stat = path.stat()
       evidence = {"file": relative.as_posix()}
-      if any((self.project / file).stat().st_mtime_ns > stat.st_mtime_ns for file in [self.build, *sources]):
+      if any((self.project / file).stat().st_mtime_ns > stat.st_mtime_ns for file in [build, *sources]):
         return None, {**evidence, "status": "stale"}
       key = (relative, stat.st_mtime_ns, stat.st_size)
       if key not in self.cache:

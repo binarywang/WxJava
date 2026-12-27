@@ -8,6 +8,26 @@ from urllib.request import urlopen
 from zipfile import ZipFile
 
 
+def sdk_version(requested, local, project, build=""):
+  """Prefer resolved JAR coordinates over declarations when selecting a guide."""
+  if requested != "auto":
+    return requested
+  if __package__:
+    from .doctor import diagnose
+  else:
+    from doctor import diagnose
+  if local:
+    versions = {item["version"] for item in local.artifacts}
+  elif project:
+    versions = {d["version"] for row in diagnose(project)["projects"] if not build or row["build"] == build
+                for d in row["dependencies"] if d["version"]}
+  else:
+    versions = set()
+  if len(versions) != 1:
+    raise ValueError("不能确定唯一版本，请提供已解析 classpath 或显式指定 --sdk-version")
+  return versions.pop()
+
+
 def select_root(root, version, cache, fetch=False):
   if not version:
     return root
@@ -36,7 +56,8 @@ def select_root(root, version, cache, fetch=False):
         raise ValueError("文档包与 SDK 发布标签不匹配")
       for item in package.infolist():
         name = item.filename
-        if name.startswith(("api/", "docs/ai/")) and name.endswith((".json", ".txt", ".md")):
+        if (name.startswith(("api/", "docs/ai/")) and name.endswith((".json", ".txt", ".md")) or
+            re.fullmatch(r"docs/ai/templates/[a-z0-9-]+/[A-Za-z0-9]+\.java", name)):
           package.extract(item, stage)
     for name in ("api/modules.json", "docs/ai/capabilities.json", "docs/ai/configuration.md"):
       if not (stage / name).is_file():

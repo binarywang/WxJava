@@ -7,7 +7,13 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 默认只读。按用户指定的模块、提交范围和运行环境检查。若审查 PR，只报告该变更引入或暴露的问题。没有项目代码时说明无法验证的部分，不把通用检查项当成缺陷。
 
+若业务分层位于不同模块，从诊断结果选择启动模块和相关模块，使用 [--include-build 或 include_builds](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨模块检查)。确认实际依赖关系，按源码所属模块核对编译产物和测试报告。
+
+做[增量验收](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#增量验收)时，保留修改前的完整审查快照。重新构建并执行相关测试后，按相同范围比较 baseline。优先核实 regressions 中的变化，再报告仍待验证的 remaining，避免以计数代替业务结论。
+
 有本地工具时使用 [plan --review 或 plan_integration](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#接入完整性检查) 收集目标模块线索。按 steps[].review.pending 验证调用与异常处理的关联、配置来源和测试断言。核实 testCandidates[].execution 的匹配范围和时效。区分未找到报告、执行失败与跳过，不将历史类级结果当作当前场景覆盖率。
+
+按 [testCandidates[].methods](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对测试方法和业务断言) 区分 Mock 预设、调用和交互验证。用 assertions[].checks 对照业务回归项，逐行核对断言与方法级 execution。缺少线索时追踪辅助方法与自定义断言，必要时重跑目标用例。
 
 若返回 [review.business](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#微信业务专项审查)，从 sites 进入实际调用，按 checks[].verify 追踪到状态变更和持久化边界，用 regression 核查测试断言。observed 只帮助定位，不能据此认定检查通过或存在缺陷。有[跨方法调用路径](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨方法调用路径)时，用 traces.paths[].siteIndex 关联起点，按 calls 顺序核对实参、返回值和事务范围。区分直接与关联方法的证据，遇到截断、动态分派或无匹配时继续追踪封装。
 

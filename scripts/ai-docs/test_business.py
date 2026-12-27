@@ -7,6 +7,7 @@ import unittest
 
 from bundle import ROOT
 from business import RULES
+from completeness import summarize_injections
 from plan import plan
 
 
@@ -27,7 +28,8 @@ class BusinessTests(unittest.TestCase):
     return result["steps"][0]["review"]
 
   def test_real_guides(self):
-    self.assertEqual(len(RULES), 12)
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+    self.assertEqual(set(RULES), {row["id"] for row in catalog["capabilities"]})
     for name in RULES:
       with self.subTest(name=name):
         step = plan(ROOT, self.root, None, name, {})["steps"][0]
@@ -47,7 +49,37 @@ class BusinessTests(unittest.TestCase):
         if name == "pay-notify":
           self.assertIn("setSerial", site["observed"])
           self.assertNotIn("getTotal", site["observed"])
-    self.assertNotIn("business", self.review("cp-robot"))
+
+  def test_messaging_rules_do_not_cross_products_or_collect_literals(self):
+    self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;
+class Entry {
+  void send(WxCpService cp) {
+    // cp.getMessageService().send(null);
+    String note = "cp.getGroupRobotService().sendText(secret); putIfAbsent()";
+    cp.getGroupRobotService().sendText("private-webhook", "internal", null, null);
+  }
+  void unrelated() { putIfAbsent(); }
+}""")
+    self.assertFalse(self.review("cp-message")["business"]["sites"])
+    review = self.review("cp-robot")
+    site, = review["business"]["sites"]
+    self.assertEqual(site["line"], 6)
+    self.assertNotIn("conditionalWrite", site["observed"])
+    self.assertNotIn("private-webhook", json.dumps(review))
+
+  def test_store_order_and_after_sale_match_the_whole_chain(self):
+    self.java.write_text("""import com.binarywang.wxjava.store.api.WxStoreService;
+class Entry {
+  void query(WxStoreService store, String afterSaleId) {
+    store.getOrderService().get(afterSaleId);
+    store.getAfterSaleService().get(afterSaleId);
+  }
+}""")
+    self.assertFalse(self.review("store-order")["business"]["sites"])
+    site, = self.review("store-after-sale")["business"]["sites"]
+    self.assertEqual(site["line"], 5)
+    # Observations use the first occurrence in the method, independently of the matched SDK call.
+    self.assertEqual(site["observed"]["afterSaleId"], 4)
 
   def test_injection_summary_requires_explicit_comparison_and_keeps_questions(self):
     with self.assertRaisesRegex(ValueError, "compare_qualifiers"):
@@ -81,7 +113,9 @@ class BusinessTests(unittest.TestCase):
       self.assertEqual(result["injectionChecks"], [])
       return result
 
-    self.assertEqual(summary("cp-robot")["coverage"][0]["status"], "unsupported")
+    self.assertEqual(summary("cp-robot")["coverage"][0]["status"], "noSites")
+    older = {"scenario": "custom", "review": {}, "preflight": {"status": "unchecked"}}
+    self.assertEqual(summarize_injections([older], "custom", "pom.xml", None)["coverage"][0]["status"], "unsupported")
     self.java.write_text(PAY_IMPORT + "class Entry { void run(WxPayService pay) {"
                          + "pay.refundV3(null);" * 6 + "}}")
     (self.root / "Broken.java").write_bytes(b"\xff")

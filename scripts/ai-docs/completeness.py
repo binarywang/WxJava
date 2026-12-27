@@ -7,11 +7,13 @@ import re
 if __package__:
   from .business import RULES, business_review, method_ranges, sites
   from .doctor import config_keys
-  from .reuse import clean, inspect_java
+  from .reuse import clean
+  from .assertions import collect_tests
 else:
   from business import RULES, business_review, method_ranges, sites
   from doctor import config_keys
-  from reuse import clean, inspect_java
+  from reuse import clean
+  from assertions import collect_tests
 
 
 def collect(path, relative, scenarios, evidence):
@@ -33,13 +35,7 @@ def collect(path, relative, scenarios, evidence):
     evidence["unreadable"] += 1
     return
   if "test" in relative.parts:
-    if re.search(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest)\b", source):
-      for name, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
-        if rank == 0 and len(evidence["tests"][name]) < 5:
-          evidence["tests"][name].append(hit)
-          package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)
-          if re.search(r"\bclass\s+" + re.escape(path.stem) + r"\b", source):
-            evidence["classes"][hit["file"]] = (package[1] + "." if package else "") + path.stem
+    collect_tests(source, relative, scenarios, evidence)
     return
   ranges = []
   injected = None
@@ -333,9 +329,17 @@ def summarize(step, dependency, evidence, resolved):
     pending.append("核对同文件空 catch 是否吞掉业务异常")
   pending.append("检查实际调用的异常传播、补偿及日志脱敏")
   pending.append("运行相关隔离测试并核对验收项" if tests else "查找间接测试或补充失败路径测试")
+  if any(not method["assertions"] for test in tests for method in test["methods"]):
+    pending.append("部分测试方法未识别到断言，请核对自定义断言或补充业务结果校验")
+  if step["scenario"] in evidence["limitedTests"] or any(test["truncated"] for test in tests):
+    pending.append("测试线索已截断，请继续检查其他测试文件、方法和断言")
   review = {"dependency": state, "configuration": keys, "calls": calls,
             "exceptionMarkers": markers, "testCandidates": tests,
             "unreadableFiles": evidence["unreadable"], "pending": pending}
+  if step["scenario"] in evidence["limitedTests"]:
+    review["testFilesTruncated"] = True
+  if dependency.get("unconfirmedKeys"):
+    review["unconfirmedKeys"] = dependency["unconfirmedKeys"]
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])

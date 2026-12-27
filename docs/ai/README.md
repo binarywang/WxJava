@@ -4,7 +4,11 @@
 
 [扩展场景表](business.md)列出小程序、公众号、企业微信、支付、开放平台、小店和通用配置的 28 个示例。[组合流程](workflows.md)说明登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 
+在业务项目中可[按实际 SDK 版本适配](onboarding.md#按实际版本适配)、[检查跨模块调用](onboarding.md#跨模块检查)、[比较接入前后变化](onboarding.md#增量验收)并[生成交付清单](onboarding.md#生成交付清单)。
+
 ## 登录、消息与支付基础场景
+
+下表 8 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。已有 Spring MVC 工程可先[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
 
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 

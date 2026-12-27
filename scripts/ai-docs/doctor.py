@@ -13,15 +13,20 @@ SERVICES = {"miniapp": "WxMa", "mp": "WxMp", "cp": "WxCp", "pay": "WxPay",
             "store": "WxStore", "open": "WxOpen", "channel": "WxChannel"}
 
 
-def files(root):
+def files(root, exclude=()):
   for folder, dirs, names in os.walk(root):
     parent = Path(folder)
     dirs[:] = sorted(d for d in dirs if d not in SKIP and not d.startswith(".")
-                     and not (parent / d).is_symlink())
+                     and parent / d not in exclude and not (parent / d).is_symlink())
     for name in sorted(names):
       path = parent / name
       if path.is_file() and not path.is_symlink():
         yield path
+
+
+def owner_build(file, builds):
+  """Choose the closest selected build for project-relative source paths."""
+  return next(builds[parent] for parent in Path(file).parents if parent in builds)
 
 
 def dependencies(path):
@@ -60,8 +65,12 @@ def dependencies(path):
 
 
 def config_keys(path):
+  yield from configuration_keys(path.read_text(encoding="utf-8").splitlines())
+
+
+def configuration_keys(lines):
   stack = []
-  for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+  for number, line in enumerate(lines, 1):
     if line.strip() == "---":
       stack.clear()
     match = re.match(r"^( *)([\w.-]+)\s*[:=]", line)

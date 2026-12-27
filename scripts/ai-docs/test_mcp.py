@@ -25,6 +25,19 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         await session.initialize()
         if options:
           await self.check_tools(session)
+          project = Path(options[options.index("--project") + 1])
+          with tempfile.TemporaryDirectory(dir=project) as tmp:
+            lib = Path(tmp)
+            (lib / "pom.xml").write_text("<project/>")
+            (lib / "OtherLogin.java").write_text(
+              'import cn.binarywang.wx.miniapp.api.WxMaService; class OtherLogin {'
+              'void lookup(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}')
+            extra = lib.name + "/pom.xml"
+            merged = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
+                                     build="build.gradle", include_builds=[extra], review=True)
+            self.assertEqual(merged["includedProjects"][0]["build"], extra)
+            sites = merged["steps"][0]["review"]["business"]["sites"]
+            self.assertIn(lib.name + "/OtherLogin.java", [site["file"] for site in sites])
         else:
           await self.check_defaults(session)
 
@@ -46,11 +59,20 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                        ("get_bean", {"name": "../beans"}), ("search_api", {"query": "list", "limit": 51})]:
       self.assertTrue((await session.call_tool(tool, args)).isError)
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
+    natural = await self.call(session, "plan_integration", topic="小程序手机号授权", answers={})
+    self.assertEqual(natural["topic"], "miniapp-phone")
 
   async def check_tools(self, session):
     result = await self.call(session, "search_capability", query="小程序登录")
     example = await self.call(session, "get_example", scenario=result["matches"][0]["id"])
     self.assertIn("getSessionInfo", example["guide"])
+    template = await self.call(session, "get_example", scenario="miniapp-login", template="all")
+    self.assertEqual({row["role"] for row in template["files"]}, {"controller", "service", "test", "config"})
+    self.assertEqual(template["starter"], "wx-java-miniapp-spring-boot-starter")
+    single = await self.call(session, "get_example", scenario="mp-message", template="controller")
+    self.assertEqual(len(single["files"]), 1)
+    self.assertIn("@RestController", single["files"][0]["content"])
+    self.assertTrue((await session.call_tool("get_example", {"scenario": "mp-message", "template": "../"})).isError)
     config = await self.call(session, "get_configuration", module="ma")
     self.assertIn("miniapp-multi", config["artifact"])
     self.assertIn("WX_NORTH_APP_ID", config["configuration"])
@@ -73,7 +95,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(plan["steps"][0]["preflight"]["status"], "unchecked")
     self.assertEqual(plan["steps"][0]["reuseEvidence"][0]["kind"], "call")
     self.assertNotIn("review", plan["steps"][0])
-    review = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True)
+    review = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True,
+                             with_snapshot=True)
+    repeat = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True,
+                             baseline=review["snapshot"])
+    self.assertFalse(repeat["incremental"]["regressions"])
+    self.assertFalse(repeat["incremental"]["improvements"])
+    delivery = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, handoff=True)
+    self.assertIn("miniapp-login", delivery["markdown"])
+    self.assertNotIn("steps", delivery)
+    self.assertNotIn("do-not-return", json.dumps(delivery))
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")
     business = review["steps"][0]["review"]["business"]
     self.assertEqual(business["checks"][0]["id"], "app_identity")
@@ -165,8 +196,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(factory["file"], "LoginConfig.java")
     self.assertEqual(factory["classAnnotations"], {"Profile": 2})
     self.assertEqual(factory["methodAnnotations"], {"Bean": 3})
-    execution = review["steps"][0]["review"]["testCandidates"][0]["execution"]
-    self.assertEqual(execution["status"], "passed")
+    candidate = review["steps"][0]["review"]["testCandidates"][0]
+    self.assertEqual(candidate["execution"]["status"], "passed")
+    self.assertEqual(candidate["methods"][0]["execution"]["status"], "unknown")
+    self.assertEqual(candidate["methods"][0]["calls"][0]["kind"], "direct")
     self.assertNotIn("do-not-return", json.dumps(review))
     self.assertNotIn("do-not-return", json.dumps(plan))
     first = await self.call(session, "guide_integration", topic="payment", answers={"merchant": "direct"})
@@ -176,6 +209,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     incomplete = await self.call(session, "preflight_scenario", scenario="miniapp-login")
     self.assertEqual(incomplete["status"], "failed")
     self.assertTrue(incomplete["diagnostics"])
+    application = await self.call(session, "preflight_scenario", scenario="miniapp-login", template="main")
+    self.assertEqual(application["status"], "failed")
+    self.assertIn("file", application["diagnostics"][0])
+    refund = await self.call(session, "get_example", scenario="pay-refund", template="service")
+    self.assertIn("refundQueryV3", refund["files"][0]["content"])
+    payment = await self.call(session, "get_example", scenario="pay-jsapi", template="config",
+                              include_scenarios=["pay-notify", "pay-refund", "mp-oauth"])
+    self.assertEqual(payment["files"][0]["content"].count("  pay:\n"), 1)
+    self.assertEqual(len(payment["starters"]), 2)
     service = "WxMaUserService"
     local = await self.call(session, "inspect_local_sdk", service=service)
     self.assertTrue(local["total"])

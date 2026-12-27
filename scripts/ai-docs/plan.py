@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 
 if __package__:
+  from .acceptance import compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
   from .doctor import diagnose, files
   from .business import RULES
@@ -13,7 +14,10 @@ if __package__:
   from .preflight import preflight
   from .reuse import inspect_java, targets
   from .reports import attach_reports
+  from .templates import available, suggestion
+  from .wxjava import search
 else:
+  from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
   from doctor import diagnose, files
   from business import RULES
@@ -23,6 +27,8 @@ else:
   from preflight import preflight
   from reuse import inspect_java, targets
   from reports import attach_reports
+  from templates import available, suggestion
+  from wxjava import search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -33,22 +39,20 @@ ROLES = {
 }
 
 
-def candidates(project, builds, build, steps, review):
+def candidates(project, builds, selected, steps, review):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
-              "classes": {}, "business": {}, "lombok": {}, "unreadable": 0}
+              "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
     step["reuseEvidence"] = []
-  if not build:
+  if not selected:
     return result, evidence
-  modules = {Path(b).parent for b in builds}
-  for path in files(project / Path(build).parent):
+  modules = {project / Path(b).parent for b in builds}
+  for path in (p for module in selected for p in files(project / module, modules)):
     relative = path.relative_to(project)
-    if next(p for p in relative.parents if p in modules) != Path(build).parent:
-      continue
     if review:
       collect(path, relative, scenarios, evidence)
     if "test" in relative.parts:
@@ -120,8 +124,89 @@ def dependency(module, scenario, context, resolved, config, notes):
   return result
 
 
+def check_configuration(dependency, local, notes):
+  """Check only fixed starter keys. A dynamic account map needs binding tests."""
+  if not local:
+    return
+  artifact = dependency["artifact"]
+  versions = {row["version"] for row in local.artifacts if row["artifact"] == artifact}
+  if len(versions) == 1:
+    dependency["resolvedVersion"] = versions.pop()
+  example = dependency.get("configurationExample", "")
+  module = dependency["module"]
+  if not example.startswith(f"wx:\n  {module}:"):
+    return
+  keys = [f"wx.{module}.{prop}" for prop in re.findall(r"(?m)^    ([\w-]+):", example)]
+  missing = [row["key"] for row in local.keys(keys)["keys"]
+             if not any(item["artifact"] == artifact for item in row["sources"])]
+  dependency["unconfirmedKeys"] = missing
+  if missing:
+    dependency.pop("configurationExample")
+    dependency["configurationReview"] = "按实际 Starter 的属性类核对 unconfirmedKeys，再用占位值验证绑定"
+    notes.append(f"{module} 有配置键未在对应 Starter 元数据中确认，请检查实际绑定")
+
+
+def compatibility(local, version, dependency, name, test):
+  """Keep the compile result distinct from the version and business contract."""
+  module = "weixin-java-" + dependency["module"]
+  artifacts = local.artifacts if local else []
+  versions = sorted({row["version"] for row in artifacts if row["artifact"] == module})
+
+  def result(strategy, action):
+    return {"sdk": module, "sdkVersions": versions, "strategy": strategy, "next": action}
+
+  if not local:
+    return result("resolveClasspath", "从启动模块导出实际 classpath，再用 verify 逐项编译")
+  if local.missing or local.duplicates:
+    return result("resolveClasspath", "补齐依赖并排除重复 SDK 类后重新导出")
+  if len({row["version"] for row in artifacts}) != 1:
+    return result("alignVersions", "检查依赖树与 BOM，确认 SDK、公共模块和 Starter 的版本，再编译")
+  if not versions:
+    return result("missingModule", f"核实启动模块是否包含 {module}，检查装配方式和传递依赖")
+  if test["status"] == "failed":
+    if name == "miniapp-phone":
+      try:
+        method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
+                             ["java.lang.String", "java.lang.String"])
+      except ValueError:
+        method = None
+      if method and not method["available"] and any(
+          row["parameters"] == ["java.lang.String"] for row in method["overloads"]):
+        return result("bindingRequired", "实际 JAR 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
+                      "请选用支持该重载并实际发送 openid 的实现，核实账号绑定后重新预检")
+    return result("adapt", "按 preflight.diagnostics 定位行号，用实际 JAR 核对类型和重载，适配后重新编译")
+  if test["status"] != "compiled":
+    return result("verify", test.get("next", "启用 verify，用已解析依赖编译本场景示例"))
+  if versions != [version]:
+    return result("compiledFallback", "示例在实际依赖上可编译，沿用项目版本并核对行为差异、配置绑定和异常路径")
+  return result("sameVersion", "复用已解析版本，在业务模块编译并验证配置和场景断言")
+
+
+def route(root, topic, catalog):
+  """Resolve a phrase without retaining it in reports, prompts or snapshot identifiers."""
+  topics = {page.stem for page in (ROOT / "docs/ai/decisions").glob("*.json")}
+  if topic in topics or topic in catalog:
+    return topic
+  intent = search(topic, root)
+  candidates = intent.get("candidates", [item["id"] for item in intent.get("matches", [])])
+  if intent.get("topic") == "payment":
+    return "payment"
+  if len(candidates) == 1 and "question" not in intent:
+    return candidates[0]
+  channels = {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}
+  if channels.intersection(candidates) and set(candidates) <= channels.union(
+      {"miniapp-login", "mp-oauth", "pay-notify", "pay-refund"}):
+    return "payment"
+  if not candidates:
+    raise ValueError("未匹配业务场景，请用产品名称与功能短语搜索，或提供场景 ID 或向导主题")
+  return {"status": "question", "id": "topic", "question": intent.get("question", "涉及多个场景，先处理哪一个？"),
+          "choices": {name: catalog[name]["title"] for name in candidates if name in catalog}}
+
+
 def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False,
-         injection_summary=False, injection_detail=None):
+         injection_summary=False, injection_detail=None, include_builds=None, with_snapshot=False, baseline=None):
+  if (with_snapshot or baseline is not None) and (not review or injection_summary or injection_detail is not None):
+    raise ValueError("增量验收需要完整 review，不能与注入摘要或单项详情同时使用")
   if injection_detail is not None:
     if injection_summary:
       raise ValueError("不能同时请求注入摘要和单项详情")
@@ -137,6 +222,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     raise ValueError("answers 应为问题 ID 到选项 ID 的对象")
   docs = root / "docs/ai"
   catalog = {r["id"]: r for r in json.loads((docs / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]}
+  topic = route(root, topic, catalog)
+  if isinstance(topic, dict):
+    return topic
   if topic in catalog:
     if answers:
       raise ValueError("直接指定场景时无需决策答案")
@@ -156,6 +244,17 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   build = build or next(iter(builds), "")
   context = builds.get(build, {})
   notes = decision["notes"]
+  selected = {Path(build).parent: build} if build else {}
+  scope = {}
+  if include_builds is not None and not isinstance(include_builds, list):
+    raise ValueError("include_builds 应为构建文件列表")
+  for other in include_builds or []:
+    if not isinstance(other, str) or other not in builds or Path(other).parent in selected:
+      raise ValueError("附加模块应使用诊断结果中与已选模块目录不同的构建文件")
+    selected[Path(other).parent] = other
+  if include_builds:
+    scope["includedProjects"] = [builds[other] for other in include_builds]
+    notes.append("已合并指定模块的源码线索，请核实模块依赖、配置加载与实际运行范围。依赖方案以启动模块为准")
   if not context:
     notes.append("未指定业务项目，请确认启动模块和可复用组件")
   if context.get("findings"):
@@ -187,21 +286,30 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     module = row["module"]
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes)
+      check_configuration(dependencies[module], local, notes)
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
+    strategy = compatibility(local, version, dependencies[module], name, test)
     if test["status"] != "compiled":
       notes.append(f"{name} 尚未通过示例编译预检")
+    elif strategy["strategy"] != "sameVersion":
+      notes.append(f"{name} 需核对实际版本与业务行为")
     stem = "".join(part.capitalize() for part in name.split("-")) + "Adapter"
     if "## 验收" not in page or "```java" not in page:
       notes.append(f"{name} 的指南缺少示例或验收项，请人工核对")
     steps.append({"scenario": name, "title": row["title"], "requires": row["requires"],
-                  "guide": "scenarios/" + name + ".md",
+                  "guide": "scenarios/" + name + ".md", "compatibility": strategy,
                   "suggestedFiles": [stem + ".java", stem + "Test.java"],
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S),
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse, evidence = candidates(project, builds, build, steps, review)
+    if available(root, name):
+      steps[-1]["template"] = suggestion(name, dependencies[module], strategy["strategy"])
+  reuse, evidence = candidates(project, builds, selected, steps, review)
+  for step in steps:
+    if step["preflight"]["status"] in ("failed", "blocked"):
+      step["examples"] = []
   if review:
-    evidence["compiled"] = CompiledInjections(project, build, compare_qualifiers)
+    evidence["compiled"] = CompiledInjections(project, selected, compare_qualifiers)
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)
@@ -210,20 +318,26 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         notes.append("空清单不代表通过。用 detailRef 查询单项详情，或按 at 从完整方案根节点回查证据")
       else:
         notes.append("仅展示选中注入点的静态证据，需核实实际装配和账号隔离")
-      return {"status": "review", "topic": topic, "indexVersion": version, "build": build,
+      identity = list(selected.values()) if include_builds else build
+      return {"status": "review", "topic": topic, "indexVersion": version, "build": build, **scope,
               "unreadableFiles": evidence["unreadable"],
-              **summarize_injections(steps, topic, build, injection_detail), "notes": notes}
-    attach_reports(project, build, steps, evidence["classes"])
+              **summarize_injections(steps, topic, identity, injection_detail), "notes": notes}
+    attach_reports(project, selected, steps, evidence["classes"])
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:
     file_checks.append({"file": build, "task": "仅补充缺少的依赖，沿用现有版本管理"})
     for path in reuse.get("配置", []):
       file_checks.append({"file": path, "task": "确认生效的 profile 后合并配置占位符"})
-  return {"status": "review" if notes else "ready", "topic": topic, "indexVersion": version,
-          "project": context, "classpath": local.report() if local else None,
-          "reuseCandidates": reuse, "fileChecks": file_checks,
-          "dependencies": list(dependencies.values()), "steps": steps, "notes": notes,
-          "checklist": ["核对构建文件、激活配置与候选组件，优先复用现有实现",
-                        "按场景验收项补充 Mock 和失败路径测试，在实际模块编译并运行",
-                        "获授权后在测试环境联调，核对回调和业务结果，日志脱敏"]}
+  result = {"status": "review" if notes else "ready", "topic": topic, "indexVersion": version,
+            "project": context, **scope, "classpath": local.report() if local else None,
+            "reuseCandidates": reuse, "fileChecks": file_checks,
+            "dependencies": list(dependencies.values()), "steps": steps, "notes": notes,
+            "checklist": ["核对构建文件、激活配置与候选组件，优先复用现有实现",
+                          "按场景验收项补充 Mock 和失败路径测试，在实际模块编译并运行",
+                          "获授权后在测试环境联调，核对回调和业务结果，日志脱敏"]}
+  if with_snapshot or baseline is not None:
+    result["snapshot"] = snapshot(result, selected.values(), answers, verify, compare_qualifiers)
+    if baseline is not None:
+      result["incremental"] = compare_snapshots(baseline, result["snapshot"])
+  return result

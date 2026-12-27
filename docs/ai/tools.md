@@ -2,9 +2,13 @@
 
 使用 Python 3.9+，在可信的 WxJava 源码或解压后的文档包根目录运行。搜索和安装仅使用本地文件，不读取业务项目配置，不连接微信。
 
+已确定产品时可直接运行 `python3 scripts/ai-docs/wxjava.py plan "小程序手机号授权"`。用 `plan "企业微信发消息"` 会先确认是成员消息还是群机器人。涉及服务商、子商户或 V2 时，先核实协议与商户模式，避免直接套用普通商户 V3 示例。
+
 支持 stdio 的客户端可[连接本地 MCP Server](mcp.md)。已有业务项目可使用[只读诊断](doctor.md)。需要比较 Agent 首次接入效果时使用[标准样例](evaluation.md)。
 
 可用 [plan 命令](onboarding.md#生成接入方案)根据启动模块和实际依赖生成接入方案与验收项。
+
+用 `python3 scripts/ai-docs/wxjava.py template` 列出可迁移的 [Spring MVC 模板](templates/README.md)。选择场景后可按层读取，或导出完整模板到新目录。
 
 ## 查找接口
 

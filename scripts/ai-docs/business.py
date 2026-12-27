@@ -56,7 +56,72 @@ RULES = {
           "核实手机号授权 code 与登录 code 的来源，检查目标重载、当前绑定 OpenID 和换绑归属。",
           "授权过期、账号不匹配或号码已被占用时保留原绑定。"),
   )),
+  "miniapp-code": ("createWxaCodeUnlimitBytes", (
+    Check("code_target", ("appId", "scene", "page", "null"),
+          "校验已发布页面和 scene 对应的业务记录，缓存按应用、环境、页面和场景区分。",
+          "同一页面使用两个 scene 时不共用图片，生成失败不覆盖有效缓存。"),
+  )),
+  "miniapp-content": ("checkMessage", (
+    Check("content_decision", ("version", "openid", "scene", "getResult", "getSuggest"),
+          "核对当前会话身份、审核场景和版本，只有明确通过才允许发布。",
+          "分别模拟复核、风险、空结果、未知建议和超时，确认都不会发布。"),
+  )),
+  "miniapp-logistics": ("getPath", (
+    Check("parcel_owner", ("orderId", "openid", "deliveryId", "waybillId"),
+          "从已授权订单取得用户、物流公司和运单号，分别跟踪每个包裹。",
+          "拆单后两条运单不能串用，其他用户无权查询，空轨迹不回退发货状态。"),
+  )),
+  "miniapp-subscribe": ("sendSubscribeMsg", (
+    Check("subscribe_consent", ("openId", "toUser", "templateId", "data", "conditionalWrite"),
+          "核对当前应用用户的订阅授权与模板字段，按业务事件和接收人去重。",
+          "未授权时不调用发送，重复事件只入队一次，接口异常时不标记成功。"),
+  )),
   "mp-oauth": ("getAccessToken", (STATE, BINDING)),
+  "mp-message": ("checkSignature", (
+    Check("message_route", ("WxMpXmlMessage.fromXml", "getToUser", "getFromUser", "getMsgType", "getMsgId"),
+          "区分 GET 和 POST。明文模式先验签，核对目标原始 ID、收发方和消息去重，另查加密模式处理。",
+          "错误签名或目标账号不符时不执行业务，同一消息重复投递只处理一次。"),
+  )),
+  "mp-js-sdk": ("createJsapiSignature", (
+    Check("js_page", ("getScheme", "getHost", "getPort", "indexOf", "substring"),
+          "签名前核对页面协议、域名和端口，仅移除片段，保持查询参数编码和顺序。",
+          "拒绝非白名单域名，含转义参数和片段的 URL 传给 SDK 时保留原始查询串。"),
+  )),
+  "mp-menu": ("menuCreate", (
+    Check("menu_publish", ("menuGet", "getButtons", "getMenuService"),
+          "发布前检查管理员权限、旧菜单备份和变更确认，发布后回读核对。",
+          "预览不触发发布，发布失败保留旧菜单，成功后验证按钮顺序和事件路由。"),
+  )),
+  "mp-tags": ("batchTagging", (
+    Check("tag_batch", ("appId", "tagId", "openIds", "partition", "subList"),
+          "核实标签和每个 OpenID 属于同一公众号，记录分批结果，仅在返回 true 时确认该批。",
+          "两批一成一败时只补偿失败批次，跨应用用户在调用前被拒绝。"),
+  )),
+  "mp-template": ("sendTemplateMsg", (
+    Check("template_delivery", ("toUser", "templateId", "data", "conditionalWrite"),
+          "核对公众号下的收件人和模板字段，保存消息 ID，区分接口受理和最终送达。",
+          "重复业务事件不重复发送，超时或失败回执不能记为送达。"),
+  )),
+  "cp-customers": ("listExternalContacts", (
+    Check("external_relation", ("corpId", "userId", "externalUserId"),
+          "以企业、成员和外部联系人共同定位客户关系，区分权限错误和关系解除。",
+          "两名成员共享客户时移除一条关系不影响另一条，无权限时保留历史数据。"),
+  )),
+  "cp-directory": ("list", (
+    Check("directory_scope", ("corpId", "departmentRoot", "getId", "getParentId"),
+          "核对授权部门范围，按企业与部门 ID 合并层级，仅在确认完整可见时判断删除。",
+          "重复同步不重建部门，权限收缩或超时时不删除不可见部门。"),
+  )),
+  "cp-message": ("send", (
+    Check("member_delivery", ("getAgentId", "toUser", "getErrCode", "getInvalidUser", "getUnlicensedUser"),
+          "从当前企业应用选择 AgentId 并映射授权成员，限制广播，核对不可达成员列表。",
+          "空成员、广播或拼接列表在发送前被拒绝，返回无效成员时不标记全部成功。"),
+  )),
+  "cp-robot": ("sendText", (
+    Check("robot_target", ("webhook", "getGroupRobotService", "conditionalWrite"),
+          "按已授权业务群选择服务端 Webhook，核实日志脱敏和事件去重。",
+          "目标来自外部输入时拒绝发送，重复事件只触发一次模拟调用。"),
+  )),
   "cp-oauth": ("getUserInfo", (
     STATE,
     Check("corp_identity", ("corpId", "getUserId"),
@@ -74,6 +139,64 @@ RULES = {
           "交替处理两个租户、未知租户和异常请求，核对后续调用所用应用。"),
     BINDING,
   )),
+  "open-authorize": ("getQueryAuth", (
+    Check("authorizer_binding", ("getPreAuthUrl", "getAuthorizationInfo", "getAuthorizerAppid", "state"),
+          "确认平台票据可用，核对租户与一次性授权关联，校验授权结果和权限集再保存绑定。",
+          "关联过期、重复回调和空授权结果不替换原租户绑定，撤销授权后停止任务。"),
+  )),
+  "open-miniapp": ("getWxMaServiceByAppid", (
+    Check("authorizer_miniapp", ("appId", "createWxaCodeUnlimitBytes", "scene", "page"),
+          "从租户授权记录选择小程序，检查权限和应用维度的码缓存。",
+          "两个授权方的相同页面不能共用码，撤权时停止调用且不回退到自有应用。"),
+  )),
+  "open-mp": ("getWxMpServiceByAppid", (
+    Check("authorizer_mp", ("appId", "menuGet", "getMenuService"),
+          "按租户绑定选择已授权公众号，调用和读取缓存前核对菜单权限。",
+          "不同授权方读取各自菜单，撤销授权后拒绝返回旧缓存。"),
+  )),
+  "pay-transfer": ("transferBills", (
+    Check("transfer_approval", ("getOutBillNo", "getTransferAmount", "getTransferSceneId", "getOpenid"),
+          "核对业务审批、场景、应用内收款人和整数分金额，提交前保存唯一商户单号。",
+          "审批未通过或收款人不匹配时不发起转账，全部使用模拟服务验证。"),
+    Check("transfer_result", ("getBillsByOutBillNo", "getState", "conditionalWrite"),
+          "超时按原单号查询，核对金额、收款人和终态，等待用户确认期间不得记为到账。",
+          "超时不另建新单，等待确认后连续收到相同成功结果只记账一次。"),
+  )),
+  "pay-bill": ("applyTradeBill", (
+    Check("bill_import", ("setBillDate", "setBillType", "getDownloadUrl", "downloadBill", "getHashType", "getHashValue"),
+          "仅使用本次申请的下载地址，关闭文件流并按返回信息校验原始文件，按商户、账单日和类型去重。",
+          "下载中断或文件校验失败不导入残缺数据，重跑相同账单不重复入库。"),
+  )),
+  "store-product": ("getProduct", (
+    Check("product_snapshot", ("productId", "dataType", "isSuccess", "getErrCode"),
+          "核实店铺和商品 ID，按数据类型区分线上与草稿快照，检查响应再合并 SKU。",
+          "同一商品线上与草稿价格不同时不串用，线上数据缺失不删除草稿。"),
+  )),
+  "store-order": ("getOrder", (
+    Check("store_order", ("storeOrderId", "getStatus", "isSuccess", "getErrCode"),
+          "校验店铺权限、字符串订单号和响应归属，检查状态更新顺序及返回字段。",
+          "其他店铺不能查单，重复查询和晚到的历史快照不覆盖最新状态。"),
+  )),
+  "store-delivery": ("deliveryOrder", (
+    Check("delivery_limit", ("getOrder", "storeOrderId", "setDeliveryId", "setWaybillId", "setProductInfos"),
+          "按订单和售后状态核对可发数量，逐包关联商品、物流公司和运单，记录已提交批次。",
+          "两次部分发货的累计数量不超过可发数量，重复点击不重复提交。"),
+  )),
+  "store-after-sale": ("get", (
+    Check("after_sale", ("afterSaleId", "getInfo", "getStatus", "isSuccess", "getErrCode"),
+          "核实店铺和售后单归属，按售后单推进状态，区分退款与退货入库。",
+          "同一订单两笔售后互不影响，未知状态保留待核查，重复事件不重复入库。"),
+  )),
+  "http-proxy": ("setHttpProxyHost", (
+    Check("proxy_target", ("setHttpProxyPort", "trim", "isEmpty"),
+          "确认代理主机来自部署配置，端口在有效范围内，初始化客户端前完成设置。",
+          "空主机和越界端口在初始化前被拒绝，模拟请求验证代理生效且日志不含凭据。"),
+  )),
+  "shared-redis": ("setAppId", (
+    Check("redis_isolation", ("WxMpRedisConfigImpl", "appId", "redisPrefix"),
+          "核实同一应用在各节点共享存储和前缀，不同环境和应用的令牌互相隔离。",
+          "用合成令牌验证同一应用跨节点可读，另一应用与另一环境都读不到。"),
+  )),
 }
 for scenario, channel in CHANNELS.items():
   checks = [ORDER, Check("pay_channel", ("TradeTypeEnum." + channel,),
@@ -87,6 +210,19 @@ for scenario, channel in CHANNELS.items():
 
 # Only fixed labels and locations leave this module. A match is not proof of a comparison or write.
 SPECIAL = {
+  "scene": r"\b(?:scene|setScene|getScene)\b",
+  "page": r"\b(?:page|setPage|getPage)\b",
+  "webhook": r"(?i)\b(?:configuredWebhook|webhook|webhookUrl|getWebhook)\b",
+  "userId": r"\b(?:userId|userid|getUserId)\b",
+  "externalUserId": r"\b(?:externalUserId|externalUserid|getExternalUserId)\b",
+  "departmentRoot": r"\b(?:root|departmentId|deptId)\b",
+  "openIds": r"\b(?:openids|openIds|getOpenIds)\b",
+  "tagId": r"\b(?:tagId|getTagId)\b",
+  "productId": r"\b(?:productId|getProductId)\b",
+  "dataType": r"\b(?:dataType|getDataType)\b",
+  "storeOrderId": r"\b(?:orderId|getOrderId)\b",
+  "afterSaleId": r"\b(?:afterSaleId|getAfterSaleId)\b",
+  "redisPrefix": r"\b(?:prefix|keyPrefix|getKeyPrefix)\b",
   "appId": r"\b(?:appId|appid|getAppId|getAppid)\b",
   "openId": r"\b(?:openId|openid|getOpenId|getOpenid)\b",
   "identityPair": r"(?i)\b(?:get)?appid\b(?:\s*\(\s*\))?\s*,\s*(?:\w+\s*\.\s*)*(?:get)?openid\b",
@@ -94,7 +230,7 @@ SPECIAL = {
                       r"|(?:[!=]=|\bObjects\.equals\s*\()[\w.,() \t]{0,160}\bgetTotal\s*\("),
   "corpId": r"\b(?:corpId|corpid|getCorpId|getCorpid)\b",
   "state": r"\b(?:state|getState|consumeState|verifyState|validateState)\b",
-  "conditionalWrite": r"\b(?:insertIfAbsent|markPaidIfPending|updateIfUnpaid|compareAndSet|putIfAbsent)\s*\(",
+  "conditionalWrite": r"\b(?:insertIfAbsent|markPaidIfPending|creditIfPending|updateIfUnpaid|compareAndSet|putIfAbsent)\s*\(",
   "finally": r"\bfinally\s*\{",
   "null": r"\b(?:null|isNull|requireNonNull)\b",
 }
@@ -163,7 +299,7 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def sites(source, relative, scenarios, ranges, injected=None):
+def sdk_calls(source, scenarios, ranges):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
   if not active or "Wx" not in source:
@@ -179,7 +315,7 @@ def sites(source, relative, scenarios, ranges, injected=None):
   receivers = {(sdk, var, enclosing(offset)) for sdk, var, offset in declared}
   for receiver, chain, offset, channel in calls(source):
     for name, target in active.items():
-      anchor, checks = RULES[name]
+      anchor, _ = RULES[name]
       if chain.split(".")[-1] != anchor:
         continue
       bounds = enclosing(offset)
@@ -189,17 +325,21 @@ def sites(source, relative, scenarios, ranges, injected=None):
                   and ((sdk, receiver, bounds) in receivers or (sdk, receiver, None) in receivers)), None)
       if not sdk:
         continue
-      observed = {}
-      if channel:
-        if channel[1] != CHANNELS.get(name):
-          continue
-        observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start(1)) + 1
-      observed.update(observations(source, bounds, checks))
-      site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
-      if injected and (offset, sdk) in injected:
-        site["sdk"] = sdk
-        site["injection"] = injected[(offset, sdk)]
-      yield name, site, bounds
+      if not channel or channel["channel"] == CHANNELS.get(name):
+        yield name, sdk, chain, offset, channel, bounds
+
+
+def sites(source, relative, scenarios, ranges, injected=None):
+  for name, sdk, _, offset, channel, bounds in sdk_calls(source, scenarios, ranges):
+    observed = {}
+    if channel:
+      observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
+    observed.update(observations(source, bounds, RULES[name][1]))
+    site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
+    if injected and (offset, sdk) in injected:
+      site["sdk"] = sdk
+      site["injection"] = injected[(offset, sdk)]
+    yield name, site, bounds
 
 
 def observations(source, bounds, checks):

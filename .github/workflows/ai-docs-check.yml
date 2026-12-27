@@ -34,17 +34,23 @@ jobs:
           distribution: temurin
           java-version: '8'
           cache: maven
-      - name: Verify examples and generate API index
-        run: scripts/ai-docs/check.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Verify examples, templates and review tools
+        run: scripts/ai-docs/check.sh
+      - name: Run reference integrations
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --report target/wxjava-reference.json
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('target/wxjava-reference.json') != ''
+        with:
+          name: wxjava-reference-evaluation
+          path: target/wxjava-reference.json
+          if-no-files-found: error
       - name: Test local MCP tools over stdio
         run: |
           python -m pip install setuptools wheel -r scripts/ai-docs/mcp-requirements.txt
           python -B scripts/ai-docs/test_mcp.py
-      - name: Run reference integrations
-        run: python3 -B scripts/ai-docs/evaluate.py baseline
       - uses: actions/upload-artifact@v4
         with:
           name: wxjava-api-index

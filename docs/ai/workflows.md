@@ -4,6 +4,8 @@
 
 ## 小程序登录后支付
 
+使用 Spring MVC 单账号 Starter 的项目可[一次导出登录、下单、通知和退款模板](templates/README.md#组合导出)。先核实哪些业务组件已经存在，再迁移需要的部分。
+
 1. [登录](scenarios/miniapp-login.md)时按小程序 AppID 和 OpenID 建立会话。客户端提交订单号，服务端按会话校验订单归属。
 2. [JSAPI 下单](scenarios/pay-jsapi.md)使用与登录小程序相同且已与商户绑定的 AppID，从该应用的绑定读取付款人 OpenID。金额取自本地订单。
 3. 前端调起后等待[支付通知](scenarios/pay-notify.md)或主动查单。用另一小程序的绑定测试，确认不能跨应用下单。

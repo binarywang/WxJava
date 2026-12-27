@@ -28,6 +28,10 @@ def search(query, root=ROOT):
       word = normalized(term)
       if word in text:
         matches.append((word, item["id"]))
+  if (any(term in text for term in ("服务商", "子商户", "v2")) and
+      ("微信支付" in text or "微信收款" in text or any(key.startswith("pay-") for _, key in matches))):
+    return {"topic": "payment", "question": "请确认商户模式和支付协议。普通商户 V3 示例不能直接用于服务商或 V2。",
+            "candidates": []}
   for group in data["clarifications"]:
     for term in group["aliases"]:
       word = normalized(term)
@@ -118,9 +122,16 @@ def main():
   planner.add_argument("--answers", default="{}")
   planner.add_argument("--project", type=Path)
   planner.add_argument("--build", default="")
+  planner.add_argument("--include-build", action="append", help="附加分析诊断结果中的业务模块，可重复指定")
   planner.add_argument("--classpath-file", type=Path)
+  planner.add_argument("--sdk-version", help="从本地选择同版指南，支持 X.Y.Z、X.Y.Z.B 或 auto")
+  planner.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   planner.add_argument("--verify", action="store_true")
   planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
+  planner.add_argument("--save-snapshot", type=Path, help="将本次完整 review 的验收指标保存到新文件")
+  planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
+  planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
+  planner.add_argument("--handoff", action="store_true", help="以 Markdown 输出配置清单、验收和上线注意事项")
   planner.add_argument("--compare-qualifiers", action="store_true",
                        help="配合 --review 比对注入点与接口实现、候选工厂的限定注解和名称，按优先级列出 injectionChecks，不输出原值")
   planner.add_argument("--injection-summary", action="store_true",
@@ -130,8 +141,16 @@ def main():
   check = actions.add_parser("preflight")
   check.add_argument("scenario")
   check.add_argument("--classpath-file", type=Path, required=True)
+  check.add_argument("--template", choices=("main", "all"), default="", help="编译业务模板，all 包含测试")
   actions.add_parser("doctor").add_argument("project", type=Path)
   actions.add_parser("search").add_argument("query")
+  template_args = actions.add_parser("template", help="查看 Spring MVC 模板，或导出到新目录")
+  template_args.add_argument("scenarios", nargs="*", help="一个或多个单账号场景 ID")
+  template_args.add_argument("--part", default="all", help="all、controller、service、test 或 config")
+  template_args.add_argument("--dest", type=Path, help="仅导出完整模板，目标目录必须不存在")
+  for action in (check, template_args):
+    action.add_argument("--sdk-version", help="选择本地同版模板或指南，preflight 支持 auto")
+    action.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   for action in ("install", "update", "uninstall"):
     command = actions.add_parser(action)
     command.add_argument("--agent", choices=PROFILES, default="codex")
@@ -140,27 +159,71 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "template":
+    sys.dont_write_bytecode = True
+    from launch import select_root
+    from templates import TEMPLATES, available, compose, export_template
+    if not args.scenarios and (args.dest or args.part != "all"):
+      parser.error("请指定模板场景")
+    if args.dest and args.part != "all":
+      parser.error("--dest 仅支持完整模板")
+    try:
+      root = select_root(ROOT, args.sdk_version, args.cache.expanduser())
+      result = (compose(root, args.scenarios, args.part) if args.scenarios else
+                {"scenarios": sorted(name for name in TEMPLATES if available(root, name))})
+      if args.dest:
+        result = export_template(result, args.dest)
+    except (ValueError, OSError) as error:
+      parser.error(str(error))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return
   if args.action == "plan":
     sys.dont_write_bytecode = True
     from zipfile import BadZipFile
     from local_sdk import LocalSdk
+    from acceptance import load_snapshot
+    from handoff import handoff
+    from launch import sdk_version, select_root
     from plan import plan
     try:
+      if args.fail_on_regression and not args.baseline:
+        parser.error("--fail-on-regression 需要 --baseline")
+      if args.handoff and (args.injection_summary or args.injection_detail is not None):
+        parser.error("--handoff 需要完整接入方案")
+      baseline = load_snapshot(args.baseline.expanduser()) if args.baseline else None
       sdk = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
       project = args.project.expanduser().resolve() if args.project else None
-      result = plan(ROOT, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
-                    args.review, args.compare_qualifiers, args.injection_summary, args.injection_detail)
+      version = sdk_version(args.sdk_version, sdk, project, args.build)
+      root = select_root(ROOT, version, args.cache.expanduser())
+      result = plan(root, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
+                    args.review, args.compare_qualifiers, args.injection_summary, args.injection_detail, args.include_build,
+                    bool(args.save_snapshot), baseline)
+      if (args.save_snapshot or args.baseline) and "snapshot" not in result:
+        parser.error("需先完成场景选择、指定构建模块并取得完整方案")
+      if args.save_snapshot:
+        with args.save_snapshot.expanduser().open("x", encoding="utf-8") as stream:
+          json.dump(result["snapshot"], stream, ensure_ascii=False, indent=2)
+          stream.write("\n")
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.handoff and "steps" in result:
+      print(handoff(result)["markdown"], end="")
+    else:
+      print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.fail_on_regression and result["incremental"]["regressions"]:
+      raise SystemExit(1)
     return
   if args.action == "preflight":
     sys.dont_write_bytecode = True
     from zipfile import BadZipFile
     from local_sdk import LocalSdk
+    from launch import sdk_version, select_root
     from preflight import preflight
     try:
-      report = preflight(ROOT, LocalSdk(args.classpath_file.expanduser()), args.scenario)
+      sdk = LocalSdk(args.classpath_file.expanduser())
+      version = sdk_version(args.sdk_version, sdk, None)
+      root = select_root(ROOT, version, args.cache.expanduser())
+      report = preflight(root, sdk, args.scenario, args.template)
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(report, ensure_ascii=False, indent=2))

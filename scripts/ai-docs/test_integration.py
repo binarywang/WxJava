@@ -56,6 +56,26 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       guide(ROOT, "payment", {"merchant": "other"})
 
+  def test_natural_language_plan(self):
+    result = plan(ROOT, None, None, "请帮我实现小程序绑定手机号 private-text", {})
+    self.assertEqual(result["topic"], "miniapp-phone")
+    self.assertNotIn("private-text", json.dumps(result))
+    self.assertEqual(result["steps"][0]["template"]["path"], "templates/miniapp-phone")
+    for text in ("服务商 JSAPI 支付", "请接入微信支付", "小程序登录后 JSAPI 支付"):
+      result = plan(ROOT, None, None, text, {})
+      self.assertEqual((result["topic"], result["id"]), ("payment", "merchant"))
+      self.assertNotIn("steps", result)
+    question = plan(ROOT, None, None, "企业微信发消息", {})
+    self.assertEqual(question["id"], "topic")
+    self.assertEqual(set(question["choices"]), {"cp-robot", "cp-message"})
+    self.assertNotIn("steps", plan(ROOT, None, None, "微信扫码登录", {}))
+    self.assertEqual(plan(ROOT, None, None, "公众号网页授权和菜单管理，公众号菜单", {})["id"], "topic")
+    self.assertEqual(plan(ROOT, None, None, "小程序支付和公众号菜单", {})["id"], "topic")
+    self.assertEqual(plan(ROOT, None, None, "微信支付 V2 回调", {"merchant": "legacy"})["scenarios"], [])
+    self.assertEqual(plan(ROOT, None, None, "帮我实现微信支付回调", {})["topic"], "pay-notify")
+    with self.assertRaises(ValueError):
+      plan(ROOT, None, None, "没有对应的服务", {})
+
   def test_local(self):
     self.assertEqual(types("[[ILjava/lang/String;[B"), ["int[][]", "java.lang.String", "byte[]"])
     with tempfile.TemporaryDirectory() as tmp:
@@ -77,6 +97,15 @@ class IntegrationTests(unittest.TestCase):
       path.write_text(path.read_text() + "\n" + str(common))
       sdk = LocalSdk(path)
       self.assertEqual(preflight(ROOT, sdk, "miniapp-phone")["status"], "compiled")
+      with self.assertRaises(ValueError):
+        preflight(ROOT, sdk, "miniapp-code", "main")
+      for part in ("main", "all"):
+        report = preflight(ROOT, sdk, "miniapp-login", part)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["template"], part)
+        self.assertIn(report["diagnostics"][0]["file"], {"MiniappLoginController.java", "MiniappLoginService.java",
+                                                        "MiniappLoginTest.java"})
+        self.assertNotIn(tmp, json.dumps(report))
       with self.assertRaises(ValueError):
         preflight(ROOT, sdk, "../configuration")
       with patch("preflight.shutil.which", return_value=None):
@@ -214,6 +243,139 @@ class IntegrationTests(unittest.TestCase):
       other = plan(ROOT, project, None, "miniapp-phone", {}, review=True)["steps"][0]["review"]
       self.assertFalse(other["calls"] or other["testCandidates"] or other["exceptionMarkers"])
 
+  def test_cross_module_review(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      lib = root / "payments"
+      lib.mkdir()
+      (lib / "build.gradle.kts").write_text('implementation("com.github.binarywang:weixin-java-pay:2.0")')
+      header = "import com.github.binarywang.wxpay.service.WxPayService; "
+      (lib / "Gateway.java").write_text("package pay; " + header +
+        "public class Gateway { WxPayService pay; public void refund() { pay.refundV3(request); } }")
+      (root / "Order.java").write_text("import pay.Gateway; class Order { Gateway gateway; "
+                                      "void run() { request.setOutRefundNo(id); gateway.refund(); } }")
+      (lib / "other").mkdir()
+      (lib / "other/pom.xml").write_text("<project/>")
+      (lib / "other/Gateway.java").write_bytes((lib / "Gateway.java").read_bytes())
+      (root / "alias").symlink_to(lib, target_is_directory=True)
+      xml = '<testsuite><testcase classname="PayTest" name="run">{}</testcase></testsuite>'
+      for folder, output, failure in [(root, "target/surefire-reports", "<failure/>"),
+                                      (lib, "build/test-results/test", "")]:
+        (folder / "src/test").mkdir(parents=True)
+        (folder / "src/test/PayTest.java").write_text(header +
+          "class PayTest { @Test void run(WxPayService pay) { pay.refundV3(req); } }")
+        (folder / output).mkdir(parents=True)
+        (folder / output / "TEST-PayTest.xml").write_text(xml.format(failure))
+
+      def run(*included):
+        return plan(ROOT, root, None, "pay-refund", {}, build="pom.xml", review=True, include_builds=list(included))
+
+      self.assertFalse(run()["steps"][0]["review"]["business"]["sites"])
+      result = run("payments/build.gradle.kts")
+      self.assertEqual(result["project"]["build"], "pom.xml")
+      self.assertEqual(result["includedProjects"][0]["build"], "payments/build.gradle.kts")
+      review = result["steps"][0]["review"]
+      self.assertEqual(review["dependency"], "unconfirmed")
+      self.assertEqual([row["file"] for row in review["business"]["sites"]], ["payments/Gateway.java"])
+      self.assertEqual(review["business"]["traces"]["paths"][0]["calls"][0]["file"], "Order.java")
+      self.assertEqual({item["build"]: item["methods"][0]["execution"]["status"] for item in review["testCandidates"]},
+                       {"pom.xml": "failed", "payments/build.gradle.kts": "passed"})
+      for invalid in ("pom.xml", "../pom.xml", "alias/build.gradle.kts", "payments", "missing/pom.xml"):
+        with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+          run(invalid)
+      with self.assertRaises(ValueError):
+        run("payments/build.gradle.kts", "payments/build.gradle.kts")
+
+  def test_method_evidence(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "build.gradle.kts").touch()
+      tests = root / "src/test/java"
+      tests.mkdir(parents=True)
+      source = tests / "DemoTest.java"
+      source.write_text("""package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class DemoTest {
+  WxPayService pay;
+  void helper() { pay.parseOrderNotifyV3Result(raw, header); }
+  @Test void unrelated() { assertEquals(amount.getCurrency(), code); }
+  @org.junit.jupiter.api.Test
+  void hiddenName() {
+    when(pay.parseOrderNotifyV3Result(raw, header)).thenReturn(notice);
+    // assertTrue(false);
+    String text = "assertEquals(getTransactionId(), secret)";
+    assertEquals(1000, actual.getAmount().getTotal());
+    verify(ledger, never()).creditIfPending(any());
+    mvc.perform(request).andExpect(status().isBadRequest());
+  }
+  @ParameterizedTest void another(String v) {
+    assertThrows(Exception.class, () -> pay.parseOrderNotifyV3Result(v, header));
+  }
+  @Test void onlyMock() { when(pay.parseOrderNotifyV3Result(raw, header)).thenReturn(result); }
+  @Test void justVerify() { verify(pay).parseOrderNotifyV3Result(raw, header); }
+}""")
+      reports = root / "build/test-results/test"
+      reports.mkdir(parents=True)
+      report = reports / "TEST-DemoTest.xml"
+      report.write_text('<testsuite><testcase classname="shop.DemoTest" name="hiddenName()"/>'
+                        '<testcase classname="shop.DemoTest" name="another(secret)"/>'
+                        '<testcase classname="shop.DemoTest" name="unrelated"><failure/></testcase></testsuite>')
+
+      def review():
+        return plan(ROOT, root, None, "pay-notify", {}, review=True)["steps"][0]["review"]
+
+      row = review()
+      self.assertNotIn("hiddenName", json.dumps(row))
+      self.assertNotIn("secret", json.dumps(row))
+      candidate, = row["testCandidates"]
+      self.assertEqual(candidate["execution"]["status"], "failed")
+      first, second, third, fourth = candidate["methods"]
+      self.assertEqual((candidate["line"], first["line"]), (9, 8))
+      self.assertEqual(first["calls"], [{"line": 9, "kind": "stub"}])
+      self.assertEqual(first["assertions"], [
+        {"kind": "equality", "line": 12, "checks": ["notify_amount"]},
+        {"kind": "interaction", "line": 13, "checks": ["notify_once"]},
+        {"kind": "http", "line": 14, "checks": []}])
+      self.assertEqual(first["execution"]["status"], "passed")
+      self.assertEqual(second["execution"]["status"], "unknown")
+      self.assertEqual(second["assertions"][0]["kind"], "exception")
+      self.assertEqual(second["calls"][0]["kind"], "direct")
+      self.assertFalse(third["assertions"])
+      self.assertEqual(fourth["calls"][0]["kind"], "verify")
+      self.assertTrue(any("断言" in text for text in row["pending"]))
+      os.utime(report, (1, 1))
+      self.assertEqual(review()["testCandidates"][0]["methods"][0]["execution"]["status"], "stale")
+      source.write_text(source.read_text().split("  @org.junit")[0] + "}")
+      self.assertFalse(review()["testCandidates"])
+
+  def test_template_assertions(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "pom.xml").write_text("<project/>")
+      tests = project / "src/test/java"
+      tests.mkdir(parents=True)
+      for scenario in ("miniapp-login", "miniapp-phone", "mp-oauth", "mp-message", "cp-message",
+                       "pay-jsapi", "pay-notify", "pay-refund"):
+        sample, = (ROOT / "docs/ai/templates" / scenario).glob("*Test.java")
+        (tests / sample.name).write_bytes(sample.read_bytes())
+        step = plan(ROOT, project, None, scenario, {}, review=True)["steps"][0]
+        candidate, = step["review"]["testCandidates"]
+        self.assertFalse(candidate["truncated"])
+        self.assertEqual(len(candidate["methods"]), 2)
+        for method in candidate["methods"]:
+          self.assertIn("http", [item["kind"] for item in method["assertions"]])
+          self.assertIn("stub", [item["kind"] for item in method["calls"]])
+          self.assertEqual(method["execution"]["status"], "unknown")
+        checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
+        if scenario == "pay-jsapi":
+          self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
+        if scenario == "pay-refund":
+          self.assertTrue({"refund_once", "refund_balance"} <= checks)
+      for scenario in ("pay-native", "pay-app", "pay-h5"):
+        row = plan(ROOT, project, None, scenario, {}, review=True)["steps"][0]["review"]
+        self.assertFalse(row["testCandidates"])
+
   def test_report_evidence(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -277,6 +439,47 @@ class IntegrationTests(unittest.TestCase):
       result = plan(ROOT, project, LocalSdk(cp), "login", {"entry": "miniapp"}, verify=True)
       self.assertEqual(result["status"], "ready", result["notes"])
       self.assertEqual(result["steps"][0]["preflight"]["status"], "compiled")
+      self.assertEqual(result["steps"][0]["compatibility"]["strategy"], "sameVersion")
+      self.assertEqual(result["dependencies"][0]["resolvedVersion"], version)
+      self.assertEqual(result["steps"][0]["template"]["status"], "review")
+      self.assertEqual(plan(ROOT, None, None, "miniapp-login", {})["steps"][0]["template"]["status"], "review")
+      self.assertNotIn("template", plan(ROOT, None, None, "miniapp-code", {})["steps"][0])
+
+  def test_actual_sdk_compatibility(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      cp = fixture_classpath(folder)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      with cp.open("a") as f:
+        f.write("\n" + str(ROOT / f"weixin-java-common/target/weixin-java-common-{version}.jar"))
+      sdk = LocalSdk(cp)
+      # Simulate a different guide version while retaining real, locally built SDK jars.
+      (folder / "api").mkdir()
+      (folder / "api/version.txt").write_text("0.0.1")
+      (folder / "docs").symlink_to(ROOT / "docs", target_is_directory=True)
+      result = plan(folder, None, sdk, "miniapp-login", {}, verify=True)
+      self.assertEqual(result["steps"][0]["compatibility"]["strategy"], "compiledFallback")
+      self.assertEqual(result["steps"][0]["template"]["status"], "candidate")
+      self.assertEqual(result["steps"][0]["compatibility"]["sdkVersions"], [version])
+      self.assertTrue(result["steps"][0]["examples"])
+      self.assertFalse(result["dependencies"][0]["unconfirmedKeys"])
+      self.assertIn("configurationExample", result["dependencies"][0])
+      sdk.properties.clear()
+      result = plan(folder, None, sdk, "miniapp-login", {})
+      self.assertEqual(result["steps"][0]["compatibility"]["strategy"], "verify")
+      self.assertNotIn("configurationExample", result["dependencies"][0])
+      self.assertIn("wx.miniapp.secret", result["dependencies"][0]["unconfirmedKeys"])
+      self.assertEqual(plan(folder, None, sdk, "pay-refund", {})["steps"][0]["compatibility"]["strategy"],
+                       "missingModule")
+      with patch("plan.preflight", return_value={"status": "failed"}), patch.object(
+          sdk, "check", return_value={"available": False, "overloads": [{"parameters": ["java.lang.String"]}]}):
+        step = plan(folder, None, sdk, "miniapp-phone", {}, verify=True)["steps"][0]
+        self.assertEqual(step["compatibility"]["strategy"], "bindingRequired")
+        self.assertIn("OpenID", step["compatibility"]["next"])
+        self.assertFalse(step["examples"])
+      sdk.artifacts[-1]["version"] = "0.0.2"
+      self.assertEqual(plan(folder, None, sdk, "miniapp-login", {})["steps"][0]["compatibility"]["strategy"],
+                       "alignVersions")
 
   def test_cache(self):
     with tempfile.TemporaryDirectory() as tmp, patch("launch.urlopen") as fetch:
@@ -291,11 +494,15 @@ class IntegrationTests(unittest.TestCase):
         z.writestr("api/modules.json", "{}")
         z.writestr("docs/ai/capabilities.json", "{}")
         z.writestr("docs/ai/configuration.md", "")
+        z.writestr("docs/ai/templates/miniapp-login/MiniappLoginTest.java", "fixture")
+        z.writestr("docs/ai/scenarios/Other.java", "ignored")
         z.writestr("scripts/ai-docs/wxjava.py", "ignored")
       buf.seek(0)
       fetch.return_value = buf
       selected = select_root(ROOT, "1.2.3", cache, True)
       self.assertFalse((selected / "scripts").exists())
+      self.assertTrue((selected / "docs/ai/templates/miniapp-login/MiniappLoginTest.java").is_file())
+      self.assertFalse((selected / "docs/ai/scenarios/Other.java").exists())
       self.assertEqual(select_root(ROOT, "1.2.3", cache), selected)
       fetch.assert_called_once()
 

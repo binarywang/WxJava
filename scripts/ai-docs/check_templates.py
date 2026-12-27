@@ -1,0 +1,95 @@
+"""Compile exported application sources and run their HTTP tests against local Starter classpaths."""
+import argparse
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+
+from acceptance import metrics
+from local_sdk import LocalSdk
+from plan import plan
+from templates import TEMPLATES, compose, export_template, template
+from wxjava import ROOT
+
+
+def paths(module):
+  target = ROOT / module / "target"
+  return [str(target / "classes"), *(target / "ai-classpath.txt").read_text().strip().split(os.pathsep)]
+
+
+def run_tests(folder, dependencies, reports=False):
+  classes = folder / "classes"
+  classes.mkdir()
+  cp = os.pathsep.join([str(classes), *dependencies])
+  sources = sorted(folder.rglob("*.java"))
+  tests = ["example.wxjava." + p.stem for p in sources if p.name.endswith("Test.java")]
+  subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-Xlint:deprecation", "-Werror",
+                  "-cp", cp, "-d", classes, *sources], check=True)
+  listener = ["-listener", "org.testng.reporters.JUnitReportReporter", "-d", folder / "target"] if reports else []
+  subprocess.run(["java", "-cp", cp, "org.testng.TestNG", "-usedefaultlisteners", "false",
+                  *listener, "-testclass", ",".join(tests)], check=True)
+
+
+def check_combined(folder, scenarios, web, tests):
+  """Exercise the combined export and review the actual test reports in a temporary application."""
+  result = compose(ROOT, scenarios)
+  export_template(result, folder)
+  version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+  jars = [web, *tests]
+  dependencies = []
+  for starter in result["starters"]:
+    module = "spring-boot-starters/" + starter
+    jar = ROOT / module / "target" / f"{starter}-{version}.jar"
+    jars.extend([str(jar), *paths(module)[1:]])
+    dependencies.append(f"<dependency><groupId>com.github.binarywang</groupId><artifactId>{starter}</artifactId>"
+                        f"<version>{version}</version></dependency>")
+  (folder / "pom.xml").write_text("<project><modelVersion>4.0.0</modelVersion><groupId>example</groupId>"
+                                  "<artifactId>demo</artifactId><version>1</version><dependencies>"
+                                  + "".join(dependencies) + "</dependencies></project>")
+  cp = folder / "classpath.txt"
+  cp.write_text(os.pathsep.join(dict.fromkeys(jars)))
+  run_tests(folder, [cp.read_text()], reports=True)
+  (folder / "target/junitreports").rename(folder / "target/surefire-reports")
+  sdk = LocalSdk(cp)
+  for scenario in scenarios:
+    step, = plan(ROOT, folder, sdk, scenario, {}, review=True)["steps"]
+    data = metrics(step)
+    evidence = data["evidence"]
+    if (any(data["gaps"].values()) or evidence["passedMethods"] < 2 or
+        not any(count for key, count in evidence.items() if key.startswith("assertion."))):
+      raise ValueError(f"{scenario} 组合接入审查未通过 {data}")
+  print(f"{len(scenarios)} combined template reviews OK", flush=True)
+
+
+def check(scenarios):
+  maven = os.getenv("MVN") or str(ROOT / "mvnw")
+  pom = ROOT / "scripts/ai-docs/template-check/pom.xml"
+  tests = [p for p in paths("weixin-java-mp") if Path(p).name.startswith(("testng-", "jcommander-"))]
+  with tempfile.TemporaryDirectory() as tmp:
+    stage = Path(tmp)
+    web = {}
+    for scenario in scenarios:
+      result = template(ROOT, scenario)
+      folder = stage / scenario
+      export_template(result, folder)
+      starter = paths("spring-boot-starters/" + result["starter"])
+      version, = [match[1] for path in starter
+                  if (match := re.fullmatch(r"spring-test-(.+)\.jar", Path(path).name))]
+      if version not in web:
+        output = stage / ("web-" + version + ".txt")
+        subprocess.run([maven, "-B", "-ntp", "-f", pom, "-Dspring.version=" + version,
+                        "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
+                        "-Dmdep.outputFile=" + str(output)], check=True)
+        web[version] = output.read_text().strip()
+      run_tests(folder, [web[version], *starter, *tests])
+      print(scenario, "MockMvc OK", flush=True)
+    if len(scenarios) > 1:
+      classpath, = web.values()
+      check_combined(stage / "combined", list(scenarios), classpath, tests)
+
+
+if __name__ == "__main__":
+  parser = argparse.ArgumentParser()
+  parser.add_argument("--case", choices=TEMPLATES, action="append")
+  check(parser.parse_args().case or TEMPLATES)

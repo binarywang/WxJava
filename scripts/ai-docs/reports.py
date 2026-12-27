@@ -1,6 +1,11 @@
-"""Read class-level JUnit XML evidence from one module without exposing test output."""
+"""Read class and exact method JUnit XML evidence without exposing test output."""
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+if __package__:
+  from .doctor import owner_build
+else:
+  from doctor import owner_build
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
@@ -25,6 +30,9 @@ class Counts:
       self.root = tag
     if tag == "testcase":
       self.active = attributes.get("classname")
+      self.method = attributes.get("name", "")
+      if self.method.endswith("()"):
+        self.method = self.method[:-2]
       self.outcome = "skipped" if attributes.get("status") in ("notrun", "disabled") else "passed"
     elif self.active:
       if tag in ("failure", "error", "rerunFailure", "rerunError"):
@@ -37,24 +45,34 @@ class Counts:
   def end(self, tag):
     if tag == "testcase":
       if self.active in self.names:
-        row = self.rows.setdefault(self.active, dict(passed=0, failed=0, skipped=0, flaky=0))
-        row[self.outcome] += 1
+        counts, methods = self.rows.setdefault(self.active, (empty_counts(), {}))
+        counts[self.outcome] += 1
+        if self.method in self.names[self.active]:
+          methods.setdefault(self.method, empty_counts())[self.outcome] += 1
       self.active = None
 
   def close(self):
     return self.rows
 
 
-def read_reports(project, build, names):
+def empty_counts():
+  return dict(passed=0, failed=0, skipped=0, flaky=0)
+
+
+def outcome(counts):
+  status = next(key for key in ("failed", "flaky", "skipped", "passed") if counts[key])
+  return "partial" if status == "skipped" and counts["passed"] else status
+
+
+def read_reports(project, build, names, remaining):
   module = project / Path(build).parent
   folders = ("target/surefire-reports", "target/failsafe-reports")
   if Path(build).name != "pom.xml":
     folders = ("build/test-results/test",)
   results = {}
-  remaining = MAX_TOTAL
   ignored = 0
   if not names:
-    return results, ignored
+    return results, ignored, remaining
   for folder in folders:
     directory = module / folder
     if any((module / parent).is_symlink() for parent in [Path(folder), *Path(folder).parents]):
@@ -66,7 +84,7 @@ def read_reports(project, build, names):
           ignored += 1
           continue
         stat = path.stat()
-        if stat.st_size > min(MAX_FILE, remaining):
+        if remaining <= 0 or stat.st_size > min(MAX_FILE, remaining):
           ignored += 1
           continue
         with path.open("rb") as stream:
@@ -81,7 +99,7 @@ def read_reports(project, build, names):
         continue
       for name, counts in rows.items():
         results.setdefault(name, []).append((stat.st_mtime_ns, folder, counts))
-  return results, ignored
+  return results, ignored, remaining
 
 
 def business_sources(business):
@@ -114,32 +132,52 @@ def business_sources(business):
         yield factory["implementation"]["file"]
 
 
-def attach_reports(project, build, steps, classes):
-  reports, ignored = read_reports(project, build, set(classes.values()))
+def attach_reports(project, builds, steps, classes):
+  names = {build: {} for build in builds.values()}
+  for file, (name, lines) in classes.items():
+    names[owner_build(file, builds)][name] = set(lines.values())
+  reports = {}
+  ignored, remaining = 0, MAX_TOTAL
+  for build, methods in names.items():
+    reports[build], skipped, remaining = read_reports(project, build, methods, remaining)
+    ignored += skipped
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
-    sources = {build, *(call["file"] for call in review["calls"])}
+    sources = {*builds.values(), *(call["file"] for call in review["calls"])}
     sources.update(business_sources(review.get("business", {})))
     for test in review["testCandidates"]:
-      matches = reports.get(classes.get(test["file"]), [])
+      name, lines = classes.get(test["file"], (None, {}))
+      build = owner_build(test["file"], builds)
+      if len(builds) > 1:
+        test["build"] = build
+      matches = reports[build].get(name, [])
+      for method in test["methods"]:
+        method["execution"] = {"status": "unknown"}
       if not matches:
         test["execution"] = {"status": "unknown"}
         continue
-      timestamp, folder, counts = max(matches, key=lambda row: row[0])
+      timestamp, folder, (counts, methods) = max(matches, key=lambda row: row[0])
       if sum(row[0] == timestamp for row in matches) > 1:
         test["execution"] = {"status": "ambiguous"}
+        for method in test["methods"]:
+          method["execution"]["status"] = "ambiguous"
         continue
-      status = next(key for key in ("failed", "flaky", "skipped", "passed") if counts[key])
-      if status == "skipped" and counts["passed"]:
-        status = "partial"
+      status = outcome(counts)
       try:
         if any((project / file).stat().st_mtime_ns > timestamp for file in sources | {test["file"]}):
           status = "stale"
       except OSError:
         status = "unknown"
       test["execution"] = {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}
+      for method in test["methods"]:
+        row = methods.get(lines.get(method["line"]))
+        if row:
+          result = status if status in ("unknown", "stale") else outcome(row)
+          method["execution"] = {"status": result, "counts": row}
+      if any(m["execution"]["status"] == "unknown" for m in test["methods"]):
+        review["pending"].append(f"核对报告是否包含目标测试方法（{test['file']}）")
       if status != "passed":
         review["pending"].append(f"核对测试类报告并重跑隔离测试（{test['file']}，{status}）")

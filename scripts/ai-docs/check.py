@@ -50,6 +50,8 @@ def validate_links():
 
 
 def examples(work, cp):
+  from templates import TEMPLATES, compose
+
   sources = []
   pages = sorted((DOCS / "scenarios").glob("*.md"))
   require(pages, "No scenarios")
@@ -72,6 +74,10 @@ def examples(work, cp):
   print(f"{len(sources)} Java examples OK")
   configs = re.findall(r"^```yaml\n(.*?)^```$", (DOCS / "configuration.md").read_text(), re.M | re.S)
   require(len(configs) == len(MODULES), "Unexpected YAML block count")
+  combined = compose(Path("."), list(TEMPLATES), "config")["files"][0]["content"]
+  shared = work / "combined.yaml"
+  shared.write_text(combined.replace("${WX_CP_AGENT_ID}", "123"), encoding="utf-8")
+  template_modules = {item[0] for item in TEMPLATES.values()}
   for module, (_, package, name) in MODULES.items():
     matches = [s for s in configs if s.startswith(f"wx:\n  {module}:\n")]
     require(len(matches) == 1, f"Missing or duplicate config for {module}")
@@ -83,13 +89,17 @@ def examples(work, cp):
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
     properties = f"com.binarywang.spring.starter.wxjava.{package}.properties.{name}"
     subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, source], check=True)
+    if module in template_modules:
+      require(matches[0].removeprefix("wx:\n") in combined, f"{module}: template configuration drift")
+      subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, shared], check=True)
 
 
-def index(work, cp, update):
+def index(work, cp, update, catalog_only=False):
   pom = ET.parse("pom.xml")
   modules = [m.text for m in pom.findall("./{*}modules/{*}module") if m.text.startswith("weixin-java-")]
   inputs = sorted(p for module in modules for p in Path(module, "src/main/java").rglob("*.java")
-                  if p.name.endswith("Service.java") or ("bean" in p.parts and p.stem != "package-info"))
+                  if p.name.endswith("Service.java") or
+                  (not catalog_only and "bean" in p.parts and p.stem != "package-info"))
   manifest = work / "sources.txt"
   manifest.write_text("".join(f"{p}\n" for p in inputs))
   output = work / "reference"
@@ -106,9 +116,22 @@ def index(work, cp, update):
       require(any(service in entries for entries in catalog.values()), f"{page}: missing {service}")
   text = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
   tracked = DOCS / "reference/modules.json"
+  previous = tracked.read_text(encoding="utf-8") if tracked.is_file() else "{}"
+  if previous != text:
+    old = json.loads(previous)
+    for module in sorted(set(old) | set(catalog)):
+      before, after = old.get(module, {}), catalog.get(module, {})
+      for service in sorted(set(before) | set(after)):
+        if before.get(service) != after.get(service):
+          change = "added" if service not in before else "removed" if service not in after else "moved"
+          print(f"{change} {module} {service}")
   if update:
-    tracked.write_text(text)
-  require(tracked.read_text() == text, "Service catalog changed. Run scripts/ai-docs/check.sh --update")
+    tracked.write_text(text, encoding="utf-8")
+  require(tracked.read_text(encoding="utf-8") == text,
+          "Service catalog changed. Run python3 -B scripts/ai-docs/check.py --catalog-only --update")
+  if catalog_only:
+    print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services in {tracked}")
+    return
   for module in catalog:
     root = Path(module, "src/main/java")
     beans = {".".join(p.relative_to(root).with_suffix("").parts): str(p)
@@ -123,10 +146,32 @@ def index(work, cp, update):
   print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services, {count} methods in {dest}")
 
 
+def service_catalog(update):
+  """Parse only Service.java declarations, leaving the full method and bean indexes untouched."""
+  classpath = Path("weixin-java-common/target/ai-classpath.txt")
+  require(classpath.is_file(), "Missing common classpath. Run scripts/ai-docs/check.sh first")
+  gson = [p for p in classpath.read_text().strip().split(os.pathsep)
+          if re.fullmatch(r"gson-[0-9].*\.jar", Path(p).name) and Path(p).is_file()]
+  require(len(gson) == 1, "Expected the resolved Gson dependency of weixin-java-common")
+  with tempfile.TemporaryDirectory() as directory:
+    work = Path(directory)
+    cp = os.pathsep.join([directory, os.path.join(os.environ["JAVA_HOME"], "lib/tools.jar"), *gson])
+    subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-cp", cp, "-d", work,
+                    TOOLS / "ApiIndex.java"], check=True)
+    index(work, cp, update, catalog_only=True)
+
+
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   parser.add_argument("--update", action="store_true")
+  parser.add_argument("--catalog-only", action="store_true", help="只校验或更新 Service 目录，保留已有方法和 Bean 索引")
   args = parser.parse_args()
+  if args.catalog_only:
+    try:
+      service_catalog(args.update)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+      parser.error(str(error))
+    raise SystemExit(0)
   validate_links()
   with tempfile.TemporaryDirectory(dir="target") as directory:
     work = Path(directory)

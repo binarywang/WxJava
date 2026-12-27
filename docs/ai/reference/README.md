@@ -17,4 +17,12 @@ grep -n -A12 '"name": "getPhoneNumber"' target/ai-reference/weixin-java-miniapp/
 
 索引扫描根 POM 声明的 weixin-java-* 模块中以 Service.java 结尾的源码文件，只记录公开顶层接口直接声明的非静态方法。未展开继承，未运行注解处理器。新增、移动或删除服务时运行 `scripts/ai-docs/check.sh --update`，审查并提交 modules.json 的差异。方法变更会在每次构建时重新提取，无需提交 target 下的文件。
 
+已有 `weixin-java-common/target/ai-classpath.txt` 时，可用以下命令快速检查服务目录。第一条列出新增、删除、移动的接口，有差异时返回非零。第二条只更新 `docs/ai/reference/modules.json`。它复用 JDK 的声明解析器和已解析的 Gson 依赖，无需重新打包 Starter，也不会刷新 `target/ai-reference`。生成可分发的 MCP 索引前仍需运行完整检查。
+
+```shell
+python3 -B scripts/ai-docs/check.py --catalog-only
+python3 -B scripts/ai-docs/check.py --catalog-only --update
+git diff -- docs/ai/reference/modules.json
+```
+
 新增场景时在 scenarios 中使用独立可编译的 java 围栏代码块，类使用包级可见性，配置放在 configuration.md 的 yaml 代码块中，每个模块一段。仅使用占位符。配置绑定不验证远端凭据或微信后台权限。

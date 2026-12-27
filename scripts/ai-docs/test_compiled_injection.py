@@ -79,6 +79,26 @@ class Entry {
   def evidence(self, compare=False):
     return self.review(compare)["business"]["sites"][0]["injection"]["compiled"]
 
+  def test_cross_module_compiled_evidence(self):
+    (self.root / "build.gradle").touch()
+    factory = self.root / "PayFactory.java"
+    factory.write_text("""package shop;
+import org.springframework.context.annotation.Bean;
+import com.github.binarywang.wxpay.service.WxPayService;
+class PayFactory {
+  @Bean("private-account") WxPayService client() { return null; }
+}""")
+    self.compile()
+    compile_fixture(self.root, factory)
+    result = plan(ROOT, self.root, None, "pay-refund", {}, build="build.gradle", include_builds=["payments/pom.xml"],
+                  review=True, compare_qualifiers=True)
+    self.assertNotIn("private-account", json.dumps(result))
+    compiled = result["steps"][0]["review"]["business"]["sites"][0]["injection"]["compiled"]
+    self.assertEqual(compiled["file"], "payments/target/classes/shop/Entry.class")
+    comparison, = compiled["factoryComparisons"]
+    self.assertEqual(comparison["file"], "build/classes/java/main/shop/PayFactory.class")
+    self.assertEqual(comparison["beanName"], "same")
+
   def test_maven_qualifier_and_freshness(self):
     self.assertEqual(self.evidence()["status"], "notFound")
     path = self.compile()
