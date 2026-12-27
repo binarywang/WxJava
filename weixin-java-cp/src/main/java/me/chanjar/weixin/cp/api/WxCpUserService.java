@@ -284,4 +284,15 @@ public interface WxCpUserService {
    */
   WxCpDeptUserResult getUserListId(String cursor, Integer limit) throws WxErrorException;
 
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/101540">批量删除通讯录隐藏规则</a>。
+   * 仅通讯录同步应用可调用。
+   *
+   * @param ruleIds 规则 ID 列表，每次 1 至 100 个
+   * @throws IllegalArgumentException 列表为空、超过 100 个或包含 null
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deleteContactRules(List<Long> ruleIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供删除通讯录隐藏规则接口");
+  }
 }

@@ -280,5 +280,14 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     return WxCpDeptUserResult.fromJson(responseContent);
   }
 
-
+  @Override
+  public void deleteContactRules(List<Long> ruleIds) throws WxErrorException {
+    if (ruleIds == null || ruleIds.isEmpty() || ruleIds.size() > 100 || ruleIds.stream().anyMatch(id -> id == null)) {
+      throw new IllegalArgumentException("请提供 1 至 100 个规则 ID");
+    }
+    JsonObject body = new JsonObject();
+    body.add("rule_ids", WxCpGsonBuilder.create().toJsonTree(ruleIds));
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_DELETE);
+    mainService.post(url, body.toString());
+  }
 }

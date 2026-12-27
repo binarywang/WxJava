@@ -1235,6 +1235,8 @@ public interface WxCpApiPathConsts {
    * The interface User.
    */
   interface User {
+    /** 删除通讯录隐藏规则。 */
+    String CONTACT_RULE_DELETE = "/cgi-bin/contactrule/delete";
     /**
      * The constant USER_AUTHENTICATE.
      */
