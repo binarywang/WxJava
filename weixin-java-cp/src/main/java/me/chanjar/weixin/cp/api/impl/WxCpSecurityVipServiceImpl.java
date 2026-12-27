@@ -11,6 +11,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJob;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJobResult;
+import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipList;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
@@ -63,5 +64,17 @@ public class WxCpSecurityVipServiceImpl implements WxCpSecurityVipService {
     JsonObject request = new JsonObject();
     request.addProperty("jobid", jobId);
     return post(BATCH_DEL_JOB_RESULT, request, WxCpSecurityVipJobResult.class);
+  }
+
+  @Override
+  public WxCpSecurityVipList listUsers(String cursor, Integer limit) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    if (cursor != null) {
+      request.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      request.addProperty("limit", limit);
+    }
+    return post(LIST_VIP_USERS, request, WxCpSecurityVipList.class);
   }
 }

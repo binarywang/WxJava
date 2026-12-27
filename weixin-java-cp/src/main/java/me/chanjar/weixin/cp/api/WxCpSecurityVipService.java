@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJob;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJobResult;
+import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipList;
 
 import java.util.List;
 
@@ -44,4 +45,14 @@ public interface WxCpSecurityVipService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpSecurityVipJobResult getBatchDeleteJobResult(String jobId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99506">查询安全管理高级功能账号列表</a>。
+   *
+   * @param cursor 首次查询可传 null，续查使用 nextCursor
+   * @param limit 默认 100，最大 200
+   * @return 当前页成员及游标，根据 hasMore 判断是否继续查询
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpSecurityVipList listUsers(String cursor, Integer limit) throws WxErrorException;
 }

@@ -5,6 +5,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJob;
 import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipJobResult;
+import me.chanjar.weixin.cp.bean.security.WxCpSecurityVipList;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -64,5 +65,19 @@ public class WxCpSecurityVipTest {
     WxCpSecurityVipJobResult result = vip.getBatchDeleteJobResult(job.getJobId());
     assertEquals(result.getJobResult().getSuccessUserIdList().get(0), "a");
     assertEquals(result.getJobResult().getFailedUserIdList().get(0), "b");
+  }
+
+  @Test
+  public void followsHasMoreEvenWhenThePageIsShort() throws Exception {
+    String url = "https://api.test/cgi-bin/security/vip/list";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"userid_list\":[\"member\"]}");
+    when(cp.post(url, "{\"cursor\":\"next\",\"limit\":200}"))
+      .thenReturn("{\"errcode\":0,\"has_more\":false,\"userid_list\":[]}");
+    WxCpSecurityVipServiceImpl vip = new WxCpSecurityVipServiceImpl(cp);
+    WxCpSecurityVipList first = vip.listUsers(null, null);
+    assertEquals(first.getUserIdList().get(0), "member");
+    assertTrue(first.getHasMore());
+    assertFalse(vip.listUsers(first.getNextCursor(), 200).getHasMore());
   }
 }
