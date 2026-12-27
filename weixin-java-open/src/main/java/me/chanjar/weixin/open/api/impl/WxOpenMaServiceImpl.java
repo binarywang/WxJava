@@ -623,4 +623,18 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     body.addProperty("new_version", true);
     return postSensitive(API_FAST_NORMALIZE_BETA_WEAPP + "?action=query", body, WxOpenMaBetaUpgradeResult.class);
   }
+
+  @Override
+  public WxOpenMaSameEntityResult getBindOpenAccountEntity() throws WxErrorException {
+    return WxMaGsonBuilder.create().fromJson(get(API_GET_SAME_ENTITY, null), WxOpenMaSameEntityResult.class);
+  }
+
+  @Override
+  public WxOpenMaMpLinkResult getMpLinksForShow(int page, int num) throws WxErrorException {
+    if (page < 0 || num < 1 || num > 20) {
+      throw new IllegalArgumentException("页码从 0 开始，每页 1 至 20 条");
+    }
+    String response = get(API_GET_MP_LINK_FOR_SHOW, "page=" + page + "&num=" + num);
+    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaMpLinkResult.class);
+  }
 }

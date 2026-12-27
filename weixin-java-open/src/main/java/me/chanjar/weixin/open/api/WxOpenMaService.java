@@ -1038,4 +1038,33 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenMaBetaUpgradeResult queryBetaUpgradeTask(String taskId) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持查询个人升级版转正进度");
   }
+
+  /** 查询开放平台账号是否与小程序同主体。 */
+  String API_GET_SAME_ENTITY = "https://api.weixin.qq.com/cgi-bin/open/sameentity";
+
+  /** 获取可设置公众号列表。 */
+  String API_GET_MP_LINK_FOR_SHOW = "https://api.weixin.qq.com/wxa/getwxamplinkforshow";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_getbindopenaccountentity.html">查询开放平台账号是否与小程序同主体</a>。
+   *
+   * @return 小程序与已绑定的开放平台账号是否同主体
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaSameEntityResult getBindOpenAccountEntity() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询开放平台账号是否与小程序同主体");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/subscribe-component/api_getlinkforshow.html">获取可设置公众号列表</a>。
+   *
+   * @param page 页码，从 0 开始
+   * @param num 每页记录数，最多 20
+   * @return 公众号总数与当前页的昵称、AppID 和头像
+   * @throws IllegalArgumentException 页码或每页数量超出范围
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaMpLinkResult getMpLinksForShow(int page, int num) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持获取可设置公众号列表");
+  }
 }
