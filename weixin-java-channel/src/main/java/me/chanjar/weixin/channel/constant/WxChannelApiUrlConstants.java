@@ -813,4 +813,14 @@ public class WxChannelApiUrlConstants {
     /** 获取店铺人群数据 */
     String GET_SHOP_SALE_PROFILE_DATA_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/sale/profile/data/get";
   }
+
+  /** 视频号本地生活团购优惠。 */
+  public interface VoucherApi {
+    String UPLOAD_VOUCHER_CODE = "https://api.weixin.qq.com/channels/ec/voucher/codes/upload";
+    String GET_VOUCHER = "https://api.weixin.qq.com/channels/ec/voucher/get";
+    String GET_VOUCHER_LIST = "https://api.weixin.qq.com/channels/ec/voucher/get_list";
+    String CONSUME_VOUCHER = "https://api.weixin.qq.com/channels/ec/voucher/consume";
+    String REVOKE_VOUCHER = "https://api.weixin.qq.com/channels/ec/voucher/revoke";
+    String GET_VOUCHER_BILL_LIST = "https://api.weixin.qq.com/channels/ec/voucher/get_bill_list";
+  }
 }

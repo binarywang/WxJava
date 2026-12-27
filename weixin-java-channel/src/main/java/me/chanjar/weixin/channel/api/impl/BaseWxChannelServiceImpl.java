@@ -34,6 +34,7 @@ import java.util.concurrent.locks.Lock;
 @Slf4j
 public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService, RequestHttp<H, P> {
 
+  private final WxChannelVoucherService voucherService = new WxChannelVoucherServiceImpl(this);
   private final WxChannelBasicService basicService = new WxChannelBasicServiceImpl(this);
   private final WxChannelCategoryService categoryService = new WxChannelCategoryServiceImpl(this);
   private final WxChannelBrandService brandService = new WxChannelBrandServiceImpl(this);
@@ -244,7 +245,7 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.Channel);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken,
+      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uri,
         printResult ? dataForLog : "...",
         printResult ? result : "...");
       return result;
@@ -272,14 +273,14 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
       }
 
       if (error.getErrorCode() != 0) {
-        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken,
-          printResult ? dataForLog : "...", error);
+        log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uri,
+          printResult ? dataForLog : "...", printResult ? error : error.getErrorCode());
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken,
-        printResult ? dataForLog : "...", e.getMessage());
+      log.warn("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uri,
+        printResult ? dataForLog : "...", printResult ? e.getMessage() : e.getClass().getSimpleName());
       throw new WxRuntimeException(e);
     }
   }
@@ -557,4 +558,8 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
     return kfService;
   }
 
+  @Override
+  public WxChannelVoucherService getVoucherService() {
+    return voucherService;
+  }
 }

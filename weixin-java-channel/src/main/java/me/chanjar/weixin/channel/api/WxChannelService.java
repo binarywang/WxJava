@@ -339,4 +339,12 @@ public interface WxChannelService extends BaseWxChannelService {
     throw new UnsupportedOperationException("当前 WxChannelService 实现不支持电子面单服务");
   }
 
+  /**
+   * 视频号本地生活团购优惠。
+   *
+   * @return 用户券管理和账单服务
+   */
+  default WxChannelVoucherService getVoucherService() {
+    return new me.chanjar.weixin.channel.api.impl.WxChannelVoucherServiceImpl(this);
+  }
 }
