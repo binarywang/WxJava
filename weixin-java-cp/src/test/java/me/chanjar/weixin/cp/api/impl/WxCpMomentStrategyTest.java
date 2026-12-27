@@ -1,9 +1,13 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyPrivilege;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRangeNode;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -64,5 +68,18 @@ public class WxCpMomentStrategyTest {
     assertEquals(last.getRange().get(0).getType().intValue(), 2);
     assertEquals(last.getRange().get(0).getPartyId().longValue(), 3L);
     assertNull(last.getNextCursor());
+  }
+
+  @Test
+  public void createsWithExplicitFalseAndMemberRange() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/moment_strategy/create";
+    when(cp.post(url, "{\"parent_id\":0,\"strategy_name\":\"sales\",\"admin_list\":[\"boss\"],"
+      + "\"privilege\":{\"send_moment\":false},\"range\":[{\"type\":1,\"userid\":\"u\"}]}"))
+      .thenReturn("{\"errcode\":0,\"strategy_id\":125}");
+    WxCpMomentStrategyCreateRequest request = new WxCpMomentStrategyCreateRequest()
+      .setParentId(0L).setStrategyName("sales").setAdminList(Collections.singletonList("boss"))
+      .setPrivilege(new WxCpMomentStrategyPrivilege().setSendMoment(false))
+      .setRange(Collections.singletonList(new WxCpStrategyRangeNode().setType(1).setUserId("u")));
+    assertEquals(service.createMomentStrategy(request).getStrategyId().longValue(), 125L);
   }
 }

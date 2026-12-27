@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyEditRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpCustomerStrategyInfo;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyCreateRequest;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyCreateResult;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
@@ -107,5 +108,16 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpStrategyRange getMomentStrategyRange(long strategyId, String cursor, Integer limit)
+    throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94890">创建客户朋友圈规则组</a>。
+   * 请串行创建，子组继承父组权限。
+   *
+   * @param request 名称、管理员、权限和管理范围。
+   * @return 新规则组 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpStrategyCreateResult createMomentStrategy(WxCpMomentStrategyCreateRequest request)
     throws WxErrorException;
 }
