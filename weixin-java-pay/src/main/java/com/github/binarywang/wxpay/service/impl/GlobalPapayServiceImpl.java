@@ -101,4 +101,14 @@ public class GlobalPapayServiceImpl implements GlobalPapayService {
     String path = String.format("/v3/global/papay/contracts/%s", GlobalPayUtils.encode(contractId));
     return getContract(path, merchantParams(merchant));
   }
+
+  @Override
+  public GlobalPapayContract queryContractByCode(
+    String outContractCode, int planId, GlobalPapayMerchant merchant) throws WxPayException {
+    String path = String.format("/v3/global/papay/contracts/out-contract-code/%s",
+      GlobalPayUtils.encode(outContractCode));
+    JsonObject params = merchantParams(merchant);
+    params.addProperty("plan_id", planId);
+    return getContract(path, params);
+  }
 }

@@ -69,4 +69,16 @@ public interface GlobalPapayService {
    */
   GlobalPapayContract queryContract(String contractId, GlobalPapayMerchant merchant)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013015477">按模板和商户协议号查询签约</a>。
+   *
+   * @param outContractCode 签约时提供的商户协议号
+   * @param planId 协议模板 ID
+   * @param merchant 商户身份。直连商户可传 null 使用配置中的应用 ID，机构模式需指定子商户号
+   * @return 对应模板下的签约关系和协议状态
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalPapayContract queryContractByCode(
+    String outContractCode, int planId, GlobalPapayMerchant merchant) throws WxPayException;
 }
