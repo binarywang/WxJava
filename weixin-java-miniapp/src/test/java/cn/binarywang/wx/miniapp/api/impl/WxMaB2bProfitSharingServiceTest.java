@@ -16,12 +16,12 @@ public class WxMaB2bProfitSharingServiceTest {
   @Test
   public void addProfitSharingAccount() throws Exception {
     WxMaB2bAddProfitSharingAccountRequest request = new WxMaB2bAddProfitSharingAccountRequest()
-      .setProfitSharingRelationType("SERVICE_PROVIDER")
-      .setPayeeType("MCHID")
+      .setProfitSharingRelationType("RELATION_TYPE_SERVICE_PROVIDER")
+      .setPayeeType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setPayeeId("recipient");
     when(client.post("https://api.weixin.qq.com/retail/B2b/addprofitsharingaccount"
-      + "?pay_sig=36597058219a9d4b0c5da14823558198634c290679c9ac0d0f2151e522417bf7",
-      "{\"profit_sharing_relation_type\":\"SERVICE_PROVIDER\",\"payee_type\":\"MCHID\","
+      + "?pay_sig=198abb4c062785b169e51f8657910cb226e543a9c5f672c9e715a2bdc6849633",
+      "{\"profit_sharing_relation_type\":\"RELATION_TYPE_SERVICE_PROVIDER\",\"payee_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\","
       + "\"payee_id\":\"recipient\"}"))
       .thenReturn("{\"errcode\":0}");
     assertEquals(service.addProfitSharingAccount(request, "test-key").getErrcode().intValue(), 0);
@@ -30,11 +30,11 @@ public class WxMaB2bProfitSharingServiceTest {
   @Test
   public void deleteProfitSharingAccount() throws Exception {
     WxMaB2bDeleteProfitSharingAccountRequest request = new WxMaB2bDeleteProfitSharingAccountRequest()
-      .setPayeeType("MCHID")
+      .setPayeeType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setPayeeId("recipient");
     when(client.post("https://api.weixin.qq.com/retail/B2b/delprofitsharingaccount"
-      + "?pay_sig=b3cf432980e6724ad2384c5d5e85fe6442dee7a7b00cc706747fef583ea4fe13",
-      "{\"payee_type\":\"MCHID\",\"payee_id\":\"recipient\"}"))
+      + "?pay_sig=6343deb9d474ff001a4ed291cf6cbfe19abd0349b22cd63ca7a56138de03455d",
+      "{\"payee_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\",\"payee_id\":\"recipient\"}"))
       .thenReturn("{\"errcode\":0}");
     assertEquals(service.deleteProfitSharingAccount(request, "test-key").getErrcode().intValue(), 0);
   }
@@ -57,11 +57,11 @@ public class WxMaB2bProfitSharingServiceTest {
       .setMchid("m")
       .setOutTradeNo("t")
       .setProfitFee(100L)
-      .setReceiverType("MCHID")
+      .setReceiverType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setReceiverAccount("recipient");
     when(client.post("https://api.weixin.qq.com/retail/B2b/createprofitsharingorder"
-      + "?pay_sig=4de53e4751621a56dbb5c6f54a8a0c642eaf5367c21bac386a2f0bf69bcb24af",
-      "{\"mchid\":\"m\",\"out_trade_no\":\"t\",\"profit_fee\":100,\"receiver_type\":\"MCHID\","
+      + "?pay_sig=46d2a8a7de79ed2a1e6094cb2c7fef1e4259736ff611b359d26d2af23710693e",
+      "{\"mchid\":\"m\",\"out_trade_no\":\"t\",\"profit_fee\":100,\"receiver_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\","
       + "\"receiver_account\":\"recipient\"}"))
       .thenReturn("{\"errcode\":0}");
     assertEquals(service.createProfitSharingOrder(request, "test-key").getErrcode().intValue(), 0);
@@ -71,12 +71,12 @@ public class WxMaB2bProfitSharingServiceTest {
   public void queryProfitSharingOrder() throws Exception {
     WxMaB2bQueryProfitSharingOrderRequest request = new WxMaB2bQueryProfitSharingOrderRequest()
       .setOutTradeNo("t")
-      .setReceiverType("MCHID")
+      .setReceiverType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setReceiverAccount("recipient")
       .setMchid("m");
     when(client.post("https://api.weixin.qq.com/retail/B2b/queryprofitsharingorder"
-      + "?pay_sig=ab9116c988cd0089c9750cc578b20f0b0f2a431ec5d69f733b1e7b8e51148797",
-      "{\"out_trade_no\":\"t\",\"receiver_type\":\"MCHID\",\"receiver_account\":\"recipient\","
+      + "?pay_sig=228171338cbcfcb9062a2dea39cc1c260a67a91b5ba90520453b25e6bc641b14",
+      "{\"out_trade_no\":\"t\",\"receiver_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\",\"receiver_account\":\"recipient\","
       + "\"mchid\":\"m\"}"))
       .thenReturn("{\"errcode\":0,\"order_status\":1}");
     assertEquals(service.queryProfitSharingOrder(request, "test-key").getOrderStatus().intValue(), 1);
@@ -111,13 +111,13 @@ public class WxMaB2bProfitSharingServiceTest {
     WxMaB2bRefundProfitSharingRequest request = new WxMaB2bRefundProfitSharingRequest()
       .setOutTradeNo("t")
       .setOutRefundNo("r")
-      .setPayeeType("MCHID")
+      .setPayeeType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setPayeeId("recipient")
       .setMchid("m")
       .setRefundAmt(100L);
     when(client.post("https://api.weixin.qq.com/retail/B2b/refundprofitsharing"
-      + "?pay_sig=e06b0cb0de15cb36804ea998f908a9233f01202099f107a7d79c4e1a876814dd",
-      "{\"out_trade_no\":\"t\",\"out_refund_no\":\"r\",\"payee_type\":\"MCHID\","
+      + "?pay_sig=8935e7a35b8ad71c368c742234a6f98381c81124852d00993215c02a1b117610",
+      "{\"out_trade_no\":\"t\",\"out_refund_no\":\"r\",\"payee_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\","
       + "\"payee_id\":\"recipient\",\"mchid\":\"m\",\"refund_amt\":100}"))
       .thenReturn("{\"errcode\":0}");
     assertEquals(service.refundProfitSharing(request, "test-key").getErrcode().intValue(), 0);
@@ -129,11 +129,11 @@ public class WxMaB2bProfitSharingServiceTest {
       .setOutTradeNo("t")
       .setOutRefundNo("r")
       .setMchid("m")
-      .setPayeeType("MCHID")
+      .setPayeeType("PAYEE_TYPE_EXTERNAL_MERCHANT")
       .setPayeeId("recipient");
     when(client.post("https://api.weixin.qq.com/retail/B2b/queryrefundprofitsharingorder"
-      + "?pay_sig=6c2ff2e93a51a0166590b349e2aec434606dff57a9e81e43c8f72b92a9f8ae96",
-      "{\"out_trade_no\":\"t\",\"out_refund_no\":\"r\",\"mchid\":\"m\",\"payee_type\":\"MCHID\","
+      + "?pay_sig=02e522470be6c01f3c44101a9322260e4e101c556453373f075143ca6fb7fb36",
+      "{\"out_trade_no\":\"t\",\"out_refund_no\":\"r\",\"mchid\":\"m\",\"payee_type\":\"PAYEE_TYPE_EXTERNAL_MERCHANT\","
       + "\"payee_id\":\"recipient\"}"))
       .thenReturn("{\"errcode\":0,\"order_status\":2}");
     assertEquals(service.queryProfitSharingRefund(request, "test-key").getOrderStatus().intValue(), 2);

@@ -231,7 +231,7 @@ public interface WxMaB2bService {
    *
    * @param request 查询分账结果参数
    * @param appKey 当前环境的商户 AppKey，用于计算支付签名
-   * @return 查询分账结果结果
+   * @return 分账结果
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaB2bQueryProfitSharingOrderResponse queryProfitSharingOrder(WxMaB2bQueryProfitSharingOrderRequest request, String appKey) throws WxErrorException;
@@ -271,7 +271,7 @@ public interface WxMaB2bService {
    *
    * @param request 查询分账回退结果参数
    * @param appKey 当前环境的商户 AppKey，用于计算支付签名
-   * @return 查询分账回退结果结果
+   * @return 分账回退结果
    * @throws WxErrorException 微信接口调用失败
    */
   WxMaB2bQueryProfitSharingRefundResponse queryProfitSharingRefund(WxMaB2bQueryProfitSharingRefundRequest request, String appKey) throws WxErrorException;
