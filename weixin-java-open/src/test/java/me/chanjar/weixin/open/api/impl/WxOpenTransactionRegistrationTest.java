@@ -269,4 +269,28 @@ public class WxOpenTransactionRegistrationTest {
     String envelope = "<xml><Encrypt><![CDATA[" + encrypted + "]]></Encrypt></xml>";
     return WxOpenXmlMessage.fromEncryptedXml(envelope, config, timestamp, nonce, signature);
   }
+
+  @Test
+  public void parsesRepeatedAppealMaterialsAndOptionalAuditFields() throws Exception {
+    String material = "<material><illegal_material><content>" + PHONE + "</content><content_url>example</content_url>"
+      + "</illegal_material><appeal_material><reason>test</reason><proof_material_id>first</proof_material_id>"
+      + "<proof_material_id>second</proof_material_id></appeal_material></material>";
+    String xml = "<xml><Event>wxa_appeal_record</Event><appid>" + APPID + "</appid>"
+      + "<appeal_record_id>5000000000</appeal_record_id><appeal_time>2200000000</appeal_time>"
+      + "<appeal_count>1</appeal_count><appeal_from>0</appeal_from><appeal_status>1</appeal_status>"
+      + "<punish_description>" + OPENID + "</punish_description>" + material + material + "</xml>";
+    try (LogCapture logs = new LogCapture()) {
+      WxOpenXmlMessage event = decryptEvent(xml);
+      assertEquals(event.getSubAppId(), APPID);
+      assertEquals(event.getAppealRecordId(), Long.valueOf(5000000000L));
+      assertEquals(event.getAppealTime(), Long.valueOf(2200000000L));
+      assertEquals(event.getAppealStatus(), Integer.valueOf(1));
+      assertNull(event.getAuditTime());
+      assertEquals(event.getAppealMaterials().size(), 2);
+      assertEquals(event.getAppealMaterials().get(0).getIllegalMaterial().getContent(), PHONE);
+      assertEquals(event.getAppealMaterials().get(1).getAppealMaterial().getProofMaterialIds().get(1), "second");
+      assertSafe(event.toString());
+      logs.assertSafe();
+    }
+  }
 }

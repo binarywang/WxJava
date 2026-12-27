@@ -7,6 +7,7 @@ import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 import java.util.List;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.open.bean.ma.WxOpenMaAppealMaterial;
 
 /** 小程序申诉记录。 */
@@ -68,9 +69,11 @@ public class WxOpenMaAppealRecordsResult extends WxOpenResult {
   public static class Material implements Serializable {
     private static final long serialVersionUID = 1L;
 
+    @WxXmlAlias("illegal_material")
     @SerializedName("illegal_material")
     private IllegalMaterial illegalMaterial;
 
+    @WxXmlAlias("appeal_material")
     @SerializedName("appeal_material")
     private WxOpenMaAppealMaterial appealMaterial;
   }
@@ -82,10 +85,12 @@ public class WxOpenMaAppealRecordsResult extends WxOpenResult {
     private static final long serialVersionUID = 1L;
 
     /** 违规内容。 */
+    @WxXmlAlias("content")
     @SerializedName("content")
     private String content;
 
     /** 违规链接。 */
+    @WxXmlAlias("content_url")
     @SerializedName("content_url")
     private String contentUrl;
   }

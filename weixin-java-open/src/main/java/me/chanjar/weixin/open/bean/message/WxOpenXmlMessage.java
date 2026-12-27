@@ -2,6 +2,7 @@ package me.chanjar.weixin.open.bean.message;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
+import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 import lombok.Data;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
@@ -9,6 +10,7 @@ import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
+import me.chanjar.weixin.open.bean.result.WxOpenMaAppealRecordsResult;
 import me.chanjar.weixin.open.util.WxOpenCryptUtil;
 import me.chanjar.weixin.open.util.xml.XStreamTransformer;
 import org.apache.commons.io.IOUtils;
@@ -17,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * @author <a href="https://github.com/007gzs">007</a>
@@ -75,6 +78,38 @@ public class WxOpenXmlMessage implements Serializable {
     @WxXmlAlias("operation_time")
     private Long operationTime;
   }
+
+  /** 小程序申诉状态通知 wxa_appeal_record 的申诉单 ID，小程序 AppID 通过 getSubAppId() 获取。 */
+  @WxXmlAlias("appeal_record_id")
+  private Long appealRecordId;
+
+  @WxXmlAlias("appeal_time")
+  private Long appealTime;
+
+  @WxXmlAlias("appeal_count")
+  private Integer appealCount;
+
+  @WxXmlAlias("appeal_from")
+  private Integer appealFrom;
+
+  /** 1 处理中，2 不通过，3 通过，4 撤销。 */
+  @WxXmlAlias("appeal_status")
+  private Integer appealStatus;
+
+  @WxXmlAlias("audit_time")
+  private Long auditTime;
+
+  @WxXmlAlias("audit_reason")
+  @ToString.Exclude
+  private String auditReason;
+
+  @WxXmlAlias("punish_description")
+  @ToString.Exclude
+  private String punishDescription;
+
+  @WxXmlImplicit(itemFieldName = "material")
+  @ToString.Exclude
+  private List<WxOpenMaAppealRecordsResult.Material> appealMaterials;
 
   @WxXmlAlias("InfoType")
   @WxXmlCData
@@ -380,6 +415,8 @@ public class WxOpenXmlMessage implements Serializable {
     } else if (wxOpenXmlMessage.getPersonalAuthorizationNotify() != null
       || "betaapp_personal_authorization_apply_event".equals(wxOpenXmlMessage.getEvent())) {
       log.debug("收到试用小程序个人转正通知");
+    } else if ("wxa_appeal_record".equals(wxOpenXmlMessage.getEvent()) || wxOpenXmlMessage.getAppealRecordId() != null) {
+      log.debug("收到小程序申诉通知，状态：{}", wxOpenXmlMessage.getAppealStatus());
     } else {
       log.debug("解密后的原始xml消息内容：{}", plainText);
     }
