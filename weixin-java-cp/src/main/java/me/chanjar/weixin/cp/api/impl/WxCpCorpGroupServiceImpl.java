@@ -15,6 +15,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -24,6 +25,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAI
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_CORPINFO_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_GROUP;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_USER_CUSTOM_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
 
 /**
@@ -120,5 +122,15 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
       request.addProperty("pending_corpid", pendingCorpId);
     }
     return executeChainRequest(GET_CHAIN_CORPINFO, request, WxCpChainCorpInfoResult.class);
+  }
+
+  @Override
+  public WxCpChainUserIdResult getChainUserCustomId(String chainId, String corpId, String userId)
+    throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    request.addProperty("corpid", corpId);
+    request.addProperty("userid", userId);
+    return executeChainRequest(GET_CHAIN_USER_CUSTOM_ID, request, WxCpChainUserIdResult.class);
   }
 }

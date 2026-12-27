@@ -88,4 +88,13 @@ public class WxCpChainDirectoryTest {
     assertEquals(pending.getCustomId(), "custom");
     assertFalse(pending.getJoined());
   }
+
+  @Test
+  public void preservesUnsignedUserIdentifierAsText() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/corpgroup/corp/get_chain_user_custom_id",
+      "{\"chain_id\":\"one\",\"corpid\":\"corp\",\"userid\":\"member\"}"))
+      .thenReturn("{\"errcode\":0,\"user_custom_id\":\"18446744073709551614\"}");
+    assertEquals(new WxCpCorpGroupServiceImpl(cp).getChainUserCustomId("one", "corp", "member").getUserCustomId(),
+      "18446744073709551614");
+  }
 }

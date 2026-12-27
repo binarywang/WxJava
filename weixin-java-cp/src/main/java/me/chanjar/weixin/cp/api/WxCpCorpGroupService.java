@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 
 import java.util.List;
@@ -80,5 +81,19 @@ public interface WxCpCorpGroupService {
   default WxCpChainCorpInfoResult getChainCorpInfo(String chainId, String corpId, String pendingCorpId)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询上下游企业详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97441">查询上下游成员自定义 ID</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param corpId 企业 ID
+   * @param userId 企业成员 userid
+   * @return 导入时指定的成员自定义 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainUserIdResult getChainUserCustomId(String chainId, String corpId, String userId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询上下游成员自定义 ID");
   }
 }
