@@ -110,6 +110,7 @@ public class WxMaApiUrlConstants {
     String DELIVERY_USER_QUERY_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/userquery";
     String DELIVERY_PATH_NOTIFY_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/pathnotify";
 
+    String SCATTER_COMPLAINT_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/scatter/update_complaint_result";
     String SCATTER_CANCEL_ORDER_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/cancel_order";
     String SCATTER_UPDATE_ORDER_FEE_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/fee";
     String SCATTER_REFUND_ORDER_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/single_waybill/refund_order";

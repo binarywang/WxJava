@@ -271,4 +271,18 @@ public interface WxMaExpressService {
   default WxMaExpressDeliveryUserBindingResult deliveryPathNotify(WxMaExpressDeliveryPathNotifyRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 deliveryPathNotify");
   }
+
+  /**
+   * 运力公司上报用户投诉处理结果。SDK 在查询串和请求体中自动填写接口调用凭证。
+   *
+   * @param request 下单事件 Token、运单 ID、处理结果和说明
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_scatterupdatecomplainresult.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse scatterUpdateComplaintResult(WxMaExpressScatterComplaintRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 scatterUpdateComplaintResult");
+  }
 }

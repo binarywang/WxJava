@@ -20,6 +20,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Express.*;
 
@@ -150,5 +152,20 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
   @Override
   public WxMaExpressDeliveryUserBindingResult deliveryPathNotify(WxMaExpressDeliveryPathNotifyRequest request) throws WxErrorException {
     return WxMaExpressApi.post(this.service, DELIVERY_PATH_NOTIFY_URL, request, WxMaExpressDeliveryUserBindingResult.class);
+  }
+
+  @Override
+  public WxMaBaseResponse scatterUpdateComplaintResult(WxMaExpressScatterComplaintRequest request)
+    throws WxErrorException {
+    try {
+      WxMaExpressComplaintExecutor executor = new WxMaExpressComplaintExecutor(
+        SimplePostRequestExecutor.create(service.getRequestHttp()));
+      String response = service.execute(executor, SCATTER_COMPLAINT_URL, request);
+      return WxMaGsonBuilder.create().fromJson(response, WxMaBaseResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }
