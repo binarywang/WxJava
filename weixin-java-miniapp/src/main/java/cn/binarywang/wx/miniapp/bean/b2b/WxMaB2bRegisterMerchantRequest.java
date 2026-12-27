@@ -44,6 +44,14 @@ public class WxMaB2bRegisterMerchantRequest implements Serializable {
   @SerializedName("organization_type")
   private Integer organizationType;
 
+  /** 是否忽略同主体，未设置时不传。 */
+  @SerializedName("ignore_same_entity")
+  private Boolean ignoreSameEntity;
+
+  /** 是否启动轮询任务，未设置时不传。 */
+  @SerializedName("launch_poll_task")
+  private Boolean launchPollTask;
+
   /** 必填。 */
   @SerializedName("qualification")
   private Qualification qualification;

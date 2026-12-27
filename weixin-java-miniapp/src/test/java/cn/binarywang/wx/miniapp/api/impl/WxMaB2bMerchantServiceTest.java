@@ -17,16 +17,19 @@ public class WxMaB2bMerchantServiceTest {
   public void registerMerchant() throws Exception {
     WxMaB2bRegisterMerchantRequest request = new WxMaB2bRegisterMerchantRequest()
       .setAccountInfo(new WxMaB2bRegisterMerchantRequest.AccountInfo()
-      .setAccountBank("bank"))
+        .setAccountBank("bank"))
       .setContactInfo(new WxMaB2bRegisterMerchantRequest.ContactInfo()
-      .setContactName("test"))
+        .setContactName("test"))
       .setMerchantShortname("test")
       .setOrganizationType(1)
+      .setIgnoreSameEntity(false)
+      .setLaunchPollTask(true)
       .setQualification(new WxMaB2bRegisterMerchantRequest.Qualification()
-      .setQualifications("[\"id\"]"));
+        .setQualifications("[\"id\"]"));
     when(client.post("https://api.weixin.qq.com/retail/B2b/retailregistermch",
       "{\"account_info\":{\"account_bank\":\"bank\"},\"contact_info\":{\"contact_name\":\"test\"},"
       + "\"merchant_shortname\":\"test\",\"organization_type\":1,"
+      + "\"ignore_same_entity\":false,\"launch_poll_task\":true,"
       + "\"qualification\":{\"qualifications\":\"[\\\"id\\\"]\"}}"))
       .thenReturn("{\"errcode\":0,\"order_no\":\"registration\"}");
     assertEquals(service.registerMerchant(request).getOrderNo(), "registration");
@@ -112,7 +115,11 @@ public class WxMaB2bMerchantServiceTest {
       .setSubMchid("merchant");
     when(client.post("https://api.weixin.qq.com/retail/B2b/getwqfchargefee",
       "{\"sub_mchid\":\"merchant\"}"))
-      .thenReturn("{\"errcode\":0,\"uncertified_charge_fee_numerator\":20}");
-    assertEquals(service.getBankTransferFee(request).getUncertifiedChargeFeeNumerator().intValue(), 20);
+      .thenReturn("{\"errcode\":0,\"uncertified_charge_fee_numerator\":20,"
+        + "\"effect_time\":\"2026-01-01T00:00:00+08:00\",\"expire_time\":\"2027-01-01T00:00:00+08:00\"}");
+    WxMaB2bUpdateBankTransferFeeResponse fee = service.getBankTransferFee(request);
+    assertEquals(fee.getUncertifiedChargeFeeNumerator().intValue(), 20);
+    assertEquals(fee.getEffectTime(), "2026-01-01T00:00:00+08:00");
+    assertEquals(fee.getExpireTime(), "2027-01-01T00:00:00+08:00");
   }
 }

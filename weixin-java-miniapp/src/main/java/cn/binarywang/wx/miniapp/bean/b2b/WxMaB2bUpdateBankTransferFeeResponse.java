@@ -21,4 +21,12 @@ public class WxMaB2bUpdateBankTransferFeeResponse extends WxMaBaseResponse {
 
   @SerializedName("uncertified_charge_fee_numerator")
   private Integer uncertifiedChargeFeeNumerator;
+
+  /** 费率生效时间。 */
+  @SerializedName("effect_time")
+  private String effectTime;
+
+  /** 费率到期时间。 */
+  @SerializedName("expire_time")
+  private String expireTime;
 }
