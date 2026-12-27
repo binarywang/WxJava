@@ -87,4 +87,11 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
       GlobalPayUtils.encode(transactionId));
     postMerchant(path, subMchId);
   }
+
+  @Override
+  public void reverseMicropayByOutTradeNo(String outTradeNo, String subMchId) throws WxPayException {
+    String path = String.format("/v3/global/micropay/transactions/out-trade-no/%s/reverse",
+      GlobalPayUtils.encode(outTradeNo));
+    postMerchant(path, subMchId);
+  }
 }

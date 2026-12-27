@@ -99,4 +99,12 @@ public class GlobalTransactionTest {
     client.getGlobalTransactionService().reverseMicropay("001", null);
     client.check("POST", "/v3/global/micropay/transactions/id/001/reverse", "{\"mchid\":\"merchant\"}");
   }
+
+  @Test
+  public void reversesPartnerMicropayByMerchantOrderNumber() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("");
+    client.getGlobalTransactionService().reverseMicropayByOutTradeNo("a+b", "sub");
+    client.check("POST", "/v3/global/micropay/transactions/out-trade-no/a%2Bb/reverse",
+      "{\"sp_mchid\":\"merchant\",\"sub_mchid\":\"sub\"}");
+  }
 }
