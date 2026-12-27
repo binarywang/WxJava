@@ -7,6 +7,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_QRCODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_TAGLINK;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.IMG_UPLOAD_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.IMG_UPLOAD_V2_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.UPLOAD_QUALIFICATION_FILE;
 
 import java.io.File;
@@ -15,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
 import com.binarywang.wxjava.store.bean.image.StoreImageInfo;
+import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
 import com.binarywang.wxjava.store.bean.image.QualificationFileResponse;
 import com.binarywang.wxjava.store.bean.image.UploadImageResponse;
@@ -29,6 +31,7 @@ import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
+import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
 /**
  * @author <a href="https://github.com/lixize">Zeyes</a>
@@ -122,4 +125,18 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     return ResponseUtils.decode(resJson, ShopTagLinkResponse.class);
   }
 
+  @Override
+  public UploadImageV2Response uploadImgV2(int sceneType, String imgUrl) throws WxErrorException {
+    String url = IMG_UPLOAD_V2_URL + "?scene_type=" + sceneType + "&upload_type=1";
+    String payload = GsonHelper.buildJsonObject("img_url", imgUrl).toString();
+    String json = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService), url, payload);
+    return ResponseUtils.decode(json, UploadImageV2Response.class);
+  }
+
+  @Override
+  public UploadImageV2Response uploadImgV2(int sceneType, File file) throws WxErrorException {
+    String url = IMG_UPLOAD_V2_URL + "?scene_type=" + sceneType + "&upload_type=0";
+    String json = shopService.executeWithoutLog(StoreFileUploadRequestExecutor.create(shopService), url, file);
+    return ResponseUtils.decode(json, UploadImageV2Response.class);
+  }
 }

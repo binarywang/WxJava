@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.api;
 import java.io.File;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
 import com.binarywang.wxjava.store.bean.image.StoreImageInfo;
+import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
 import com.binarywang.wxjava.store.bean.image.QualificationFileResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopH5UrlResponse;
@@ -99,4 +100,24 @@ public interface WxStoreBasicService {
    * @return AddressCodeResponse
    */
   AddressCodeResponse getAddressCode(Integer code) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_img_uploadv2.html">上传图片 V2</a>。
+   *
+   * @param sceneType 图片场景，170 表示售后
+   * @param imgUrl 图片直链，不支持跳转
+   * @return 包含图片链接的上传结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  UploadImageV2Response uploadImgV2(int sceneType, String imgUrl) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_img_uploadv2.html">上传图片 V2</a>。
+   *
+   * @param sceneType 图片场景，170 表示售后
+   * @param file 图片文件，售后场景最大 10 MB
+   * @return 包含图片链接的上传结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  UploadImageV2Response uploadImgV2(int sceneType, File file) throws WxErrorException;
 }

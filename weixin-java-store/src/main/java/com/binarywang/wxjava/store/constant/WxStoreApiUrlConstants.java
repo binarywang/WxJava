@@ -28,6 +28,7 @@ public class WxStoreApiUrlConstants {
     String GET_SHOP_INFO = "https://api.weixin.qq.com/channels/ec/basics/info/get";
     /** 上传图片 */
     String IMG_UPLOAD_URL = "https://api.weixin.qq.com/shop/ec/basics/img/upload";
+    String IMG_UPLOAD_V2_URL = "https://api.weixin.qq.com/shop/ec/basics/img/uploadv2";
     /** 上传资质图片 */
     String UPLOAD_QUALIFICATION_FILE = "https://api.weixin.qq.com/shop/ec/basics/qualification/upload";
     /** 下载图片 */
