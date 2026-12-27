@@ -1,0 +1,80 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import java.util.Arrays;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class GlobalRefundTest {
+
+  @Test
+  public void submitsDirectRefundWithoutAssumingFinalStatus() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"001\",\"out_refund_no\":\"refund-1\","
+      + "\"create_time\":\"2026-01-02T10:20:00+08:00\",\"amount\":{\"refund\":50,\"settlement_refund\":56,"
+      + "\"exchange_rate\":{\"type\":\"SETTLEMENT_RATE\",\"rate\":1234000000}},"
+      + "\"detail\":[{\"promotion_id\":\"p1\",\"refund_amount\":3}]}");
+    GlobalRefundRequest request = request().setTransactionId("tx").setSpMchId("unused")
+      .setSource("REFUND_SOURCE_UNSETTLED_FUNDS").setReason("退款").setNotifyUrl("https://example.org/refund");
+    GlobalRefundResult result = client.getGlobalRefundService().refund(request);
+    client.check("POST", "/v3/global/refunds", "{\"mchid\":\"merchant\",\"appid\":\"configured\","
+      + "\"transaction_id\":\"tx\",\"out_refund_no\":\"refund-1\",\"amount\":{\"refund\":50,\"total\":100,\"currency\":\"HKD\"},"
+      + "\"source\":\"REFUND_SOURCE_UNSETTLED_FUNDS\",\"reason\":\"退款\",\"notify_url\":\"https://example.org/refund\"}");
+    assertNull(request.getAppId());
+    assertEquals(result.getId(), "001");
+    assertNull(result.getStatus());
+    assertEquals(result.getAmount().getExchangeRate().getRate().longValue(), 1234000000L);
+    assertEquals(result.getDetail().get(0).getRefundAmount().longValue(), 3L);
+  }
+
+  private GlobalRefundRequest request() {
+    return new GlobalRefundRequest().setOutRefundNo("refund-1")
+      .setAmount(new GlobalRefundRequest.Amount().setTotal(100L).setRefund(50L).setCurrency("HKD"));
+  }
+
+  @Test
+  public void sendsPartnerFundingInsideAmount() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"id\":\"r\",\"amount\":{\"from\":["
+      + "{\"fund_source\":\"ORDER_REFUNDABLE_BALANCE\",\"amount\":50}]}}");
+    GlobalRefundRequest request = request().setOutTradeNo("order").setSubMchId("sub").setSubAppId("child");
+    request.getAmount().setFrom(Arrays.asList(
+      new GlobalRefundFunding().setFundSource("ORDER_REFUNDABLE_BALANCE").setAmount(30L),
+      new GlobalRefundFunding().setFundSource("FUNDS_REFUNDABLE_BALANCE").setAmount(20L)));
+    GlobalRefundResult result = client.getGlobalRefundService().refund(request);
+    client.check("POST", "/v3/global/refunds", "{\"sp_mchid\":\"merchant\",\"sp_appid\":\"configured\","
+      + "\"sub_mchid\":\"sub\",\"sub_appid\":\"child\",\"out_trade_no\":\"order\",\"out_refund_no\":\"refund-1\","
+      + "\"amount\":{\"refund\":50,\"total\":100,\"currency\":\"HKD\",\"from\":["
+      + "{\"fund_source\":\"ORDER_REFUNDABLE_BALANCE\",\"amount\":30},"
+      + "{\"fund_source\":\"FUNDS_REFUNDABLE_BALANCE\",\"amount\":20}]}}");
+    assertEquals(result.getAmount().getFrom().get(0).getAmount().longValue(), 50L);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsBothOrderIdentifiers() throws Exception {
+    new GlobalPayTestClient("{}").getGlobalRefundService()
+      .refund(request().setTransactionId("tx").setOutTradeNo("order"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsIncorrectFundingTotal() throws Exception {
+    GlobalRefundRequest request = request().setTransactionId("tx");
+    request.getAmount().setFrom(Arrays.asList(new GlobalRefundFunding().setFundSource("one").setAmount(20L)));
+    new GlobalPayTestClient("{}").getGlobalRefundService().refund(request);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsDuplicateFundingSources() throws Exception {
+    GlobalRefundRequest request = request().setTransactionId("tx");
+    GlobalRefundFunding first = new GlobalRefundFunding().setFundSource("one").setAmount(25L);
+    request.getAmount().setFrom(Arrays.asList(first, first));
+    new GlobalPayTestClient("{}").getGlobalRefundService().refund(request);
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void rejectsUnsupportedJoddClient() {
+    new WxPayServiceJoddHttpImpl().getGlobalRefundService();
+  }
+}

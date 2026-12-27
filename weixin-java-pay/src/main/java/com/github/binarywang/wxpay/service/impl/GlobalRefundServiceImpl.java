@@ -1,0 +1,81 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalRefundResult;
+import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.GlobalRefundService;
+import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** 境外交易退款。 */
+@RequiredArgsConstructor
+public class GlobalRefundServiceImpl implements GlobalRefundService {
+  private static final Gson GSON = new Gson();
+  private final WxPayService payService;
+
+  private static void checkOrder(String transactionId, String outTradeNo) throws WxPayException {
+    if (StringUtils.isBlank(transactionId) == StringUtils.isBlank(outTradeNo)) {
+      throw new WxPayException("微信支付订单号和商户订单号必须且只能指定一个");
+    }
+  }
+
+  private static void checkAmount(GlobalRefundRequest.Amount amount) throws WxPayException {
+    if (amount == null || amount.getRefund() == null || amount.getTotal() == null
+      || amount.getRefund() <= 0 || amount.getRefund() > amount.getTotal() || StringUtils.isBlank(amount.getCurrency())) {
+      throw new WxPayException("请提供有效的退款金额、原订单金额和标价币种");
+    }
+    if (amount.getFrom() == null) {
+      return;
+    }
+    Set<String> sources = new HashSet<>();
+    long remaining = amount.getRefund();
+    for (GlobalRefundFunding funding : amount.getFrom()) {
+      if (funding == null || StringUtils.isBlank(funding.getFundSource()) || !sources.add(funding.getFundSource())
+        || funding.getAmount() == null || funding.getAmount() < 0 || funding.getAmount() > remaining) {
+        throw new WxPayException("退款出资来源重复或出资金额无效");
+      }
+      remaining -= funding.getAmount();
+    }
+    if (remaining != 0) {
+      throw new WxPayException("退款出资金额之和必须等于退款金额");
+    }
+  }
+
+  @Override
+  public GlobalRefundResult refund(GlobalRefundRequest request) throws WxPayException {
+    checkOrder(request.getTransactionId(), request.getOutTradeNo());
+    checkAmount(request.getAmount());
+    if (request.getAmount().getFrom() != null && StringUtils.isNotBlank(request.getSource())) {
+      throw new WxPayException("分账退款出资明细与普通退款资金来源不可同时指定");
+    }
+    if (StringUtils.isBlank(request.getOutRefundNo())) {
+      throw new WxPayException("商户退款单号不能为空");
+    }
+    WxPayConfig config = payService.getConfig();
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    body.remove(StringUtils.isBlank(request.getTransactionId()) ? "transaction_id" : "out_trade_no");
+    if (StringUtils.isNotBlank(request.getSubMchId())) {
+      body.remove("mchid");
+      body.remove("appid");
+      body.addProperty("sp_mchid", StringUtils.defaultIfBlank(request.getSpMchId(), config.getMchId()));
+      body.addProperty("sp_appid", StringUtils.defaultIfBlank(request.getSpAppId(), config.getAppId()));
+    } else {
+      body.remove("sp_mchid");
+      body.remove("sp_appid");
+      body.remove("sub_mchid");
+      body.remove("sub_appid");
+      body.addProperty("mchid", StringUtils.defaultIfBlank(request.getMchId(), config.getMchId()));
+      body.addProperty("appid", StringUtils.defaultIfBlank(request.getAppId(), config.getAppId()));
+    }
+    String url = GlobalPayUtils.baseUrl(config) + "/v3/global/refunds";
+    return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalRefundResult.class);
+  }
+}
