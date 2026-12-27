@@ -3,6 +3,8 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.utils.qrcode.QrcodeUtils;
 import com.github.binarywang.wxpay.bean.WxPayApiData;
 import com.github.binarywang.wxpay.bean.coupon.*;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.bean.notify.*;
 import com.github.binarywang.wxpay.bean.order.WxPayAppOrderResult;
 import com.github.binarywang.wxpay.bean.order.WxPayMpOrderResult;
@@ -35,6 +37,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.reflect.ConstructorUtils;
@@ -1424,6 +1427,27 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     }
     String response = this.getV3WithWechatPaySerial(url);
     return GSON.fromJson(response, WxPayApplyBillV3Result.class);
+  }
+
+  @Override
+  public FundBillResult applySubMerchantFundFlowBill(String subMchid, FundBillRequest request) throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(subMchid, request.getBillDate(), request.getAccountType(),
+      request.getAlgorithm())) {
+      throw new IllegalArgumentException("子商户号、账单日期、账户类型和加密算法均为必填项");
+    }
+    String url = getPayBaseUrl() + "/v3/bill/sub-merchant-fundflowbill"
+      + "?sub_mchid=" + SensitiveRequestUtils.encodeQueryValue(subMchid)
+      + "&bill_date=" + SensitiveRequestUtils.encodeQueryValue(request.getBillDate())
+      + "&account_type=" + SensitiveRequestUtils.encodeQueryValue(request.getAccountType())
+      + "&algorithm=" + SensitiveRequestUtils.encodeQueryValue(request.getAlgorithm());
+    if (StringUtils.isNotBlank(request.getTarType())) {
+      url += "&tar_type=" + SensitiveRequestUtils.encodeQueryValue(request.getTarType());
+    }
+    FundBillResult result = GSON.fromJson(getV3WithWechatPaySerial(url), FundBillResult.class);
+    if (result == null) {
+      throw new WxPayException("未返回子商户资金账单申请结果");
+    }
+    return result;
   }
 
   @Override

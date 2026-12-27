@@ -467,6 +467,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
   }
 
   private static String logUrl(String url) {
+    if (url.contains("/v3/bill/sub-merchant-fundflowbill")) {
+      return "[sub-merchant-fundflowbill]";
+    }
     if (url.contains("/v3/smartguide/")) {
       return "[smartguide]";
     }

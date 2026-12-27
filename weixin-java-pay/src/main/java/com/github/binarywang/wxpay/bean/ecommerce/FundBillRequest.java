@@ -43,7 +43,8 @@ public class FundBillRequest implements Serializable {
    * 类型：string（32）
    * 描述：
    *  枚举值：
-   *  ALL：所有账户
+   *  ALL：电商平台账单的所有账户
+   *  单个子商户资金账单使用 BASIC、OPERATION、FEES 或 DEPOSIT
    *  示例值：ALL
    * </pre>
    */
@@ -75,6 +76,7 @@ public class FundBillRequest implements Serializable {
    * 描述：
    *  枚举值：
    *  AEAD_AES_256_GCM：AEAD_AES_256_GCM加密算法
+   *  单个子商户资金账单还支持 SM4_GCM
    *  示例值：AEAD_AES_256_GCM
    * </pre>
    */

@@ -2,6 +2,8 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.WxPayApiData;
 import com.github.binarywang.wxpay.bean.coupon.*;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.bean.notify.*;
 import com.github.binarywang.wxpay.bean.request.*;
 import com.github.binarywang.wxpay.bean.result.*;
@@ -1479,14 +1481,31 @@ public interface WxPayService {
   WxPayApplyBillV3Result applyFundFlowBill(WxPayApplyFundFlowBillV3Request request) throws WxPayException;
 
   /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012760249">申请单个子商户资金账单</a>。
+   * 服务商或平台商户须开通下载权限。请在 5 分钟内用 {@link #downloadBill(String)} 下载各文件，
+   * 逐个解密后，按 bill_sequence 的数值顺序合并。
+   *
+   * @param subMchid 指定子商户号
+   * @param request 三个月内的账单日期（yyyy-MM-dd）、账户类型（BASIC、OPERATION、FEES、DEPOSIT）、
+   *                加密算法（AEAD_AES_256_GCM 或 SM4_GCM）以及可选的 GZIP 压缩格式
+   * @return 文件数量及每个文件的序号、临时下载地址、摘要、加密密钥和随机串
+   * @throws IllegalArgumentException 缺少必填参数
+   * @throws WxPayException 接口调用失败或未返回账单申请结果
+   * @throws UnsupportedOperationException 当前客户端不支持此 APIv3 接口
+   */
+  default FundBillResult applySubMerchantFundFlowBill(String subMchid, FundBillRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前服务实现不支持申请单个子商户资金账单");
+  }
+
+  /**
    * <pre>
    * 下载账单API
    * 下载账单API为通用接口，交易/资金账单都可以通过该接口获取到对应的账单。
    * 注意：
-   * • 账单文件的下载地址的有效时间为30s。
+   * • 请在对应申请接口指定的有效期内下载。单个子商户资金账单地址有效期为 5 分钟。
    * • 强烈建议商户将实际账单文件的哈希值和之前从接口获取到的哈希值进行比对，以确认数据的完整性。
    * • 该接口响应的信息请求头中不包含微信接口响应的签名值，因此需要跳过验签的流程
-   * 接口链接：通过申请账单接口获取到“download_url”，URL有效期30s
+   * 接口链接：通过申请账单接口获取到“download_url”。
    * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter3_1_8.shtml">下载账单</a>
    * </pre>
    *

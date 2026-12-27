@@ -3,11 +3,14 @@ package com.github.binarywang.wxpay.v3;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceApacheHttpImpl;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceHttpComponentsImpl;
+import com.github.binarywang.wxpay.service.impl.WxPayServiceJoddHttpImpl;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
 import org.apache.http.ProtocolVersion;
@@ -150,5 +153,64 @@ public class WxPayBillDownloadTest {
       closes++;
       stream.close();
     }
+  }
+
+  @Test
+  public void appliesForEncryptedFilesThroughBothClientsWithoutLoggingTheQuery() throws Exception {
+    String path = "/v3/bill/sub-merchant-fundflowbill";
+    String query = "?sub_mchid=test-private%2B%26&bill_date=2026-01-03&account_type=DEPOSIT&algorithm=SM4_GCM";
+    String body = "{\"download_bill_count\":2,\"download_bill_list\":["
+      + "{\"bill_sequence\":2,\"hash_type\":\"SHA1\",\"hash_value\":\"hash\",\"download_url\":\"" + URL
+      + "\",\"encrypt_key\":\"test-private-key\",\"nonce\":\"test-private-nonce\"},{\"bill_sequence\":1}]}";
+    for (WxPayService service : clients()) {
+      FundBillRequest request = FundBillRequest.builder().billDate("2026-01-03").accountType("DEPOSIT")
+        .algorithm("SM4_GCM").tarType("GZIP").build();
+      String expected = BASE + "/prefix" + path + query + "&tar_type=GZIP";
+      Reply reply = new Reply(body.getBytes(StandardCharsets.UTF_8), "application/json");
+      configure(service, reply, expected);
+      service.getConfig().setApiHostUrlPath("/prefix");
+      Logger logger = (Logger) LoggerFactory.getLogger(service.getClass());
+      ListAppender<ILoggingEvent> logs = new ListAppender<>();
+      logs.start();
+      logger.addAppender(logs);
+      try {
+        FundBillResult result = service.applySubMerchantFundFlowBill("test-private+&", request);
+        assertEquals(reply.closes, 1);
+        assertEquals(result.getDownloadBillCount(), 2);
+        FundBillResult.FundBill file = result.getDownloadBillList()[0];
+        assertEquals(file.getBillSequence(), "2");
+        assertEquals(file.getDownloadUrl(), URL);
+        assertEquals(file.getHashType(), "SHA1");
+        assertEquals(file.getHashValue(), "hash");
+        assertEquals(file.getEncryptKey(), "test-private-key");
+        assertEquals(file.getNonce(), "test-private-nonce");
+        assertFalse(result.toString().contains("test-private"));
+        assertFalse(logs.list.isEmpty());
+        for (ILoggingEvent event : logs.list) {
+          assertFalse(event.getFormattedMessage().contains("test-private"));
+        }
+      } finally {
+        logger.detachAppender(logs);
+        logs.stop();
+      }
+      request.setTarType(null);
+      request.setAlgorithm("AEAD_AES_256_GCM");
+      configure(service, new Reply("{\"download_bill_count\":0}".getBytes(StandardCharsets.UTF_8), "application/json"),
+        BASE + path + query.replace("SM4_GCM", "AEAD_AES_256_GCM"));
+      FundBillResult empty = service.applySubMerchantFundFlowBill("test-private+&", request);
+      assertEquals(empty.getDownloadBillCount(), 0);
+      assertNull(empty.getDownloadBillList());
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresAnAlgorithmBeforeRequestingTheBill() throws Exception {
+    FundBillRequest request = FundBillRequest.builder().billDate("2026-01-03").accountType("BASIC").build();
+    new WxPayServiceApacheHttpImpl().applySubMerchantFundFlowBill("test", request);
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void unsupportedClientDoesNotReturnNull() throws Exception {
+    new WxPayServiceJoddHttpImpl().applySubMerchantFundFlowBill("test", FundBillRequest.builder().build());
   }
 }

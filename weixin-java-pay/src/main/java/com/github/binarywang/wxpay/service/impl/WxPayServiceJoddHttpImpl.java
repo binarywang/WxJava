@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.WxPayApiData;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
+import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandStoreService;
@@ -253,5 +255,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public MerchantSubjectAlterService getMerchantSubjectAlterService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 商户主体资料变更，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public FundBillResult applySubMerchantFundFlowBill(String subMchid, FundBillRequest request) {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 子商户资金账单，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

@@ -106,6 +106,7 @@ public class FundBillResult implements Serializable {
      *  示例值：https://api.mch.weixin.qq.com/v3/billdownload/file?token=xxx
      * </pre>
      */
+    @ToString.Exclude
     @SerializedName(value = "download_url")
     private String downloadUrl;
 
@@ -121,6 +122,7 @@ public class FundBillResult implements Serializable {
      *  示例值：YpkbxSne+mDwyXq//xYPmtr9eQ5LsH7zLMZSs+GSEcY4wjhlsfioS4n9X6q1ZBL0wM1v5qd7KhWuj0rFJ4N1FidP7Q8KDy25QDTt46wiKnsPKSCAXWRFNw1D2JmJBqZsc9y5g0DupONWKYB2GfRigRDEBVszj67uOIILPdxOKX1w3N4jvu0U9IFanJa7ldm70KVvYrMWVgQFDPbgjh1gVDbuTAjmPN88AobLdkiegnBUS2woDZW+PfhPo13kweOiR3h1gXIKRlnKnN3Jkkwpna/AFFijXrFphO3voSuiV0CfptfzTtcae4X3DYG3RSroKqmpa+5tuy2aU2VJUSIuFQ==
      * </pre>
      */
+    @ToString.Exclude
     @SerializedName(value = "encrypt_key")
     private String encryptKey;
 
@@ -135,6 +137,7 @@ public class FundBillResult implements Serializable {
      *  示例值：a8607ef79034c49c
      * </pre>
      */
+    @ToString.Exclude
     @SerializedName(value = "nonce")
     private String nonce;
 
