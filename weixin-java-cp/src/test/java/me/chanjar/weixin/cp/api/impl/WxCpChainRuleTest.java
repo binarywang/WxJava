@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRule;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -37,5 +38,16 @@ public class WxCpChainRuleTest {
     assertEquals(rule.getOwnerCorpRange().getUserIds().get(0), "user");
     assertEquals(rule.getMemberCorpRange().getGroupIds().get(0), "03");
     assertEquals(rule.getMemberCorpRange().getCorpIds().get(0), "corp");
+  }
+
+  @Test
+  public void createsRuleWithOnlySpecifiedRanges() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/corpgroup/rule/add_rule", "{\"chain_id\":\"one\","
+      + "\"rule_info\":{\"owner_corp_range\":{\"userids\":[\"user\"]},\"member_corp_range\":{\"corpids\":[\"corp\"]}}}"))
+      .thenReturn("{\"errcode\":0,\"rule_id\":10}");
+    WxCpChainRule rule = new WxCpChainRule()
+      .setOwnerCorpRange(new WxCpChainRule.OwnerRange().setUserIds(Collections.singletonList("user")))
+      .setMemberCorpRange(new WxCpChainRule.MemberRange().setCorpIds(Collections.singletonList("corp")));
+    assertEquals(new WxCpCorpGroupServiceImpl(cp).addChainRule("one", rule).getRuleId().longValue(), 10L);
   }
 }

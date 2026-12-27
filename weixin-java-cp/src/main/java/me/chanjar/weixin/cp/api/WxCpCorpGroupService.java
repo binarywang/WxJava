@@ -11,6 +11,8 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainPendingIdResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRule;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
@@ -203,5 +205,17 @@ public interface WxCpCorpGroupService {
    */
   default WxCpChainRuleInfoResult getChainRuleInfo(String chainId, Long ruleId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询上下游对接规则详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95634">新增上下游对接规则</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param ruleInfo 同时包含上下游两侧的对接范围
+   * @return 创建的规则 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainRuleIdResult addChainRule(String chainId, WxCpChainRule ruleInfo) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持新增上下游对接规则");
   }
 }
