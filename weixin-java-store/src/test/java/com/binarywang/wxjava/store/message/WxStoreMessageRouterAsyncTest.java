@@ -19,14 +19,16 @@ public class WxStoreMessageRouterAsyncTest {
   public void testAsyncSessionEndsWithoutWaitTask() throws InterruptedException {
     ThreadPoolExecutor worker = (ThreadPoolExecutor) Executors.newFixedThreadPool(1);
     try {
-      StandardSessionManager sessions = mock(StandardSessionManager.class);
+      StandardSessionManager sessions = org.mockito.Mockito.spy(new StandardSessionManager());
       InternalSession session = mock(InternalSession.class);
+      when(session.isValid()).thenReturn(true);
       when(sessions.findSession("async-Store")).thenReturn(session);
       WxStoreMessageRouter router = new WxStoreMessageRouter(worker);
       WxStoreMessageRouterRule<WxStoreMessage> rule = new WxStoreMessageRouterRule<>();
       rule.setMessageClass(WxStoreMessage.class);
       java.util.concurrent.atomic.AtomicBoolean handled = new java.util.concurrent.atomic.AtomicBoolean();
       rule.getHandlers().add((input, content, appId, context, manager) -> {
+        manager.getSession("async-Store");
         handled.set(true);
         return null;
       });

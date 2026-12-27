@@ -6,8 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.api.WxMessageDuplicateChecker;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateCheckerSingleton;
-import me.chanjar.weixin.common.session.InternalSession;
-import me.chanjar.weixin.common.session.InternalSessionManager;
+import me.chanjar.weixin.common.session.SessionAccessScope;
 import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.LogExceptionHandler;
@@ -255,7 +254,7 @@ public class WxMpMessageRouter {
         //获取当前线程使用的实际appId。兼容只有一个appId，且未显式设置当前使用的appId的情况
         String appId = mpService.getWxMpConfigStorage().getAppId();
         this.executorService.submit(() -> {
-          try {
+          try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, wxMessage.getFromUser())) {
             String previous = WxMpConfigStorageHolder.get();
             try {
               mpService.switchoverTo(appId);
@@ -270,15 +269,12 @@ public class WxMpMessageRouter {
             }
           } catch (Throwable error) {
             log.error("异步消息处理失败", error);
-          } finally {
-            sessionEndAccess(wxMessage);
           }
         });
       } else {
-        res = rule.service(wxMessage, context, mpService, this.sessionManager, this.exceptionHandler);
-        // 在同步操作结束，session访问结束
-        log.debug("End session access: async=false, sessionId={}", wxMessage.getFromUser());
-        sessionEndAccess(wxMessage);
+        try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, wxMessage.getFromUser())) {
+          res = rule.service(wxMessage, context, mpService, this.sessionManager, this.exceptionHandler);
+        }
       }
     }
 
@@ -325,15 +321,5 @@ public class WxMpMessageRouter {
 
     return this.messageDuplicateChecker.isDuplicate(messageId.toString());
 
-  }
-
-  /**
-   * 对session的访问结束.
-   */
-  private void sessionEndAccess(WxMpXmlMessage wxMessage) {
-    InternalSession session = ((InternalSessionManager) this.sessionManager).findSession(wxMessage.getFromUser());
-    if (session != null) {
-      session.endAccess();
-    }
   }
 }

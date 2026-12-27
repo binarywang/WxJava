@@ -16,8 +16,7 @@ import com.binarywang.wxjava.store.api.WxStoreService;
 import me.chanjar.weixin.common.api.WxErrorExceptionHandler;
 import me.chanjar.weixin.common.api.WxMessageDuplicateChecker;
 import me.chanjar.weixin.common.api.WxMessageInMemoryDuplicateCheckerSingleton;
-import me.chanjar.weixin.common.session.InternalSession;
-import me.chanjar.weixin.common.session.InternalSessionManager;
+import me.chanjar.weixin.common.session.SessionAccessScope;
 import me.chanjar.weixin.common.session.StandardSessionManager;
 import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.LogExceptionHandler;
@@ -149,18 +148,16 @@ public class WxStoreMessageRouter {
       // 返回最后一个非异步的rule的执行结果
       if (rule.isAsync()) {
         this.executorService.submit(() -> {
-          try {
+          try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, message.getFromUser())) {
             rule.process(message, content, appId, context, service, sessionManager, exceptionHandler);
           } catch (Throwable error) {
             log.error("异步消息处理失败", error);
-          } finally {
-            sessionEndAccess(sessionManager, message, true);
           }
         });
       } else {
-        result = rule.process(message, content, appId, context, service, sessionManager, exceptionHandler);
-        // 在同步操作结束，session访问结束
-        sessionEndAccess(sessionManager, message, false);
+        try (SessionAccessScope ignored = SessionAccessScope.open(sessionManager, message.getFromUser())) {
+          result = rule.process(message, content, appId, context, service, sessionManager, exceptionHandler);
+        }
       }
     }
 
@@ -200,21 +197,4 @@ public class WxStoreMessageRouter {
     }
     return sb.toString();
   }
-
-  /**
-   * 对session的访问结束
-   *
-   * @param sessionManager session管理器
-   * @param message 消息
-   * @param async 是否异步 打印log用
-   */
-  private void sessionEndAccess(WxSessionManager sessionManager, WxStoreMessage message, boolean async) {
-    log.debug("End session access: async={}, sessionId={}", async, message.getFromUser());
-    InternalSession session = ((InternalSessionManager) sessionManager).findSession(message.getFromUser());
-    if (session != null) {
-      session.endAccess();
-    }
-  }
-
-
 }

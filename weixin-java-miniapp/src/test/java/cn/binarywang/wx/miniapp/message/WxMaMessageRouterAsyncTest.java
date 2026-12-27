@@ -22,8 +22,9 @@ public class WxMaMessageRouterAsyncTest {
   public void testAsyncSessionEndsWithoutWaitTask() throws Exception {
     ThreadPoolExecutor worker = (ThreadPoolExecutor) Executors.newFixedThreadPool(1);
     try {
-      StandardSessionManager sessions = mock(StandardSessionManager.class);
+      StandardSessionManager sessions = org.mockito.Mockito.spy(new StandardSessionManager());
       InternalSession session = mock(InternalSession.class);
+      when(session.isValid()).thenReturn(true);
       when(sessions.findSession("async-Ma")).thenReturn(session);
       WxMaService service = mock(WxMaService.class);
       WxMaConfig config = mock(WxMaConfig.class);
@@ -36,6 +37,7 @@ public class WxMaMessageRouterAsyncTest {
       WxMaMessageRouter router = new WxMaMessageRouter(service, worker);
       router.setSessionManager(sessions);
       router.rule().async(true).handler((input, context, api, manager) -> {
+        manager.getSession("async-Ma");
         throw new IllegalStateException("模拟异常");
       }).end();
       WxMaMessage message = new WxMaMessage();

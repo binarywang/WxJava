@@ -20,13 +20,15 @@ public class WxCpMessageRouterAsyncTest {
   public void testAsyncSessionEndsWithoutWaitTask() throws InterruptedException {
     ThreadPoolExecutor worker = (ThreadPoolExecutor) Executors.newFixedThreadPool(1);
     try {
-      StandardSessionManager sessions = mock(StandardSessionManager.class);
+      StandardSessionManager sessions = org.mockito.Mockito.spy(new StandardSessionManager());
       InternalSession session = mock(InternalSession.class);
+      when(session.isValid()).thenReturn(true);
       when(sessions.findSession("async-Cp")).thenReturn(session);
       WxCpService service = mock(WxCpService.class);
       when(service.getSessionManager()).thenReturn(sessions);
       WxCpMessageRouter router = new WxCpMessageRouter(service, worker);
       router.rule().async(true).handler((input, context, api, manager) -> {
+        manager.getSession("async-Cp");
         throw new IllegalStateException("模拟异常");
       }).end();
       WxCpXmlMessage message = new WxCpXmlMessage();
