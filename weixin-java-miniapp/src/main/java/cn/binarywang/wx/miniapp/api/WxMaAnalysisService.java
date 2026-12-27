@@ -170,4 +170,15 @@ public interface WxMaAnalysisService {
   default WxMaPerformanceResult getPerformance(WxMaPerformanceRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取小程序耗时数据");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/operation/api_getjserrlist.html">查询 JavaScript 错误列表</a>。
+   *
+   * @param request 查询条件，limit 最大为 30，desc 为 1 降序、2 升序
+   * @return 错误摘要、影响人数、次数及总条数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaJsErrorListResult getJsErrorList(WxMaJsErrorListRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询 JavaScript 错误列表");
+  }
 }

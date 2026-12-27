@@ -31,6 +31,9 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Analysis {
+    /** 查询 JavaScript 错误列表。 */
+    String GET_JS_ERROR_LIST_URL = "https://api.weixin.qq.com/wxaapi/log/jserr_list";
+
     /** 获取小程序耗时数据。 */
     String GET_PERFORMANCE_URL = "https://api.weixin.qq.com/wxaapi/log/get_performance";
 
