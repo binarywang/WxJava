@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
@@ -703,5 +704,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpExternalContactStrategyService getExternalContactStrategyService() {
     return new WxCpExternalContactStrategyServiceImpl(this);
+  }
+
+  /**
+   * @return 企业微信电子发票报销服务
+   */
+  default WxCpReimburseInvoiceService getReimburseInvoiceService() {
+    return new WxCpReimburseInvoiceServiceImpl(this);
   }
 }

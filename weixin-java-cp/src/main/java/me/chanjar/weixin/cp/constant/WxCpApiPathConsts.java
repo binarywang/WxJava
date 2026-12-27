@@ -2119,4 +2119,11 @@ public interface WxCpApiPathConsts {
     String CUSTOMER_STRATEGY_LIST = "/cgi-bin/externalcontact/customer_strategy/list";
 
   }
+
+  /** 电子发票报销。 */
+  interface ReimburseInvoice {
+    /** 查询电子发票。 */
+    String GET_INVOICE_INFO = "/cgi-bin/card/invoice/reimburse/getinvoiceinfo";
+
+  }
 }

@@ -62,6 +62,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
   private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
+  private final WxCpReimburseInvoiceService reimburseInvoiceService = new WxCpReimburseInvoiceServiceImpl(this);
   private final WxCpMsgAuditService msgAuditService = new WxCpMsgAuditServiceImpl(this);
   private final WxCpTaskCardService taskCardService = new WxCpTaskCardServiceImpl(this);
   private final WxCpExternalContactService externalContactService = new WxCpExternalContactServiceImpl(this);
@@ -404,6 +405,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/add_strategy_tag")
       || uri.contains("/cgi-bin/externalcontact/edit_strategy_tag")
       || uri.contains("/cgi-bin/externalcontact/del_strategy_tag")
+      || uri.contains("/cgi-bin/card/invoice/reimburse/")
       || uri.contains("/cgi-bin/contactrule/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
@@ -801,5 +803,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpExternalContactStrategyService getExternalContactStrategyService() {
     return externalContactStrategyService;
+  }
+
+  @Override
+  public WxCpReimburseInvoiceService getReimburseInvoiceService() {
+    return reimburseInvoiceService;
   }
 }

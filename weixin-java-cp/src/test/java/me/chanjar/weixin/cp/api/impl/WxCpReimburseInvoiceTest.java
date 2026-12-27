@@ -1,0 +1,68 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import java.math.BigDecimal;
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceInfo;
+import me.chanjar.weixin.cp.bean.invoice.WxCpInvoiceItem;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.mockito.Mockito.*;
+import static org.testng.Assert.*;
+
+public class WxCpReimburseInvoiceTest {
+  private WxCpService cp;
+
+  @BeforeMethod
+  public void setUp() {
+    cp = mock(WxCpService.class);
+    WxCpConfigStorage config = mock(WxCpConfigStorage.class);
+    when(cp.getWxCpConfigStorage()).thenReturn(config);
+    when(config.getApiUrl(anyString())).thenAnswer(call -> "https://api.test" + call.getArgument(0));
+  }
+
+  private WxCpInvoiceItem item() {
+    return new WxCpInvoiceItem().setCardId("card").setEncryptCode("code");
+  }
+
+  @Test
+  public void readsSingleInvoiceAndExactAmounts() throws Exception {
+    assertTrue(new WxCpServiceImpl().getReimburseInvoiceService() instanceof WxCpReimburseInvoiceServiceImpl);
+    String url = "https://api.test/cgi-bin/card/invoice/reimburse/getinvoiceinfo";
+    when(cp.post(url, "{\"card_id\":\"card\",\"encrypt_code\":\"code\"}")).thenReturn("{\"errcode\":0,"
+      + "\"card_id\":\"card\",\"begin_time\":100,\"end_time\":4102444800,\"openid\":\"user\",\"type\":\"invoice\","
+      + "\"payee\":\"vendor\",\"detail\":\"detail\",\"user_info\":{\"fee\":4000000000,\"fee_without_tax\":3900000000,"
+      + "\"tax\":100000000,\"billing_no\":\"00001\",\"billing_code\":\"00002\",\"billing_time\":150,"
+      + "\"trip_pdf_url\":\"attachment\",\"reimburse_status\":\"INVOICE_REIMBURSE_INIT\","
+      + "\"buyer_number\":\"buyer\",\"seller_bank_account\":\"bank\",\"info\":[{\"name\":\"item\","
+      + "\"num\":0.125,\"price\":123.40,\"unit\":\"kg\"}]}}");
+    WxCpInvoiceInfo result = new WxCpReimburseInvoiceServiceImpl(cp).getInvoiceInfo(item());
+    assertEquals(result.getOpenId(), "user");
+    assertEquals(result.getEndTime().longValue(), 4102444800L);
+    WxCpInvoiceInfo.UserInfo user = result.getUserInfo();
+    assertEquals(user.getFee().longValue(), 4000000000L);
+    assertEquals(user.getFeeWithoutTax() + user.getTax(), user.getFee().longValue());
+    assertEquals(user.getBillingNo(), "00001");
+    assertEquals(user.getBillingCode(), "00002");
+    assertEquals(user.getTripPdfUrl(), "attachment");
+    assertEquals(user.getBuyerNumber(), "buyer");
+    assertEquals(user.getSellerBankAccount(), "bank");
+    assertEquals(user.getInfo().get(0).getNum(), new BigDecimal("0.125"));
+    assertEquals(user.getInfo().get(0).getPrice(), new BigDecimal("123.40"));
+  }
+
+  @Test
+  public void redactsFailuresButKeepsErrorCode() throws Exception {
+    when(cp.post(anyString(), anyString())).thenReturn("{\"errcode\":48002,\"errmsg\":\"private-data\"}");
+    try {
+      new WxCpReimburseInvoiceServiceImpl(cp).getInvoiceInfo(item());
+      fail("Expected permission error");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 48002);
+      assertFalse(e.getMessage().contains("private-data"));
+      assertNull(e.getCause());
+    }
+  }
+}
