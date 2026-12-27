@@ -11,12 +11,14 @@ import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpCorpGroupService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
 
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_GROUP;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
 
@@ -69,5 +71,15 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
     } catch (RuntimeException e) {
       throw SensitiveRequestUtils.sanitize(e);
     }
+  }
+
+  @Override
+  public WxCpChainGroupResult getChainGroup(String chainId, Long groupId) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    request.addProperty("chain_id", chainId);
+    if (groupId != null) {
+      request.addProperty("groupid", groupId);
+    }
+    return executeChainRequest(GET_CHAIN_GROUP, request, WxCpChainGroupResult.class);
   }
 }

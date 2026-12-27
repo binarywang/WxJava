@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 
@@ -34,5 +35,17 @@ public interface WxCpCorpGroupService {
    */
   default WxCpChainListResult getChainList() throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取上下游列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95820">获取上下游通讯录分组</a>。
+   *
+   * @param chainId 上下游 ID
+   * @param groupId 可选，传 null 查询所有分组
+   * @return 指定分组或所有可见分组
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainGroupResult getChainGroup(String chainId, Long groupId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取上下游通讯录分组");
   }
 }
