@@ -70,7 +70,8 @@ class Entry {
       report = plan(ROOT, self.root, None, "pay-refund", {}, build=self.build.relative_to(self.root).as_posix(),
                     review=True, compare_qualifiers=compare)
     for private in ("private-account", "privateReceiver", "unrelated", str(self.root), "other-account",
-                    "privateFactory", "internalAlias", "secretSetting", "privateLedger"):
+                    "privateFactory", "internalAlias", "secretSetting", "privateLedger", "privateArgument",
+                    "privateSetter", "privateMethod"):
       self.assertNotIn(private, json.dumps(report))
     return report["steps"][0]["review"]
 
@@ -242,6 +243,118 @@ class Config {
     original = path.parent.rename(self.root / "outside")
     path.parent.symlink_to(original, target_is_directory=True)
     self.assertEqual(self.evidence()["status"], "unreadable")
+
+  def explicit_entry(self, body):
+    self.entry.write_text(self.entry.read_text().split("@lombok.")[0] + "class Entry {\n" + body + "\n}")
+    config = self.entry.with_name("Config.java")
+    config.write_text("""package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+import org.springframework.context.annotation.Bean;
+import org.springframework.beans.factory.annotation.Qualifier;
+class Config {
+  @Bean(name = {"internalAlias", "private-account"}) @Qualifier("other-account")
+  WxPayService privateFactory() { return null; }
+  @Bean("other-account") @Qualifier("private-account")
+  WxPayService second() { return null; }
+}""")
+    return config
+
+  def test_explicit_constructor_tracks_argument_instead_of_assigned_field(self):
+    config = self.explicit_entry("""
+  private final WxPayService privateReceiver;
+  Entry(@Qualifier("other-account") WxPayService unrelated, @Qualifier("private-account") WxPayService privateArgument) {
+    this.privateReceiver = privateArgument;
+  }
+  void submit(WxPayRefundV3Request request) throws Exception { privateReceiver.refundV3(request); }""")
+    self.assertNotIn("compiled", self.review()["business"]["sites"][0]["injection"])
+    self.assertEqual(self.evidence(True), {"status": "notFound"})
+    self.compile(copy=False, extra=(config,))
+    self.assertEqual(self.evidence(True)["status"], "ambiguous")
+    path = self.compile(copy=False, names=True, extra=(config,))
+    checked = self.evidence(True)
+    self.assertEqual(checked["parameterIndex"], 1)
+    self.assertEqual(checked["status"], "present")
+    self.assertEqual(checked["annotations"], ["Qualifier"])
+    self.assertNotIn("valueComparison", checked)
+    self.assertEqual([(row["beanName"], row["qualifier"]) for row in checked["factoryComparisons"]],
+                     [("same", "different"), ("different", "same")])
+    later = path.stat().st_mtime + 60
+    os.utime(self.entry, (later, later))
+    self.assertEqual(self.evidence(True)["status"], "stale")
+
+  def test_explicit_fields_use_resource_name_without_qualifier_fallback(self):
+    config = self.explicit_entry("""
+  @javax.annotation.Resource(name="internalAlias") WxPayService privateReceiver;
+  @javax.annotation.Resource WxPayService unrelated;
+  @org.springframework.beans.factory.annotation.Autowired @Qualifier("other-account") WxPayService selected;
+  void submit(WxPayRefundV3Request request) throws Exception {
+    privateReceiver.refundV3(request);
+    unrelated.refundV3(request);
+    selected.refundV3(request);
+  }""")
+    self.compile(copy=False, extra=(config,))
+    review = self.review(True)
+    named, implicit, field = [site["injection"]["compiled"] for site in review["business"]["sites"]]
+    self.assertEqual(named["annotations"], ["Resource"])
+    self.assertNotIn("parameterIndex", named)
+    self.assertEqual([row["beanName"] for row in named["factoryComparisons"]], ["same", "different"])
+    self.assertFalse(any("qualifier" in row for row in named["factoryComparisons"]))
+    self.assertEqual(implicit["valueStatus"], "unknown")
+    self.assertNotIn("factoryComparisons", implicit)
+    self.assertEqual(field["valueStatus"], "literal")
+    self.assertEqual([row["qualifier"] for row in field["factoryComparisons"]], ["same", "different"])
+    self.assertFalse(any("Lombok" in message for message in review["pending"]))
+
+  def test_method_assignment_and_direct_parameter_are_checked_independently(self):
+    config = self.explicit_entry("""
+  private WxPayService privateReceiver;
+  @org.springframework.beans.factory.annotation.Autowired
+  void privateSetter(String other, @Qualifier("other-account") WxPayService privateArgument) {
+    this.privateReceiver = privateArgument;
+  }
+  void submit(WxPayRefundV3Request request) throws Exception { privateReceiver.refundV3(request); }
+  @org.springframework.context.annotation.Bean
+  Object privateMethod(String arg, @Qualifier("private-account") WxPayService privateArgument) throws Exception {
+    return privateArgument.refundV3(null);
+  }""")
+    self.compile(copy=False, extra=(config,))
+    first, second = [site["injection"]["compiled"] for site in self.review(True)["business"]["sites"]]
+    self.assertEqual((first["parameterIndex"], second["parameterIndex"]), (1, 1))
+    self.assertEqual([row["beanName"] for row in first["factoryComparisons"]], ["different", "same"])
+    self.assertEqual([row["beanName"] for row in second["factoryComparisons"]], ["same", "different"])
+    self.entry.write_text(self.entry.read_text().replace("class Entry {", "class Entry { void privateSetter() {}"))
+    self.compile(copy=False)
+    self.assertEqual(self.evidence(True)["status"], "ambiguous")
+
+  def test_named_parameter_and_indirect_resource_names(self):
+    named = self.root / "Named.java"
+    named.write_text("""package javax.inject;
+@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+public @interface Named { String value(); }""")
+    resource = self.root / "Resource.java"
+    resource.write_text("""package jakarta.annotation;
+@java.lang.annotation.Retention(java.lang.annotation.RetentionPolicy.RUNTIME)
+public @interface Resource { String name(); String lookup() default ""; }""")
+    config = self.explicit_entry("""
+  private final WxPayService privateReceiver;
+  Entry(@javax.inject.Named("internalAlias") WxPayService privateArgument) {
+    this.privateReceiver = privateArgument;
+  }
+  @jakarta.annotation.Resource(name="internalAlias", lookup="secretSetting") WxPayService external;
+  @jakarta.annotation.Resource(name="${secretSetting}") WxPayService dynamic;
+  void submit(WxPayRefundV3Request request) throws Exception {
+    privateReceiver.refundV3(request);
+    external.refundV3(request);
+    dynamic.refundV3(request);
+  }""")
+    self.compile(copy=False, extra=(config, named, resource))
+    direct, external, dynamic = [site["injection"]["compiled"] for site in self.review(True)["business"]["sites"]]
+    self.assertEqual(direct["annotations"], ["Named"])
+    self.assertEqual(direct["factoryComparisons"][0]["beanName"], "same")
+    self.assertNotIn("qualifier", direct["factoryComparisons"][0])
+    for item in (external, dynamic):
+      self.assertEqual(item["valueStatus"], "unknown")
+      self.assertNotIn("factoryComparisons", item)
 
 
 if __name__ == "__main__":

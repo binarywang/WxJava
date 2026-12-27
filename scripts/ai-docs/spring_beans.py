@@ -1,5 +1,5 @@
 """Find Spring registration hints in masked Java. Never read annotation values or execute factories."""
-from collections import defaultdict
+from collections import defaultdict, namedtuple
 import re
 
 
@@ -27,6 +27,7 @@ TOKEN = re.compile(r"@([\w.$]+)|[(){};]")
 VARIABLE = re.compile(r"\b([\w.$]+)\s+([\w$]+)\s*$")
 INITIALIZED = re.compile(r"\b([\w.$]+)\s+([\w$]+)\s*=")
 ASSIGNMENT = re.compile(r"(?<![\w$.])this\s*\.\s*([\w$]+)\s*=\s*([\w$]+)\s*;")
+InjectionPoint = namedtuple("InjectionPoint", "hint member parameter")
 
 
 def annotation_lines(source, start, end, qualify, first_line=None, allowed=ANNOTATIONS):
@@ -91,9 +92,9 @@ def injection_points(source, declaration, methods, qualify, registration):
   if "@" not in source:
     return points
 
-  def record(scope, name, declared_type, hint):
+  def record(scope, name, declared_type, hint, member=None, parameter=None):
     key = (scope, name, declared_type)
-    points[key] = None if key in points else hint
+    points[key] = None if key in points else InjectionPoint(hint, member or name, parameter)
 
   def line(offset):
     return source.count("\n", 0, offset) + 1
@@ -138,12 +139,13 @@ def injection_points(source, declaration, methods, qualify, registration):
       if annotations:
         hint["parameterAnnotations"] = annotations
       declared_type = qualify(variable[1])
-      record(method, variable[2], declared_type, hint)
+      record(method, variable[2], declared_type, hint, method.name, variable[2])
       args[variable[2]] = (declared_type, hint)
     for assignment in ASSIGNMENT.finditer(source, method.body, method.end):
       if assignment[2] in args:
         declared_type, hint = args[assignment[2]]
-        record(None, assignment[1], declared_type, {**hint, "assignmentLine": line(assignment.start())})
+        record(None, assignment[1], declared_type, {**hint, "assignmentLine": line(assignment.start())},
+               method.name, assignment[2])
   return points
 
 

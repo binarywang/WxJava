@@ -127,7 +127,7 @@ class CallGraph:
     self.contracts = {}
     self.implementations = defaultdict(dict)
     self.beans = SpringBeans()
-    self.lombok_fields = {}
+    self.injection_bindings = defaultdict(list)
     self.candidate_locations = {}
     self.unresolved = defaultdict(list)
     self.edges = []
@@ -160,11 +160,12 @@ class CallGraph:
 
     registration = self.beans.add(file, source, declaration, methods, qualify)
     points = injection_points(source, declaration, methods, qualify, registration)
-    # Field identifiers are local lookup keys only. Never include them in review JSON.
-    for (_, field, declared_type), hint in points.items():
-      if hint and hint["kind"] == "lombokConstructor":
-        location = (file, hint["line"])
-        self.lombok_fields[location] = None if location in self.lombok_fields else (owner, field, declared_type)
+    # Keep private identifiers out of review JSON, including the parameter behind this.field = arg.
+    for (_, _, declared_type), point in points.items():
+      if point:
+        location = (file, point.hint["kind"], point.hint["line"])
+        binding = (owner, point.member, declared_type, point.parameter)
+        self.injection_bindings[location].append((point.hint, binding))
     if declaration[1] == "interface":
       self.contracts[owner] = interface_methods(source, declaration.end())
     elif declaration[1] == "class" and not re.search(r"\babstract\b", source[:declaration.start()]):
@@ -185,11 +186,24 @@ class CallGraph:
       offset = match.start(2)
       line += source.count("\n", last, offset)
       last = offset
-      injection = points.get(binding)
+      point = points.get(binding)
+      injection = point.hint if point else None
       if injection:
         injected[(match.start(), dest[0])] = injection
       self.edges.append(((owner, method.name), dest, line, binding, injection))
     return injected
+
+  def injection_binding(self, file, hint):
+    # Several arguments can have identical line numbers. The call retains its exact source hint.
+    points = self.injection_bindings.get((file, hint["kind"], hint["line"]), ())
+    if hint["kind"] == "lombokConstructor" and len(points) != 1:
+      return None
+    binding = next((binding for source, binding in points if source is hint), None)
+    if not binding or self.types.get(binding[0]) != file:
+      return None
+    if binding[3] and not self.definitions.get(binding[:2]):
+      return None
+    return binding
 
   def factories(self, owner):
     return self.beans.evidence(owner, self.implementations.get(owner, {}), MAX_PATHS)

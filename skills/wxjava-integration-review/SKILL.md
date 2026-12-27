@@ -15,7 +15,7 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 若 kind 为 [lombokConstructor](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对-lombok-构造器)，结合 configFiles 和 [injection.compiled](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对编译后的参数注解) 核对参数。present 仍需确认限定值和实际账号。missing 时检查注解复制配置和显式构造器。若产物过期、不可读或参数有歧义，先补充证据，不能断言缺少注解。
 
-需要[比较限定值和候选工厂](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#比较限定值和候选工厂)时，配合 review 使用 CLI 的 --compare-qualifiers 或 MCP 的 compare_qualifiers=true。先看 valueComparison，若为 same，再按 factoryIndex 核对各候选的限定注解、名称和注册条件。保留所有候选，不把字符串相同视为实际装配证明，不输出原值。
+需要[比较限定值和候选工厂](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#比较限定值和候选工厂)时，配合 review 使用 CLI 的 --compare-qualifiers 或 MCP 的 compare_qualifiers=true。Lombok 注入看 valueComparison 是否为 same，[手写注入点](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对手写注入点)看 valueStatus 是否为 literal。按 factoryIndex 核对各候选的限定注解、名称和注册条件。字段上的 Resource 只按显式名称比对，缺少名称时手动核实。保留所有候选，不把字符串相同视为实际装配证明，不输出原值。
 
 若调用路径包含[接口实现候选](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对接口实现候选)，核对注入点、接口声明、候选实现和实际生效的装配条件。对 traces.unresolved 按 reason 补查，不能将多个候选的校验逻辑合并为同一条已验证路径。
 

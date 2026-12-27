@@ -8,11 +8,14 @@ MAX_FILE = 1024 * 1024
 MAX_TOTAL = 8 * MAX_FILE
 BEAN = b"Lorg/springframework/context/annotation/Bean;"
 ClassInfo = namedtuple("ClassInfo", "owner fields constructors methods")
+MethodInfo = namedtuple("MethodInfo", "descriptor markers parameters")
+RESOURCES = {b"Ljavax/annotation/Resource;", b"Ljakarta/annotation/Resource;"}
 QUALIFIERS = {
   b"Lorg/springframework/beans/factory/annotation/Qualifier;": "Qualifier",
   b"Ljavax/inject/Named;": "Named",
   b"Ljakarta/inject/Named;": "Named",
 }
+ANNOTATION_NAMES = {**QUALIFIERS, **dict.fromkeys(RESOURCES, "Resource")}
 # JVMS 4.4. Only CONSTANT_Utf8 and CONSTANT_Class need to be resolved.
 SIZES = {3: 4, 4: 4, 5: 8, 6: 8, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4, 15: 3, 16: 2, 17: 4, 18: 4, 19: 2, 20: 2}
 PARAMETER = re.compile(rb"\[*(?:L[^;]+;|[BCDFIJSZ])")
@@ -65,16 +68,20 @@ class Reader:
     else:
       raise ValueError("unknown annotation value")
 
-  def annotations(self, strings, compare, factory=False):
+  def annotations(self, strings, compare, factory=False, field=False):
     markers = {}
     for _ in range(self.number()):
       tag = strings[self.number()]
       bean = factory and tag == BEAN
-      keep = bean or tag in QUALIFIERS
+      resource = compare and field and tag in RESOURCES
+      keep = bean or resource or tag in QUALIFIERS
       values = {}
+      external = False
       for _ in range(self.number()):
         key = strings[self.number()]
-        if compare and keep and (key == b"value" or (bean and key == b"name")):
+        if resource and key in (b"lookup", b"mappedName"):
+          external = True
+        if compare and keep and ((not resource and key == b"value") or ((bean or resource) and key == b"name")):
           if key in values:
             raise ValueError("duplicate annotation element")
           values[key] = self.element(0, strings)
@@ -87,20 +94,25 @@ class Reader:
           # A missing name/value defaults to the method name. Conflicting aliases are uncertain.
           names = values.get(b"name", values.get(b"value", ()))
           markers[tag] = names if names == values.get(b"value", names) else None
+        elif resource:
+          # No field-name fallback or external resource resolution.
+          markers[tag] = None if external else values.get(b"name")
         else:
           markers[tag] = values.get(b"value")
     return markers
 
 
-def constructor(strings, descriptor, attributes, compare):
-  if not descriptor.startswith(b"(") or not descriptor.endswith(b")V"):
-    raise ValueError("invalid constructor descriptor")
+def parameters(strings, descriptor, attributes, compare):
+  end = descriptor.find(b")")
+  if not descriptor.startswith(b"(") or end < 1 or (
+      descriptor[end + 1:] != b"V" and not PARAMETER.fullmatch(descriptor, end + 1)):
+    raise ValueError("invalid method descriptor")
   types = []
   offset = 1
-  while offset < len(descriptor) - 2:
-    match = PARAMETER.match(descriptor, offset, len(descriptor) - 2)
+  while offset < end:
+    match = PARAMETER.match(descriptor, offset, end)
     if not match or len(types) >= 255:
-      raise ValueError("invalid constructor parameter")
+      raise ValueError("invalid method parameter")
     types.append(match[0])
     offset = match.end()
   names = [None] * len(types)
@@ -150,49 +162,52 @@ def metadata(data, compare):
       name, descriptor = strings[reader.number()], strings[reader.number()]
       attributes = reader.attributes(strings)
       if methods and name == b"<init>":
-        constructors.append(constructor(strings, descriptor, attributes, compare))
+        if not descriptor.endswith(b")V"):
+          raise ValueError("invalid constructor descriptor")
+        constructors.append(parameters(strings, descriptor, attributes, compare))
         continue
       markers = {}
+      parameter_attributes = []
       for key, payload in attributes:
         if (not methods or compare) and key == b"RuntimeVisibleAnnotations":
           annotations = Reader(payload)
-          markers = annotations.annotations(strings, compare, methods)
+          markers = annotations.annotations(strings, compare, factory=methods, field=not methods)
           annotations.finish()
+        elif methods and compare and key in (b"MethodParameters", b"RuntimeVisibleParameterAnnotations"):
+          parameter_attributes.append((key, payload))
       if not methods and markers:
         fields[name, descriptor] = markers
       if methods and compare:
-        methods_by_name[name] = None if name in methods_by_name else (descriptor, markers)
+        annotated = any(key == b"RuntimeVisibleParameterAnnotations" for key, _ in parameter_attributes)
+        params = parameters(strings, descriptor, parameter_attributes, compare) if annotated else []
+        methods_by_name[name] = None if name in methods_by_name else MethodInfo(descriptor, markers, params)
   for _ in reader.attributes(strings):
     pass
   reader.finish()
   return ClassInfo(owner, fields, constructors, methods_by_name)
 
 
-def match_parameter(constructors, field, descriptor, markers, expected):
-  if {QUALIFIERS[tag] for tag in markers} != expected:
-    return {"status": "mismatch"}
-  if len(constructors) != 1:
-    return {"status": "ambiguous"}
-  candidates = [(i, name, annotations) for i, (kind, name, annotations) in enumerate(constructors[0])
-                if kind == descriptor]
+def match_parameter(params, parameter, descriptor):
+  """Use a unique type, requiring the original parameter name to disambiguate duplicates."""
+  candidates = [(i, name) for i, (kind, name, _) in enumerate(params) if kind == descriptor]
   if not candidates:
     return {"status": "mismatch"}
   if len(candidates) > 1:
-    candidates = [row for row in candidates if row[1] == field.encode()]
+    candidates = [row for row in candidates if row[1] == parameter.encode()]
     if len(candidates) != 1:
       return {"status": "ambiguous"}
-  index, name, annotations = candidates[0]
-  if name and name != field.encode():
+  index, name = candidates[0]
+  if name and name != parameter.encode():
     return {"status": "mismatch"}
-  return {"status": "present" if markers.keys() <= annotations.keys() else "missing", "parameterIndex": index,
-          "annotations": sorted({QUALIFIERS[tag] for tag in markers.keys() & annotations.keys()})}
+  return {"parameterIndex": index}
+
+
+def literal(item):
+  return isinstance(item, bytes) and item.strip() and b"${" not in item and b"#{" not in item
 
 
 def compare_names(value, names):
   """Compare literal bytes locally. Never resolve expressions or export identifiers."""
-  def literal(item):
-    return isinstance(item, bytes) and item.strip() and b"${" not in item and b"#{" not in item
-
   if not literal(value) or not isinstance(names, tuple) or not names or not all(map(literal, names)):
     return "unknown"
   return "same" if value in names else "different"
@@ -259,8 +274,8 @@ class CompiledInjections:
     method = info.methods.get(key)
     if not method:
       return {**result, "status": "ambiguous" if key in info.methods else "mismatch"}
-    descriptor, markers = method
-    if not descriptor.endswith(b")" + type_descriptor(declared)) or BEAN not in markers:
+    markers = method.markers
+    if not method.descriptor.endswith(b")" + type_descriptor(declared)) or BEAN not in markers:
       return {**result, "status": "mismatch"}
     result["status"] = "compared"
     if tag in markers:
@@ -271,25 +286,63 @@ class CompiledInjections:
       result["beanName"] = compare_names(value, markers[BEAN])
     return result
 
-  def inspect(self, binding, expected, sources, factories=()):
+  def inspect(self, kind, binding, expected, sources, factories=()):
     if not binding:
       return {"status": "ambiguous"}
-    owner, field, declared = binding
+    owner, member, declared, argument = binding
     info, result = self.load(owner, sources)
     if not info:
       return result
     descriptor = type_descriptor(declared)
-    markers = info.fields.get((field.encode(), descriptor), {})
-    result.update(match_parameter(info.constructors, field, descriptor, markers, expected))
-    if self.compare and result["status"] == "present":
-      params = info.constructors[0][result["parameterIndex"]][2]
-      result["valueComparison"] = "unknown"
-      if len(markers) == len(params) == 1:
-        tag, value = next(iter(params.items()))
-        result["valueComparison"] = compare_names(value, (markers[tag],))
-        if result["valueComparison"] == "same" and factories:
-          result["factoryComparisons"] = [
-            {"factoryIndex": index, **self.factory(target, source, tag, value)}
-            for index, (target, source) in enumerate(factories)
-          ]
+    generated = kind == "lombokConstructor"
+    if generated:
+      field = info.fields.get((member.encode(), descriptor), {})
+      if {ANNOTATION_NAMES[tag] for tag in field} != expected:
+        return {**result, "status": "mismatch"}
+    if kind == "field":
+      markers = info.fields.get((member.encode(), descriptor), {})
+    else:
+      if kind == "method":
+        key = member.encode()
+        method = info.methods.get(key)
+        if not method:
+          return {**result, "status": "ambiguous" if key in info.methods else "mismatch"}
+        params = method.parameters
+      else:
+        if len(info.constructors) != 1:
+          return {**result, "status": "ambiguous"}
+        params = info.constructors[0]
+      result.update(match_parameter(params, argument or member, descriptor))
+      if "status" in result:
+        return result
+      markers = params[result["parameterIndex"]][2]
+
+    if generated:
+      result["annotations"] = sorted({ANNOTATION_NAMES[tag] for tag in field.keys() & markers.keys()})
+      if not field.keys() <= markers.keys():
+        return {**result, "status": "missing"}
+    else:
+      if {ANNOTATION_NAMES[tag] for tag in markers} != expected:
+        return {**result, "status": "mismatch"}
+      result["annotations"] = sorted(expected)
+    result["status"] = "present"
+    if not self.compare:
+      return result
+    if len(markers) != 1:
+      result["valueComparison" if generated else "valueStatus"] = "unknown"
+      return result
+    tag, value = next(iter(markers.items()))
+    if generated:
+      result["valueComparison"] = compare_names(value, (field[tag],))
+      if result["valueComparison"] != "same":
+        return result
+    else:
+      result["valueStatus"] = "literal" if literal(value) else "unknown"
+      if result["valueStatus"] == "unknown":
+        return result
+    if factories:
+      result["factoryComparisons"] = [
+        {"factoryIndex": index, **self.factory(target, file, tag, value)}
+        for index, (target, file) in enumerate(factories)
+      ]
     return result

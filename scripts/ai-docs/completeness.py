@@ -68,10 +68,11 @@ def factory_bindings(graph, rows):
   return result
 
 
-def review_lombok(business, evidence, pending):
-  """Associate source fields with nearby config files and existing compiled evidence."""
+def review_injections(business, evidence, pending):
+  """Associate source injection points with nearby config files and existing compiled evidence."""
   configs = evidence["lombok"]
   graph = evidence["graph"]
+  reader = evidence["compiled"]
   traces = business["traces"]
   items = [(site, site) for site in business["sites"]]
   for trace in traces["paths"] + traces.get("unresolved", []):
@@ -81,27 +82,41 @@ def review_lombok(business, evidence, pending):
   found = False
   statuses = set()
   comparisons = set()
+  explicit = set()
   for item, context in items:
     hint = item.get("injection", {})
-    if hint.get("kind") != "lombokConstructor":
+    kind = hint.get("kind")
+    files = []
+    if kind == "lombokConstructor":
+      found = True
+      files = [configs[parent] for parent in Path(item["file"]).parents if parent in configs]
+      if files:
+        hint["configFiles"] = files[:5]
+        if len(files) > 5:
+          traces["truncated"] = True
+      expected = {"Qualifier", "Named"}.intersection(hint.get("fieldAnnotations", {}))
+    elif reader.compare and kind == "field":
+      expected = {"Qualifier", "Named", "Resource"}.intersection(hint.get("annotations", {}))
+    elif reader.compare and kind in ("constructor", "method"):
+      expected = {"Qualifier", "Named"}.intersection(hint.get("parameterAnnotations", {}))
+    else:
       continue
-    found = True
-    files = [configs[parent] for parent in Path(item["file"]).parents if parent in configs]
-    if files:
-      hint["configFiles"] = files[:5]
-      if len(files) > 5:
-        traces["truncated"] = True
-    expected = {"Qualifier", "Named"}.intersection(hint.get("fieldAnnotations", {}))
-    if expected:
-      binding = graph.lombok_fields.get((item["file"], hint["line"]))
-      if binding and graph.types.get(binding[0]) != item["file"]:
-        binding = None
-      reader = evidence["compiled"]
-      factories = factory_bindings(graph, context.get("factories", ())) if reader.compare else ()
-      hint["compiled"] = reader.inspect(binding, expected, [item["file"], *files], factories)
-      statuses.add(hint["compiled"]["status"])
-      if "valueComparison" in hint["compiled"]:
-        comparisons.add(hint["compiled"]["valueComparison"])
+    if not expected:
+      continue
+    binding = graph.injection_binding(item["file"], hint)
+    factories = factory_bindings(graph, context.get("factories", ())) if reader.compare else ()
+    compiled = reader.inspect(kind, binding, expected, [item["file"], *files], factories)
+    hint["compiled"] = compiled
+    if kind == "lombokConstructor":
+      statuses.add(compiled["status"])
+      if "valueComparison" in compiled:
+        comparisons.add(compiled["valueComparison"])
+    else:
+      explicit.add(compiled.get("valueStatus", compiled["status"]))
+  if "literal" in explicit:
+    pending.append("逐个核对字段或参数限定值与候选工厂的比对结果、注册条件和实际注入账号")
+  if explicit - {"literal"}:
+    pending.append("部分字段或参数的限定值无法静态比对，请核对编译产物、动态名称和实际装配")
   if found:
     pending.append("核对 Lombok 实际生成的构造器、参数类型和 Spring 装配结果")
   if "missing" in statuses:
@@ -154,7 +169,7 @@ def summarize(step, dependency, evidence, resolved):
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
-    review_lombok(review["business"], evidence, pending)
+    review_injections(review["business"], evidence, pending)
     traces = review["business"]["traces"]
     if traces.get("unresolved") or any("interface" in hop for path in traces["paths"] for hop in path["calls"]):
       pending.append("核对接口注入点、候选实现、@Bean 工厂方法和实际生效的装配条件")

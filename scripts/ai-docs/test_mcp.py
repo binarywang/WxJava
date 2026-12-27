@@ -93,8 +93,20 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     compared = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
                                review=True, compare_qualifiers=True)
     self.assertNotIn("do-not-return", json.dumps(compared))
-    sites = compared["steps"][0]["review"]["business"]["sites"]
-    self.assertNotIn("compiled", sites[0]["injection"])
+    compared_business = compared["steps"][0]["review"]["business"]
+    sites = compared_business["sites"]
+    self.assertNotIn("compiled", business["sites"][0]["injection"])
+    resource = sites[0]["injection"]["compiled"]
+    self.assertEqual(resource["valueStatus"], "literal")
+    self.assertEqual(resource["annotations"], ["Resource"])
+    self.assertEqual(resource["factoryComparisons"][0]["beanName"], "same")
+    hop = compared_business["traces"]["paths"][0]["calls"][1]
+    constructor = hop["injection"]["compiled"]
+    self.assertEqual(constructor["parameterIndex"], 0)
+    self.assertEqual(constructor["factoryComparisons"], [
+      {"factoryIndex": 0, "status": "compared", "file": "build/classes/java/main/LoginConfig.class",
+       "beanName": "same"},
+    ])
     checked = sites[1]["injection"]["compiled"]
     self.assertEqual(checked["valueComparison"], "same")
     self.assertEqual(checked["factoryComparisons"], [
@@ -174,19 +186,22 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         '@javax.annotation.Resource(name="do-not-return") private WxMaService client;\n'
         'private final Accounts accounts;\n'
         'Gateway(@org.springframework.beans.factory.annotation.Qualifier("do-not-return") Accounts a) {this.accounts = a;}\n'
-        'void run() {client.getUserService().getSessionInfo("do-not-return"); bind();}\n'
+        'void run() throws Exception {client.getUserService().getSessionInfo("do-not-return"); bind();}\n'
         'void bind() {accounts.find();}}')
       (project / "MiniConfig.java").write_text(
         'import cn.binarywang.wx.miniapp.api.WxMaService; class MiniConfig {'
         '@org.springframework.context.annotation.Bean("do-not-return") WxMaService create() {return null;}}')
-      compile_fixture(project, project / "OtherGateway.java", product="miniapp", extra=(project / "MiniConfig.java",))
       (project / "Accounts.java").write_text('interface Accounts { void find(); }')
       (project / "Binding.java").write_text(
-        'class Binding implements Accounts { public void find() {store.lookup(appId, openId);} }')
+        'class Binding implements Accounts { String appId, openId; public void find() {lookup(appId, openId);} '
+        'void lookup(String app, String user) {} }')
       (project / "LoginConfig.java").write_text(
         'import org.springframework.context.annotation.Profile;\n'
         '@Profile("do-not-return") class LoginConfig {\n'
         '@org.springframework.context.annotation.Bean("do-not-return") Binding create() {return new Binding();}}')
+      compile_fixture(project, project / "OtherGateway.java", product="miniapp",
+                      extra=[project / (name + ".java") for name in
+                             ("MiniConfig", "Gateway", "Accounts", "Binding", "LoginConfig")])
       tests = project / "src/test/java"
       tests.mkdir(parents=True)
       (tests / "LoginTest.java").write_text(
