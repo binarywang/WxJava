@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import cn.binarywang.wx.miniapp.bean.b2b.WxMaB2bGetRegistrationOrderRequest;
 import cn.binarywang.wx.miniapp.bean.freightinsurance.WxMaFreightInsuranceGetOrderListRequest;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
@@ -434,6 +435,26 @@ public class WxMaCode2SessionSecurityTest {
       service.getWxMaFreightInsuranceService().getOrderList(request);
       try {
         service.getWxMaFreightInsuranceService().getOrderList(request);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void b2bShouldHideSensitiveData() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      service.getWxMaConfig().setApiHostUrl("http://proxy.invalid");
+      when(service.executor.execute(anyString(), any(), eq(WxType.MiniApp)))
+        .thenReturn(RESULT).thenThrow(error(40097));
+      WxMaB2bGetRegistrationOrderRequest request = new WxMaB2bGetRegistrationOrderRequest().setOutRegistrationId(SECRET);
+      service.getWxMaB2bService().getRegistrationOrder(request);
+      try {
+        service.getWxMaB2bService().getRegistrationOrder(request);
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);

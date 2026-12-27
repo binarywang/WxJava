@@ -163,6 +163,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaOpenApiService wxMaOpenApiService = new WxMaOpenApiServiceImpl(this);
   private final WxMaVodService wxMaVodService = new WxMaVodServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
+  private final WxMaB2bService wxMaB2bService = new WxMaB2bServiceImpl(this);
   private final WxMaFreightInsuranceService wxMaFreightInsuranceService = new WxMaFreightInsuranceServiceImpl(this);
   private final WxMaExpressDeliveryReturnService wxMaExpressDeliveryReturnService =
       new WxMaExpressDeliveryReturnServiceImpl(this);
@@ -410,6 +411,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       try {
         return this.executeInternal(executor, uri, dataForLog, false,
           !withToken || JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
+            || uri.contains("/retail/B2b/")
             || uri.contains("/wxa/business/insurance_freight/"), withToken);
       } catch (WxErrorException e) {
         if (retryTimes + 1 > this.maxRetryTimes) {
@@ -1126,5 +1128,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaFreightInsuranceService getWxMaFreightInsuranceService() {
     return this.wxMaFreightInsuranceService;
+  }
+
+  @Override
+  public WxMaB2bService getWxMaB2bService() {
+    return this.wxMaB2bService;
   }
 }

@@ -1084,4 +1084,26 @@ public class WxMaApiUrlConstants {
     /** 设置保费告警余额。 */
     String UPDATE_NOTIFY_FUNDS_URL = "https://api.weixin.qq.com/wxa/business/insurance_freight/update_notify_funds";
   }
+
+  /** B2B 收付。 */
+  public interface B2b {
+    /** 商户号进件。 */
+    String REGISTER_MERCHANT_URL = "https://api.weixin.qq.com/retail/B2b/retailregistermch";
+    /** 上传商户图片。 */
+    String UPLOAD_MERCHANT_FILE_URL = "https://api.weixin.qq.com/retail/B2b/retailuploadmchfile";
+    /** 查询商户号开通状态。 */
+    String GET_REGISTRATION_ORDER_URL = "https://api.weixin.qq.com/retail/B2b/retailgetmchorder";
+    /** 申请开通银行转账。 */
+    String REGISTER_BANK_TRANSFER_URL = "https://api.weixin.qq.com/retail/B2b/registeronlywqf";
+    /** 跳转银行转账页面。 */
+    String CREATE_BANK_TRANSFER_LINK_URL = "https://api.weixin.qq.com/retail/B2b/createwqflink";
+    /** 获取小程序下所有商户的信息。 */
+    String GET_MERCHANT_INFO_URL = "https://api.weixin.qq.com/retail/B2b/getmchinfo";
+    /** 报名微信支付技术服务费优惠活动。 */
+    String SET_PROFIT_RATE_URL = "https://api.weixin.qq.com/retail/B2b/setmchprofitrate";
+    /** 报名银行转账技术服务费优惠活动。 */
+    String UPDATE_BANK_TRANSFER_FEE_URL = "https://api.weixin.qq.com/retail/B2b/updatewqfchargefee";
+    /** 查询银行转账的技术服务费率。 */
+    String GET_BANK_TRANSFER_FEE_URL = "https://api.weixin.qq.com/retail/B2b/getwqfchargefee";
+  }
 }

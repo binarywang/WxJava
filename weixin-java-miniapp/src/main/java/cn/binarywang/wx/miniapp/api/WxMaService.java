@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaFreightInsuranceServiceImpl;
 import cn.binarywang.wx.miniapp.bean.WxMaApiResponse;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
@@ -711,5 +712,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaFreightInsuranceService getWxMaFreightInsuranceService() {
     return new WxMaFreightInsuranceServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序B2B 收付服务
+   */
+  default WxMaB2bService getWxMaB2bService() {
+    return new WxMaB2bServiceImpl(this);
   }
 }
