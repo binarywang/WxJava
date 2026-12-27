@@ -107,6 +107,11 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Express {
+    String UPDATE_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/service/business/update";
+    String UPDATE_PATH_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/path/update";
+    String PREVIEW_TEMPLATE_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/template/preview";
+    String GET_CONTACT_URL = "https://api.weixin.qq.com/cgi-bin/express/delivery/contact/get";
+
     /** 获取支持的快递公司列表 */
     String ALL_DELIVERY_URL = "https://api.weixin.qq.com/cgi-bin/express/business/delivery/getall";
 

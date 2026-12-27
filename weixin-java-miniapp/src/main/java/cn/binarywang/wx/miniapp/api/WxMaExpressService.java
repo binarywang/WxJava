@@ -1,5 +1,8 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressGetContactResult;
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressPreviewTemplateResult;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressAccount;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressDelivery;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressPath;
@@ -138,6 +141,55 @@ public interface WxMaExpressService {
    */
   void testUpdateOrder(WxMaExpressTestUpdateOrderRequest wxMaExpressTestUpdateOrderRequest) throws WxErrorException;
 
+  /**
+   * 物流服务商回传商户审核结果。
+   *
+   * @param request 商户账号及审核结论
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_updatebusiness.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse updateBusiness(WxMaExpressUpdateBusinessRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 updateBusiness");
+  }
 
+  /**
+   * 物流服务商更新运单轨迹。
+   *
+   * @param request 运单及当前轨迹节点
+   * @return 微信处理结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_updatepath.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse updatePath(WxMaExpressUpdatePathRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 updatePath");
+  }
 
+  /**
+   * 物流服务商预览电子面单。
+   *
+   * @param request 面单模板、面单数据及下单信息
+   * @return 渲染后的 Base64 面单
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_previewtemplate.html">微信官方文档</a>
+   */
+  default WxMaExpressPreviewTemplateResult previewTemplate(WxMaExpressPreviewTemplateRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 previewTemplate");
+  }
+
+  /**
+   * 物流服务商获取面单联系人信息。
+   *
+   * @param request 下单事件 Token 和运单号
+   * @return 收发件人及运单号
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-provider/api_getcontact.html">微信官方文档</a>
+   */
+  default WxMaExpressGetContactResult getContact(WxMaExpressGetContactRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getContact");
+  }
 }

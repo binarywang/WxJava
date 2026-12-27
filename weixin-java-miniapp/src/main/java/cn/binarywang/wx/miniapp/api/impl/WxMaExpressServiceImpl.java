@@ -1,5 +1,8 @@
 package cn.binarywang.wx.miniapp.api.impl;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressGetContactResult;
+import cn.binarywang.wx.miniapp.bean.express.result.WxMaExpressPreviewTemplateResult;
 import cn.binarywang.wx.miniapp.api.WxMaExpressService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressAccount;
@@ -96,5 +99,25 @@ public class WxMaExpressServiceImpl implements WxMaExpressService {
   @Override
   public void testUpdateOrder(WxMaExpressTestUpdateOrderRequest wxMaExpressTestUpdateOrderRequest) throws WxErrorException {
     this.service.post(TEST_UPDATE_ORDER_URL, wxMaExpressTestUpdateOrderRequest.toJson());
+  }
+
+  @Override
+  public WxMaBaseResponse updateBusiness(WxMaExpressUpdateBusinessRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, UPDATE_BUSINESS_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse updatePath(WxMaExpressUpdatePathRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, UPDATE_PATH_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaExpressPreviewTemplateResult previewTemplate(WxMaExpressPreviewTemplateRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, PREVIEW_TEMPLATE_URL, request, WxMaExpressPreviewTemplateResult.class);
+  }
+
+  @Override
+  public WxMaExpressGetContactResult getContact(WxMaExpressGetContactRequest request) throws WxErrorException {
+    return WxMaExpressApi.post(this.service, GET_CONTACT_URL, request, WxMaExpressGetContactResult.class);
   }
 }
