@@ -100,4 +100,12 @@ public class WxCpExternalContactStrategyServiceImpl implements WxCpExternalConta
   public WxCpMomentStrategyInfo getMomentStrategy(long strategyId) throws WxErrorException {
     return post(MOMENT_STRATEGY_GET, strategyId(strategyId), WxCpMomentStrategyInfo.class);
   }
+
+  @Override
+  public WxCpStrategyRange getMomentStrategyRange(long strategyId, String cursor, Integer limit)
+    throws WxErrorException {
+    JsonObject request = page(cursor, limit);
+    request.addProperty("strategy_id", strategyId);
+    return post(MOMENT_STRATEGY_GET_RANGE, request, WxCpStrategyRange.class);
+  }
 }

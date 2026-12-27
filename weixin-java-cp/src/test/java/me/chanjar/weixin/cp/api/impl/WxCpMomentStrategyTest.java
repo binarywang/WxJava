@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpMomentStrategyInfo;
 import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyList;
+import me.chanjar.weixin.cp.bean.external.strategy.WxCpStrategyRange;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -47,5 +48,21 @@ public class WxCpMomentStrategyTest {
     assertTrue(info.getPrivilege().getViewMomentList());
     assertFalse(info.getPrivilege().getSendMoment());
     assertTrue(info.getPrivilege().getManageMomentCoverAndSign());
+  }
+
+  @Test
+  public void paginatesMembersAndDepartments() throws Exception {
+    String url = "https://api.test/cgi-bin/externalcontact/moment_strategy/get_range";
+    when(cp.post(url, "{\"strategy_id\":1}")).thenReturn("{\"errcode\":0,\"range\":[{\"type\":1,\"userid\":\"user\"}],"
+      + "\"next_cursor\":\"p2\"}");
+    when(cp.post(url, "{\"cursor\":\"p2\",\"limit\":15,\"strategy_id\":1}"))
+      .thenReturn("{\"errcode\":0,\"range\":[{\"type\":2,\"partyid\":3}]}");
+    WxCpStrategyRange first = service.getMomentStrategyRange(1, null, null);
+    assertEquals(first.getRange().get(0).getUserId(), "user");
+    assertNull(first.getRange().get(0).getPartyId());
+    WxCpStrategyRange last = service.getMomentStrategyRange(1, first.getNextCursor(), 15);
+    assertEquals(last.getRange().get(0).getType().intValue(), 2);
+    assertEquals(last.getRange().get(0).getPartyId().longValue(), 3L);
+    assertNull(last.getNextCursor());
   }
 }

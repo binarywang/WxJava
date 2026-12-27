@@ -2055,6 +2055,9 @@ public interface WxCpApiPathConsts {
 
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
+    /** 获取客户朋友圈规则组管理范围。 */
+    String MOMENT_STRATEGY_GET_RANGE = "/cgi-bin/externalcontact/moment_strategy/get_range";
+
     /** 获取客户朋友圈规则组详情。 */
     String MOMENT_STRATEGY_GET = "/cgi-bin/externalcontact/moment_strategy/get";
 

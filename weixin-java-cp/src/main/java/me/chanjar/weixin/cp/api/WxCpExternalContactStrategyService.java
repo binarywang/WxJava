@@ -96,4 +96,16 @@ public interface WxCpExternalContactStrategyService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMomentStrategyInfo getMomentStrategy(long strategyId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94890">获取客户朋友圈规则组管理范围</a>。
+   *
+   * @param strategyId 规则组 ID
+   * @param cursor 首次查询传 null，续查传上一页的 nextCursor
+   * @param limit 每页条数，传 null 时默认 1000，最大 1000
+   * @return 成员、部门节点和下一页游标
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpStrategyRange getMomentStrategyRange(long strategyId, String cursor, Integer limit)
+    throws WxErrorException;
 }
