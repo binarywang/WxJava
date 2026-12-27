@@ -1828,6 +1828,9 @@ public interface WxCpApiPathConsts {
   }
 
   interface CorpGroup {
+    /** 查询上下游已添加客户的外部联系人 ID。 */
+    String CHAIN_UNIONID_TO_EXTERNAL_USERID = "/cgi-bin/corpgroup/unionid_to_external_userid";
+
     /** 批量导入上下游联系人。 */
     String IMPORT_CHAIN_CONTACT = "/cgi-bin/corpgroup/import_chain_contact";
 

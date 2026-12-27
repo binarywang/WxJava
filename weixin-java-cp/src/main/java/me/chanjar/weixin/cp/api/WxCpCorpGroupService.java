@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainContact;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainCorpListResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainExternalUserResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainGroupResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainImportResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainListResult;
@@ -135,5 +136,20 @@ public interface WxCpCorpGroupService {
   default WxCpChainImportResult importChainContact(String chainId, List<WxCpChainContact> contactList)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持批量导入上下游联系人");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95818">查询上下游已添加客户的外部联系人 ID</a>。
+   *
+   * @param unionId 微信客户 unionid
+   * @param openId 微信客户 openid
+   * @param corpId 可选，省略则查询所有企业
+   * @param massCallTicket 可选，用于数据初始化的大批量调用凭据
+   * @return 按企业区分的外部联系人 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpChainExternalUserResult unionIdToExternalUserId(
+    String unionId, String openId, String corpId, String massCallTicket) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询上下游已添加客户的外部联系人 ID");
   }
 }
