@@ -17,6 +17,31 @@ public class WxChannelVoucherServiceImpl implements WxChannelVoucherService {
   private final WxChannelService service;
 
   @Override
+  public LocalProductCreateResponse addLocalProduct(LocalProductWriteParam<Long> param) throws WxErrorException {
+    return post(VoucherApi.ADD_LOCAL_PRODUCT, param, LocalProductCreateResponse.class);
+  }
+
+  @Override
+  public LocalProductListResponse getLocalProductList(LocalProductListParam param) throws WxErrorException {
+    return post(VoucherApi.GET_LOCAL_PRODUCT_LIST, param, LocalProductListResponse.class);
+  }
+
+  @Override
+  public LocalProductDetailResponse getLocalProduct(LocalProductDetailParam param) throws WxErrorException {
+    return post(VoucherApi.GET_LOCAL_PRODUCT, param, LocalProductDetailResponse.class);
+  }
+
+  @Override
+  public WxChannelBaseResponse updateLocalProductAuditFree(LocalProductAuditFreeParam param) throws WxErrorException {
+    return post(VoucherApi.UPDATE_LOCAL_PRODUCT_AUDIT_FREE, param, WxChannelBaseResponse.class);
+  }
+
+  @Override
+  public WxChannelBaseResponse updateLocalProduct(LocalProductUpdateParam param) throws WxErrorException {
+    return post(VoucherApi.UPDATE_LOCAL_PRODUCT, param, WxChannelBaseResponse.class);
+  }
+
+  @Override
   public VoucherUploadResponse uploadVoucherCode(VoucherUploadParam param) throws WxErrorException {
     return post(VoucherApi.UPLOAD_VOUCHER_CODE, param, VoucherUploadResponse.class);
   }

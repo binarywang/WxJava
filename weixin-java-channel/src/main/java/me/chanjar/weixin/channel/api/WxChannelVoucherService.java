@@ -1,10 +1,69 @@
 package me.chanjar.weixin.channel.api;
 
 import me.chanjar.weixin.channel.bean.voucher.*;
+import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /** 视频号本地生活团购优惠。 */
 public interface WxChannelVoucherService {
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/shop/api_addlocalproduct.html">添加团购优惠</a>。
+   * 创建后可另行设置库存。
+   *
+   * @param param 商品、售卖单元和可选资质，资质 ID 使用数值
+   * @return 平台商品 ID 和按请求顺序返回的 SKU ID
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default LocalProductCreateResponse addLocalProduct(LocalProductWriteParam<Long> param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/shop/api_getlocalproductlist.html">查询团购优惠列表</a>。
+   *
+   * @param param 状态和分页条件，使用空参数对象可查询默认首页
+   * @return 商品 ID 列表、总数和分页上下文
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default LocalProductListResponse getLocalProductList(LocalProductListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/shop/api_getlocalproduct.html">查询团购优惠详情</a>。
+   *
+   * @param param 商品 ID 和查询线上或草稿数据的选项
+   * @return 请求范围内的商品详情；线上详情只在商品曾经上架时返回
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default LocalProductDetailResponse getLocalProduct(LocalProductDetailParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/shop/api_updatelocalauditfree.html">免审更新团购优惠</a>。
+   * 适用于已上线商品的售价更新。
+   *
+   * @param param 商品 ID 和待修改的 SKU ID、售价
+   * @return 微信返回的操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxChannelBaseResponse updateLocalProductAuditFree(LocalProductAuditFreeParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/shop/api_updatelocalproduct.html">更新团购优惠</a>。
+   * 售卖单元须提供原 SKU ID，券类型和券码来源不能修改。
+   *
+   * @param param 平台商品 ID 和更新后的商品数据，资质 ID 使用字符串
+   * @return 微信返回的操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxChannelBaseResponse updateLocalProduct(LocalProductUpdateParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/channels/api/locallife/voucher/api_uploadvouchercode.html">上传商家预存券码</a>。

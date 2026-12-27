@@ -825,6 +825,11 @@ public class WxChannelApiUrlConstants {
 
   /** 视频号本地生活团购优惠。 */
   public interface VoucherApi {
+    String ADD_LOCAL_PRODUCT = "https://api.weixin.qq.com/channels/ec/product/locallife/add";
+    String GET_LOCAL_PRODUCT_LIST = "https://api.weixin.qq.com/channels/ec/product/locallife/list/get";
+    String GET_LOCAL_PRODUCT = "https://api.weixin.qq.com/channels/ec/product/locallife/get";
+    String UPDATE_LOCAL_PRODUCT_AUDIT_FREE = "https://api.weixin.qq.com/channels/ec/product/locallife/auditfree";
+    String UPDATE_LOCAL_PRODUCT = "https://api.weixin.qq.com/channels/ec/product/locallife/update";
     String UPLOAD_VOUCHER_CODE = "https://api.weixin.qq.com/channels/ec/voucher/codes/upload";
     String GET_VOUCHER = "https://api.weixin.qq.com/channels/ec/voucher/get";
     String GET_VOUCHER_LIST = "https://api.weixin.qq.com/channels/ec/voucher/get_list";
