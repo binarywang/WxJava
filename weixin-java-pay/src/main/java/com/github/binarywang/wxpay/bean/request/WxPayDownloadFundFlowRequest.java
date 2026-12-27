@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 import org.apache.commons.lang3.ArrayUtils;
@@ -23,7 +23,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayDownloadFundFlowRequest extends BaseWxPayRequest {
 
   /**
@@ -61,7 +61,7 @@ public class WxPayDownloadFundFlowRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("bill_date")
+  @WxXmlAlias("bill_date")
   private String billDate;
 
   /**
@@ -77,7 +77,7 @@ public class WxPayDownloadFundFlowRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("account_type")
+  @WxXmlAlias("account_type")
   private String accountType;
 
   /**
@@ -90,7 +90,7 @@ public class WxPayDownloadFundFlowRequest extends BaseWxPayRequest {
    * 非必传参数，固定值：GZIP，返回格式为.gzip的压缩包账单。不传则默认为数据流形式。
    * </pre>
    */
-  @XStreamAlias("tar_type")
+  @WxXmlAlias("tar_type")
   private String tarType;
 
   @Override

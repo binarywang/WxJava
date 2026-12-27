@@ -1,14 +1,13 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.constant.WxPayConstants.RefundAccountSource;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.*;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.annotation.Required;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -28,7 +27,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Accessors(chain = true)
 public class WxPayRefundRequest extends BaseWxPayRequest {
   private static final long serialVersionUID = 522565152886671848L;
@@ -46,7 +45,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
   /**
    * <pre>
@@ -58,7 +57,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：微信生成的订单号，在支付通知中有返回
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
   /**
    * <pre>
@@ -70,7 +69,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：商户侧传给微信的订单号
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
   /**
    * <pre>
@@ -83,7 +82,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_refund_no")
+  @WxXmlAlias("out_refund_no")
   private String outRefundNo;
   /**
    * <pre>
@@ -96,7 +95,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
   /**
    * <pre>
@@ -109,7 +108,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("refund_fee")
+  @WxXmlAlias("refund_fee")
   private Integer refundFee;
   /**
    * <pre>
@@ -121,7 +120,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：货币类型，符合ISO 4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    */
-  @XStreamAlias("refund_fee_type")
+  @WxXmlAlias("refund_fee_type")
   private String refundFeeType;
   /**
    * <pre>
@@ -133,7 +132,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：操作员帐号, 默认为商户号
    * </pre>
    */
-  @XStreamAlias("op_user_id")
+  @WxXmlAlias("op_user_id")
   private String opUserId;
   /**
    * <pre>
@@ -147,7 +146,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * <li>REFUND_SOURCE_RECHARGE_FUNDS---可用余额退款
    * </pre>
    */
-  @XStreamAlias("refund_account")
+  @WxXmlAlias("refund_account")
   private String refundAccount;
 
   /**
@@ -160,7 +159,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：若商户传入，会在下发给用户的退款消息中体现退款原因
    * </pre>
    */
-  @XStreamAlias("refund_desc")
+  @WxXmlAlias("refund_desc")
   private String refundDesc;
 
   /**
@@ -174,7 +173,7 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 如果参数中传了notify_url，则商户平台上配置的回调地址将不会生效。
    * </pre>
    */
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -221,8 +220,8 @@ public class WxPayRefundRequest extends BaseWxPayRequest {
    * 描述：退款包含的商品列表信息，全额退款可不传，必须按照规范上传，JSON格式
    * </pre>
    */
-  @XStreamAlias("detail")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("detail")
+  @WxXmlCData
   private String detail;
 
   @Override

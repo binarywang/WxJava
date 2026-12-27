@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -19,7 +19,7 @@ import java.io.Serializable;
 @Data
 @EqualsAndHashCode(callSuper = true)
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayAuthcode2OpenidResult extends BaseWxPayResult implements Serializable {
   private static final long serialVersionUID = -2409408725777108398L;
   /**
@@ -31,7 +31,7 @@ public class WxPayAuthcode2OpenidResult extends BaseWxPayResult implements Seria
    *   用户在商户appid下的唯一标识
    * </pre>
    */
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**

@@ -1,25 +1,24 @@
 package me.chanjar.weixin.mp.bean.message;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 
 @Data
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
 @EqualsAndHashCode(callSuper = true)
 public class WxMpXmlOutVideoMessage extends WxMpXmlOutMessage {
   private static final long serialVersionUID = 1745902309380113978L;
 
-  @XStreamAlias("Video")
+  @WxXmlAlias("Video")
   @JacksonXmlProperty(localName = "Video")
   protected final Video video = new Video();
 
@@ -28,25 +27,25 @@ public class WxMpXmlOutVideoMessage extends WxMpXmlOutMessage {
   }
 
   @Data
-  @XStreamAlias("Video")
+  @WxXmlAlias("Video")
   @JacksonXmlRootElement(localName = "Video")
   public static class Video implements Serializable {
     private static final long serialVersionUID = -6445448977569651183L;
 
-    @XStreamAlias("MediaId")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("MediaId")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "MediaId")
     @JacksonXmlCData
     private String mediaId;
 
-    @XStreamAlias("Title")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Title")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "Title")
     @JacksonXmlCData
     private String title;
 
-    @XStreamAlias("Description")
-    @XStreamConverter(value = XStreamCDataConverter.class)
+    @WxXmlAlias("Description")
+    @WxXmlCData
     @JacksonXmlProperty(localName = "Description")
     @JacksonXmlCData
     private String description;

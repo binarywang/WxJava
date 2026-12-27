@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.result;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -22,7 +22,7 @@ import java.io.Serializable;
 @EqualsAndHashCode(callSuper = true)
 @AllArgsConstructor
 @NoArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositRefundResult extends BaseWxPayResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -37,7 +37,7 @@ public class WxDepositRefundResult extends BaseWxPayResult implements Serializab
    * 微信支付押金订单号
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -50,7 +50,7 @@ public class WxDepositRefundResult extends BaseWxPayResult implements Serializab
    * 商户系统内部的退款单号
    * </pre>
    */
-  @XStreamAlias("out_refund_no")
+  @WxXmlAlias("out_refund_no")
   private String outRefundNo;
 
   /**
@@ -63,7 +63,7 @@ public class WxDepositRefundResult extends BaseWxPayResult implements Serializab
    * 微信退款单号
    * </pre>
    */
-  @XStreamAlias("refund_id")
+  @WxXmlAlias("refund_id")
   private String refundId;
 
   /**
@@ -76,7 +76,7 @@ public class WxDepositRefundResult extends BaseWxPayResult implements Serializab
    * 退款总金额,单位为分,可以做部分退款
    * </pre>
    */
-  @XStreamAlias("refund_fee")
+  @WxXmlAlias("refund_fee")
   private Integer refundFee;
 
   /**
@@ -89,7 +89,7 @@ public class WxDepositRefundResult extends BaseWxPayResult implements Serializab
    * 现金退款金额，单位为分，只能为整数
    * </pre>
    */
-  @XStreamAlias("cash_refund_fee")
+  @WxXmlAlias("cash_refund_fee")
   private Integer cashRefundFee;
 
   @Override

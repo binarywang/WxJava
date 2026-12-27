@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -21,7 +21,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxDepositRefundRequest extends BaseWxPayRequest {
 
   /**
@@ -34,7 +34,7 @@ public class WxDepositRefundRequest extends BaseWxPayRequest {
    * 微信押金订单号，与out_trade_no二选一
    * </pre>
    */
-  @XStreamAlias("transaction_id")
+  @WxXmlAlias("transaction_id")
   private String transactionId;
 
   /**
@@ -47,7 +47,7 @@ public class WxDepositRefundRequest extends BaseWxPayRequest {
    * 商户系统内部的押金订单号，与transaction_id二选一
    * </pre>
    */
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -61,7 +61,7 @@ public class WxDepositRefundRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("out_refund_no")
+  @WxXmlAlias("out_refund_no")
   private String outRefundNo;
 
   /**
@@ -75,7 +75,7 @@ public class WxDepositRefundRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("refund_fee")
+  @WxXmlAlias("refund_fee")
   private Integer refundFee;
 
   /**
@@ -88,7 +88,7 @@ public class WxDepositRefundRequest extends BaseWxPayRequest {
    * 若商户传入，会在下发给用户的退款消息中体现退款原因
    * </pre>
    */
-  @XStreamAlias("refund_desc")
+  @WxXmlAlias("refund_desc")
   private String refundDesc;
 
   @Override

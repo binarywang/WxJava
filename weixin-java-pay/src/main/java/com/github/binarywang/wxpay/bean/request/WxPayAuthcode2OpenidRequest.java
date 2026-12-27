@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 
 import java.util.Map;
@@ -18,7 +18,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayAuthcode2OpenidRequest extends BaseWxPayRequest {
 
   /**
@@ -30,7 +30,7 @@ public class WxPayAuthcode2OpenidRequest extends BaseWxPayRequest {
    *     扫码支付授权码，设备读取用户微信中的条码或者二维码信息
    * </pre>
    */
-  @XStreamAlias("auth_code")
+  @WxXmlAlias("auth_code")
   private String authCode;
 
   @Override

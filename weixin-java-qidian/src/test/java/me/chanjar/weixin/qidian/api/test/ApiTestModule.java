@@ -1,17 +1,16 @@
 package me.chanjar.weixin.qidian.api.test;
 
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.concurrent.locks.ReentrantLock;
 
 import com.google.inject.Binder;
 import com.google.inject.Module;
-import com.thoughtworks.xstream.XStream;
 
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.test.MockWeixinServer;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import me.chanjar.weixin.qidian.api.WxQidianService;
 import me.chanjar.weixin.qidian.api.impl.WxQidianServiceHttpClientImpl;
 import me.chanjar.weixin.qidian.bean.WxQidianHostConfig;
@@ -93,10 +92,7 @@ public class ApiTestModule implements Module {
 
   @SuppressWarnings("unchecked")
   private <T> T fromXml(Class<T> clazz, InputStream is) {
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.alias("xml", clazz);
-    xstream.processAnnotations(clazz);
-    return (T) xstream.fromXML(is);
+    return WxXmlMapper.fromXml(clazz, is);
   }
 
 }

@@ -90,7 +90,8 @@ public class ApiIndex {
       for (AnnotationTree annotation : variable.getModifiers().getAnnotations()) {
         String kind = annotation.getAnnotationType().toString();
         kind = kind.substring(kind.lastIndexOf('.') + 1);
-        if (kind.equals("SerializedName") || kind.equals("JsonProperty") || kind.equals("XStreamAlias")) {
+        if (kind.equals("SerializedName") || kind.equals("JsonProperty")
+          || kind.equals("XStreamAlias") || kind.equals("WxXmlAlias")) {
           field.put(kind, annotation.toString());
         }
       }

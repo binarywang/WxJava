@@ -62,7 +62,7 @@ python3 -m venv .venv-wxjava
 
 ## 结果边界与验证
 
-- 方法与字段都只取直接声明。字段索引位于每个模块的 fields 目录，覆盖 bean 包中的普通类及其嵌套类，忽略 static、transient 和字段初始值。保留 SerializedName、JsonProperty 和 XStreamAlias 注解。继承、自定义适配器和全局命名策略需再查源码。
+- 方法与字段都只取直接声明。字段索引位于每个模块的 fields 目录，覆盖 bean 包中的普通类及其嵌套类，忽略 static、transient 和字段初始值。保留 SerializedName、JsonProperty 和 WxXmlAlias 注解。继承、自定义适配器和全局命名策略需再查源码。
 - 比较以方法名和参数声明为键，参数改名也可能显示为删除和新增。只变更注释或行号会忽略该差异。不能据此判断完整二进制兼容性。
 - 旧索引没有 fields 时，工具会提示重新生成或查看相应源码。缺少整个索引时服务会退出并提示构建命令。
 - 在已构建索引的源码仓库运行 `.venv-wxjava/bin/python -B scripts/ai-docs/test_mcp.py`，可通过真实 stdio 连接验证源码和解压包。版本差异测试使用本地模拟的旧接口声明。

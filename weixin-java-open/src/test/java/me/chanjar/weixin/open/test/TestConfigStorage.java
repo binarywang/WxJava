@@ -1,13 +1,13 @@
 package me.chanjar.weixin.open.test;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.Getter;
 import lombok.Setter;
 import me.chanjar.weixin.open.api.impl.WxOpenInMemoryConfigStorage;
 
 @Getter
 @Setter
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class TestConfigStorage extends WxOpenInMemoryConfigStorage {
 
   private String testMpAppId;

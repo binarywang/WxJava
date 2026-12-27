@@ -1,8 +1,8 @@
 package com.github.binarywang.wxpay.bean.entpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -19,7 +19,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class EntPayRedpackRequest extends BaseWxPayRequest {
 
   private static final long serialVersionUID = 1L;
@@ -35,7 +35,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("mch_billno")
+  @WxXmlAlias("mch_billno")
   private String mchBillNo;
 
   /**
@@ -43,7 +43,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("wxappid")
+  @WxXmlAlias("wxappid")
   private String wxAppId;
 
   /**
@@ -51,7 +51,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 以个人名义发红包，红包发送者名称(需要utf-8格式)。与agentid互斥，二者只能填一个。
    * 必填：否
    */
-  @XStreamAlias("sender_name")
+  @WxXmlAlias("sender_name")
   private String senderName;
 
   /**
@@ -59,7 +59,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 以企业应用的名义发红包，企业应用id，整型，可在企业微信管理端应用的设置页面查看。与sender_name互斥，二者只能填一个。
    * 必填：否
    */
-  @XStreamAlias("agentid")
+  @WxXmlAlias("agentid")
   private String agentId;
 
   /**
@@ -67,7 +67,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 发送者头像素材id，通过企业微信开放上传素材接口获取
    * 必填：否
    */
-  @XStreamAlias("sender_header_media_id")
+  @WxXmlAlias("sender_header_media_id")
   private String senderHeaderMediaId;
 
   /**
@@ -76,7 +76,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("re_openid")
+  @WxXmlAlias("re_openid")
   private String reOpenid;
 
   /**
@@ -85,7 +85,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("total_amount")
+  @WxXmlAlias("total_amount")
   private Integer totalAmount;
 
   /**
@@ -93,7 +93,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("wishing")
+  @WxXmlAlias("wishing")
   private String wishing;
 
   /**
@@ -101,7 +101,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("act_name")
+  @WxXmlAlias("act_name")
   private String actName;
 
   /**
@@ -109,7 +109,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * 必填：是
    */
   @Required
-  @XStreamAlias("remark")
+  @WxXmlAlias("remark")
   private String remark;
 
   /**
@@ -124,7 +124,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
    * PRODUCT_7:彩票派奖
    * PRODUCT_8:税务刮奖
    */
-  @XStreamAlias("scene_id")
+  @WxXmlAlias("scene_id")
   private String sceneId;
 
 

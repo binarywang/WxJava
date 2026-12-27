@@ -1,5 +1,8 @@
 package com.github.binarywang.wxpay.bean.result;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlMapper;
+import me.chanjar.weixin.common.util.xml.WxXmlReader;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -8,12 +11,9 @@ import com.github.binarywang.wxpay.util.XmlConfig;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.Data;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
-import me.chanjar.weixin.common.util.xml.XStreamInitializer;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,14 +21,11 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
-import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
-import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -45,12 +42,12 @@ public abstract class BaseWxPayResult {
   /**
    * 返回状态码.
    */
-  @XStreamAlias("return_code")
+  @WxXmlAlias("return_code")
   protected String returnCode;
   /**
    * 返回信息.
    */
-  @XStreamAlias("return_msg")
+  @WxXmlAlias("return_msg")
   protected String returnMsg;
 
   //当return_code为SUCCESS的时候，还会包括以下字段：
@@ -58,60 +55,60 @@ public abstract class BaseWxPayResult {
   /**
    * 业务结果.
    */
-  @XStreamAlias("result_code")
+  @WxXmlAlias("result_code")
   private String resultCode;
 
   /**
    * 错误代码.
    */
-  @XStreamAlias("err_code")
+  @WxXmlAlias("err_code")
   private String errCode;
   /**
    * 错误代码描述.
    */
-  @XStreamAlias("err_code_des")
+  @WxXmlAlias("err_code_des")
   private String errCodeDes;
 
   /**
    * 错误代码.
    */
-  @XStreamAlias("error_code")
+  @WxXmlAlias("error_code")
   private String errorCode;
   /**
    * 错误代码描述.
    */
-  @XStreamAlias("error_message")
+  @WxXmlAlias("error_message")
   private String errorMessage;
 
   /**
    * 公众账号ID.
    */
-  @XStreamAlias("appid")
+  @WxXmlAlias("appid")
   private String appid;
   /**
    * 商户号.
    */
-  @XStreamAlias("mch_id")
+  @WxXmlAlias("mch_id")
   private String mchId;
   /**
    * 服务商模式下的子公众账号ID.
    */
-  @XStreamAlias("sub_appid")
+  @WxXmlAlias("sub_appid")
   private String subAppId;
   /**
    * 服务商模式下的子商户号.
    */
-  @XStreamAlias("sub_mch_id")
+  @WxXmlAlias("sub_mch_id")
   private String subMchId;
   /**
    * 随机字符串.
    */
-  @XStreamAlias("nonce_str")
+  @WxXmlAlias("nonce_str")
   private String nonceStr;
   /**
    * 签名.
    */
-  @XStreamAlias("sign")
+  @WxXmlAlias("sign")
   private String sign;
 
   //以下为辅助属性
@@ -157,10 +154,7 @@ public abstract class BaseWxPayResult {
         throw new WxRuntimeException("parse xml error", e);
       }
     }
-    XStream xstream = XStreamInitializer.getInstance();
-    xstream.processAnnotations(clz);
-    xstream.setClassLoader(BaseWxPayResult.class.getClassLoader());
-    T result = (T) xstream.fromXML(xmlString);
+    T result = WxXmlMapper.fromXml(clz, xmlString);
     result.setXmlString(xmlString);
     return result;
   }
@@ -272,6 +266,10 @@ public abstract class BaseWxPayResult {
       throw new WxRuntimeException("xml数据有问题，请核实！");
     }
 
+    return xmlFields();
+  }
+
+  private Map<String, String> xmlFields() {
     Map<String, String> result = Maps.newHashMap();
     Document doc = this.getXmlDoc();
 
@@ -284,10 +282,40 @@ public abstract class BaseWxPayResult {
         result.put(list.item(i).getNodeName(), list.item(i).getTextContent());
       }
     } catch (XPathExpressionException e) {
-      throw new WxRuntimeException("非法的xml文本内容：" + xmlString);
+      throw new WxRuntimeException("非法的xml文本内容", e);
     }
 
     return result;
+  }
+
+  /** 对优惠券、退款等带下标的字段只建一次索引，所有嵌套循环共享同一数量上限。 */
+  protected final class IndexedFields {
+    private final Map<String, String> values = xmlFields();
+    private int remaining = Math.min(4096, values.size());
+
+    /** @param count 即将分配的明细数，超过报文字段数或总上限时拒绝 */
+    public void reserve(int count) {
+      if (count < 0 || count > remaining) {
+        throw new IllegalArgumentException("Invalid XML record count");
+      }
+      remaining -= count;
+    }
+
+    /** 根据字段名 key 返回文本，缺失时保持 XPath 的空串语义。 */
+    public String text(String key) {
+      return values.getOrDefault(key, "");
+    }
+
+    /** 根据字段名 key 返回整数，空白或缺失时返回 null。 */
+    public Integer number(String key) {
+      String value = text(key);
+      return StringUtils.isBlank(value) ? null : Integer.valueOf(value);
+    }
+  }
+
+  /** @return 当前 XML 的明细字段索引 */
+  protected final IndexedFields indexedFields() {
+    return new IndexedFields();
   }
 
   /**
@@ -303,12 +331,9 @@ public abstract class BaseWxPayResult {
 
   protected Document openXML(String content) {
     try {
-      final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-      factory.setExpandEntityReferences(false);
-      factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-      return factory.newDocumentBuilder().parse(new ByteArrayInputStream(content.getBytes(StandardCharsets.UTF_8)));
-    } catch (Exception e) {
-      throw new WxRuntimeException("非法的xml文本内容：\n" + this.xmlString, e);
+      return WxXmlReader.read(content);
+    } catch (IllegalArgumentException e) {
+      throw new WxRuntimeException("非法的xml文本内容", e);
     }
   }
 

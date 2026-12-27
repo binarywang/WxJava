@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxH5EntrustRequest extends BaseWxPayRequest {
 
   /**
@@ -34,7 +34,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
@@ -48,7 +48,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
@@ -62,7 +62,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
@@ -76,7 +76,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
@@ -90,7 +90,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -104,7 +104,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   /**
@@ -118,7 +118,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("timestamp")
+  @WxXmlAlias("timestamp")
   private String timestamp;
 
   /**
@@ -132,7 +132,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("clientip")
+  @WxXmlAlias("clientip")
   private String clientIp;
 
   /**
@@ -147,7 +147,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * 则挑战到浏览器，否则留在微信
    * </pre>
    */
-  @XStreamAlias("return_appid")
+  @WxXmlAlias("return_appid")
   private String returnAppid;
 
   /**
@@ -160,7 +160,7 @@ public class WxH5EntrustRequest extends BaseWxPayRequest {
    * 用于多账号签约，值与contract_display_account一样就行
    * </pre>
    */
-  @XStreamAlias("outerid")
+  @WxXmlAlias("outerid")
   private String outerId;
 
 

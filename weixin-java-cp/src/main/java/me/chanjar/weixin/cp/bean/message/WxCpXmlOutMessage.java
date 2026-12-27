@@ -1,9 +1,8 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 import me.chanjar.weixin.cp.bean.outxmlbuilder.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
@@ -19,7 +18,7 @@ import java.io.Serializable;
  *
  * @author Daniel Qian
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 public abstract class WxCpXmlOutMessage implements Serializable {
   private static final long serialVersionUID = 1418629839964153110L;
@@ -27,28 +26,28 @@ public abstract class WxCpXmlOutMessage implements Serializable {
   /**
    * The To user name.
    */
-  @XStreamAlias("ToUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ToUserName")
+  @WxXmlCData
   protected String toUserName;
 
   /**
    * The From user name.
    */
-  @XStreamAlias("FromUserName")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FromUserName")
+  @WxXmlCData
   protected String fromUserName;
 
   /**
    * The Create time.
    */
-  @XStreamAlias("CreateTime")
+  @WxXmlAlias("CreateTime")
   protected Long createTime;
 
   /**
    * The Msg type.
    */
-  @XStreamAlias("MsgType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("MsgType")
+  @WxXmlCData
   protected String msgType;
 
   /**

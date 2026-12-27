@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.coupon;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
   /**
    * <pre>
@@ -33,7 +33,7 @@ public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("coupon_stock_id")
+  @WxXmlAlias("coupon_stock_id")
   private String couponStockId;
 
   /**
@@ -46,7 +46,7 @@ public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
    * 说明：操作员帐号, 默认为商户号,可在商户平台配置操作员对应的api权限
    * </pre>
    */
-  @XStreamAlias("op_user_id")
+  @WxXmlAlias("op_user_id")
   private String opUserId;
 
   /**
@@ -59,7 +59,7 @@ public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
    * 说明：微信支付分配的终端设备号
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -72,7 +72,7 @@ public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
    * 说明：默认1.0
    * </pre>
    */
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   /**
@@ -85,7 +85,7 @@ public class WxPayCouponStockQueryRequest extends BaseWxPayRequest {
    * 说明：XML【目前仅支持默认XML】
    * </pre>
    */
-  @XStreamAlias("type")
+  @WxXmlAlias("type")
   private String type;
 
   @Override

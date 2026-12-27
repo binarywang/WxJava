@@ -1,7 +1,7 @@
 package com.github.binarywang.wxpay.bean.request;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -21,7 +21,7 @@ import java.util.Objects;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxMpEntrustRequest extends BaseWxPayRequest {
 
   /**
@@ -35,7 +35,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("plan_id")
+  @WxXmlAlias("plan_id")
   private String planId;
 
   /**
@@ -49,7 +49,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_code")
+  @WxXmlAlias("contract_code")
   private String contractCode;
 
   /**
@@ -63,7 +63,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("request_serial")
+  @WxXmlAlias("request_serial")
   private Long requestSerial;
 
   /**
@@ -77,7 +77,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("contract_display_account")
+  @WxXmlAlias("contract_display_account")
   private String contractDisplayAccount;
 
   /**
@@ -91,7 +91,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("notify_url")
+  @WxXmlAlias("notify_url")
   private String notifyUrl;
 
   /**
@@ -105,7 +105,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("version")
+  @WxXmlAlias("version")
   private String version;
 
   /**
@@ -119,7 +119,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("timestamp")
+  @WxXmlAlias("timestamp")
   private String timestamp;
 
   /**
@@ -133,7 +133,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * 不填或获取不到referrer则不返回，跳转referrer url 时会自动带上from_wxpay=1
    * </pre>
    */
-  @XStreamAlias("return_web")
+  @WxXmlAlias("return_web")
   private Integer returnWeb;
 
   /**
@@ -146,7 +146,7 @@ public class WxMpEntrustRequest extends BaseWxPayRequest {
    * 用于多账户签约，同一个模板下要保持一致，取值和contractDisplayAccount取一样就行
    * </pre>
    */
-  @XStreamAlias("outerid")
+  @WxXmlAlias("outerid")
   private String outerId;
 
   @Override

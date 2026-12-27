@@ -1,10 +1,9 @@
 package cn.binarywang.wx.miniapp.bean.xpay;
 
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.google.gson.annotations.SerializedName;
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
 import lombok.Data;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 import java.io.Serializable;
 
@@ -16,11 +15,11 @@ public class WxMaXPayGoodsInfo implements Serializable {
   private static final long serialVersionUID = 7495157056049312108L;
 
   @SerializedName("ProductId")
-  @XStreamAlias("ProductId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ProductId")
+  @WxXmlCData
   private String productId;
 
   @SerializedName("Quantity")
-  @XStreamAlias("Quantity")
+  @WxXmlAlias("Quantity")
   private Integer quantity;
 }

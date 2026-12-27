@@ -1,6 +1,6 @@
 package com.github.binarywang.wxpay.bean.request;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.*;
 import me.chanjar.weixin.common.annotation.Required;
 
@@ -20,7 +20,7 @@ import java.util.Map;
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 public class WxPayFacepayRequest extends BaseWxPayRequest {
 
   /**
@@ -33,7 +33,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * 描述：终端设备号(商户自定义，如门店编号)
    * </pre>
    */
-  @XStreamAlias("device_info")
+  @WxXmlAlias("device_info")
   private String deviceInfo;
 
   /**
@@ -47,7 +47,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    **/
   @Required
-  @XStreamAlias("body")
+  @WxXmlAlias("body")
   private String body;
 
   /**
@@ -59,7 +59,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * 示例值：
    * 描述：商品详细列表，使用Json格式，传输签名前请务必使用CDATA标签将JSON文本串保护起来。</pre>
    **/
-  @XStreamAlias("detail")
+  @WxXmlAlias("detail")
   private String detail;
 
   /**
@@ -72,7 +72,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * 描述：附加数据，在查询API和支付通知中原样返回，该字段主要用于商户携带订单的自定义数据
    * </pre>
    **/
-  @XStreamAlias("attach")
+  @WxXmlAlias("attach")
   private String attach;
 
   /**
@@ -86,7 +86,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    **/
   @Required
-  @XStreamAlias("out_trade_no")
+  @WxXmlAlias("out_trade_no")
   private String outTradeNo;
 
   /**
@@ -100,7 +100,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    **/
   @Required
-  @XStreamAlias("total_fee")
+  @WxXmlAlias("total_fee")
   private Integer totalFee;
 
   /**
@@ -113,7 +113,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * 描述：符合ISO4217标准的三位字母代码，默认人民币：CNY，其他值列表详见货币类型
    * </pre>
    **/
-  @XStreamAlias("fee_type")
+  @WxXmlAlias("fee_type")
   private String feeType;
 
   /**
@@ -127,7 +127,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    **/
   @Required
-  @XStreamAlias("spbill_create_ip")
+  @WxXmlAlias("spbill_create_ip")
   private String spbillCreateIp;
 
   /**
@@ -140,7 +140,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * 描述：商品标记，代金券或立减优惠功能的参数，说明详见代金券或立减优惠
    * </pre>
    **/
-  @XStreamAlias("goods_tag")
+  @WxXmlAlias("goods_tag")
   private String goodsTag;
 
   /**
@@ -154,7 +154,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    */
   @Required
-  @XStreamAlias("openid")
+  @WxXmlAlias("openid")
   private String openid;
 
   /**
@@ -168,7 +168,7 @@ public class WxPayFacepayRequest extends BaseWxPayRequest {
    * </pre>
    **/
   @Required
-  @XStreamAlias("face_code")
+  @WxXmlAlias("face_code")
   private String faceCode;
 
   @Override

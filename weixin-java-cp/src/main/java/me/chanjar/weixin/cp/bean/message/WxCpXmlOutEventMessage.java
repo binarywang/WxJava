@@ -1,11 +1,10 @@
 package me.chanjar.weixin.cp.bean.message;
 
-import com.thoughtworks.xstream.annotations.XStreamAlias;
-import com.thoughtworks.xstream.annotations.XStreamConverter;
+import me.chanjar.weixin.common.util.xml.WxXmlAlias;
+import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.common.api.WxConsts;
-import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
 
 /**
  * The type Wx cp xml out event message.
@@ -13,70 +12,70 @@ import me.chanjar.weixin.common.util.xml.XStreamCDataConverter;
  * @author eYoung
  * created at 2021/12/3 16:36
  */
-@XStreamAlias("xml")
+@WxXmlAlias("xml")
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class WxCpXmlOutEventMessage extends WxCpXmlOutMessage {
   private static final long serialVersionUID = -692538307520295832L;
 
-  @XStreamAlias("Event")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Event")
+  @WxXmlCData
   private String event;
 
-  @XStreamAlias("ChatId")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ChatId")
+  @WxXmlCData
   private String chatId;
 
-  @XStreamAlias("ChangeType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ChangeType")
+  @WxXmlCData
   private String changeType;
 
-  @XStreamAlias("UpdateDetail")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UpdateDetail")
+  @WxXmlCData
   private String updateDetail;
 
-  @XStreamAlias("JoinScene")
+  @WxXmlAlias("JoinScene")
   private String joinScene;
 
-  @XStreamAlias("QuitScene")
+  @WxXmlAlias("QuitScene")
   private String quitScene;
 
-  @XStreamAlias("MemChangeCnt")
+  @WxXmlAlias("MemChangeCnt")
   private String memChangeCnt;
 
-  @XStreamAlias("TagType")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("TagType")
+  @WxXmlCData
   private String tagType;
 
-  @XStreamAlias("StrategyId")
+  @WxXmlAlias("StrategyId")
   private String strategyId;
 
-  @XStreamAlias("UserID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("UserID")
+  @WxXmlCData
   private String userID;
 
-  @XStreamAlias("ExternalUserID")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("ExternalUserID")
+  @WxXmlCData
   private String externalUserID;
 
-  @XStreamAlias("State")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("State")
+  @WxXmlCData
   private String state;
 
-  @XStreamAlias("WelcomeCode")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("WelcomeCode")
+  @WxXmlCData
   private String welcomeCode;
 
-  @XStreamAlias("Source")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Source")
+  @WxXmlCData
   private String source;
 
-  @XStreamAlias("FailReason")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("FailReason")
+  @WxXmlCData
   private String failReason;
 
-  @XStreamAlias("Id")
-  @XStreamConverter(value = XStreamCDataConverter.class)
+  @WxXmlAlias("Id")
+  @WxXmlCData
   private String id;
 
   /**
