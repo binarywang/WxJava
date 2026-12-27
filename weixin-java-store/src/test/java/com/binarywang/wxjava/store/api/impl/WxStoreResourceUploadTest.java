@@ -1,13 +1,16 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl;
 import com.sun.net.httpserver.HttpServer;
+import java.io.File;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.io.IOUtils;
 import org.testng.annotations.AfterMethod;
@@ -117,5 +120,15 @@ public class WxStoreResourceUploadTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectOversizedPart() throws Exception {
     store.getBasicService().uploadVideoPart("key", 1, new byte[2 * 1024 * 1024 + 1]);
+  }
+
+  @Test
+  public void keepsMediaUploadOptionalForCustomImplementations() throws Exception {
+    assertTrue(WxStoreBasicService.class.getMethod("uploadImgV2", int.class, File.class).isDefault());
+    assertTrue(WxStoreBasicService.class.getMethod("uploadImgV2", int.class, String.class).isDefault());
+    assertTrue(WxStoreBasicService.class.getMethod("initVideoUpload", int.class, String.class, long.class).isDefault());
+    assertTrue(WxStoreBasicService.class.getMethod("uploadVideoPart", String.class, int.class, byte[].class).isDefault());
+    assertTrue(WxStoreBasicService.class.getMethod("finishVideoUpload", String.class, List.class).isDefault());
+    assertTrue(WxStoreBasicService.class.getMethod("getVideoPlayInfo", String.class).isDefault());
   }
 }

@@ -114,8 +114,11 @@ public interface WxStoreBasicService {
    * @param imgUrl 图片直链，不支持跳转
    * @return 包含图片链接的上传结果
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  UploadImageV2Response uploadImgV2(int sceneType, String imgUrl) throws WxErrorException;
+  default UploadImageV2Response uploadImgV2(int sceneType, String imgUrl) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_img_uploadv2.html">上传图片 V2</a>。
@@ -124,8 +127,11 @@ public interface WxStoreBasicService {
    * @param file 图片文件，售后场景最大 10 MB
    * @return 包含图片链接的上传结果
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  UploadImageV2Response uploadImgV2(int sceneType, File file) throws WxErrorException;
+  default UploadImageV2Response uploadImgV2(int sceneType, File file) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_initupload.html">申请上传视频</a>。
@@ -135,8 +141,11 @@ public interface WxStoreBasicService {
    * @param fileSize 文件字节数
    * @return 本次上传凭据
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  VideoUploadInitResponse initVideoUpload(int sceneType, String fileType, long fileSize) throws WxErrorException;
+  default VideoUploadInitResponse initVideoUpload(int sceneType, String fileType, long fileSize) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_uploadpart.html">上传视频分块，可并发上传，相同编号覆盖原分块</a>。
@@ -146,8 +155,11 @@ public interface WxStoreBasicService {
    * @param media 分块内容，最大 2 MB，非末块至少 1 MB
    * @return 服务端计算的分块 SHA1
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  VideoUploadPartResponse uploadVideoPart(String videoUploadKey, int partNum, byte[] media) throws WxErrorException;
+  default VideoUploadPartResponse uploadVideoPart(String videoUploadKey, int partNum, byte[] media) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_finishupload.html">完成视频上传</a>。
@@ -156,8 +168,11 @@ public interface WxStoreBasicService {
    * @param partShas 按分块编号从 1 开始顺序排列的摘要，不能遗漏分块
    * @return 操作结果
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  WxStoreBaseResponse finishVideoUpload(String videoUploadKey, List<String> partShas) throws WxErrorException;
+  default WxStoreBaseResponse finishVideoUpload(String videoUploadKey, List<String> partShas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/resource/api_video_getplayinfo.html">完成视频上传后轮询临时播放链接</a>。
@@ -165,8 +180,11 @@ public interface WxStoreBasicService {
    * @param videoUploadKey 申请视频上传返回的凭据
    * @return 视频临时链接
    * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 自定义服务尚未实现此功能
    */
-  VideoPlayInfoResponse getVideoPlayInfo(String videoUploadKey) throws WxErrorException;
+  default VideoPlayInfoResponse getVideoPlayInfo(String videoUploadKey) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供图片 V2 或视频分块上传");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_getapidomainip.html">查询微信 API 服务器 IP</a>。
