@@ -55,6 +55,10 @@ public class WxChannelMessageRouter {
     //this.sessionManager = new StandardSessionManager();
     this.exceptionHandler = new LogExceptionHandler();
     this.messageDuplicateChecker = WxMessageInMemoryDuplicateCheckerSingleton.getInstance();
+    // 只回收默认线程池的空闲线程，外部执行器由调用方管理。
+    ThreadPoolExecutor pool = (ThreadPoolExecutor) this.executorService;
+    pool.setKeepAliveTime(60, TimeUnit.SECONDS);
+    pool.allowCoreThreadTimeOut(true);
   }
 
   /**
