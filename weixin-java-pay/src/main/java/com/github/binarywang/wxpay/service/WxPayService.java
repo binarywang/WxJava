@@ -803,12 +803,15 @@ public interface WxPayService {
   WxPayUnifiedOrderV3Result unifiedOrderV3(TradeTypeEnum tradeType, WxPayUnifiedOrderV3Request request) throws WxPayException;
 
   /**
-   * 境外微信支付在发起支付前，需要调用统一下单接口，获取"预支付交易会话标识"
+   * 境外统一下单。直连模式默认从配置读取 appid、mchid。指定 subMchId 后使用机构模式，
+   * 默认从配置读取 sp_appid、sp_mchid。两种模式均需指定币种和商户行业编码。
+   * 境外商品小票号使用 detail.invoiceId 传入，交易类型由 tradeType 决定。
+   * 默认请求 apihk.mch.weixin.qq.com，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。
    *
-   * @param tradeType the global trade type
-   * @param request   境外请求对象，注意一些参数如appid、mchid等不用设置，方法内会自动从配置对象中获取到（前提是对应配置中已经设置）
-   * @return the wx pay unified order result
-   * @throws WxPayException the wx pay exception
+   * @param tradeType 境外支付方式
+   * @param request   境外下单请求，H5 必须提供用户终端 IP
+   * @return JSAPI 或 APP 的预支付标识、Native 二维码地址，或 H5 跳转地址
+   * @throws WxPayException 下单失败
    */
   WxPayUnifiedOrderV3Result unifiedOrderV3Global(GlobalTradeTypeEnum tradeType, WxPayUnifiedOrderV3GlobalRequest request) throws WxPayException;
 

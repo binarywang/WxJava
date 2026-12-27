@@ -29,6 +29,8 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
@@ -963,9 +965,13 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   @Override
   public <T> T createOrderV3Global(GlobalTradeTypeEnum tradeType, WxPayUnifiedOrderV3GlobalRequest request) throws WxPayException {
     WxPayUnifiedOrderV3Result result = this.unifiedOrderV3Global(tradeType, request);
-    // Convert GlobalTradeTypeEnum to TradeTypeEnum for getPayInfo method
-    TradeTypeEnum domesticTradeType = TradeTypeEnum.valueOf(tradeType.name());
-    return result.getPayInfo(domesticTradeType, request.getAppid(), request.getMchid(), this.getConfig().getPrivateKey());
+    String appId = request.getAppid();
+    String mchId = request.getMchid();
+    if (StringUtils.isNotBlank(request.getSubMchId())) {
+      appId = StringUtils.defaultIfBlank(request.getSubAppid(), request.getSpAppid());
+      mchId = request.getSubMchId();
+    }
+    return result.getPayInfo(TradeTypeEnum.valueOf(tradeType.name()), appId, mchId, this.getConfig().getPrivateKey());
   }
 
   @Override
@@ -1014,24 +1020,62 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayUnifiedOrderV3Result unifiedOrderV3Global(GlobalTradeTypeEnum tradeType, WxPayUnifiedOrderV3GlobalRequest request) throws WxPayException {
-    if (StringUtils.isBlank(request.getAppid())) {
-      request.setAppid(this.getConfig().getAppId());
-    }
-    if (StringUtils.isBlank(request.getMchid())) {
-      request.setMchid(this.getConfig().getMchId());
+    WxPayConfig config = this.getConfig();
+    boolean partner = StringUtils.isNotBlank(request.getSubMchId());
+    if (partner) {
+      request.setSpAppid(StringUtils.defaultIfBlank(request.getSpAppid(), config.getAppId()));
+      request.setSpMchId(StringUtils.defaultIfBlank(request.getSpMchId(), config.getMchId()));
+    } else {
+      request.setAppid(StringUtils.defaultIfBlank(request.getAppid(), config.getAppId()));
+      request.setMchid(StringUtils.defaultIfBlank(request.getMchid(), config.getMchId()));
     }
     if (StringUtils.isBlank(request.getNotifyUrl())) {
-      request.setNotifyUrl(this.getConfig().getNotifyUrl());
+      request.setNotifyUrl(config.getNotifyUrl());
     }
-    if (StringUtils.isBlank(request.getTradeType())) {
-      request.setTradeType(tradeType.name());
-    }
+    request.setTradeType(tradeType == GlobalTradeTypeEnum.H5 ? "MWEB" : tradeType.name());
 
-    // Use global WeChat Pay base URL for overseas payments
-    String globalBaseUrl = "https://apihk.mch.weixin.qq.com";
-    String url = globalBaseUrl + tradeType.getUrl();
-    String response = this.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String host = config.getApiHostUrl();
+    if ("https://api.mch.weixin.qq.com".equals(host)) {
+      host = "https://apihk.mch.weixin.qq.com";
+    }
+    String url = host + config.getApiHostUrlPath() + tradeType.getUrl();
+    String response = this.postV3WithWechatpaySerial(url, globalOrderBody(request, partner));
     return GSON.fromJson(response, WxPayUnifiedOrderV3Result.class);
+  }
+
+  // 境外下单复用境内请求对象，但商户标识和商品明细的传输字段不同。
+  private static String globalOrderBody(WxPayUnifiedOrderV3GlobalRequest request, boolean partner) {
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    if (partner) {
+      body.remove("appid");
+      body.remove("mchid");
+    } else {
+      body.remove("sp_appid");
+      body.remove("sp_mchid");
+      body.remove("sub_appid");
+      body.remove("sub_mchid");
+    }
+    JsonObject detail = body.getAsJsonObject("detail");
+    if (detail != null) {
+      renameGlobalField(detail, "invoice_id", "receipt_id");
+      if (detail.has("goods_detail")) {
+        for (JsonElement item : detail.getAsJsonArray("goods_detail")) {
+          if (item.isJsonObject()) {
+            JsonObject goods = item.getAsJsonObject();
+            renameGlobalField(goods, "merchant_goods_id", "goods_id");
+            renameGlobalField(goods, "wechatpay_goods_id", "wxpay_goods_id");
+            renameGlobalField(goods, "unit_price", "price");
+          }
+        }
+      }
+    }
+    return GSON.toJson(body);
+  }
+
+  private static void renameGlobalField(JsonObject object, String from, String to) {
+    if (object.has(from)) {
+      object.add(to, object.remove(from));
+    }
   }
 
   @Override

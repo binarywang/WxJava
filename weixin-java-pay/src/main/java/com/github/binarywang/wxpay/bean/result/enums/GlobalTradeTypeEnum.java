@@ -13,21 +13,21 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum GlobalTradeTypeEnum {
   /**
-   * APP
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013014223">APP</a>
    */
-  APP("/global/v3/transactions/app"),
+  APP("/v3/global/transactions/app"),
   /**
-   * JSAPI 或 小程序
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013014150">JSAPI 或 小程序</a>
    */
-  JSAPI("/global/v3/transactions/jsapi"),
+  JSAPI("/v3/global/transactions/jsapi"),
   /**
-   * NATIVE
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013953">NATIVE</a>
    */
-  NATIVE("/global/v3/transactions/native"),
+  NATIVE("/v3/global/transactions/native"),
   /**
-   * H5
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013014399">H5</a>
    */
-  H5("/global/v3/transactions/h5");
+  H5("/v3/global/transactions/mweb");
 
   /**
    * 境外下单url

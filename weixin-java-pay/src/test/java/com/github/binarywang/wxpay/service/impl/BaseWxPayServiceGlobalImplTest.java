@@ -66,10 +66,10 @@ public class BaseWxPayServiceGlobalImplTest {
   @Test
   public void testGlobalTradeTypeEnum() {
     // Test that all trade types have the correct global endpoints
-    assertEquals("/global/v3/transactions/app", GlobalTradeTypeEnum.APP.getUrl());
-    assertEquals("/global/v3/transactions/jsapi", GlobalTradeTypeEnum.JSAPI.getUrl());
-    assertEquals("/global/v3/transactions/native", GlobalTradeTypeEnum.NATIVE.getUrl());
-    assertEquals("/global/v3/transactions/h5", GlobalTradeTypeEnum.H5.getUrl());
+    assertEquals("/v3/global/transactions/app", GlobalTradeTypeEnum.APP.getUrl());
+    assertEquals("/v3/global/transactions/jsapi", GlobalTradeTypeEnum.JSAPI.getUrl());
+    assertEquals("/v3/global/transactions/native", GlobalTradeTypeEnum.NATIVE.getUrl());
+    assertEquals("/v3/global/transactions/mweb", GlobalTradeTypeEnum.H5.getUrl());
   }
 
   @Test

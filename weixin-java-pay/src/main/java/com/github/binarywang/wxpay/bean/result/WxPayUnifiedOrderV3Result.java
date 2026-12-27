@@ -52,7 +52,7 @@ public class WxPayUnifiedOrderV3Result implements Serializable {
    *  示例值：https://wx.tenpay.com/cgi-bin/mmpayweb-bin/checkmweb?prepay_id=wx2016121516420242444321ca0631331346&package=1405458241
    * </pre>
    */
-  @SerializedName("h5_url")
+  @SerializedName(value = "h5_url", alternate = "mweb_url")
   private String h5Url;
 
   /**
