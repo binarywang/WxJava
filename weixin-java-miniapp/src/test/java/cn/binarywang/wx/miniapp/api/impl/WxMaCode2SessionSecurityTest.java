@@ -21,6 +21,7 @@ import java.io.StringWriter;
 import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -597,6 +598,26 @@ public class WxMaCode2SessionSecurityTest {
         .getInfo().getContent().getUserInfo().getOpenid(), SESSION);
       try {
         service.getCommentService().getCommentInfo("FAKE_CODE+&");
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40097);
+        assertSafe(e);
+      }
+      logs.assertSafe();
+    }
+  }
+
+  @Test
+  public void dramaPromotionShouldHideEncryptedEventDetails() throws Exception {
+    try (LogCapture logs = new LogCapture()) {
+      TestService service = service();
+      when(service.executor.execute(anyString(), anyString(), eq(WxType.MiniApp)))
+        .thenReturn("{\"errcode\":0,\"finder_event_list\":[{\"encrypted_event_id\":\"" + SESSION + "\"}]}")
+        .thenThrow(error(40097));
+      assertEquals(service.getWxMaVodService().getFinderEvent(Collections.singletonList(SECRET))
+        .getFinderEventList().get(0).getEncryptedEventId(), SESSION);
+      try {
+        service.getWxMaVodService().getFinderEvent(Collections.singletonList(SECRET));
         fail("Expected WeChat error");
       } catch (WxErrorException e) {
         assertEquals(e.getError().getErrorCode(), 40097);

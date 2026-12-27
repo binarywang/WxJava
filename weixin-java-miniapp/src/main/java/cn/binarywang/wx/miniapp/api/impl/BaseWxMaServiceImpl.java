@@ -415,6 +415,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
             || uri.contains("/retail/B2b/")
             || uri.contains("/wxa/business/insurance_freight/")
             || uri.contains("/wxa/sec/vod/")
+            || uri.contains("/wxadrama/")
             || uri.contains("/wxaapi/comment/")
             || uri.contains("/cgi-bin/express/delivery/")
             || uri.endsWith("/wxa/queryscheme")

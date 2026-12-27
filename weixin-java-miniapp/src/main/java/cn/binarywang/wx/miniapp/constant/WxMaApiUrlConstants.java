@@ -910,6 +910,15 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Vod {
+    String SET_PLAYER_DRAMA_RECOMMENDATION_SWITCH_URL = "https://api.weixin.qq.com/wxadrama/setplayerdramarecmdswitch";
+    String SET_FLUSH_DRAMA_URL = "https://api.weixin.qq.com/wxadrama/developersetflushdrama";
+    String SET_RECOMMENDED_DRAMA_URL = "https://api.weixin.qq.com/wxadrama/developersetrecmddrama";
+    String PUBLISH_DRAMA_URL = "https://api.weixin.qq.com/wxadrama/developerpublishdrama";
+    String GET_PUBLISHED_DRAMA_URL = "https://api.weixin.qq.com/wxadrama/developergetpublisheddrama";
+    String SET_DRAMA_MONETIZATION_URL = "https://api.weixin.qq.com/wxadrama/developersetiaadrama";
+    String GET_DRAMA_MONETIZATION_URL = "https://api.weixin.qq.com/wxadrama/developergetiaadrama";
+    String BATCH_PROCESS_DRAMA_PROMOTION_URL = "https://api.weixin.qq.com/wxadrama/batchprocessdramapromotion";
+    String GET_FINDER_EVENT_URL = "https://api.weixin.qq.com/wxadrama/getfinderevent";
     String LIST_MEDIA_URL = "https://api.weixin.qq.com/wxa/sec/vod/listmedia";
     String GET_MEDIA_URL = "https://api.weixin.qq.com/wxa/sec/vod/getmedia";
     String GET_MEDIA_LINK_URL = "https://api.weixin.qq.com/wxa/sec/vod/getmedialink";

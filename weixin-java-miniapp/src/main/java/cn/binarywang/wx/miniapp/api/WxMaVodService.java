@@ -378,4 +378,122 @@ public interface WxMaVodService {
   default WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizedList(WxMaVodGetCopyrightAuthorizedListRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 getCopyrightAuthorizedList");
   }
+
+  /**
+   * 控制播放器原始视频播放或推荐位。
+   *
+   * @param entryType 2002 为原始视频，1 为剧结束，2 为选集推荐，3 为剧集简介页推荐
+   * @param enabled 是否开启
+   * @return 平台操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_setplayerdramarecmdswitch.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setPlayerDramaRecommendationSwitch(int entryType, boolean enabled) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setPlayerDramaRecommendationSwitch");
+  }
+
+  /**
+   * 覆盖刷剧组件的剧目列表。
+   *
+   * @param dramas 完整列表，最多 1000 部。传空列表可清空设置
+   * @return 平台操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developersetflushdrama.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setFlushDrama(List<WxMaDramaNamedItem> dramas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setFlushDrama");
+  }
+
+  /**
+   * 覆盖指定位置的推荐剧目列表。
+   *
+   * @param request 推荐位置、作用剧目和完整推荐列表
+   * @return 平台操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developersetrecmddrama.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setRecommendedDrama(WxMaDramaRecommendRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setRecommendedDrama");
+  }
+
+  /**
+   * 为指定短剧设置上架时间。
+   *
+   * @param dramas 已获授权的短剧及各自的上架时间
+   * @return 平台操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developerpublishdrama.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse publishDrama(List<WxMaDramaPublishItem> dramas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 publishDrama");
+  }
+
+  /**
+   * 查询已上架的短剧。
+   *
+   * @return 已上架短剧与秒级上架时间
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developergetpublisheddrama.html">微信官方文档</a>
+   */
+  default WxMaDramaPublishedListResponse getPublishedDrama() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getPublishedDrama");
+  }
+
+  /**
+   * 设置小程序下各剧目的变现模式和会员功能。
+   *
+   * @param dramas 短剧及变现配置
+   * @return 平台操作结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developersetiaadrama.html">微信官方文档</a>
+   */
+  default WxMaBaseResponse setDramaMonetization(List<WxMaDramaMonetizationItem> dramas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 setDramaMonetization");
+  }
+
+  /**
+   * 查询剧目变现模式和会员功能。
+   *
+   * @param dramas 待查询短剧
+   * @return 短剧变现配置列表
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_developergetiaadrama.html">微信官方文档</a>
+   */
+  default WxMaDramaMonetizationListResponse getDramaMonetization(List<WxMaDramaIdentity> dramas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getDramaMonetization");
+  }
+
+  /**
+   * 批量处理短剧合作推广计划。由短剧提审方调用，加入计划每批最多 100 部。
+   *
+   * @param actionType 操作类型，1 为加入，2 为查询，3 为退出
+   * @param dramas 待处理短剧
+   * @return 操作结果，查询时另含各剧目的状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_batchprocessdramapromotion.html">微信官方文档</a>
+   */
+  default WxMaDramaPromotionResponse batchProcessDramaPromotion(int actionType, List<WxMaDramaIdentity> dramas) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 batchProcessDramaPromotion");
+  }
+
+  /**
+   * 批量获取短剧合作推广活动。
+   *
+   * @param eventIds 筛选活动 ID，最多 50 个。省略或传空集合可查全部
+   * @return 活动 ID、名称、链接和对应剧目
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/dramaOthersAPI/api_getfinderevent.html">微信官方文档</a>
+   */
+  default WxMaDramaFinderEventResponse getFinderEvent(List<String> eventIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getFinderEvent");
+  }
 }

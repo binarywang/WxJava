@@ -18,6 +18,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 
 import java.io.File;
+import java.util.Collections;
 import java.util.List;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Vod.*;
@@ -317,5 +318,60 @@ public class WxMaVodServiceImpl implements WxMaVodService {
   @Override
   public WxMaVodCopyrightAuthorizationListResponse getCopyrightAuthorizedList(WxMaVodGetCopyrightAuthorizedListRequest request) throws WxErrorException {
     return postVod(GET_COPYRIGHT_AUTHORIZED_LIST_URL, request, WxMaVodCopyrightAuthorizationListResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setPlayerDramaRecommendationSwitch(int entryType, boolean enabled) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("entry_type", entryType);
+    if (entryType == 2002) {
+      body.addProperty("switch_status", Boolean.toString(enabled));
+    } else {
+      body.addProperty("switch_status", enabled);
+    }
+    return postVod(SET_PLAYER_DRAMA_RECOMMENDATION_SWITCH_URL, body, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setFlushDrama(List<WxMaDramaNamedItem> dramas) throws WxErrorException {
+    return postVod(SET_FLUSH_DRAMA_URL, Collections.singletonMap("list", dramas), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setRecommendedDrama(WxMaDramaRecommendRequest request) throws WxErrorException {
+    return postVod(SET_RECOMMENDED_DRAMA_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse publishDrama(List<WxMaDramaPublishItem> dramas) throws WxErrorException {
+    return postVod(PUBLISH_DRAMA_URL, Collections.singletonMap("list", dramas), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaDramaPublishedListResponse getPublishedDrama() throws WxErrorException {
+    return postVod(GET_PUBLISHED_DRAMA_URL, null, WxMaDramaPublishedListResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse setDramaMonetization(List<WxMaDramaMonetizationItem> dramas) throws WxErrorException {
+    return postVod(SET_DRAMA_MONETIZATION_URL, Collections.singletonMap("list", dramas), WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaDramaMonetizationListResponse getDramaMonetization(List<WxMaDramaIdentity> dramas) throws WxErrorException {
+    return postVod(GET_DRAMA_MONETIZATION_URL, Collections.singletonMap("list", dramas), WxMaDramaMonetizationListResponse.class);
+  }
+
+  @Override
+  public WxMaDramaPromotionResponse batchProcessDramaPromotion(int actionType, List<WxMaDramaIdentity> dramas) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("action_type", actionType);
+    body.add("list", WxMaGsonBuilder.create().toJsonTree(dramas));
+    return postVod(BATCH_PROCESS_DRAMA_PROMOTION_URL, body, WxMaDramaPromotionResponse.class);
+  }
+
+  @Override
+  public WxMaDramaFinderEventResponse getFinderEvent(List<String> eventIds) throws WxErrorException {
+    return postVod(GET_FINDER_EVENT_URL, Collections.singletonMap("event_id_list", eventIds), WxMaDramaFinderEventResponse.class);
   }
 }
