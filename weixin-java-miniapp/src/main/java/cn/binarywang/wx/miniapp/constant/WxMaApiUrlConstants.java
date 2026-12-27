@@ -910,6 +910,14 @@ public class WxMaApiUrlConstants {
   }
 
   public interface Novel {
+    String CREATE_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/createchapter";
+    String BATCH_CREATE_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/batchcreatechapter";
+    String DELETE_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/deletechapter";
+    String REPLACE_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/replacechapter";
+    String LIST_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/listchapter";
+    String GET_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/getchapter";
+    String REORDER_CHAPTER_URL = "https://api.weixin.qq.com/wxa/book/reorderchapter";
+    String UPDATE_CHAPTER_SEQ_URL = "https://api.weixin.qq.com/wxa/book/updatechapterseq";
     String CREATE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/createbook";
     String UPDATE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/updatebook";
     String DELETE_BOOK_URL = "https://api.weixin.qq.com/wxa/book/deletebook";

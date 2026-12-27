@@ -65,4 +65,44 @@ public class WxMaNovelServiceImpl implements WxMaNovelService {
   public WxMaBaseResponse auditBook(String bookId) throws WxErrorException {
     return post(AUDIT_BOOK_URL, Collections.singletonMap("book_id", bookId), WxMaBaseResponse.class);
   }
+
+  @Override
+  public WxMaNovelCreateChapterResponse createChapter(WxMaNovelCreateChapterRequest request) throws WxErrorException {
+    return post(CREATE_CHAPTER_URL, request, WxMaNovelCreateChapterResponse.class);
+  }
+
+  @Override
+  public WxMaNovelBatchCreateChapterResponse batchCreateChapter(WxMaNovelBatchCreateChapterRequest request) throws WxErrorException {
+    return post(BATCH_CREATE_CHAPTER_URL, request, WxMaNovelBatchCreateChapterResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse deleteChapter(WxMaNovelDeleteChapterRequest request) throws WxErrorException {
+    return post(DELETE_CHAPTER_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaNovelReplaceChapterResponse replaceChapter(WxMaNovelReplaceChapterRequest request) throws WxErrorException {
+    return post(REPLACE_CHAPTER_URL, request, WxMaNovelReplaceChapterResponse.class);
+  }
+
+  @Override
+  public WxMaNovelListChapterResponse listChapter(WxMaNovelListChapterRequest request) throws WxErrorException {
+    return post(LIST_CHAPTER_URL, request, WxMaNovelListChapterResponse.class);
+  }
+
+  @Override
+  public WxMaNovelGetChapterResponse getChapter(WxMaNovelGetChapterRequest request) throws WxErrorException {
+    return post(GET_CHAPTER_URL, request, WxMaNovelGetChapterResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse reorderChapter(WxMaNovelReorderChapterRequest request) throws WxErrorException {
+    return post(REORDER_CHAPTER_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse updateChapterSeq(WxMaNovelUpdateChapterSeqRequest request) throws WxErrorException {
+    return post(UPDATE_CHAPTER_SEQ_URL, request, WxMaBaseResponse.class);
+  }
 }

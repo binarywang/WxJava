@@ -66,4 +66,84 @@ public interface WxMaNovelService {
    * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_auditbook.html">微信官方文档</a>
    */
   WxMaBaseResponse auditBook(String bookId) throws WxErrorException;
+
+  /**
+   * 上传一个章节。同一作品须串行上传。
+   *
+   * @param request 作品 ID 和章节内容
+   * @return 新章节 ID
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_createchapter.html">微信官方文档</a>
+   */
+  WxMaNovelCreateChapterResponse createChapter(WxMaNovelCreateChapterRequest request) throws WxErrorException;
+
+  /**
+   * 批量上传章节。同一作品须串行上传，每批最多 10 章。
+   *
+   * @param request 作品 ID 和章节列表
+   * @return 章节 ID 和冲突的提供方章节主键
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_batchcreatechapter.html">微信官方文档</a>
+   */
+  WxMaNovelBatchCreateChapterResponse batchCreateChapter(WxMaNovelBatchCreateChapterRequest request) throws WxErrorException;
+
+  /**
+   * 删除指定章节。按卷管理的作品需同步更新卷边界。
+   *
+   * @param request 作品及章节 ID
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_deletechapter.html">微信官方文档</a>
+   */
+  WxMaBaseResponse deleteChapter(WxMaNovelDeleteChapterRequest request) throws WxErrorException;
+
+  /**
+   * 替换章节内容。成功后原章节 ID 失效，新章节继承原提供方主键。
+   *
+   * @param request 作品及章节 ID、新标题和正文
+   * @return 替换后新章节 ID
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_replacechapter.html">微信官方文档</a>
+   */
+  WxMaNovelReplaceChapterResponse replaceChapter(WxMaNovelReplaceChapterRequest request) throws WxErrorException;
+
+  /**
+   * 分页查询作品章节。
+   *
+   * @param request 作品 ID、编辑或发布版本、分卷和分页参数
+   * @return 章节列表与总数
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_listchapter.html">微信官方文档</a>
+   */
+  WxMaNovelListChapterResponse listChapter(WxMaNovelListChapterRequest request) throws WxErrorException;
+
+  /**
+   * 获取章节的详细资料。
+   *
+   * @param request 作品及章节 ID 和编辑或发布版本
+   * @return 章节资料与正文
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_getchapter.html">微信官方文档</a>
+   */
+  WxMaNovelGetChapterResponse getChapter(WxMaNovelGetChapterRequest request) throws WxErrorException;
+
+  /**
+   * 调整章节顺序，仅在作品采用追加排序时生效。
+   *
+   * @param request 目标章节及交换或插入操作
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_reorderchapter.html">微信官方文档</a>
+   */
+  WxMaBaseResponse reorderChapter(WxMaNovelReorderChapterRequest request) throws WxErrorException;
+
+  /**
+   * 批量调整章节 seq，仅在作品采用 seq 递增排序时生效。
+   *
+   * @param request 作品 ID 和章节相对顺序列表
+   * @return 微信接口状态
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/novel/business/api_updatechapterseq.html">微信官方文档</a>
+   */
+  WxMaBaseResponse updateChapterSeq(WxMaNovelUpdateChapterSeqRequest request) throws WxErrorException;
 }
