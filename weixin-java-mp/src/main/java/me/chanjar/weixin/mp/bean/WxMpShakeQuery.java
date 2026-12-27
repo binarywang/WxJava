@@ -14,6 +14,7 @@ import java.util.Map;
  */
 @Data
 public class WxMpShakeQuery implements Serializable {
+  private static final Gson GSON = new Gson();
   private static final long serialVersionUID = 4316527352035275412L;
 
   private String ticket;
@@ -24,7 +25,7 @@ public class WxMpShakeQuery implements Serializable {
     Map<String, Object> map = new HashMap<>();
     map.put("ticket", this.ticket);
     map.put("need_poi", this.needPoi);
-    return new Gson().toJson(map);
+    return GSON.toJson(map);
   }
 
 }
