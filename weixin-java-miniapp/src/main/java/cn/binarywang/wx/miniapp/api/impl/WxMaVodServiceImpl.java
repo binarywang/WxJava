@@ -263,4 +263,9 @@ public class WxMaVodServiceImpl implements WxMaVodService {
   public WxMaVodGetDramaLatestAuditInfoResponse getDramaLatestAuditInfo(WxMaVodGetDramaLatestAuditInfoRequest request) throws WxErrorException {
     return postVod(GET_DRAMA_LATEST_AUDIT_INFO_URL, request, WxMaVodGetDramaLatestAuditInfoResponse.class);
   }
+
+  @Override
+  public WxMaVodListPackagesResponse listPackages(WxMaVodListPackagesRequest request) throws WxErrorException {
+    return postVod(LIST_PACKAGES_URL, request, WxMaVodListPackagesResponse.class);
+  }
 }

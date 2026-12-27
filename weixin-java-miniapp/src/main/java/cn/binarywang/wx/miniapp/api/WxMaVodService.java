@@ -236,4 +236,17 @@ public interface WxMaVodService {
   default WxMaVodGetDramaLatestAuditInfoResponse getDramaLatestAuditInfo(WxMaVodGetDramaLatestAuditInfoRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 getDramaLatestAuditInfo");
   }
+
+  /**
+   * 分页查询短剧流量包的使用明细。
+   *
+   * @param request 筛选条件和分页参数
+   * @return 流量包总数及使用明细
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/usagedata/api_listpackages.html">微信官方文档</a>
+   */
+  default WxMaVodListPackagesResponse listPackages(WxMaVodListPackagesRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 listPackages");
+  }
 }
