@@ -37,13 +37,15 @@ public class BrandSensitiveLoggingTest {
   @Test
   public void shouldKeepReceiverBodyOutOfTransportLogs() throws Exception {
     for (WxPayService pay : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
-      for (int route = 0; route < 11; route++) {
+      for (int route = 0; route < 12; route++) {
         for (boolean failure : new boolean[]{false, true}) {
           final String[] sent = new String[1];
           CloseableHttpClient client = new CloseableHttpClient() {
             @Override
             protected CloseableHttpResponse doExecute(HttpHost host, HttpRequest request, HttpContext context) throws IOException {
-              sent[0] = EntityUtils.toString(((HttpEntityEnclosingRequest) request).getEntity(), StandardCharsets.UTF_8);
+              sent[0] = request instanceof HttpEntityEnclosingRequest
+                ? EntityUtils.toString(((HttpEntityEnclosingRequest) request).getEntity(), StandardCharsets.UTF_8)
+                : request.getRequestLine().getUri();
               BasicHttpResponse response = new BasicHttpResponse(new ProtocolVersion("HTTP", 1, 1), failure ? 400 : 200, "test");
               response.setEntity(new StringEntity(failure
                 ? "{\"code\":\"PARAM_ERROR\",\"message\":\"" + NAME + ACCOUNT + "\"}"
@@ -83,13 +85,17 @@ public class BrandSensitiveLoggingTest {
                 "{\"reason\":\"" + NAME + "\",\"transaction_id\":\"" + ACCOUNT + "\"}");
               else if (route == 10) pay.postV3WithWechatpaySerial("https://example.com/v3/global/micropay/transactions/pay",
                 "{\"description\":\"" + NAME + "\",\"payer\":{\"auth_code\":\"" + ACCOUNT + "\"}}");
+              else if (route == 11) pay.getV3WithWechatPaySerial(
+                "https://example.com/v3/global/refund/partner/recharge-balance/sub-mchid/" + ACCOUNT);
               else pay.getBrandProfitSharingService().deleteReceiver(BrandProfitSharingReceiverDeleteRequest.newBuilder()
                 .brandMchId("brand").appid("app").type("MERCHANT_ID").account(ACCOUNT).build());
               Assert.assertFalse(failure, "HTTP errors must propagate");
             } catch (WxPayException e) {
               Assert.assertTrue(failure);
             }
-            if (route != 3) Assert.assertTrue(sent[0].contains(NAME), "Signing transport must receive unchanged plaintext name");
+            if (route != 3 && route != 11) {
+              Assert.assertTrue(sent[0].contains(NAME), "Signing transport must receive unchanged plaintext name");
+            }
             Assert.assertTrue(sent[0].contains(ACCOUNT));
             Assert.assertFalse(appender.list.isEmpty(), "Capture actual executor logs");
             for (ILoggingEvent event : appender.list) {

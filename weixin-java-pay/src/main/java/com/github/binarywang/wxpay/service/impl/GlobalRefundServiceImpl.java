@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundEvent;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
@@ -133,5 +134,11 @@ public class GlobalRefundServiceImpl implements GlobalRefundService {
       throw new WxPayException("境外退款通知类型或数据不符合预期");
     }
     return notify;
+  }
+
+  @Override
+  public GlobalRefundBalance queryRechargeBalance() throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/refund/recharge-balance";
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalRefundBalance.class);
   }
 }

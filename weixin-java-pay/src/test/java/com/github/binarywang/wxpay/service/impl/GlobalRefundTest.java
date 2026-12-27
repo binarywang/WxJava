@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundFunding;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
@@ -121,5 +122,14 @@ public class GlobalRefundTest {
   @Test(expectedExceptions = WxPayException.class)
   public void rejectsOversizedPage() throws Exception {
     new GlobalPayTestClient("{}").getGlobalRefundService().queryRefunds("tx", null, null, 0, 21);
+  }
+
+  @Test
+  public void readsOwnRechargeBalanceInSmallestUnits() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"remaining_amount\":4000000000,\"currency\":\"HKD\"}");
+    GlobalRefundBalance balance = client.getGlobalRefundService().queryRechargeBalance();
+    client.check("GET", "/v3/global/refund/recharge-balance", null);
+    assertEquals(balance.getRemainingAmount().longValue(), 4000000000L);
+    assertEquals(balance.getCurrency(), "HKD");
   }
 }

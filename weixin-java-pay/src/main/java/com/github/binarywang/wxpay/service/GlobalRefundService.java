@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalRefundBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundPage;
 import com.github.binarywang.wxpay.bean.global.GlobalRefundRequest;
@@ -71,4 +72,12 @@ public interface GlobalRefundService {
    */
   GlobalRefundNotifyResult parseRefundNotify(String notifyData, SignatureHeader header)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013068934">查询自身充值退款余额</a>。
+   *
+   * @return 商户或机构自身的外币余额和币种
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalRefundBalance queryRechargeBalance() throws WxPayException;
 }
