@@ -196,4 +196,16 @@ public class ProductCouponServiceImpl implements ProductCouponService {
       openid, couponCode);
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCoupon.class);
   }
+
+  @Override
+  public CouponNotifyConfig getNotifyConfig() throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/notify-configs");
+    return GSON.fromJson(payService.getV3(url), CouponNotifyConfig.class);
+  }
+
+  @Override
+  public CouponNotifyConfig setNotifyConfig(SetNotifyConfigRequest request) throws WxPayException {
+    String url = url("/v3/marketing/partner/product-coupon/notify-configs");
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), CouponNotifyConfig.class);
+  }
 }

@@ -250,4 +250,23 @@ public interface ProductCouponService {
    * @throws WxPayException 微信支付接口调用失败
    */
   UserCoupon returnCoupon(String openid, String couponCode, ConfirmCouponRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781284">获取商品券事件通知地址（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435718">获取商品券事件通知地址（多次优惠）</a>。
+   *
+   * @return 获取商品券事件通知地址结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponNotifyConfig getNotifyConfig() throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015781286">设置商品券事件通知地址（单券）</a>。
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435719">设置商品券事件通知地址（多次优惠）</a>。
+   *
+   * @param request 设置商品券事件通知地址参数
+   * @return 设置商品券事件通知地址结果
+   * @throws WxPayException 微信支付接口调用失败
+   */
+  CouponNotifyConfig setNotifyConfig(SetNotifyConfigRequest request) throws WxPayException;
 }
