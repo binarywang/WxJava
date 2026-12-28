@@ -140,6 +140,8 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None):
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
+    if {"pay-notify", "miniapp-subscribe"} <= set(scenarios):
+      require(passed["example.wxjava.PaidMiniappMessageTest"] == 4, "Missing payment-to-message flow tests")
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem

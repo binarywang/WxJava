@@ -388,6 +388,35 @@ class IntegrationTests(unittest.TestCase):
                    "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
 
+  def test_paid_message_flow_test_follows_both_templates(self):
+    name = "PaidMiniappMessageTest.java"
+    pair = ["pay-notify", "miniapp-subscribe"]
+
+    def flow_files(selection, part="all", **options):
+      return [row for row in compose(ROOT, selection, part, **options)["files"] if row["path"].endswith(name)]
+
+    for selection in (pair, pair[::-1], ["pay-order-query", *pair]):
+      test, = flow_files(selection)
+      self.assertEqual(test["path"], "src/test/java/example/wxjava/" + name)
+      self.assertEqual(test["role"], "test")
+      self.assertEqual(test["content"], (ROOT / "docs/ai/templates/flows" / name).read_text())
+      junit, = flow_files(selection, "test", test_framework="junit5")
+      self.assertIn("org.junit.jupiter.api.Test", junit["content"])
+      self.assertEqual(junit["content"].count("@Test"), 4)
+      self.assertNotIn("org.testng", junit["content"])
+    for part in ("controller", "service", "config"):
+      self.assertFalse(flow_files(pair, part))
+    for selection in ([pair[0]], [pair[1]], ["pay-refund-notify", pair[1]], [pair[0], "mp-subscribe"]):
+      self.assertFalse(flow_files(selection))
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      folder = root / "docs/ai/templates"
+      folder.mkdir(parents=True)
+      for scenario in pair:
+        (folder / scenario).symlink_to(ROOT / "docs/ai/templates" / scenario, target_is_directory=True)
+      older = compose(root, pair, "test")
+      self.assertEqual(len(older["files"]), 2)
+
   def test_customer_message_flow_requires_both_guides(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

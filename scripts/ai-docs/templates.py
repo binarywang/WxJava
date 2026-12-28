@@ -331,6 +331,11 @@ def _compose(root, scenarios, part, specs):
         raise ValueError("模板源码路径冲突，请分别导出")
       else:
         files[row["path"]] = row
+  if part in ("all", "test") and {"pay-notify", "miniapp-subscribe"} <= specs.keys():
+    flow = root / "docs/ai/templates/flows/PaidMiniappMessageTest.java"
+    if flow.is_file() and not flow.is_symlink():
+      path = "src/test/java/example/wxjava/" + flow.name
+      files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
   if settings:
     path = "src/main/resources/application-wxjava.yaml"
     content = "wx:\n" + "".join(value.removeprefix("wx:\n") for value in settings.values())

@@ -83,6 +83,8 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-order-que
 
 MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-order-query","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 21 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
+组合选择 `pay-notify` 和 `miniapp-subscribe` 时，`all` 和 `test` 额外导出 [PaidMiniappMessageTest](flows/PaidMiniappMessageTest.java)。可用 [Maven 示例](../workflows.md#商户回调后向用户发送消息)运行，或通过 MCP 传入 `{"scenario":"pay-notify","template":"test","include_scenarios":["miniapp-subscribe"]}`。只有测试源码包含内存存储，生产代码需要接入已有的订单和消息组件。
+
 ### Native 扫码支付
 
 PC 结账页可以把[出码](../scenarios/pay-native.md)、[只读查单](../scenarios/pay-order-query.md)和[支付通知](../scenarios/pay-notify.md)导出到同一个工程。只需一个支付 Starter 和一份 `wx.pay` 配置。将 `WX_PAY_NOTIFY_URL` 指向业务网关实际转发到通知接口的 HTTPS 地址。

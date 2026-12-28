@@ -138,7 +138,7 @@ python3 -B scripts/ai-docs/wxjava.py plan messaging \
 - `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe` 或 `mp-template`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
 - MCP 用 `plan_integration` 传入自然语言和空 `answers`，或传入 `topic=messaging` 和上面的答案。若返回 `steps[].template.scenarios`，用第一项作为 `get_example` 的 `scenario`，其余项传给 `include_scenarios`，同时指定 `template=all` 和实际 `maven_sdk`。旧版需要适配时，先分别核对签名并重新预检。
 
-参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。导出工程中的两个入口使用独立的 Mock 业务组件。
+参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。支付回调和小程序订阅消息组合额外提供共享内存存储的流程测试。其他组合分别验证两个入口，仍需在业务项目中验证事件传递。
 
 明确要求下单并处理回调时，走 `payment` 向导。服务商、子商户、跨境交易和 V2 先核对商户模式及协议。所选版本缺少通知指南时，核对实际 JAR 中的方法与返回类型。
 
