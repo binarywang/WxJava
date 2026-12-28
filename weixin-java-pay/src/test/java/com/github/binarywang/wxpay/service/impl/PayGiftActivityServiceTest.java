@@ -1,0 +1,63 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.paygift.*;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.PayGiftActivityService;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class PayGiftActivityServiceTest {
+  private MarketingApiTestClient client;
+  private PayGiftActivityService service;
+
+  @BeforeMethod
+  public void setUp() {
+    client = new MarketingApiTestClient();
+    service = client.getPayGiftActivityService();
+  }
+
+  @Test
+  public void exposesServiceOnV3Clients() {
+    assertSame(client.getPayGiftActivityService(), service);
+    assertNotNull(new WxPayServiceHttpComponentsImpl().getPayGiftActivityService());
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void rejectsUnsupportedClient() {
+    new WxPayServiceJoddHttpImpl().getPayGiftActivityService();
+  }
+
+  @Test
+  public void readsActivityDetailsAndNestedRules() throws Exception {
+    client.expect("GET", "/v3/marketing/paygiftactivity/activities/01%2F2",
+      "{\"activity_id\":\"01/2\",\"activity_base_info\":{\"activity_name\":\"回馈\","
+        + "\"available_periods\":{\"available_time\":[{\"begin_time\":\"2025-01-01T08:00:00+08:00\"}],"
+        + "\"available_day_time\":[{\"begin_day_time\":\"080000\",\"end_day_time\":\"180000\"}]}},"
+        + "\"award_send_rule\":{\"full_send_rule\":{\"transaction_amount_minimum\":100,"
+        + "\"award_list\":[{\"stock_id\":\"003\"}],\"merchant_id_list\":[\"004\"]}},"
+        + "\"advanced_setting\":{\"payment_mode\":{\"payment_scene_list\":[\"APP_SCENE\"]},"
+        + "\"payment_method_information\":{\"bank_abbreviation\":\"TEST\"},\"goods_tags\":[\"tag\"]},"
+        + "\"pause_time\":\"2025-01-02T08:00:00+08:00\",\"recovery_time\":\"2025-01-03T08:00:00+08:00\"}");
+    PayGiftActivity result = service.get("01/2");
+    assertEquals(result.getActivityId(), "01/2");
+    PayGiftBaseInfo.AvailablePeriods periods = result.getActivityBaseInfo().getAvailablePeriods();
+    assertEquals(periods.getAvailableTime().get(0).getBeginTime(), "2025-01-01T08:00:00+08:00");
+    assertEquals(periods.getAvailableDayTime().get(0).getBeginDayTime(), "080000");
+    PayGiftAwardRule.FullSendRule rule = result.getAwardSendRule().getFullSendRule();
+    assertEquals(rule.getTransactionAmountMinimum().longValue(), 100L);
+    assertEquals(rule.getAwardList().get(0).getStockId(), "003");
+    assertEquals(rule.getMerchantIdList().get(0), "004");
+    PayGiftAdvancedSetting advanced = result.getAdvancedSetting();
+    assertEquals(advanced.getGoodsTags().get(0), "tag");
+    assertEquals(advanced.getPaymentMethodInformation().getBankAbbreviation(), "TEST");
+    assertEquals(advanced.getPaymentMode().getPaymentSceneList().get(0), "APP_SCENE");
+    assertEquals(result.getRecoveryTime(), "2025-01-03T08:00:00+08:00");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsEmptyActivityId() throws Exception {
+    service.get(" ");
+  }
+}

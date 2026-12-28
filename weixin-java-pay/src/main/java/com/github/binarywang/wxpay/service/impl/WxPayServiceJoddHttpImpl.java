@@ -16,6 +16,7 @@ import com.github.binarywang.wxpay.service.GlobalRefundService;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
 import com.github.binarywang.wxpay.service.MarketingPartnershipService;
 import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
+import com.github.binarywang.wxpay.service.PayGiftActivityService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.SmartGuideService;
 import jodd.http.HttpConnectionProvider;
@@ -333,5 +334,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public DeliveryPlanService getDeliveryPlanService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 服务商商品券投放计划，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public PayGiftActivityService getPayGiftActivityService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 支付有礼存量活动管理，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

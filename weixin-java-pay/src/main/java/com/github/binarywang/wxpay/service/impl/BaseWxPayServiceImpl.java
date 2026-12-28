@@ -149,6 +149,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   private final ProductCouponService productCouponService = new ProductCouponServiceImpl(this);
 
   @Getter
+  private final PayGiftActivityService payGiftActivityService = new PayGiftActivityServiceImpl(this);
+
+  @Getter
   private final DeliveryPlanService deliveryPlanService = new DeliveryPlanServiceImpl(this);
 
   @Getter

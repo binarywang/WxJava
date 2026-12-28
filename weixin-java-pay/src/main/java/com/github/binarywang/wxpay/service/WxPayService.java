@@ -2004,4 +2004,12 @@ public interface WxPayService {
   default DeliveryPlanService getDeliveryPlanService() {
     return new com.github.binarywang.wxpay.service.impl.DeliveryPlanServiceImpl(this);
   }
+
+  /**
+   * @return 支付有礼存量活动管理
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default PayGiftActivityService getPayGiftActivityService() {
+    return new com.github.binarywang.wxpay.service.impl.PayGiftActivityServiceImpl(this);
+  }
 }
