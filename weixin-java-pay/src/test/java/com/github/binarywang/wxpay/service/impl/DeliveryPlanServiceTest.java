@@ -105,4 +105,22 @@ public class DeliveryPlanServiceTest {
   public void rejectsOversizedPage() throws Exception {
     service.list("brand", new DeliveryPlanQuery().setPageSize(51));
   }
+
+  @Test
+  public void patchesOnlySpecifiedFields() throws Exception {
+    client.expect("PATCH", "/v3/marketing/partner/delivery-plan/delivery-plans/p%201",
+      "{\"plan\":{\"plan_id\":\"p 1\",\"recommend_word\":\"春日\"}}");
+    DeliveryPlan plan = service.update("p 1", "test-2", new DeliveryPlanChanges().setRecommendWord("春日")).getPlan();
+    assertEquals(client.body.toString(), "{\"modify_content\":{\"recommend_word\":\"春日\"},\"out_request_no\":\"test-2\"}");
+    assertEquals(plan.getRecommendWord(), "春日");
+    service.update("p 1", "test-3", new DeliveryPlanChanges().setPlanName("新版").setTotalCount(123456L)
+      .setUserLimit(5L).setDailyLimit(50L).setDeliveryEndTime("2027-01-01T00:00:00Z"));
+    assertEquals(client.body.getAsJsonObject("modify_content").get("total_count").getAsLong(), 123456L);
+    assertEquals(client.body.getAsJsonObject("modify_content").size(), 5);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsEmptyChanges() throws Exception {
+    service.update("p", "test-4", new DeliveryPlanChanges());
+  }
 }

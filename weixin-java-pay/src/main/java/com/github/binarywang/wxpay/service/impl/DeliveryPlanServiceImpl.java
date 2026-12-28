@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.service.DeliveryPlanService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import java.util.StringJoiner;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
@@ -84,5 +85,23 @@ public class DeliveryPlanServiceImpl implements DeliveryPlanService {
       }
     }
     return GSON.fromJson(payService.getV3(payService.getPayBaseUrl() + path + params), DeliveryPlanPage.class);
+  }
+
+  @Override
+  public DeliveryPlanResult update(
+    String planId, String outRequestNo, DeliveryPlanChanges changes) throws WxPayException {
+    checkRequestNo(outRequestNo);
+    if (changes == null) {
+      throw new WxPayException("请指定修改内容");
+    }
+    JsonObject content = GSON.toJsonTree(changes).getAsJsonObject();
+    if (content.size() == 0) {
+      throw new WxPayException("请至少指定一项修改内容");
+    }
+    JsonObject body = new JsonObject();
+    body.add("modify_content", content);
+    body.addProperty("out_request_no", outRequestNo);
+    String path = String.format("/v3/marketing/partner/delivery-plan/delivery-plans/%s", pathId(planId));
+    return GSON.fromJson(payService.patchV3(payService.getPayBaseUrl() + path, body.toString()), DeliveryPlanResult.class);
   }
 }

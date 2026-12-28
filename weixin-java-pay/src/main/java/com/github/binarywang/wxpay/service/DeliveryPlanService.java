@@ -25,4 +25,17 @@ public interface DeliveryPlanService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   DeliveryPlanPage list(String brandId, DeliveryPlanQuery query) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016184594">更新营销投放计划</a>。
+   * 复用商品券配置的计划仅可修改推荐语。修改名称会触发重新审核。
+   *
+   * @param planId 投放计划ID
+   * @param outRequestNo 品牌侧唯一修改单号，重试时复用
+   * @param changes 修改内容，至少指定一项
+   * @return 修改后的投放计划
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  DeliveryPlanResult update(
+    String planId, String outRequestNo, DeliveryPlanChanges changes) throws WxPayException;
 }
