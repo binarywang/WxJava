@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -39,6 +40,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
@@ -340,5 +342,13 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpMailVipResult batchDeleteMailVip(List<String> userIds) throws WxErrorException {
     return post(EXMAIL_VIP_BATCH_DEL, vipBody(userIds), WxCpMailVipResult.class);
+  }
+
+  @Override
+  public WxCpPublicMailAuthCodeList listPublicMailboxAuthCodes(long id) throws WxErrorException {
+    checkMailboxId(id);
+    JsonObject body = new JsonObject();
+    body.addProperty("id", id);
+    return post(EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST, body, WxCpPublicMailAuthCodeList.class);
   }
 }

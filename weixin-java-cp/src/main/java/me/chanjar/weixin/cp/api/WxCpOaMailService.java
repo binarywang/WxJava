@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -252,5 +253,16 @@ public interface WxCpOaMailService {
    */
   default WxCpMailVipResult batchDeleteMailVip(List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持批量撤销邮箱高级功能");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/100183">查询公共邮箱客户端专用密码元数据</a>。
+   *
+   * @param id 公共邮箱ID
+   * @return 客户端专用密码ID、创建时间、最后使用时间和备注，不含密码原文
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpPublicMailAuthCodeList listPublicMailboxAuthCodes(long id) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询公共邮箱客户端专用密码元数据");
   }
 }

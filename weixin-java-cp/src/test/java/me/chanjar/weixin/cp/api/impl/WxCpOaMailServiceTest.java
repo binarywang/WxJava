@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -295,5 +296,17 @@ public class WxCpOaMailServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectBlankMailVipMembers() throws Exception {
     service.batchDeleteMailVip(asList("member", "  "));
+  }
+
+  @Test
+  public void listPublicMailboxAuthCodes() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/publicmail/get_auth_code_list", "{\"id\":1}"))
+      .thenReturn("{\"errcode\":0,\"auth_code_list\":[{\"auth_code_id\":3000000000,\"create_time\":3000000001,"
+        + "\"last_use_time\":0,\"remark\":\"test\"}]}");
+    WxCpPublicMailAuthCodeList.Entry item = service.listPublicMailboxAuthCodes(1L).getAuthCodeList().get(0);
+    assertEquals(item.getAuthCodeId().longValue(), 3000000000L);
+    assertEquals(item.getCreateTime().longValue(), 3000000001L);
+    assertEquals(item.getLastUseTime().longValue(), 0L);
+    assertEquals(item.getRemark(), "test");
   }
 }
