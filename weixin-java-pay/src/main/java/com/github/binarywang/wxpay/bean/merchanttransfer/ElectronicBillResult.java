@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -58,7 +59,8 @@ public class ElectronicBillResult implements Serializable {
    * 类型：string[1,10]
    * 描述：
    *  枚举值：
-   * ACCEPTED:已受理，电子签章已受理成功
+   * GENERATING:生成中，旧版为ACCEPTED
+   * FAILED:生成失败
    * FINISHED:已完成。电子签章已处理完成
    *  兼容旧字段signature_status
    * 示例值：ACCEPTED
@@ -106,6 +108,7 @@ public class ElectronicBillResult implements Serializable {
    * 示例值：https://api.mch.weixin.qq.com/v3/billdownload/file?token=xxx
    * </pre>
    */
+  @ToString.Exclude
   @SerializedName("download_url")
   private String downloadUrl;
 

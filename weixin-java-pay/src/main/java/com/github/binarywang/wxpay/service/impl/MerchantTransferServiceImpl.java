@@ -98,6 +98,7 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
 
   @Override
   public ElectronicBillResult applyElectronicBill(ElectronicBillApplyRequest request) throws WxPayException {
+    checkBillNo(request == null ? null : request.getOutBatchNo(), 32);
     String url = String.format("%s/v3/fund-app/mch-transfer/elecsign/out-bill-no", this.wxPayService.getPayBaseUrl());
     String response = wxPayService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ElectronicBillResult.class);
@@ -167,4 +168,16 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
     this.wxPayService.getTransferService().closeReservationTransferBatch(outBatchNo);
   }
 
+  private void checkBillNo(String number, int maxLength) throws WxPayException {
+    requireBillClient();
+    if (StringUtils.isBlank(number) || number.length() > maxLength || ".".equals(number) || "..".equals(number)) {
+      throw new WxPayException("转账单号无效");
+    }
+  }
+
+  private void requireBillClient() {
+    if (wxPayService instanceof WxPayServiceJoddHttpImpl) {
+      throw new UnsupportedOperationException("Jodd 不支持微信支付 APIv3 电子回单");
+    }
+  }
 }

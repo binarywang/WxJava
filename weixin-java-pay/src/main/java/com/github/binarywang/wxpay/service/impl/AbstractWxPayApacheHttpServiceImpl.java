@@ -462,6 +462,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
   private static boolean isSensitiveV3Url(String url) {
     String path = java.net.URI.create(url).getPath();
     return path.contains("/v3/brand/") || path.contains("/v3/marketing/partner/product-coupon/")
+      || path.contains("/v3/fund-app/mch-transfer/elecsign/")
       || path.contains("/v3/global/merchants")
       || path.contains("/v3/global/customs/")
       || path.contains("/v3/global/profit-sharing/")
@@ -476,6 +477,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
   }
 
   private static String logUrl(String url) {
+    if (url.contains("/v3/fund-app/mch-transfer/elecsign/")) {
+      return "[transfer-elecsign]";
+    }
     if (url.contains("/v3/bill/sub-merchant-fundflowbill")) {
       return "[sub-merchant-fundflowbill]";
     }
