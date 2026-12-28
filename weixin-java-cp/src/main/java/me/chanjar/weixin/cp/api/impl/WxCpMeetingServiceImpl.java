@@ -68,6 +68,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -1399,5 +1400,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpWebinar getWebinar(String meetingId, String meetingCode) throws WxErrorException {
     return postMeeting(MEETING_GET_WEBINAR, webinarLookup(meetingId, meetingCode), WxCpWebinar.class);
+  }
+
+  @Override
+  public WxCpWebinarGuests getWebinarGuests(String meetingId, String meetingCode) throws WxErrorException {
+    return postMeeting(MEETING_GET_WEBINAR_GUESTS, webinarLookup(meetingId, meetingCode), WxCpWebinarGuests.class);
   }
 }

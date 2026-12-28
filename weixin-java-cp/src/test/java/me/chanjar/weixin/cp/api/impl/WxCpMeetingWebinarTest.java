@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
 import org.testng.annotations.Test;
 
@@ -123,5 +124,37 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
     assertEquals(result.getTitle(), "题目");
     assertFalse(result.getMediaSetting().getEnableEnterMute());
     assertEquals(result.getDisplayNumberOfAttendees().intValue(), 0);
+  }
+
+  @Test
+  public void getWebinarGuests() throws Exception {
+    expect("/cgi-bin/meeting/webinar/list_guest",
+      "{\"guests\":[{\"guest_type\":1,\"userid\":\"u\"},{\"guest_type\":3}]}");
+    WxCpWebinarGuests result = service.getWebinarGuests("01", null);
+    assertBody("{\"meetingid\":\"01\"}");
+    assertEquals(result.getGuests().get(0).getUserId(), "u");
+    assertEquals(result.getGuests().get(1).getGuestType().intValue(), 3);
+    assertNull(result.getGuests().get(1).getPhoneNumber());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getWebinarGuestsRejectsInvalidInput() throws Exception {
+    service.getWebinarGuests(null, null);
+  }
+
+  @Test
+  public void getWebinarGuestsPrefersMeetingId() throws Exception {
+    expect("/cgi-bin/meeting/webinar/list_guest", "{\"guests\":[]}");
+    WxCpWebinarGuests result = service.getWebinarGuests("01", "002");
+    assertBody("{\"meetingid\":\"01\"}");
+    assertTrue(result.getGuests().isEmpty());
+  }
+
+  @Test
+  public void getWebinarGuestsWithObject() throws Exception {
+    expect("/cgi-bin/meeting/webinar/list_guest", "{\"guests\":{\"guest_type\":2,\"guest_name\":\"来宾\"}}");
+    WxCpWebinarGuests result = service.getWebinarGuests(null, "02");
+    assertBody("{\"meeting_code\":\"02\"}");
+    assertEquals(result.getGuests().get(0).getGuestName(), "来宾");
   }
 }

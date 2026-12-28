@@ -699,6 +699,9 @@ public interface WxCpApiPathConsts {
     /** 获取网络研讨会详情。 */
     String MEETING_GET_WEBINAR = "/cgi-bin/meeting/webinar/get";
 
+    /** 获取网络研讨会嘉宾列表。 */
+    String MEETING_GET_WEBINAR_GUESTS = "/cgi-bin/meeting/webinar/list_guest";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

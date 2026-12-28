@@ -59,6 +59,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
 
 /**
@@ -1376,5 +1377,18 @@ public interface WxCpMeetingService {
    */
   default WxCpWebinar getWebinar(String meetingId, String meetingCode) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98871">获取网络研讨会嘉宾列表</a>。
+   *
+   * @param meetingId 网络研讨会ID，同时指定会议号时以ID为准
+   * @param meetingCode 网络研讨会的会议号，未指定ID时必填
+   * @return 内部、外部和链接嘉宾列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWebinarGuests getWebinarGuests(String meetingId, String meetingCode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会嘉宾列表");
   }
 }
