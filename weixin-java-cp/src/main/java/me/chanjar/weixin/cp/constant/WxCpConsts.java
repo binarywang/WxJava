@@ -875,5 +875,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98400">恢复云录制事件</a>。 */
     public static final String RESUME_RECORDING = "resume_recording";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98404">删除云录制事件</a>。 */
+    public static final String DELETE_RECORDING = "delete_recording";
   }
 }
