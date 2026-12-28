@@ -4,6 +4,7 @@ import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -153,5 +154,17 @@ public class WxCpOaMailServiceTest {
     assertEquals(group.getGroupId(), "g+team@example.org");
     assertEquals(group.getTagList().getList().get(0).longValue(), 3000000000L);
     assertEquals(group.getAllowEmailList().getList(), singletonList("sender@example.org"));
+  }
+
+  @Test
+  public void searchMailGroups() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/group/search";
+    when(cp.get(url, "fuzzy=1&groupid=g%26x")).thenReturn("{\"errcode\":0,\"count\":\"1\","
+      + "\"groups\":[{\"groupid\":\"g&x@example.org\",\"groupname\":\"群组\"}]}");
+    WxCpMailGroupSearch result = service.searchMailGroups(true, "g&x");
+    assertEquals(result.getCount().longValue(), 1L);
+    assertEquals(result.getGroups().get(0).getGroupName(), "群组");
+    when(cp.get(url, "fuzzy=0")).thenReturn("{\"errcode\":0,\"count\":0,\"groups\":[]}");
+    assertTrue(service.searchMailGroups(false, null).getGroups().isEmpty());
   }
 }

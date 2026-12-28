@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
@@ -28,6 +29,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_DELETE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_GET;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
@@ -217,5 +219,15 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
       throw new IllegalArgumentException("群组邮箱不能为空");
     }
     return get(EXMAIL_GROUP_GET, "groupid=" + encodeQueryValue(groupId), WxCpMailGroup.class);
+  }
+
+  private String searchQuery(boolean fuzzy, String key, String value) {
+    String query = fuzzy ? "fuzzy=1" : "fuzzy=0";
+    return StringUtils.isBlank(value) ? query : query + "&" + key + "=" + encodeQueryValue(value);
+  }
+
+  @Override
+  public WxCpMailGroupSearch searchMailGroups(boolean fuzzy, String groupId) throws WxErrorException {
+    return get(EXMAIL_GROUP_SEARCH, searchQuery(fuzzy, "groupid", groupId), WxCpMailGroupSearch.class);
   }
 }

@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 搜索邮件群组。 */
+    String EXMAIL_GROUP_SEARCH = "/cgi-bin/exmail/group/search";
+
     /** 获取邮件群组详情。 */
     String EXMAIL_GROUP_GET = "/cgi-bin/exmail/group/get";
 

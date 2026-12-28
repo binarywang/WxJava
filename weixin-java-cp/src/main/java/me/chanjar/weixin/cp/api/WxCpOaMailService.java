@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
@@ -151,5 +152,17 @@ public interface WxCpOaMailService {
    */
   default WxCpMailGroup getMailGroup(String groupId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取邮件群组详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97998">搜索邮件群组</a>。
+   *
+   * @param fuzzy 是否模糊搜索，false获取全部
+   * @param groupId 可选的群组邮箱关键词
+   * @return 本应用创建的匹配群组及数量
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailGroupSearch searchMailGroups(boolean fuzzy, String groupId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持搜索邮件群组");
   }
 }
