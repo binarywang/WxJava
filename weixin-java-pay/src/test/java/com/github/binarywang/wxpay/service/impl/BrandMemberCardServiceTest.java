@@ -101,4 +101,23 @@ public class BrandMemberCardServiceTest {
     request.setSupportUserActiveJoin(false);
     service.createTemplate(request);
   }
+
+  @Test
+  public void listsTemplatesWithAndWithoutState() throws Exception {
+    String path = "/v3/brand/partner/card-member/cards?brand_id=01";
+    client.expect("GET", path + "&state=CARD_EFFECTIVE&offset=0&limit=20",
+      "{\"data\":[{\"card_id\":\"0001\",\"card_title\":\"会员卡\",\"support_user_active_join\":false}],"
+        + "\"total_count\":1,\"offset\":0,\"limit\":20}");
+    MembershipTemplatePage result = service.listTemplates("01", "CARD_EFFECTIVE", 0, 20);
+    assertEquals(result.getTotalCount().longValue(), 1L);
+    assertEquals(result.getData().get(0).getCardTitle(), "会员卡");
+    assertFalse(result.getData().get(0).getSupportUserActiveJoin());
+    client.expect("GET", path + "&offset=20&limit=20", "{\"total_count\":1,\"offset\":20,\"limit\":20}");
+    assertNull(service.listTemplates("01", null, 20, 20).getData());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsOversizedPage() throws Exception {
+    service.listTemplates("01", null, 0, 21);
+  }
 }

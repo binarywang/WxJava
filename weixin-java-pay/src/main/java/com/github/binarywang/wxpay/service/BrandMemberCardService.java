@@ -15,4 +15,17 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   MembershipTemplate createTemplate(CreateMembershipTemplateRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336976">查询会员卡模板列表</a>。
+   *
+   * @param brandId 品牌ID
+   * @param state 模板状态CARD_EFFECTIVE或CARD_INVALID，为空时查询全部
+   * @param offset 从0开始的偏移量
+   * @param limit 每页1至20条
+   * @return 本页模板和总数
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MembershipTemplatePage listTemplates(
+    String brandId, String state, Integer offset, Integer limit) throws WxPayException;
 }

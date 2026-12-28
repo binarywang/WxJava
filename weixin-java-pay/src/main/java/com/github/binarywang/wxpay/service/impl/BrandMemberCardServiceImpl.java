@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /** 商家名片品牌会员卡。 */
@@ -98,5 +99,24 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/cards";
     String body = GSON.toJson(request, CreateMembershipTemplateRequest.class);
     return GSON.fromJson(payService.postV3(url, body), MembershipTemplate.class);
+  }
+
+  private String page(Integer offset, Integer limit) throws WxPayException {
+    if (offset == null || offset < 0 || limit == null || limit < 1 || limit > 20) {
+      throw new WxPayException("分页位置从0开始，每页数量为1到20");
+    }
+    return "&offset=" + offset + "&limit=" + limit;
+  }
+
+  @Override
+  public MembershipTemplatePage listTemplates(
+    String brandId, String state, Integer offset, Integer limit) throws WxPayException {
+    requireBrand(brandId);
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/cards"
+      + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId);
+    if (StringUtils.isNotBlank(state)) {
+      url += "&state=" + SensitiveRequestUtils.encodeQueryValue(state);
+    }
+    return GSON.fromJson(payService.getV3(url + page(offset, limit)), MembershipTemplatePage.class);
   }
 }
