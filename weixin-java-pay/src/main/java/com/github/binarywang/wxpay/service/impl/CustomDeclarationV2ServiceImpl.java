@@ -4,6 +4,8 @@ import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryResult;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareResult;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2Request;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
@@ -42,5 +44,10 @@ public class CustomDeclarationV2ServiceImpl implements CustomDeclarationV2Servic
   @Override
   public CustomsV2QueryResult query(CustomsV2QueryRequest request) throws WxPayException {
     return execute("/cgi-bin/mch/customs/customdeclarequery", request, CustomsV2QueryResult.class);
+  }
+
+  @Override
+  public CustomsV2RedeclareResult redeclare(CustomsV2RedeclareRequest request) throws WxPayException {
+    return execute("/cgi-bin/mch/newcustoms/customdeclareredeclare", request, CustomsV2RedeclareResult.class);
   }
 }

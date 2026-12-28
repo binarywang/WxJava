@@ -4,6 +4,8 @@ import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryResult;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareResult;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -159,5 +161,26 @@ public class CustomDeclarationV2Test {
   @Test(expectedExceptions = WxPayException.class)
   public void rejectsMissingQueryKey() throws Exception {
     new Client().getCustomDeclarationV2Service().query(new CustomsV2QueryRequest().setCustoms("NINGBO"));
+  }
+
+  @Test
+  public void resubmitsSplitOrderAndReturnsExplanation() throws Exception {
+    Client client = new Client();
+    client.path = "/cgi-bin/mch/newcustoms/customdeclareredeclare";
+    client.response = "<state>EXCEPT</state><explanation>待处理</explanation><modify_time>20260102030405</modify_time>";
+    CustomsV2RedeclareRequest request = new CustomsV2RedeclareRequest().setOutTradeNo("order")
+      .setCustoms("NINGBO").setMchCustomsNo("registered").setSubOrderId("0001");
+    CustomsV2RedeclareResult result = client.getCustomDeclarationV2Service().redeclare(request);
+    assertEquals(client.sent.get("sub_order_id"), "0001");
+    assertEquals(client.sent.get("mch_customs_no"), "registered");
+    assertEquals(result.getState(), "EXCEPT");
+    assertEquals(result.getExplanation(), "待处理");
+    assertEquals(result.getModifyTime(), "20260102030405");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresParentOrderForResubmission() throws Exception {
+    new Client().getCustomDeclarationV2Service().redeclare(new CustomsV2RedeclareRequest()
+      .setCustoms("NINGBO").setMchCustomsNo("registered").setSubOrderId("0001"));
   }
 }

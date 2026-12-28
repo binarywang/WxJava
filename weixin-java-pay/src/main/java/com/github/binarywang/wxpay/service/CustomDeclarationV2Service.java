@@ -4,6 +4,8 @@ import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryResult;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2RedeclareResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 微信支付境内商户 V2 报关。请求使用 XML 和 MD5 签名，无需商户证书。 */
@@ -28,4 +30,14 @@ public interface CustomDeclarationV2Service {
    * @throws WxPayException 参数校验、请求、验签或业务处理失败
    */
   CustomsV2QueryResult query(CustomsV2QueryRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011985318">订单附加信息重推接口</a>。
+   * 须提供原支付订单的至少一个订单号。拆单时还须提供商户子订单号或微信子订单号。
+   *
+   * @param request 原订单标识、海关及备案号
+   * @return 重推后的申报状态、说明及更新时间
+   * @throws WxPayException 参数校验、请求、验签或业务处理失败
+   */
+  CustomsV2RedeclareResult redeclare(CustomsV2RedeclareRequest request) throws WxPayException;
 }
