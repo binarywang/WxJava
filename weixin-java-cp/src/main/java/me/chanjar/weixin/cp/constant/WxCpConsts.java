@@ -866,5 +866,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98775">素材上传结果</a>。 */
     public static final String MEDIUM_UPLOAD = "medium_upload";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98398">开始云录制事件</a>。 */
+    public static final String START_RECORDING = "start_recording";
   }
 }

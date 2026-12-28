@@ -42,6 +42,7 @@ public class WxCpMeetingChangeTest {
       {"webinar_warm_up_upload", WxCpConsts.MeetingChangeType.WEBINAR_WARM_UP_UPLOAD},
       {"pstn_status_update", WxCpConsts.MeetingChangeType.PSTN_STATUS_UPDATE},
       {"medium_upload", WxCpConsts.MeetingChangeType.MEDIUM_UPLOAD},
+      {"start_recording", WxCpConsts.MeetingChangeType.START_RECORDING},
     };
   }
 
