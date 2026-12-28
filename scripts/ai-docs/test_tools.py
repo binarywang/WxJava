@@ -68,6 +68,29 @@ public class Demo implements Item<String> {
       with self.assertRaisesRegex(ValueError, "未收录"):
         index.bean("Order", "getAppid")
 
+  def test_subservice_targets_require_matching_index_and_exact_method(self):
+    from reuse import include_subservices
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      api = root / "api"
+      folder = api / "module"
+      folder.mkdir(parents=True)
+      owner, child = "example.WxService", "other.WxChildService"
+      (api / "version.txt").write_text("1")
+      (api / "modules.json").write_text(json.dumps({"module": [owner, child]}))
+      (folder / "beans.json").write_text("not needed for service lookups")
+      (folder / (owner + ".json")).write_text(json.dumps({"imports": [child], "methods": [
+        {"name": "getChild", "parameters": [], "returnType": "WxChildService"},
+        {"name": "getOther", "parameters": ["int id"], "returnType": child}]}))
+      (folder / (child + ".json")).write_text(json.dumps({"methods": [
+        {"name": "send", "parameters": ["String text"]}]}))
+      scenarios = {"msg": {owner: {"getChild.send", "getChild.missing"}}, "other": {owner: {"getOther.send"}}}
+      include_subservices(root, "2", scenarios)
+      self.assertNotIn(child, scenarios["msg"])
+      include_subservices(root, "1", scenarios)
+      self.assertEqual(scenarios["msg"][child], {"send"})
+      self.assertNotIn(child, scenarios["other"])
+
   def test_doctor_discards_partial_scan_during_index_replacement(self):
     def write_service(folder, name):
       (folder / "module").mkdir(parents=True)

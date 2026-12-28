@@ -1,6 +1,13 @@
 """Find scenario-specific Java reuse hints without returning application source text."""
 import re
 
+if __package__:
+  from .api_index import ServiceIndex
+  from .doctor import read_index
+else:
+  from api_index import ServiceIndex
+  from doctor import read_index
+
 # Mask literals before matching imports, declarations and direct calls. Preserve line numbers.
 IGNORED = re.compile(r'''(?://[^\n]*|/\*.*?(?:\*/|\Z)|""".*?(?:"""|\Z)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')''', re.S)
 IMPORT = re.compile(r"\bimport\s+([\w.]+)\s*;")
@@ -46,6 +53,31 @@ def targets(examples):
       if not factory:
         methods.update(chain for receiver, chain, _, _ in calls(source) if receiver == variable)
   return result
+
+
+def include_subservices(root, version, scenarios):
+  """Add typed subservice calls to the same guides that use the corresponding getter chain."""
+  if not version:
+    return
+  chains = [(scenario, owner, *chain.split(".")) for scenario, target in scenarios.items()
+            for owner, methods in target.items() for chain in methods if chain.count(".") == 1]
+  if not chains:
+    return
+
+  def resolve(api):
+    if not (api / "modules.json").is_file():
+      return []
+    index = ServiceIndex(api)
+    return [(scenario, index.subservice(owner, getter, method), method)
+            for scenario, owner, getter, method in chains]
+
+  # Apply the matches only after checking that the index stayed consistent throughout the read.
+  observed, matches = read_index(root, resolve)
+  if observed != version:
+    return
+  for scenario, service, method in matches:
+    if service:
+      scenarios[scenario].setdefault(service, set()).add(method)
 
 
 def inspect_java(path, relative, scenarios):

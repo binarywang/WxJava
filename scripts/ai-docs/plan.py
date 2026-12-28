@@ -13,7 +13,7 @@ if __package__:
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
   from .preflight import adapt_notification, preflight
-  from .reuse import inspect_java, targets
+  from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .templates import available, scoped_configuration, suggestion
   from .wxjava import search
@@ -27,7 +27,7 @@ else:
   from completeness import collect, summarize, summarize_injections
   from guide import guide
   from preflight import adapt_notification, preflight
-  from reuse import inspect_java, targets
+  from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from templates import available, scoped_configuration, suggestion
   from wxjava import search
@@ -41,7 +41,7 @@ ROLES = {
 }
 
 
-def candidates(project, builds, selected, steps, review, guide_bindings):
+def candidates(root, version, project, builds, selected, steps, review, guide_bindings):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
@@ -53,6 +53,7 @@ def candidates(project, builds, selected, steps, review, guide_bindings):
     step["reuseEvidence"] = []
   if not selected:
     return result, evidence
+  include_subservices(root, version, scenarios)
   evidence["startupModule"] = next(iter(selected))
   modules = {project / Path(b).parent for b in builds}
   selected_files = ((module, path) for module in selected for path in files(project / module, modules))
@@ -406,7 +407,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": examples,
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse, evidence = candidates(project, builds, selected, steps, review, guide_bindings)
+  reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings)
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   for step in steps:

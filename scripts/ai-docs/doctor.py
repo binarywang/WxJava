@@ -228,7 +228,7 @@ def deprecated_methods(api):
   return {service: set(names) for service, names in data.items()}
 
 
-def _index_snapshot(root, include_methods):
+def read_index(root, load=None):
   """Read one published index, even when check.py replaces it with the same SDK version."""
   packaged = root / "api/version.txt"
   marker = packaged if packaged.is_file() else root / "target/ai-reference/version.txt"
@@ -243,9 +243,9 @@ def _index_snapshot(root, include_methods):
       with marker.open(encoding="utf-8") as stream:
         seen = True
         version = stream.read().strip()
-        methods = deprecated_methods(marker.parent) if include_methods else {}
+        data = load(marker.parent) if load else {}
         if os.path.samestat(os.fstat(stream.fileno()), marker.stat()):
-          return version, methods
+          return version, data
     except FileNotFoundError:
       # The previous directory may have moved between glob and read_text.
       continue
@@ -255,11 +255,11 @@ def _index_snapshot(root, include_methods):
 
 
 def deprecations(root=ROOT):
-  return _index_snapshot(root, include_methods=True)
+  return read_index(root, deprecated_methods)
 
 
 def index_version(root):
-  return _index_snapshot(root, include_methods=False)[0]
+  return read_index(root)[0]
 
 
 def inspect_module(build, sources, deprecated, root, poms, catalogs):

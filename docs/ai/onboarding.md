@@ -221,6 +221,10 @@ python3 -B scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop/ap
 
 先读 Gateway.java 第 42 行附近的实现，检查是否能复用登录逻辑。多个支付渠道都可能调用 createOrderV3，需要另查交易类型。证据只含相对路径、行号、匹配类型和方法名，不回传业务源码、变量名或参数值。
 
+如果业务代码把调用拆成两行，例如先声明 `WxMpSubscribeMsgService subscriptions = mp.getSubscribeMsgService()`，再调用 `subscriptions.send(message)`，工具会核对同版 API 索引中无参方法的返回类型和子服务声明的操作。匹配时直接定位到第二行。接入审查和 Mockito 验证也使用同一规则，企业微信的 `WxCpMessageService.send` 不计入公众号订阅通知。
+
+子服务要有明确的 Java 类型，使用完整类名或显式导入。缺少索引、版本不一致或无法确认返回类型时，只按指南原有的调用链查找。使用 `var`、通配符导入或自定义包装类时，仍需人工跟踪。
+
 匹配依赖显式 import 或全限定类型名。它不解析完整 Java 作用域、重载、通配符导入或间接封装。同名变量可能误匹配，空列表也不能证明项目中没有实现。复用判断与示例编译状态相互独立。
 
 ## 接入完整性检查

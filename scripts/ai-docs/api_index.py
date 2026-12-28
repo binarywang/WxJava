@@ -17,7 +17,46 @@ def resolve(names, query):
   return matches[0]
 
 
-class Index:
+class ServiceIndex:
+  """Service signatures from a resolved index directory, without loading Bean metadata."""
+  def __init__(self, path):
+    self.path = path
+    self.services = {name: module for module, names in read(path / "modules.json").items() for name in names}
+    self.cache = {}
+
+  def subservice(self, owner, getter, operation):
+    """Resolve a guide's zero-argument getter only when the returned service declares the operation."""
+    if owner not in self.services:
+      return None
+    service = self.service(owner)
+    returns = {m["returnType"] for m in service["methods"]
+               if m["name"] == getter and not m["parameters"] and m.get("returnType")}
+    if len(returns) != 1:
+      return None
+    name, = returns
+    if "." not in name:
+      imports = [entry for entry in service.get("imports", []) if entry.endswith("." + name)]
+      if len(imports) > 1:
+        return None
+      name = imports[0] if imports else owner.rpartition(".")[0] + "." + name
+    if self.declarations(name, operation):
+      return name
+    return None
+
+  def service(self, name):
+    name = resolve(self.services, name)
+    if name not in self.cache:
+      self.cache[name] = read(self.path / self.services[name] / (name + ".json"))
+    return self.cache[name]
+
+  def declarations(self, service, method):
+    if service not in self.services:
+      return {}
+    return {(m["name"], tuple(m["parameters"])): {k: v for k, v in m.items() if k not in ("line", "description")}
+            for m in self.service(service)["methods"] if not method or m["name"] == method}
+
+
+class Index(ServiceIndex):
   def __init__(self, path):
     if (path / "api/version.txt").is_file():
       path = path / "api"
@@ -25,20 +64,12 @@ class Index:
       path = path / "target/ai-reference"
     if not (path / "version.txt").is_file():
       raise ValueError("缺少索引，请先运行 scripts/ai-docs/check.sh 或解压同版 AI 文档包")
-    self.path = path
     self.version = (path / "version.txt").read_text(encoding="utf-8").strip()
-    self.services = {name: module for module, names in read(path / "modules.json").items() for name in names}
+    super().__init__(path)
     self.beans = {}
     for file in sorted(path.glob("*/beans.json")):
       for name, source in read(file).items():
         self.beans[name] = (file.parent, source)
-    self.cache = {}
-
-  def service(self, name):
-    name = resolve(self.services, name)
-    if name not in self.cache:
-      self.cache[name] = read(self.path / self.services[name] / (name + ".json"))
-    return self.cache[name]
 
   def bean(self, query, accessor=""):
     parts = query.replace("$", ".").split(".")
@@ -66,9 +97,3 @@ class Index:
         return {**result, "accessors": matches}
       return {**result, "nested": nested, **types[key]}
     raise ValueError("未找到 Bean，请使用完整包名或外部类.内部类")
-
-  def declarations(self, service, method):
-    if service not in self.services:
-      return {}
-    return {(m["name"], tuple(m["parameters"])): {k: v for k, v in m.items() if k not in ("line", "description")}
-            for m in self.service(service)["methods"] if not method or m["name"] == method}

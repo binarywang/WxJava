@@ -67,6 +67,51 @@ class Entry {
     self.assertNotIn("conditionalWrite", site["observed"])
     self.assertNotIn("private-webhook", json.dumps(review))
 
+  def test_typed_message_subservices_stay_separate(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;
+import me.chanjar.weixin.cp.api.WxCpMessageService;
+class Entry {
+  void deliver(WxMpService mp, WxCpMessageService cp) {
+    WxMpSubscribeMsgService subs = mp.getSubscribeMsgService();
+    subs.send(message);
+    cp.send(message);
+    subs.sendOnce(other);
+    publisher.send(unrelated);
+  }
+}""")
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "EntryTest.java").write_text("""import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;
+import me.chanjar.weixin.cp.api.WxCpMessageService;
+class EntryTest {
+  @Test void send(WxMpSubscribeMsgService mp, WxCpMessageService cp) {
+    verify(mp).send(captor.capture());
+    verify(cp, never()).send(any());
+  }
+}""")
+    for scenario, line, service in (("mp-subscribe", 7, "WxMpSubscribeMsgService"), ("cp-message", 8, "WxCpMessageService")):
+      step, = plan(ROOT, self.root, None, scenario, {}, review=True)["steps"]
+      hit, = step["reuseEvidence"]
+      self.assertEqual((hit["kind"], hit["method"], hit["line"]), ("call", "send", line))
+      self.assertTrue(hit["type"].endswith("." + service))
+      site, = step["review"]["business"]["sites"]
+      self.assertEqual(site["line"], line)
+      tests = step["review"]["testCandidates"]
+      self.assertEqual([item["line"] for item in tests], [5] if scenario == "mp-subscribe" else [])
+    for scenario in ("miniapp-subscribe", "mp-template"):
+      self.assertFalse(self.review(scenario)["business"]["sites"])
+
+  def test_typed_user_service_matches_only_the_requested_operation(self):
+    self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaUserService;
+class Entry {
+  void login(WxMaUserService users) { users.getSessionInfo(code); }
+}""")
+    self.assertEqual(len(self.review("miniapp-login")["business"]["sites"]), 1)
+    self.assertFalse(self.review("miniapp-phone")["business"]["sites"])
+    self.java.write_text(self.java.read_text().replace("cn.binarywang.wx.miniapp.api", "example"))
+    self.assertFalse(self.review("miniapp-login")["business"]["sites"])
+
   def test_store_order_and_after_sale_match_the_whole_chain(self):
     self.java.write_text("""import com.binarywang.wxjava.store.api.WxStoreService;
 class Entry {
