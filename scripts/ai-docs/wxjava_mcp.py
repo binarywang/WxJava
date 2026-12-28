@@ -191,10 +191,13 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return sdk().keys(keys)
 
   @server.tool(annotations=hints)
-  def preflight_scenario(scenario: str, template: str = "", test_framework: Optional[str] = None) -> dict:
+  def preflight_scenario(scenario: str, template: str = "", test_framework: Optional[str] = None,
+                         include_scenarios: Optional[list[str]] = None) -> dict:
     """用实际 JAR 编译指南或模板。template=main 编译 Controller 和 Service，all 包含测试。
+    模板可传与 get_example 相同的 include_scenarios，在同一模块内一起编译多个场景。
     all 可指定 test_framework 为 junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架）。仅编译，不执行。"""
-    return preflight(root, sdk(), scenario, template, test_framework=test_framework)
+    return preflight(root, sdk(), scenario, template, test_framework=test_framework,
+                     include_scenarios=include_scenarios)
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,

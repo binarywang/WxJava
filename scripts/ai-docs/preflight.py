@@ -12,12 +12,16 @@ else:
   from templates import compose, select_test_framework
 
 
-def preflight(root, sdk, scenario, template="", test_framework=None):
-  if not re.fullmatch(r"[a-z0-9-]+", scenario):
-    raise ValueError("请输入场景 ID")
-  page = root / "docs/ai/scenarios" / (scenario + ".md")
-  if not page.is_file() or page.is_symlink():
-    raise ValueError("当前版本无此场景，请先查询场景 ID")
+def preflight(root, sdk, scenario, template="", test_framework=None, *, include_scenarios=None):
+  if include_scenarios and not template:
+    raise ValueError("组合预检仅支持模板，请选择 --template main 或 all")
+  scenarios = [scenario, *(include_scenarios or [])]
+  for name in scenarios:
+    if not re.fullmatch(r"[a-z0-9-]+", name):
+      raise ValueError("请输入场景 ID")
+    page = root / "docs/ai/scenarios" / (name + ".md")
+    if not page.is_file() or page.is_symlink():
+      raise ValueError("当前版本无此场景，请先查询场景 ID")
   if template not in ("", "main", "all"):
     raise ValueError("模板预检应选择 main 或 all")
   if test_framework is not None and template != "all":
@@ -27,8 +31,9 @@ def preflight(root, sdk, scenario, template="", test_framework=None):
     framework = select_test_framework(test_framework, sdk)
     roles = ("controller", "service", "test") if template == "all" else ("controller", "service")
     for role in roles:
-      row, = compose(root, [scenario], role, test_framework=framework if role == "test" else None)["files"]
-      sources[Path(row["path"]).name] = (row["content"], 0)
+      selection = compose(root, scenarios, role, test_framework=framework if role == "test" else None)
+      for row in selection["files"]:
+        sources[Path(row["path"]).name] = (row["content"], 0)
   else:
     guide = page.read_text(encoding="utf-8")
     for index, block in enumerate(re.finditer(r"^```java\n(.*?)^```$", guide, re.M | re.S)):
@@ -43,6 +48,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None):
             "status": "blocked", "diagnostics": []}
   if template:
     report["template"] = template
+    if include_scenarios:
+      report["scenarios"] = scenarios
     if template == "all":
       report["testFramework"] = framework
   return _compile(sdk, sources, report, template)

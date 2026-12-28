@@ -118,14 +118,17 @@ python3 -B scripts/ai-docs/wxjava.py template pay-jsapi --part test --test-frame
 先[导出可信的项目依赖](../onboarding.md#核对实际版本)。`main` 预检 Controller 和 Service，`all` 额外编译 MockMvc 测试。测试依赖需包含 Spring Test、Mockito 及所选测试框架。Maven 可用 `mvn dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/wxjava-test.txt`，Gradle Java 项目可使用 testCompileClasspath。
 
 ```sh
-python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template main --classpath-file /absolute/shop/target/wxjava-classpath.txt
-python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all \
+python3 scripts/ai-docs/wxjava.py preflight pay-jsapi pay-notify --template main \
+  --classpath-file /absolute/shop/target/wxjava-classpath.txt
+python3 scripts/ai-docs/wxjava.py preflight pay-jsapi pay-notify --template all \
   --test-framework auto --classpath-file /absolute/shop/target/wxjava-test.txt
-python3 scripts/ai-docs/wxjava.py template pay-jsapi --dest target/payment-tests \
+python3 scripts/ai-docs/wxjava.py template pay-jsapi pay-notify --dest target/payment-tests \
   --test-framework auto --maven-sdk auto --classpath-file /absolute/shop/target/wxjava-test.txt
 ```
 
-MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example` 传入相同的 `{"scenario":"pay-jsapi","template":"all","test_framework":"auto"}`。如需独立 POM，调用 `get_example` 时再加 `"maven_sdk":"auto"`。
+同一业务模块内的多个模板会在一次 `javac` 调用中共同编译。组合报告的 `scenarios` 列出全部场景，`status` 表示整组结果。分属不同部署模块时，按各自的依赖清单分别预检。省略 `--template` 时每次只能检查一篇指南。
+
+MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example` 传入相同的 `{"scenario":"pay-jsapi","include_scenarios":["pay-notify"],"template":"all","test_framework":"auto"}`。如需独立 POM，调用 `get_example` 时再加 `"maven_sdk":"auto"`。
 
 预检只编译模板 Java 文件，失败时返回文件名、行列和诊断码。不会运行测试、启动框架或验证 YAML 绑定。若选择本地其他版本，预检和导出时使用相同的 `--sdk-version` 与 `--cache`。在业务模块中合并后重新编译并执行测试。
 

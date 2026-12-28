@@ -318,7 +318,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(application["status"], "failed")
     self.assertIn("file", application["diagnostics"][0])
     tests = await self.call(session, "preflight_scenario", scenario="miniapp-login", template="all",
-                            test_framework="junit5")
+                            test_framework="junit5", include_scenarios=["pay-jsapi"])
+    self.assertEqual(tests["scenarios"], ["miniapp-login", "pay-jsapi"])
+    self.assertEqual(tests["status"], "failed")
+    self.assertTrue((await session.call_tool("preflight_scenario", {
+      "scenario": "miniapp-login", "include_scenarios": ["pay-jsapi"]})).isError)
     self.assertEqual(tests["testFramework"], "junit5")
     self.assertIn("JUnit 5", tests["next"])
     refund = await self.call(session, "get_example", scenario="pay-refund", template="service")

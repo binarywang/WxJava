@@ -228,7 +228,7 @@ def main():
   planner.add_argument("--injection-detail", metavar="DETAIL_REF",
                        help="保留 --review 和 --compare-qualifiers，用摘要中的 detailRef 回查单个注入点")
   check = actions.add_parser("preflight")
-  check.add_argument("scenario")
+  check.add_argument("scenarios", nargs="+", help="单个指南场景 ID，使用 --template 时可指定多个场景")
   check.add_argument("--classpath-file", type=Path, required=True)
   check.add_argument("--template", choices=("main", "all"), default="", help="编译业务模板，all 包含测试")
   actions.add_parser("doctor").add_argument("project", type=Path)
@@ -342,7 +342,8 @@ def main():
       sdk = LocalSdk(args.classpath_file.expanduser())
       version = sdk_version(args.sdk_version, sdk, None)
       root = select_root(ROOT, version, args.cache.expanduser())
-      report = preflight(root, sdk, args.scenario, args.template, test_framework=args.test_framework)
+      report = preflight(root, sdk, args.scenarios[0], args.template, test_framework=args.test_framework,
+                         include_scenarios=args.scenarios[1:])
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(report, ensure_ascii=False, indent=2))

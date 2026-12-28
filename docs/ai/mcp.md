@@ -79,7 +79,7 @@ python3 -m venv .venv-wxjava
 | check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
 | preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行。另传 `"template":"main"` 或 `"template":"all"` 可[预检业务模板](templates/README.md#用业务项目的依赖预检) |
 
-`get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。
+`get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
 最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
 

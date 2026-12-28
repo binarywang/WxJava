@@ -130,8 +130,9 @@ def check(profile, offline, framework):
                                                  cwd=ROOT, env=env))
     for row in preview["files"]:
       require(row["content"] == (project / row["path"]).read_text(encoding="utf-8"), "Automatic export differs")
-    report = json.loads(subprocess.check_output([*cli, "preflight", "pay-jsapi", "--template", "all", *selection],
+    report = json.loads(subprocess.check_output([*cli, "preflight", *TEMPLATES, "--template", "all", *selection],
                                                 cwd=ROOT, env=env))
+    require(report["scenarios"] == list(TEMPLATES), "Preflight did not cover the exported selection")
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")

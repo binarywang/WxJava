@@ -365,6 +365,29 @@ class IntegrationTests(unittest.TestCase):
       path.write_text(path.read_text() + "\nmissing.jar")
       self.assertEqual(preflight(ROOT, LocalSdk(path), "miniapp-login")["status"], "blocked")
 
+  def test_combined_preflight_matches_export(self):
+    scenarios = ["miniapp-login", "pay-jsapi", "pay-notify"]
+    with tempfile.TemporaryDirectory() as tmp:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      with patch("preflight._compile", side_effect=lambda sdk, sources, report, mode: report) as compiler:
+        for mode in ("main", "all"):
+          framework = "junit5" if mode == "all" else None
+          result = preflight(ROOT, sdk, scenarios[0], mode, test_framework=framework,
+                             include_scenarios=scenarios[1:])
+          self.assertEqual(result["scenarios"], scenarios)
+          self.assertEqual(result["scenario"], scenarios[0])
+          export = compose(ROOT, scenarios, test_framework=framework)
+          roles = {"controller", "service", "test"} if framework else {"controller", "service"}
+          expected = {Path(row["path"]).name: (row["content"], 0)
+                      for row in export["files"] if row["role"] in roles}
+          self.assertEqual(compiler.call_args.args[1], expected)
+        self.assertEqual(compiler.call_count, 2)
+        for mode, extra in (("", "pay-jsapi"), ("main", "miniapp-login"), ("all", "miniapp-code"),
+                            ("main", "../configuration")):
+          with self.assertRaises(ValueError):
+            preflight(ROOT, sdk, "miniapp-login", mode, include_scenarios=[extra])
+        self.assertEqual(compiler.call_count, 2)
+
   def test_plan_catalog(self):
     catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
     for item in catalog["capabilities"]:
