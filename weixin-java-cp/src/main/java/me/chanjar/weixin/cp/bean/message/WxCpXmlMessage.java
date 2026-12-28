@@ -452,11 +452,17 @@ public class WxCpXmlMessage implements Serializable {
 
   /**
    * 部门Id.
-   * 或者客户联系回调标签/标签组id
+   * 或者客户联系回调标签/标签组id、公共邮箱收信事件中的邮箱id
    */
   @WxXmlAlias("Id")
   @WxXmlCData
   private String id;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/100180">公共邮箱收信事件</a>中的当前新邮件数。
+   */
+  @WxXmlAlias("Amount")
+  private Long amount;
 
   /**
    * 父部门id.

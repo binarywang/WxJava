@@ -48,6 +48,9 @@ public class WxCpConsts {
      */
     public static final String CHANGE_CONTACT = "change_contact";
 
+    /** 公共邮箱变更。 */
+    public static final String PUBLIC_EMAIL_CHANGE = "public_email_change";
+
     /**
      * 企业微信模板卡片事件推送
      */
@@ -776,4 +779,10 @@ public class WxCpConsts {
 
   }
 
+  /** 公共邮箱变更事件的 ChangeType。 */
+  @UtilityClass
+  public static class MailChangeType {
+    /** 公共邮箱收到邮件。 */
+    public static final String RECEIVE_EMAIL = "receive_email";
+  }
 }
