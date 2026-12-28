@@ -43,4 +43,16 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportStatus getPatrolCorpStatus(String gridId) throws WxErrorException {
     return post(PATROL_GET_CORP_STATUS, optionalId("grid_id", gridId), WxCpGridReportStatus.class);
   }
+
+  private JsonObject requiredId(String key, String value) {
+    if (StringUtils.isBlank(value)) {
+      throw new IllegalArgumentException(key + " 不能为空");
+    }
+    return optionalId(key, value);
+  }
+
+  @Override
+  public WxCpGridReportStatus getPatrolUserStatus(String userId) throws WxErrorException {
+    return post(PATROL_GET_USER_STATUS, requiredId("userid", userId), WxCpGridReportStatus.class);
+  }
 }

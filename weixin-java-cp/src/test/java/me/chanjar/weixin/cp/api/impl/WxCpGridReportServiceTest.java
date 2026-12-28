@@ -46,4 +46,19 @@ public class WxCpGridReportServiceTest {
     assertEquals(new WxCpGridReportServiceImpl(cp).getPatrolCorpStatus("002").getProcessing().longValue(), 8L);
     assertEquals(result.getAddedToday().longValue(), 3L);
   }
+
+  @Test
+  public void getPatrolUserStatus() throws Exception {
+    String url = "https://api.test/cgi-bin/report/patrol/get_user_status";
+    when(cp.post(url, "{\"userid\":\"member\"}"))
+      .thenReturn("{\"errcode\":0,\"processing\":2,\"added_today\":3,\"solved_today\":1}");
+    WxCpGridReportStatus result = new WxCpGridReportServiceImpl(cp).getPatrolUserStatus("member");
+    assertEquals(result.getProcessing().longValue(), 2L);
+    assertEquals(result.getAddedToday().longValue(), 3L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getPatrolUserStatusRejectsInvalidInput() throws Exception {
+    new WxCpGridReportServiceImpl(cp).getPatrolUserStatus(" ");
+  }
 }

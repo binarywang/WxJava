@@ -26,4 +26,14 @@ public interface WxCpGridReportService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpGridReportStatus getPatrolCorpStatus(String gridId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93533">查询巡查上报成员统计</a>。
+   *
+   * @param userId 成员 userid，必填
+   * @return 成员上报概况
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 必填标识为空
+   */
+  WxCpGridReportStatus getPatrolUserStatus(String userId) throws WxErrorException;
 }
