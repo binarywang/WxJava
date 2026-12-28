@@ -226,7 +226,18 @@ python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop
 
 - 按 `matches` 打开已有方法，核对请求参数、请求头、媒体类型、组件扫描及生效环境。优先复用既有回调的验签、幂等和应答逻辑。仅凭映射重合无法断定应用启动会报错。
 - `method` 和 `path` 来自模板。GET 与 POST 分开检查，未限定方法的 `@RequestMapping` 可命中两者。普通路径变量名不同也会匹配，例如 `{id}` 和 `{orderNo}`。每条模板路由的 `count` 统计命中位置，最多列出 5 处。
-- 只识别首个顶层类直接声明的 Spring `@Controller` 或 `@RestController` 和常见字面量映射。常量拼接、正则变量、通配符、继承、组合注解及动态注册需人工检查。工具会归一化路径边界的斜线，实际匹配规则以应用配置为准。
+- 如果 `matches[].constantSources` 有值，按其中的文件和行号核对参与路径拼接的常量声明，最多列出 8 处。这里只返回声明位置。调整共享常量前先查看其他引用，避免意外修改多个入口。
+
+例如，`@RequestMapping(ApiPaths.PAY)` 和 `@PostMapping("/" + CALLBACK)` 可以组合成示例中的支付回调路径。若 `ApiPaths` 来自另一个模块，先在方案中追加该模块的构建文件。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/shop \
+  --build app/pom.xml --include-build shared/pom.xml
+```
+
+检查范围为首个顶层类直接声明的 Spring `@Controller` 或 `@RestController`。支持普通字符串、类的 `static final String` 字段、接口字符串常量及简单的 `+` 拼接，可按同包类型、全限定名、显式导入和显式静态导入定位。每个表达式最多 16 项，每段路径最多展开 64 步。无法解析的引用、循环和超限表达式不会用于推断。
+
+转义字面量、嵌套类型、通配符导入的常量、方法调用、正则变量、通配路径、继承、组合注解及动态注册需人工检查。工具会归一化路径边界的斜线，实际匹配规则以应用配置为准。
 
 ### 核对单账号 Starter 的 HTTP 客户端
 

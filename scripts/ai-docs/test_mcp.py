@@ -39,11 +39,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             handler = app.with_name("UserAuth.java")
             handler.write_text('package com.shop; import org.springframework.web.bind.annotation.*; '
                                '@RestController @RequestMapping("/wechat/miniapp") class UserAuth { '
-                               '@PostMapping("/login") public void login() {} }')
+                               'static final String LOGIN = "/" + "login"; '
+                               '@PostMapping(LOGIN) public void login() {} }')
             try:
               existing = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
               route, = existing["steps"][0]["template"]["routeChecks"]
-              self.assertEqual(route["matches"], [{"file": "src/main/java/com/shop/UserAuth.java", "line": 1}])
+              location = {"file": "src/main/java/com/shop/UserAuth.java", "line": 1}
+              self.assertEqual(route["matches"], [{**location, "constantSources": [location]}])
             finally:
               handler.unlink()
             service = project / export["files"][0]["path"]

@@ -117,6 +117,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
       continue
     if role and len(result.setdefault(role, [])) < 5:
       result[role].append(relative.as_posix())
+  routes.finish()
   if applications:
     evidence["packageSelection"] = package_selection(applications)
   if evidence["graph"] is not None:

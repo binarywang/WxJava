@@ -1587,6 +1587,77 @@ class Webhook {
       self.assertEqual([(row["method"], row["count"], len(row["matches"])) for row in checks],
                        [("GET", 6, 5), ("POST", 6, 5)])
 
+  def test_route_constants_resolve_after_selected_modules_are_scanned(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for module in ("app", "shared", "fork"):
+        (root / module / "src/main/java/shop").mkdir(parents=True)
+        (root / module / "pom.xml").write_text("<project/>")
+      handler = "app/src/main/java/shop/Payments.java"
+      (root / handler).write_text("""package shop;
+import org.springframework.web.bind.annotation.*;
+import shop.api.Paths;
+import static shop.api.Paths.SUFFIX;
+@RestController @RequestMapping(Paths.PAY)
+class Payments {
+  private static final String ORDER = "/orders/{privateOrder}";
+  @GetMapping(path = ORDER + "/" + SUFFIX)
+  void status() {}
+}
+""")
+      shared = "shared/src/main/java/shop/api/Paths.java"
+      (root / shared).parent.mkdir()
+      code = """package shop.api;
+public interface Paths {
+  String ROOT = "/wechat";
+  String PAY = ROOT + "/pay";
+  String SUFFIX = "status";
+  String OTHER = "unrelated-private-value";
+}"""
+      (root / shared).write_text(code)
+
+      def inspect(*modules):
+        result = plan(ROOT, root, None, "pay-order-query", {}, build="app/pom.xml",
+                      include_builds=[module + "/pom.xml" for module in modules])
+        for private in ("privateOrder", "unrelated-private-value", "SUFFIX"):
+          self.assertNotIn(private, json.dumps(result) + handoff(result)["markdown"])
+        return result["steps"][0]["template"].get("routeChecks", [])
+
+      self.assertFalse(inspect())
+      check, = inspect("shared")
+      self.assertEqual(check["path"], "/wechat/pay/orders/{orderNo}/status")
+      self.assertEqual(check["matches"], [{"file": handler, "line": 8, "constantSources": [
+        {"file": handler, "line": 7}, {"file": shared, "line": 3}, {"file": shared, "line": 4},
+        {"file": shared, "line": 5}]}])
+      original = (root / handler).read_text()
+      (root / handler).write_text(original.replace("class Payments {", 'class Payments { static final String SUFFIX = "other";'))
+      self.assertFalse(inspect("shared"))
+      (root / handler).write_text(original)
+      fork = root / shared.replace("shared/", "fork/")
+      fork.parent.mkdir()
+      fork.write_text(code.replace('"/pay"', '"/other"'))
+      self.assertFalse(inspect("shared", "fork"))
+      self.assertFalse(inspect("fork", "shared"))
+
+  def test_route_constants_ignore_nested_fields_cycles_and_dynamic_values(self):
+    code = """import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping(Hook.ROOT)
+class Hook {
+  final static String ROOT = "/wechat" + "/pay";
+  static final String NEXT = Hook.END;
+  static final String END = "/notify";
+  @PostMapping(NEXT) void receive() {}
+  class Shadow { static final String END = "/other"; }
+}
+"""
+    self.assertEqual(list(routes(code)), [("POST", "/wechat/pay/notify", 7)])
+    for replacement in ('Hook.NEXT', 'Unknown.END', 'factory()', '"x" + missing', 'System.getenv("PATH")'):
+      with self.subTest(replacement=replacement):
+        self.assertFalse(list(routes(code.replace('"/notify"', replacement))))
+    self.assertFalse(list(routes(code.replace("static final String END", "String END"))))
+    self.assertFalse(list(routes(code.replace('"/notify"', ' + '.join(['"x"'] * 17)))))
+    self.assertFalse(list(routes(code.replace('static final String END = "/notify";', ''))))
+
   def test_mapping_parser_ignores_unresolved_and_unrelated_annotations(self):
     for prefix in ('@RequestMapping(BASE)', '@RequestMapping(path = BASE + "/x")',
                    '@RequestMapping(path = (BASE))'):
