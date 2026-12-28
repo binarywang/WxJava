@@ -162,4 +162,17 @@ public class BrandMemberCardServiceTest {
     service.updateTemplate("002", new MembershipTemplateConfig().setBrandId("01").setValidDateInformation(
       new MembershipValidity().setType("FIX_TIME_RANGE").setAvailableBeginTime("2027-01-01T00:00:00Z")));
   }
+
+  @Test
+  public void invalidatesOnlyTheSpecifiedTemplate() throws Exception {
+    client.expect("POST", "/v3/brand/partner/card-member/cards/002/invalidate",
+      "{\"card_id\":\"002\",\"state\":\"CARD_INVALID\"}");
+    assertEquals(service.invalidateTemplate("01", "002").getState(), "CARD_INVALID");
+    assertEquals(client.body.toString(), "{\"brand_id\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresBrandForInvalidation() throws Exception {
+    service.invalidateTemplate(null, "002");
+  }
 }

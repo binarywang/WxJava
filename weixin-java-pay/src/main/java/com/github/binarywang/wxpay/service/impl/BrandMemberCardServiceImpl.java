@@ -149,4 +149,13 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String path = String.format("/v3/brand/partner/card-member/cards/%s", pathId(cardId));
     return GSON.fromJson(payService.patchV3(payService.getPayBaseUrl() + path, body.toString()), MembershipTemplate.class);
   }
+
+  @Override
+  public MembershipTemplate invalidateTemplate(String brandId, String cardId) throws WxPayException {
+    requireBrand(brandId);
+    String path = String.format("/v3/brand/partner/card-member/cards/%s/invalidate", pathId(cardId));
+    JsonObject body = new JsonObject();
+    body.addProperty("brand_id", brandId);
+    return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, body.toString()), MembershipTemplate.class);
+  }
 }

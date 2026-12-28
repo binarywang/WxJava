@@ -49,4 +49,15 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   MembershipTemplate updateTemplate(String cardId, MembershipTemplateConfig changes) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336972">作废会员卡模板</a>。
+   * 作废后无法通过任何渠道继续投放该模板。
+   *
+   * @param brandId 品牌ID
+   * @param cardId 会员卡模板ID
+   * @return 作废后的模板信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MembershipTemplate invalidateTemplate(String brandId, String cardId) throws WxPayException;
 }
