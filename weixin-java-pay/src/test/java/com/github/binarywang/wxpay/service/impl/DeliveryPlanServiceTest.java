@@ -123,4 +123,16 @@ public class DeliveryPlanServiceTest {
   public void rejectsEmptyChanges() throws Exception {
     service.update("p", "test-4", new DeliveryPlanChanges());
   }
+
+  @Test
+  public void terminatesWithoutBodyOrResponse() throws Exception {
+    client.expect("POST", "/v3/marketing/partner/delivery-plan/delivery-plans/123/terminate", "");
+    service.terminate("123");
+    assertNull(client.body);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMissingPlanId() throws Exception {
+    service.terminate(" ");
+  }
 }

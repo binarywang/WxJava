@@ -38,4 +38,13 @@ public interface DeliveryPlanService {
    */
   DeliveryPlanResult update(
     String planId, String outRequestNo, DeliveryPlanChanges changes) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016184572">终止营销投放计划</a>。
+   * 终止为不可逆操作，成功时微信支付返回 HTTP 204。
+   *
+   * @param planId 投放计划ID
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  void terminate(String planId) throws WxPayException;
 }

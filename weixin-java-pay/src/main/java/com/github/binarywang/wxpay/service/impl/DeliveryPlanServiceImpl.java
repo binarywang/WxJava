@@ -104,4 +104,10 @@ public class DeliveryPlanServiceImpl implements DeliveryPlanService {
     String path = String.format("/v3/marketing/partner/delivery-plan/delivery-plans/%s", pathId(planId));
     return GSON.fromJson(payService.patchV3(payService.getPayBaseUrl() + path, body.toString()), DeliveryPlanResult.class);
   }
+
+  @Override
+  public void terminate(String planId) throws WxPayException {
+    String path = String.format("/v3/marketing/partner/delivery-plan/delivery-plans/%s/terminate", pathId(planId));
+    payService.postV3(payService.getPayBaseUrl() + path, "");
+  }
 }
