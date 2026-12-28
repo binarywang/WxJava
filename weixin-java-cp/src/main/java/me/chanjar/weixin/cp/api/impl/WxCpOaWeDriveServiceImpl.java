@@ -215,4 +215,20 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
   public WxCpWeDriveVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
     return changeVipUsers(WEDRIVE_VIP_BATCH_DEL, userIds);
   }
+
+  @Override
+  public WxCpWeDriveVipPage listVipUsers(String cursor, Integer limit) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    if (cursor != null) {
+      request.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      if (limit < 1 || limit > 200) {
+        throw new IllegalArgumentException("每页账号数量应为1到200");
+      }
+      request.addProperty("limit", limit);
+    }
+    String url = cpService.getWxCpConfigStorage().getApiUrl(WEDRIVE_VIP_LIST);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDriveVipPage.class);
+  }
 }
