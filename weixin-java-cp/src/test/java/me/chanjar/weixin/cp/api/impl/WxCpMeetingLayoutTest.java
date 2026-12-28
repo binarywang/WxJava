@@ -226,4 +226,16 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   public void getUserLayoutRejectsInvalidInput() throws Exception {
     service.getUserLayout("m", "x", -1);
   }
+
+  @Test
+  public void deleteLayouts() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/batch_delete", "{\"errcode\":0}");
+    service.deleteLayouts("m", Arrays.asList("01", "02"));
+    assertBody("{\"meetingid\":\"m\",\"layout_id_list\":[\"01\",\"02\"]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deleteLayoutsRejectsInvalidInput() throws Exception {
+    service.deleteLayouts("m", Collections.nCopies(21, "01"));
+  }
 }

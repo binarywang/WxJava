@@ -1650,4 +1650,13 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("instance_id", instanceId);
     return postMeeting(MEETING_GET_USER_LAYOUT, body, WxCpMeetingUserLayout.class);
   }
+
+  @Override
+  public void deleteLayouts(String meetingId, List<String> layoutIds) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(layoutIds);
+    checkLayoutItems(layoutIds, 20, null);
+    body.add("layout_id_list", WxCpGsonBuilder.create().toJsonTree(layoutIds));
+    sendMeeting(MEETING_DELETE_LAYOUTS, body);
+  }
 }

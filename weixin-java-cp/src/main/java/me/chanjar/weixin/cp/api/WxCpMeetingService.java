@@ -1549,4 +1549,17 @@ public interface WxCpMeetingService {
     String meetingId, String tmpOpenId, int instanceId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取用户布局");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98866">批量删除布局</a>。
+   * 正在使用的布局须先切换或恢复默认后再删除。
+   *
+   * @param meetingId 会议ID
+   * @param layoutIds 布局ID列表，最多20个
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deleteLayouts(String meetingId, List<String> layoutIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现批量删除布局");
+  }
 }

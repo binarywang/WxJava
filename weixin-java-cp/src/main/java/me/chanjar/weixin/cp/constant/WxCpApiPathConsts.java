@@ -735,6 +735,9 @@ public interface WxCpApiPathConsts {
     /** 获取用户布局。 */
     String MEETING_GET_USER_LAYOUT = "/cgi-bin/meeting/advanced_layout/get_user_layout";
 
+    /** 批量删除布局。 */
+    String MEETING_DELETE_LAYOUTS = "/cgi-bin/meeting/advanced_layout/batch_delete";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
