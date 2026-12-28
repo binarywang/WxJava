@@ -845,5 +845,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98394">成员从会议中被移入等候室事件</a>。 */
     public static final String MOVE_TO_WAITING_ROOM = "move_to_waiting_room";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98395">共享屏幕开启事件</a>。 */
+    public static final String OPEN_SCREEN_SHARE = "open_screen_share";
   }
 }

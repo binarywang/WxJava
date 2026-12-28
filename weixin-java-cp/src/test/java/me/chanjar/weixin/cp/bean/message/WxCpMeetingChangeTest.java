@@ -35,6 +35,7 @@ public class WxCpMeetingChangeTest {
       {"quit_waiting_room", WxCpConsts.MeetingChangeType.QUIT_WAITING_ROOM},
       {"join_from_meeting_room", WxCpConsts.MeetingChangeType.JOIN_FROM_MEETING_ROOM},
       {"move_to_waiting_room", WxCpConsts.MeetingChangeType.MOVE_TO_WAITING_ROOM},
+      {"open_screen_share", WxCpConsts.MeetingChangeType.OPEN_SCREEN_SHARE},
     };
   }
 
