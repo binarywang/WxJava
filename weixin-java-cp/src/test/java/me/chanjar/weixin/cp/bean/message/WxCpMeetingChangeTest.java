@@ -44,6 +44,7 @@ public class WxCpMeetingChangeTest {
       {"medium_upload", WxCpConsts.MeetingChangeType.MEDIUM_UPLOAD},
       {"start_recording", WxCpConsts.MeetingChangeType.START_RECORDING},
       {"pause_recording", WxCpConsts.MeetingChangeType.PAUSE_RECORDING},
+      {"resume_recording", WxCpConsts.MeetingChangeType.RESUME_RECORDING},
     };
   }
 
