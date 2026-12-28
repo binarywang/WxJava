@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
@@ -49,5 +50,11 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
       GlobalPayUtils.encode(transactionId));
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(merchant(subMchId));
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingRefundableAmounts.class);
+  }
+
+  @Override
+  public GlobalProfitSharingBalance queryRefundableBalance() throws WxPayException {
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/refunds/refundable-balance";
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingBalance.class);
   }
 }

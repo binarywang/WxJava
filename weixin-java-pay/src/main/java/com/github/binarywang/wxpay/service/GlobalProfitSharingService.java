@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
@@ -40,4 +41,13 @@ public interface GlobalProfitSharingService {
    */
   GlobalProfitSharingRefundableAmounts queryRefundableAmounts(String transactionId, String subMchId)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024984">查询可供垫付退款实时金额</a>。
+   * 供境外机构查询。实际垫付退款还受单笔订单可用额度限制。
+   *
+   * @return 出资方、垫付余额和币种
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingBalance queryRefundableBalance() throws WxPayException;
 }
