@@ -110,4 +110,14 @@ public class WxCpGridServiceImpl implements WxCpGridService {
   public WxCpGridResult addGrid(WxCpGridRequest request) throws WxErrorException {
     return WxCpGsonBuilder.create().fromJson(post(ADD_GRID, gridBody(request)), WxCpGridResult.class);
   }
+
+  @Override
+  public WxCpGridResult updateGrid(String gridId, WxCpGridRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(gridId)) {
+      throw new IllegalArgumentException("待编辑的网格ID不能为空");
+    }
+    JsonObject body = gridBody(request);
+    body.addProperty("grid_id", gridId);
+    return WxCpGsonBuilder.create().fromJson(post(UPDATE_GRID, body), WxCpGridResult.class);
+  }
 }

@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
 import static org.mockito.Mockito.*;
@@ -122,5 +123,24 @@ public class WxCpGridServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectTooManyGridMembers() throws Exception {
     new WxCpGridServiceImpl(cp).addGrid(grid().setGridMember(nCopies(101, "member")));
+  }
+
+  @Test
+  public void updateGrid() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/update";
+    String start = "{\"grid_name\":\"一区\",\"grid_parent_id\":\"001\",\"grid_admin\":[\"admin\"],";
+    when(cp.post(url, start + "\"grid_id\":\"002\"}"))
+      .thenReturn("{\"errcode\":0,\"invalid_userids\":[\"admin\"]}");
+    WxCpGridResult result = new WxCpGridServiceImpl(cp).updateGrid("002", grid());
+    assertEquals(result.getInvalidUserIds(), singletonList("admin"));
+    when(cp.post(url, start + "\"grid_member\":[],\"grid_id\":\"002\"}"))
+      .thenReturn("{\"errcode\":0,\"invalid_userids\":[]}");
+    result = new WxCpGridServiceImpl(cp).updateGrid("002", grid().setGridMember(emptyList()));
+    assertTrue(result.getInvalidUserIds().isEmpty());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requireGridIdForUpdate() throws Exception {
+    new WxCpGridServiceImpl(cp).updateGrid("", grid());
   }
 }

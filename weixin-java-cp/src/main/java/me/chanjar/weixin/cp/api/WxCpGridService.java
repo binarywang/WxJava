@@ -80,4 +80,16 @@ public interface WxCpGridService {
   default WxCpGridResult addGrid(WxCpGridRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持添加网格");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94479">编辑网格</a>。
+   *
+   * @param gridId 待编辑的网格ID
+   * @param request 网格信息，成员列表传空数组会清空所有成员，null 时省略该字段
+   * @return 更新结果和无效成员列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpGridResult updateGrid(String gridId, WxCpGridRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持编辑网格");
+  }
 }
