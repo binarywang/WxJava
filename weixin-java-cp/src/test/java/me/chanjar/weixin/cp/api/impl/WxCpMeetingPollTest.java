@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollDetail;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
@@ -78,5 +79,24 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listPollsRejectsInvalidInput() throws Exception {
     service.listPolls("m", " ", 1);
+  }
+
+  @Test
+  public void getPollTheme() throws Exception {
+    expect("/cgi-bin/meeting/poll/get_theme_info", "{\"poll_topic\":\"决定\",\"poll_desc\":\"说明\",\"is_anony\":0,"
+      + "\"poll_question_data\":[{\"question_desc\":\"选项\",\"question_type\":0,"
+      + "\"option_info\":[{\"option_desc\":\"甲\"}]}]}");
+    WxCpMeetingPollDetail result = service.getPollTheme(null, "u", 1, "001");
+    assertBody("{\"operator_userid\":\"u\",\"instance_id\":1,\"poll_theme_id\":\"001\"}");
+    assertEquals(result.getPollTopic(), "决定");
+    assertEquals(result.getPollQuestionData().get(0).getOptionInfo().get(0).getOptionDesc(), "甲");
+    assertNull(result.getVoteTotalNum());
+    service.getPollTheme("m", "u", 1, "001");
+    assertEquals(body.get("meetingid").getAsString(), "m");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getPollThemeRejectsInvalidInput() throws Exception {
+    service.getPollTheme("m", "u", 1, null);
   }
 }

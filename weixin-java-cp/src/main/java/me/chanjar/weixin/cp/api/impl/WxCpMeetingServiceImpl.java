@@ -35,6 +35,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollDetail;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
@@ -1249,5 +1250,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     throws WxErrorException {
     JsonObject body = pollRequest(meetingId, operatorUserId, instanceId);
     return postMeeting(MEETING_LIST_POLLS, body, WxCpMeetingPolls.class);
+  }
+
+  @Override
+  public WxCpMeetingPollDetail getPollTheme(
+    String meetingId, String operatorUserId, int instanceId, String themeId) throws WxErrorException {
+    JsonObject body = meetingId == null ? new JsonObject() : meetingRequest(meetingId);
+    addPollOperator(body, operatorUserId, instanceId);
+    addThemeId(body, themeId);
+    return postMeeting(MEETING_GET_POLL_THEME, body, WxCpMeetingPollDetail.class);
   }
 }
