@@ -40,4 +40,13 @@ public interface PayGiftActivityService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   PayGiftGoodsPage listGoods(String activityId, Integer offset, Integer limit) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012466633">终止支付有礼活动</a>（另见<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012466523">普通商户文档</a>）。
+   *
+   * @param activityId 存量活动ID
+   * @return 活动ID和终止时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PayGiftTermination terminate(String activityId) throws WxPayException;
 }

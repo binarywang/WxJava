@@ -100,4 +100,19 @@ public class PayGiftActivityServiceTest {
   public void rejectsInvalidGoodsPage() throws Exception {
     service.listGoods("01", null, 0);
   }
+
+  @Test
+  public void returnsActivityTerminationTime() throws Exception {
+    client.expect("POST", "/v3/marketing/paygiftactivity/activities/01/terminate",
+      "{\"activity_id\":\"01\",\"terminate_time\":\"2025-01-01T12:30:00+08:00\"}");
+    PayGiftTermination result = service.terminate("01");
+    assertNull(client.body);
+    assertEquals(result.getActivityId(), "01");
+    assertEquals(result.getTerminateTime(), "2025-01-01T12:30:00+08:00");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsRelativeActivityPath() throws Exception {
+    service.terminate("..");
+  }
 }

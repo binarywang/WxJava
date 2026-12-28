@@ -57,4 +57,10 @@ public class PayGiftActivityServiceImpl implements PayGiftActivityService {
     String url = payService.getPayBaseUrl() + path + pagination(offset, limit);
     return GSON.fromJson(payService.getV3(url), PayGiftGoodsPage.class);
   }
+
+  @Override
+  public PayGiftTermination terminate(String activityId) throws WxPayException {
+    String path = String.format("/v3/marketing/paygiftactivity/activities/%s/terminate", pathId(activityId));
+    return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, ""), PayGiftTermination.class);
+  }
 }
