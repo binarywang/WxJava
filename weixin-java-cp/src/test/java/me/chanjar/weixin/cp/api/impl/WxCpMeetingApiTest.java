@@ -417,4 +417,33 @@ public class WxCpMeetingApiTest {
       .setQuestionList(Collections.singletonList(new WxCpMeetingEnrollmentConfig.Question().setIsRequired(2)
         .setQuestionType(2).setOptionList(Collections.nCopies(9, new WxCpMeetingEnrollmentConfig.Option())))));
   }
+
+  @Test
+  public void setWebinarEnrollmentConfigOmitsResponseFields() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/set_config", "{\"errcode\":0,\"question_count\":1}");
+    WxCpMeetingEnrollmentConfig config = new WxCpMeetingEnrollmentConfig().setNoRegistrationNeededForStaff(false)
+      .setIsCollectQuestion(2).setQuestionList(Collections.singletonList(new WxCpMeetingEnrollmentConfig.Question()
+        .setIsRequired(2).setQuestionType(1).setQuestionTitle("title")
+        .setOptionList(Collections.singletonList(new WxCpMeetingEnrollmentConfig.Option().setContent("A")))));
+    config.setErrcode(0L);
+    config.setErrmsg("ok");
+    WxCpMeetingEnrollmentConfigResult result = service.setWebinarEnrollmentConfig("01", config);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertFalse(body.has("errcode"));
+    assertFalse(body.has("errmsg"));
+    assertFalse(body.has("approve_type"));
+    assertFalse(body.get("no_registration_needed_for_staff").getAsBoolean());
+    JsonObject question = body.getAsJsonArray("question_list").get(0).getAsJsonObject();
+    assertEquals(question.get("is_required").getAsInt(), 2);
+    assertEquals(question.get("option_list").toString(), "[{\"content\":\"A\"}]");
+    assertEquals(result.getQuestionCount().longValue(), 1L);
+    assertEquals(config.getErrmsg(), "ok");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsTooManyWebinarOptions() throws Exception {
+    service.setWebinarEnrollmentConfig("01", new WxCpMeetingEnrollmentConfig().setIsCollectQuestion(2)
+      .setQuestionList(Collections.singletonList(new WxCpMeetingEnrollmentConfig.Question().setIsRequired(2)
+        .setQuestionType(2).setOptionList(Collections.nCopies(9, new WxCpMeetingEnrollmentConfig.Option())))));
+  }
 }

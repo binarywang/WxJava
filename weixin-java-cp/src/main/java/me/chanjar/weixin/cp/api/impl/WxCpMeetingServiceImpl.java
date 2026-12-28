@@ -407,4 +407,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
     return updateEnrollmentConfig(MEETING_SET_ENROLLMENT_CONFIG, meetingId, config);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentConfigResult setWebinarEnrollmentConfig(
+    String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
+    return updateEnrollmentConfig(MEETING_SET_WEBINAR_ENROLLMENT_CONFIG, meetingId, config);
+  }
 }

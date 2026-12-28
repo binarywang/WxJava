@@ -501,6 +501,9 @@ public interface WxCpApiPathConsts {
     /** 修改会议报名配置。 */
     String MEETING_SET_ENROLLMENT_CONFIG = "/cgi-bin/meeting/enroll/set_config";
 
+    /** 修改网络研讨会报名配置。 */
+    String MEETING_SET_WEBINAR_ENROLLMENT_CONFIG = "/cgi-bin/meeting/webinar/enroll/set_config";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
