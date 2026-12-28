@@ -4,7 +4,10 @@ import com.github.binarywang.wxpay.bean.customs.DeclarationQueryRequest;
 import com.github.binarywang.wxpay.bean.customs.DeclarationQueryResult;
 import com.github.binarywang.wxpay.bean.customs.DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.DeclarationResult;
+import com.github.binarywang.wxpay.bean.customs.RedeclareRequest;
+import com.github.binarywang.wxpay.bean.customs.RedeclareResult;
 import com.github.binarywang.wxpay.bean.customs.VerifyCertificateRequest;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceJoddHttpImpl;
 import org.testng.annotations.Test;
 
@@ -107,5 +110,29 @@ public class GlobalCustomDeclarationTest {
     assertEquals(result.getData().get(0).getState(), "SUCCESS");
     client.getCustomDeclarationService().query(request.setOffset("0").setLimit("20"));
     assertEquals(client.url, url + "&offset=0&limit=20");
+  }
+
+  @Test
+  public void redeclaresWithOriginalOrderAndOptionalSubOrder() throws Exception {
+    RecordingV3PayService client = new RecordingV3PayService();
+    client.response = "{\"state\":\"PROCESSING\",\"modify_time\":\"2026-02-01T12:00:00Z\"}";
+    RedeclareRequest request = RedeclareRequest.builder().appid("app").mchid("merchant").customs("NINGBO")
+      .merchantCustomsNo("no").transactionId("tx").outTradeNo(" ").subOrderNo("part").build();
+    RedeclareResult result = client.getCustomDeclarationService().redeclare(request);
+    assertEquals(client.url, "https://apihk.mch.weixin.qq.com/v3/global/customs/redeclare");
+    assertEquals(client.method, "POST");
+    assertFalse(client.json().has("out_trade_no"));
+    assertEquals(client.json().get("sub_order_no").getAsString(), "part");
+    assertEquals(result.getModifyTime(), "2026-02-01T12:00:00Z");
+    client.getCustomDeclarationService().redeclare(request.setOutTradeNo("order")
+      .setTransactionId(null).setSubOrderNo(null));
+    assertFalse(client.json().has("transaction_id"));
+    assertFalse(client.json().has("sub_order_no"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsConflictingSubOrders() throws Exception {
+    new RecordingV3PayService().getCustomDeclarationService().redeclare(RedeclareRequest.builder()
+      .outTradeNo("order").subOrderNo("part").subOrderId("id").build());
   }
 }

@@ -61,14 +61,12 @@ public interface CustomDeclarationService {
   DeclarationResult modify(DeclarationRequest request) throws WxPayException;
 
   /**
-   * <pre>
-   * 报关重推API
-   * 文档地址: <a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_4.shtml">...</a>
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025133">报关重推</a>。
+   * 仅在状态为 SUCCESS 或 EXCEPT 时重推。原支付订单号二选一，有拆单时子订单号也须二选一。
    *
-   * @param request the request
-   * @return 返回数据 redeclaration result
-   * @throws WxPayException the wx pay exception
+   * @param request 订单标识、海关代码和商户备案号
+   * @return 重推状态、说明和更新时间
+   * @throws WxPayException 请求失败或参数处理异常
    */
   RedeclareResult redeclare(RedeclareRequest request) throws WxPayException;
 }

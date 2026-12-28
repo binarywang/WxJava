@@ -87,7 +87,19 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
 
   @Override
   public RedeclareResult redeclare(RedeclareRequest request) throws WxPayException {
-    String response = this.payService.postV3(DECLARATION_BASE_URL.concat("/redeclare"), GSON.toJson(request));
+    if (StringUtils.isBlank(request.getTransactionId()) == StringUtils.isBlank(request.getOutTradeNo())
+      || StringUtils.isNoneBlank(request.getSubOrderId(), request.getSubOrderNo())) {
+      throw new WxPayException("报关重推须指定一个订单号，拆单时只能指定一个子订单号");
+    }
+    JsonObject body = parameters(request);
+    body.remove(StringUtils.isBlank(request.getTransactionId()) ? "transaction_id" : "out_trade_no");
+    if (StringUtils.isBlank(request.getSubOrderId())) {
+      body.remove("sub_order_id");
+    }
+    if (StringUtils.isBlank(request.getSubOrderNo())) {
+      body.remove("sub_order_no");
+    }
+    String response = payService.postV3(url("/v3/global/customs/redeclare"), body.toString());
     return GSON.fromJson(response, RedeclareResult.class);
   }
 
