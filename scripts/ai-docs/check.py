@@ -1,4 +1,4 @@
-"""Run from the checkout root after check.sh has built the Maven classpaths."""
+"""Check the service catalog directly, or run the full index after check.sh builds the Maven classpaths."""
 import argparse
 import json
 import os
@@ -175,20 +175,27 @@ def index(work, cp, update, catalog_only=False):
                   if p.name.endswith("Service.java") or
                   (not catalog_only and {"bean", "config"}.intersection(p.parts) and p.stem != "package-info"))
   manifest = work / "sources.txt"
-  manifest.write_text("".join(f"{p}\n" for p in inputs))
+  manifest.write_text("".join(f"{p}\n" for p in inputs), encoding="utf-8")
   output = work / "reference"
-  subprocess.run(["java", "-cp", cp, "ApiIndex", output, manifest], check=True)
+  runner = "ServiceCatalog" if catalog_only else "ApiIndex"
+  subprocess.run(["java", "-cp", cp, runner, output, manifest], check=True)
   catalog = {}
   count = 0
-  for file in sorted(output.glob("*/*.json")):
-    data = json.loads(file.read_text())
-    catalog.setdefault(file.parent.name, {})[data["service"]] = data["source"]
-    count += len(data["methods"])
-  require(count > 0, "Empty index")
+  for file in sorted(output.glob("*/*.txt" if catalog_only else "*/*.json")):
+    content = file.read_text(encoding="utf-8")
+    if catalog_only:
+      source = content
+    else:
+      data = json.loads(content)
+      require(data["service"] == file.stem, f"Service name mismatch in {file}")
+      source = data["source"]
+      count += len(data["methods"])
+    catalog.setdefault(file.parent.name, {})[file.stem] = source
+  require(catalog and (catalog_only or count > 0), "Empty index")
   for page in (DOCS / "scenarios").glob("*.md"):
     for service in re.findall(r"^import ([\w.]+Service);", page.read_text(), re.M):
       require(any(service in entries for entries in catalog.values()), f"{page}: missing {service}")
-  text = json.dumps(catalog, indent=2, ensure_ascii=False) + "\n"
+  text = json.dumps(catalog, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
   tracked = DOCS / "reference/modules.json"
   previous = tracked.read_text(encoding="utf-8") if tracked.is_file() else "{}"
   if previous != text:
@@ -222,16 +229,13 @@ def index(work, cp, update, catalog_only=False):
 
 def service_catalog(update):
   """Parse only Service.java declarations, leaving the full method and bean indexes untouched."""
-  classpath = Path("weixin-java-common/target/ai-classpath.txt")
-  require(classpath.is_file(), "Missing common classpath. Run scripts/ai-docs/check.sh first")
-  gson = [p for p in classpath.read_text().strip().split(os.pathsep)
-          if re.fullmatch(r"gson-[0-9].*\.jar", Path(p).name) and Path(p).is_file()]
-  require(len(gson) == 1, "Expected the resolved Gson dependency of weixin-java-common")
   with tempfile.TemporaryDirectory() as directory:
     work = Path(directory)
-    cp = os.pathsep.join([directory, os.path.join(os.environ["JAVA_HOME"], "lib/tools.jar"), *gson])
+    cp = directory
+    if os.getenv("JAVA_HOME"):
+      cp += os.pathsep + os.path.join(os.environ["JAVA_HOME"], "lib/tools.jar")
     subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-cp", cp, "-d", work,
-                    TOOLS / "ApiIndex.java"], check=True)
+                    TOOLS / "ServiceCatalog.java"], check=True)
     index(work, cp, update, catalog_only=True)
 
 

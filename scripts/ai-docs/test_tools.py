@@ -83,6 +83,49 @@ public class Demo implements Item<String> {
         self.assertEqual((Path(stage) / "previous/version.txt").read_text(), "old")
       self.assertEqual(list(Path(tmp).iterdir()), [dest])
 
+  def test_service_catalog_in_clean_checkout(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      tools = root / "scripts/ai-docs"
+      tools.mkdir(parents=True)
+      for file in (ROOT / "scripts/ai-docs").iterdir():
+        if file.name == "check.py" or file.suffix == ".java":
+          shutil.copyfile(file, tools / file.name)
+      module = "weixin-java-demo"
+      (root / "pom.xml").write_text(f"<project><modules><module>{module}</module></modules></project>")
+      catalog = root / "docs/ai/reference/modules.json"
+      catalog.parent.mkdir(parents=True)
+      catalog.write_text("{}\n")
+      source = root / module / "src/main/java/demo/DemoService.java"
+      source.parent.mkdir(parents=True)
+      source.write_text("""package demo;
+        // public interface DecoyService {}
+        @Deprecated public interface DemoService {
+          interface NestedService {}
+          MissingDependency fetch();
+        }
+        interface PrivateService {}""")
+      source.with_name("OtherService.java").write_text("package demo; public class OtherService {}")
+      command = [sys.executable, "-B", "scripts/ai-docs/check.py", "--catalog-only"]
+      def run(*args):
+        return subprocess.run([*command, *args], cwd=root, capture_output=True, text=True)
+
+      drift = run()
+      self.assertEqual(drift.returncode, 2)
+      self.assertIn("added weixin-java-demo demo.DemoService", drift.stdout)
+      self.assertEqual(catalog.read_text(), "{}\n")
+      updated = run("--update")
+      self.assertEqual(updated.returncode, 0, updated.stderr)
+      self.assertEqual(json.loads(catalog.read_text()),
+                       {module: {"demo.DemoService": source.relative_to(root).as_posix()}})
+      self.assertEqual(run().returncode, 0)
+      before = catalog.read_bytes()
+      source.write_text("package demo; public interface DemoService {")
+      self.assertEqual(run("--update").returncode, 2)
+      self.assertEqual(catalog.read_bytes(), before)
+      self.assertFalse(list(root.rglob("target")))
+      self.assertFalse(list(root.rglob("*.class")))
+
   def test_service_catalog_matches_full_index(self):
     catalog = ROOT / "docs/ai/reference/modules.json"
     generated = ROOT / "target/ai-reference/modules.json"

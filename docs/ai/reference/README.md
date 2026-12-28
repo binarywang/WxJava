@@ -35,12 +35,14 @@ python3 scripts/ai-docs/wxjava.py bean WxPayRefundNotifyV3Result.Amount
 
 完整检查先在临时目录生成索引，再整体替换 `target/ai-reference`。替换失败时会尝试恢复旧目录。正在使用索引的 Agent 如遇文件切换，请在生成结束后重试。维护旧版适配提示时，还需运行[已发布版本的兼容性回归](../evaluation.md#已发布版本的兼容性回归)。
 
-已有 `weixin-java-common/target/ai-classpath.txt` 时，可用以下命令快速检查服务目录。第一条列出新增、删除、移动的接口，有差异时返回非零。第二条只更新 `docs/ai/reference/modules.json`。它复用 JDK 的声明解析器和已解析的 Gson 依赖，无需重新打包 Starter，也不会刷新 `target/ai-reference`。生成可分发的 MCP 索引前仍需运行完整检查。
+在刚克隆的仓库中，用 JDK 8 和 Python 3.9+ 即可离线核对目录。设置 `JAVA_HOME` 并将其 `bin` 加入 `PATH`，在仓库根目录运行第一条命令。它会列出新增、删除和移动的接口，目录有差异时返回非零。确认差异属于本次修改后，再执行第二条命令并审阅 Git 差异。
 
 ```shell
 python3 -B scripts/ai-docs/check.py --catalog-only
 python3 -B scripts/ai-docs/check.py --catalog-only --update
 git diff -- docs/ai/reference/modules.json
 ```
+
+快速检查与完整索引共用 JDK 源码解析器，无需 Maven、下载依赖或已有构建产物。`--update` 只更新服务目录，遇到源码语法错误会保留原目录。方法、Bean 和配置字段仍需通过完整检查生成，发布 MCP 索引前运行 `scripts/ai-docs/check.sh`。
 
 新增场景时在 scenarios 中使用独立可编译的 java 围栏代码块，类使用包级可见性，配置放在 configuration.md 的 yaml 代码块中，每个模块一段。仅使用占位符。配置绑定不验证远端凭据或微信后台权限。

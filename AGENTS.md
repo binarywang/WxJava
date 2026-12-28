@@ -87,6 +87,7 @@ mvn test
 ## 文档与依赖变更
 
 - 用户可见的 API、配置项、模块使用方式或兼容性发生变化时，同步更新相关 Javadoc、README 或 `docs` 文档。
+- 新增、移动或删除公开的 `*Service.java` 接口时，用 `python3 -B scripts/ai-docs/check.py --catalog-only` 离线核对[服务目录](docs/ai/reference/README.md#维护与验证)。有差异时加 `--update` 生成并审阅 `docs/ai/reference/modules.json`，只随接口提交相关条目。
 - 示例中的版本号、模块名和配置键应与当前项目保持一致；不要复制未经验证的外部示例。
 - 修改根 POM、父 POM 或 `wx-java-bom` 时，检查所有子模块和对外依赖管理的影响。
 - 不提交构建输出、IDE 临时文件、测试报告、真实配置文件或本地备份文件。

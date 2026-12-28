@@ -2,12 +2,11 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.sun.source.tree.*;
 import com.sun.source.util.DocTrees;
-import com.sun.source.util.JavacTask;
 import com.sun.source.util.TreePath;
 
 import javax.lang.model.element.Modifier;
-import javax.tools.*;
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
 
@@ -101,51 +100,33 @@ public class ApiIndex {
     beans.put(name, bean);
   }
 
-  public static void main(String[] args) throws Exception {
+  /**
+   * Generate the method and field index from the same declarations as the standalone catalog.
+   *
+   * @param args output directory and UTF-8 source manifest
+   * @throws IOException if reading sources or writing index entries fails
+   * @throws IllegalStateException if the compiler reports a syntax error
+   */
+  public static void main(String[] args) throws IOException {
     Path output = Paths.get(args[0]);
-    List<File> sources = new ArrayList<>();
-    for (String file : Files.readAllLines(Paths.get(args[1]), UTF_8)) {
-      sources.add(new File(file));
-    }
-    JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
-    DiagnosticCollector<JavaFileObject> errors = new DiagnosticCollector<>();
-    try (StandardJavaFileManager files = compiler.getStandardFileManager(errors, Locale.ROOT, UTF_8)) {
-      JavacTask task = (JavacTask) compiler.getTask(null, files, errors, Arrays.asList("-proc:none"),
-          null, files.getJavaFileObjectsFromFiles(sources));
-      DocTrees docs = DocTrees.instance(task);
-      for (CompilationUnitTree unit : task.parse()) {
-        Path source = Paths.get("").toAbsolutePath().relativize(Paths.get(unit.getSourceFile().toUri()));
-        for (Tree tree : unit.getTypeDecls()) {
-          String pkg = unit.getPackageName() + ".";
-          boolean bean = tree.getKind() == Tree.Kind.CLASS && pkg.contains(".bean.");
-          boolean config = (tree.getKind() == Tree.Kind.CLASS || tree.getKind() == Tree.Kind.INTERFACE)
-            && pkg.contains(".config.");
-          if ((bean || config)
-              && source.getFileName().toString().equals(((ClassTree) tree).getSimpleName() + ".java")) {
-            Map<String, Object> beans = new TreeMap<>();
-            collectBeans((ClassTree) tree, unit.getPackageName().toString(), beans);
-            String name = unit.getPackageName() + "." + ((ClassTree) tree).getSimpleName();
-            Path folder = Files.createDirectories(output.resolve(source.getName(0)).resolve("fields"));
-            Files.write(folder.resolve(name + ".json"), JSON.toJson(beans).getBytes(UTF_8));
-          }
-          if (tree.getKind() != Tree.Kind.INTERFACE || !source.toString().endsWith("Service.java")) {
-            continue;
-          }
-          ClassTree type = (ClassTree) tree;
-          if (!type.getModifiers().getFlags().contains(Modifier.PUBLIC)) {
-            continue;
-          }
-          Map<String, Object> data = describe(unit, type, docs);
-          data.put("source", source.toString());
-          Path folder = Files.createDirectories(output.resolve(source.getName(0)));
-          Files.write(folder.resolve(data.get("service") + ".json"), (JSON.toJson(data) + "\n").getBytes(UTF_8));
-        }
+    ServiceCatalog.scan(Paths.get(args[1]), (source, unit, type, docs) -> {
+      String pkg = unit.getPackageName() + ".";
+      boolean bean = type.getKind() == Tree.Kind.CLASS && pkg.contains(".bean.");
+      boolean config = (type.getKind() == Tree.Kind.CLASS || type.getKind() == Tree.Kind.INTERFACE)
+        && pkg.contains(".config.");
+      if ((bean || config) && source.getFileName().toString().equals(type.getSimpleName() + ".java")) {
+        Map<String, Object> beans = new TreeMap<>();
+        collectBeans(type, unit.getPackageName().toString(), beans);
+        String name = pkg + type.getSimpleName();
+        Path folder = Files.createDirectories(output.resolve(source.getName(0)).resolve("fields"));
+        Files.write(folder.resolve(name + ".json"), JSON.toJson(beans).getBytes(UTF_8));
       }
-    }
-    for (Diagnostic<?> diagnostic : errors.getDiagnostics()) {
-      if (diagnostic.getKind() == Diagnostic.Kind.ERROR) {
-        throw new IllegalStateException(diagnostic.toString());
+      if (ServiceCatalog.isService(source, type)) {
+        Map<String, Object> data = describe(unit, type, docs);
+        data.put("source", source.toString().replace(File.separatorChar, '/'));
+        Path folder = Files.createDirectories(output.resolve(source.getName(0)));
+        Files.write(folder.resolve(data.get("service") + ".json"), (JSON.toJson(data) + "\n").getBytes(UTF_8));
       }
-    }
+    });
   }
 }
