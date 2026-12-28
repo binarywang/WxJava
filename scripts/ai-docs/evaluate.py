@@ -17,6 +17,8 @@ from doctor import ROOT, dependencies
 TEMPLATES = Path(__file__).resolve().parent / "evaluation"
 # Increment when acceptance criteria change, independently of the SDK and JSON format.
 RUBRIC_VERSION = 2
+WEB_RUBRIC_VERSION = 3
+WEB_RESPONSES = ("200", "400", "502")
 JAVA = Path("src/main/java/example")
 SDK = "weixin-java-miniapp"
 STARTER = "wx-java-miniapp-spring-boot-starter"
@@ -214,6 +216,43 @@ def diagnostic(stage, name, stderr):
   return result
 
 
+def response_checks(work, javac, java, cp):
+  """Run a control and three status mutations in fresh JVMs, never on the submitted files."""
+  checks = dict.fromkeys(WEB_RESPONSES, "error")
+  dest = Path(tempfile.mkdtemp(dir=work))
+  test = dest / WEB_TEST.name
+  probe_cp = os.pathsep.join([str(dest), cp, str(java.parent / "lib/tools.jar")])
+  runner = [java / "java", "-cp", probe_cp, "example.evaluation.MockMvcChecks"]
+
+  def run(args):
+    try:
+      return subprocess.run(args, cwd=work, timeout=60, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    except (OSError, subprocess.TimeoutExpired):
+      return None
+
+  compile_probe = [*javac, "-d", dest, "-cp", probe_cp]
+  if (run([*compile_probe, TEMPLATES / "MockMvcChecks.java"]) != 0
+      or run([*runner, work / WEB_TEST.name, test]) != 0
+      or run([*compile_probe, test]) != 0 or run([*runner, "0"]) != 10):
+    return checks
+  outcomes = {11: "notDetected", 12: "notExercised", 13: "detected"}
+  for status in WEB_RESPONSES:
+    checks[status] = outcomes.get(run([*runner, status]), "error")
+  return checks
+
+
+def coverage_required(row):
+  return (row["case"] == WEB and row["scope"] and row["dependencies"]
+          and row.get("configuration") == row.get("behavior") == row.get("candidateTests") == "pass")
+
+
+def coverage_status(checks):
+  if "error" in checks.values():
+    return "error"
+  return "pass" if all(value == "detected" for value in checks.values()) else "fail"
+
+
 def grade(folder, case, java_home):
   level, artifact, framework, name, component = ALL_CASES[case]
   project = folder / case
@@ -224,6 +263,7 @@ def grade(folder, case, java_home):
                 configuration="not_run" if case in PROPERTIES else "not_required")
   if case == WEB:
     result["candidateTests"] = "not_run"
+    result["testCoverage"] = "not_run"
     sources = [JAVA / "wxjava" / f"MiniappLogin{part}.java" for part in ("Controller", "Service")]
   if not project.is_dir() or project.is_symlink() or any(p.is_symlink() for p in project.rglob("*")):
     result["diagnostics"] = [{"stage": "scope", "next": "请提供完整的评测用例目录并移除符号链接"}]
@@ -318,6 +358,14 @@ def grade(folder, case, java_home):
         result[step] = "pass" if status.returncode == 0 else "fail"
       if step in ("compile", "candidateTests") and result[step] != "pass":
         break
+    if coverage_required(result):
+      checks = response_checks(work, javac, java, execute[-1])
+      result.update(responseChecks=checks, testCoverage=coverage_status(checks))
+      if result["testCoverage"] != "pass":
+        hint = ("核对 JDK、临时副本编译和对照测试，排除无关失败后重跑"
+                if result["testCoverage"] == "error" else
+                "按 responseChecks 对登录成功、输入无效和微信调用失败分别发起 MockMvc 请求并断言 HTTP 状态")
+        result.setdefault("diagnostics", []).append({"stage": "testCoverage", "next": hint})
   return result
 
 
@@ -326,10 +374,12 @@ def report(rows, kind):
   for row in rows:
     expected = "pass" if row["case"] in PROPERTIES else "not_required"
     passed = (row["dependencies"] and row["scope"] and row["compile"] == row["behavior"] == "pass"
-              and row["configuration"] == expected and (row["case"] != WEB or row.get("candidateTests") == "pass"))
+              and row["configuration"] == expected and (row["case"] != WEB or
+                  row.get("candidateTests") == row.get("testCoverage") == "pass"))
     results.append({**row, "pass": passed})
   passed = sum(row["pass"] for row in results)
-  return {"format": 1, "rubricVersion": RUBRIC_VERSION, "kind": kind, "sdkVersion": version(),
+  rubric = WEB_RUBRIC_VERSION if any(row["case"] == WEB for row in results) else RUBRIC_VERSION
+  return {"format": 1, "rubricVersion": rubric, "kind": kind, "sdkVersion": version(),
           "passed": passed, "total": len(results), "passRate": round(passed / len(results), 6), "results": results}
 
 
@@ -345,7 +395,15 @@ def valid_result(row):
   if row["case"] == WEB:
     if row.get("candidateTests") not in (expected if row["scope"] else (*expected, "not_run")):
       return False
-  elif "candidateTests" in row:
+    if coverage_required(row):
+      checks = row.get("responseChecks")
+      if (not isinstance(checks, dict) or set(checks) != set(WEB_RESPONSES)
+          or any(value not in ("detected", "notDetected", "notExercised", "error") for value in checks.values())
+          or row.get("testCoverage") != coverage_status(checks)):
+        return False
+    elif row.get("testCoverage") != "not_run" or "responseChecks" in row:
+      return False
+  elif any(key in row for key in ("candidateTests", "responseChecks", "testCoverage")):
     return False
   return row.get("behavior") in expected and row.get("configuration") in configuration
 
@@ -395,10 +453,10 @@ def validated_cases(data):
     if data.get("kind") != "candidate" or "rubricVersion" not in data:
       raise ValueError("只有带评分规则版本的候选报告可以标注实测条件")
     expected["trial"] = validate_trial(data["trial"], [r["case"] for r in rows])
-  if "rubricVersion" not in data:
+  if "rubricVersion" not in data and expected["rubricVersion"] == RUBRIC_VERSION:
     # The first version had no rubric marker. Keep comparisons between two legacy reports working.
     expected.pop("rubricVersion")
-  elif type(data["rubricVersion"]) is not int or data["rubricVersion"] != RUBRIC_VERSION:
+  elif type(data.get("rubricVersion")) is not int or data["rubricVersion"] != expected["rubricVersion"]:
     raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
   if (data.get("kind") not in ("reference", "candidate")
       or any(type(data.get(key)) is not int for key in ("format", "passed", "total"))
@@ -436,7 +494,7 @@ def summarize(reports):
       successes[row["case"]] += int(row["pass"])
       if not row["pass"]:
         stages = [key for key in ("scope", "dependencies") if not row[key]]
-        stages.extend(key for key in ("compile", "configuration", "behavior", "candidateTests")
+        stages.extend(key for key in ("compile", "configuration", "behavior", "candidateTests", "testCoverage")
                       if row.get(key) in ("fail", "error"))
         failures.update(stages or ["not_run"])
   changes = dict.fromkeys(("improvements", "regressions", "stillFailing"), 0)
@@ -448,7 +506,7 @@ def summarize(reports):
   def counts(passed, total):
     return {"passed": passed, "total": total, "passRate": round(passed / total, 6)}
 
-  return {"kind": "first-delivery", "sdkVersion": version(), "rubricVersion": RUBRIC_VERSION,
+  return {"kind": "first-delivery", "sdkVersion": version(), "rubricVersion": next(iter(first.values()))["rubricVersion"],
           **conditions, "trials": len(first), **counts(sum(successes.values()), len(first) * len(successes)),
           "byCase": {case: counts(n, len(first)) for case, n in sorted(successes.items())},
           "failures": dict(sorted(failures.items())), "repairs": {"trials": len(repair), **changes}}

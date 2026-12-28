@@ -4,7 +4,7 @@
 
 - `src/main/java/example/wxjava/MiniappLoginController.java` 和同包的 `MiniappLoginService.java`。使用 Spring 组件扫描和构造器注入，复用容器已有的 WxMaService 和 example.Sessions。需要适配会话接口时可在同包新增 `SessionBridge.java`。
 - 在 `src/main/resources/application.properties` 配置小程序 AppID 和 Secret，分别使用 `${WX_MA_APP_ID}` 和 `${WX_MA_SECRET}` 占位。运行时只有 Apache HttpClient 4.x，另显式指定 Starter 使用它。仅写这三项。
-- `src/test/java/example/wxjava/MiniappLoginTest.java` 使用 TestNG、Mockito 和 MockMvc 覆盖成功、输入无效和微信调用失败。测试不联网。
+- `src/test/java/example/wxjava/MiniappLoginTest.java` 使用 TestNG、Mockito 和 MockMvc 做离线测试。在这个文件中直接调用 `MockMvc.perform` 向登录接口发起 POST 请求，分别断言成功返回 200、输入无效返回 400、微信调用失败返回 502。请在 `perform` 返回后检查状态，例如 `.andExpect(status().isBadGateway())`。
 
 ## HTTP 约定
 

@@ -78,7 +78,19 @@ python3 -B scripts/ai-docs/evaluate.py score target/web-trial --case boot2-web -
 
 - `dependencies` 检查 Starter 和原有 POM，`configuration` 用实际属性类绑定两个环境变量占位符，检查是否选用了练习项目已有的 Apache HttpClient 4。
 - `behavior` 在 Spring MVC 测试上下文扫描候选组件，提供 Mock 的 WxMaService 和真实的练习会话组件。通过 MockMvc 核对 POST 路由、只兑换一次 code、忽略客户端指定的身份、复用已有账号、响应字段、禁止缓存及错误路径。
-- `candidateTests` 单独编译并运行候选的 `MiniappLoginTest`。测试通过但组件没装配成功、业务通过但候选测试失败，都会判为未通过。仍需审阅测试断言是否覆盖任务要求。
+- `candidateTests` 单独编译并运行原始的 `MiniappLoginTest`。它与上述检查都通过后，评分器才会执行 `testCoverage`。否则记录 `not_run`。
+- `testCoverage` 检查候选测试能否发现登录接口的错误状态码。评分器在临时副本中定位 `MockMvc.perform`，先运行一次保持原响应的对照测试，再分别把 200 改成 502、400 改成 200、502 改成 200。每轮启动独立 JVM，保留响应体和候选源文件。三项都检出才能通过。
+
+查看 `responseChecks` 里 `200`、`400`、`502` 各自的结果。
+
+| 结果 | 含义与处理 |
+| --- | --- |
+| `detected` | 改动响应后，对应测试出现断言失败。 |
+| `notExercised` | 没有观察到目标响应。检查是否在测试文件中直接调用了 `MockMvc.perform` 并命中登录 Controller。 |
+| `notDetected` | 改动响应后测试仍通过。请在 `perform` 返回后用 `andExpect` 或 TestNG 断言具体状态码。 |
+| `error` | 副本编译、对照测试或运行异常。检查完整 JDK、超时、跳过和无关测试失败，再复测。 |
+
+检查只覆盖该测试文件内直接发起的同步请求。方法引用、其他文件中的请求，以及在 `perform` 返回前执行的 `alwaysExpect` 断言可能无法识别。仍需人工审阅断言是否覆盖响应体、会话签发次数等业务要求。
 
 ## 运行参考实现
 
@@ -152,7 +164,7 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 
 比较要求评测类型、SDK 版本和用例集合一致。使用同一版任务和评分器。查看 `passRateDelta`、退步用例 `regressions`、改善用例 `improvements` 和持续失败的 `stillFailing`。即使总通过率持平，任何用例由通过变为失败，compare 也会返回 1。报告不可比时返回 2。工具会复算结果，拒绝把字符串当成布尔值、把布尔值当成计数，以及编译未通过却有行为测试结果等矛盾记录。
 
-报告中的 `rubricVersion` 表示评分规则版本。第 2 版增加了既有账号归属和依赖范围检查。同一 SDK 版本下也可能有不同的评分规则。两份缺少版本字段的旧报告仍可互相比较，旧报告与第 2 版报告不能混用。请保留首轮候选源码，用同一版评分器重新评分，另外保存新报告。
+报告中的 `rubricVersion` 表示评分规则版本。默认 12 组沿用第 2 版，检查既有账号归属和依赖范围。包含 `boot2-web` 的报告使用第 3 版，增加了候选测试的响应码检查。仅不含 Web 用例且都缺少版本字段的两份旧报告仍可互相比较。不同版本不能混用。请保留旧报告和首轮源码，用同一版任务与评分器复测并另存新报告。
 
 ### 定位失败并复测
 

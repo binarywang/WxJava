@@ -1,13 +1,14 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
 from doctor import dependencies, diagnose
-from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report, summarize, trial_info
+from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report, response_checks, summarize, trial_info
 from launch import sdk_version
 from plan import ROOT, plan
 
@@ -274,6 +275,8 @@ class DiagnosticsTest(unittest.TestCase):
     self.assertEqual(broken["configuration"], "pass")
     self.assertEqual(broken["candidateTests"], "pass")
     self.assertEqual(broken["behavior"], "fail")
+    self.assertEqual(broken["testCoverage"], "not_run")
+    self.assertNotIn("responseChecks", broken)
     self.assertFalse(report([broken], "candidate")["passed"])
 
     fixed = self.root.parent / "fixed"
@@ -291,6 +294,77 @@ class DiagnosticsTest(unittest.TestCase):
     del candidate["results"][0]["candidateTests"]
     with self.assertRaises(ValueError):
       summarize([candidate])
+
+  def test_web_login_checks_real_response_assertions(self):
+    folder = self.root.parent / "probes"
+    prepare(folder, True, ["boot2-web"])
+    test = folder / "boot2-web/src/test/java/example/wxjava/MiniappLoginTest.java"
+    original = test.read_text()
+    cases = [
+      ("empty", "package example.wxjava; public class MiniappLoginTest {"
+       "@org.testng.annotations.Test public void empty() { String detail = \"private-value\"; }}",
+       {"200": "notExercised", "400": "notExercised", "502": "notExercised"}),
+      ("successOnly", original.split("  @Test\n  public void rejectWithoutIssuing")[0] + "}\n",
+       {"200": "detected", "400": "notExercised", "502": "notExercised"}),
+      ("noBadGatewayCheck", original.replace(".andExpect(status().isBadGateway())", ""),
+       {"200": "detected", "400": "detected", "502": "notDetected"}),
+      ("complete", original, {"200": "detected", "400": "detected", "502": "detected"}),
+    ]
+    for name, source, expected in cases:
+      with self.subTest(name=name):
+        if name != "complete":
+          self.assertNotEqual(source, original)
+        test.write_text(source)
+        result = grade(folder, "boot2-web", os.environ["JAVA_HOME"])
+        self.assertEqual(test.read_text(), source)
+        self.assertEqual(result["candidateTests"], "pass")
+        self.assertEqual(result["responseChecks"], expected)
+        self.assertEqual(result["testCoverage"], "pass" if name == "complete" else "fail")
+        scored = report([result], "candidate")
+        self.assertEqual(scored["passed"], int(name == "complete"))
+        self.assertEqual(scored["rubricVersion"], 3)
+        self.assertNotIn("private-value", json.dumps(scored))
+        self.assertFalse(compare_reports(scored, scored)["regressions"])
+
+  def test_web_response_probe_errors_never_count_as_assertions(self):
+    def result(code):
+      return subprocess.CompletedProcess([], code)
+
+    runs = [result(code) for code in (0, 0, 0, 10, 1, 0)] + [subprocess.TimeoutExpired([], 60)]
+    with patch("evaluate.subprocess.run", side_effect=runs):
+      checks = response_checks(self.root, ["javac"], Path("bin"), "classes")
+    self.assertEqual(checks, dict.fromkeys(("200", "400", "502"), "error"))
+
+  def test_web_rejects_inconsistent_response_results(self):
+    checks = dict.fromkeys(("200", "400", "502"), "detected")
+    row = dict(case="boot2-web", dependencies=True, scope=True, compile="pass", behavior="pass",
+               configuration="pass", candidateTests="pass", testCoverage="pass", responseChecks=checks)
+    repair = report([row], "candidate")
+    first = report([{**row, "testCoverage": "fail", "responseChecks": {**checks, "502": "notDetected"}}],
+                   "candidate")
+    first["trial"] = trial_info("web", "tool", "offline", "first", self.trial_bundle(), ["boot2-web"])
+    repair["trial"] = {**first["trial"], "attempt": "repair"}
+    totals = summarize([first, repair])
+    self.assertEqual(totals["rubricVersion"], 3)
+    self.assertEqual(totals["failures"], {"testCoverage": 1})
+    self.assertEqual(totals["repairs"]["improvements"], 1)
+    for invalid in (None, {"200": "detected"}, {**checks, "401": "detected"},
+                    {**checks, "502": "unknown"}, {**checks, "400": "notDetected"}):
+      with self.assertRaises(ValueError):
+        compare_reports(repair, report([{**row, "responseChecks": invalid}], "candidate"))
+    for key in ("behavior", "configuration", "testCoverage", "responseChecks"):
+      invalid = report([row], "candidate")
+      del invalid["results"][0][key]
+      with self.assertRaises(ValueError):
+        compare_reports(invalid, invalid)
+    for version in (None, 2):
+      invalid = report([row], "candidate")
+      if version is None:
+        del invalid["rubricVersion"]
+      else:
+        invalid["rubricVersion"] = version
+      with self.assertRaises(ValueError):
+        compare_reports(invalid, invalid)
 
   def test_web_task_starts_without_solution_and_checks_project_dependencies(self):
     folder = self.root.parent / "web"
