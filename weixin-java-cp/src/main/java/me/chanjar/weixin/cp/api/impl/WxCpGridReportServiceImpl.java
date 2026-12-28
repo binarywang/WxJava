@@ -119,4 +119,9 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
     return post(RESIDENT_GET_ORDER_LIST, filters(beginCreateTime, beginModifyTime, cursor, limit),
       WxCpGridReportPage.class);
   }
+
+  @Override
+  public WxCpGridReportDetail getResidentOrder(String orderId) throws WxErrorException {
+    return post(RESIDENT_GET_ORDER_INFO, requiredId("order_id", orderId), WxCpGridReportDetail.class);
+  }
 }

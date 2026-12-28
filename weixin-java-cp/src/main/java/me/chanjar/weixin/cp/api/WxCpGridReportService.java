@@ -113,4 +113,14 @@ public interface WxCpGridReportService {
    */
   WxCpGridReportPage listResidentOrders(
     Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93519">查询居民上报事件详情</a>。
+   *
+   * @param orderId 工单 ID，必填
+   * @return 工单内容、当前处理人及历史流程
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 必填标识为空
+   */
+  WxCpGridReportDetail getResidentOrder(String orderId) throws WxErrorException;
 }

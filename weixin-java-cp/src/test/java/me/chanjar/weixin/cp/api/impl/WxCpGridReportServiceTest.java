@@ -210,4 +210,32 @@ public class WxCpGridReportServiceTest {
   public void listResidentOrdersRejectsInvalidInput() throws Exception {
     new WxCpGridReportServiceImpl(cp).listResidentOrders(null, null, null, 51);
   }
+
+  @Test
+  public void getResidentOrder() throws Exception {
+    String url = "https://api.test/cgi-bin/report/resident/get_order_info";
+    when(cp.post(url, "{\"order_id\":\"001\"}"))
+      .thenReturn("{\"errcode\":0,\"order_info\":{\"order_id\":\"001\",\"desc\":\"待处理\",\"urge_type\":3,\"grid_id\":\"grid\","
+      + "\"create_time\":3000000000,\"image_urls\":[\"image\"],\"video_media_ids\":[\"video\"],"
+      + "\"location\":{\"name\":\"地点\",\"address\":\"地址\",\"latitude\":12.345,\"longitude\":-21.5},"
+      + "\"processor_userids\":[\"member\"],\"process_list\":[{\"process_type\":5,\"solve_userid\":\"other\","
+      + "\"process_desc\":\"处理\",\"status\":1,\"solved_time\":3000000001,\"image_urls\":[\"pic\"],"
+      + "\"video_media_ids\":[\"vid\"]}],\"reporter_name\":\"测试\",\"reporter_mobile\":\"private-number\","
+      + "\"unionid\":\"test-union\"}}");
+    WxCpGridReportDetail result = new WxCpGridReportServiceImpl(cp).getResidentOrder("001");
+    WxCpGridReportOrder order = result.getOrderInfo();
+    assertEquals(order.getOrderId(), "001");
+    assertEquals(order.getLocation().getLatitude().doubleValue(), 12.345);
+    assertEquals(order.getProcessorUserIds().get(0), "member");
+    assertEquals(order.getProcessList().get(0).getSolveUserId(), "other");
+    assertEquals(order.getProcessList().get(0).getSolvedTime().longValue(), 3000000001L);
+    assertEquals(order.getProcessList().get(0).getVideoMediaIds().get(0), "vid");
+    assertEquals(order.getReporterMobile(), "private-number");
+    assertEquals(order.getUnionId(), "test-union");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getResidentOrderRejectsInvalidInput() throws Exception {
+    new WxCpGridReportServiceImpl(cp).getResidentOrder(" ");
+  }
 }
