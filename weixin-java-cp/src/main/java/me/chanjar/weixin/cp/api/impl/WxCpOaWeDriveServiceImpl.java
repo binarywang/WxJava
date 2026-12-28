@@ -11,6 +11,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.wedrive.*;
 
 import java.util.List;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -193,4 +195,19 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
     return WxCpFileInfo.fromJson(responseContent);
   }
 
+  private WxCpWeDriveVipResult changeVipUsers(String path, List<String> userIds) throws WxErrorException {
+    if (userIds == null || userIds.isEmpty() || userIds.size() > 100
+      || userIds.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("须提供1到100个非空成员ID");
+    }
+    JsonObject request = new JsonObject();
+    request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDriveVipResult.class);
+  }
+
+  @Override
+  public WxCpWeDriveVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
+    return changeVipUsers(WEDRIVE_VIP_BATCH_ADD, userIds);
+  }
 }

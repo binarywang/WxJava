@@ -111,4 +111,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideDocumentVipMembers() throws Exception {
     assertSensitiveLogs("wedoc/vip/list", "wedoc/vip/batch_del");
   }
+
+  @Test
+  public void shouldHideWeDriveVipMembers() throws Exception {
+    assertSensitiveLogs("wedrive/vip/batch_add", "wedrive/vip/batch_del");
+  }
 }

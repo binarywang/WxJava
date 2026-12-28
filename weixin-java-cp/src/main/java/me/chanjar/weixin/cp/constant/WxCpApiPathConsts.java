@@ -579,6 +579,9 @@ public interface WxCpApiPathConsts {
      */
     String MEETINGROOM_BOOKINFO_GET = "/cgi-bin/oa/meetingroom/bookinfo/get";
 
+    /** 微盘批量分配高级功能账号。 */
+    String WEDRIVE_VIP_BATCH_ADD = "/cgi-bin/wedrive/vip/batch_add";
+
     /**
      * 微盘
      * https://developer.work.weixin.qq.com/document/path/93654
