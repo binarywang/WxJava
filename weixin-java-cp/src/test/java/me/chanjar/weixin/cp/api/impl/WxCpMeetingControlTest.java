@@ -93,4 +93,17 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
   public void switchUserVideoRejectsInvalidInput() throws Exception {
     service.switchUserVideo("01", new WxCpMeetingParticipant().setInstanceId(9), true);
   }
+
+  @Test
+  public void closeScreenShare() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/close_screen_share", "{\"errcode\":0}");
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t1").setInstanceId(1);
+    service.closeScreenShare("01", user);
+    assertBody("{\"meetingid\":\"01\",\"operated_user\":{\"tmp_openid\":\"t1\",\"instance_id\":1}}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void closeScreenShareRejectsInvalidInput() throws Exception {
+    service.closeScreenShare(" ", new WxCpMeetingParticipant().setTmpOpenId("t").setInstanceId(1));
+  }
 }

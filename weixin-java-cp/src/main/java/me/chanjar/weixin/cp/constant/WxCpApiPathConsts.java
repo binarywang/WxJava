@@ -567,6 +567,9 @@ public interface WxCpApiPathConsts {
     /** 关闭或开启成员视频。 */
     String MEETING_SWITCH_USER_VIDEO = "/cgi-bin/meeting/realcontrol/switch_user_video";
 
+    /** 关闭成员屏幕共享。 */
+    String MEETING_CLOSE_SCREEN_SHARE = "/cgi-bin/meeting/realcontrol/close_screen_share";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

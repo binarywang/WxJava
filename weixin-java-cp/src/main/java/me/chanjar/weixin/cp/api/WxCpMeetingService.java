@@ -702,4 +702,17 @@ public interface WxCpMeetingService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现关闭或开启成员视频");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98185">关闭成员屏幕共享</a>。
+   * 暂不支持对 MRA 设备执行此操作。
+   *
+   * @param meetingId 会议ID
+   * @param user 目标成员的会中临时ID及终端类型
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void closeScreenShare(String meetingId, WxCpMeetingParticipant user) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现关闭成员屏幕共享");
+  }
 }

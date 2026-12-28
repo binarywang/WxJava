@@ -749,4 +749,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     sendMeeting(MEETING_SWITCH_USER_VIDEO, body);
   }
+
+  @Override
+  public void closeScreenShare(String meetingId, WxCpMeetingParticipant user) throws WxErrorException {
+    sendMeeting(MEETING_CLOSE_SCREEN_SHARE, userControl(meetingId, user));
+  }
 }
