@@ -482,6 +482,20 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.remove("meetingid");
       body.remove("remind_time");
     }
+    // 详情结果可能用于修改预约，排除只读信息。
+    for (String key : new String[]{"main_department", "status", "meeting_type", "meeting_code", "meeting_link",
+      "has_vote", "has_more_sub_meeting", "remain_sub_meetings", "current_sub_meetingid", "sub_meetings",
+      "sub_repeat_list"}) {
+      body.remove(key);
+    }
+    if (body.has("settings")) {
+      JsonObject settings = body.getAsJsonObject("settings");
+      settings.remove("need_password");
+      settings.remove("enable_enter_mute_type");
+      settings.remove("enable_doc_upload_permission");
+      settings.remove("current_hosts");
+      settings.remove("co_hosts");
+    }
     body.remove("attendees");
     body.remove("invitees");
     WxCpMeeting.Attendees invitees = meeting.getInvitees() != null ? meeting.getInvitees() : meeting.getAttendees();
@@ -509,5 +523,20 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     body.addProperty("sub_meetingid", subMeetingId);
     cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_CANCEL), body.toString());
+  }
+
+  @Override
+  public WxCpMeeting getDetail(String meetingId, String meetingCode, String subMeetingId)
+    throws WxErrorException {
+    boolean byId = StringUtils.isNotBlank(meetingId);
+    if (byId == StringUtils.isNotBlank(meetingCode)) {
+      throw new IllegalArgumentException("请指定会议ID或入会码中的一个");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty(byId ? "meetingid" : "meeting_code", byId ? meetingId : meetingCode);
+    if (StringUtils.isNotBlank(subMeetingId)) {
+      body.addProperty("sub_meetingid", subMeetingId);
+    }
+    return postMeeting(MEETING_DETAIL, body, WxCpMeeting.class);
   }
 }

@@ -64,16 +64,13 @@ public interface WxCpMeetingService {
   void cancel(String meetingId) throws WxErrorException;
 
   /**
-   * 获取会议详情
-   * <p>
-   * 该接口用于获取指定会议的详情内容。
-   * <p>
-   * 请求方式： POST（HTTPS）
-   * 请求地址： https://qyapi.weixin.qq.com/cgi-bin/oa/meeting/get?access_token=ACCESS_TOKEN
+   * 获取会议详情（<a href="https://developer.work.weixin.qq.com/document/path/99049">基础功能</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/98149">高级功能</a>）。
+   * 按入会码或子会议查询时使用 {@link #getDetail(String, String, String)}。
    *
-   * @param meetingId the meeting ids
-   * @return the details
-   * @throws WxErrorException the wx error exception
+   * @param meetingId 会议ID
+   * @return 会议及参会成员详情
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMeeting getDetail(String meetingId) throws WxErrorException;
 
@@ -456,5 +453,20 @@ public interface WxCpMeetingService {
    */
   default void cancel(String meetingId, String subMeetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现取消预约会议");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98149">获取会议详情</a>。
+   *
+   * @param meetingId 会议ID，与入会码二选一
+   * @param meetingCode 入会码，与会议ID二选一
+   * @param subMeetingId 指定周期性子会议ID，可选
+   * @return 会议、参会人、子会议及分段规则
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeeting getDetail(String meetingId, String meetingCode, String subMeetingId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议详情");
   }
 }

@@ -143,6 +143,30 @@ public class WxCpMeeting implements Serializable, ToJson {
   @SerializedName("meeting_link")
   private String meetingLink;
 
+  /** 是否有投票。 */
+  @SerializedName("has_vote")
+  private Boolean hasVote;
+
+  /** 是否有更多子会议特例，0否，1是。 */
+  @SerializedName("has_more_sub_meeting")
+  private Integer hasMoreSubMeeting;
+
+  /** 剩余子会议场数。 */
+  @SerializedName("remain_sub_meetings")
+  private Long remainSubMeetings;
+
+  /** 当前或即将开始的子会议ID。 */
+  @SerializedName("current_sub_meetingid")
+  private String currentSubMeetingId;
+
+  /** 子会议列表。 */
+  @SerializedName("sub_meetings")
+  private List<SubMeeting> subMeetings;
+
+  /** 周期性会议分段信息。 */
+  @SerializedName("sub_repeat_list")
+  private List<SubRepeat> subRepeatList;
+
   @Override
   public String toJson() {
     return WxCpGsonBuilder.create().toJson(this);
@@ -201,6 +225,10 @@ public class WxCpMeeting implements Serializable, ToJson {
       @SerializedName("cumulative_time")
       private Long cumulativeTime;
 
+      /** 参会人入会次数。 */
+      @SerializedName("total_join_count")
+      private Long totalJoinCount;
+
     }
 
     /**
@@ -215,6 +243,10 @@ public class WxCpMeeting implements Serializable, ToJson {
        */
       @SerializedName("tmp_external_userid")
       private String tmpExternalUserid;
+
+      /** 与会状态，1已参与，2未参与。 */
+      @SerializedName("status")
+      private Integer status;
       /**
        * 参会人首次加入会议时间的unix时间戳
        */
@@ -405,6 +437,26 @@ public class WxCpMeeting implements Serializable, ToJson {
     @ToString.Exclude
     @SerializedName("host_key")
     private String hostKey;
+
+    /** 是否需要入会密码。 */
+    @SerializedName("need_password")
+    private Boolean needPassword;
+
+    /** 入会静音类型。 */
+    @SerializedName("enable_enter_mute_type")
+    private Integer enableEnterMuteType;
+
+    /** 是否允许成员上传文档。 */
+    @SerializedName("enable_doc_upload_permission")
+    private Boolean enableDocUploadPermission;
+
+    /** 当前主持人。 */
+    @SerializedName("current_hosts")
+    private Attendees currentHosts;
+
+    /** 联席主持人。 */
+    @SerializedName("co_hosts")
+    private Attendees coHosts;
   }
 
   /** 会议嘉宾。 */
@@ -426,5 +478,79 @@ public class WxCpMeeting implements Serializable, ToJson {
     @ToString.Exclude
     @SerializedName("guest_name")
     private String guestName;
+  }
+
+  /** 周期性会议的单场信息。 */
+  @Data
+  @Accessors(chain = true)
+  public static class SubMeeting implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 子会议ID。 */
+    @SerializedName("sub_meetingid")
+    private String subMeetingId;
+
+    /** 0正常，1已删除。 */
+    @SerializedName("status")
+    private Integer status;
+
+    /** 开始Unix秒。 */
+    @SerializedName("start_time")
+    private Long startTime;
+
+    /** 结束Unix秒。 */
+    @SerializedName("end_time")
+    private Long endTime;
+
+    /** 子会议标题。 */
+    @SerializedName("title")
+    private String title;
+
+    /** 所属分段ID。 */
+    @SerializedName("repeat_id")
+    private String repeatId;
+  }
+
+  /** 周期性会议的分段规则，通过分段ID关联子会议。 */
+  @Data
+  @Accessors(chain = true)
+  public static class SubRepeat implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 分段ID。 */
+    @SerializedName("repeat_id")
+    private String repeatId;
+
+    /** 重复类型。 */
+    @SerializedName("repeat_type")
+    private Integer repeatType;
+
+    /** 是否自定义重复。 */
+    @SerializedName("is_custom_repeat")
+    private Integer isCustomRepeat;
+
+    /** 重复间隔。 */
+    @SerializedName("repeat_interval")
+    private Integer repeatInterval;
+
+    /** 每周的重复日。 */
+    @SerializedName("repeat_day_of_week")
+    private List<Integer> repeatDayOfWeek;
+
+    /** 每月的重复日。 */
+    @SerializedName("repeat_day_of_month")
+    private List<Integer> repeatDayOfMonth;
+
+    /** 0按日期结束，1按次数结束。 */
+    @SerializedName("repeat_until_type")
+    private Integer repeatUntilType;
+
+    /** 计划场数。 */
+    @SerializedName("repeat_until_count")
+    private Integer repeatUntilCount;
+
+    /** 结束Unix秒。 */
+    @SerializedName("repeat_until")
+    private Long repeatUntil;
   }
 }

@@ -49,11 +49,11 @@ public class WxCpMeetingApiTest {
   }
 
   private void expect(String path, String result) throws Exception {
-    when(cp.post(anyString(), anyString())).thenAnswer(call -> {
+    doAnswer(call -> {
       assertEquals(call.getArgument(0, String.class), "https://api.test/custom" + path);
       body = GSON.fromJson(call.getArgument(1, String.class), JsonObject.class);
       return result;
-    });
+    }).when(cp).post(anyString(), anyString());
   }
 
   @Test
@@ -572,5 +572,49 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void neverCancelsWholeSeriesForBlankOccurrence() throws Exception {
     service.cancel("01", " ");
+  }
+
+  @Test
+  public void readsSeriesByCodeAndDoesNotResendAttendance() throws Exception {
+    expect("/cgi-bin/meeting/get_info", "{\"meeting_code\":\"002\",\"meeting_type\":1,\"has_vote\":false,"
+      + "\"current_sub_meetingid\":\"03\",\"has_more_sub_meeting\":1,\"remain_sub_meetings\":2,"
+      + "\"attendees\":{\"member\":[{\"userid\":\"u\",\"total_join_count\":2}],"
+      + "\"tmp_external_user\":[{\"tmp_external_userid\":\"tmp\",\"status\":1}]},"
+      + "\"settings\":{\"need_password\":true,\"enable_doc_upload_permission\":false,"
+      + "\"current_hosts\":{\"userid\":[\"u\"]},\"co_hosts\":{\"userid\":[\"v\"]}},"
+      + "\"sub_meetings\":[{\"sub_meetingid\":\"03\",\"start_time\":4000000000,\"repeat_id\":\"004\"}],"
+      + "\"sub_repeat_list\":[{\"repeat_id\":\"004\",\"repeat_day_of_month\":[1,3],\"repeat_until_type\":1}]}");
+    WxCpMeeting result = service.getDetail(null, "002", "03");
+    assertEquals(body.get("meeting_code").getAsString(), "002");
+    assertEquals(body.get("sub_meetingid").getAsString(), "03");
+    assertFalse(body.has("meetingid"));
+    assertEquals(result.getAttendees().getMember().get(0).getTotalJoinCount().longValue(), 2L);
+    assertEquals(result.getAttendees().getTmpExternalUser().get(0).getStatus().intValue(), 1);
+    assertFalse(result.getHasVote());
+    assertEquals(result.getCurrentSubMeetingId(), "03");
+    assertEquals(result.getSubMeetings().get(0).getSubMeetingId(), "03");
+    assertEquals(result.getSubMeetings().get(0).getStartTime().longValue(), 4000000000L);
+    assertEquals(result.getSubMeetings().get(0).getRepeatId(), result.getSubRepeatList().get(0).getRepeatId());
+    assertEquals(result.getSubRepeatList().get(0).getRepeatDayOfMonth(), Arrays.asList(1, 3));
+    assertTrue(result.getSettings().getNeedPassword());
+    assertEquals(result.getSettings().getCurrentHosts().getUserId().get(0), "u");
+    assertEquals(result.getSettings().getCoHosts().getUserId().get(0), "v");
+    service.getDetail("01");
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
+    service.getDetail("01", null, "03");
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertFalse(body.has("meeting_code"));
+    expect("/cgi-bin/meeting/update", "{\"errcode\":0}");
+    service.update(result.setMeetingId("01"));
+    assertFalse(body.has("sub_meetings"));
+    assertFalse(body.has("meeting_code"));
+    assertFalse(body.has("invitees"));
+    assertFalse(body.has("attendees"));
+    assertFalse(body.getAsJsonObject("settings").has("current_hosts"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsAmbiguousMeetingQuery() throws Exception {
+    service.getDetail("01", "002", null);
   }
 }
