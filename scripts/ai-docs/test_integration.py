@@ -1204,12 +1204,16 @@ class SendTest {
         for method in candidate["methods"]:
           self.assertIn("http", [item["kind"] for item in method["assertions"]])
           kinds = {item["kind"] for item in method["calls"]}
-          if scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
+          if scenario == "miniapp-subscribe":
+            self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
+          elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
           else:
             self.assertIn("stub", kinds)
           self.assertEqual(method["execution"]["status"], "unknown")
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
+        if scenario == "miniapp-subscribe":
+          self.assertIn("subscribe_consent", checks)
         if scenario == "pay-jsapi":
           self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
         if scenario == "pay-order-query":
@@ -1377,6 +1381,7 @@ class SendTest {
 
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
+             "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",

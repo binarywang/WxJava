@@ -257,7 +257,8 @@ SPECIAL = {
                       r"|(?:[!=]=|\bObjects\.equals\s*\()[\w.,() \t]{0,160}\bgetTotal\s*\("),
   "corpId": r"\b(?:corpId|corpid|getCorpId|getCorpid)\b",
   "state": r"\b(?:state|getState|consumeState|verifyState|validateState)\b",
-  "conditionalWrite": r"\b(?:insertIfAbsent|markPaidIfPending|creditIfPending|updateIfUnpaid|compareAndSet|putIfAbsent)\s*\(",
+  "conditionalWrite": (r"\b(?:insertIfAbsent|claimIfPending|markPaidIfPending|creditIfPending|updateIfUnpaid|"
+                       r"compareAndSet|putIfAbsent)\s*\("),
   "finally": r"\bfinally\s*\{",
   "null": r"\b(?:null|isNull|requireNonNull)\b",
 }

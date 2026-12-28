@@ -101,6 +101,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                        ("get_bean", {"name": "../beans"}), ("search_api", {"query": "list", "limit": 51})]:
       self.assertTrue((await session.call_tool(tool, args)).isError)
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
+    messaging = await self.call(session, "plan_integration", topic="messaging", answers={"recipient": "subscriber"})
+    self.assertEqual(messaging["steps"][0]["template"]["path"], "templates/miniapp-subscribe")
+    notice = await self.call(session, "get_example", scenario="miniapp-subscribe", template="service")
+    self.assertIn("getSubscribeService().sendSubscribeMsg", notice["files"][0]["content"])
     standalone = await self.call(session, "get_example", scenario="pay-jsapi", template="all",
                                  include_scenarios=["pay-notify"], maven_sdk="4.8.7.B", test_framework="junit5")
     self.assertEqual(standalone["testFramework"], "junit5")

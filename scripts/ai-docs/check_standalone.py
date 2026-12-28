@@ -61,7 +61,7 @@ def check_web_reference(offline):
 def check_exported_context(profile, offline, framework):
   """Run exactly the files available to users without adding any evaluation fixtures."""
   selection = {
-    (False, "testng"): ["miniapp-login"],
+    (False, "testng"): ["miniapp-login", "miniapp-subscribe"],
     (False, "junit5"): ["mp-oauth"],  # The complete export also tests callbacks with a token.
     (True, "testng"): ["pay-jsapi", "pay-order-query", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
     (True, "junit5"): ["cp-message"],
