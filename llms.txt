@@ -54,6 +54,7 @@
 - [小程序登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-login.md)
 - [小程序获取手机号](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-phone.md)
 - [小程序订阅消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-subscribe.md)
+- [网站应用微信扫码登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/website-login.md)
 - [公众号网页授权登录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-oauth.md)
 - [公众号消息接收与回复](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-message.md)
 - [企业微信网页授权](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-oauth.md)

@@ -8,14 +8,16 @@
     {
       "aliases": [
         "微信登录",
-        "微信扫码登录"
+        "微信扫码登录",
+        "扫码登录"
       ],
       "candidates": [
         "miniapp-login",
         "mp-oauth",
-        "cp-oauth"
+        "cp-oauth",
+        "website-login"
       ],
-      "question": "入口是小程序、公众号内网页、企业微信还是网站扫码？网站扫码需另查开放平台网站应用授权，不套用公众号示例。"
+      "question": "用户从小程序、公众号内网页、企业微信、网站扫码还是移动 App 登录？请用 login 向导确认入口。"
     },
     {
       "aliases": ["snsapi_base", "H5 登录"],
@@ -138,6 +140,22 @@
       ],
       "requires": "公众号已配置网页授权域名",
       "guide": "scenarios/mp-oauth.md"
+    },
+    {
+      "id": "website-login",
+      "title": "网站应用微信扫码登录",
+      "module": "mp",
+      "aliases": [
+        "网站扫码登录",
+        "网站微信登录",
+        "网站微信扫码登录",
+        "网站应用授权登录",
+        "PC 扫码登录",
+        "buildQrConnectUrl",
+        "snsapi_login"
+      ],
+      "requires": "已配置微信开放平台网站应用及授权回调域，单独使用网站应用的 AppID 和 Secret",
+      "guide": "scenarios/website-login.md"
     },
     {
       "id": "mp-message",

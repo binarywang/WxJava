@@ -25,7 +25,9 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 把“微信内 H5 登录”或“企业微信内 H5 登录”传给 `plan` 或 MCP 的 `plan_integration`。前者选择[公众号网页授权](scenarios/mp-oauth.md)，后者选择[企业微信网页授权](scenarios/cp-oauth.md)。仅提供 `snsapi_base` 或“H5 登录”时，先确认入口。两个 SDK 都使用这一授权范围。
 
-公众号示例只用 OpenID 建立业务会话。涉及头像、昵称等用户资料时另行确认授权需求。网站扫码与移动 APP 登录请用 `login` 向导的 `website` 或 `app` 入口确认接入前提。
+公众号示例只用 OpenID 建立业务会话。涉及头像、昵称等用户资料时另行确认授权需求。只说“微信扫码登录”时，按 `login` 向导的 `entry` 选项确认实际入口。
+
+“PC 网站微信扫码登录”直接选择[网站应用登录](scenarios/website-login.md)，也可传 `{"topic":"login","answers":{"entry":"website"}}`。网站应用使用 `weixin-java-mp` 的 `buildQrConnectUrl` 和 `snsapi_login`，单独提供网站应用凭据。已有公众号时保留其配置。移动 App 微信登录会返回 `review`，先核对移动应用注册、客户端 SDK 和授权码交接。
 
 ### 网页支付按实际浏览器选渠道
 
@@ -310,7 +312,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
 ```
 
-查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 40 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
+查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 41 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
 
 | 场景 ID | 核查重点 |
 |---|---|
@@ -321,7 +323,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | pay-refund-query | 操作人权限、退款单归属、交易号、金额及只读状态 |
 | pay-refund-notify | 退款通知验签、事件类型与状态对应、金额核对、持久化和去重 |
 | miniapp-login、miniapp-phone | 应用与用户绑定、登录与手机号授权的区别 |
-| mp-oauth、cp-oauth | state 消费、应用或企业内的账号归属 |
+| mp-oauth、website-login、cp-oauth | state 消费、应用或企业内的账号归属。网站和公众号共用兑换方法，须核对实际服务实例和授权入口 |
 | multi-account、multi-tenant | 账号选择失败、线程复用和异常清理 |
 | miniapp-code、miniapp-logistics | 小程序码的环境与页面隔离、物流订单归属与多包裹运单 |
 | miniapp-content、miniapp-subscribe | 内容审核结果、用户订阅授权、模板字段和事件去重 |
@@ -339,7 +341,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
-审查[公众号](scenarios/mp-oauth.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，`observed.state` 可能只命中了判空代码。逐处查看 `business.sites[].oauthState`，对照授权码兑换行 `line` 和消费调用行 `oauthStateLine`。
+审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，`observed.state` 可能只命中了判空代码。逐处查看 `business.sites[].oauthState`，对照授权码兑换行 `line` 和消费调用行 `oauthStateLine`。
 
 | oauthState | 如何复核 |
 |---|---|
@@ -347,7 +349,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | after | 只在兑换后看到消费调用。检查是否已提前请求微信，用过期和重复回调验证请求次数为零 |
 | unknown | 同一方法中未识别到直接消费。沿调用链检查拦截器、业务封装和会话存储 |
 
-工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after` 和 `unknown`。含 `mp-oauth` 或 `cp-oauth` 的旧快照缺少该指标时，用同版工具重建基线。
+工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after` 和 `unknown`。含 `mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少该指标时，用同版工具重建基线。
 
 审查[小程序手机号绑定](scenarios/miniapp-phone.md)时，即使同一方法出现 `openId`，也要逐处看 `business.sites[].phoneOpenId`。例如先查出绑定，再调用 `getPhoneNumber(code)` 仍会标为 `omitted`。
 

@@ -1,6 +1,6 @@
 # 按业务选择微信接口
 
-下表按小程序、公众号、企业微信、支付、开放平台、小店和通用配置排列。登录与支付回调等基础接口见[首批场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
+下表按小程序、公众号、网站应用、企业微信、支付、开放平台、小店和通用配置排列。登录与支付回调等基础接口见[首批场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
@@ -12,6 +12,7 @@
 | [公众号菜单管理](scenarios/mp-menu.md) | [mp](configuration.md#mp) | `getMenuService().menuGet / menuCreate` |
 | [公众号用户标签](scenarios/mp-tags.md) | [mp](configuration.md#mp) | `getUserTagService().batchTagging` |
 | [公众号 JS-SDK 签名](scenarios/mp-js-sdk.md) | [mp](configuration.md#mp) | `createJsapiSignature` |
+| [网站应用微信扫码登录](scenarios/website-login.md) | 网站应用独立配置 | `buildQrConnectUrl / getOAuth2Service().getAccessToken` |
 | [企业微信通讯录同步](scenarios/cp-directory.md) | [cp](configuration.md#cp) | `getDepartmentService().list` |
 | [企业微信客户联系](scenarios/cp-customers.md) | [cp](configuration.md#cp) | `getExternalContactService().listExternalContacts` |
 | [企业微信群机器人](scenarios/cp-robot.md) | [cp](configuration.md#cp) | `getGroupRobotService().sendText` |

@@ -41,7 +41,7 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(len(business["sites"]), 1)
         site = business["sites"][0]
         self.assertIn(business["anchor"], source.splitlines()[site["line"] - 1])
-        if name in ("cp-oauth", "mp-oauth"):
+        if name in ("cp-oauth", "mp-oauth", "website-login"):
           self.assertEqual(site["oauthState"], "before")
           self.assertIn("states.consume(", source.splitlines()[site["oauthStateLine"] - 1])
         else:

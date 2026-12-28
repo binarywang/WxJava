@@ -134,7 +134,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
     artifact = "wx-java-miniapp-multi-spring-boot-starter"
     if "spring-boot" not in frameworks or sdk in existing:
       notes.append("多租户示例依赖 Spring Boot 多账号 Starter，请先确认项目装配方式")
-  elif sdk in existing or scenario in ("multi-account", "shared-redis", "http-proxy"):
+  elif sdk in existing or scenario in ("multi-account", "shared-redis", "http-proxy", "website-login"):
     artifact = sdk
   elif len(frameworks) == 1:
     artifact = prefix + ("-spring-boot-starter" if "spring-boot" in frameworks else "-solon-plugin")
@@ -150,6 +150,10 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   if scenario in ("multi-account", "shared-redis", "http-proxy") and wrappers:
     artifact = None
     notes.append("指南使用原生初始化，请核对现有自动配置，避免重复创建服务")
+  if scenario == "website-login":
+    notes.append("单独配置网站应用的 WxMpService，核对实际实例和 AppID，不覆盖公众号配置")
+    if wrappers:
+      artifact = None
   result = {"group": "com.github.binarywang", "module": product, "artifact": artifact,
             "existing": existing, "action": "review" if not artifact else
             ("reuse" if artifact in existing else "consider")}
@@ -299,11 +303,13 @@ def route(root, topic, catalog):
   if topic in topics or topic in catalog:
     return topic
   intent = search(topic, root)
+  if "topics" in intent:
+    return {"status": "question", "id": "topic", "question": intent["question"], "choices": intent["topics"]}
   if "answers" in intent:
     return {"topic": intent["topic"], "answers": intent["answers"]}
   candidates = intent.get("candidates", [item["id"] for item in intent.get("matches", [])])
-  if intent.get("topic") == "payment":
-    return "payment"
+  if intent.get("topic") in ("payment", "login"):
+    return intent["topic"]
   if len(candidates) == 1 and "question" not in intent:
     return candidates[0]
   channels = {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}
@@ -340,7 +346,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if "answers" not in topic:
       return topic
     if answers and answers != topic["answers"]:
-      raise ValueError("需求与向导答案冲突，请核对登录入口和手机号绑定范围")
+      raise ValueError("需求与向导答案冲突，请核对登录入口及所需功能")
     topic, answers = topic["topic"], topic["answers"]
   if topic in catalog:
     if answers:

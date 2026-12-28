@@ -11,7 +11,7 @@
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
 | 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
-| [公众号网页授权](scenarios/mp-oauth.md)、[企业微信网页授权](scenarios/cp-oauth.md) | 示例可编译 | 示例可编译 |
+| [公众号网页授权](scenarios/mp-oauth.md)、[网站扫码登录](scenarios/website-login.md)、[企业微信网页授权](scenarios/cp-oauth.md) | 示例可编译 | 示例可编译 |
 | [企业微信应用消息](scenarios/cp-message.md) | 发送示例可编译，缺少未许可成员的读取方法 | 发送示例可编译 |
 | [小程序订阅消息](scenarios/miniapp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md) | 示例可编译 | 示例可编译 |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | `send` 返回 `void`，调整后重新编译验证 | `send` 返回消息 ID，示例可编译 |

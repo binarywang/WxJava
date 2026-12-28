@@ -464,6 +464,64 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(plan(ROOT, None, None, "H5 支付", {})["topic"], "pay-h5")
     self.assertEqual(plan(ROOT, None, None, "微信内 H5 登录并 JSAPI 支付", {})["topic"], "payment")
 
+  def test_website_login_isolates_the_website_application(self):
+    for phrase in ("网站扫码登录", "PC 网站微信扫码登录", "电脑端用微信扫码登录", "网站应用授权登录",
+                   "网站微信登录", "PC 扫码登录", "snsapi_login", "buildQrConnectUrl"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase + " private-text", {})
+        self.assertNotIn("private-text", json.dumps(result))
+        step, = result["steps"]
+        self.assertEqual(step["scenario"], "website-login")
+        self.assertIn("buildQrConnectUrl", step["examples"][0])
+        self.assertNotIn("buildAuthorizationUrl", step["examples"][0])
+        self.assertEqual(result["dependencies"][0]["artifact"], "weixin-java-mp")
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp)
+      (app / "build.gradle").write_text("plugins { id 'org.springframework.boot' version '2.5.15' }")
+      direct = plan(ROOT, app, None, "login", {"entry": "website"})
+      self.assertEqual(direct["dependencies"][0]["artifact"], "weixin-java-mp")
+      (app / "build.gradle").write_text("dependencies { implementation 'com.github.binarywang:wx-java-mp-spring-boot-starter:4.8.7.B' }")
+      existing = plan(ROOT, app, None, "网站扫码登录", {})
+      dependency, = existing["dependencies"]
+      self.assertIn("wx-java-mp-spring-boot-starter", dependency["existing"])
+      self.assertNotIn("configurationExample", dependency)
+      text = handoff(existing, env_checklist=True)["markdown"]
+      self.assertNotIn("WX_MP_SECRET", text)
+      self.assertIn("网站应用", text)
+
+  def test_choose_login_entry_before_suggesting_a_service(self):
+    for phrase in ("微信登录", "微信扫码登录", "扫码登录", "网站扫码登录和公众号登录", "APP 微信登录和小程序登录",
+                   "网站扫码登录或 App 微信登录", "企业微信扫码登录"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result["id"], "entry")
+        self.assertTrue({"website", "app", "wechat", "enterprise", "miniapp"} <= set(result["choices"]))
+        self.assertNotIn("steps", result)
+    for phrase in ("App 微信登录", "移动应用微信授权登录", "Android 微信登录", "iOS 接入微信登录"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result, guide(ROOT, "login", {"entry": "app"}))
+        self.assertEqual(result["status"], "review")
+        self.assertFalse(result["scenarios"])
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "App 微信登录", {"entry": "wechat"})
+    self.assertEqual(plan(ROOT, None, None, "微信扫码登录", {"entry": "website"})["steps"][0]["scenario"],
+                     "website-login")
+    for phrase in ("APP 登录并微信支付", "PC 网站扫码登录和 Native 支付"):
+      self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {"login", "payment"})
+    for phrase, topic in (("微信 APP 支付", "pay-app"), ("PC 网站扫码支付", "pay-native"),
+                          ("第三方平台授权", "open-authorize")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], topic)
+
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "docs/ai").mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "website-login"]
+      (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "buildQrConnectUrl"):
+        plan(root, None, None, "网站扫码登录", {})
+
   def test_shared_web_login_scope_is_ambiguous_even_with_an_old_catalog(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -616,7 +674,7 @@ class IntegrationTests(unittest.TestCase):
           dep, = result["dependencies"]
           markdown = handoff(result, env_checklist=True)["markdown"]
           rows = re.findall(r"(?m)^\| `([^`]+)` \| `(WX_\w+)` \| (需提供|可省略) \|$", markdown)
-          if name in ("multi-account", "shared-redis", "http-proxy"):
+          if name in ("multi-account", "shared-redis", "http-proxy", "website-login"):
             self.assertFalse(rows)
             continue
           example = dep["configurationExample"]

@@ -8,8 +8,8 @@
         "miniapp-phone": ["小程序登录并绑定手机号", "miniapp-login", "miniapp-phone", "!先用 wx.login 的 code 建立业务会话。用户同意后，再用手机号按钮的 detail.code 和当前会话在同一 AppID 下绑定的 OpenID 获取号码。两个 code 不能混用，拒绝授权不影响原登录态。"],
         "wechat": ["微信内公众号网页", "mp-oauth"],
         "enterprise": ["企业微信应用", "cp-oauth"],
-        "website": ["网站扫码", "!核对微信开放平台网站应用授权，不能套用公众号网页授权或第三方平台代授权。"],
-        "app": ["移动 APP", "!先核对移动应用注册和客户端微信 SDK，再确认服务端授权流程。"]
+        "website": ["网站扫码", "website-login", "!网站应用使用独立凭据和 buildQrConnectUrl，核对授权回调域及原浏览器会话。"],
+        "app": ["移动 App", "!核对微信开放平台移动应用注册及客户端微信 SDK，确认客户端如何将授权码交给服务端。不要生成网站扫码或公众号网页授权地址。"]
       }
     }
   }

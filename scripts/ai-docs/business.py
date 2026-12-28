@@ -104,6 +104,11 @@ RULES = {
           "未授权时不调用发送，重复事件只入队一次，接口异常时不标记成功。"),
   )),
   "mp-oauth": ("getAccessToken", (STATE, BINDING)),
+  "website-login": ("getAccessToken", (STATE, BINDING,
+    Check("website_app", ("getAppId", "getOAuth2Service"),
+          "确认使用网站应用专属实例，发起端调用 buildQrConnectUrl 并使用 snsapi_login。",
+          "将公众号与网站应用并存，确认授权地址和兑换请求都使用网站 AppID，跨应用回调不兑换。"),
+  )),
   "mp-message": ("checkSignature", (
     Check("message_route", ("WxMpXmlMessage.fromXml", "getToUser", "getFromUser", "getMsgType", "getMsgId"),
           "区分 GET 和 POST。明文模式先验签，核对目标原始 ID、收发方和消息去重，另查加密模式处理。",
@@ -357,7 +362,7 @@ def sites(source, relative, scenarios, ranges, injected=None):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
-    if name in ("mp-oauth", "cp-oauth"):
+    if name in ("mp-oauth", "cp-oauth", "website-login"):
       site.update(oauth_state(source, offset, bounds))
     if injected and (offset, sdk) in injected:
       site["sdk"] = sdk

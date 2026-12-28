@@ -436,7 +436,7 @@ def summarize(step, dependency, evidence, resolved):
       if warnings:
         review["phoneOpenIdWarnings"] = warnings
         pending.append("按 business.sites 的 phoneOpenId 核对 getPhoneNumber 第二个参数和当前应用的登录绑定")
-    if scenario in ("mp-oauth", "cp-oauth"):
+    if scenario in ("mp-oauth", "cp-oauth", "website-login"):
       warnings = sum(site["oauthState"] != "before" for site in review["business"]["sites"])
       if warnings:
         review["oauthStateWarnings"] = warnings

@@ -42,6 +42,8 @@ wx:
 
 ## mp
 
+以下示例用于公众号。[网站扫码登录](scenarios/website-login.md)也使用 `weixin-java-mp`，请为网站应用单独提供服务实例及凭据，保留原公众号配置。
+
 ```yaml
 wx:
   mp:

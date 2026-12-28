@@ -3,13 +3,70 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpOauth2UserInfo;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
+import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
+
+import java.net.URI;
+import java.net.URLDecoder;
 
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public class WebLoginTest {
   private static final String CALLBACK = "https://example.org/callback";
+
+  @Test
+  public void buildQrConnectForTheWebsiteApplication() throws Exception {
+    WxMpService website;
+    WxMpConfigStorageHolder.set("existing-account");
+    try {
+      website = WebsiteLogin.create("website", "mock-only");
+      assertEquals(WxMpConfigStorageHolder.get(), "existing-account");
+    } finally {
+      WxMpConfigStorageHolder.remove();
+    }
+    WebsiteLogin.States states = mock(WebsiteLogin.States.class);
+    URI callback = URI.create(CALLBACK + "?next=account&source=qr");
+    expectThrows(IllegalArgumentException.class,
+        () -> WebsiteLogin.start(website, states, "browser", URI.create("https://example.org/#fragment")));
+    URI url = URI.create(WebsiteLogin.start(website, states, "browser", callback));
+    ArgumentCaptor<String> state = ArgumentCaptor.forClass(String.class);
+    verify(states).save(eq("website"), eq("browser"), state.capture(), eq(300));
+    assertTrue(state.getValue().matches("[0-9a-f]{32}"));
+    assertEquals(url.getHost(), "open.weixin.qq.com");
+    assertEquals(url.getPath(), "/connect/qrconnect");
+    assertEquals(URLDecoder.decode(url.getRawQuery(), "UTF-8"),
+        "appid=website&redirect_uri=" + callback + "&response_type=code&scope=snsapi_login&state=" + state.getValue());
+    assertFalse(url.getRawQuery().contains("&source="));
+  }
+
+  @Test
+  public void consumeWebsiteStateBeforeExchangingTheCode() throws Exception {
+    WxMpService website = mock(WxMpService.class, RETURNS_DEEP_STUBS);
+    WebsiteLogin.States states = mock(WebsiteLogin.States.class);
+    when(states.consume("website", "browser", "once")).thenReturn(true, false);
+    when(website.getWxMpConfigStorage().getAppId()).thenReturn("public-account");
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "browser", "once", "code"));
+    when(website.getWxMpConfigStorage().getAppId()).thenReturn("website");
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "other", "once", "code"));
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "browser", "expired", "code"));
+    verify(website, never()).getOAuth2Service();
+    WxOAuth2AccessToken token = new WxOAuth2AccessToken();
+    token.setOpenId("member");
+    when(website.getOAuth2Service().getAccessToken("code")).thenReturn(token);
+    assertEquals(WebsiteLogin.exchange(website, states, "browser", "once", "code"), "member");
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "browser", "once", "code"));
+    verify(website.getOAuth2Service()).getAccessToken("code");
+    when(states.consume("website", "browser", "fresh")).thenReturn(true);
+    when(website.getOAuth2Service().getAccessToken("empty")).thenReturn(new WxOAuth2AccessToken());
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "browser", "fresh", "empty"));
+    when(states.consume("website", "browser", "new")).thenReturn(true, false);
+    when(website.getOAuth2Service().getAccessToken("bad")).thenThrow(new WxErrorException("mock"));
+    expectThrows(WxErrorException.class, () -> WebsiteLogin.exchange(website, states, "browser", "new", "bad"));
+    expectThrows(IllegalArgumentException.class, () -> WebsiteLogin.exchange(website, states, "browser", "new", "bad"));
+    verify(website.getOAuth2Service()).getAccessToken("bad");
+  }
 
   @Test
   public void requireTheOriginalMpSessionAndAnOpenId() throws Exception {

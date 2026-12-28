@@ -138,9 +138,34 @@ def identity_terms(text):
   return text
 
 
+def login_entry(text):
+  """Distinguish website and native clients before matching shared login phrases."""
+  website = re.search(r"(?:网站(?:应用)?|pc端?|电脑端?|web端)(?:接入|使用|用)?(?:微信)?(?:扫码|授权)?登录"
+                      r"|微信扫码登录(?:网站|pc端)|snsapilogin|qrconnect", text)
+  app = re.search(r"(?<![a-z])(?:app|ios|安卓|android|移动应用|原生应用)(?:端)?(?:接入|使用|用)?(?:微信)?(?:授权)?登录", text)
+  if not (website or app):
+    return None
+  if (website and app) or re.search(r"公众号|企业微信|企微|微信内|小程序|第三方平台|snsapibase|wx\.login", text):
+    return "question"
+  return "website" if website else "app"
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
+  entry = login_entry(original)
+  if entry and re.search(r"支付|下单|退款", original):
+    return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",
+            "topics": {"login": "登录", "payment": "支付"}, "candidates": []}
+  if entry == "question":
+    return {"topic": "login", "question": "涉及多个登录入口，请先确认本次要接入的客户端。", "candidates": []}
+  if entry == "app":
+    return {"topic": "login", "answers": {"entry": "app"}, "matches": []}
+  if entry == "website":
+    website = [row for row in data["capabilities"] if row["id"] == "website-login"]
+    if not website:
+      raise ValueError("所选版本缺少网站扫码登录指南，请核对 buildQrConnectUrl，勿改用公众号网页授权")
+    return {"matches": website}
   if "公众号" in original and ("一次性订阅" in original or "sendonce" in original):
     return {"question": "请核对公众号授权流程。需要返回布尔值的 sendOnce，还是返回消息 ID 的订阅通知 send？仅后者适用 mp-subscribe。",
             "candidates": ["mp-subscribe"]}
@@ -230,7 +255,10 @@ def search(query, root=ROOT):
         if word in ("订阅消息", "订阅通知") and keys:
           return {"question": "涉及多个场景，请确认订阅产品和要先处理的操作。",
                   "candidates": sorted(keys.union(group["candidates"]))}
-        return {"question": group["question"], "candidates": group["candidates"]}
+        result = {"question": group["question"], "candidates": group["candidates"]}
+        if word in ("微信登录", "微信扫码登录", "扫码登录"):
+          result["topic"] = "login"
+        return result
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
   if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
     if keys == {"miniapp-login", "miniapp-phone"}:
