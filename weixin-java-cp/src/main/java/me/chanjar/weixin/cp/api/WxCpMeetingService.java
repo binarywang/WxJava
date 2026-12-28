@@ -4,6 +4,7 @@ import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
@@ -642,5 +643,19 @@ public interface WxCpMeetingService {
     String meetingId, String subMeetingId, long startTime, String cursor, Integer limit)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议健康度");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98175">管理会中设置</a>。
+   * allow_unmute_self 仅在同时设置 mute_all 为 true 时生效。
+   *
+   * @param meetingId 会议ID
+   * @param settings 待修改的会控选项，至少指定一项
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void updateInMeetingSettings(String meetingId, WxCpMeetingControlSettings settings)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现管理会中设置");
   }
 }

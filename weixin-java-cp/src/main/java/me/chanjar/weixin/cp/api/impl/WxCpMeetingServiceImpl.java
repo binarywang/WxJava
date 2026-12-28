@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
@@ -681,5 +682,32 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("start_time", startTime);
     page(body, cursor, limit, 50);
     return postMeeting(MEETING_GET_QUALITY, body, WxCpMeetingQuality.class);
+  }
+
+  private void sendMeeting(String path, JsonObject body) throws WxErrorException {
+    cpService.post(cpService.getWxCpConfigStorage().getApiUrl(path), body.toString());
+  }
+
+  @Override
+  public void updateInMeetingSettings(String meetingId, WxCpMeetingControlSettings settings)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (settings == null) {
+      throw new IllegalArgumentException("须提供会控设置");
+    }
+    if (settings.getAllowUnmuteSelf() != null && !Boolean.TRUE.equals(settings.getMuteAll())) {
+      throw new IllegalArgumentException("仅在全体静音时可设置是否允许自行解除静音");
+    }
+    Integer mute = settings.getEnableEnterMute();
+    Integer chat = settings.getAllowChat();
+    if ((mute != null && (mute < 0 || mute > 2)) || (chat != null && (chat < 0 || chat > 2))) {
+      throw new IllegalArgumentException("入会静音和聊天选项应为0到2");
+    }
+    JsonObject options = WxCpGsonBuilder.create().toJsonTree(settings).getAsJsonObject();
+    if (options.entrySet().isEmpty()) {
+      throw new IllegalArgumentException("请至少指定一个会控选项");
+    }
+    options.entrySet().forEach(entry -> body.add(entry.getKey(), entry.getValue()));
+    sendMeeting(MEETING_UPDATE_IN_MEETING_SETTINGS, body);
   }
 }

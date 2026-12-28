@@ -555,6 +555,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议健康度。 */
     String MEETING_GET_QUALITY = "/cgi-bin/meeting/get_quality";
 
+    /** 管理会中设置。 */
+    String MEETING_UPDATE_IN_MEETING_SETTINGS = "/cgi-bin/meeting/realcontrol/set";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
