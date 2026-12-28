@@ -15,6 +15,8 @@ description: 检查已有 Java 业务系统的 WxJava 接入是否正确，适�
 
 按 [testCandidates[].methods](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对测试方法和业务断言) 区分 Mock 预设、调用和交互验证。用 assertions[].checks 对照业务回归项，逐行核对断言与方法级 execution。缺少线索时追踪辅助方法与自定义断言，必要时重跑目标用例。
 
+核对[本次构建](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对测试执行记录)时，用测试开始前记录的 Unix 毫秒时间戳调用 `plan --review --reports-after-ms`，MCP 传 `review=true`、`reports_after_ms`。比较快照时两次都启用，各用当次起点。缺少起点时明确标注历史报告。逐项核实跳过、过期、冲突和未匹配的方法，检查同一测试类中其他失败是否影响当前场景。不得仅凭构建成功、历史计数或零退步断言本次测试通过。
+
 若返回 [review.business](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#微信业务专项审查)，从 sites 进入实际调用，按 checks[].verify 追踪到状态变更和持久化边界，用 regression 核查测试断言。observed 只帮助定位，不能据此认定检查通过或存在缺陷。有[跨方法调用路径](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#跨方法调用路径)时，用 traces.paths[].siteIndex 关联起点，按 calls 顺序核对实参、返回值和事务范围。区分直接与关联方法的证据，遇到截断、动态分派或无匹配时继续追踪封装。
 
 若 sites 或调用路径的 calls 中有 [injection](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#定位-spring-注入点)，从调用处回查字段、构造器或方法参数，逐一核对限定条件和实际账号。不同注入点即使使用同一实现类，也需验证账号隔离。

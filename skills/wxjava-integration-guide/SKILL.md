@@ -19,4 +19,5 @@ description: 为 Java、Spring Boot 或 Solon 项目规划、实施和验证 WxJ
 - 用户仅咨询时给出方案。要求接入时在业务项目内修改所需依赖、配置、适配层和测试，复用认证、订单、事务、统一异常和响应结构。兼容项目 Java 版本，SDK 示例保持 Java 8 兼容。
 - 选择 Starter 自动配置或手动初始化，避免重复创建服务。多节点共享令牌存储，多账号隔离应用上下文。配置使用环境变量或占位符，禁止记录 code、令牌、个人信息或密钥。
 - 登录按应用隔离身份。回调按对应模式校验后再执行业务。支付核对商户、订单、金额及状态，确保幂等。未经授权不发送真实通知、下单或退款。
-- 按场景验收项编写 Mock 测试，运行受影响模块的编译和测试。用 [--handoff 或 handoff=true](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#生成交付清单) 汇总版本依据、配置键、待联调项和回退注意事项。再补充修改文件、微信后台操作和实测结果。不能执行时写明具体阻塞。
+- 按场景验收项编写 Mock 测试。运行受影响模块的编译和测试前，用 `python3 -c 'import time; print(time.time_ns() // 1000000)'` 记录起点。工具支持时，将该值传给 `plan --review --reports-after-ms` 或 `plan_integration` 的 `review=true`、`reports_after_ms`。核对[本次执行记录](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#核对测试执行记录)和构建日志。测试被跳过、仅复用缓存或报告过期时，在授权范围内补跑并重新验收。
+- 用 [--handoff 或 handoff=true](https://github.com/binarywang/WxJava/blob/develop/docs/ai/onboarding.md#生成交付清单) 汇总版本依据、配置键、待联调项和回退注意事项。再补充修改文件、微信后台操作和实测结果。不能执行时写明具体阻塞。

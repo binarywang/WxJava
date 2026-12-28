@@ -558,6 +558,11 @@ class LoginTest {
         skill = (root / "installed/wxjava/SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("/blob/develop/", skill)
         self.assertIn(meta["commit"], skill)
+        for name in ("wxjava-integration-guide", "wxjava-integration-review"):
+          guide = (root / "installed" / name / "SKILL.md").read_text(encoding="utf-8")
+          self.assertIn("--reports-after-ms", guide)
+          self.assertIn("reports_after_ms", guide)
+          self.assertIn(meta["commit"] + "/docs/ai/onboarding.md#核对测试执行记录", guide)
 
 
 if __name__ == "__main__":

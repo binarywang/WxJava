@@ -297,6 +297,8 @@ python3 scripts/ai-docs/wxjava.py plan payment --project /absolute/shop --build 
 
 MCP 的 `plan_integration` 设置 `handoff=true`，读取返回的 `markdown`。遇到未决问题时继续按 JSON 的选项补齐答案。交付清单可汇总增量指标，不能与注入摘要、注入详情一起使用。MCP 获取快照时需单独调用。
 
+启用 `--review` 时，交付清单按场景分别列出已定位测试方法的执行情况。全部跳过、部分跳过、未匹配、冲突和过期的方法均不计为通过。即使目标方法通过，也要检查候选测试类的其他失败。若未指定[本次构建起点](#核对测试执行记录)，清单会标明数据来自历史报告。多个场景可能引用同一方法，请勿跨场景累加。
+
 需要交给部署人员的环境变量对照表时，在上面的命令末尾追加 `--env-checklist`，或在 MCP 中同时设置 `handoff=true` 和 `env_checklist=true`。例如在采用微信支付单账号 Starter 的项目中，直接查看退款场景的清单。
 
 ```shell

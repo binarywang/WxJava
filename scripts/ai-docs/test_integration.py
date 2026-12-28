@@ -1500,6 +1500,8 @@ class IntegrationTests(unittest.TestCase):
       stale = check(cutoff, "stale", before["snapshot"])
       self.assertEqual(stale["incremental"]["status"], "regression")
       self.assertIn("测试报告已过期", handoff(stale)["markdown"])
+      self.assertIn("指定起点后", handoff(stale)["markdown"])
+      self.assertNotIn("未限定本次构建起点", handoff(stale)["markdown"])
       with self.assertRaisesRegex(ValueError, "范围"):
         check(cutoff, "stale", ordinary["snapshot"])
       later = (cutoff + 1000) * 1000000
@@ -2167,6 +2169,47 @@ class SendTest {
         self.assertEqual(bool(reviews[channel]["testCandidates"]), channel == expected)
         self.assertEqual(bool(reviews[channel]["business"]["sites"]), channel == expected)
       return reviews[expected]
+
+  def test_handoff_distinguishes_incomplete_methods_and_class_failures(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      tests = root / "src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "LoginTest.java").write_text("""import cn.binarywang.wx.miniapp.api.WxMaService;
+class LoginTest {
+  @Test void privateOne(WxMaService ma) { ma.getUserService().getSessionInfo(null); }
+  @Test void privateTwo(WxMaService ma) { ma.getUserService().getSessionInfo(null); }
+}""")
+      folder = root / "target/surefire-reports"
+      folder.mkdir(parents=True)
+      xml = folder / "TEST-LoginTest.xml"
+
+      def render():
+        result = plan(ROOT, root, None, "miniapp-login", {}, review=True)
+        text = handoff(result)["markdown"]
+        self.assertNotIn("private", text)
+        self.assertNotIn("LoginTest", text)
+        return text
+
+      passed = '<testcase classname="LoginTest" name="privateOne"/>'
+      skipped = '<testcase classname="LoginTest" name="privateOne"><skipped/></testcase>'
+      failed = '<testcase classname="LoginTest" name="privateOther"><failure>private</failure></testcase>'
+      xml.write_text("<testsuite>" + passed + failed + "</testsuite>")
+      text = render()
+      for phrase in ("通过 1 个", "未匹配 1 个", "1 个候选测试类", "历史报告"):
+        self.assertIn(phrase, text)
+      xml.write_text("<testsuite>" + passed + skipped + skipped.replace("One", "Two") + "</testsuite>")
+      text = render()
+      self.assertIn("部分跳过 1 个", text)
+      self.assertIn("全部跳过 1 个", text)
+      duplicate = folder / "TEST-copy.xml"
+      duplicate.write_bytes(xml.read_bytes())
+      stamp = xml.stat().st_mtime_ns
+      os.utime(duplicate, ns=(stamp, stamp))
+      self.assertIn("报告冲突 2 个", render())
+      duplicate.write_text("<invalid>")
+      self.assertIn("1 份报告未读取", render())
 
   def test_report_evidence(self):
     with tempfile.TemporaryDirectory() as tmp:

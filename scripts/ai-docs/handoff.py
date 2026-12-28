@@ -49,6 +49,29 @@ def environment_table(dependencies):
   return lines
 
 
+def test_summary(review):
+  """Keep class failures visible even if all matched scenario methods passed."""
+  candidates = review["testCandidates"]
+  methods = [method for test in candidates for method in test["methods"]]
+  status = Counter(method["execution"]["status"] for method in methods)
+  labels = {"passed": "通过", "failed": "失败", "flaky": "不稳定", "skipped": "全部跳过",
+            "partial": "部分跳过", "unknown": "未匹配", "ambiguous": "报告冲突", "stale": "过期"}
+  counts = "，".join(f"{label} {status[key]} 个" for key, label in labels.items() if status[key])
+  summary = f"- 静态定位 {len(review['calls'])} 个调用文件、{len(methods)} 个测试方法。"
+  yield summary + (counts + "。" if counts else "请确认测试入口和实际执行范围。")
+  failed = sum(test["execution"]["status"] in ("failed", "flaky") for test in candidates)
+  if failed:
+    yield f"- {failed} 个候选测试类存在失败或不稳定记录，请核对类中失败用例与当前场景的关系。"
+  if status["stale"]:
+    yield "- 测试报告已过期，请按当前依赖、配置和源码重新运行后再验收。"
+  if status["skipped"] or status["partial"]:
+    yield "- 请检查测试筛选条件、禁用标记和参数化用例，补跑跳过的测试。"
+  if status["unknown"] or status["ambiguous"]:
+    yield "- 请核对测试方法名、所属模块及报告时间，确认目标方法实际执行。"
+  if review.get("testFilesTruncated") or any(test["truncated"] for test in candidates):
+    yield "- 测试线索已截断，请缩小模块范围并核对原始报告。"
+
+
 def handoff(result, *, env_checklist=False):
   """Keep routing questions and out-of-scope decisions intact."""
   if "steps" not in result:
@@ -87,6 +110,15 @@ def handoff(result, *, env_checklist=False):
   if env_checklist:
     lines.extend(environment_table(result["dependencies"]))
   lines.extend(["", "## 分场景接入与验收", ""])
+  if any("review" in step for step in result["steps"]):
+    if "reportsAfterMs" in result:
+      lines.append("仅统计指定起点后更新的测试报告，请结合构建日志核实执行范围。")
+    else:
+      lines.append("以下统计来自历史报告，未限定本次构建起点。")
+    ignored = max(step.get("review", {}).get("ignoredReports", 0) for step in result["steps"])
+    if ignored:
+      lines.append(f"有 {ignored} 份报告未读取，请核对报告格式、大小和路径。")
+    lines.append("")
   for step in result["steps"]:
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
     if step.get("template"):
@@ -138,13 +170,7 @@ def handoff(result, *, env_checklist=False):
       if "starterTest" in review:
         startup = review["starterTest"]["execution"]["status"]
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")
-      methods = [m for test in review["testCandidates"] for m in test["methods"]]
-      status = Counter(m["execution"]["status"] for m in methods)
-      lines.append(f"- 静态定位 {len(review['calls'])} 个调用文件、{len(methods)} 个测试方法。"
-                   f"方法报告通过 {status['passed']} 个，失败或不稳定 {status['failed'] + status['flaky']} 个。"
-                   "仍需执行实际项目测试。")
-      if status["stale"]:
-        lines.append(f"- {status['stale']} 个方法的测试报告已过期，按当前依赖、配置和源码重新运行后再验收。")
+      lines.extend(test_summary(review))
     acceptance = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", step["acceptance"])
     lines.extend(["- 待联调与回归，" + " ".join(acceptance.split()), ""])
   if result.get("incremental"):
