@@ -468,6 +468,8 @@ def main():
   planner.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   planner.add_argument("--verify", action="store_true")
   planner.add_argument("--review", action="store_true", help="检查接入线索、业务约束和已有测试记录")
+  planner.add_argument("--reports-after-ms", type=int,
+                       help="配合 --review，仅采信晚于指定 Unix 毫秒时间戳的测试报告")
   planner.add_argument("--save-snapshot", type=Path, help="将本次完整 review 的验收指标保存到新文件")
   planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
   planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
@@ -574,7 +576,7 @@ def main():
       root = select_root(ROOT, version, args.cache.expanduser())
       result = plan(root, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
                     args.review, args.compare_qualifiers, args.injection_summary, args.injection_detail, args.include_build,
-                    bool(args.save_snapshot), baseline)
+                    bool(args.save_snapshot), baseline, reports_after_ms=args.reports_after_ms)
       if (args.save_snapshot or args.baseline) and "snapshot" not in result:
         parser.error("需先完成场景选择、指定构建模块并取得完整方案")
       if args.save_snapshot:

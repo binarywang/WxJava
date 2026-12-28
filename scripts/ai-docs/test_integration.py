@@ -1472,6 +1472,48 @@ class IntegrationTests(unittest.TestCase):
       os.utime(parent, (future, future))
       self.assertEqual(run()["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
 
+  def test_review_can_limit_business_and_starter_results_to_a_new_run(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "app"
+      export_template(compose(ROOT, ["pay-jsapi"], maven_sdk="4.8.7.B"), project)
+      reports = project / "target/surefire-reports"
+      reports.mkdir(parents=True)
+      xml = reports / "TEST-TestSuite.xml"
+      xml.write_text('<testsuite><testcase classname="example.wxjava.PayJsapiTest" name="returnSixLaunchStrings"/>'
+                     '<testcase classname="example.starter.WxJavaStarterTest" name="bindExportedYamlAndWireControllers"/>'
+                     '</testsuite>')
+      cutoff = xml.stat().st_mtime_ns // 1000000
+
+      def check(timestamp, status, baseline=None):
+        result = plan(ROOT, project, None, "pay-jsapi", {}, review=True, with_snapshot=True,
+                      baseline=baseline, reports_after_ms=timestamp)
+        review = result["steps"][0]["review"]
+        candidate, = review["testCandidates"]
+        method, = [m for m in candidate["methods"] if "counts" in m["execution"]]
+        for execution in (review["starterTest"]["execution"], candidate["execution"], method["execution"]):
+          self.assertEqual(execution["status"], status)
+        return result
+
+      ordinary = check(None, "passed")
+      before = check(cutoff - 1000, "passed")
+      self.assertNotIn(str(cutoff - 1000), json.dumps(before["snapshot"]))
+      stale = check(cutoff, "stale", before["snapshot"])
+      self.assertEqual(stale["incremental"]["status"], "regression")
+      self.assertIn("测试报告已过期", handoff(stale)["markdown"])
+      with self.assertRaisesRegex(ValueError, "范围"):
+        check(cutoff, "stale", ordinary["snapshot"])
+      later = (cutoff + 1000) * 1000000
+      os.utime(xml, ns=(later, later))
+      fresh = check(cutoff, "passed", stale["snapshot"])
+      improved = {row["metric"] for row in fresh["incremental"]["improvements"]}
+      self.assertTrue({"passedMethods", "starterTestPassed"} <= improved)
+      for invalid in (True, cutoff // 1000, cutoff * 1000000, -1, str(cutoff)):
+        with self.assertRaisesRegex(ValueError, "毫秒"):
+          check(invalid, "stale")
+      for options in ({}, {"review": True, "injection_summary": True, "compare_qualifiers": True}):
+        with self.assertRaisesRegex(ValueError, "完整 review"):
+          plan(ROOT, project, None, "pay-jsapi", {}, reports_after_ms=cutoff, **options)
+
   def test_maven_launch_inputs_expire_business_and_starter_reports(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

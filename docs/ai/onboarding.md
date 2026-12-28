@@ -814,12 +814,25 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在测试源码所属模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。
 
+只验收本次构建时，在启动测试前记录同一台机器的 Unix 毫秒时间戳。以下示例从 WxJava 源码目录运行，`app` 指向已导出的 JSAPI 示例工程。
+
+```shell
+app=/absolute/path/to/checkout
+started=$(python3 -c 'import time; print(time.time_ns() // 1000000)')
+mvn -f "$app/pom.xml" test &&
+  python3 -B scripts/ai-docs/wxjava.py plan pay-jsapi --project "$app" --review --reports-after-ms "$started"
+```
+
+MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。完整方案的 `reportsAfterMs` 回显起点。测试类、已匹配方法和 Starter 报告须晚于该毫秒，并满足下面的文件时效检查。未传时继续审查历史记录。增量比较时两次都启用此选项，每次测试前重新取值。快照只记录是否启用，不保存具体时间。
+
+即使构建成功，Maven 的 `-DskipTests` 或 Gradle 的 `-x test` 也可能留下旧报告。以 `execution.status` 为准，`counts` 可能来自历史记录。若 Gradle 复用上次结果，可按项目实际任务执行 `./gradlew :app:test --rerun-tasks`。文件时间无法区分新跑出的报告和刚复制或从缓存恢复的旧报告，仍要核对构建日志。
+
 | status | 如何处理 |
 |---|---|
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 构建、配置、测试源码或相关调用文件在报告生成后有更新。请重新运行测试 |
+| stale | 报告未晚于指定起点，或构建、配置、测试源码及相关调用文件在报告生成后有更新。请重新运行测试 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 

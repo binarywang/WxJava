@@ -305,6 +305,15 @@ class LoginTest {
       self.assertNotIn("LoginTest.java", after.read_text())
       self.assertIn("passedMethods", [item["metric"] for item in result["incremental"]["improvements"]])
       self.assertEqual(result["incremental"]["status"], "review")
+      cutoff = report.stat().st_mtime_ns // 1000000
+      scoped = project / "scoped.json"
+      subprocess.check_output([*command, "--reports-after-ms", str(cutoff - 1000), "--save-snapshot", str(scoped)])
+      expired = subprocess.run([*command, "--reports-after-ms", str(cutoff), "--baseline", str(scoped),
+                                "--fail-on-regression"], capture_output=True)
+      self.assertEqual(expired.returncode, 1)
+      self.assertIn("passedMethods", [r["metric"] for r in json.loads(expired.stdout)["incremental"]["regressions"]])
+      self.assertEqual(subprocess.run([*command, "--reports-after-ms", str(cutoff // 1000)],
+                                      capture_output=True).returncode, 2)
       report.write_text('<testsuite><testcase classname="LoginTest" name="privateCase"><failure/></testcase></testsuite>')
       run = subprocess.run([*command, "--baseline", str(after), "--fail-on-regression"], capture_output=True)
       self.assertEqual(run.returncode, 1)

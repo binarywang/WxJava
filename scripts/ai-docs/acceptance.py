@@ -62,8 +62,11 @@ def metrics(step):
 
 
 def snapshot(plan, builds, answers, verify, compare):
-  return {"format": 1, "scope": {"topic": plan["topic"], "answers": answers, "builds": list(builds),
-                                 "verify": verify, "compareQualifiers": compare},
+  scope = {"topic": plan["topic"], "answers": answers, "builds": list(builds),
+           "verify": verify, "compareQualifiers": compare}
+  if "reportsAfterMs" in plan:
+    scope["reportsAfterRunStart"] = True
+  return {"format": 1, "scope": scope,
           "indexVersion": plan["indexVersion"], "scenarios": {s["scenario"]: metrics(s) for s in plan["steps"]}}
 
 

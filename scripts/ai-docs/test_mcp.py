@@ -28,6 +28,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           project = Path(options[options.index("--project") + 1])
           properties = project / "gradle.properties"
           report = project / "build/test-results/test/TEST-LoginTest.xml"
+          cutoff = report.stat().st_mtime_ns // 1000000
+          stale = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True,
+                                  reports_after_ms=cutoff, with_snapshot=True)
+          self.assertEqual(stale["reportsAfterMs"], cutoff)
+          self.assertTrue(stale["snapshot"]["scope"]["reportsAfterRunStart"])
+          self.assertEqual(stale["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
           later = report.stat().st_mtime_ns + 1000000000
           properties.write_text("wxVersion=private-build-value")
           try:

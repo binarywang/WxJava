@@ -356,7 +356,13 @@ def route(root, topic, catalog):
 
 
 def plan(root, project, local, topic, answers, build="", verify=False, review=False, compare_qualifiers=False,
-         injection_summary=False, injection_detail=None, include_builds=None, with_snapshot=False, baseline=None):
+         injection_summary=False, injection_detail=None, include_builds=None, with_snapshot=False, baseline=None,
+         reports_after_ms=None):
+  if reports_after_ms is not None:
+    if not review or injection_summary or injection_detail is not None:
+      raise ValueError("限定测试报告时间需要完整 review")
+    if type(reports_after_ms) is not int or not 10**12 <= reports_after_ms < 10**13:
+      raise ValueError("请传入测试开始前记录的 13 位 Unix 毫秒时间戳")
   if (with_snapshot or baseline is not None) and (not review or injection_summary or injection_detail is not None):
     raise ValueError("增量验收需要完整 review，不能与注入摘要或单项详情同时使用")
   if injection_detail is not None:
@@ -535,7 +541,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       inputs.update(builds[item].get("mavenParents", []))
       if "gradleCatalog" in builds[item]:
         inputs.add(builds[item]["gradleCatalog"])
-    attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"))
+    attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
+                   reports_after_ms=reports_after_ms)
+    if reports_after_ms is not None:
+      notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:
@@ -549,6 +558,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             "checklist": ["核对构建文件、激活配置与候选组件，优先复用现有实现",
                           "按场景验收项补充 Mock 和失败路径测试，在实际模块编译并运行",
                           "获授权后在测试环境联调，核对回调和业务结果，日志脱敏"]}
+  if reports_after_ms is not None:
+    result["reportsAfterMs"] = reports_after_ms
   if with_snapshot or baseline is not None:
     result["snapshot"] = snapshot(result, selected.values(), answers, verify, compare_qualifiers)
     if baseline is not None:

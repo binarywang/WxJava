@@ -203,7 +203,7 @@ def gradle_inputs(project, builds):
         yield path.relative_to(project)
 
 
-def attach_reports(project, builds, steps, classes, shared_inputs, starter=None):
+def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, reports_after_ms=None):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
@@ -223,6 +223,9 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None)
   selected = builds.values()
   inputs_to_check = {*selected, *shared_inputs, *gradle_inputs(project, selected), *maven_inputs(project, selected)}
   shared_timestamp = input_timestamp(project, inputs_to_check)
+  if shared_timestamp is not None and reports_after_ms is not None:
+    # Require a later millisecond, even if the filesystem provides finer precision.
+    shared_timestamp = max(shared_timestamp, (reports_after_ms + 1) * 1_000_000)
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored
