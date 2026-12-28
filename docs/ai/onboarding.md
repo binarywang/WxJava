@@ -393,7 +393,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | http-proxy、shared-redis | 代理配置来源与端口、跨节点令牌共享及应用隔离 |
 
 1. 按 anchor 找到 SDK 方法。sites 按相对路径及行号最多列出五处调用，truncated 表示还有其他位置。没有匹配时检查业务封装、实际依赖和调用方式。
-2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
+2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道按每次 `createOrderV3` 的首参区分。工具能识别 `TradeTypeEnum.NATIVE` 和从 SDK 枚举静态导入的 `NATIVE`，也会检查 Mockito 的 `eq(NATIVE)`。遇到动态参数或同名变量时，需人工核对参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
 审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，分两处核对。

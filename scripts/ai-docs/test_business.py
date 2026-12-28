@@ -669,6 +669,41 @@ class App {
     self.assertIn("WxMpConfigStorageHolder.remove", observed)
     self.assertNotIn("cleanupInFinally", observed)
 
+  def test_static_trade_import_scopes_payment_calls_and_assertions(self):
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    sdk = "com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum"
+    for imported in ("NATIVE", "*"):
+      header = PAY_IMPORT + f"import static {sdk}.{imported};\n"
+      self.java.write_text(header + """class Entry {
+  void create(WxPayService pay) {
+    pay.createOrderV3(
+        NATIVE, request);
+  }
+}""")
+      (tests / "EntryTest.java").write_text(header + """class EntryTest {
+  @Test void checkout(WxPayService pay) {
+    verify(pay).createOrderV3(eq(NATIVE), any());
+  }
+}""")
+      for scenario in ("pay-jsapi", "pay-app", "pay-h5"):
+        review = self.review(scenario)
+        self.assertFalse(review["calls"] or review["business"]["sites"] or review["testCandidates"])
+      review = self.review("pay-native")
+      self.assertEqual(review["business"]["sites"][0]["observed"], {"TradeTypeEnum.NATIVE": 6})
+      method = review["testCandidates"][0]["methods"][0]
+      self.assertEqual(method["calls"], [{"kind": "verify", "line": 5}])
+      self.assertIn("pay_channel", method["assertions"][0]["checks"])
+
+  def test_unresolved_static_trade_arguments_remain_dynamic(self):
+    sdk = "com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum"
+    for prefix, parameter in ((f"// import static {sdk}.APP;", ""), ("import static other.TradeTypeEnum.APP;", ""),
+                              (f"import static {sdk}.APP;", ", TradeTypeEnum APP")):
+      self.java.write_text(PAY_IMPORT + prefix + "\nclass Entry { void create(WxPayService pay" + parameter
+                           + ") { pay.createOrderV3(APP, request); } }")
+      self.assertFalse(self.review("pay-app")["business"]["sites"][0]["observed"])
+      self.assertTrue(self.review("pay-native")["business"]["sites"])
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;

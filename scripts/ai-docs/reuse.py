@@ -17,12 +17,27 @@ DECLARATION = re.compile(r"\b((?:[a-z_]\w*\.)*[A-Z][\w$]*)\s+([\w$]+)\s*(?=[,;=)
 THIS = re.compile(r"this\s*\.")
 CALL = re.compile(r"(?<![\w$.])(?:this\s*\.\s*)?([\w$]+)((?:\s*\.\s*\w+\s*\(\s*\))*\s*\.\s*\w+\s*\()")
 CHANNELS = {"pay-jsapi": "JSAPI", "pay-app": "APP", "pay-h5": "H5", "pay-native": "NATIVE"}
+STATIC_TRADE = re.compile(r"\bimport\s+static\s+com\.github\.binarywang\.wxpay\.bean\.result\.enums\."
+                          r"TradeTypeEnum\.(\w+|\*)\s*;")
+BARE_TRADE = re.compile(r"(\bcreateOrderV3\s*\(\s*(?P<matcher>(?:[\w.]+\.)?eq\s*\(\s*)?)"
+                        r"(?P<channel>\w+)(?=\s*(?(matcher)\)\s*),)")
 TRADE_TYPE = re.compile(r"\s*(?P<matcher>(?:[\w.]+\.)?eq\s*\(\s*)?(?:[\w.]+\.)?TradeTypeEnum\s*\.\s*"
                         r"(?P<channel>\w+)\s*(?(matcher)\)\s*),")
 
 
 def clean(source):
-  return IGNORED.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
+  source = IGNORED.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
+  if "createOrderV3" not in source:
+    return source
+  imports = set(STATIC_TRADE.findall(source))
+  if not imports:
+    return source
+  # Normalize before computing offsets so SDK calls and Mockito assertions see the same channel.
+  channels = set(CHANNELS.values())
+  if "*" not in imports:
+    channels.intersection_update(imports)
+  channels.difference_update(m[1] for m in re.finditer(r"\b(?:TradeTypeEnum|var)\s+(\w+)\b", source))
+  return BARE_TRADE.sub(lambda m: m[1] + "TradeTypeEnum." + m["channel"] if m["channel"] in channels else m[0], source)
 
 
 def declarations(source, types):
