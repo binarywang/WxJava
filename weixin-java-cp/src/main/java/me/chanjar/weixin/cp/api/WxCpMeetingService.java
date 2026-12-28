@@ -1403,4 +1403,20 @@ public interface WxCpMeetingService {
   default void setWebinarGuests(String meetingId, List<WxCpWebinarGuests.Guest> guests) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现更新网络研讨会嘉宾列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98882">管理网络研讨会暖场配置</a>。
+   * 同时提供图片和视频时仅使用图片。提交后可通过网络研讨会暖场上传结果事件获取处理结果。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param picture 暖场图片地址，可选，PNG或JPG，不超过5MB
+   * @param video 暖场视频地址，可选，MP4，不超过1GB
+   * @param allowInvitations 是否允许参会者邀请其他成员，省略时默认允许
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void updateWebinarWarmUp(
+    String meetingId, String picture, String video, Boolean allowInvitations) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现管理网络研讨会暖场配置");
+  }
 }

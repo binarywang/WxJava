@@ -180,4 +180,38 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
     WxCpWebinarGuests.Guest guest = new WxCpWebinarGuests.Guest().setGuestType(2).setGuestName("来宾");
     service.setWebinarGuests("01", Collections.singletonList(guest));
   }
+
+  @Test
+  public void updateWebinarWarmUp() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update_warm_up", "{\"errcode\":0}");
+    service.updateWebinarWarmUp("01", null, "https://example.test/warm.mp4", false);
+    assertBody("{\"meetingid\":\"01\",\"warm_up_video\":\"https://example.test/warm.mp4\","
+      + "\"allow_attendees_invite_others\":false}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updateWebinarWarmUpRejectsInvalidInput() throws Exception {
+    service.updateWebinarWarmUp(" ", "a.png", null, true);
+  }
+
+  @Test
+  public void updateWebinarWarmUpPrefersPicture() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update_warm_up", "{\"errcode\":0}");
+    service.updateWebinarWarmUp("01", "a.png", "b.mp4", true);
+    assertBody("{\"meetingid\":\"01\",\"warm_up_picture\":\"a.png\",\"allow_attendees_invite_others\":true}");
+  }
+
+  @Test
+  public void updateWebinarWarmUpOnlyChangesInvitations() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update_warm_up", "{\"errcode\":0}");
+    service.updateWebinarWarmUp("01", null, null, false);
+    assertBody("{\"meetingid\":\"01\",\"allow_attendees_invite_others\":false}");
+  }
+
+  @Test
+  public void updateWebinarWarmUpWithImage() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update_warm_up", "{\"errcode\":0}");
+    service.updateWebinarWarmUp("01", "https://example.test/warm.png", null, null);
+    assertBody("{\"meetingid\":\"01\",\"warm_up_picture\":\"https://example.test/warm.png\"}");
+  }
 }

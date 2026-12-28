@@ -705,6 +705,9 @@ public interface WxCpApiPathConsts {
     /** 更新网络研讨会嘉宾列表。 */
     String MEETING_SET_WEBINAR_GUESTS = "/cgi-bin/meeting/webinar/update_guest_list";
 
+    /** 管理网络研讨会暖场配置。 */
+    String MEETING_UPDATE_WEBINAR_WARM_UP = "/cgi-bin/meeting/webinar/update_warm_up";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

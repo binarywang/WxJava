@@ -1433,4 +1433,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.add("guests", WxCpGsonBuilder.create().toJsonTree(guests));
     sendMeeting(MEETING_SET_WEBINAR_GUESTS, body);
   }
+
+  @Override
+  public void updateWebinarWarmUp(
+    String meetingId, String picture, String video, Boolean allowInvitations) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (StringUtils.isNotBlank(picture)) {
+      body.addProperty("warm_up_picture", picture);
+    } else if (StringUtils.isNotBlank(video)) {
+      body.addProperty("warm_up_video", video);
+    }
+    if (allowInvitations != null) {
+      body.addProperty("allow_attendees_invite_others", allowInvitations);
+    }
+    sendMeeting(MEETING_UPDATE_WEBINAR_WARM_UP, body);
+  }
 }
