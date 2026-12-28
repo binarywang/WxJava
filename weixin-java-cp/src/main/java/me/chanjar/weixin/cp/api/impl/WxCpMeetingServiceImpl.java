@@ -248,4 +248,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
     return queryEnrollmentIds(MEETING_GET_ENROLLMENT_IDS, meetingId, tmpOpenIds, sortingRules);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentIds getWebinarEnrollmentIds(
+    String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
+    return queryEnrollmentIds(MEETING_GET_WEBINAR_ENROLLMENT_IDS, meetingId, tmpOpenIds, sortingRules);
+  }
 }

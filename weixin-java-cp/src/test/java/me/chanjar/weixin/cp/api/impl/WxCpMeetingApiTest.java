@@ -234,4 +234,20 @@ public class WxCpMeetingApiTest {
   public void rejectsLargeMeetingEnrollmentQuery() throws Exception {
     service.getEnrollmentIds("01", Collections.nCopies(501, "t1"), null);
   }
+
+  @Test
+  public void getWebinarEnrollmentIdsByTemporaryId() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/query_by_tmp_openid", "{\"enroll_id_list\":[{\"tmp_openid\":\"t1\",\"enroll_id\":\"0002\"}]}");
+    WxCpMeetingEnrollmentIds result = service.getWebinarEnrollmentIds("01", Arrays.asList("t1", "t2"), 2);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("sorting_rules").getAsInt(), 2);
+    assertEquals(body.get("tmp_openid_list").toString(), "[\"t1\",\"t2\"]");
+    assertEquals(result.getEnrollIdList().get(0).getTmpOpenId(), "t1");
+    assertEquals(result.getEnrollIdList().get(0).getEnrollId(), "0002");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsLargeWebinarEnrollmentQuery() throws Exception {
+    service.getWebinarEnrollmentIds("01", Collections.nCopies(501, "t1"), null);
+  }
 }

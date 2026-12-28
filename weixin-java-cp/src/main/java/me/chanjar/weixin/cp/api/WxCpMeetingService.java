@@ -229,4 +229,19 @@ public interface WxCpMeetingService {
     String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议成员报名 ID");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98873">获取网络研讨会成员报名 ID</a>。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param tmpOpenIds 当场会议的成员临时ID，最多500个
+   * @param sortingRules 可选，1优先手机号导入，2优先手动报名
+   * @return 已报名成员的临时ID及对应报名ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentIds getWebinarEnrollmentIds(
+    String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会成员报名 ID");
+  }
 }
