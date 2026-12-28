@@ -2,7 +2,9 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外分账。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -72,4 +74,15 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   String getRefundBillDownloadUrl(String billDate, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024892">请求分账</a>。
+   * 支付成功后异步分账。每笔订单最多请求 50 次，每次最多 50 个接收方。
+   * 同一次请求重试沿用原分账单号，多次分账须更换分账单号。
+   *
+   * @param request 订单标识、分账明细及是否解冻剩余资金
+   * @return 受理结果，最终状态通过 queryOrder 查询
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingOrder requestSharing(GlobalProfitSharingRequest request) throws WxPayException;
 }

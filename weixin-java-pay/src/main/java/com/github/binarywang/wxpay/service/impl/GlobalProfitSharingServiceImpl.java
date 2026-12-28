@@ -2,10 +2,13 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
@@ -78,5 +81,50 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
   @Override
   public String getRefundBillDownloadUrl(String billDate, String subMchId) throws WxPayException {
     return billUrl("/v3/global/profit-sharing/refunds/bill-download-url", billDate, subMchId);
+  }
+
+  private static void checkOrder(String transactionId, String outOrderNo) throws WxPayException {
+    if (StringUtils.isBlank(transactionId) || outOrderNo == null || !outOrderNo.matches("[0-9a-zA-Z_-]{1,64}")) {
+      throw new WxPayException("请提供微信支付订单号和有效的商户分账单号");
+    }
+  }
+
+  private void prepareReceivers(GlobalProfitSharingRequest request) throws WxPayException {
+    if (request.getReceivers() == null) {
+      return;
+    }
+    if (request.getReceivers().isEmpty() || request.getReceivers().size() > 50) {
+      throw new WxPayException("指定接收方时须提供 1 至 50 条分账明细");
+    }
+    for (GlobalProfitSharingRequest.Receiver receiver : request.getReceivers()) {
+      if (receiver == null || receiver.getAmount() == null || receiver.getAmount() <= 0
+        || !"CNY".equals(receiver.getCurrency())
+        || StringUtils.isAnyBlank(receiver.getType(), receiver.getAccount(), receiver.getDescription())) {
+        throw new WxPayException("请检查分账明细中的接收方、币种、金额和描述");
+      }
+      if (("PERSONAL_OPENID".equals(receiver.getType()) && StringUtils.isBlank(request.getAppId()))
+        || ("PERSONAL_SUB_OPENID".equals(receiver.getType()) && StringUtils.isBlank(request.getSubAppId()))) {
+        throw new WxPayException("个人分账接收方须提供对应的应用 ID");
+      }
+      if (StringUtils.isNotBlank(receiver.getName())) {
+        if (!Boolean.TRUE.equals(receiver.getAuthorized())) {
+          throw new WxPayException("提供分账个人接收方姓名前须获得授权");
+        }
+        RsaCryptoUtil.encryptFields(receiver, payService.getConfig().getVerifier().getValidCertificate());
+      }
+    }
+  }
+
+  @Override
+  public GlobalProfitSharingOrder requestSharing(GlobalProfitSharingRequest request) throws WxPayException {
+    checkOrder(request.getTransactionId(), request.getOutOrderNo());
+    if (request.getUnfreezeUnsplit() == null) {
+      throw new WxPayException("请明确是否解冻剩余未分账资金");
+    }
+    GlobalProfitSharingRequest copy = GSON.fromJson(GSON.toJsonTree(request), GlobalProfitSharingRequest.class);
+    prepareReceivers(copy);
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/orders";
+    String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(copy));
+    return GSON.fromJson(result, GlobalProfitSharingOrder.class);
   }
 }
