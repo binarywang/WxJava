@@ -210,4 +210,9 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
   public WxCpWeDriveVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
     return changeVipUsers(WEDRIVE_VIP_BATCH_ADD, userIds);
   }
+
+  @Override
+  public WxCpWeDriveVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
+    return changeVipUsers(WEDRIVE_VIP_BATCH_DEL, userIds);
+  }
 }

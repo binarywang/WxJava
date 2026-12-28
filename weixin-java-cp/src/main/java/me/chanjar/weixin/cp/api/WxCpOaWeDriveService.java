@@ -301,4 +301,17 @@ public interface WxCpOaWeDriveService {
   default WxCpWeDriveVipResult batchAddVipUsers(List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持微盘批量分配高级功能账号");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99513">微盘批量撤销高级功能账号</a>。
+   * 仅限已配置微盘调用权限的自建应用。
+   *
+   * @param userIds 应用可见范围内的成员ID，单次最多100名
+   * @return 成功和失败的成员ID列表
+   * @throws IllegalArgumentException 成员列表为空、含空白ID或超过100名
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWeDriveVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持微盘批量撤销高级功能账号");
+  }
 }

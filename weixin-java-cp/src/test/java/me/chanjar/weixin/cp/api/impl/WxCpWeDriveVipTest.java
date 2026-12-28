@@ -42,4 +42,19 @@ public class WxCpWeDriveVipTest {
   public void batchAddVipUsersChecksMemberCount() throws Exception {
     new WxCpOaWeDriveServiceImpl(cp).batchAddVipUsers(Collections.nCopies(101, "u"));
   }
+
+  @Test
+  public void batchDeleteVipUsersReadsPartialSuccess() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/wedrive/vip/batch_del", "{\"userid_list\":[\"one\",\"two\"]}"))
+      .thenReturn("{\"errcode\":0,\"succ_userid_list\":[\"one\"],\"fail_userid_list\":[\"two\"]}");
+    WxCpWeDriveVipResult result = new WxCpOaWeDriveServiceImpl(cp).batchDeleteVipUsers(Arrays.asList("one", "two"));
+    assertTrue(result.success());
+    assertEquals(result.getSuccessUserIdList(), Collections.singletonList("one"));
+    assertEquals(result.getFailedUserIdList(), Collections.singletonList("two"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void batchDeleteVipUsersChecksMemberCount() throws Exception {
+    new WxCpOaWeDriveServiceImpl(cp).batchDeleteVipUsers(Collections.nCopies(101, "u"));
+  }
 }
