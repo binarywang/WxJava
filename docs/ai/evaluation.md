@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [pay-order-query](#支付与公众号) 验证只读支付查单，或指定 [boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [pay-order-query](#支付与公众号) 验证只读支付查单、[miniapp-subscribe](#小程序订阅消息) 验证授权和发送去重、[boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -76,6 +76,19 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/order-query-trial --case p
 ```
 
 将生成的 `target/order-query-trial/pay-order-query` 目录交给 Agent。交付后先审阅源码，再按[实测流程](#测试实际-agent)使用相同的 `--case pay-order-query` 评分。
+
+## 小程序订阅消息
+
+`miniapp-subscribe` 使用 Java 8 和 Maven。将生成的 `target/subscribe-trial/miniapp-subscribe` 目录交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Subscribe.md)接入原生 SDK，并复用已有的 [Notifications](../../scripts/ai-docs/evaluation/Notifications.java) 组件。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-subscribe
+python3 -B scripts/ai-docs/evaluate.py prepare target/subscribe-trial --case miniapp-subscribe
+```
+
+交付后审阅源码，确认可信再按[实测流程](#测试实际-agent)用相同的 `--case miniapp-subscribe` 评分。验收会检查无权限、未订阅、应用不匹配和字段无效时是否拒绝发送，检查 SDK 序列化后的收件人、模板 ID、`thing1` 和 20 字符边界，并重复提交同一事件。正常返回才登记 ACCEPTED，异常时登记 UNKNOWN，保留原异常且不重发。
+
+组件只模拟单个事件的授权和占用。真实项目仍需按[接入指南](scenarios/miniapp-subscribe.md)实现持久化去重和结果核对。ACCEPTED 表示发送请求已受理，不能据此判断用户已收到消息。
 
 ## Spring MVC 登录接入
 

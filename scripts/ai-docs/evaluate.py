@@ -59,6 +59,7 @@ ALL_CASES = {
   **CASES,
   WEB: Exercise(8, STARTER, name="WebLogin"),
   "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
+  "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
 }
 PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
 BRIDGE = JAVA / "wxjava/SessionBridge.java"
@@ -211,6 +212,7 @@ def diagnostic(stage, name, stderr):
     "Refund": "核对原订单总额、退款额、固定退款单号和成功状态确认",
     "RefundFollowup": "核对查询只读、退款通知类型与状态、订单与退款金额和重复成功通知的处理",
     "Message": "核对签名失败分支、目标账号及回复收发方",
+    "Subscribe": "核对订阅授权和事件去重、应用归属、收件人、模板字段及发送异常时的登记结果",
     "Account": "核对账号选择失败的处理和异常路径上的上下文清理",
   }
   result = {"stage": stage, "next": hints[name]}

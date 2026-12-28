@@ -832,23 +832,18 @@ dependencies {
     with self.assertRaises(FileExistsError):
       prepare(trial)
 
-  def test_payment_order_query_is_read_only(self):
-    case = "pay-order-query"
+  def assert_optional_exercise(self, case, name, component, hint, mistakes):
     self.assertNotIn(case, CASES)
     trial = self.root.parent / "trial"
     prepare(trial, cases=[case])
-    self.assertEqual({p.name for p in trial.rglob("*") if p.is_file()}, {"TASK.md", "pom.xml", "Order.java"})
+    self.assertEqual({p.name for p in trial.rglob("*") if p.is_file()}, {"TASK.md", "pom.xml", component + ".java"})
     solved = self.root.parent / "solved"
     prepare(solved, True, [case])
-    adapter = solved / case / JAVA / "OrderQueryAdapter.java"
+    adapter = solved / case / JAVA / (name + "Adapter.java")
     source = adapter.read_text()
     result = grade(solved, case, os.environ["JAVA_HOME"])
     self.assertEqual(result["behavior"], "pass", result)
-    for original, mistake in [
-        ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
-        ("amount.getTotal()", "amount.getPayerTotal()"),
-        ("order.merchant.equals(row.getMchid())", "true"),
-        ("return state;", "order.credit(row.getTransactionId()); return state;")]:
+    for original, mistake in mistakes:
       with self.subTest(mistake=mistake):
         self.assertIn(original, source)
         adapter.write_text(source.replace(original, mistake))
@@ -858,9 +853,27 @@ dependencies {
         self.assertEqual(result["behavior"], "fail", result)
         detail, = result["diagnostics"]
         self.assertEqual(detail["stage"], "behavior")
-        self.assertIn("查单", detail["next"])
-        self.assertEqual(detail["file"], "OrderQueryAcceptance.java")
+        self.assertIn(hint, detail["next"])
+        self.assertEqual(detail["file"], name + "Acceptance.java")
         self.assertGreater(detail["line"], 0)
+
+  def test_payment_order_query_is_read_only(self):
+    self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [
+        ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
+        ("amount.getTotal()", "amount.getPayerTotal()"),
+        ("order.merchant.equals(row.getMchid())", "true"),
+        ("return state;", "order.credit(row.getTransactionId()); return state;")])
+
+  def test_subscribe_requires_a_valid_claim_and_records_delivery_outcome(self):
+    self.assert_optional_exercise("miniapp-subscribe", "Subscribe", "Notifications", "订阅", [
+        ("claimIfPending(operator,", 'claimIfPending("operator",'),
+        ("!appId.equals(event.appId)", "false"),
+        ("event.title.length() > 20", "event.title.length() >= 20"),
+        (".toUser(event.openId)", ".toUser(operator)"),
+        ('"thing1"', '"thing2"'),
+        ("wx.getSubscribeService().sendSubscribeMsg(message);",
+         "for (int i = 0; i < 2; i++) wx.getSubscribeService().sendSubscribeMsg(message);"),
+        ("Outcome.UNKNOWN", "Outcome.ACCEPTED")])
 
   def test_business_exercises_reject_compilable_mistakes(self):
     mistakes = [
