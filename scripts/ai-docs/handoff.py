@@ -86,6 +86,8 @@ def handoff(result):
       lines.append(f"- 静态定位 {len(review['calls'])} 个调用文件、{len(methods)} 个测试方法。"
                    f"方法报告通过 {status['passed']} 个，失败或不稳定 {status['failed'] + status['flaky']} 个。"
                    "仍需执行实际项目测试。")
+      if status["stale"]:
+        lines.append(f"- {status['stale']} 个方法的测试报告已过期，按当前依赖、配置和源码重新运行后再验收。")
     acceptance = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", step["acceptance"])
     lines.extend(["- 待联调与回归，" + " ".join(acceptance.split()), ""])
   if result.get("incremental"):

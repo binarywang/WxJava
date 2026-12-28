@@ -46,7 +46,7 @@ def candidates(project, builds, selected, steps, review):
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
-              "startupConfigs": [], "configurationChecks": {},
+              "startupConfigs": [], "configurationChecks": {}, "reportInputs": set(),
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
@@ -59,11 +59,15 @@ def candidates(project, builds, selected, steps, review):
   for module, path in selected_files:
     relative = path.relative_to(project)
     startup = module == evidence["startupModule"]
+    config = re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name)
     if review:
       collect(path, relative, scenarios, evidence, startup)
+      if config:
+        # Test resources can invalidate a run but cannot supply production configuration.
+        evidence["reportInputs"].add(relative)
     if "test" in relative.parts:
       continue
-    if re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
+    if config:
       role = "配置"
       if startup:
         evidence["startupConfigs"].append(path)
@@ -407,8 +411,12 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       return {"status": "review", "topic": topic, "indexVersion": version, "build": build, **scope,
               "unreadableFiles": evidence["unreadable"],
               **summarize_injections(steps, topic, identity, injection_detail), "notes": notes}
-    parents = {path for item in selected.values() for path in builds[item].get("mavenParents", [])}
-    attach_reports(project, selected, steps, evidence["classes"], parents, evidence.get("starterTest"))
+    inputs = evidence["reportInputs"]
+    for item in selected.values():
+      inputs.update(builds[item].get("mavenParents", []))
+      if "gradleCatalog" in builds[item]:
+        inputs.add(builds[item]["gradleCatalog"])
+    attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"))
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:

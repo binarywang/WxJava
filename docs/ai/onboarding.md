@@ -615,11 +615,19 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 | passed | 该报告中匹配的测试用例均通过，仍需确认实际运行范围和断言 |
 | failed / flaky | 检查失败、执行错误或重试记录，修复后重跑 |
 | skipped / partial | 全部或部分用例被跳过，核实测试条件 |
-| stale | 报告早于测试源码、模块构建文件、直接调用文件或返回的调用线索涉及的文件（含接口、实现候选、工厂方法、Lombok 配置和已定位的编译类），建议重新执行 |
+| stale | 构建、配置、测试源码或相关调用文件在报告生成后有更新。请重新运行测试 |
 | ambiguous | 同一测试类有多份最新报告且修改时间相同，需人工确认 |
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 
-有多份报告时选修改时间最新的一份，matchedReports 表示匹配份数。counts 为该类的历史计数。时间戳无法证明依赖、配置、分支或间接调用未改变。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
+有多份报告时选修改时间最新的一份，matchedReports 表示匹配份数。counts 为该类的历史计数。报告过期时，已匹配的方法也标为 `stale`，快照将其计入 `unverifiedMethods`，交付清单会提示重跑。
+
+检查报告时效时，工具会核对以下文件的修改时间。
+
+- 启动模块和指定附加模块的构建文件、已识别的本地父 POM 和实际引用的 Gradle 版本目录 `gradle/libs.versions.toml`。引用的版本目录缺失或通过符号链接提供时，已匹配的执行记录标为 `unknown`。
+- 这些模块中的 `application`、`app` 及其带 profile 的 properties、yml 和 yaml 文件。测试资源也参与时间比较，但不能补齐生产配置。因为无法静态确认激活的 profile，未启用的配置更新也可能触发重跑提示。
+- 测试源码、直接调用文件和返回的调用线索涉及的文件，包括接口、实现候选、工厂方法、Lombok 配置和已定位的编译类。
+
+时间戳无法识别所有文件删除、外部配置、依赖或分支变化。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
 
 对[独立工程的启动测试](templates/README.md#验证真实-starter-装配)，另看 `review.starterTest.execution`。工具按导出路径、类、方法和 Controller 断言识别所选启动模块的 `WxJavaStarterTest`，只读取该方法的报告。附加模块的同名报告不算。导出的 YAML、Controller 或 Service 更新后需重跑。移动、重命名或改写测试后可能无法识别，请直接核对构建结果。
 

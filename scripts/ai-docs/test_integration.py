@@ -525,6 +525,71 @@ class IntegrationTests(unittest.TestCase):
       os.utime(parent, (future, future))
       self.assertEqual(run()["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
 
+  def test_report_freshness_tracks_selected_configs_and_gradle_catalog(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      def write(path, content):
+        file = root / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text(content)
+        return file
+
+      write("settings.gradle.kts", 'include("app", "lib", "other")')
+      write("app/build.gradle.kts", "dependencies { implementation(libs.wx.mini) }")
+      catalog = write("gradle/libs.versions.toml",
+                      '[libraries]\nwx-mini = "com.github.binarywang:weixin-java-miniapp:4.8.7.B"')
+      write("app/src/test/java/LoginTest.java", "import cn.binarywang.wx.miniapp.api.WxMaService; "
+            "class LoginTest { @Test void login(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}")
+      write("lib/build.gradle", "")
+      write("other/build.gradle", "")
+      report = write("app/build/test-results/test/TEST-LoginTest.xml",
+                     '<testsuite><testcase classname="LoginTest" name="login()"/></testsuite>')
+      now = report.stat().st_mtime_ns
+      later = now + 1000000000
+      other = write("other/application.yml", "wx: private-value")
+      os.utime(other, ns=(later, later))
+      (root / "app/application.yaml").symlink_to(other)
+
+      def check(expected, baseline=None):
+        result = plan(ROOT, root, None, "miniapp-login", {}, build="app/build.gradle.kts",
+                      include_builds=["lib/build.gradle"], review=True, with_snapshot=True, baseline=baseline)
+        markdown = handoff(result)["markdown"]
+        self.assertNotIn("private-value", json.dumps(result) + markdown)
+        self.assertEqual("测试报告已过期" in markdown, expected == "stale")
+        candidate, = result["steps"][0]["review"]["testCandidates"]
+        method, = candidate["methods"]
+        self.assertEqual(candidate["execution"]["status"], expected)
+        self.assertEqual(method["execution"]["status"], expected)
+        metrics = result["snapshot"]["scenarios"]["miniapp-login"]
+        self.assertEqual(metrics["evidence"]["passedMethods"], int(expected == "passed"))
+        self.assertEqual(metrics["gaps"]["unverifiedMethods"], int(expected != "passed"))
+        return result
+
+      inputs = [catalog, write("app/src/main/resources/application-prod.yaml", "wx: private-value"),
+                write("app/src/test/resources/application.properties", "wx.miniapp.appid=private-value"),
+                write("lib/app.yml", "wx: private-value")]
+      for path in inputs:
+        os.utime(path, ns=(now, now))
+      initial = check("passed")
+      for path in inputs:
+        with self.subTest(input=path.name):
+          os.utime(path, ns=(later, later))
+          stale = check("stale", initial["snapshot"])
+          self.assertIn("passedMethods", [row["metric"] for row in stale["incremental"]["regressions"]])
+          os.utime(report, ns=(later, later))
+          fresh = check("passed", stale["snapshot"])
+          self.assertIn("passedMethods", [row["metric"] for row in fresh["incremental"]["improvements"]])
+          later += 1000000000
+      old = catalog.rename(catalog.with_name("saved.toml"))
+      check("unknown")
+      catalog.symlink_to(old)
+      check("unknown")
+      catalog.unlink()
+      old.rename(catalog)
+      moved = catalog.parent.rename(root / "saved")
+      catalog.parent.symlink_to(moved, target_is_directory=True)
+      check("unknown")
+
   def test_configuration_checks_use_the_startup_module_and_hide_values(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

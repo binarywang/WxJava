@@ -1,5 +1,6 @@
 """Read class and exact method JUnit XML evidence without exposing test output."""
 from pathlib import Path
+from stat import S_ISREG
 import xml.etree.ElementTree as ET
 
 if __package__:
@@ -134,7 +135,24 @@ def business_sources(business):
         yield factory["implementation"]["file"]
 
 
-def latest_result(project, matches, sources, method=None):
+def input_timestamp(project, sources):
+  """Use the latest input change, or unknown for missing files and excluded links."""
+  latest = 0
+  try:
+    for source in sources:
+      path = project / source
+      if path.parent.is_symlink():
+        return None
+      info = path.lstat()
+      if not S_ISREG(info.st_mode):
+        return None
+      latest = max(latest, info.st_mtime_ns)
+  except OSError:
+    return None
+  return latest
+
+
+def latest_result(project, matches, sources, shared_timestamp, method=None):
   if not matches:
     return {"status": "unknown"}, {}
   timestamp, folder, (counts, methods) = max(matches, key=lambda row: row[0])
@@ -145,15 +163,15 @@ def latest_result(project, matches, sources, method=None):
       return {"status": "unknown"}, {}
     counts = methods[method]
   status = outcome(counts)
-  try:
-    if any((project / file).stat().st_mtime_ns > timestamp for file in sources):
-      status = "stale"
-  except OSError:
+  changed = input_timestamp(project, sources)
+  if shared_timestamp is None or changed is None:
     status = "unknown"
+  elif max(shared_timestamp, changed) > timestamp:
+    status = "stale"
   return {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}, methods
 
 
-def attach_reports(project, builds, steps, classes, parents, starter=None):
+def attach_reports(project, builds, steps, classes, shared_inputs, starter=None):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
@@ -170,16 +188,17 @@ def attach_reports(project, builds, steps, classes, parents, starter=None):
   for build, methods in names.items():
     reports[build], skipped, remaining = read_reports(project, build, methods, remaining)
     ignored += skipped
+  shared_timestamp = input_timestamp(project, {*builds.values(), *shared_inputs})
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
-    sources = {*builds.values(), *parents, *(call["file"] for call in review["calls"])}
+    sources = {call["file"] for call in review["calls"]}
     sources.update(business_sources(review.get("business", {})))
     if starter and step["scenario"] in starter["scenarios"]:
       matches = reports[startup].get(STARTER_TEST, [])
-      execution, _ = latest_result(project, matches, sources | inputs, STARTER_METHOD)
+      execution, _ = latest_result(project, matches, sources | inputs, shared_timestamp, STARTER_METHOD)
       review["starterTest"] = {"file": starter["file"], "execution": execution}
       if execution["status"] != "passed":
         review["pending"].append("核对独立工程的 WxJavaStarterTest 报告并重新验证配置与装配")
@@ -189,7 +208,7 @@ def attach_reports(project, builds, steps, classes, parents, starter=None):
       if len(builds) > 1:
         test["build"] = build
       matches = reports[build].get(name, [])
-      test["execution"], methods = latest_result(project, matches, sources | {test["file"]})
+      test["execution"], methods = latest_result(project, matches, sources | {test["file"]}, shared_timestamp)
       status = test["execution"]["status"]
       for method in test["methods"]:
         method["execution"] = {"status": "ambiguous" if status == "ambiguous" else "unknown"}
