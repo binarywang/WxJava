@@ -611,4 +611,16 @@ public interface WxCpMeetingService {
   default WxCpMeetingGuests getGuests(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议嘉宾列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99040">更新会议嘉宾列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @param guests 嘉宾列表，须提供国家或地区代码、手机号，姓名最多16个字符
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setGuests(String meetingId, List<WxCpMeeting.Guest> guests) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现更新会议嘉宾列表");
+  }
 }

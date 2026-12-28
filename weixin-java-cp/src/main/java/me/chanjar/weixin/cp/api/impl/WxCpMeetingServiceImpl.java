@@ -648,4 +648,23 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingGuests getGuests(String meetingId) throws WxErrorException {
     return postMeeting(MEETING_GET_GUESTS, meetingRequest(meetingId), WxCpMeetingGuests.class);
   }
+
+  @Override
+  public void setGuests(String meetingId, List<WxCpMeeting.Guest> guests) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (guests == null) {
+      throw new IllegalArgumentException("请提供嘉宾列表");
+    }
+    for (WxCpMeeting.Guest guest : guests) {
+      if (guest == null || StringUtils.isBlank(guest.getArea()) || StringUtils.isBlank(guest.getPhoneNumber())) {
+        throw new IllegalArgumentException("嘉宾须提供国家或地区代码和手机号");
+      }
+      String name = guest.getGuestName();
+      if (name != null && name.codePointCount(0, name.length()) > 16) {
+        throw new IllegalArgumentException("嘉宾姓名最多16个字符");
+      }
+    }
+    body.add("guests", WxCpGsonBuilder.create().toJsonTree(guests));
+    cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_GUESTS), body.toString());
+  }
 }

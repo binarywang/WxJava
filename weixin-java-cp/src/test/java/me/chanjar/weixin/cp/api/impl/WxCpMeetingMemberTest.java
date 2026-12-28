@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
@@ -85,5 +86,24 @@ public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getGuestsRejectsInvalidInput() throws Exception {
     service.getGuests(" ");
+  }
+
+  @Test
+  public void setGuests() throws Exception {
+    expect("/cgi-bin/meeting/set_guests", "{\"errcode\":0}");
+    WxCpMeeting.Guest guest = new WxCpMeeting.Guest().setArea("86").setPhoneNumber("00000");
+    service.setGuests("01", Collections.singletonList(guest));
+    assertBody("{\"meetingid\":\"01\",\"guests\":[{\"area\":\"86\",\"phone_number\":\"00000\"}]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setGuestsRejectsInvalidInput() throws Exception {
+    service.setGuests("01", Collections.singletonList(new WxCpMeeting.Guest().setPhoneNumber("00000")));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksGuestNameLength() throws Exception {
+    service.setGuests("01", Collections.singletonList(new WxCpMeeting.Guest()
+      .setArea("86").setPhoneNumber("00000").setGuestName("12345678901234567")));
   }
 }
