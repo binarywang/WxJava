@@ -62,6 +62,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   private WxCpTpOAuth2Service wxCpTpOAuth2Service = new WxCpTpOAuth2ServiceImpl(this);
   private WxCpTpCustomizedService wxCpTpCustomizedService = new WxCpTpCustomizedServiceImpl(this);
   private WxCpTpMessageService wxCpTpMessageService = new WxCpTpMessageServiceImpl(this);
+  private final WxCpTpDeviceDataService wxCpTpDeviceDataService = new WxCpTpDeviceDataServiceImpl(this);
   /**
    * 全局的是否正在刷新access token的锁.
    */
@@ -450,10 +451,12 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
    */
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data,
                                      boolean withoutSuiteAccessToken) throws WxErrorException {
-    E dataForLog = DataUtils.handleDataWithSecret(data);
+    boolean deviceData = uri.contains("/cgi-bin/devicedata/");
+    Object dataForLog = deviceData ? "[redacted]" : DataUtils.handleDataWithSecret(data);
+    String uriForLog = StringUtils.substringBefore(uri, "?");
 
     if (uri.contains("suite_access_token=")) {
-      throw new IllegalArgumentException("uri参数中不允许有suite_access_token: " + uri);
+      throw new IllegalArgumentException("uri参数中不允许有suite_access_token: " + uriForLog);
     }
     String uriWithAccessToken;
     if (!withoutSuiteAccessToken) {
@@ -466,7 +469,8 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
 
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.CP);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriWithAccessToken, dataForLog, result);
+      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriForLog, dataForLog,
+        deviceData ? "[redacted]" : result);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -474,7 +478,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
        * 发生以下情况时尝试刷新suite_access_token
        * 42009 suite_access_token已过期
        */
-      if (error.getErrorCode() == WxCpErrorMsgEnum.CODE_42009.getCode()) {
+      if (!deviceData && error.getErrorCode() == WxCpErrorMsgEnum.CODE_42009.getCode()) {
         // 强制设置wxCpTpConfigStorage它的suite access token过期了，这样在下一次请求里就会刷新suite access token
         this.configStorage.expireSuiteAccessToken();
         if (this.configStorage.autoRefreshToken()) {
@@ -484,12 +488,14 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       }
 
       if (error.getErrorCode() != 0) {
-        log.error("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriWithAccessToken, dataForLog, error);
+        log.error("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriForLog, dataForLog,
+          deviceData ? error.getErrorCode() : error);
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.error("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriWithAccessToken, dataForLog, e.getMessage());
+      log.error("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriForLog, dataForLog,
+        deviceData ? e.getClass().getSimpleName() : e.getMessage());
       throw new WxRuntimeException(e);
     }
   }
@@ -834,5 +840,10 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   @Override
   public WxCpTpConfigStorage getWxCpTpConfigStorage() {
     return this.configStorage;
+  }
+
+  @Override
+  public WxCpTpDeviceDataService getWxCpTpDeviceDataService() {
+    return wxCpTpDeviceDataService;
   }
 }

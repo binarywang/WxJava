@@ -60,6 +60,12 @@ public interface WxCpApiPathConsts {
    */
   String WEBHOOK_SEND = "/cgi-bin/webhook/send?key=";
 
+  /** 第三方应用智慧硬件接口。 */
+  interface DeviceData {
+    /** 获取门禁通行原始数据。 */
+    String GET_ACCESS_CONTROL_DATA = "/cgi-bin/devicedata/get_accesscontrol_data";
+  }
+
   /**
    * 消息推送相关接口
    * https://work.weixin.qq.com/api/doc/90000/90135/90235

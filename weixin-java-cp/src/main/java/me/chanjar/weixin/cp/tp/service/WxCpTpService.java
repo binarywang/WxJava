@@ -694,4 +694,10 @@ public interface WxCpTpService {
    */
   void setWxCpTpCustomizedService(WxCpTpCustomizedService wxCpTpCustomizedService);
 
+  /**
+   * @return 第三方应用智慧硬件数据服务
+   */
+  default WxCpTpDeviceDataService getWxCpTpDeviceDataService() {
+    return new me.chanjar.weixin.cp.tp.service.impl.WxCpTpDeviceDataServiceImpl(this);
+  }
 }
