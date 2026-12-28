@@ -216,4 +216,16 @@ public interface WxCpOaMailService {
   default WxCpPublicMailList getPublicMailboxes(List<Long> ids) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持批量查询公共邮箱详情");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98003">搜索公共邮箱</a>。
+   *
+   * @param fuzzy 是否模糊搜索，false获取全部
+   * @param email 可选的公共邮箱名称或邮箱地址
+   * @return 本应用创建的匹配公共邮箱，包含ID、名称和地址
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpPublicMailList searchPublicMailboxes(boolean fuzzy, String email) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持搜索公共邮箱");
+  }
 }

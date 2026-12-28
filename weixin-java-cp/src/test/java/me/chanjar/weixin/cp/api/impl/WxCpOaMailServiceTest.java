@@ -254,4 +254,17 @@ public class WxCpOaMailServiceTest {
     assertEquals(box.getTagList().getList(), singletonList(2L));
     assertEquals(box.getAliasList().getList(), singletonList("a@example.org"));
   }
+
+  @Test
+  public void searchPublicMailboxes() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/publicmail/search";
+    when(cp.get(url, "fuzzy=1&email=%E7%BB%84%2B%26")).thenReturn("{\"errcode\":0,\"list\":["
+      + "{\"id\":1,\"email\":\"team@example.org\",\"name\":\"组+&\"}]}");
+    WxCpPublicMailList.Mailbox box = service.searchPublicMailboxes(true, "组+&").getList().get(0);
+    assertEquals(box.getName(), "组+&");
+    assertEquals(box.getEmail(), "team@example.org");
+    assertNull(box.getAliasList());
+    when(cp.get(url, "fuzzy=0")).thenReturn("{\"errcode\":0,\"list\":[]}");
+    assertTrue(service.searchPublicMailboxes(false, null).getList().isEmpty());
+  }
 }

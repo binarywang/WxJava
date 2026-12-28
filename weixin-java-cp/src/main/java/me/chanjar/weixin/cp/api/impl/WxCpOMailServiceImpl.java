@@ -38,6 +38,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
@@ -311,5 +312,10 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     JsonObject body = new JsonObject();
     body.add("id_list", WxCpGsonBuilder.create().toJsonTree(ids));
     return post(EXMAIL_PUBLICMAIL_GET, body, WxCpPublicMailList.class);
+  }
+
+  @Override
+  public WxCpPublicMailList searchPublicMailboxes(boolean fuzzy, String email) throws WxErrorException {
+    return get(EXMAIL_PUBLICMAIL_SEARCH, searchQuery(fuzzy, "email", email), WxCpPublicMailList.class);
   }
 }
