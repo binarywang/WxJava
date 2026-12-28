@@ -854,5 +854,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98397">会议成员角色变更事件</a>。 */
     public static final String ROLE_CHANGE = "role_change";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98771">网络研讨会成员角色变更事件</a>。 */
+    public static final String WEBINAR_ROLE_CHANGE = "webinar_role_change";
   }
 }
