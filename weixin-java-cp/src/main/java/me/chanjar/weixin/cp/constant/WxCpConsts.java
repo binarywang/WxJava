@@ -860,5 +860,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98773">网络研讨会暖场上传结果</a>。 */
     public static final String WEBINAR_WARM_UP_UPLOAD = "webinar_warm_up_upload";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98774">PSTN 外呼状态更新事件</a>。 */
+    public static final String PSTN_STATUS_UPDATE = "pstn_status_update";
   }
 }

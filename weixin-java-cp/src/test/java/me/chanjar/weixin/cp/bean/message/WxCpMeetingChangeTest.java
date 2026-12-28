@@ -40,6 +40,7 @@ public class WxCpMeetingChangeTest {
       {"role_change", WxCpConsts.MeetingChangeType.ROLE_CHANGE},
       {"webinar_role_change", WxCpConsts.MeetingChangeType.WEBINAR_ROLE_CHANGE},
       {"webinar_warm_up_upload", WxCpConsts.MeetingChangeType.WEBINAR_WARM_UP_UPLOAD},
+      {"pstn_status_update", WxCpConsts.MeetingChangeType.PSTN_STATUS_UPDATE},
     };
   }
 
@@ -115,5 +116,11 @@ public class WxCpMeetingChangeTest {
     assertEquals(event.getWarmUpInfo().getWarmUpVideo(), "video");
     assertEquals(event.getWarmUpInfo().getUploadStatus().intValue(), 0);
     assertEquals(event.getWarmUpInfo().getErrorMsg(), "失败");
+  }
+
+  @Test
+  public void readsPstnStatus() {
+    WxCpXmlMessage event = parse("pstn_status_update", "<PstnStatus><![CDATA[START_ACCEPT]]></PstnStatus>");
+    assertEquals(event.getPstnStatus(), "START_ACCEPT");
   }
 }

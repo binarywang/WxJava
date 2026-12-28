@@ -74,6 +74,11 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String enrollId;
 
+  /** PSTN 外呼状态，例如 START_ACCEPT 表示用户接听。 */
+  @WxXmlAlias("PstnStatus")
+  @WxXmlCData
+  private String pstnStatus;
+
   /** 网络研讨会的暖场素材上传结果。 */
   @WxXmlAlias("WarmUpInfo")
   private WarmUpInfo warmUpInfo;
