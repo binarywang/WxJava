@@ -176,4 +176,16 @@ public interface BrandMemberCardService {
    */
   PointsExchangeNotifyResult parsePointsExchangeNotification(
     String notifyData, SignatureHeader header) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016096820">用户积分同步事件通知</a>。
+   * 微信支付查询会员积分余额时触发。请及时应答并同步本地积分余额，通知失败后微信支付不会重试。
+   *
+   * @param notifyData 原始通知正文
+   * @param header 通知请求签名头
+   * @return 原始通知和解密后的会员卡身份信息
+   * @throws WxPayException 验签、解密失败或通知内容不符合预期
+   */
+  PointsSyncNotifyResult parsePointsSyncNotification(
+    String notifyData, SignatureHeader header) throws WxPayException;
 }

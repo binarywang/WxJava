@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.brandmembercard.MemberCardNotifyResult;
 import com.github.binarywang.wxpay.bean.brandmembercard.PointsExchangeEvent;
 import com.github.binarywang.wxpay.bean.brandmembercard.PointsExchangeNotifyResult;
+import com.github.binarywang.wxpay.bean.brandmembercard.PointsSyncNotifyResult;
 import com.github.binarywang.wxpay.bean.brandmembercard.UserMembershipCard;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -146,5 +147,36 @@ public class BrandMemberCardNotifyTest {
   public void rejectsInvalidExchangeSignature() throws Exception {
     String data = exchangeBody("42");
     service.parsePointsExchangeNotification(data + " ", sign(data));
+  }
+
+  private static final String SYNC = "BRAND_MEMBER_CARD_SP.SYNC_USER_POINT";
+
+  @Test
+  public void readsBalanceQuery() throws Exception {
+    String data = body(SYNC, "sync_user_point", "test", IDENTITY + "\"user_card_code\":\"0007\"}");
+    PointsSyncNotifyResult result = service.parsePointsSyncNotification(data, sign(data));
+    assertEquals(result.getRawData().getEventType(), SYNC);
+    assertEquals(result.getResult().getBrandId(), "01");
+    assertEquals(result.getResult().getCardId(), "02");
+    assertEquals(result.getResult().getOpenId(), "user");
+    assertEquals(result.getResult().getUserCardCode(), "0007");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresCodeForBalanceQuery() throws Exception {
+    String data = body(SYNC, "sync_user_point", null, IDENTITY + "\"user_card_code\":null}");
+    service.parsePointsSyncNotification(data, sign(data));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void distinguishesExchangeFromBalanceQuery() throws Exception {
+    String data = exchangeBody("10");
+    service.parsePointsSyncNotification(data, sign(data));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsUnsignedBalanceQuery() throws Exception {
+    String data = body(SYNC, "sync_user_point", null, IDENTITY + "\"user_card_code\":\"0007\"}");
+    service.parsePointsSyncNotification(data, null);
   }
 }

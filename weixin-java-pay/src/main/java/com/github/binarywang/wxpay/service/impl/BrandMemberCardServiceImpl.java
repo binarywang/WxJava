@@ -418,4 +418,15 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     }
     return notify;
   }
+
+  @Override
+  public PointsSyncNotifyResult parsePointsSyncNotification(
+    String notifyData, SignatureHeader header) throws WxPayException {
+    checkNotificationHeader(notifyData, header);
+    PointsSyncNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, PointsSyncNotifyResult.class, MemberCardIdentity.class);
+    checkResource(notify.getRawData(), "sync_user_point", "BRAND_MEMBER_CARD_SP.SYNC_USER_POINT");
+    checkIdentity(notify.getResult());
+    return notify;
+  }
 }
