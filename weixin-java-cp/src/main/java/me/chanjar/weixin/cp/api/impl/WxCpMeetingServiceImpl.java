@@ -1119,4 +1119,11 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("default_novideo_user", noVideoUser);
     sendMeeting(MEETING_SET_MRA_DEFAULT_LAYOUT, body);
   }
+
+  @Override
+  public void setMraRaiseHand(String meetingId, String tmpOpenId, boolean raiseHand) throws WxErrorException {
+    JsonObject body = mraControl(meetingId, tmpOpenId);
+    body.addProperty("raise_hand", raiseHand);
+    sendMeeting(MEETING_SET_MRA_RAISE_HAND, body);
+  }
 }

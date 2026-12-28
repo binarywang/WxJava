@@ -648,6 +648,9 @@ public interface WxCpApiPathConsts {
     /** 切换 MRA 默认布局。 */
     String MEETING_SET_MRA_DEFAULT_LAYOUT = "/cgi-bin/meeting/mra/set_default_layout";
 
+    /** 设置 MRA 举手或手放下。 */
+    String MEETING_SET_MRA_RAISE_HAND = "/cgi-bin/meeting/mra/set_raise_hand";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
