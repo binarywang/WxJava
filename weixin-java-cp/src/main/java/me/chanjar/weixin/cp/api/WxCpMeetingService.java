@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -410,5 +411,18 @@ public interface WxCpMeetingService {
   default WxCpMeetingCustomerLinks createCustomerShortUrl(String meetingId, String userData)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现创建用户专属参会链接");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98160">获取会议受邀成员列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @param cursor 上页返回的游标，首页可传null
+   * @return 受邀成员及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingInvitees getInvitees(String meetingId, String cursor) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议受邀成员列表");
   }
 }

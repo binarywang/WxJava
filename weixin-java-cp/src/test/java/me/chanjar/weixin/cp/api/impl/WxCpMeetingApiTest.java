@@ -18,6 +18,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
@@ -471,5 +472,17 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksEncodedCustomerDataLength() throws Exception {
     service.createCustomerShortUrl("01", String.join("", Collections.nCopies(64, "汉")));
+  }
+
+  @Test
+  public void readsInvitees() throws Exception {
+    expect("/cgi-bin/meeting/get_invitees", "{\"has_more\":true,\"next_cursor\":\"next\",\"invitees\":[{\"userid\":\"u\"}]}");
+    WxCpMeetingInvitees result = service.getInvitees("01", "page");
+    assertEquals(body.get("cursor").getAsString(), "page");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    assertEquals(result.getInvitees().get(0).getUserId(), "u");
+    service.getInvitees("01", null);
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
   }
 }

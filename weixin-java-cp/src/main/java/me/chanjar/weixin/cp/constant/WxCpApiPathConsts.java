@@ -507,6 +507,9 @@ public interface WxCpApiPathConsts {
     /** 创建用户专属参会链接。 */
     String MEETING_CREATE_CUSTOMER_SHORT_URL = "/cgi-bin/meeting/create_customer_short_url";
 
+    /** 获取会议受邀成员列表。 */
+    String MEETING_GET_INVITEES = "/cgi-bin/meeting/get_invitees";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

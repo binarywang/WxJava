@@ -22,6 +22,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -444,5 +445,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       response.add("meeting_short_url_customer_data_list", links);
     }
     return WxCpGsonBuilder.create().fromJson(response, WxCpMeetingCustomerLinks.class);
+  }
+
+  @Override
+  public WxCpMeetingInvitees getInvitees(String meetingId, String cursor) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (cursor != null) {
+      body.addProperty("cursor", cursor);
+    }
+    return postMeeting(MEETING_GET_INVITEES, body, WxCpMeetingInvitees.class);
   }
 }
