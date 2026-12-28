@@ -162,4 +162,8 @@ public class GlobalMerchantRequest implements Serializable {
     @SerializedName("domains")
     private List<String> domains;
   }
+
+  /** 仅用于修改，驳回后重新提交时须填写主营业务。 */
+  @SerializedName("merchant_introduction")
+  private String merchantIntroduction;
 }

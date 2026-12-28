@@ -30,4 +30,15 @@ public interface GlobalMerchantService {
    * @throws WxPayException 参数校验或微信支付请求失败
    */
   GlobalMerchantDetail query(String spAppId, String spMchId, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025096">修改子商户</a>。
+   * 入驻审核中请等待审核结束再修改。联系人字段按进件规则加密。
+   *
+   * @param subMchId 子商户号，仅用于请求路径
+   * @param request 修改资料，驳回后重提须填写主营业务，忽略进件附加信息 attach
+   * @return 子商户号及可选 H5 权限状态
+   * @throws WxPayException 参数校验或微信支付请求失败
+   */
+  GlobalMerchantResult update(String subMchId, GlobalMerchantRequest request) throws WxPayException;
 }

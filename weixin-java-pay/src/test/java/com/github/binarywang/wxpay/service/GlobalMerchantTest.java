@@ -138,4 +138,34 @@ public class GlobalMerchantTest {
   public void requiresMerchantNumber() throws Exception {
     new Client().getGlobalMerchantService().query(null, null, " ");
   }
+
+  @Test
+  public void modifiesWithPathIdAndIntroductionWithoutCreateOnlyFields() throws Exception {
+    Client client = new Client();
+    client.response = "{\"sub_mchid\":\"0001\",\"h5_authorization_state\":\"APPROVED\"}";
+    GlobalMerchantRequest request = request().setSpMchId("other").setMerchantIntroduction("retail")
+      .setDirector(null).setAttach("create-only");
+    request.getBusiness().setMcc(null);
+    GlobalMerchantResult result = client.getGlobalMerchantService().update("id/1", request);
+    assertEquals(client.method, "PATCH");
+    assertEquals(client.url, "https://apihk.mch.weixin.qq.com/v3/global/merchants/id%2F1");
+    client.checkContact();
+    assertEquals(client.json().get("sp_mchid").getAsString(), "other");
+    assertEquals(client.json().get("merchant_introduction").getAsString(), "retail");
+    assertFalse(client.json().has("sub_mchid"));
+    assertFalse(client.json().has("attach"));
+    assertEquals(result.getH5AuthorizationState(), "APPROVED");
+    request.setDirector(new GlobalMerchantRequest.Person().setName("director"));
+    request.getBusiness().setMcc("0001");
+    client.getGlobalMerchantService().create(KEY, request);
+    assertFalse(client.json().has("merchant_introduction"));
+    assertEquals(client.json().get("attach").getAsString(), "create-only");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresStoreAddressForBoth() throws Exception {
+    GlobalMerchantRequest request = request();
+    request.getBusiness().setStoreAddress(null);
+    new Client().getGlobalMerchantService().update("sub", request);
+  }
 }

@@ -93,6 +93,7 @@ public class GlobalMerchantServiceImpl implements GlobalMerchantService {
       throw new WxPayException("Idempotency-Key 必须为 64 位字母数字串");
     }
     JsonObject body = parameters(request);
+    body.remove("merchant_introduction");
     if (StringUtils.isBlank(request.getBusiness().getMcc())
       || ("ENTERPRISE".equals(request.getMerchantType()) && request.getDirector() == null)
       || ("INDIVIDUAL".equals(request.getMerchantType()) && request.getPrincipal() == null)) {
@@ -116,5 +117,13 @@ public class GlobalMerchantServiceImpl implements GlobalMerchantService {
   public GlobalMerchantDetail query(String spAppId, String spMchId, String subMchId) throws WxPayException {
     String url = merchantUrl(subMchId) + GlobalPayUtils.query(institution(spAppId, spMchId));
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalMerchantDetail.class);
+  }
+
+  @Override
+  public GlobalMerchantResult update(String subMchId, GlobalMerchantRequest request) throws WxPayException {
+    String url = merchantUrl(subMchId);
+    JsonObject body = parameters(request);
+    body.remove("attach");
+    return GSON.fromJson(payService.patchV3(url, body.toString()), GlobalMerchantResult.class);
   }
 }
