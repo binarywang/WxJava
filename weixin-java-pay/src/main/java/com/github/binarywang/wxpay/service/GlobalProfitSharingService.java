@@ -3,6 +3,8 @@ package com.github.binarywang.wxpay.service;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiver;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -112,5 +114,16 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalProfitSharingOrder queryOrder(String transactionId, String outOrderNo, String subMchId)
+    throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024908">添加分账接收方</a>。
+   * 按材料要求先上传证明文件。提交个人姓名前须获得用户授权，请勿记录请求对象。
+   *
+   * @param request 接收方身份、关系及证明文件标识
+   * @return 接收关系和审核状态，生效后才可分账
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingReceiver addReceiver(GlobalProfitSharingReceiverRequest request)
     throws WxPayException;
 }

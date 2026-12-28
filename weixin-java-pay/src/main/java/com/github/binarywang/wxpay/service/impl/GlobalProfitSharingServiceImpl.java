@@ -3,6 +3,8 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiver;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -99,13 +101,10 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     for (GlobalProfitSharingRequest.Receiver receiver : request.getReceivers()) {
       if (receiver == null || receiver.getAmount() == null || receiver.getAmount() <= 0
         || !"CNY".equals(receiver.getCurrency())
-        || StringUtils.isAnyBlank(receiver.getType(), receiver.getAccount(), receiver.getDescription())) {
+        || StringUtils.isBlank(receiver.getDescription())) {
         throw new WxPayException("请检查分账明细中的接收方、币种、金额和描述");
       }
-      if (("PERSONAL_OPENID".equals(receiver.getType()) && StringUtils.isBlank(request.getAppId()))
-        || ("PERSONAL_SUB_OPENID".equals(receiver.getType()) && StringUtils.isBlank(request.getSubAppId()))) {
-        throw new WxPayException("个人分账接收方须提供对应的应用 ID");
-      }
+      checkReceiver(receiver.getType(), receiver.getAccount(), request.getAppId(), request.getSubAppId());
       if (StringUtils.isNotBlank(receiver.getName())) {
         if (!Boolean.TRUE.equals(receiver.getAuthorized())) {
           throw new WxPayException("提供分账个人接收方姓名前须获得授权");
@@ -154,5 +153,41 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     String path = String.format("/v3/global/profit-sharing/orders/%s", GlobalPayUtils.encode(outOrderNo));
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(query);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingOrder.class);
+  }
+
+  private static void checkReceiver(String type, String account, String appId, String subAppId)
+    throws WxPayException {
+    if (StringUtils.isAnyBlank(type, account)) {
+      throw new WxPayException("请提供境外分账接收方类型和账号");
+    }
+    if (("PERSONAL_OPENID".equals(type) && StringUtils.isBlank(appId))
+      || ("PERSONAL_SUB_OPENID".equals(type) && StringUtils.isBlank(subAppId))) {
+      throw new WxPayException("个人分账接收方须提供对应的应用 ID");
+    }
+  }
+
+  @Override
+  public GlobalProfitSharingReceiver addReceiver(GlobalProfitSharingReceiverRequest request)
+    throws WxPayException {
+    checkReceiver(request.getType(), request.getAccount(), request.getAppId(), request.getSubAppId());
+    boolean merchant = "MERCHANT_ID".equals(request.getType());
+    if (merchant && StringUtils.isAnyBlank(request.getName(), request.getMajorService())) {
+      throw new WxPayException("商户接收方须提供商户全称和主营业务范围");
+    }
+    if (StringUtils.isAnyBlank(request.getRelationType(), request.getScene()) || request.getExpectedRatio() == null
+      || ("CUSTOM".equals(request.getRelationType()) && StringUtils.isBlank(request.getCustomRelation()))) {
+      throw new WxPayException("请检查分账关系、场景和预计分账比例");
+    }
+    GlobalProfitSharingReceiverRequest copy = GSON.fromJson(GSON.toJsonTree(request),
+      GlobalProfitSharingReceiverRequest.class);
+    if (StringUtils.isNotBlank(copy.getName())) {
+      if (!merchant && !Boolean.TRUE.equals(copy.getAuthorized())) {
+        throw new WxPayException("提供分账个人接收方姓名前须获得授权");
+      }
+      RsaCryptoUtil.encryptFields(copy, payService.getConfig().getVerifier().getValidCertificate());
+    }
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/receivers";
+    String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(copy));
+    return GSON.fromJson(result, GlobalProfitSharingReceiver.class);
   }
 }
