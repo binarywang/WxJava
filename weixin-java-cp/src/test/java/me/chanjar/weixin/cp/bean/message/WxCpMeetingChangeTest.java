@@ -151,4 +151,18 @@ public class WxCpMeetingChangeTest {
     assertEquals(event.getEnrollId(), "0003");
     assertNull(event.getFromUserTmpOpenId());
   }
+
+  @Test
+  public void distinguishesMeetingStatisticsFromStartOfBookedMeeting() {
+    for (String status : new String[]{"1", "2"}) {
+      String xml = "<xml><FromUserName>user</FromUserName><MsgType>event</MsgType>"
+        + "<Event>meeting_statistics</Event><ChangeType>start_meeting</ChangeType>"
+        + "<Status>" + status + "</Status></xml>";
+      WxCpXmlMessage event = WxCpXmlMessage.fromXml(xml, "app");
+      assertEquals(event.getEvent(), WxCpConsts.EventType.MEETING_STATISTICS);
+      assertEquals(event.getChangeType(), WxCpConsts.MeetingStatisticsType.START_MEETING);
+      assertEquals(event.getStatus(), status);
+      assertNull(event.getMeetingId());
+    }
+  }
 }

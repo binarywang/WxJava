@@ -57,6 +57,9 @@ public class WxCpConsts {
     /** <a href="https://developer.work.weixin.qq.com/document/path/98781">会议或网络研讨会变更</a>。 */
     public static final String MEETING_CHANGE = "meeting_change";
 
+    /** 会议统计事件，区别于预约会议变更。 */
+    public static final String MEETING_STATISTICS = "meeting_statistics";
+
     /**
      * 企业微信模板卡片事件推送
      */
@@ -881,5 +884,12 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98782">用户取消报名事件</a>。 */
     public static final String CANCEL_ENROLL = "cancel_enroll";
+  }
+
+  /** 会议统计事件的 ChangeType。 */
+  @UtilityClass
+  public static class MeetingStatisticsType {
+    /** <a href="https://developer.work.weixin.qq.com/document/path/99648">会议发起事件</a>。 */
+    public static final String START_MEETING = "start_meeting";
   }
 }
