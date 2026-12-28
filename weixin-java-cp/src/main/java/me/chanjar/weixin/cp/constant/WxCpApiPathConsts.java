@@ -299,6 +299,9 @@ public interface WxCpApiPathConsts {
     /** 文档批量撤销高级功能账号。 */
     String WEDOC_VIP_BATCH_DEL = "/cgi-bin/wedoc/vip/batch_del";
 
+    /** 文档分页查询高级功能账号。 */
+    String WEDOC_VIP_LIST = "/cgi-bin/wedoc/vip/list";
+
     /** 分配文档高级功能账号。 */
     String WEDOC_VIP_BATCH_ADD = "/cgi-bin/wedoc/vip/batch_add";
 

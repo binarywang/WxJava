@@ -475,4 +475,20 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_BATCH_DEL);
     return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipResult.class);
   }
+
+  @Override
+  public WxCpWeDocVipPage listVipUsers(String cursor, Integer limit) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    if (cursor != null) {
+      request.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      if (limit < 1 || limit > 200) {
+        throw new IllegalArgumentException("每页账号数量应为1到200");
+      }
+      request.addProperty("limit", limit);
+    }
+    String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_LIST);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipPage.class);
+  }
 }

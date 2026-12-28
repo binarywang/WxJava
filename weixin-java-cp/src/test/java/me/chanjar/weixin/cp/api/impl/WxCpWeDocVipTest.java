@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.doc.WxCpWeDocVipPage;
 import me.chanjar.weixin.cp.bean.oa.doc.WxCpWeDocVipResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -44,5 +45,26 @@ public class WxCpWeDocVipTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void batchDeleteVipUsersChecksMemberCount() throws Exception {
     new WxCpOaWeDocServiceImpl(cp).batchDeleteVipUsers(Collections.nCopies(101, "u"));
+  }
+
+  @Test
+  public void pagesVipUsersEvenIfFirstPageIsShort() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/wedoc/vip/list", "{}")).thenReturn(
+      "{\"errcode\":0,\"has_more\":true,\"next_cursor\":\"page2\",\"userid_list\":[\"one\"]}");
+    when(cp.post("https://api.test/cgi-bin/wedoc/vip/list", "{\"cursor\":\"page2\",\"limit\":200}"))
+      .thenReturn("{\"errcode\":0,\"has_more\":false,\"userid_list\":[]}");
+    WxCpOaWeDocServiceImpl service = new WxCpOaWeDocServiceImpl(cp);
+    WxCpWeDocVipPage first = service.listVipUsers(null, null);
+    assertTrue(first.getHasMore());
+    assertEquals(first.getUserIdList(), Collections.singletonList("one"));
+    WxCpWeDocVipPage last = service.listVipUsers(first.getNextCursor(), 200);
+    assertFalse(last.getHasMore());
+    assertTrue(last.getUserIdList().isEmpty());
+    assertNull(last.getNextCursor());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsOversizedVipPage() throws Exception {
+    new WxCpOaWeDocServiceImpl(cp).listVipUsers(null, 201);
   }
 }

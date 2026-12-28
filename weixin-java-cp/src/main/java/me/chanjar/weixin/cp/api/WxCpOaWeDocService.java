@@ -721,4 +721,18 @@ public interface WxCpOaWeDocService {
   default WxCpWeDocVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持文档批量撤销高级功能账号");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99518">文档分页查询高级功能账号</a>。
+   * 仅限已配置文档调用权限的自建应用。
+   *
+   * @param cursor 上一页返回的游标，首页可传null
+   * @param limit 每页数量，默认100，最大200
+   * @return 账号列表及下一页游标，应按has_more判断是否继续查询
+   * @throws IllegalArgumentException 每页数量超出范围
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWeDocVipPage listVipUsers(String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持文档分页查询高级功能账号");
+  }
 }
