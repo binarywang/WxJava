@@ -230,6 +230,7 @@
     "com.github.binarywang.wxpay.service.BankService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BankService.java",
     "com.github.binarywang.wxpay.service.BrandApplymentService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandApplymentService.java",
     "com.github.binarywang.wxpay.service.BrandCardService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandCardService.java",
+    "com.github.binarywang.wxpay.service.BrandMemberCardService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandMemberCardService.java",
     "com.github.binarywang.wxpay.service.BrandMerchantTransferService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandMerchantTransferService.java",
     "com.github.binarywang.wxpay.service.BrandProfitSharingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandProfitSharingService.java",
     "com.github.binarywang.wxpay.service.BrandStoreService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BrandStoreService.java",
