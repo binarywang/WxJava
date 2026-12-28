@@ -141,6 +141,7 @@ public class WxJavaStarterTest {
       WxMaService ma = context.getBean(WxMaService.class);
       assertTrue(ma instanceof WxMaServiceHttpClientImpl);
       assertEquals(ma.getWxMaConfig().getAppid(), "mock-miniapp");
+      assertTrue("mock-only".equals(ma.getWxMaConfig().getSecret()));
       // </miniapp>
       // <mp>
       WxMpService mp = context.getBean(WxMpService.class);

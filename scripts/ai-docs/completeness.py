@@ -20,6 +20,7 @@ else:
 
 CONFIGURATION_ADVICE = {
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
+  "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
   "invalidAgentId": "应用 AgentId 应绑定为 Long。核对数字范围与实际生效的配置",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
@@ -28,6 +29,11 @@ OPPOSITE_CALLBACK = {"wx.pay.notifyurl": "WX_PAY_REFUND_NOTIFY_URL", "wx.pay.ref
 
 
 def configuration_issue(key, value, bindings):
+  if value is None:
+    return None
+  expected, optional = bindings.get(key, (None, False))
+  if expected and not optional and not value.strip():
+    return "emptySetting"
   if key == "wx.cp.agentid":
     # Leave placeholders, custom conversion and complex YAML to the application's binder.
     if re.fullmatch(r"[+-]?[0-9]+", value):
@@ -42,9 +48,9 @@ def configuration_issue(key, value, bindings):
     return None
   if match[1] == OPPOSITE_CALLBACK.get(key):
     return "callbackPlaceholderMismatch"
-  if key in bindings and bindings[key] != match[1]:
+  if expected and expected != match[1]:
     prefix = key.rpartition(".")[0] + "."
-    if any(other.startswith(prefix) and name == match[1] for other, name in bindings.items()):
+    if any(other.startswith(prefix) and name == match[1] for other, (name, _) in bindings.items()):
       return "placeholderMismatch"
   return None
 

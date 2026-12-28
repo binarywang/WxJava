@@ -238,9 +238,12 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | code | 如何核对 |
 |---|---|
 | includedOnly | 只在附加模块找到该键。检查启动模块是否导入这份配置、使用外部配置中心或由部署环境注入，避免重复配置 |
+| emptySetting | 示例所需的变量对应键已声明，但本地值为空，例如 `wx.miniapp.secret=`。此时 `missingKeys` 不增加。核对生效的 profile 和外部覆盖，使用假凭据运行绑定测试 |
 | invalidAgentId | 企业微信单账号 Starter 的 `wx.cp.agent-id` 需要绑定为 `Long`。排查普通文本和超出范围的十进制整数。环境占位符需在启动时验证 |
 | placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
+
+空值检查覆盖 properties 空值、YAML 空白字符串、空节点和未加引号的 `null` 或 `~`。多行内容和 `${NAME:}` 等占位符需要在运行时核实。可选的退款通知地址允许留空。
 
 变量名比对只检查单账号 Starter 的简单占位符，按当前场景列出相关配置键。支付复用小程序或公众号 AppID 等跨产品映射、自定义变量、嵌套占位符和动态多账号绑定需另行核对。
 

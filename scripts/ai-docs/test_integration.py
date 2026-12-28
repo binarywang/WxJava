@@ -646,6 +646,8 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(check()["status"], "review")
       config.unlink()
       self.assertEqual(check()["source"], "profile")
+      (root / "application-prod.yml").write_text("wx.miniapp.config-storage.http-client-type:\n  private-value\n")
+      self.assertEqual(check()["status"], "review")
       (root / "application-prod.yml").unlink()
       config.write_text("spring.config.activate.on-profile=private-value\n"
                         "wx.miniapp.configStorage.httpClientType=HttpComponents\n")
@@ -904,6 +906,40 @@ class IntegrationTests(unittest.TestCase):
       for value, bad in (("9223372036854775808", True), ("123", False), ("${private-value:123}", False)):
         config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
         self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
+
+  def test_review_separates_blank_settings_from_missing_keys_and_runtime_placeholders(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "build.gradle").write_text("plugins { id 'org.springframework.boot' version '2.5.15' }")
+      config = project / "application-dev.yml"
+
+      def review(scenario, source):
+        config.write_text(source)
+        result = plan(ROOT, project, None, scenario, {}, review=True, with_snapshot=True)
+        self.assertNotIn("private-value", json.dumps(result) + handoff(result)["markdown"])
+        return result["steps"][0]["review"], result["snapshot"]["scenarios"][scenario]["gaps"]
+
+      base = "wx:\n  miniapp:\n    appid: ${WX_MA_APP_ID}\n    secret: "
+      for blank in ("", "# private-value", "''", '"   " # private-value', "~", "null"):
+        with self.subTest(blank=blank):
+          report, gaps = review("miniapp-login", base + blank)
+          self.assertEqual((gaps["missingKeys"], gaps["configurationChecks"]), (0, 1))
+          check, = report["configurationChecks"]
+          self.assertEqual((check["key"], check["line"], check["scope"], check["code"]),
+                           ("wx.miniapp.secret", 4, "profile", "emptySetting"))
+      for value in ("${WX_MA_SECRET:}", "'null'", "\n      ${WX_MA_SECRET}", "|\n      private-value"):
+        report, _ = review("miniapp-login", base + value)
+        self.assertNotIn("configurationChecks", report)
+      config = config.rename(project / "application.properties")
+      report, _ = review("miniapp-login", "wx.miniapp.secret=  \n")
+      self.assertEqual(report["configurationChecks"][0]["code"], "emptySetting")
+      report, _ = review("pay-refund", "wx.pay.refund-notify-url=\n")
+      self.assertNotIn("configurationChecks", report)
+      config = config.rename(project / "application.yaml")
+      report, _ = review("pay-refund", "wx.pay.refund-notify-url:\n---\nspring.config.activate.on-profile: dev\n"
+                         "wx.pay.refund-notify-url: ${WX_PAY_NOTIFY_URL}\n")
+      check, = report["configurationChecks"]
+      self.assertEqual((check["code"], check["line"]), ("callbackPlaceholderMismatch", 4))
 
   def test_review_flags_another_setting_of_the_same_starter_without_values(self):
     with tempfile.TemporaryDirectory() as tmp:

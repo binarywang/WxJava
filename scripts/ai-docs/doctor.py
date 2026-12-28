@@ -176,7 +176,7 @@ def guide_placeholders(example):
 
 
 def configuration_entries(path):
-  """Read simple local scalar candidates. Never return the values in a report."""
+  """Read simple local scalars. None marks an indented continuation. Never report values."""
   lines = path.read_text(encoding="utf-8").splitlines()
   properties = list(configuration_keys(lines))
   conditional = ("-" in path.stem or any(row.strip() in ("---", "#---", "!---") for row in lines)
@@ -185,8 +185,20 @@ def configuration_entries(path):
   for prop, number in properties:
     value = re.split("[:=]", lines[number - 1], maxsplit=1)[1].strip()
     if path.suffix != ".properties":
-      value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
-      if len(value) >= 2 and value[0] in "\"'" and value[0] == value[-1]:
+      value = re.split(r"(?:^|\s+)#", value, maxsplit=1)[0].strip()
+      if not value:
+        # An indented block can contain a mapping or a scalar on the next line.
+        indent = len(lines[number - 1]) - len(lines[number - 1].lstrip())
+        for index in range(number, len(lines)):
+          following = lines[index]
+          if not following.strip() or following.lstrip().startswith("#"):
+            continue
+          if len(following) - len(following.lstrip()) > indent:
+            value = None
+          break
+      elif value in ("~", "null", "Null", "NULL"):
+        value = ""
+      elif len(value) >= 2 and value[0] in "\"'" and value[0] == value[-1]:
         value = value[1:-1]
     yield re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project"
 

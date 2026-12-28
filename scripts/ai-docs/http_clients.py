@@ -66,7 +66,7 @@ def configured_client(paths, key):
       for prop, _, value, scope in configuration_entries(path):
         if prop != key.replace("-", ""):
           continue
-        token = re.sub("[-_]", "", value.lower())
+        token = re.sub("[-_]", "", (value or "").lower())
         client = next((name for name in MARKERS if name.lower() == token), None)
         found.append((scope, client))
     except (UnicodeError, OSError):

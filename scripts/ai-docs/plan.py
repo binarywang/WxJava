@@ -380,9 +380,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
       if review:
         # Keep the product's full mapping before narrowing the example to the requested operations.
-        for key, variable, _ in guide_placeholders(dependencies[module].get("configurationExample", "")):
+        for key, variable, optional in guide_placeholders(dependencies[module].get("configurationExample", "")):
           if key.count(".") == 2:
-            guide_bindings[key.replace("-", "")] = variable
+            guide_bindings[key.replace("-", "")] = (variable, optional)
       check_configuration(dependencies[module], local, notes, decision["scenarios"])
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
