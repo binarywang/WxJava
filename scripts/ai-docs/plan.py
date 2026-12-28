@@ -17,7 +17,7 @@ if __package__:
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .templates import available, scoped_configuration, starter_for, suggestion
-  from .wxjava import normalized, search
+  from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
@@ -32,7 +32,7 @@ else:
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from templates import available, scoped_configuration, starter_for, suggestion
-  from wxjava import normalized, search
+  from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -396,8 +396,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     return decision
   tenant_phone = topic == "login" and answers.get("entry") in ("multi-tenant-phone", "multi-tenant-phone-only")
   payment_flow = []
-  if topic == "payment" and answers.get("channel") in ("existing", "native-query"):
-    payment_flow = [name for name in decision["scenarios"] if name in ("pay-native", "pay-order-query", "pay-notify")]
+  if topic == "payment" and answers.get("channel") in STATUS_FLOWS:
+    payment_flow = list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():

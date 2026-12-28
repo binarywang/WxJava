@@ -212,13 +212,23 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       payment = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in payment["steps"]], [expected])
       self.assertEqual(payment["steps"][0]["template"]["path"], "templates/" + expected)
-    wap = await self.call(session, "get_example", scenario="pay-h5", template="all",
-                          include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
-    files = {Path(row["path"]).name: row["content"] for row in wap["files"]}
-    self.assertIn("verifiedPayerIp", files["PayH5Controller.java"])
-    self.assertIn("TradeTypeEnum.H5", files["PayH5Service.java"])
-    self.assertIn("PayH5Controller.class", files["WxJavaStarterTest.java"])
-    self.assertNotIn("PayNativeController", files["WxJavaStarterTest.java"])
+      flow = await self.call(session, "search_capability", query=phrase + "，下单、查单和通知")
+      selection = [expected, "pay-order-query", "pay-notify"]
+      self.assertEqual([row["id"] for row in flow["matches"]], selection)
+      planned = await self.call(session, "plan_integration", topic=flow["topic"], answers=flow["answers"])
+      scenarios = planned["steps"][0]["template"]["scenarios"]
+      self.assertEqual(scenarios, selection)
+      checkout = await self.call(session, "get_example", scenario=scenarios[0], template="all",
+                                 include_scenarios=scenarios[1:], maven_sdk="4.8.7.B")
+      files = {Path(row["path"]).name: row["content"] for row in checkout["files"]}
+      self.assertNotIn("PayNativeController", files["WxJavaStarterTest.java"])
+      if expected == "pay-h5":
+        self.assertIn("verifiedPayerIp", files["PayH5Controller.java"])
+        self.assertIn("TradeTypeEnum.H5", files["PayH5Service.java"])
+        self.assertIn("PayH5Controller.class", files["WxJavaStarterTest.java"])
+      else:
+        self.assertIn("TradeTypeEnum.JSAPI", files["PayJsapiService.java"])
+        self.assertNotIn("PayH5Service.java", files)
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])

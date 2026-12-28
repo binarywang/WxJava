@@ -61,6 +61,14 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 “微信内 H5 支付”和“公众号网页支付”使用 [JSAPI 下单](scenarios/pay-jsapi.md)，需有支付 AppID 下的付款人 OpenID。“微信外手机浏览器支付”使用 [H5 下单](scenarios/pay-h5.md)，在浏览器跳转。只说“H5 支付”时工具会列出 H5 示例，接入前确认页面确实在微信外打开。
 
+境内普通商户 V3 要同时接入下单、查单和支付通知时，可按下面的需求调用 `plan_integration`。工具按顺序返回三个场景，直接把 `template.scenarios` 的第一项和其余项分别传给 `get_example` 的 `scenario` 和 `include_scenarios`。
+
+| 需求 | 支付向导 channel | 接入前核对 |
+|---|---|---|
+| 微信外 H5 支付，下单、查单和通知 | `h5-query` | [Wap 收银台](templates/README.md#微信外-h5-支付)使用可信终端 IP，浏览器回跳后只查单 |
+| 微信内 H5 支付，下单、查单和通知 | `jsapi-query` | 复用已有 OpenID 绑定，若尚未建立，先完成[公众号网页授权](scenarios/mp-oauth.md) |
+| 已有微信外 H5 下单，只接查单和回调 | `existing` | 只返回查单与通知两个场景，核对原下单请求中的通知地址 |
+
 同一页面同时支持两种浏览器时，分别按 `payment` 向导的 `wechat` 和 `h5` 渠道核对配置与返回值。已有下单系统时，“微信内 H5 支付回调”只选支付通知，“微信内 H5 支付只查支付状态”只选查单。
 
 ### 用户只查支付状态时

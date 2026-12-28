@@ -141,6 +141,43 @@ class IntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "所选版本缺少"):
           plan(root, None, None, topic, selected)
 
+  def test_checkout_query_and_notice_use_the_actual_browser(self):
+    for scenario, phrases in (
+        ("pay-h5", ("微信外 H5 支付，下单、查单和通知", "微信外手机浏览器支付下单、查单和通知",
+                    "微信外 H5 下单、查单和回调", "外部浏览器支付下单并处理支付回调和查单", "微信支付 V3 H5 下单、查单和通知")),
+        ("pay-jsapi", ("微信内 H5 支付，下单、查单和通知", "微信内 H5 下单、查单和回调",
+                       "微信支付 V3 JSAPI 下单、查单和通知", "JSAPI 下单、查单和通知",
+                       "公众号网页支付，下单、查单和通知", "小程序支付下单、查单和通知"))):
+      expected = [scenario, "pay-order-query", "pay-notify"]
+      answers = dict(merchant="direct", channel=scenario[4:] + "-query", refund="no", sharing="no")
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          result = plan(ROOT, None, None, phrase, {})
+          self.assertEqual([s["scenario"] for s in result.get("steps", [])], expected)
+          self.assertEqual(result, plan(ROOT, None, None, "payment", answers))
+          for step in result["steps"]:
+            self.assertEqual(step["template"]["scenarios"], expected)
+      with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        docs = root / "docs/ai"
+        docs.mkdir(parents=True)
+        data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+        data["capabilities"] = [row for row in data["capabilities"] if row["id"] != scenario]
+        (docs / "capabilities.json").write_text(json.dumps(data))
+        for topic, selected in ((phrases[0], {}), ("payment", answers)):
+          with self.assertRaisesRegex(ValueError, "所选版本缺少"):
+            plan(root, None, None, topic, selected)
+    for phrase in ("已完成微信内 H5 下单，查单和通知", "已有微信外 H5 支付下单，只查单和回调",
+                   "微信外 H5 支付不要重新下单，查单和回调", "无需再发起 JSAPI 下单，查单和通知"):
+      with self.subTest(phrase=phrase):
+        steps = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual([s["scenario"] for s in steps], ["pay-order-query", "pay-notify"])
+    for phrase in ("微信内外 H5 支付下单、查单和通知", "微信外 JSAPI 下单、查单和通知",
+                   "微信外 H5 下单、查单和通知，别重新下单", "微信内 H5 下单、查单或通知",
+                   "服务商 H5 下单、查单和回调", "微信内 H5 支付下单、查单和通知用户"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
   def test_existing_checkout_combines_query_and_callback_without_creation(self):
     answers = dict(merchant="direct", channel="existing", refund="no", sharing="no")
     scenarios = ["pay-order-query", "pay-notify"]
