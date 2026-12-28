@@ -636,6 +636,9 @@ public interface WxCpApiPathConsts {
     /** 呼叫Rooms会议室。 */
     String MEETING_CALL_ROOM = "/cgi-bin/meeting/rooms/call";
 
+    /** 取消呼叫Rooms会议室。 */
+    String MEETING_CANCEL_ROOM_CALL = "/cgi-bin/meeting/rooms/cancel_call";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

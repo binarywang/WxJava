@@ -194,4 +194,28 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   public void rejectsIncompleteMraAddress() throws Exception {
     service.callRoom("m", null, new WxCpMeetingMraAddress().setProtocol(2));
   }
+
+  @Test
+  public void cancelRoomCall() throws Exception {
+    expect("/cgi-bin/meeting/rooms/call", "{\"invite_id\":\"invitation\"}");
+    String inviteId = service.callRoom("m", "01", null).getInviteId();
+    assertBody("{\"meetingid\":\"m\",\"meeting_room_id\":\"01\"}");
+    expect("/cgi-bin/meeting/rooms/cancel_call", "{\"errcode\":0}");
+    service.cancelRoomCall("m", inviteId, "01", null);
+    assertBody("{\"meetingid\":\"m\",\"invite_id\":\"invitation\",\"meeting_room_id\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void cancelRoomCallRejectsInvalidInput() throws Exception {
+    service.cancelRoomCall("m", " ", "01", null);
+  }
+
+  @Test
+  public void cancelRoomCallWithMra() throws Exception {
+    expect("/cgi-bin/meeting/rooms/cancel_call", "{\"errcode\":0}");
+    WxCpMeetingMraAddress address = new WxCpMeetingMraAddress().setProtocol(1).setDialString("room@example.test");
+    service.cancelRoomCall("m", "i", null, address);
+    assertBody("{\"meetingid\":\"m\",\"invite_id\":\"i\",\"mra_address\":{\"protocol\":1,"
+      + "\"dial_string\":\"room@example.test\"}}");
+  }
 }

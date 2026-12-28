@@ -1064,4 +1064,16 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
     return postMeeting(MEETING_CALL_ROOM, roomCall(meetingId, roomId, address), WxCpMeetingRoomCall.class);
   }
+
+  @Override
+  public void cancelRoomCall(
+    String meetingId, String inviteId, String roomId, WxCpMeetingMraAddress address)
+    throws WxErrorException {
+    JsonObject body = roomCall(meetingId, roomId, address);
+    if (StringUtils.isBlank(inviteId)) {
+      throw new IllegalArgumentException("呼叫ID不能为空");
+    }
+    body.addProperty("invite_id", inviteId);
+    sendMeeting(MEETING_CANCEL_ROOM_CALL, body);
+  }
 }
