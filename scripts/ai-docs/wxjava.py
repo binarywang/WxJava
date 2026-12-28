@@ -220,6 +220,40 @@ def account_intent(text):
   return "multi-tenant" if miniapp else "multi-account"
 
 
+def add_exercise_listing(actions, command):
+  listing = actions.add_parser(command, help="按场景或中文需求查找接入练习")
+  selection = listing.add_mutually_exclusive_group()
+  selection.add_argument("--scenario", action="append", help="指南场景 ID，可重复")
+  selection.add_argument("--query", help="自然语言接入需求")
+
+
+def select_exercises(data, scenarios=None, query=None):
+  """Filter either the source catalog or its offline snapshot."""
+  result = {"sdkVersion": data["sdkVersion"], "cases": [], "scenarios": []}
+  guides = {row["id"]: row for row in data["scenarios"]}
+  if query is not None:
+    match = search(query)
+    if "question" in match:
+      return {**result, **match, "status": "clarify"}
+    scenarios = [row["id"] for row in match["matches"]]
+    if not scenarios:
+      return {**result, "status": "no_match"}
+  selected = list(dict.fromkeys(scenarios if scenarios is not None else guides))
+  unknown = set(selected) - guides.keys()
+  if unknown:
+    raise ValueError("未知场景 " + ", ".join(sorted(unknown)))
+
+  result["scenarios"] = [guides[key] for key in selected]
+  result["cases"] = [row for row in data["cases"] if set(row["scenarios"]).intersection(selected)]
+  if scenarios is None:
+    result["status"] = "catalog"
+  elif not result["cases"]:
+    result["status"] = "no_exercise"
+  else:
+    result["status"] = "partial" if any(not row["hasExercise"] for row in result["scenarios"]) else "matched"
+  return result
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
@@ -501,6 +535,7 @@ def main():
   check.add_argument("--template", choices=("main", "all"), default="", help="编译业务模板，all 包含测试")
   actions.add_parser("doctor").add_argument("project", type=Path)
   actions.add_parser("search").add_argument("query")
+  add_exercise_listing(actions, "exercises")
   bean_args = actions.add_parser("bean", help="查询 Bean 或配置类的字段和实际编译出的 getter/setter")
   bean_args.add_argument("name", help="简单类名、全限定名或外部类.内部类")
   bean_args.add_argument("--accessor", default="", help="按 getter/setter 的精确名称筛选")
@@ -629,6 +664,20 @@ def main():
     try:
       print(json.dumps(diagnose(args.project), ensure_ascii=False, indent=2))
     except (ValueError, OSError) as error:
+      parser.error(str(error))
+    return
+  if args.action == "exercises":
+    try:
+      if (ROOT / "manifest.json").is_file():
+        data = json.loads((ROOT / "exercises/catalog.json").read_text(encoding="utf-8"))
+        result = select_exercises(data, args.scenario, args.query)
+        for row in result["cases"]:
+          row["task"] = f"exercises/{row['case']}/TASK.md"
+      else:
+        from evaluate import catalog
+        result = catalog(args.scenario, args.query)
+      print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (OSError, ValueError) as error:
       parser.error(str(error))
     return
   if args.action == "search":

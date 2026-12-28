@@ -113,40 +113,20 @@ def catalog(scenarios=None, query=None):
   data = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   titles = {row["id"]: row["title"] for row in data["capabilities"]}
   result = {"sdkVersion": version(), "cases": [], "scenarios": []}
-  if query is not None:
-    from wxjava import search
-    match = search(query)
-    if "question" in match:
-      return {**result, **match, "status": "clarify"}
-    scenarios = [row["id"] for row in match["matches"]]
-    if not scenarios:
-      return {**result, "status": "no_match"}
-  selected = list(dict.fromkeys(scenarios if scenarios is not None else titles))
-  unknown = set(selected) - titles.keys()
-  if unknown:
-    raise ValueError("未知场景 " + ", ".join(sorted(unknown)))
-
   combined = {"pay-refund-followup": ["pay-refund-query", "pay-refund-notify"],
               "miniapp-login-phone": ["miniapp-login", "miniapp-phone"]}
   covered = set()
   for case, exercise in ALL_CASES.items():
     guides = ["miniapp-login"] if exercise.name in ("Login", "WebLogin") else combined.get(case, [case])
-    if not set(guides).intersection(selected):
-      continue
     covered.update(guides)
     result["cases"].append({
       "case": case, "scenarios": guides, "default": case in CASES,
       "java": exercise.level, "build": "gradle" if case == "gradle" else "maven",
       "artifact": exercise.artifact, "configuration": case in PROPERTIES, "candidateTests": case == WEB,
     })
-  result["scenarios"] = [{"id": key, "title": titles[key], "hasExercise": key in covered} for key in selected]
-  if scenarios is None:
-    result["status"] = "catalog"
-  elif not result["cases"]:
-    result["status"] = "no_exercise"
-  else:
-    result["status"] = "partial" if set(selected) - covered else "matched"
-  return result
+  result["scenarios"] = [{"id": key, "title": titles[key], "hasExercise": key in covered} for key in titles]
+  from wxjava import select_exercises
+  return select_exercises(result, scenarios, query)
 
 
 def task(case, level, name):
@@ -740,10 +720,8 @@ def score(folder, cases, kind, destination, trial=None, groups=None):
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(dest="action", required=True)
-  listing = actions.add_parser("catalog", help="按场景或中文需求查找评测用例")
-  selection = listing.add_mutually_exclusive_group()
-  selection.add_argument("--scenario", action="append", help="指南场景 ID，可重复")
-  selection.add_argument("--query", help="自然语言接入需求")
+  from wxjava import add_exercise_listing
+  add_exercise_listing(actions, "catalog")
   create = actions.add_parser("prepare")
   create.add_argument("directory", type=Path)
   grade_args = actions.add_parser("score")

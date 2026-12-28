@@ -4,6 +4,15 @@
 
 ## 按需求选择用例
 
+解压离线包后，使用 Python 3.9+ 在包根目录执行以下任一命令。源码根目录也支持相同命令。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py exercises --query '查退款和退款通知'
+python3 -B scripts/ai-docs/wxjava.py exercises --scenario mp-oauth --scenario mp-js-sdk
+```
+
+第一条命令将两个场景匹配到同一个 `pay-refund-followup` 项目。离线包的每条用例额外返回 `task`，指向包内的任务文件。若返回 `clarify`，先向用户确认 `question`，再用明确的需求重新查询。
+
 使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。
 
 评分时使用与包内 `manifest.json` 对应的完整源码，向 `score` 传入用例目录的父目录。练习与该源码的 `prepare --all` 输出一致，使用 `sourcePom` 版本，即使正式标签省略了 `.B` 也请保留任务指定版本。ZIP 不包含评分器、参考答案或构建依赖。

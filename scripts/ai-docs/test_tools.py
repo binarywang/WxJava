@@ -588,6 +588,16 @@ class LoginTest {
         archive.extractall(tmp)
         root = Path(tmp)
         self.assertTrue(search("获取手机号", root)["matches"])
+        for options in (["--query", "查退款和退款通知"], ["--query", "微信登录"], ["--query", "xyz"],
+                        ["--scenario", "mp-oauth", "--scenario", "mp-js-sdk"], []):
+          command = [sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"), "exercises"]
+          result = json.loads(subprocess.check_output(command + options, cwd=tmp))
+          for row in result["cases"]:
+            task = row.pop("task")
+            self.assertEqual(task, f"exercises/{row['case']}/TASK.md")
+            self.assertTrue((root / task).is_file())
+          source = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "exercises"]
+          self.assertEqual(result, json.loads(subprocess.check_output(source + options, cwd=tmp)))
         result = json.loads(subprocess.check_output([sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"),
                                                      "template", "mp-message", "--part", "test"]))
         self.assertIn("MockMvc", result["files"][0]["content"])
