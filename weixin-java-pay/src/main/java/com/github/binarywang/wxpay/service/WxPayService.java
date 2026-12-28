@@ -1927,4 +1927,12 @@ public interface WxPayService {
   default GlobalTransactionService getGlobalTransactionService() {
     return new com.github.binarywang.wxpay.service.impl.GlobalTransactionServiceImpl(this);
   }
+
+  /**
+   * @return 境外分账
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default GlobalProfitSharingService getGlobalProfitSharingService() {
+    return new com.github.binarywang.wxpay.service.impl.GlobalProfitSharingServiceImpl(this);
+  }
 }

@@ -1,0 +1,33 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
+import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+
+/** 境外分账。 */
+@RequiredArgsConstructor
+public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingService {
+  private static final Gson GSON = new Gson();
+  private final WxPayService payService;
+
+  private static JsonObject merchant(String subMchId) {
+    JsonObject params = new JsonObject();
+    if (StringUtils.isNotBlank(subMchId)) {
+      params.addProperty("sub_mchid", subMchId);
+    }
+    return params;
+  }
+
+  @Override
+  public void mark(String outTradeNo, String subMchId) throws WxPayException {
+    JsonObject body = merchant(subMchId);
+    body.addProperty("out_trade_no", outTradeNo);
+    body.addProperty("currency", "CNY");
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/transactions/mark";
+    payService.postV3WithWechatpaySerial(url, body.toString());
+  }
+}
