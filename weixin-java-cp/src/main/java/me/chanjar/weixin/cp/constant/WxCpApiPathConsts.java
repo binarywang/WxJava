@@ -2157,6 +2157,9 @@ public interface WxCpApiPathConsts {
 
   /** 巡查上报与居民上报。 */
   interface GridReport {
+    /** 居民上报单位统计。 */
+    String RESIDENT_GET_CORP_STATUS = "/cgi-bin/report/resident/get_corp_status";
+
     /** 居民上报网格及负责人。 */
     String RESIDENT_GET_GRID_INFO = "/cgi-bin/report/resident/get_grid_info";
 

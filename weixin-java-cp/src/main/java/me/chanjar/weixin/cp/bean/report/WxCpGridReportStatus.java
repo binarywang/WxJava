@@ -36,4 +36,12 @@ public class WxCpGridReportStatus extends WxCpBaseResp {
   /** 单位累计办结。 */
   @SerializedName("total_solved")
   private Long totalSolved;
+
+  /** 居民上报待受理。 */
+  @SerializedName("pending")
+  private Long pending;
+
+  /** 居民上报单位累计受理。 */
+  @SerializedName("total_accepted")
+  private Long totalAccepted;
 }

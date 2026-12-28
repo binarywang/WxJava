@@ -145,4 +145,20 @@ public class WxCpGridReportServiceTest {
     assertEquals(result.getGridList().get(0).getGridAdmin().size(), 2);
     assertEquals(result.getGridList().get(0).getGridName(), "名称");
   }
+
+  @Test
+  public void getResidentCorpStatus() throws Exception {
+    String url = "https://api.test/cgi-bin/report/resident/get_corp_status";
+    when(cp.post(url, "{}"))
+      .thenReturn("{\"errcode\":0,\"processing\":2,\"added_today\":3,\"solved_today\":1,\"pending\":10,"
+      + "\"total_case\":3000000000,\"total_solved\":5,\"total_accepted\":12}");
+    WxCpGridReportStatus result = new WxCpGridReportServiceImpl(cp).getResidentCorpStatus(null);
+    assertEquals(result.getTotalCase().longValue(), 3000000000L);
+    assertEquals(result.getTotalAccepted().longValue(), 12L);
+    when(cp.post(url, "{\"grid_id\":\"002\"}"))
+      .thenReturn("{\"errcode\":0,\"processing\":8}");
+    assertEquals(new WxCpGridReportServiceImpl(cp).getResidentCorpStatus("002").getProcessing().longValue(), 8L);
+    assertEquals(result.getPending().longValue(), 10L);
+    assertEquals(result.getAddedToday().longValue(), 3L);
+  }
 }

@@ -102,4 +102,9 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
     String response = cpService.get(url(RESIDENT_GET_GRID_INFO), null);
     return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
   }
+
+  @Override
+  public WxCpGridReportStatus getResidentCorpStatus(String gridId) throws WxErrorException {
+    return post(RESIDENT_GET_CORP_STATUS, optionalId("grid_id", gridId), WxCpGridReportStatus.class);
+  }
 }

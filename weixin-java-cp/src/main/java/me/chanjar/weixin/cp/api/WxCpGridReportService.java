@@ -80,4 +80,13 @@ public interface WxCpGridReportService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpGridReportGrids listResidentGrids() throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93515">查询居民上报单位统计</a>。
+   *
+   * @param gridId 网格 ID，留空查询全单位
+   * @return 单位或网格上报概况
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridReportStatus getResidentCorpStatus(String gridId) throws WxErrorException;
 }
