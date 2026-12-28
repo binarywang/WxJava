@@ -168,6 +168,19 @@ python3 scripts/ai-docs/wxjava.py plan payment --project /absolute/shop --build 
 
 MCP 的 `plan_integration` 设置 `handoff=true`，读取返回的 `markdown`。遇到未决问题时继续按 JSON 的选项补齐答案。交付清单可汇总增量指标，不能与注入摘要、注入详情一起使用。MCP 获取快照时需单独调用。
 
+需要交给部署人员的环境变量对照表时，在上面的命令末尾追加 `--env-checklist`，或在 MCP 中同时设置 `handoff=true` 和 `env_checklist=true`。例如在采用微信支付单账号 Starter 的项目中，直接查看退款场景的清单。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop/app --handoff --env-checklist
+```
+
+| 配置键（节选） | 示例变量 | 使用示例时 |
+|---|---|---|
+| `wx.pay.private-key-path` | `WX_PAY_PRIVATE_KEY_PATH` | 需提供 |
+| `wx.pay.refund-notify-url` | `WX_PAY_REFUND_NOTIFY_URL` | 可省略 |
+
+对照表只取当前方案 `configurationExample` 中的 `${WX_...}` 和 `${WX_...:}`。后者有空默认值。沿用项目已有变量名，单独确认部署系统注入和配置是否生效。多账号请为每个账号分别映射。固定值、项目自定义占位符和未提供配置示例的依赖不生成变量行。清单不会显示变量值。
+
 清单区分项目声明和实际解析版本，列出配置键、场景前提、预检结果、待联调项及上线回退注意事项。执行过审查时还会统计方法级测试报告。补充实际修改文件、执行过的构建和测试、环境及联调结果后再交付。工具没有运行的检查应保留待办状态。
 
 看到“模板待核对”时，先看当前模块的装配方式。多账号项目保留账号映射和服务选择逻辑，原生 SDK 项目复用现有初始化，Solon 项目沿用插件和路由。只有匹配单账号 Starter 且指南预检通过的候选模板才会在清单中列出模板专用的业务接口。仍需确认 Spring MVC 环境，分别预检主代码和测试代码。

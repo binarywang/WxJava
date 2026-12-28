@@ -479,6 +479,22 @@ class IntegrationTests(unittest.TestCase):
       self.assertIn("runtimeClasspath", text)
       self.assertIn("weixin-java-miniapp", text)
 
+  def test_handoff_environment_uses_only_available_guide_placeholders(self):
+    native = plan(ROOT, None, None, "miniapp-login", {})
+    text = handoff(native, env_checklist=True)["markdown"]
+    self.assertNotIn("WX_MA_APP_ID", text)
+    self.assertIn("未找到", text)
+    multi = plan(ROOT, None, None, "multi-tenant", {})
+    text = handoff(multi, env_checklist=True)["markdown"]
+    for account in ("NORTH", "SOUTH"):
+      self.assertIn(f"`wx.ma.apps.{{account}}.app-secret` | `WX_{account}_SECRET`", text)
+    self.assertNotIn("wx.ma.apps.north", text)
+    with tempfile.TemporaryDirectory() as tmp:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      sdk.properties.clear()
+      unconfirmed = plan(ROOT, None, sdk, "miniapp-login", {})
+      self.assertNotIn("WX_MA_SECRET", handoff(unconfirmed, env_checklist=True)["markdown"])
+
   def test_handoff_distinguishes_host_and_template_wiring(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

@@ -208,6 +208,10 @@ class LoginTest {
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "plan", "payment", "--handoff"]
     question = json.loads(subprocess.check_output(command))
     self.assertEqual(question["id"], "merchant")
+    self.assertEqual(json.loads(subprocess.check_output([*command, "--env-checklist"])), question)
+    invalid = subprocess.run([*command[:-1], "--env-checklist"], capture_output=True, text=True)
+    self.assertEqual(invalid.returncode, 2)
+    self.assertIn("--handoff", invalid.stderr)
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)
       (project / "build.gradle").write_text(
@@ -224,6 +228,17 @@ class LoginTest {
         self.assertIn(term, text)
       for term in (tmp, "never-print-this", "public class", "WxPayUnifiedOrderV3Request", "private-key-path:"):
         self.assertNotIn(term, text)
+      self.assertNotIn("WX_PAY_API_V3_KEY", text)
+      (project / "application.yml").write_text(
+        "wx:\n  pay:\n    api-v3-key: ${WX_PRIVATE_PROJECT_NAME:never-print-this}")
+      checklist = subprocess.check_output([*command, "--answers", json.dumps(answers), "--project", tmp,
+                                           "--review", "--env-checklist"], text=True)
+      self.assertIn("| `wx.miniapp.appid` | `WX_MA_APP_ID` | 需提供 |", checklist)
+      self.assertIn("| `wx.pay.notify-url` | `WX_PAY_NOTIFY_URL` | 需提供 |", checklist)
+      self.assertIn("| `wx.pay.refund-notify-url` | `WX_PAY_REFUND_NOTIFY_URL` | 可省略 |", checklist)
+      self.assertEqual(checklist.count("WX_PAY_API_V3_KEY"), 1)
+      for term in (tmp, "WX_PRIVATE_PROJECT_NAME", "never-print-this", "${", "WX_PAY_FULL_PUBLIC_KEY_MODEL"):
+        self.assertNotIn(term, checklist)
 
   def test_template_export_and_selection(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]

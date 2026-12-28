@@ -17,20 +17,45 @@ def version(value):
   return value if value and re.fullmatch(r"[\w.+-]{1,64}", value) else "待确认"
 
 
+def display_key(key):
+  return re.sub(r"^wx\.ma\.apps\.[^.]+\.", "wx.ma.apps.{account}.", key)
+
+
 def configuration(dependency):
   entries = [key for key, _ in configuration_keys(dependency.get("configurationExample", "").splitlines())]
   leaves = [key for key in entries if not any(child.startswith(key + ".") for child in entries)]
-  keys = [re.sub(r"^wx\.ma\.apps\.[^.]+\.", "wx.ma.apps.{account}.", key)
-          for key in leaves + dependency.get("unconfirmedKeys", [])]
+  keys = [display_key(key) for key in leaves + dependency.get("unconfirmedKeys", [])]
   return list(dict.fromkeys(keys))
 
 
-def handoff(result):
+def environment_table(dependencies):
+  """Read only the selected guide's simple WX placeholders, never project or process values."""
+  rows = []
+  for dependency in dependencies:
+    example = dependency.get("configurationExample", "").splitlines()
+    for key, number in configuration_keys(example):
+      value = example[number - 1].partition(":")[2].strip()
+      match = re.fullmatch(r"\$\{(WX_[A-Z0-9_]+)(:)?\}", value)
+      if match:
+        usage = "可省略" if match[2] else "需提供"
+        rows.append(f"| `{display_key(key)}` | `{match[1]}` | {usage} |")
+  lines = ["", "## 示例环境变量", ""]
+  if not rows:
+    return lines + ["未找到可列出的 Starter 示例占位符，请按项目实际装配方式核对配置来源。"]
+  lines.extend(["以下名称来自所选指南。沿用项目已有变量和配置来源，勿在清单中填写真实值。", "",
+                "| 配置键 | 示例变量 | 使用示例时 |", "|---|---|---|", *rows])
+  if any("{account}" in row for row in rows):
+    lines.extend(["", "按实际账号替换 `{account}`，为每个账号分配独立变量。"])
+  return lines
+
+
+def handoff(result, *, env_checklist=False):
   """Keep routing questions and out-of-scope decisions intact."""
   if "steps" not in result:
     return result
+  scope = "配置仅列键名和示例变量名" if env_checklist else "配置仅列键名"
   lines = ["# WxJava 接入核对单", "", "## 依赖与配置", "",
-           f"指南索引版本为 {version(result['indexVersion'])}。配置仅列键名，按实际环境核对生效值。", ""]
+           f"指南索引版本为 {version(result['indexVersion'])}。{scope}，按实际环境核对生效值。", ""]
   declared = result["project"].get("dependencies", [])
   for item in result["dependencies"]:
     artifact = item["artifact"]
@@ -59,6 +84,8 @@ def handoff(result):
       lines.append(f"- 测试依赖识别到 {framework}，完整模板的预检和导出可同时使用 `--test-framework auto`。")
     else:
       lines.append("- 请核对测试依赖，预检和导出时明确选择 `--test-framework junit5` 或 `--test-framework testng`。")
+  if env_checklist:
+    lines.extend(environment_table(result["dependencies"]))
   lines.extend(["", "## 分场景接入与验收", ""])
   for step in result["steps"]:
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])

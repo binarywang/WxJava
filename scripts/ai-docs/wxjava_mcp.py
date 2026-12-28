@@ -203,23 +203,27 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
                        review: bool = False, compare_qualifiers: bool = False, injection_summary: bool = False,
                        injection_detail: Optional[str] = None, include_builds: Optional[list[str]] = None,
-                       with_snapshot: bool = False, baseline: Optional[dict] = None, handoff: bool = False) -> dict:
+                       with_snapshot: bool = False, baseline: Optional[dict] = None, handoff: bool = False,
+                       env_checklist: bool = False) -> dict:
     """按中文业务短语、向导主题或场景 ID 生成接入方案。歧义时先回答问题，id=topic 时改传选中的场景 ID。
     reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
     include_builds 可追加诊断结果中的业务模块一起分析，依赖与 classpath 仍以 build 指定的启动模块为准。
     完整 review 时用 with_snapshot 获取验收快照，之后将 snapshot 对象传给 baseline 比较同范围的指标变化。
     handoff=true 仅返回 Markdown 交付清单，包含依赖、配置键、验收及联调建议。需完整方案时关闭此选项。
+    同时启用 env_checklist 可附上指南示例变量名与配置键的对照表，不读取部署环境变量值。
     verify 启用逐项编译，review 只读检查接入线索、业务约束、调用路径、Spring 注入、Lombok 编译产物及已有测试报告。
     支付或退款通知预检失败时，若 compatibility.adaptation.status 为 compiled，可参考其中的 examples，并在项目中验证。
     review 时可选 compare_qualifiers，在本地比对注入点与接口实现、候选工厂的限定注解和名称，不输出原值。
     两者均启用时可用 injection_summary 汇总跨场景 injectionChecks、候选位置和 coverage。
     单项回查时关闭 injection_summary，将该项的 detailRef 传给 injection_detail。摘要的 at 从完整方案根节点回查，
     完整方案中 review.injectionChecks 的 at 从当前 review 回查。"""
+    if env_checklist and not handoff:
+      raise ValueError("env_checklist 需要 handoff=true")
     if handoff and (injection_summary or injection_detail is not None or with_snapshot):
       raise ValueError("生成交付清单时请关闭注入摘要、详情和快照输出")
     result = plan(root, project, local, topic, answers, build, verify, review, compare_qualifiers,
                   injection_summary, injection_detail, include_builds, with_snapshot, baseline)
-    return render_handoff(result) if handoff else result
+    return render_handoff(result, env_checklist=env_checklist) if handoff else result
 
   return server
 

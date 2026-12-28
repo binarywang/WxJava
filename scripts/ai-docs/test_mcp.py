@@ -210,6 +210,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("wx.miniapp.config-storage.http-client-type", delivery["markdown"])
     self.assertNotIn("steps", delivery)
     self.assertNotIn("do-not-return", json.dumps(delivery))
+    self.assertNotIn("WX_MA_SECRET", delivery["markdown"])
+    checklist = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
+                                handoff=True, env_checklist=True)
+    self.assertIn("`wx.miniapp.secret` | `WX_MA_SECRET`", checklist["markdown"])
+    self.assertNotIn("do-not-return", json.dumps(checklist))
+    self.assertTrue((await session.call_tool("plan_integration", {
+      "topic": "miniapp-login", "answers": {}, "env_checklist": True})).isError)
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")
     business = review["steps"][0]["review"]["business"]
     self.assertEqual(business["checks"][0]["id"], "app_identity")

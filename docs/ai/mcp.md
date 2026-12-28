@@ -12,7 +12,7 @@
 
 若企业微信或支付示例编译通过但启动测试失败，给 `plan_integration` 传入 `review=true`，按 [configurationChecks](onboarding.md#核对配置来源与绑定) 核对配置来源、AgentId 类型和通知地址变量。
 
-准备交付时用 `handoff=true` 获取 [Markdown 核对单](onboarding.md#生成交付清单)。其中包含配置键、预检和测试报告摘要、待联调项和上线回退建议。
+准备交付时用 `handoff=true` 获取 [Markdown 核对单](onboarding.md#生成交付清单)。其中包含配置键、预检和测试报告摘要、待联调项和上线回退建议。再传 `env_checklist=true` 可列出所选指南的示例变量名、对应配置键和是否可省略。实际部署值须另行核对。
 
 使用 `plan_integration` 时，先用 `build` 指定启动模块。需要[跨模块检查](onboarding.md#跨模块检查)时，用 `include_builds` 追加诊断中列出的构建文件。按[测试方法和业务断言](onboarding.md#核对测试方法和业务断言)区分测试预设、断言和实际执行记录。
 

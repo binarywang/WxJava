@@ -221,6 +221,7 @@ def main():
   planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
   planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
   planner.add_argument("--handoff", action="store_true", help="以 Markdown 输出配置清单、验收和上线注意事项")
+  planner.add_argument("--env-checklist", action="store_true", help="配合 --handoff 列出指南示例的环境变量名和配置键")
   planner.add_argument("--compare-qualifiers", action="store_true",
                        help="配合 --review 比对注入点与接口实现、候选工厂的限定注解和名称，按优先级列出 injectionChecks，不输出原值")
   planner.add_argument("--injection-summary", action="store_true",
@@ -307,6 +308,8 @@ def main():
     try:
       if args.fail_on_regression and not args.baseline:
         parser.error("--fail-on-regression 需要 --baseline")
+      if args.env_checklist and not args.handoff:
+        parser.error("--env-checklist 需要 --handoff")
       if args.handoff and (args.injection_summary or args.injection_detail is not None):
         parser.error("--handoff 需要完整接入方案")
       baseline = load_snapshot(args.baseline.expanduser()) if args.baseline else None
@@ -326,7 +329,7 @@ def main():
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     if args.handoff and "steps" in result:
-      print(handoff(result)["markdown"], end="")
+      print(handoff(result, env_checklist=args.env_checklist)["markdown"], end="")
     else:
       print(json.dumps(result, ensure_ascii=False, indent=2))
     if args.fail_on_regression and result["incremental"]["regressions"]:
