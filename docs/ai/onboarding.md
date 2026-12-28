@@ -231,7 +231,7 @@ python3 -B scripts/ai-docs/wxjava.py plan mp-subscribe \
   --classpath-file /absolute/shop/app/target/wxjava-classpath.txt --verify
 ```
 
-WxJava 4.1.0 的 `WxMpSubscribeMsgService.send(WxMpSubscribeMessage)` 返回 `void`，4.8.0 返回 `String`。工具在原指南编译失败后检查实际 JAR 的方法签名。若返回 `void`，会将示例方法改为无返回值，保留原发送调用并重新编译。仅当 `steps[].compatibility.adaptation.status` 为 `compiled` 时才提供适配代码。原预检仍保留失败记录，方案需要复核。
+WxJava 4.1.0 的 `WxMpSubscribeMsgService.send(WxMpSubscribeMessage)` 返回 `void`，4.8.0 返回 `String`。提供实际 classpath 后，工具会检查 JAR 中的方法签名。若返回 `void`，未开启预检时就会隐藏依赖消息 ID 的示例。开启 `--verify` 后，原指南编译失败时会将示例方法改为无返回值，保留原发送调用并重新编译。仅当 `steps[].compatibility.adaptation.status` 为 `compiled` 时才提供适配代码。原预检仍保留失败记录，方案需要复核。
 
 旧接口正常返回时，只按本地事件登记受理。若业务必须使用微信消息 ID 关联送达结果，先核对支持该返回值的版本，不要用业务事件编号充当消息 ID。
 

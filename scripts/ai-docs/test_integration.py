@@ -2109,7 +2109,7 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif scenario in ("mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
+          elif scenario in ("mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -2385,6 +2385,7 @@ class LoginTest {
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "multi-tenant": "MultiTenantService.Sessions",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
+             "mp-subscribe": "MpSubscribeService.Notifications",
              "mp-template": "MpTemplateService.Notifications",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
@@ -2554,6 +2555,10 @@ class LoginTest {
           self.assertFalse(step["examples"])
           self.assertEqual(step["compatibility"]["adaptation"], {"status": "failed"})
           self.assertIn("无法取得消息 ID", handoff(result)["markdown"])
+          compiler.return_value = {"status": "failed", "next": "核对模板依赖"}
+          combined = preflight(ROOT, sdk, "mp-template", "main", include_scenarios=["mp-subscribe"])
+          self.assertIn("send 返回 void", combined["next"])
+          self.assertIn("核对模板依赖", combined["next"])
 
   def test_signature_review_respects_the_selected_guide_and_missing_tools(self):
     with tempfile.TemporaryDirectory() as tmp, patch("plan.preflight") as compiler:

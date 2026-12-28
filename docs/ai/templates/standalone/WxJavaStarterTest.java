@@ -82,6 +82,12 @@ public class WxJavaStarterTest {
       return mock(MpTemplateService.Notifications.class);
     }
     // </mp-template>
+    // <mp-subscribe>
+    @Bean
+    public MpSubscribeService.Notifications mpSubscriptionNotifications() {
+      return mock(MpSubscribeService.Notifications.class);
+    }
+    // </mp-subscribe>
     // <mp-message>
     @Bean
     public MpMessageService.Inbox inbox() {
@@ -259,6 +265,9 @@ public class WxJavaStarterTest {
       // <mp-template>
       assertNotNull(context.getBean(MpTemplateController.class));
       // </mp-template>
+      // <mp-subscribe>
+      assertNotNull(context.getBean(MpSubscribeController.class));
+      // </mp-subscribe>
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>

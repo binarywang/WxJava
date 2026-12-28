@@ -108,6 +108,16 @@ class ReleasedSdkTest(unittest.TestCase):
 
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)
+    if version == "4.1.0":
+      with self.assertRaisesRegex(ValueError, "send 返回 void"):
+        compose(ROOT, ["mp-template", "mp-subscribe"], maven_sdk="auto", local=sdk)
+      self.assertIn("maven", compose(ROOT, ["mp-template"], maven_sdk="auto", local=sdk))
+      step, = plan(ROOT, folder, sdk, "mp-subscribe", {}, build="app/pom.xml")["steps"]
+      self.assertFalse(step["examples"])
+      self.assertIn("旧版", step["template"]["next"])
+      self.assertNotIn("adaptation", step["compatibility"])
+    else:
+      self.assertIn("maven", compose(ROOT, ["mp-subscribe"], maven_sdk="auto", local=sdk))
     for verify in (False, True):
       with self.subTest(version=version, verify=verify, scenario="miniapp-login-phone"):
         combined = plan(ROOT, folder, sdk, "小程序登录并绑定手机号", {}, build="app/pom.xml", verify=verify)

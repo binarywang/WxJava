@@ -12,7 +12,7 @@ if __package__:
   from .call_paths import CallGraph
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
-  from .local_sdk import phone_api_issue
+  from .local_sdk import mp_subscription_issue, phone_api_issue
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
@@ -27,7 +27,7 @@ else:
   from call_paths import CallGraph
   from completeness import collect, summarize, summarize_injections
   from guide import guide
-  from local_sdk import phone_api_issue
+  from local_sdk import mp_subscription_issue, phone_api_issue
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
@@ -299,16 +299,12 @@ def compatibility(local, version, dependency, name, test, examples):
     issue = phone_api_issue(local, examples)
     if issue:
       return result(*issue)
+  if name == "mp-subscribe" and test["status"] in ("unchecked", "failed"):
+    issue = mp_subscription_issue(local)
+    if issue:
+      action = issue + "。正常返回只登记受理，不能判定送达。业务必须关联消息 ID 时先核对支持返回 String 的版本，不要改用 sendOnce"
+      return notification(action) if test["status"] == "failed" else result("adapt", action)
   if test["status"] == "failed":
-    if name == "mp-subscribe":
-      try:
-        send = local.check("me.chanjar.weixin.mp.api.WxMpSubscribeMsgService", "send",
-                           ["me.chanjar.weixin.mp.bean.subscribe.WxMpSubscribeMessage"])
-      except ValueError:
-        send = None
-      if send and any(row["returns"] == ["void"] for row in send["matches"]):
-        return notification("实际公众号订阅通知 send 返回 void，无法取得消息 ID。正常返回只登记受理，"
-                            "不能判定送达。业务必须关联消息 ID 时先核对支持返回 String 的版本，不要改用 sendOnce")
     if name == "pay-refund-notify":
       try:
         amount = local.check("com.github.binarywang.wxpay.bean.notify.WxPayRefundNotifyV3Result$Amount",

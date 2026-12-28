@@ -380,6 +380,12 @@ class LoginTest {
       for args in [["miniapp-login", "--dest", str(folder)], ["../configuration"], ["miniapp-login", "--part", "test", "--dest", str(folder)]]:
         self.assertNotEqual(subprocess.run([*command, *args], capture_output=True).returncode, 0)
       self.assertEqual(properties.read_text(), "keep")
+      blocked = folder.parent / "old-mp"
+      export = subprocess.run([*command, "mp-subscribe", "--maven-sdk", "4.1.0", "--dest", str(blocked)],
+                              capture_output=True, text=True)
+      self.assertEqual(export.returncode, 2)
+      self.assertIn("send 返回 void", export.stderr)
+      self.assertFalse(blocked.exists())
       for version, cases in (("4.1.0", ["miniapp-phone"]), ("4.8.0", ["multi-tenant", "miniapp-phone"])):
         dest = folder.parent / version
         rejected = subprocess.run([*command, *cases, "--maven-sdk", version, "--dest", str(dest)],

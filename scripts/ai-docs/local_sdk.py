@@ -23,6 +23,23 @@ def types(descriptor):
   return values
 
 
+def mp_subscription_issue(sdk, version=None):
+  """The standalone tests need a message ID, unlike the adapted void guide."""
+  if sdk is not None:
+    try:
+      method = sdk.check("me.chanjar.weixin.mp.api.WxMpSubscribeMsgService", "send",
+                         ["me.chanjar.weixin.mp.bean.subscribe.WxMpSubscribeMessage"])
+    except ValueError:
+      method = None
+    if method and method["matches"]:
+      if not any(row["returns"] == ["void"] for row in method["matches"]):
+        return None
+      return "实际公众号订阅通知 send 返回 void，无法取得消息 ID"
+  if version == "4.1.0":
+    return "已发布的 WxJava 4.1.0 公众号订阅通知 send 返回 void，无法取得消息 ID"
+  return None
+
+
 def phone_api_issue(sdk, sources, version=None):
   """Check the OpenID overload used by these sources. Only fall back to releases tested against real JARs."""
   if not any(re.search(r"\bgetPhoneNumber\s*\(\s*\w+\s*,", source) for source in sources):

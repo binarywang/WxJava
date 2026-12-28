@@ -4,9 +4,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .local_sdk import phone_api_issue
+  from .local_sdk import mp_subscription_issue, phone_api_issue
 else:
-  from local_sdk import phone_api_issue
+  from local_sdk import mp_subscription_issue, phone_api_issue
 
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
@@ -15,6 +15,7 @@ TEMPLATES = {
   "miniapp-phone": ("miniapp", "MiniappPhone", "用服务端绑定查 OpenID，实现 Phones 并在事务内检查号码冲突"),
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
+  "mp-subscribe": ("mp", "MpSubscribe", "实现 Notifications，核对公众号订阅授权，原子领取授权和事件并保存受理消息 ID"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
   "cp-oauth": ("cp", "CpOauth", "实现 Sessions，按企业、应用和浏览器绑定一次性 state，核实成员访问权限并轮换会话"),
@@ -118,7 +119,9 @@ def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
            and strategy in ("sameVersion", "compiledFallback"))
   artifact = dependency["artifact"] or ""
-  if ready and "httpClient" in dependency and dependency["httpClient"]["status"] != "classesFound":
+  if scenario == "mp-subscribe" and strategy == "adapt":
+    action = "请先按旧版指南适配，不能直接使用依赖消息 ID 的模板"
+  elif ready and "httpClient" in dependency and dependency["httpClient"]["status"] != "classesFound":
     ready = False
     action = "先核对 configurationReview 中的 HTTP 客户端和运行时依赖，验证 Starter 启动后再合并模板"
   elif ready and module == "ma":
@@ -274,6 +277,10 @@ def add_maven(result, specs, maven_sdk, local):
       raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
   if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.B)?", maven_sdk):
     raise ValueError("Maven 测试需要明确的 WxJava 版本 X.Y.Z、X.Y.Z.B 或 auto")
+  if "mp-subscribe" in specs:
+    issue = mp_subscription_issue(local, maven_sdk)
+    if issue:
+      raise ValueError(issue + "。此模板需要返回 String，请按旧版公众号订阅通知指南预检并适配")
   if "miniapp-phone" in specs:
     sources = (row["content"] for row in result["files"] if row["role"] == "service")
     issue = phone_api_issue(local, sources, maven_sdk)
