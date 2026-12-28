@@ -139,4 +139,26 @@ public class PayGiftActivityServiceTest {
   public void rejectsMissingMerchantInList() throws Exception {
     service.addMerchants("01", Arrays.asList("002", null), "retry-3");
   }
+
+  @Test
+  public void filtersActivitiesByEncodedNameStatusAndAwardType() throws Exception {
+    PayGiftActivityQuery query = new PayGiftActivityQuery().setOffset(1).setLimit(20);
+    String path = "/v3/marketing/paygiftactivity/activities?offset=1&limit=20";
+    client.expect("GET", path, "{\"total_count\":0}");
+    assertEquals(service.list(query).getTotalCount().longValue(), 0L);
+    client.expect("GET", path + "&activity_name=%E7%A4%BC%2B%26&activity_status=ONGOING_ACT_STATUS&award_type=BUSIFAVOR",
+      "{\"total_count\":1,\"offset\":1,\"limit\":20,\"data\":[{\"activity_id\":\"01\","
+        + "\"activity_base_info\":{\"activity_name\":\"礼+&\"},\"activity_status\":\"ONGOING_ACT_STATUS\"}]}");
+    PayGiftActivityPage result = service.list(query.setActivityName("礼+&").setActivityStatus("ONGOING_ACT_STATUS")
+      .setAwardType("BUSIFAVOR"));
+    PayGiftActivity activity = result.getData().get(0);
+    assertEquals(activity.getActivityBaseInfo().getActivityName(), "礼+&");
+    assertEquals(activity.getActivityStatus(), "ONGOING_ACT_STATUS");
+    assertEquals(result.getOffset().intValue(), 1);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresBothPageParameters() throws Exception {
+    service.list(new PayGiftActivityQuery().setOffset(1));
+  }
 }

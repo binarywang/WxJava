@@ -63,4 +63,13 @@ public interface PayGiftActivityService {
    */
   PayGiftMerchantAddResult addMerchants(
     String activityId, List<String> merchantIds, String requestNo) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012493214">分页查询支付有礼活动</a>（另见<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012489126">普通商户文档</a>）。
+   *
+   * @param query 分页参数必填，名称、活动状态和奖品类型可选
+   * @return 活动列表及分页信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PayGiftActivityPage list(PayGiftActivityQuery query) throws WxPayException;
 }

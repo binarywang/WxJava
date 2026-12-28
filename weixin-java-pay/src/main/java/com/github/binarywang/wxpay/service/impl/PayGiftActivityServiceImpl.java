@@ -89,4 +89,23 @@ public class PayGiftActivityServiceImpl implements PayGiftActivityService {
     String response = payService.postV3(payService.getPayBaseUrl() + path, data);
     return GSON.fromJson(response, PayGiftMerchantAddResult.class);
   }
+
+  @Override
+  public PayGiftActivityPage list(PayGiftActivityQuery query) throws WxPayException {
+    if (query == null || query.getOffset() == null || query.getLimit() == null) {
+      throw new WxPayException("查询活动列表须指定分页页码和大小");
+    }
+    StringJoiner params = pagination(query.getOffset(), query.getLimit());
+    if (query.getActivityName() != null) {
+      params.add("activity_name=" + SensitiveRequestUtils.encodeQueryValue(query.getActivityName()));
+    }
+    if (query.getActivityStatus() != null) {
+      params.add("activity_status=" + SensitiveRequestUtils.encodeQueryValue(query.getActivityStatus()));
+    }
+    if (query.getAwardType() != null) {
+      params.add("award_type=" + SensitiveRequestUtils.encodeQueryValue(query.getAwardType()));
+    }
+    String url = payService.getPayBaseUrl() + "/v3/marketing/paygiftactivity/activities" + params;
+    return GSON.fromJson(payService.getV3(url), PayGiftActivityPage.class);
+  }
 }
