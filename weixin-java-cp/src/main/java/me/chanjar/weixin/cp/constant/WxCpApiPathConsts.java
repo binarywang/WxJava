@@ -621,6 +621,9 @@ public interface WxCpApiPathConsts {
     /** 获取Rooms会议室详情。 */
     String MEETING_GET_ROOM_INFO = "/cgi-bin/meeting/rooms/get_info";
 
+    /** 获取Rooms会议室配置项。 */
+    String MEETING_GET_ROOM_CONFIG = "/cgi-bin/meeting/rooms/get_config";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

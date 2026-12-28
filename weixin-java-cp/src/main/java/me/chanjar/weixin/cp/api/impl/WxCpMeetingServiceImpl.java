@@ -37,6 +37,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -1010,5 +1011,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingRoomInfo getRoomInfo(String roomId) throws WxErrorException {
     return postMeeting(MEETING_GET_ROOM_INFO, roomRequest(roomId), WxCpMeetingRoomInfo.class);
+  }
+
+  @Override
+  public WxCpMeetingRoomConfig getRoomConfig(String roomId) throws WxErrorException {
+    return postMeeting(MEETING_GET_ROOM_CONFIG, roomRequest(roomId), WxCpMeetingRoomConfig.class);
   }
 }

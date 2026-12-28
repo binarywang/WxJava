@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import org.testng.annotations.Test;
@@ -90,5 +91,25 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getRoomInfoRejectsInvalidInput() throws Exception {
     service.getRoomInfo(" ");
+  }
+
+  @Test
+  public void getRoomConfig() throws Exception {
+    expect("/cgi-bin/meeting/rooms/get_config",
+      "{\"meeting_settings\":{\"water_mark\":0,\"auto_response\":2,\"caption\":true,"
+      + "\"room_pmi\":false,\"room_notification\":false},"
+      + "\"record_settings\":{\"share_record\":3,\"download_record\":false}}");
+    WxCpMeetingRoomConfig result = service.getRoomConfig("01");
+    assertBody("{\"meeting_room_id\":\"01\"}");
+    assertEquals(result.getMeetingSettings().getWaterMark().intValue(), 0);
+    assertFalse(result.getMeetingSettings().getRoomPmi());
+    assertTrue(result.getMeetingSettings().getCaption());
+    assertEquals(result.getRecordSettings().getShareRecord().intValue(), 3);
+    assertFalse(result.getRecordSettings().getDownloadRecord());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRoomConfigRejectsInvalidInput() throws Exception {
+    service.getRoomConfig(null);
   }
 }
