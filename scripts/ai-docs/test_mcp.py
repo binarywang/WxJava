@@ -330,6 +330,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     payment = await self.call(session, "get_example", scenario="pay-jsapi", template="config",
                               include_scenarios=["pay-notify", "pay-refund", "mp-oauth"])
     self.assertEqual(payment["files"][0]["content"].count("  pay:\n"), 1)
+    self.assertNotIn("WX_MP_TOKEN", payment["files"][0]["content"])
     self.assertEqual(len(payment["starters"]), 2)
     service = "WxMaUserService"
     local = await self.call(session, "inspect_local_sdk", service=service)

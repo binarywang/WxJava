@@ -23,7 +23,9 @@ STARTER_METHOD = "bindExportedYamlAndWireControllers"
 
 
 def scoped_configuration(module, content, scenarios, *, required_only=False):
-  """Select callback URLs and keep standalone client choices out of required settings."""
+  """Scope callback settings and keep standalone client choices out of required settings."""
+  if module == "mp" and "mp-message" not in scenarios:
+    content = re.sub(r"(?m)^    token: .*\n?", "", content)
   if required_only and module in ("miniapp", "mp"):
     return re.sub(r"(?m)^    config-storage:\n      http-client-type: HttpClient$\n?", "", content)
   if module != "pay":

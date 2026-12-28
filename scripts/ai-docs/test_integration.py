@@ -229,6 +229,26 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("steps", result)
     self.assertEqual(plan(ROOT, None, None, "微信小店售后查询", {})["topic"], "store-after-sale")
 
+  def test_mp_token_is_scoped_to_message_callbacks(self):
+    def config(*scenarios):
+      return compose(ROOT, list(scenarios), "config")["files"][0]["content"]
+
+    oauth = config("mp-oauth")
+    self.assertNotIn("WX_MP_TOKEN", oauth)
+    self.assertIn("WX_MP_SECRET", oauth)
+    for selection in (("mp-message",), ("mp-message", "mp-oauth"), ("mp-oauth", "mp-message")):
+      self.assertEqual(config(*selection).count("token: ${WX_MP_TOKEN}"), 1)
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp) / "app"
+      export_template(compose(ROOT, ["mp-oauth"], maven_sdk="4.8.7.B"), folder)
+      for scenario in ("mp-oauth", "mp-menu", "mp-tags", "mp-template", "mp-js-sdk", "mp-message"):
+        with self.subTest(scenario=scenario):
+          result = plan(ROOT, folder, None, scenario, {}, review=True, with_snapshot=True)
+          expected = scenario == "mp-message"
+          self.assertEqual("WX_MP_TOKEN" in result["dependencies"][0]["configurationExample"], expected)
+          self.assertEqual("wx.mp.token" in handoff(result)["markdown"], expected)
+          self.assertEqual(result["snapshot"]["scenarios"][scenario]["gaps"]["missingKeys"], int(expected))
+
   def test_payment_urls_match_selected_operations(self):
     def config(*scenarios):
       return compose(ROOT, list(scenarios), "config")["files"][0]["content"]
@@ -1204,6 +1224,7 @@ class DemoTest {
         self.assertNotIn("org.testng", source)
         self.assertNotIn("SessionBridge", source)
         self.assertNotIn("// <", source)
+        self.assertEqual("WX_MP_TOKEN" in source, "mp-message" in selection)
         self.assertEqual("WX_PAY_NOTIFY_URL" in source, "pay-jsapi" in selection)
         self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in source, "pay-refund" in selection)
         for name, port in ports.items():

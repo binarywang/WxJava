@@ -143,7 +143,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 - [登录测试](miniapp-login/MiniappLoginTest.java) 以 JSON 提交一次性 code。会话由自身系统签发，接口只返回业务 token。补测并发首次绑定、不同 AppID 的相同 OpenID、过期与注销。
 - [手机号测试](miniapp-phone/MiniappPhoneTest.java) 从当前业务会话取得用户。JSON 只需 `phoneCode`。从相同小程序的服务端绑定取得 OpenID，确认实际 SDK 实现会传递它。绑定前核对换绑权限，在事务中规范化号码、检查归属并拒绝冲突。响应不带号码。
-- [网页授权测试](mp-oauth/MpOauthTest.java) 使用固定 HTTPS 回调，示例的 state 有效期为 300 秒。实现跨节点共享的一次性状态存储，校验浏览器与 AppID 后原子消费。登录时轮换会话标识，把站内目标 `/account` 换成本项目的固定页面。网关和应用日志要过滤回调查询参数。只做网页授权时可移除公众号消息的 token 配置。
+- [网页授权测试](mp-oauth/MpOauthTest.java) 使用固定 HTTPS 回调，示例的 state 有效期为 300 秒。实现跨节点共享的一次性状态存储，校验浏览器与 AppID 后原子消费。登录时轮换会话标识，把站内目标 `/account` 换成本项目的固定页面。网关和应用日志要过滤回调查询参数。单独导出时只需提供公众号 AppID 和 Secret，组合导出 `mp-message` 时才会额外生成 `WX_MP_TOKEN` 占位符。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [企业微信测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
 - [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。响应显式使用 `package`，测试按 JSON 字段比较，避免序列化器的转义差异。

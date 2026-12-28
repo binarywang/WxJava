@@ -117,8 +117,11 @@ public class WxJavaStarterTest {
         "--WX_MA_APP_ID=mock-miniapp", "--WX_MA_SECRET=mock-only",
         // </miniapp>
         // <mp>
-        "--WX_MP_APP_ID=mock-mp", "--WX_MP_SECRET=mock-only", "--WX_MP_TOKEN=mock-only",
+        "--WX_MP_APP_ID=mock-mp", "--WX_MP_SECRET=mock-only",
         // </mp>
+        // <mp-message>
+        "--WX_MP_TOKEN=mock-callback",
+        // </mp-message>
         // <cp>
         "--WX_CP_CORP_ID=mock-corp", "--WX_CP_CORP_SECRET=mock-only", "--WX_CP_AGENT_ID=123",
         // </cp>
@@ -143,7 +146,11 @@ public class WxJavaStarterTest {
       WxMpService mp = context.getBean(WxMpService.class);
       assertTrue(mp instanceof WxMpServiceHttpClientImpl);
       assertEquals(mp.getWxMpConfigStorage().getAppId(), "mock-mp");
+      assertTrue("mock-only".equals(mp.getWxMpConfigStorage().getSecret()));
       // </mp>
+      // <mp-message>
+      assertTrue("mock-callback".equals(mp.getWxMpConfigStorage().getToken()));
+      // </mp-message>
       // <cp>
       WxCpConfigStorage cp = context.getBean(WxCpService.class).getWxCpConfigStorage();
       assertEquals(cp.getCorpId(), "mock-corp");
