@@ -28,4 +28,17 @@ public class WxCpMeetingMraTest extends WxCpMeetingTestBase {
   public void getMraStatusRejectsInvalidInput() throws Exception {
     service.getMraStatus("01", "");
   }
+
+  @Test
+  public void setMraDefaultLayout() throws Exception {
+    expect("/cgi-bin/meeting/mra/set_default_layout", "{\"errcode\":0}");
+    service.setMraDefaultLayout("01", "002", 3, 2);
+    assertBody("{\"meetingid\":\"01\",\"mra\":{\"tmp_openid\":\"002\"},\"default_layout\":3,"
+      + "\"default_novideo_user\":2}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setMraDefaultLayoutRejectsInvalidInput() throws Exception {
+    service.setMraDefaultLayout("01", "002", 4, 1);
+  }
 }

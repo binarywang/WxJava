@@ -1093,4 +1093,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingMraStatus getMraStatus(String meetingId, String tmpOpenId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取 MRA 状态信息");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98787">切换 MRA 默认布局</a>。
+   * 显示自定义布局、个性布局或焦点视频时不支持设置默认布局。
+   *
+   * @param meetingId 会议ID
+   * @param tmpOpenId 会议中MRA设备的临时成员ID
+   * @param layout 分屏方式，1等分，2全屏，3为1+N
+   * @param noVideoUser 非视频成员显示方式，1显示，2隐藏
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setMraDefaultLayout(
+    String meetingId, String tmpOpenId, int layout, int noVideoUser) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现切换 MRA 默认布局");
+  }
 }

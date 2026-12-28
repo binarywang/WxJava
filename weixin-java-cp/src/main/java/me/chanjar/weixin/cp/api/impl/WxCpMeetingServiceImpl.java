@@ -1098,4 +1098,25 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("tmp_openid", tmpOpenId);
     return postMeeting(MEETING_GET_MRA_STATUS, body, WxCpMeetingMraStatus.class);
   }
+
+  private JsonObject mraControl(String meetingId, String tmpOpenId) {
+    JsonObject body = meetingRequest(meetingId);
+    checkTmpOpenId(tmpOpenId);
+    JsonObject mra = new JsonObject();
+    mra.addProperty("tmp_openid", tmpOpenId);
+    body.add("mra", mra);
+    return body;
+  }
+
+  @Override
+  public void setMraDefaultLayout(
+    String meetingId, String tmpOpenId, int layout, int noVideoUser) throws WxErrorException {
+    JsonObject body = mraControl(meetingId, tmpOpenId);
+    if (layout < 1 || layout > 3 || noVideoUser < 1 || noVideoUser > 2) {
+      throw new IllegalArgumentException("分屏方式应为1到3，非视频成员显示方式应为1或2");
+    }
+    body.addProperty("default_layout", layout);
+    body.addProperty("default_novideo_user", noVideoUser);
+    sendMeeting(MEETING_SET_MRA_DEFAULT_LAYOUT, body);
+  }
 }

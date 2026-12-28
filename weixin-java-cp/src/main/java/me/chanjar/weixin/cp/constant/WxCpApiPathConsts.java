@@ -645,6 +645,9 @@ public interface WxCpApiPathConsts {
     /** 获取 MRA 状态信息。 */
     String MEETING_GET_MRA_STATUS = "/cgi-bin/meeting/mra/query_status";
 
+    /** 切换 MRA 默认布局。 */
+    String MEETING_SET_MRA_DEFAULT_LAYOUT = "/cgi-bin/meeting/mra/set_default_layout";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
