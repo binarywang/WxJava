@@ -75,25 +75,17 @@ public interface WxCpMeetingService {
   WxCpMeeting getDetail(String meetingId) throws WxErrorException;
 
   /**
-   * 获取成员会议ID列表
-   * 该接口用于获取指定成员指定时间内的会议ID列表。
-   * <p>
-   * 权限说明：
-   * 只能拉取该应用创建的会议ID
-   * 自建应用需要配置在“可调用接口的应用”列表
-   * 第三方服务商创建应用的时候，需要开启“会议接口权限”
-   * 代开发自建应用需要授权“会议接口权限”
-   * <p>
-   * 请求方式： POST（HTTPS）
-   * 请求地址： https://qyapi.weixin.qq.com/cgi-bin/meeting/get_user_meetingid?access_token=ACCESS_TOKEN
+   * 获取成员会议ID列表（<a href="https://developer.work.weixin.qq.com/document/path/99050">基础功能</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/98714">高级功能</a>）。
+   * 仅返回该应用创建的会议。时间区间最多180天。
    *
    * @param userId 企业成员的userid
-   * @param cursor 上一次调用时返回的cursor，初次调用可以填"0"
-   * @param limit 每次拉取的数据量，默认值和最大值都为100
-   * @param beginTime 开始时间
-   * @param endTime 结束时间，时间跨度不超过180天。如果begin_time和end_time都没填的话，默认end_time为当前时间
-   * @return result of listUserMeetingIds
-   * @throws WxErrorException the wx error exception
+   * @param cursor 上一页的next_cursor，首页可传null或"0"
+   * @param limit 每页条数，默认和最大均为100
+   * @param beginTime 开始Unix秒，可选
+   * @param endTime 结束Unix秒，可选，未指定时间范围时默认为当前时间
+   * @return 会议ID列表及下一页游标，游标缺省或为空表示已取完
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpUserMeetingIdResult getUserMeetingIds(String userId, String cursor, Integer limit,
                                                    Long beginTime, Long endTime) throws WxErrorException;

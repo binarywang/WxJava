@@ -8,7 +8,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import java.io.Serializable;
 
 /**
- * 为标签添加或移除用户结果对象类.
+ * 查询成员会议ID的分页结果。
  *
  * @author <a href="https://github.com/wangmeng3486">wangmeng3486</a> created on  2023-01-31
  */
@@ -22,10 +22,10 @@ public class WxCpUserMeetingIdResult extends WxCpBaseResp implements Serializabl
   }
 
   /**
-   * From json wx cp tag add or remove users result.
+   * 解析成员会议ID列表。
    *
    * @param json the json
-   * @return the wx cp tag add or remove users result
+   * @return 成员会议ID及下一页游标
    */
   public static WxCpUserMeetingIdResult fromJson(String json) {
     return WxCpGsonBuilder.create().fromJson(json, WxCpUserMeetingIdResult.class);

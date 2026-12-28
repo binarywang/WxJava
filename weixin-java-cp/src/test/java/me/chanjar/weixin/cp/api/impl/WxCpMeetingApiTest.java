@@ -25,6 +25,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -616,5 +617,21 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsAmbiguousMeetingQuery() throws Exception {
     service.getDetail("01", "002", null);
+  }
+
+  @Test
+  public void pagesUserMeetingsUntilCursorIsAbsent() throws Exception {
+    expect("/cgi-bin/meeting/get_user_meetingid", "{\"meetingid_list\":[\"001\",\"002\"],\"next_cursor\":\"next\"}");
+    WxCpUserMeetingIdResult page = service.getUserMeetingIds("u", null, null, null, null);
+    assertEquals(body.toString(), "{\"userid\":\"u\"}");
+    assertEquals(page.getMeetingIdList(), new String[]{"001", "002"});
+    expect("/cgi-bin/meeting/get_user_meetingid", "{\"meetingid_list\":[]}");
+    WxCpUserMeetingIdResult last = service.getUserMeetingIds("u", page.getNextCursor(), 100, 4000000000L, 4000000001L);
+    assertEquals(body.get("cursor").getAsString(), "next");
+    assertEquals(body.get("limit").getAsInt(), 100);
+    assertEquals(body.get("begin_time").getAsLong(), 4000000000L);
+    assertEquals(body.get("end_time").getAsLong(), 4000000001L);
+    assertNull(last.getNextCursor());
+    assertEquals(last.getMeetingIdList().length, 0);
   }
 }
