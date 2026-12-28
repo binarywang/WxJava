@@ -43,6 +43,7 @@ public class WxCpMeetingChangeTest {
       {"pstn_status_update", WxCpConsts.MeetingChangeType.PSTN_STATUS_UPDATE},
       {"medium_upload", WxCpConsts.MeetingChangeType.MEDIUM_UPLOAD},
       {"start_recording", WxCpConsts.MeetingChangeType.START_RECORDING},
+      {"pause_recording", WxCpConsts.MeetingChangeType.PAUSE_RECORDING},
     };
   }
 
