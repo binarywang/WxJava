@@ -64,6 +64,13 @@ class ReleasedSdkTest(unittest.TestCase):
           folder = Path(tmp)
           sdk = resolve(folder, version, "1", {module: "${wx.version}"})
           self.check_scenarios(folder, sdk, version, (module,), failures)
+          if module == "ma":
+            result = plan(ROOT, folder, sdk, "小程序登录", {}, build="app/pom.xml", verify=True)
+            login, = result["steps"]
+            self.assertEqual(login["scenario"], "multi-tenant")
+            self.assertEqual(login["preflight"]["status"], "compiled")
+            self.assertEqual(login["template"]["status"], "candidate")
+            self.assertEqual(login["template"]["starter"], artifact(module))
 
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)

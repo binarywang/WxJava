@@ -589,6 +589,56 @@ class IntegrationTests(unittest.TestCase):
       with self.assertRaisesRegex(ValueError, "另一种小程序 Starter"):
         compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
 
+  def test_existing_miniapp_account_mode_drives_login_planning(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      app = project / "app"
+      app.mkdir()
+      multi = "wx-java-miniapp-multi-spring-boot-starter"
+      single = "wx-java-miniapp-spring-boot-starter"
+      (project / "build.gradle").write_text(f"implementation 'com.github.binarywang:{single}:4.8.7.B'")
+      gradle = app / "build.gradle"
+      gradle.write_text(f"implementation 'com.github.binarywang:{multi}:4.8.7.B'")
+
+      def choose(query, answers=None, sdk=None):
+        return plan(ROOT, project, sdk, query, answers or {}, build="app/build.gradle", review=True,
+                    with_snapshot=True, include_builds=["build.gradle"])
+
+      auto = choose("小程序登录")
+      self.assertEqual(auto["topic"], "multi-tenant")
+      self.assertEqual(set(auto["snapshot"]["scenarios"]), {"multi-tenant"})
+      step, = auto["steps"]
+      self.assertEqual(step["template"]["starter"], multi)
+      self.assertIn("getWxMaService", step["examples"][0])
+      self.assertEqual(step["review"]["business"]["anchor"], "getWxMaService")
+      self.assertIn("多账号", handoff(auto)["markdown"])
+      for explicit in ("miniapp-login", "小程序登录，无需多账号", "单账号小程序登录"):
+        result = choose(explicit)
+        self.assertEqual(result["steps"][0]["scenario"], "miniapp-login")
+        self.assertEqual(result["steps"][0]["template"]["status"], "review")
+        self.assertIn("multi-tenant", handoff(result)["markdown"])
+      combined = choose("小程序登录并绑定手机号")
+      self.assertEqual([s["scenario"] for s in combined["steps"]], ["multi-tenant", "miniapp-phone"])
+      self.assertEqual([d["artifact"] for d in combined["dependencies"]], [multi])
+      self.assertEqual(combined["steps"][1]["template"]["status"], "review")
+      self.assertIn("租户", handoff(combined)["markdown"])
+      self.assertEqual(choose("login", {"entry": "miniapp"})["steps"][0]["scenario"], "multi-tenant")
+      pay = choose("payment", {"merchant": "direct", "channel": "miniapp", "refund": "no", "sharing": "no"})
+      self.assertEqual([item["scenario"] for item in pay["steps"]], ["multi-tenant", "pay-jsapi", "pay-notify"])
+      # An included build alone, competing wrappers or a contradictory classpath cannot select the tenant guide.
+      main = plan(ROOT, project, None, "小程序登录", {}, build="build.gradle", include_builds=["app/build.gradle"])
+      self.assertEqual(main["steps"][0]["scenario"], "miniapp-login")
+      mixed = choose("小程序登录", sdk=LocalSdk(fixture_classpath(project)))
+      self.assertEqual(mixed["steps"][0]["scenario"], "miniapp-login")
+      self.assertEqual(mixed["dependencies"][0]["action"], "review")
+      sdk = LocalSdk(fixture_classpath(project))
+      sdk.artifacts = [a for a in sdk.artifacts if a["artifact"] != single]
+      self.assertEqual(choose("小程序登录", sdk=sdk)["steps"][0]["scenario"], "miniapp-login")
+      sdk.artifacts.append({"artifact": multi, "version": sdk.artifacts[0]["version"]})
+      self.assertEqual(plan(ROOT, None, sdk, "小程序登录", {})["topic"], "multi-tenant")
+      sdk.missing = 1
+      self.assertEqual(choose("小程序登录", sdk=sdk)["steps"][0]["scenario"], "miniapp-login")
+
   def test_account_routing_with_older_catalogs(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -605,6 +655,11 @@ class IntegrationTests(unittest.TestCase):
       target.write_text(json.dumps(data))
       with self.assertRaisesRegex(ValueError, "多账号指南"):
         plan(root, None, None, "多个小程序登录", {})
+      (target.parent / "configuration.md").write_bytes((ROOT / "docs/ai/configuration.md").read_bytes())
+      sdk = LocalSdk(fixture_classpath(root))
+      sdk.artifacts = [dict(artifact="wx-java-miniapp-multi-spring-boot-starter", version="4.8.0")]
+      with self.assertRaisesRegex(ValueError, "多租户登录指南"):
+        plan(root, None, sdk, "小程序登录", {})
 
   def test_miniapp_login_and_phone_share_one_module(self):
     answers = {"entry": "miniapp-phone"}

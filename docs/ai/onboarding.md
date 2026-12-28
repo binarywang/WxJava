@@ -14,6 +14,10 @@
 
 “多个小程序登录”会选择[小程序多租户](scenarios/multi-tenant.md)，核对现有的 `wx.ma.apps` 和 `WxMaMultiServices`。“公众号多租户”会选择[公众号多账号](scenarios/multi-account.md)，先查看已有的公众号配置和切换逻辑。
 
+已有项目只说“小程序登录”时，`plan` 会检查启动模块和提供的 classpath。若明确使用 `wx-java-miniapp-multi-spring-boot-starter`，自动选择 `multi-tenant`，包括登录向导和小程序支付流程中的登录步骤。附加模块单独声明、依赖冲突或 classpath 不完整时不会自动切换。显式指定 `miniapp-login` 仍保留原指南，遇到多账号装配时提示复核。
+
+登录后绑定手机号时，两个步骤共用一份多账号依赖。按会话中的租户和 AppID 选取服务，核对当前用户的 OpenID。不要把单账号手机号模板直接混入多租户工程。
+
 只说“多租户”或“多账号切换”时，`plan` 和 MCP 的 `plan_integration` 会进入 `account-mode` 向导。确认是自有多个小程序后，传 `{"topic":"account-mode","answers":{"mode":"multi","product":"miniapp"}}`。如果由客户授权给第三方平台，使用 `{"topic":"account-mode","answers":{"mode":"delegated"}}` 核对[平台授权](scenarios/open-authorize.md)，不要要求客户提供小程序密钥。
 
 ### 小程序登录与手机号授权

@@ -15,8 +15,8 @@ if __package__:
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
-  from .templates import available, scoped_configuration, suggestion
-  from .wxjava import search
+  from .templates import available, scoped_configuration, starter_for, suggestion
+  from .wxjava import normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
@@ -29,8 +29,8 @@ else:
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
-  from templates import available, scoped_configuration, suggestion
-  from wxjava import search
+  from templates import available, scoped_configuration, starter_for, suggestion
+  from wxjava import normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -131,7 +131,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   elif wrappers:
     artifact = wrappers[0]
   elif module == "ma":
-    artifact = "wx-java-miniapp-multi-spring-boot-starter"
+    artifact = starter_for("ma")
     if "spring-boot" not in frameworks or sdk in existing:
       notes.append("多租户示例依赖 Spring Boot 多账号 Starter，请先确认项目装配方式")
   elif sdk in existing or scenario in ("multi-account", "shared-redis", "http-proxy", "website-login"):
@@ -144,7 +144,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
     notes.append(f"暂列 {product} 原生 SDK，请确认框架与账号模式")
   if artifact and artifact not in existing:
     notes.append(f"确认是否引入 {artifact} 并核对项目 BOM 或依赖版本")
-  if module == "ma" and artifact != "wx-java-miniapp-multi-spring-boot-starter":
+  if module == "ma" and artifact != starter_for("ma"):
     artifact = None
     notes.append("当前依赖与小程序多账号示例不匹配，请先核对账号模式")
   if scenario in ("multi-account", "shared-redis", "http-proxy") and wrappers:
@@ -157,7 +157,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   result = {"group": "com.github.binarywang", "module": product, "artifact": artifact,
             "existing": existing, "action": "review" if not artifact else
             ("reuse" if artifact in existing else "consider")}
-  section = "ma" if artifact == "wx-java-miniapp-multi-spring-boot-starter" else product
+  section = "ma" if artifact == starter_for("ma") else product
   if artifact == f"{prefix}-spring-boot-starter" or section == "ma":
     match = re.search(r"^## " + section + r"\s+(?:(?!^## ).)*?^```yaml\n(.*?)^```", config, re.M | re.S)
     if match:
@@ -382,6 +382,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     raise ValueError("answers 应为问题 ID 到选项 ID 的对象")
   docs = root / "docs/ai"
   catalog = {r["id"]: r for r in json.loads((docs / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]}
+  # A scenario ID pins a guide. Only infer the account mode for unqualified login requests.
+  infer_login = topic not in catalog and not re.search(
+    r"单账号|单租户|单个小程序|(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)", normalized(topic))
   topic = route(root, topic, catalog)
   if isinstance(topic, dict):
     if "answers" not in topic:
@@ -437,15 +440,14 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       notes.append("构建声明与导出的依赖不符，请确认启动模块、版本和 profile")
   config = (docs / "configuration.md").read_text(encoding="utf-8")
   dependencies = {}
+  step_dependencies = {}
   guide_bindings = {}
   steps = []
   for name in dict.fromkeys(decision["scenarios"]):
     if not re.fullmatch(r"[a-z0-9-]+", name) or name not in catalog:
       notes.append(f"所选版本缺少场景 {name}，请先核实接口")
       continue
-    row = catalog[name]
-    page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
-    module = row["module"]
+    module = catalog[name]["module"]
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
       if review:
@@ -454,9 +456,23 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
           if key.count(".") == 2:
             guide_bindings[key.replace("-", "")] = (variable, optional)
       check_configuration(dependencies[module], local, notes, decision["scenarios"])
+    item = dependencies[module]
+    if name == "miniapp-login" and item["artifact"] == starter_for("ma") and item["action"] == "reuse":
+      if infer_login and (not local or (item.get("resolvedVersion") and not local.missing and not local.duplicates)):
+        if "multi-tenant" not in catalog:
+          raise ValueError("所选版本缺少多租户登录指南，请核对 WxMaMultiServices，勿套用单账号示例")
+        name = "multi-tenant"
+        if topic == "miniapp-login":
+          topic = name
+        item["configurationReview"] = "已识别小程序多账号 Starter，按可信租户选择服务，后续操作复用同一租户与 AppID"
+      else:
+        notes.append("当前项目使用小程序多账号映射，合并单账号登录模板前请核对装配方式，按需选用 multi-tenant")
+    step_dependencies[name] = item
+    row = catalog[name]
+    page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
-    strategy = compatibility(local, version, dependencies[module], name, test, examples)
+    strategy = compatibility(local, version, item, name, test, examples)
     if test["status"] != "compiled":
       notes.append(f"{name} 尚未通过示例编译预检")
     elif strategy["strategy"] != "sameVersion":
@@ -477,16 +493,14 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   for step in steps:
     name = step["scenario"]
     if available(root, name):
-      item = dependencies[catalog[name]["module"]]
-      step["template"] = suggestion(name, item, step["compatibility"]["strategy"])
+      step["template"] = suggestion(name, step_dependencies[name], step["compatibility"]["strategy"])
     if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
         or step["preflight"]["status"] in ("failed", "blocked")):
       step["examples"] = []
   if review:
     evidence["compiled"] = CompiledInjections(project, selected, compare_qualifiers)
     for step in steps:
-      module = catalog[step["scenario"]]["module"]
-      step["review"] = summarize(step, dependencies[module], evidence, resolved)
+      step["review"] = summarize(step, step_dependencies[step["scenario"]], evidence, resolved)
       if step["review"].get("configurationChecks") and step.get("template", {}).get("status") == "candidate":
         step["template"].update(status="review", next="按 configurationChecks 核实配置并验证启动后再合并模板")
     if injection_summary or injection_detail is not None:
