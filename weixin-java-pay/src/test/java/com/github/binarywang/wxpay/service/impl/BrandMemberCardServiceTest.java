@@ -365,4 +365,34 @@ public class BrandMemberCardServiceTest {
     request.setValidDateInformation(new MembershipValidity().setType("FIX_TERM").setAvailableDayAfterReceive(30));
     service.importUserCard(request);
   }
+
+  @Test
+  public void confirmsMemberWithEncryptedDetailsAndEncodedCode() throws Exception {
+    configureMerchant();
+    UserCardChanges details = new UserCardChanges().setAttach("local-data");
+    populate(details);
+    client.expect("POST_SERIAL", "/v3/brand/partner/card-member/user-cards/01%2B%2F/confirm", userCardResponse());
+    assertDecrypted(service.confirmUserCard("01+/", "CREATE_CARD_SUCCESS", details));
+    assertEncryptedCopy(details);
+    assertFalse(client.body.has("user_card_code"));
+    assertEquals(client.body.get("user_card_confirm_state").getAsString(), "CREATE_CARD_SUCCESS");
+    assertEquals(client.body.get("attach").getAsString(), "local-data");
+  }
+
+  @Test
+  public void confirmsExistingOrFailedMembershipWithoutOptionalFields() throws Exception {
+    UserCardChanges details = new UserCardChanges();
+    details.setBrandId("b").setCardId("c").setOpenId("u");
+    for (String state : new String[]{"CREATE_CARD_ALREADY_EXISTS", "CREATE_CARD_FAIL"}) {
+      client.expect("POST_SERIAL", "/v3/brand/partner/card-member/user-cards/001/confirm", "{\"user_card_code\":\"001\"}");
+      assertEquals(service.confirmUserCard("001", state, details).getUserCardCode(), "001");
+      assertEquals(client.body.get("user_card_confirm_state").getAsString(), state);
+      assertEquals(client.body.size(), 4);
+    }
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsInvalidConfirmationState() throws Exception {
+    service.confirmUserCard("01", "EFFECTIVE", new UserCardChanges());
+  }
 }

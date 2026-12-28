@@ -346,4 +346,19 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-cards/import-by-openid";
     return decryptCard(GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), UserMembershipCard.class));
   }
+
+  @Override
+  public UserMembershipCard confirmUserCard(
+    String userCardCode, String confirmState, UserCardChanges details) throws WxPayException {
+    checkCardCode(userCardCode);
+    if (!"CREATE_CARD_SUCCESS".equals(confirmState) && !"CREATE_CARD_FAIL".equals(confirmState)
+      && !"CREATE_CARD_ALREADY_EXISTS".equals(confirmState)) {
+      throw new WxPayException("无效的会员开卡状态");
+    }
+    String path = String.format("/v3/brand/partner/card-member/user-cards/%s/confirm", pathId(userCardCode));
+    JsonObject body = encryptedBody(details, UserCardChanges.class);
+    body.addProperty("user_card_confirm_state", confirmState);
+    String json = payService.postV3WithWechatpaySerial(payService.getPayBaseUrl() + path, body.toString());
+    return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
+  }
 }

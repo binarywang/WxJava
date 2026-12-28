@@ -137,4 +137,17 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   UserMembershipCard importUserCard(ImportUserCardRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336979">同步会员开通结果</a>。
+   * 入会组件和商家名片开卡通知须同步开通结果。商家分配模式下，无论成功或失败均须提供卡号。
+   *
+   * @param userCardCode 系统分配的卡号或商家指定的卡号
+   * @param confirmState 开通结果，支持CREATE_CARD_SUCCESS、CREATE_CARD_FAIL和CREATE_CARD_ALREADY_EXISTS
+   * @param details 品牌ID、模板ID、OpenID及可选会员资料，敏感字段填明文
+   * @return 确认后的已解密会员卡信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCard confirmUserCard(
+    String userCardCode, String confirmState, UserCardChanges details) throws WxPayException;
 }
