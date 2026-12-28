@@ -824,5 +824,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98345">会议解除全体静音事件</a>。 */
     public static final String MEETING_UNMUTE_ALL = "meeting_unmute_all";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98348">成员入会事件</a>。 */
+    public static final String JOIN_MEETING = "join_meeting";
   }
 }
