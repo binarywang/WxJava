@@ -50,4 +50,18 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   public void addBasicLayoutsRejectsInvalidInput() throws Exception {
     service.addBasicLayouts("m", Collections.singletonList(basic()), 0);
   }
+
+  @Test
+  public void updateBasicLayout() throws Exception {
+    expect("/cgi-bin/meeting/layout/update", "{\"errcode\":0}");
+    service.updateBasicLayout("m", "01", basic().getPageList(), false);
+    assertBody("{\"meetingid\":\"m\",\"layout_id\":\"01\",\"page_list\":[{\"layout_template_id\":\"t\","
+      + "\"user_seat_list\":[{\"grid_id\":\"01\",\"grid_type\":1,\"userid\":\"u\","
+      + "\"nick_name\":\"甲\"}]}],\"enable_set_default\":false}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updateBasicLayoutRejectsInvalidInput() throws Exception {
+    service.updateBasicLayout("m", "", basic().getPageList(), null);
+  }
 }

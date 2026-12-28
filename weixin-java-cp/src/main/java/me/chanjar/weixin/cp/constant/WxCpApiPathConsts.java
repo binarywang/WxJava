@@ -714,6 +714,9 @@ public interface WxCpApiPathConsts {
     /** 添加会议基础布局。 */
     String MEETING_ADD_BASIC_LAYOUTS = "/cgi-bin/meeting/layout/add";
 
+    /** 修改会议基础布局。 */
+    String MEETING_UPDATE_BASIC_LAYOUT = "/cgi-bin/meeting/layout/update";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

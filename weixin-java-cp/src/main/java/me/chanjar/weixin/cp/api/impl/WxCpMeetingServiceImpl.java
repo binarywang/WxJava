@@ -1514,4 +1514,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     return postMeeting(MEETING_ADD_BASIC_LAYOUTS, body, WxCpMeetingLayouts.class);
   }
+
+  @Override
+  public void updateBasicLayout(
+    String meetingId, String layoutId, List<WxCpMeetingBasicLayout.Page> pages, Boolean setDefault)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutId(layoutId, false);
+    checkBasicPages(pages);
+    body.addProperty("layout_id", layoutId);
+    body.add("page_list", WxCpGsonBuilder.create().toJsonTree(pages));
+    if (setDefault != null) {
+      body.addProperty("enable_set_default", setDefault);
+    }
+    sendMeeting(MEETING_UPDATE_BASIC_LAYOUT, body);
+  }
 }
