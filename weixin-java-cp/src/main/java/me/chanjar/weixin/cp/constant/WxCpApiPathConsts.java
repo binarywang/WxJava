@@ -609,6 +609,9 @@ public interface WxCpApiPathConsts {
     /** 获取录制转写搜索结果。 */
     String MEETING_SEARCH_TRANSCRIPT = "/cgi-bin/meeting/record/transcript/search";
 
+    /** 预定Rooms会议室。 */
+    String MEETING_BOOK_ROOMS = "/cgi-bin/meeting/rooms/book";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

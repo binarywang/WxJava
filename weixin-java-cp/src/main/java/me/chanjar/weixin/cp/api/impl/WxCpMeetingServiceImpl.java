@@ -37,6 +37,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
@@ -957,5 +958,22 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     body.addProperty("text", text);
     return postMeeting(MEETING_SEARCH_TRANSCRIPT, body, WxCpMeetingTranscriptSearch.class);
+  }
+
+  private JsonObject roomsRequest(String meetingId, List<String> roomIds) {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(roomIds);
+    body.add("meeting_room_id_list", WxCpGsonBuilder.create().toJsonTree(roomIds));
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingRooms bookRooms(
+    String meetingId, List<String> roomIds, Boolean subjectVisible) throws WxErrorException {
+    JsonObject body = roomsRequest(meetingId, roomIds);
+    if (subjectVisible != null) {
+      body.addProperty("subject_visible", subjectVisible);
+    }
+    return postMeeting(MEETING_BOOK_ROOMS, body, WxCpMeetingRooms.class);
   }
 }

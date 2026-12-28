@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
@@ -914,5 +915,21 @@ public interface WxCpMeetingService {
   default WxCpMeetingTranscriptSearch searchTranscript(
     String meetingId, String fileId, String text) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取录制转写搜索结果");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98791">预定Rooms会议室</a>。
+   * 仅支持已预约的非周期性会议，时长不能超过24小时。
+   *
+   * @param meetingId 会议ID
+   * @param roomIds Rooms会议室ID列表
+   * @param subjectVisible 开始前一小时是否显示会议主题，传null时默认显示
+   * @return 已预订会议室的ID、名称和地址
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRooms bookRooms(
+    String meetingId, List<String> roomIds, Boolean subjectVisible) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现预定Rooms会议室");
   }
 }
