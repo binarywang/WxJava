@@ -788,6 +788,15 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_miniapp_text_moderation_routing(self):
+    for topic in ("小程序文本检测", "小程序敏感词检测", "小程序评论审核", "小程序评论文本检测", "微信小程序发帖前检测敏感词", "小程序文本审核"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/miniapp-content")
+    for topic in ("小程序图片敏感词审核", "小程序音频内容安全", "公众号评论审核", "小程序视频内容安全", "小程序图片内容安全", "企业微信文本审核"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_web_login_uses_the_product_and_not_the_shared_scope(self):
     cases = {
       "mp-oauth": ("微信公众号网页静默授权", "公众号微信登录", "微信公众号 OAuth2 网页授权", "公众号静默登录",
