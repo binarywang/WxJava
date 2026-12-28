@@ -395,15 +395,15 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp
 | 用例 | 预期依赖 | 重点验收 |
 |---|---|---|
 | [pay-jsapi](scenarios/pay-jsapi.md) | weixin-java-pay | 使用本地订单和整数分，校验付款人、通知地址及 JSAPI 返回值 |
-| [pay-native](scenarios/pay-native.md)（单独指定） | weixin-java-pay | 从本地订单出码，校验通知地址和金额，不传付款人。链接缺失或 SDK 抛错时不重试，出码不入账 |
-| [pay-app](scenarios/pay-app.md)（单独指定） | weixin-java-pay | 使用移动应用 AppID，核对商户号和七个调起字段，预支付不入账，失败不重试 |
-| [pay-h5](scenarios/pay-h5.md)（单独指定） | weixin-java-pay | 微信外 Wap 场景使用真实传入的 IPv4 或 IPv6，校验订单和 HTTPS 跳转地址。跳转不入账，失败不重试 |
-| [pay-order-query](scenarios/pay-order-query.md)（单独指定） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
+| [pay-native](scenarios/pay-native.md)（扩展用例） | weixin-java-pay | 从本地订单出码，校验通知地址和金额，不传付款人。链接缺失或 SDK 抛错时不重试，出码不入账 |
+| [pay-app](scenarios/pay-app.md)（扩展用例） | weixin-java-pay | 使用移动应用 AppID，核对商户号和七个调起字段，预支付不入账，失败不重试 |
+| [pay-h5](scenarios/pay-h5.md)（扩展用例） | weixin-java-pay | 微信外 Wap 场景使用真实传入的 IPv4 或 IPv6，校验订单和 HTTPS 跳转地址。跳转不入账，失败不重试 |
+| [pay-order-query](scenarios/pay-order-query.md)（扩展用例） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
-| [mp-subscribe](scenarios/mp-subscribe.md)（单独指定） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
-| [mp-template](scenarios/mp-template.md)（单独指定） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
+| [mp-subscribe](scenarios/mp-subscribe.md)（扩展用例） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
+| [mp-template](scenarios/mp-template.md)（扩展用例） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
 | [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
@@ -488,7 +488,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/subscribe-trial --case min
 
 ## Spring MVC 登录接入
 
-`boot2-web` 使用 Java 8、Spring Boot 2.5.15 的依赖管理和已有的 `example.Sessions`。按[任务说明](../../scripts/ai-docs/evaluation/WebLogin.md)添加小程序 Starter、配置、Controller、Service 和 TestNG 测试。允许直接注入已有会话组件，也可增加一个适配类。为了与历次 12 组评测保持可比，只有显式传入 `--case boot2-web` 才运行该用例。
+`boot2-web` 使用 Java 8、Spring Boot 2.5.15 的依赖管理和已有的 `example.Sessions`。按[任务说明](../../scripts/ai-docs/evaluation/WebLogin.md)添加小程序 Starter、配置、Controller、Service 和 TestNG 测试。允许直接注入已有会话组件，也可增加一个适配类。为了与历次 12 组评测保持可比，默认集不含此用例。使用 `--case boot2-web` 或 `--all` 运行。
 
 该任务使用已有的 `ShopApplication` 和 `application.properties`，只提交任务指定的 `MiniappLoginTest`。独立 Maven 示例中的 `application-wxjava.yaml` 和 `WxJavaStarterTest` 不属于交付范围。默认和 TestNG 模式的 `check_standalone.py` 还会用固定版依赖直接运行仓库参考工程，核对测试文件与任务范围一致。评分器不会执行候选项目的 Maven 构建。
 
@@ -532,6 +532,21 @@ python3 -B scripts/ai-docs/evaluate.py baseline --report target/reference.json
 
 baseline 在临时目录生成参考答案并运行验收。通过只表示参考实现满足验收条件。缺少对应 JDK 时该用例标记 not_run，整组不会被报告为通过。
 
+### 全量回归
+
+在完成上述构建后，使用 `--all` 按目录顺序运行全部用例。当前 46 个用例覆盖 41 个场景。一个场景可以有多种工程练习，一个练习也可覆盖多个场景。报告按用例计分，不能从参考实现通过率推断 Agent 的首次接入成功率。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --all --report target/reference-all.json
+python3 -B scripts/ai-docs/evaluate.py prepare target/all-trial --all
+```
+
+`prepare` 为每个用例生成独立目录。交付后先审阅所有候选代码，确认可信后执行 `python3 -B scripts/ai-docs/evaluate.py score target/all-trial --all --trusted --report target/candidate-all.json`。缺失的用例也会计入分母。若有场景缺少练习或练习没有关联场景，`--all` 会在执行前报错。不能与 `--case` 混用。
+
+如需复现 CI 的分组报告，使用 `baseline --all --report-dir target` 替代单文件命令。目录须已存在且不能有同名报告。一次评分同时生成全量报告 `wxjava-reference-all.json`、默认 12 组报告 `wxjava-reference.json` 和每个扩展用例的独立报告。
+
+### 指定用例
+
 baseline、prepare 和 score 都可以重复指定 `--case` 选择不同用例。例如只评测支付通知和退款时，先验证参考答案，再准备两个独立的空白项目。
 
 ```shell
@@ -539,7 +554,7 @@ python3 -B scripts/ai-docs/evaluate.py baseline --case pay-notify --case pay-ref
 python3 -B scripts/ai-docs/evaluate.py prepare target/payment-trial --case pay-notify --case pay-refund
 ```
 
-完成并审阅候选实现后，使用相同的用例范围评分。省略 `--case` 会检查默认 12 组，缺失的目录也会计入结果。
+完成并审阅候选实现后，使用相同的用例范围评分。未指定 `--case` 或 `--all` 时检查默认 12 组，缺失的目录也会计入结果。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py score target/payment-trial --case pay-notify --case pay-refund --trusted
@@ -554,7 +569,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/wxjava-trial
 ```
 
 2. 每次只把一个子目录交给待测 Agent，给出同一指令“请按 TASK.md 完成当前项目的微信接入”。不要给它看参考答案。每个模型、提示词或 Skill 版本使用独立的新目录，记录模型版本、文档版本、是否允许联网和首轮结果。
-3. 审阅候选 Java 源码后再评分。评分器在临时目录中编译并执行候选代码，**没有进程沙箱**。只对可信代码使用 --trusted。可指定单个用例，省略 --case 时评测默认 12 组。
+3. 审阅候选 Java 源码后再评分。评分器在临时目录中编译并执行候选代码，**没有进程沙箱**。只对可信代码使用 --trusted。可指定单个用例，不指定范围时评测默认 12 组。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py score target/wxjava-trial --case boot2 --trusted
@@ -604,7 +619,7 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 3. 评分器仅解析每个失败阶段标准错误开头的 32 KiB，保留已知文件名、位置和固定提示。没有可定位行时检查本地受信任环境。不要将原始异常、测试参数和参考答案交给盲测中的 Agent。
 4. 保留首次报告。修复后单独评分失败用例，再以首次相同范围生成新的完整报告，核实其他用例是否退步。
 
-AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将默认用例和各个单独用例的 JSON 报告作为 `wxjava-reference-evaluation` 留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
+AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将全量、默认和扩展用例的 JSON 报告作为 `wxjava-reference-evaluation` 留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
 
 ## 指标与边界
 

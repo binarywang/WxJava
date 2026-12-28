@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -9,7 +10,7 @@ from zipfile import ZipFile
 
 from doctor import dependencies, diagnose
 from evaluate import (ALL_CASES, CASES, CONFIG, JAVA, catalog, compare_reports, diagnostic, grade, prepare, report,
-                      response_checks, summarize, trial_info)
+                      full_suite, reference_groups, response_checks, summarize, trial_info, validated_cases)
 from launch import sdk_version
 from maven import read_pom
 from plan import ROOT, plan
@@ -446,6 +447,73 @@ class EvaluationCatalogTest(unittest.TestCase):
     self.assertTrue(login["multi"]["configuration"])
     self.assertNotIn("multi-tenant", login)
     self.assertIn("miniapp-phone", login["miniapp-login-phone"]["scenarios"])
+
+  def test_full_suite_requires_complete_coverage(self):
+    self.assertEqual(full_suite(), list(ALL_CASES))
+    with patch.dict(ALL_CASES):
+      del ALL_CASES["pay-transfer"]
+      with self.assertRaisesRegex(ValueError, "pay-transfer"):
+        full_suite()
+    with patch.dict(ALL_CASES, {"orphan": ALL_CASES["pay-transfer"]}):
+      with self.assertRaisesRegex(ValueError, "orphan"):
+        full_suite()
+
+  def test_all_cli_preserves_default_scope_and_requires_explicit_trust(self):
+    def cli(*args):
+      return subprocess.run([sys.executable, "-B", ROOT / "scripts/ai-docs/evaluate.py", *args],
+                            capture_output=True, text=True, timeout=30)
+
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for name, flags, expected in [("all", ["--all"], ALL_CASES), ("default", [], CASES),
+                                    ("pair", ["--case", "java", "--case", "gradle"], ["java", "gradle"])]:
+        directory = root / name
+        prepared = cli("prepare", directory, *flags)
+        self.assertEqual(prepared.returncode, 0, prepared.stderr)
+        self.assertEqual({path.name for path in directory.iterdir()}, set(expected))
+        scored = cli("score", directory, "--trusted", *flags)
+        self.assertEqual(scored.returncode, 1, scored.stderr)
+        data = json.loads(scored.stdout)
+        self.assertEqual(list(validated_cases(data)), list(expected))
+        self.assertEqual(data["passed"], 0)
+      for args in [("score", root, "--all"), ("baseline", "--all", "--case", "java"),
+                   ("prepare", root / "bad", "--all", "--case", "java"),
+                   ("score", root, "--trusted", "--all", "--case", "java"),
+                   ("baseline", "--report-dir", root),
+                   ("baseline", "--all", "--report-dir", root, "--report", root / "out.json")]:
+        self.assertEqual(cli(*args).returncode, 2, args)
+      self.assertFalse((root / "bad").exists())
+
+  def test_full_baseline_preserves_failed_results_and_reports_without_jdks(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      groups = reference_groups(root)
+      command = [sys.executable, "-B", ROOT / "scripts/ai-docs/evaluate.py", "baseline", "--all", "--report-dir", root]
+      run = subprocess.run(command, capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "JAVA_HOME": "", "JAVA17_HOME": ""})
+      self.assertEqual(run.returncode, 1, run.stderr)
+      self.assertEqual(set(root.iterdir()), set(groups))
+      for path, cases in groups.items():
+        data = json.loads(path.read_text())
+        self.assertEqual(list(validated_cases(data)), cases)
+        self.assertEqual(data["passed"], 0)
+        self.assertTrue(all(row["compile"] == "not_run" for row in data["results"]))
+      self.assertEqual(json.loads(run.stdout), json.loads((root / "wxjava-reference-all.json").read_text()))
+
+  def test_reference_groups_keep_legacy_names_and_reject_overwrite(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      groups = reference_groups(root)
+      self.assertEqual(groups.pop(root / "wxjava-reference-all.json"), list(ALL_CASES))
+      self.assertEqual(groups.pop(root / "wxjava-reference.json"), list(CASES))
+      self.assertEqual(groups[root / "wxjava-reference-web.json"], ["boot2-web"])
+      self.assertEqual(groups[root / "wxjava-reference-app.json"], ["pay-app"])
+      self.assertEqual(sorted(groups.values()), [[case] for case in sorted(ALL_CASES.keys() - CASES.keys())])
+      existing = root / "wxjava-reference-app.json"
+      existing.write_text("keep")
+      with self.assertRaises(ValueError):
+        reference_groups(root)
+      self.assertEqual(existing.read_text(), "keep")
 
   def test_catalog_matches_combined_and_partial_requests_once(self):
     result = catalog(query="查退款和退款通知")

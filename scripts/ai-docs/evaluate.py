@@ -659,15 +659,45 @@ def compare_reports(before, after):
           "stillFailing": sorted(case for case in old if not old[case] and not new[case])}
 
 
-def write_report(data, destination):
+def write_report(data, destination, echo=True):
   output = json.dumps(data, ensure_ascii=False, indent=2)
   if destination:
     with destination.open("x", encoding="utf-8") as stream:
       stream.write(output + "\n")
-  print(output)
+  if echo:
+    print(output)
 
 
-def score(folder, cases, kind, destination, trial=None):
+def full_suite():
+  """Require every guide and exercise to participate in the complete regression."""
+  data = catalog()
+  missing = [row["id"] for row in data["scenarios"] if not row["hasExercise"]]
+  if missing:
+    raise ValueError("场景缺少评测用例 " + ", ".join(missing))
+  cases = [row["case"] for row in data["cases"]]
+  if cases != list(ALL_CASES):
+    raise ValueError("评测用例缺少对应场景 " + ", ".join(sorted(ALL_CASES.keys() - set(cases))))
+  return cases
+
+
+def reference_groups(directory):
+  """Preserve the historical CI report names and the original default cohort."""
+  aliases = {"pay-native": "native", "pay-app": "app", "pay-h5": "h5", "pay-order-query": "order-query",
+             "miniapp-subscribe": "subscribe", "miniapp-login-phone": "login-phone", WEB: "web"}
+  groups = {directory / "wxjava-reference-all.json": list(ALL_CASES),
+            directory / "wxjava-reference.json": list(CASES)}
+  for case in ALL_CASES:
+    if case not in CASES:
+      path = directory / f"wxjava-reference-{aliases.get(case, case)}.json"
+      if path in groups:
+        raise ValueError(f"报告文件名重复 {path.name}")
+      groups[path] = [case]
+  if not directory.is_dir() or any(path.exists() or path.is_symlink() for path in groups):
+    raise ValueError("请指定已有目录，且不能包含同名报告")
+  return groups
+
+
+def score(folder, cases, kind, destination, trial=None, groups=None):
   results = []
   for case in cases:
     home = os.getenv("JAVA17_HOME") if ALL_CASES[case].level == 17 else os.getenv("JAVA_HOME")
@@ -675,6 +705,11 @@ def score(folder, cases, kind, destination, trial=None):
   data = report(results, kind)
   if trial:
     data["trial"] = trial
+  if groups:
+    by_case = {row["case"]: row for row in results}
+    for path, names in groups.items():
+      subset = report([by_case[name] for name in names], kind)
+      write_report(subset, path, echo=False)
   write_report(data, destination)
   return data["passed"] == data["total"]
 
@@ -704,10 +739,15 @@ if __name__ == "__main__":
   compare = actions.add_parser("compare")
   compare.add_argument("before", type=Path)
   compare.add_argument("after", type=Path)
-  for action in (grade_args, reference_args, aggregate):
+  output = reference_args.add_mutually_exclusive_group()
+  output.add_argument("--report", type=Path)
+  output.add_argument("--report-dir", type=Path, help="配合 --all 输出全量、默认及各扩展用例的参考报告")
+  for action in (grade_args, aggregate):
     action.add_argument("--report", type=Path)
   for action in (create, grade_args, reference_args):
-    action.add_argument("--case", choices=ALL_CASES, action="append")
+    scope = action.add_mutually_exclusive_group()
+    scope.add_argument("--case", choices=ALL_CASES, action="append")
+    scope.add_argument("--all", action="store_true", help="选择目录中的全部用例并检查场景覆盖")
   args = parser.parse_args()
   if args.action == "catalog":
     try:
@@ -733,18 +773,27 @@ if __name__ == "__main__":
     raise SystemExit(0)
   if args.case and len(set(args.case)) != len(args.case):
     parser.error("请勿重复指定同一用例")
+  groups = None
+  try:
+    cases = full_suite() if args.all else args.case or CASES
+    if args.action == "baseline" and args.report_dir:
+      if not args.all:
+        parser.error("--report-dir 需要 --all")
+      groups = reference_groups(args.report_dir)
+  except ValueError as error:
+    parser.error(str(error))
   if args.action == "prepare":
-    prepare(args.directory, cases=args.case or CASES)
+    prepare(args.directory, cases=cases)
   elif args.action == "score":
     trial = None
     if any(value is not None for value in (args.trial_id, args.agent, args.network, args.attempt, args.bundle)):
       try:
-        trial = trial_info(args.trial_id, args.agent, args.network, args.attempt, args.bundle, args.case or CASES)
+        trial = trial_info(args.trial_id, args.agent, args.network, args.attempt, args.bundle, cases)
       except (ValueError, OSError) as error:
         parser.error(str(error))
-    raise SystemExit(not score(args.directory, args.case or CASES, "candidate", args.report, trial))
+    raise SystemExit(not score(args.directory, cases, "candidate", args.report, trial))
   else:
     with tempfile.TemporaryDirectory() as tmp:
       reference = Path(tmp) / "reference"
-      prepare(reference, True, args.case or CASES)
-      raise SystemExit(not score(reference, args.case or CASES, "reference", args.report))
+      prepare(reference, True, cases)
+      raise SystemExit(not score(reference, cases, "reference", args.report, groups=groups))
