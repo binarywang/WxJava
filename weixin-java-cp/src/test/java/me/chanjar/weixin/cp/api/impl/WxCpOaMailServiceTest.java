@@ -14,6 +14,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import static java.util.Collections.emptyList;
+import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
@@ -195,5 +196,35 @@ public class WxCpOaMailServiceTest {
     service.createPublicMailbox(new WxCpPublicMailRequest().setEmail("team@example.org").setName("团队")
       .setTagList(new WxCpMailList<>(singletonList(1L)))
       .setAuthCodeInfo(new WxCpPublicMailRequest.AuthCodeInfo().setRemark("test")));
+  }
+
+  @Test
+  public void updatePublicMailbox() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/publicmail/update";
+    WxCpPublicMailRequest request = new WxCpPublicMailRequest()
+      .setUserIdList(new WxCpMailList<>(emptyList())).setAliasList(new WxCpMailList<>(emptyList()));
+    when(cp.post(url, "{\"userid_list\":{\"list\":[]},\"alias_list\":{\"list\":[]},\"id\":3000000000}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.updatePublicMailbox(3000000000L, request).success());
+    request = new WxCpPublicMailRequest().setCreateAuthCode(1)
+      .setAuthCodeInfo(new WxCpPublicMailRequest.AuthCodeInfo().setRemark("test"));
+    when(cp.post(url, "{\"create_auth_code\":1,\"auth_code_info\":{\"remark\":\"test\"},\"id\":1}"))
+      .thenReturn("{\"errcode\":0,\"auth_code_id\":2,\"auth_code\":\"placeholder\"}");
+    WxCpPublicMailResult result = service.updatePublicMailbox(1L, request);
+    assertEquals(result.getAuthCodeId().longValue(), 2L);
+    assertEquals(result.getAuthCode(), "placeholder");
+    assertFalse(result.toString().contains("placeholder"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectTooManyMailboxAliases() throws Exception {
+    service.updatePublicMailbox(1L, new WxCpPublicMailRequest()
+      .setAliasList(new WxCpMailList<>(nCopies(6, "a@example.org"))));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectRemovingAllMailboxPermissions() throws Exception {
+    service.updatePublicMailbox(1L, new WxCpPublicMailRequest().setUserIdList(new WxCpMailList<>(emptyList()))
+      .setTagList(new WxCpMailList<>(emptyList())).setDepartmentList(new WxCpMailList<>(emptyList())));
   }
 }

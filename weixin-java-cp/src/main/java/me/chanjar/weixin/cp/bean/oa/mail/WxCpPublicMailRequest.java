@@ -50,4 +50,8 @@ public class WxCpPublicMailRequest implements Serializable {
     @SerializedName("remark")
     private String remark;
   }
+
+  /** 仅更新时设置，最多5个有效企业邮箱，单个长度6至64字节。传空列表清空，省略保留原值。 */
+  @SerializedName("alias_list")
+  private WxCpMailList<String> aliasList;
 }

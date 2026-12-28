@@ -34,6 +34,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -256,9 +257,36 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     if (request == null || StringUtils.isBlank(request.getEmail()) || StringUtils.isBlank(request.getName())) {
       throw new IllegalArgumentException("邮箱地址和名称不能为空");
     }
+    if (request.getAliasList() != null) {
+      throw new IllegalArgumentException("请通过更新接口设置邮箱别名");
+    }
     if (!hasMembers(request.getUserIdList(), request.getDepartmentList(), request.getTagList())) {
       throw new IllegalArgumentException("公共邮箱使用权限不能为空");
     }
     return post(EXMAIL_PUBLICMAIL_CREATE, publicMailBody(request), WxCpPublicMailResult.class);
+  }
+
+  private void checkMailboxId(Long id) {
+    if (id == null || id < 0 || id > 0xffffffffL) {
+      throw new IllegalArgumentException("邮箱ID须为无符号32位整数");
+    }
+  }
+
+  @Override
+  public WxCpPublicMailResult updatePublicMailbox(long id, WxCpPublicMailRequest request) throws WxErrorException {
+    checkMailboxId(id);
+    if (request == null || request.getEmail() != null) {
+      throw new IllegalArgumentException("请提供更新内容，且不要设置邮箱地址");
+    }
+    if (request.getUserIdList() != null && request.getDepartmentList() != null && request.getTagList() != null
+      && !hasMembers(request.getUserIdList(), request.getDepartmentList(), request.getTagList())) {
+      throw new IllegalArgumentException("不能同时清空所有公共邮箱使用权限");
+    }
+    if (request.getAliasList() != null && request.getAliasList().getList().size() > 5) {
+      throw new IllegalArgumentException("公共邮箱别名最多5个");
+    }
+    JsonObject body = publicMailBody(request);
+    body.addProperty("id", id);
+    return post(EXMAIL_PUBLICMAIL_UPDATE, body, WxCpPublicMailResult.class);
   }
 }

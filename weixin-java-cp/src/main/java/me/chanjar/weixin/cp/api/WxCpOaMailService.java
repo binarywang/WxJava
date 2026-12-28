@@ -179,4 +179,17 @@ public interface WxCpOaMailService {
   default WxCpPublicMailResult createPublicMailbox(WxCpPublicMailRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持创建公共邮箱");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98000">更新公共邮箱</a>。
+   * 列表省略时保持原值，传空列表清空对应范围。别名覆盖更新。通过接口创建的有效客户端专用密码最多10个。
+   *
+   * @param id 本应用创建的公共邮箱ID
+   * @param request 仅指定需要更新的字段，不支持修改邮箱地址
+   * @return 更新结果及按需生成的客户端专用密码，密码仅返回一次
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpPublicMailResult updatePublicMailbox(long id, WxCpPublicMailRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新公共邮箱");
+  }
 }
