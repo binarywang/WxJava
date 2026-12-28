@@ -35,6 +35,8 @@ python3 -B scripts/ai-docs/wxjava.py exercises --project /absolute/app \
   --classpath-file /absolute/app/target/wxjava-classpath.txt --query '小程序登录'
 ```
 
+若目标产品已有依赖，`projectArtifacts` 列出筛选依据。例如已有 `weixin-java-miniapp` 的项目只匹配使用该原生 SDK 的小程序练习，仍可独立选择公众号练习。Starter 或 Solon 插件与其传递引入的原生 SDK 同时存在时，以 Starter 或插件为准。检测到同一产品的多种自动装配组件时，先确认实际使用哪一种。若 `no_exercise`，请保留原有依赖，按接入指南单独验证。
+
 请提供所选模块的完整依赖清单。版本无法确定、与练习不一致（包括 `.B` 差异），或清单缺少已声明的 SDK、包含重复 SDK 类时，工具返回 `clarify` 和空用例列表。不要为运行练习修改业务项目版本。可改用同版练习，或按[接入方案](onboarding.md#生成接入方案)用实际 JAR 编译示例。选题本身不验证接口兼容性。
 
 使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。

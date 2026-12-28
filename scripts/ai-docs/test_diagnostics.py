@@ -568,6 +568,38 @@ class EvaluationCatalogTest(unittest.TestCase):
       (root / "multi/pom.xml").write_text("<broken>")
       self.assertEqual(json.loads(subprocess.check_output(cli))["status"], "clarify")
 
+  def test_project_catalog_keeps_product_specific_sdk_or_starter(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "shop"
+      prepare(root, True, ["java"])
+      cli = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "exercises",
+             "--project", str(root), "--scenario", "miniapp-login"]
+
+      def select(*options):
+        return json.loads(subprocess.check_output(cli + list(options)))
+
+      combined = select("--scenario", "mp-oauth")
+      self.assertEqual([row["case"] for row in combined["cases"]], ["java", "miniapp-login-phone", "mp-oauth"])
+      self.assertEqual(combined["status"], "matched")
+      self.assertEqual(combined["projectArtifacts"], {"miniapp": "weixin-java-miniapp"})
+      self.assertEqual(select("--scenario", "multi-tenant")["status"], "partial")
+      cp = root / "classpath.txt"
+      jars = []
+      for artifact in ("weixin-java-miniapp", "wx-java-miniapp-multi-spring-boot-starter",
+                       "wx-java-miniapp-spring-boot-starter"):
+        jar = root / (artifact + ".jar")
+        with ZipFile(jar, "w") as archive:
+          archive.writestr(f"META-INF/maven/com.github.binarywang/{artifact}/pom.properties",
+                           f"artifactId={artifact}\nversion={catalog()['sdkVersion']}")
+        jars.append(jar.name)
+        cp.write_text("\n".join(jars))
+        result = select("--classpath-file", str(cp))
+        if len(jars) == 3:
+          self.assertEqual(result["status"], "clarify")
+          self.assertEqual(result["cases"], [])
+        else:
+          self.assertEqual({row["artifact"] for row in result["cases"]}, {artifact})
+
   def test_exercises_distinguish_declared_resolved_and_training_versions(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp) / "shop"

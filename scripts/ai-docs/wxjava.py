@@ -260,22 +260,41 @@ def exercise_sdk(module, classpath):
     try:
       sdk = LocalSdk(classpath.expanduser())
     except (BadZipFile, KeyError, ValueError):
-      return {"source": "classpath", "version": None}
+      return {"source": "classpath", "version": None}, []
     required = {row["artifact"] for row in module["dependencies"]} - {"wx-java-bom"}
     if sdk.missing or sdk.duplicates or required - {row["artifact"] for row in sdk.artifacts}:
-      return {"source": "classpath", "version": None}
+      return {"source": "classpath", "version": None}, []
     rows = sdk.artifacts
     source = "classpath"
   else:
     rows = module["dependencies"]
     source = "declared"
     if findings & {"runtime_version_mismatch", "runtime_only_dependency", "gradle_constraint_only"}:
-      return {"source": source, "version": None}
+      return {"source": source, "version": None}, []
     if not rows:
-      return {"source": "not_declared", "version": None}
+      return {"source": "not_declared", "version": None}, []
   versions = {row["version"] for row in rows}
   version = versions.pop() if len(versions) == 1 else None
-  return {"source": source, "version": version if fixed_version(version) else None}
+  return {"source": source, "version": version if fixed_version(version) else None}, rows
+
+
+def exercise_product(artifact):
+  from doctor import ARTIFACT
+  match = ARTIFACT.fullmatch(artifact)
+  return (match[1] or match[2]) if match else None
+
+
+def exercise_dependencies(rows):
+  """Prefer each product's existing wrapper over the SDK it brings in transitively."""
+  products = {}
+  for row in rows:
+    product = exercise_product(row["artifact"])
+    if product:
+      products.setdefault(product, set()).add(row["artifact"])
+  for product, artifacts in products.items():
+    if len(artifacts) > 1:
+      artifacts.discard("weixin-java-" + product)
+  return products
 
 
 def project_exercises(data, args):
@@ -298,7 +317,7 @@ def project_exercises(data, args):
   pending["projectBuild"] = path
   if any(f["code"] in ("unreadable_build", "unresolved_gradle_catalog") for f in module["findings"]):
     return {**pending, "question": "构建声明未能完整读取，请先用 doctor 核对项目。"}
-  sdk = exercise_sdk(module, args.classpath_file)
+  sdk, rows = exercise_sdk(module, args.classpath_file)
   pending["projectSdk"] = sdk
   if sdk["source"] != "not_declared":
     if not sdk["version"]:
@@ -318,12 +337,11 @@ def project_exercises(data, args):
     major = re.match(r"(\d+)(?:\.|$)", version or "")
     if major:
       declared["frameworkMajor"] = int(major[1])
-  modes = set(module["modules"].get("miniapp", [])) & {"single", "multi"}
-  result = select_exercises(data, args.scenario, args.query, declared, path, modes)
+  result = select_exercises(data, args.scenario, args.query, declared, path, exercise_dependencies(rows))
   return {**result, "projectSdk": sdk}
 
 
-def select_exercises(data, scenarios=None, query=None, declared=None, path=None, miniapp_modes=None):
+def select_exercises(data, scenarios=None, query=None, declared=None, path=None, products=None):
   """Filter either the source catalog or its offline snapshot."""
   result = {"sdkVersion": data["sdkVersion"], "cases": [], "scenarios": []}
   if path:
@@ -340,10 +358,10 @@ def select_exercises(data, scenarios=None, query=None, declared=None, path=None,
     constraints = exercise_constraints(query)
     if constraints is None:
       return {**result, "status": "clarify", "question": "请直接说明需要使用的一组技术栈和账号模式。"}
-  if miniapp_modes and scenarios and set(scenarios) <= {"miniapp-login", "multi-tenant"}:
-    if len(miniapp_modes) > 1:
-      return {**result, "status": "clarify", "question": "项目同时声明了单账号和多账号组件，请先确认保留哪一种。"}
-    declared["accounts"] = next(iter(miniapp_modes))
+  if products and scenarios and set(scenarios) <= {"miniapp-login", "multi-tenant"}:
+    wrappers = products.get("miniapp", set()) - {"weixin-java-miniapp"}
+    if len(wrappers) == 1:
+      declared = {**declared, "accounts": "multi" if "-multi-" in next(iter(wrappers)) else "single"}
   if declared:
     if any(key in constraints and constraints[key] != value for key, value in declared.items()):
       return {**result, "status": "clarify", "declared": declared, "constraints": constraints,
@@ -356,8 +374,23 @@ def select_exercises(data, scenarios=None, query=None, declared=None, path=None,
   if unknown:
     raise ValueError("未知场景 " + ", ".join(sorted(unknown)))
 
-  result["cases"] = [row for row in data["cases"] if set(row["scenarios"]).intersection(selected)
-                     and all(row.get(key) == value for key, value in constraints.items())]
+  candidates = [row for row in data["cases"] if set(row["scenarios"]).intersection(selected)]
+  existing = {}
+  for row in candidates:
+    if products:
+      product = exercise_product(row["artifact"])
+      artifacts = products.get(product)
+      if artifacts:
+        if len(artifacts) > 1:
+          return {**result, "cases": [], "status": "clarify",
+                  "question": f"请确认 {product} 实际启用的 Starter 或插件。"}
+        existing[product] = next(iter(artifacts))
+        if row["artifact"] not in artifacts:
+          continue
+    if all(row.get(key) == value for key, value in constraints.items()):
+      result["cases"].append(row)
+  if existing:
+    result["projectArtifacts"] = existing
   covered = {key for row in result["cases"] for key in row["scenarios"]}
   result["scenarios"] = [{**guides[key], "hasExercise": key in covered} for key in selected]
   if scenarios is None and not declared:
