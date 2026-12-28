@@ -588,10 +588,10 @@ class LoginTest {
         archive.extractall(tmp)
         root = Path(tmp)
         self.assertTrue(search("获取手机号", root)["matches"])
+        command = [sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"), "exercises"]
         for options in (["--query", "公众号多账号"], ["--query", "Spring Boot 3 小程序登录"],
                         ["--query", "查退款和退款通知"], ["--query", "微信登录"], ["--query", "xyz"],
                         ["--scenario", "mp-oauth", "--scenario", "mp-js-sdk"], []):
-          command = [sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"), "exercises"]
           result = json.loads(subprocess.check_output(command + options, cwd=tmp))
           for row in result["cases"]:
             task = row.pop("task")
@@ -599,6 +599,19 @@ class LoginTest {
             self.assertTrue((root / task).is_file())
           source = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "exercises"]
           self.assertEqual(result, json.loads(subprocess.check_output(source + options, cwd=tmp)))
+        def select_project(*options):
+          return json.loads(subprocess.check_output(command + ["--project", "exercises", *options], cwd=tmp))
+
+        ambiguous = select_project("--scenario", "miniapp-login")
+        self.assertEqual(ambiguous["status"], "clarify")
+        self.assertIn("boot3/pom.xml", ambiguous["builds"])
+        for build, case in [("gradle/build.gradle", "gradle"), ("boot3/pom.xml", "boot3"), ("solon/pom.xml", "solon")]:
+          chosen = select_project("--build", build, "--query", "小程序登录")
+          self.assertEqual([row["case"] for row in chosen["cases"]], [case])
+          self.assertEqual(chosen["projectBuild"], build)
+        conflict = select_project("--build", "boot3/pom.xml", "--query", "Java 8 小程序登录")
+        self.assertEqual(conflict["status"], "clarify")
+        self.assertEqual(conflict["cases"], [])
         result = json.loads(subprocess.check_output([sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"),
                                                      "template", "mp-message", "--part", "test"]))
         self.assertIn("MockMvc", result["files"][0]["content"])

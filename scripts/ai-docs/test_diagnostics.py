@@ -555,6 +555,19 @@ class EvaluationCatalogTest(unittest.TestCase):
     self.assertEqual(catalog(query="Spring Boot 3 微信登录")["status"], "clarify")
     self.assertEqual(catalog(query="Java 8 微信支付 V3 单笔退款查询")["status"], "matched")
 
+  def test_project_catalog_uses_existing_starter_and_rejects_unknown_build(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "shop"
+      prepare(root, True, ["multi"])
+      cli = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/evaluate.py"), "catalog",
+             "--project", str(root), "--scenario", "miniapp-login"]
+      result = json.loads(subprocess.check_output(cli))
+      self.assertEqual([row["case"] for row in result["cases"]], ["multi"])
+      invalid = subprocess.run(cli + ["--build", "missing/pom.xml"], capture_output=True)
+      self.assertEqual(invalid.returncode, 2)
+      (root / "multi/pom.xml").write_text("<broken>")
+      self.assertEqual(json.loads(subprocess.check_output(cli))["status"], "clarify")
+
   def test_catalog_never_falls_back_to_default_exercises(self):
     for query, status in [("微信登录", "clarify"), ("xyz", "no_match")]:
       result = catalog(query=query)

@@ -17,6 +17,17 @@ python3 -B scripts/ai-docs/wxjava.py exercises --scenario mp-oauth --scenario mp
 
 若 `Gradle Spring Boot 3 小程序登录` 返回 `no_exercise`，表示当前没有满足全部条件的练习。SDK 能力请按场景指南核对。可用 `--scenario miniapp-login` 查看全部相关项目，再单独验证目标环境。
 
+已有业务项目时，可让工具读取本地构建声明。以下示例在解压目录中使用随包提供的项目，也可以将 `--project` 换成业务项目目录。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py exercises --project exercises/gradle --query '小程序登录'
+python3 -B scripts/ai-docs/wxjava.py exercises --project exercises --build boot3/pom.xml --scenario miniapp-login
+```
+
+第一条将 Gradle 的 `1.8` 识别为 Java 8。第二条从多个项目中指定启动模块，选中 `boot3`。省略 `--build` 时如有多个模块，先从返回的 `builds` 中选择。源码的 `evaluate.py catalog` 也支持这两个参数。
+
+工具沿用 `doctor` 的静态分析，不运行构建脚本。只使用已识别的条件，小程序登录还会核对已有 Starter 的账号模式。声明与需求冲突时返回 `clarify`。请检查 `constraints` 是否完整，练习的 `sdkVersion` 仍是评测源码版本，实际业务依赖版本请另行核对。
+
 使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。
 
 评分时使用与包内 `manifest.json` 对应的完整源码，向 `score` 传入用例目录的父目录。练习与该源码的 `prepare --all` 输出一致，使用 `sourcePom` 版本，即使正式标签省略了 `.B` 也请保留任务指定版本。ZIP 不包含评分器、参考答案或构建依赖。

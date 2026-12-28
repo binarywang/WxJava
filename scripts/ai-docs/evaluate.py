@@ -732,7 +732,7 @@ def score(folder, cases, kind, destination, trial=None, groups=None):
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(dest="action", required=True)
-  from wxjava import add_exercise_listing
+  from wxjava import add_exercise_listing, project_exercises
   add_exercise_listing(actions, "catalog")
   create = actions.add_parser("prepare")
   create.add_argument("directory", type=Path)
@@ -764,8 +764,8 @@ if __name__ == "__main__":
   args = parser.parse_args()
   if args.action == "catalog":
     try:
-      write_report(catalog(args.scenario, args.query), None)
-    except ValueError as error:
+      write_report(project_exercises(catalog(), args), None)
+    except (OSError, ValueError) as error:
       parser.error(str(error))
     raise SystemExit(0)
   if args.action == "compare":

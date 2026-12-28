@@ -222,6 +222,8 @@ def account_intent(text):
 
 def add_exercise_listing(actions, command):
   listing = actions.add_parser(command, help="按场景或中文需求查找接入练习")
+  listing.add_argument("--project", type=Path, help="从已有项目的构建声明筛选练习")
+  listing.add_argument("--build", help="多模块项目中 doctor 返回的相对构建路径")
   selection = listing.add_mutually_exclusive_group()
   selection.add_argument("--scenario", action="append", help="指南场景 ID，可重复")
   selection.add_argument("--query", help="自然语言接入需求")
@@ -247,9 +249,46 @@ def exercise_constraints(query):
   return {key: next(iter(items)) for key, items in values.items() if items}
 
 
-def select_exercises(data, scenarios=None, query=None):
+def project_exercises(data, args):
+  if args.build and not args.project:
+    raise ValueError("--build 需要同时指定 --project")
+  if not args.project:
+    return select_exercises(data, args.scenario, args.query)
+
+  from doctor import diagnose
+  builds = {row["build"]: row for row in diagnose(args.project)["projects"]}
+  pending = {"sdkVersion": data["sdkVersion"], "status": "clarify", "cases": [], "scenarios": []}
+  if not args.build and len(builds) > 1:
+    return {**pending, "question": "请用 --build 指定业务模块的构建文件。", "builds": sorted(builds)}
+  if args.build and args.build not in builds:
+    raise ValueError("请选择 doctor 返回的构建文件")
+  path = args.build or next(iter(builds))
+  module = builds[path]
+  pending["projectBuild"] = path
+  if any(f["code"] in ("unreadable_build", "unresolved_gradle_catalog") for f in module["findings"]):
+    return {**pending, "question": "构建声明未能完整读取，请先用 doctor 核对项目。"}
+  declared = {"build": "maven" if path.endswith("pom.xml") else "gradle"}
+  java = re.fullmatch(r"(?:1\.)?(\d+)", module["java"] or "")
+  if java:
+    declared["java"] = int(java[1])
+  frameworks = module["frameworks"]
+  if len(frameworks) > 1:
+    return {**pending, "question": "模块声明了多个框架，请确认目标框架后改用 --query 单独筛选。"}
+  if frameworks:
+    name, version = next(iter(frameworks.items()))
+    declared["framework"] = name
+    major = re.match(r"(\d+)(?:\.|$)", version or "")
+    if major:
+      declared["frameworkMajor"] = int(major[1])
+  modes = set(module["modules"].get("miniapp", [])) & {"single", "multi"}
+  return select_exercises(data, args.scenario, args.query, declared, path, modes)
+
+
+def select_exercises(data, scenarios=None, query=None, declared=None, path=None, miniapp_modes=None):
   """Filter either the source catalog or its offline snapshot."""
   result = {"sdkVersion": data["sdkVersion"], "cases": [], "scenarios": []}
+  if path:
+    result["projectBuild"] = path
   guides = {row["id"]: row for row in data["scenarios"]}
   constraints = {}
   if query is not None:
@@ -262,8 +301,17 @@ def select_exercises(data, scenarios=None, query=None):
     constraints = exercise_constraints(query)
     if constraints is None:
       return {**result, "status": "clarify", "question": "请直接说明需要使用的一组技术栈和账号模式。"}
-    if constraints:
-      result["constraints"] = constraints
+  if miniapp_modes and scenarios and set(scenarios) <= {"miniapp-login", "multi-tenant"}:
+    if len(miniapp_modes) > 1:
+      return {**result, "status": "clarify", "question": "项目同时声明了单账号和多账号组件，请先确认保留哪一种。"}
+    declared["accounts"] = next(iter(miniapp_modes))
+  if declared:
+    if any(key in constraints and constraints[key] != value for key, value in declared.items()):
+      return {**result, "status": "clarify", "declared": declared, "constraints": constraints,
+              "question": "项目声明与需求不一致，请核对目标模块和技术栈。"}
+    constraints.update(declared)
+  if constraints:
+    result["constraints"] = constraints
   selected = list(dict.fromkeys(scenarios if scenarios is not None else guides))
   unknown = set(selected) - guides.keys()
   if unknown:
@@ -273,7 +321,7 @@ def select_exercises(data, scenarios=None, query=None):
                      and all(row.get(key) == value for key, value in constraints.items())]
   covered = {key for row in result["cases"] for key in row["scenarios"]}
   result["scenarios"] = [{**guides[key], "hasExercise": key in covered} for key in selected]
-  if scenarios is None:
+  if scenarios is None and not declared:
     result["status"] = "catalog"
   elif not result["cases"]:
     result["status"] = "no_exercise"
@@ -698,12 +746,12 @@ def main():
     try:
       if (ROOT / "manifest.json").is_file():
         data = json.loads((ROOT / "exercises/catalog.json").read_text(encoding="utf-8"))
-        result = select_exercises(data, args.scenario, args.query)
+        result = project_exercises(data, args)
         for row in result["cases"]:
           row["task"] = f"exercises/{row['case']}/TASK.md"
       else:
         from evaluate import catalog
-        result = catalog(args.scenario, args.query)
+        result = project_exercises(catalog(), args)
       print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError) as error:
       parser.error(str(error))
