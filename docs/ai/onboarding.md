@@ -184,7 +184,19 @@ python3 scripts/ai-docs/wxjava.py plan payment \
 2. 先看步骤中的 [reuseEvidence](#核对已有实现)，再检查 fileChecks 与 reuseCandidates。后者按所选模块内的文件名匹配，每类最多五项。steps 中的 suggestedFiles 只给出建议文件名，遵循已有包结构和测试风格，避免重复创建适配层。
 3. 逐项检查 requires、examples 和 preflight。启用 verify 时每个场景单独编译，读取对应版本指南的上下文后再改代码。将 acceptance 转成业务测试，按 checklist 完成联调。该工具不会改写业务项目或执行联调。
 
-报告含项目相对路径和依赖信息。发给远程模型前请核对数据范围。
+报告含项目相对路径、候选业务包名和依赖信息。发给远程模型前请核对数据范围。
+
+### 从启动模块选择 Java 包名
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop --build app/pom.xml
+```
+
+如果启动模块的 `src/main/java` 下只有一个可识别的顶层 `@SpringBootApplication` 类，且使用默认组件扫描，完整方案会在 `packageSelection` 中列出启动类文件、注解行号、基础包 `base` 和候选包 `javaPackage`。例如 `com.shop` 默认建议 `com.shop.wechat`，基础包已以 `wechat` 或 `wxjava` 结尾时直接沿用。测试目录和附加模块不参与选择。
+
+先检查项目已有微信组件和实际扫描范围。确认后将 `steps[].template.javaPackage` 传给[模板导出与编译预检](templates/README.md#使用业务项目包名)的 `--java-package`，或传给 MCP 的 `java_package`。该建议不会改变 `template.status`，不会自动写入业务项目。交付清单只提醒核对，不展示包名。
+
+遇到多个候选（`ambiguous`）、启动类文件内自定义扫描（`customScan`）、无法确认注解或包名（`unconfirmed`）、读取失败（`unreadable`）时不推荐包名。没有识别到启动类时省略 `packageSelection`。其他配置类、组合注解、Kotlin 和非标准源码目录需要手工检查。
 
 ### 核对单账号 Starter 的 HTTP 客户端
 

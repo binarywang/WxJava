@@ -107,6 +107,15 @@ def handoff(result, *, env_checklist=False):
       lines.append(f"- 测试依赖识别到 {framework}，完整模板的预检和导出可同时使用 `--test-framework auto`。")
     else:
       lines.append("- 请核对测试依赖，预检和导出时明确选择 `--test-framework junit5` 或 `--test-framework testng`。")
+  if "packageSelection" in result:
+    status = result["packageSelection"]["status"]
+    if status == "candidate":
+      lines.append("- 按启动类默认扫描范围推断了候选包名。核对已有组件后，用完整方案中的 "
+                   "`template.javaPackage` 同步设置模板导出和预检的 `--java-package`。")
+    else:
+      reason = {"ambiguous": "存在多个启动类候选", "customScan": "检测到自定义组件扫描",
+                "unreadable": "部分 Java 源码无法读取"}.get(status, "未能确认启动类包名")
+      lines.append(f"- {reason}。请核对实际启动类和组件扫描范围后指定 `--java-package`。")
   if env_checklist:
     lines.extend(environment_table(result["dependencies"]))
   lines.extend(["", "## 分场景接入与验收", ""])

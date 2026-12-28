@@ -1515,6 +1515,72 @@ class IntegrationTests(unittest.TestCase):
       sdk.javap = None
       self.assertEqual(check()["status"], "review")
 
+  def test_template_package_uses_only_the_selected_application(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      src = root / "app/src/main/java/com/shop"
+      src.mkdir(parents=True)
+      (root / "app/pom.xml").write_text("<project/>")
+      app = src / "Shop.java"
+      code = ("package com.shop;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n"
+              "// @SpringBootApplication(scanBasePackages=PRIVATE)\n"
+              "@SpringBootApplication\npublic class Shop { String note = \"@ComponentScan\"; }")
+      app.write_text(code)
+      (src / "Decoy.java").write_text('class Decoy { String text = "@SpringBootApplication"; }')
+      other = root / "lib/src/main/java"
+      other.mkdir(parents=True)
+      (root / "lib/build.gradle").touch()
+      (other / "Lib.java").write_text(code.replace("com.shop", "com.lib"))
+      tests = root / "app/src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "TestApp.java").write_text(code)
+
+      def inspect(review=False):
+        return plan(ROOT, root, None, "处理退款回调后发送小程序订阅消息", {}, build="app/pom.xml",
+                    include_builds=["lib/build.gradle"], review=review)
+
+      for review in (True, False):
+        result = inspect(review)
+        self.assertEqual(result["packageSelection"],
+                         {"status": "candidate", "file": "app/src/main/java/com/shop/Shop.java", "line": 4,
+                          "base": "com.shop", "javaPackage": "com.shop.wechat"})
+        for step in result["steps"]:
+          self.assertEqual(step["template"]["javaPackage"], "com.shop.wechat")
+        checklist = handoff(result)["markdown"]
+        self.assertIn("--java-package", checklist)
+        self.assertNotIn("com.shop", checklist)
+        self.assertNotIn("PRIVATE", json.dumps(result))
+      app.write_text("package com.shop.wechat; @org.springframework.boot.autoconfigure.SpringBootApplication class Shop {}")
+      self.assertEqual(inspect()["packageSelection"]["javaPackage"], "com.shop.wechat")
+      (src / "Second.java").write_text(code)
+      self.assertEqual(inspect()["packageSelection"], {"status": "ambiguous"})
+      self.assertNotIn("javaPackage", inspect()["steps"][0]["template"])
+      self.assertIn("多个启动类", handoff(inspect())["markdown"])
+
+  def test_package_hint_abstains_when_scan_is_uncertain(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      src = root / "src/main/java"
+      src.mkdir(parents=True)
+      (root / "build.gradle").touch()
+      app = src / "App.java"
+      boot = "@org.springframework.boot.autoconfigure.SpringBootApplication"
+      for annotation, status in ((boot + '(scanBasePackages = "private-value")', "customScan"),
+                                 (boot + "(scanBasePackageClasses = Other.class)", "customScan"),
+                                 ("@ComponentScan " + boot, "customScan"),
+                                 ("@SpringBootApplication", "unconfirmed"),
+                                 ("class Outer { " + boot, "unconfirmed")):
+        with self.subTest(annotation=annotation):
+          app.write_text(f"package com.app; {annotation} class App {{}}")
+          result = plan(ROOT, root, None, "miniapp-login", {})
+          self.assertEqual(result["packageSelection"]["status"], status)
+          self.assertNotIn("javaPackage", result["steps"][0]["template"])
+          self.assertNotIn("private-value", json.dumps(result))
+      app.write_text("class App {}")
+      self.assertNotIn("packageSelection", plan(ROOT, root, None, "miniapp-login", {}))
+      app.write_bytes(b"\xff")
+      self.assertEqual(plan(ROOT, root, None, "miniapp-login", {})["packageSelection"]["status"], "unreadable")
+
   def test_plan_modules(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

@@ -16,7 +16,7 @@ if __package__:
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
-  from .templates import available, flow_reference, scoped_configuration, starter_for, suggestion
+  from .templates import available, flow_reference, scoped_configuration, starter_for, suggestion, valid_package
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
@@ -31,7 +31,7 @@ else:
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
-  from templates import available, flow_reference, scoped_configuration, starter_for, suggestion
+  from templates import available, flow_reference, scoped_configuration, starter_for, suggestion, valid_package
   from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,6 +41,21 @@ ROLES = {
   "消息与事件": r"message|notify|event|listener|callback",
   "租户与存储": r"tenant|redis|cache|config",
 }
+
+
+def package_selection(applications):
+  if any(item["status"] == "unreadable" for item in applications):
+    return {"status": "unreadable"}
+  if len(applications) > 1:
+    return {"status": "ambiguous"}
+  item, = applications
+  if item["status"] != "candidate":
+    return item
+  base = item["base"]
+  package = base if base.split(".")[-1] in ("wechat", "wxjava") else base + ".wechat"
+  if not valid_package(base) or not valid_package(package):
+    return {"status": "unconfirmed"}
+  return {**item, "javaPackage": package}
 
 
 def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, agent_id_type=None):
@@ -60,6 +75,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   evidence["startupModule"] = next(iter(selected))
   if review:
     evidence["flow"] = flow_reference(root, scenarios, evidence["startupModule"])
+  applications = []
   modules = {project / Path(b).parent for b in builds}
   selected_files = ((module, path) for module in selected for path in files(project / module, modules))
   for module, path in selected_files:
@@ -80,7 +96,9 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
       if startup:
         evidence["startupConfigs"].append(path)
     elif path.suffix == ".java":
-      for scenario, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
+      main = startup and parts[:3] == ("src", "main", "java")
+      for scenario, rank, hit in inspect_java(path, relative.as_posix(), scenarios,
+                                              applications=applications if main else None):
         rows = ranked[scenario]
         rows.append((rank, hit))
         rows.sort(key=lambda item: (item[0], item[1]["file"]))
@@ -90,6 +108,8 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
       continue
     if role and len(result.setdefault(role, [])) < 5:
       result[role].append(relative.as_posix())
+  if applications:
+    evidence["packageSelection"] = package_selection(applications)
   if evidence["graph"] is not None:
     evidence["graph"].link()
   for step in steps:
@@ -523,6 +543,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             and "miniapp-login" not in selection else None)
     if available(root, name, selection, mode):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
+      package = evidence.get("packageSelection", {}).get("javaPackage")
+      if package:
+        step["template"]["javaPackage"] = package
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow
     elif name == "miniapp-phone" and ("multi-tenant" in selection or mode == "multi"):
@@ -567,6 +590,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             "checklist": ["核对构建文件、激活配置与候选组件，优先复用现有实现",
                           "按场景验收项补充 Mock 和失败路径测试，在实际模块编译并运行",
                           "获授权后在测试环境联调，核对回调和业务结果，日志脱敏"]}
+  if "packageSelection" in evidence and any("template" in step for step in steps):
+    result["packageSelection"] = evidence["packageSelection"]
   if reports_after_ms is not None:
     result["reportsAfterMs"] = reports_after_ms
   if with_snapshot or baseline is not None:

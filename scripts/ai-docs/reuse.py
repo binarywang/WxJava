@@ -167,14 +167,44 @@ def include_subservices(root, version, scenarios):
       scenarios[scenario].setdefault(service, set()).add(method)
 
 
-def inspect_java(path, relative, scenarios):
+BOOT = r"org\.springframework\.boot\.autoconfigure\."
+BOOT_ANNOTATION = re.compile(r"@\s*(" + BOOT + r")?SpringBootApplication\b")
+
+
+def inspect_boot(source, relative, applications):
+  """Only infer the default component scan for an unambiguous top-level application."""
+  for match in BOOT_ANNOTATION.finditer(source):
+    if len(applications) >= 2:
+      return
+    row = {"file": relative, "line": source.count("\n", 0, match.start()) + 1, "status": "unconfirmed"}
+    applications.append(row)
+    if not match[1] and not re.search(r"\bimport\s+" + BOOT + r"(?:SpringBootApplication|\*)\s*;", source):
+      continue
+    if re.search(r"\b(?:scanBasePackages|scanBasePackageClasses)\s*=|@\s*(?:[\w.]+\.)?ComponentScans?\b", source):
+      row["status"] = "customScan"
+      continue
+    package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)
+    if not package or re.search(r"\b(?:class|interface|enum|record)\s+\w+", source[:match.start()]):
+      continue
+    if re.search(r"\bclass\s+\w+", source[match.end():]):
+      row.update(status="candidate", base=package[1])
+
+
+def inspect_java(path, relative, scenarios, *, applications=None):
   try:
     raw = path.read_text(encoding="utf-8")
   except (UnicodeError, OSError):
+    if applications is not None and len(applications) < 2:
+      applications.append({"status": "unreadable"})
     return
-  if "Wx" not in raw:
+  boot = applications is not None and "SpringBootApplication" in raw
+  if not boot and "Wx" not in raw:
     return
   source = clean(raw)
+  if boot:
+    inspect_boot(source, relative, applications)
+  if "Wx" not in raw:
+    return
   types = {name for target in scenarios.values() for name in target}
   declared = list(declarations(source, types))
   if not declared:

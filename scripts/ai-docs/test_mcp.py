@@ -26,6 +26,18 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         if options:
           await self.check_tools(session)
           project = Path(options[options.index("--project") + 1])
+          app = project / "src/main/java/com/shop/App.java"
+          app.parent.mkdir(parents=True, exist_ok=True)
+          app.write_text("package com.shop; @org.springframework.boot.autoconfigure.SpringBootApplication class App {}")
+          try:
+            result = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
+            package = result["steps"][0]["template"]["javaPackage"]
+            self.assertEqual(package, "com.shop.wechat")
+            export = await self.call(session, "get_example", scenario="miniapp-login", template="service",
+                                     java_package=package)
+            self.assertIn("package com.shop.wechat;", export["files"][0]["content"])
+          finally:
+            app.unlink()
           properties = project / "gradle.properties"
           report = project / "build/test-results/test/TEST-LoginTest.xml"
           cutoff = report.stat().st_mtime_ns // 1000000
