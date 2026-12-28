@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxEntrustPapService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
+import com.google.common.net.UrlEscapers;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,8 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * @author chenliang
@@ -28,29 +31,13 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
 
   @Override
-  @SneakyThrows
   public String mpSign(WxMpEntrustRequest wxMpEntrustRequest) throws WxPayException {
-    wxMpEntrustRequest.checkAndSign(payService.getConfig());
-    StringBuilder signStrTemp = new StringBuilder(payService.getPayBaseUrl() + "/papay/entrustweb");
-    signStrTemp.append("?appid=").append(wxMpEntrustRequest.getAppid());
-    signStrTemp.append("&contract_code=").append(wxMpEntrustRequest.getContractCode());
-    signStrTemp.append("&contract_display_account=")
-      .append(URLEncoder.encode(wxMpEntrustRequest.getContractDisplayAccount(), StandardCharsets.UTF_8.name()));
-    signStrTemp.append("&mch_id=").append(wxMpEntrustRequest.getMchId()).append("&notify_url=")
-      .append(URLEncoder.encode(wxMpEntrustRequest.getNotifyUrl(), StandardCharsets.UTF_8.name()));
-    signStrTemp.append("&plan_id=").append(wxMpEntrustRequest.getPlanId());
-    signStrTemp.append("&request_serial=").append(wxMpEntrustRequest.getRequestSerial()).append("&timestamp=")
-      .append(wxMpEntrustRequest.getTimestamp());
-    // 根据微信支付文档，returnWeb字段只在值为1时需要添加到URL参数中，表示返回签约页面的referrer url
-    if (wxMpEntrustRequest.getReturnWeb() != null && wxMpEntrustRequest.getReturnWeb() == 1) {
-      signStrTemp.append("&return_web=").append(wxMpEntrustRequest.getReturnWeb());
+    Map<String, String> params = directParams(wxMpEntrustRequest);
+    if (!Integer.valueOf(1).equals(wxMpEntrustRequest.getReturnWeb())) {
+      params.remove("return_web");
     }
-    if (StringUtils.isNotEmpty(wxMpEntrustRequest.getOuterId())) {
-      signStrTemp.append("&outerid=").append(URLEncoder.encode(wxMpEntrustRequest.getOuterId(), StandardCharsets.UTF_8.name()));
-    }
-    signStrTemp.append("&version=").append(wxMpEntrustRequest.getVersion()).append("&sign=")
-      .append(wxMpEntrustRequest.getSign());
-    return signStrTemp.toString();
+    signParams(wxMpEntrustRequest, params, WxPayConstants.SignType.MD5);
+    return payService.getPayBaseUrl() + "/papay/entrustweb" + queryString(params);
   }
 
   @Override
@@ -203,5 +190,36 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
       throw new WxPayException("APP 预签约应答的应用或商户与请求不一致");
     }
     return result;
+  }
+
+  private Map<String, String> directParams(BaseWxPayRequest request) throws WxPayException {
+    if (StringUtils.isBlank(payService.getConfig().getMchKey())) {
+      throw new WxPayException("纯签约须提供商户密钥");
+    }
+    request.checkAndSign(payService.getConfig());
+    if (StringUtils.isAnyBlank(request.getAppid(), request.getMchId())) {
+      throw new WxPayException("纯签约须提供应用 ID 和商户号");
+    }
+    Map<String, String> params = new TreeMap<>(request.getSignParams());
+    params.remove("sub_appid");
+    params.remove("sub_mch_id");
+    params.remove("workwx_sign");
+    params.remove("nonce_str");
+    params.remove("sign_type");
+    params.values().removeIf(StringUtils::isEmpty);
+    return params;
+  }
+
+  private void signParams(BaseWxPayRequest request, Map<String, String> params, String type) {
+    String sign = SignUtils.createSign(params, type, payService.getConfig().getMchKey(), new String[0]);
+    request.setSign(sign);
+    params.put("sign", sign);
+  }
+
+  private String queryString(Map<String, String> params) {
+    StringBuilder query = new StringBuilder();
+    params.forEach((key, value) -> query.append(query.length() == 0 ? '?' : '&').append(key)
+      .append('=').append(UrlEscapers.urlFormParameterEscaper().escape(value)));
+    return query.toString();
   }
 }

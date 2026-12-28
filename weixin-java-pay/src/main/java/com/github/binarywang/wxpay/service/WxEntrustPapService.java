@@ -16,15 +16,12 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 public interface WxEntrustPapService {
 
   /**
-   * <pre>
-   *   获取公众号纯签约链接,
-   *   详见：<a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_1.shtml">https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_1.shtml</a>
-   *   该接口返回一个签约链接，该链接只能在微信内打开
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011986768">公众号纯签约</a>。
+   * 按直连商户参数进行 MD5 签名，再对参数值编码。仅在 return_web 为 1 时传入该字段。
    *
-   * @param wxMpEntrustRequest the wx mp entrust request
-   * @return string
-   * @throws WxPayException the wx pay exception
+   * @param wxMpEntrustRequest 协议模板、商户协议号、展示账号及未编码的通知地址等
+   * @return 供微信内浏览器跳转的签约链接，含签名，请勿记录
+   * @throws WxPayException 参数校验或签名失败
    */
   String mpSign(WxMpEntrustRequest wxMpEntrustRequest) throws WxPayException;
 
