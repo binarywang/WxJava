@@ -14,6 +14,11 @@ PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
             "cursor": ".cursor/skills", "copilot": ".github/skills"}
 RECEIPT = ".wxjava-installed.json"
 REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
+# Only remove a whole excluded feature clause. “不要申请退款，只查进度” still needs refund context.
+PAY_OPTION = r"(?:退款(?:通知|回调|查询)?|分账)"
+EXCLUDED_PAY_OPTIONS = re.compile(
+  rf"(?:^|[，,。；;])(?:不需要|无需|不用|不要|不涉及|不做)(?:接入|支持)?"
+  rf"{PAY_OPTION}(?:[和与及、]{PAY_OPTION})*(?=$|[，,。；;])")
 PAY_CHANNEL = r"(?:小程序|公众号|jsapi|native|app|h5|扫码|移动应用|原生应用)"
 WEB_PAY = re.compile(
   r"(?:(?P<unclear>微信内(?:[和或与、]微信)?外|(?:企业微信|企微|小程序)内)"
@@ -87,7 +92,7 @@ def refund_terms(text):
   text = re.sub(REFUND_QUERY, "查询退款", text)
   qualified = r"(?:微信(?:支付)?(?:api)?(?:v3)?的?)?(?:部分)?退款"
   # A prior or expressly excluded submission is context, not an instruction to submit again.
-  text, contextual = re.subn(r"(?:已经?|不要|不用|不需要|无需|禁止|不能|不再|别|勿)(?:再次?|重复|重新)?"
+  text, contextual = re.subn(r"(?:已经?|不要|不用|不需要|无需|禁止|不能|不再|不|别|勿)(?:再次?|重复|重新)?"
                              r"(?:申请|发起|提交)" + qualified, "退款", text)
   text = re.sub(r"(查询|查|申请|发起|提交)" + qualified, r"\1退款", text).replace("退款的", "退款")
   if contextual:
@@ -199,6 +204,9 @@ def account_intent(text):
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
+  original, excluded = EXCLUDED_PAY_OPTIONS.subn("", original)
+  if excluded and not original.strip("，,。；;"):
+    return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}
   original = re.sub(r"(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)(?:切换)?", "", original)
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):

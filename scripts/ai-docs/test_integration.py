@@ -367,6 +367,21 @@ class IntegrationTests(unittest.TestCase):
       with self.assertRaisesRegex(ValueError, "所选版本缺少支付通知"):
         plan(root, None, None, "小程序支付回调", {})
 
+  def test_payment_plans_respect_explicit_refund_and_sharing_exclusions(self):
+    for phrase, expected in (
+        ("已有扫码支付，只接查单和通知，不需要退款", "已有扫码支付，只接查单和通知"),
+        ("Native 下单、查单和回调，不涉及分账", "Native 下单、查单和回调"),
+        ("只接支付通知，不做退款", "pay-notify"),
+        ("不需要退款通知，只接支付通知", "pay-notify"),
+        ("只接支付回调，不用退款和分账", "pay-notify"),
+        ("不用退款，只查支付状态", "pay-order-query"),
+        ("不申请退款，只查询退款状态", "pay-refund-query")):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, expected, {}))
+    for phrase in ("不需要退款", "已有扫码支付，只接查单和通知，需要退款",
+                   "已有扫码支付，只接查单和通知，需要分账", "只接支付通知，退款通知还需要吗"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
   def test_refund_operations_do_not_submit_a_new_refund(self):
     for scenario, method, phrases in (
         ("pay-refund-notify", "parseRefundNotifyV3Result",

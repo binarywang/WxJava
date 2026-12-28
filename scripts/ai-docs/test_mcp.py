@@ -217,7 +217,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     existing = await self.call(session, "search_capability", query="已有扫码支付，只接查单和通知")
     pair = ["pay-order-query", "pay-notify"]
     self.assertEqual([row["id"] for row in existing["matches"]], pair)
-    for phrase in ("已完成 Native 下单，查单和通知", "已有 JSAPI 下单，只接查单和通知"):
+    for phrase in ("已完成 Native 下单，查单和通知", "已有 JSAPI 下单，只接查单和通知",
+                   "已有扫码支付，只接查单和通知，不需要退款和分账"):
       reuse = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in reuse["steps"]], pair)
       self.assertEqual(reuse["steps"][0]["template"]["scenarios"], pair)
