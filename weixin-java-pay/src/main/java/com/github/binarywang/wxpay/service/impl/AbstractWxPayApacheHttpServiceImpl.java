@@ -535,6 +535,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     if (url.contains("/v3/businesscircle/")) {
       return "[businesscircle]";
     }
+    if (url.contains("/v3/brand/card/")) {
+      return "[brand-card]";
+    }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;
   }

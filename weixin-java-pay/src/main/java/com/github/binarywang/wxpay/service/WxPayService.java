@@ -2012,4 +2012,12 @@ public interface WxPayService {
   default PayGiftActivityService getPayGiftActivityService() {
     return new com.github.binarywang.wxpay.service.impl.PayGiftActivityServiceImpl(this);
   }
+
+  /**
+   * @return 服务商商家名片配置和交易连接规则
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default BrandCardService getBrandCardService() {
+    return new com.github.binarywang.wxpay.service.impl.BrandCardServiceImpl(this);
+  }
 }
