@@ -8,6 +8,7 @@ import com.github.binarywang.wxpay.service.WxEntrustPapService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.google.common.net.UrlEscapers;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -41,11 +42,19 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
   }
 
   @Override
-  @SneakyThrows
   public String maSign(WxMaEntrustRequest wxMaEntrustRequest) throws WxPayException {
-    wxMaEntrustRequest.checkAndSign(payService.getConfig());
-    wxMaEntrustRequest.setNotifyUrl(URLEncoder.encode(wxMaEntrustRequest.getNotifyUrl(), StandardCharsets.UTF_8.name()));
-    return wxMaEntrustRequest.toString();
+    Map<String, String> params = directParams(wxMaEntrustRequest);
+    signParams(wxMaEntrustRequest, params, WxPayConstants.SignType.MD5);
+    JsonObject extraData = new JsonObject();
+    params.forEach(extraData::addProperty);
+    extraData.addProperty("request_serial", wxMaEntrustRequest.getRequestSerial());
+    try {
+      extraData.addProperty("timestamp", Long.parseLong(wxMaEntrustRequest.getTimestamp()));
+    } catch (NumberFormatException e) {
+      throw new WxPayException("小程序纯签约时间戳应为秒级整数", e);
+    }
+    extraData.addProperty("notify_url", UrlEscapers.urlFormParameterEscaper().escape(wxMaEntrustRequest.getNotifyUrl()));
+    return extraData.toString();
   }
 
   @SneakyThrows

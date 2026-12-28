@@ -1,9 +1,12 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.request.WxMaEntrustRequest;
 import com.github.binarywang.wxpay.bean.request.WxMpEntrustRequest;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
+import com.google.gson.JsonObject;
+import me.chanjar.weixin.common.util.json.GsonParser;
 import org.testng.annotations.Test;
 
 import java.net.URI;
@@ -67,5 +70,28 @@ public class WxPureEntrustTest {
     } finally {
       XmlConfig.fastMode = previous;
     }
+  }
+
+  @Test
+  public void returnsMiniProgramExtraDataWithoutMutatingNotifyUrlOnRetry() throws Exception {
+    WxPayServiceImpl client = new WxPayServiceImpl();
+    client.setConfig(config());
+    WxMaEntrustRequest request = WxMaEntrustRequest.newBuilder().planId("001").contractCode("order1")
+      .contractDisplayAccount(ACCOUNT).requestSerial(123L).timestamp("1710000000").version("1.0")
+      .notifyUrl(NOTIFY).outerId(OUTER).build();
+    String json = client.getWxEntrustPapService().maSign(request);
+    assertEquals(client.getWxEntrustPapService().maSign(request), json);
+    assertEquals(request.getNotifyUrl(), NOTIFY);
+    JsonObject extra = GsonParser.parse(json);
+    assertEquals(extra.get("outerid").getAsString(), OUTER);
+    assertEquals(extra.get("plan_id").getAsString(), "001");
+    assertFalse(extra.has("outer_id") || extra.has("version") || extra.has("sign_type") || extra.has("sub_mch_id"));
+    assertTrue(extra.getAsJsonPrimitive("request_serial").isNumber());
+    assertTrue(extra.getAsJsonPrimitive("timestamp").isNumber());
+    Map<String, String> raw = new HashMap<>();
+    extra.entrySet().forEach(entry -> raw.put(entry.getKey(), entry.getValue().getAsString()));
+    raw.put("notify_url", URLDecoder.decode(raw.get("notify_url"), "UTF-8"));
+    assertEquals(raw.get("notify_url"), NOTIFY);
+    assertTrue(SignUtils.checkSign(raw, "MD5", KEY));
   }
 }

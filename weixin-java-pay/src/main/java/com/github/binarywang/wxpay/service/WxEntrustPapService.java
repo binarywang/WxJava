@@ -26,15 +26,12 @@ public interface WxEntrustPapService {
   String mpSign(WxMpEntrustRequest wxMpEntrustRequest) throws WxPayException;
 
   /**
-   * <pre>
-   *   获取小程序纯签约参数json
-   *   详见：<a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_3.shtml">https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_3.shtml</a>
-   *   返回一个json 前端用来拉起一个新的签约小程序进行签约
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011987274">小程序纯签约</a>。
+   * 对原始参数使用 MD5 签名，只在返回的 JSON 中编码通知地址。客户端跳转路径为 pages/index/index。
    *
-   * @param wxMaEntrustRequest the wx ma entrust request
-   * @return string
-   * @throws WxPayException the wx pay exception
+   * @param wxMaEntrustRequest 直连商户签约参数，通知地址传原文
+   * @return 供小程序跳转使用的 extraData JSON，含签名，请勿记录
+   * @throws WxPayException 参数校验或签名失败
    */
   String maSign(WxMaEntrustRequest wxMaEntrustRequest) throws WxPayException;
 
