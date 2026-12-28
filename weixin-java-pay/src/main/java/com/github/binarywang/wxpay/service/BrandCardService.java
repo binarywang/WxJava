@@ -39,4 +39,13 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardConfigStatus cancelConfig(BrandCardApplication application) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016475174">查询商家名片配置申请状态</a>。
+   *
+   * @param application 品牌ID必填，业务申请编号和微信支付申请单号二选一
+   * @return 审核状态、驳回原因、计划和实际发布时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardConfigStatus queryConfig(BrandCardApplication application) throws WxPayException;
 }

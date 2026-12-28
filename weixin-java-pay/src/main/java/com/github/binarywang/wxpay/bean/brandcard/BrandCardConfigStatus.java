@@ -25,4 +25,14 @@ public class BrandCardConfigStatus implements Serializable {
 
   @SerializedName("applyment_state")
   private String applymentState;
+
+  /** 定时发布时间，撤销接口不返回。 */
+  @SerializedName("scheduled_publish_time")
+  private String scheduledPublishTime;
+
+  @SerializedName("reject_reason")
+  private String rejectReason;
+
+  @SerializedName("actual_publish_time")
+  private String actualPublishTime;
 }

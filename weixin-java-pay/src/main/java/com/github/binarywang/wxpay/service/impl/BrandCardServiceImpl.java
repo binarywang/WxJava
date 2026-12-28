@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /** 服务商商家名片配置和交易连接规则。 */
@@ -146,5 +147,20 @@ public class BrandCardServiceImpl implements BrandCardService {
     checkApplication(application);
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs/cancel-applyment";
     return GSON.fromJson(payService.postV3(url, GSON.toJson(application)), BrandCardConfigStatus.class);
+  }
+
+  private String applicationQuery(BrandCardApplication application) throws WxPayException {
+    checkApplication(application);
+    String brand = "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(application.getBrandId());
+    if (application.getBusinessCode() != null) {
+      return brand + "&business_code=" + application.getBusinessCode();
+    }
+    return brand + "&applyment_id=" + SensitiveRequestUtils.encodeQueryValue(application.getApplymentId());
+  }
+
+  @Override
+  public BrandCardConfigStatus queryConfig(BrandCardApplication application) throws WxPayException {
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs" + applicationQuery(application);
+    return GSON.fromJson(payService.getV3(url), BrandCardConfigStatus.class);
   }
 }

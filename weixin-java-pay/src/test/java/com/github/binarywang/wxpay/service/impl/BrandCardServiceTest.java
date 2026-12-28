@@ -140,4 +140,22 @@ public class BrandCardServiceTest {
   public void rejectsMissingApplicationIdAndCode() throws Exception {
     service.cancelConfig(new BrandCardApplication().setBrandId("01"));
   }
+
+  @Test
+  public void queriesConfigByEitherIdentifier() throws Exception {
+    client.expect("GET", "/v3/brand/card/card-configs?brand_id=01&business_code=code_1",
+      "{\"applyment_state\":\"AUDIT_REJECTED\",\"reject_reason\":\"资料不完整\"}");
+    assertEquals(service.queryConfig(byCode()).getRejectReason(), "资料不完整");
+    client.expect("GET", "/v3/brand/card/card-configs?brand_id=b%26c&applyment_id=01%2B2",
+      "{\"applyment_state\":\"PUBLISHED\",\"scheduled_publish_time\":\"2027-01-01T10:00:00Z\","
+        + "\"actual_publish_time\":\"2027-01-01T10:05:00Z\"}");
+    BrandCardConfigStatus result = service.queryConfig(byId().setBrandId("b&c").setApplymentId("01+2"));
+    assertEquals(result.getScheduledPublishTime(), "2027-01-01T10:00:00Z");
+    assertEquals(result.getActualPublishTime(), "2027-01-01T10:05:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsBadBusinessCode() throws Exception {
+    service.queryConfig(byCode().setBusinessCode("one&two"));
+  }
 }
