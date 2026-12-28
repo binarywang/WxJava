@@ -19,6 +19,7 @@ TEMPLATES = {
   "multi-tenant": ("ma", "MultiTenant", "由可信路由设置请求属性 verifiedTenant，实现 Sessions.issue，按租户、AppID、OpenID 隔离业务会话"),
   "miniapp-phone": ("miniapp", "MiniappPhone", "用服务端绑定查 OpenID，实现 Phones 并在事务内检查号码冲突"),
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
+  "mp-js-sdk": ("mp", "MpJsSdk", "实现 Hosts.hostFor，按当前公众号 AppID 从服务端配置读取允许签名的完整域名"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
   "mp-subscribe": ("mp", "MpSubscribe", "实现 Notifications，核对公众号订阅授权，原子领取授权和事件并保存受理消息 ID"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),

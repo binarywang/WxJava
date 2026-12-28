@@ -2892,7 +2892,7 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif scenario in ("mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
+          elif scenario in ("mp-js-sdk", "mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -2902,6 +2902,8 @@ class SendTest {
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
         if scenario == "miniapp-subscribe":
           self.assertIn("subscribe_consent", checks)
+        if scenario == "mp-js-sdk":
+          self.assertIn("js_page", checks)
         if scenario == "pay-jsapi":
           self.assertTrue({"pay_channel", "order_amount", "jsapi_payer", "jsapi_launch"} <= checks)
         if scenario == "pay-h5":
@@ -3170,6 +3172,7 @@ class LoginTest {
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-subscribe": "MpSubscribeService.Notifications",
              "mp-template": "MpTemplateService.Notifications",
+             "mp-js-sdk": "MpJsSdkService.Hosts",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",

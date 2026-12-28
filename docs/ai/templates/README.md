@@ -10,6 +10,7 @@
 | [miniapp-phone 多账号](#多租户登录后绑定手机号) | [POST /wechat/miniapp/phone](multi-tenant-phone/MultiTenantPhoneController.java) | [MultiTenantPhoneService.Bindings](multi-tenant-phone/MultiTenantPhoneService.java) 按租户、应用和用户复核绑定与号码归属 |
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
+| [mp-js-sdk](../scenarios/mp-js-sdk.md) | [POST /wechat/mp/js-sdk](mp-js-sdk/MpJsSdkController.java) | [MpJsSdkService.Hosts](mp-js-sdk/MpJsSdkService.java) 按 AppID 读取允许签名的页面域名 |
 | [mp-subscribe](../scenarios/mp-subscribe.md) | [POST /wechat/mp/subscriptions/{eventId}/send](mp-subscribe/MpSubscribeController.java) | [MpSubscribeService.Notifications](mp-subscribe/MpSubscribeService.java) 校验订阅权限，原子领取授权与事件，记录受理结果 |
 | [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
@@ -158,7 +159,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 19 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 20 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \

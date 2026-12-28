@@ -70,6 +70,12 @@ public class WxJavaStarterTest {
       return mock(MiniappSubscribeService.Notifications.class);
     }
     // </miniapp-subscribe>
+    // <mp-js-sdk>
+    @Bean
+    public MpJsSdkService.Hosts pageHosts() {
+      return mock(MpJsSdkService.Hosts.class);
+    }
+    // </mp-js-sdk>
     // <mp-oauth>
     @Bean
     public MpOauthService.Sessions oauthSessions() {
@@ -259,6 +265,9 @@ public class WxJavaStarterTest {
       // <miniapp-subscribe>
       assertNotNull(context.getBean(MiniappSubscribeController.class));
       // </miniapp-subscribe>
+      // <mp-js-sdk>
+      assertNotNull(context.getBean(MpJsSdkController.class));
+      // </mp-js-sdk>
       // <mp-oauth>
       assertNotNull(context.getBean(MpOauthController.class));
       // </mp-oauth>
