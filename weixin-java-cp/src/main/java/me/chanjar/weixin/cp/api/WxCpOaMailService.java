@@ -130,4 +130,15 @@ public interface WxCpOaMailService {
   default WxCpBaseResp updateMailGroup(WxCpMailGroup group) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持更新邮件群组");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97996">删除邮件群组</a>。
+   *
+   * @param groupId 本应用创建的群组邮箱
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp deleteMailGroup(String groupId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持删除邮件群组");
+  }
 }

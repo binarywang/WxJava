@@ -137,4 +137,10 @@ public class WxCpOaMailServiceTest {
       .setEmailList(new WxCpMailList<>(emptyList())).setGroupList(new WxCpMailList<>(emptyList()))
       .setDepartmentList(new WxCpMailList<>(emptyList())).setTagList(new WxCpMailList<>(emptyList())));
   }
+
+  @Test
+  public void deleteMailGroup() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/group/delete", "{\"groupid\":\"g@example.org\"}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.deleteMailGroup("g@example.org").success());
+  }
 }
