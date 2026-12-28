@@ -19,7 +19,7 @@ class MiniappPhone {
 }
 ```
 
-调用前从当前登录绑定读取同一小程序的非空 OpenID，供微信校验。服务端校验结果，使用 getCountryCode() 与 getPurePhoneNumber() 规范化号码，按现有换绑流程校验账号归属。冲突时禁止自动合并。仅向页面显示脱敏号码。
+调用前从当前登录绑定读取同一小程序的非空 OpenID，供微信校验。按[绑定模板](../templates/miniapp-phone/MiniappPhoneService.java)分别读取 `getCountryCode()` 和 `getPurePhoneNumber()`，两者都必须是非空 ASCII 数字串。保留前导零，不从完整号码截取纯号码。写入时在同一事务内复核当前绑定和号码归属，冲突时禁止自动合并。仅向页面显示脱敏号码。
 
 先[按实际版本适配](../onboarding.md#按实际版本适配)，核对 `WxMaUserService` 和实际实现。
 
@@ -29,4 +29,4 @@ class MiniappPhone {
 
 ## 验收
 
-Mock 正常号码、空结果、过期 code 和号码已被占用。失败时保留原绑定。真机验证取消授权不会请求后端。
+Mock 正常号码、空结果、过期 code 和号码已被占用。区号带 `+` 或纯号码含空格、字母、全角数字时，确认未调用绑定组件。失败时保留原绑定。真机验证取消授权不会请求后端。

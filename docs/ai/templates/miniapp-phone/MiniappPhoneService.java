@@ -35,10 +35,14 @@ public class MiniappPhoneService {
       return false;
     }
     WxMaPhoneNumberInfo info = wx.getUserService().getPhoneNumber(phoneCode, openId);
-    if (info == null || blank(info.getCountryCode()) || blank(info.getPurePhoneNumber())) {
+    if (info == null || !digits(info.getCountryCode()) || !digits(info.getPurePhoneNumber())) {
       return false;
     }
     return phones.bind(user, appId, openId, info.getCountryCode(), info.getPurePhoneNumber());
+  }
+
+  private static boolean digits(String value) {
+    return value != null && value.matches("[0-9]+");
   }
 
   private static boolean blank(String value) {

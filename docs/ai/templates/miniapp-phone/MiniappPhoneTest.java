@@ -21,6 +21,13 @@ public class MiniappPhoneTest {
     return MockMvcBuilders.standaloneSetup(new MiniappPhoneController(new MiniappPhoneService(wx, phones))).build();
   }
 
+  private static WxMaPhoneNumberInfo phone(String country, String number) {
+    WxMaPhoneNumberInfo info = new WxMaPhoneNumberInfo();
+    info.setCountryCode(country);
+    info.setPurePhoneNumber(number);
+    return info;
+  }
+
   @Test
   public void useCurrentBindingAndReturnNoNumber() throws Exception {
     WxMaService wx = mock(WxMaService.class, RETURNS_DEEP_STUBS);
@@ -28,9 +35,8 @@ public class MiniappPhoneTest {
     MockMvc mvc = endpoint(wx, phones);
     String openId = "bound";
     when(phones.openId("user", "app")).thenReturn(openId);
-    WxMaPhoneNumberInfo info = new WxMaPhoneNumberInfo();
-    info.setCountryCode("86");
-    info.setPurePhoneNumber("00000000000");
+    WxMaPhoneNumberInfo info = phone("86", "00000000000");
+    info.setPhoneNumber("+8600000000000");
     when(wx.getUserService().getPhoneNumber("phone-ticket", openId)).thenReturn(info);
     when(phones.bind("user", "app", openId, "86", "00000000000")).thenReturn(true);
     mvc.perform(post(URL).principal(() -> "user").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
@@ -41,6 +47,22 @@ public class MiniappPhoneTest {
     when(phones.bind("user", "app", openId, "86", "00000000000")).thenReturn(false);
     mvc.perform(post(URL).principal(() -> "user").contentType(MediaType.APPLICATION_JSON)
         .content("{\"phoneCode\":\"other-ticket\"}")).andExpect(status().isConflict());
+  }
+
+  @Test
+  public void rejectMalformedNumbersBeforeBinding() throws Exception {
+    WxMaService wx = mock(WxMaService.class, RETURNS_DEEP_STUBS);
+    MiniappPhoneService.Phones phones = mock(MiniappPhoneService.Phones.class);
+    MockMvc mvc = endpoint(wx, phones);
+    when(phones.openId("user", "app")).thenReturn("bound");
+    for (WxMaPhoneNumberInfo invalid : new WxMaPhoneNumberInfo[]{null, phone(null, "001"), phone("86", null),
+        phone("", "001"), phone("86", ""), phone("+86", "001"), phone("86", "00A"), phone("86", " 001"),
+        phone("86", "００１")}) {
+      when(wx.getUserService().getPhoneNumber("phone-ticket", "bound")).thenReturn(invalid);
+      mvc.perform(post(URL).principal(() -> "user").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
+          .andExpect(status().isConflict()).andExpect(content().string(""));
+    }
+    verify(phones, never()).bind(any(), any(), any(), any(), any());
   }
 
   @Test
