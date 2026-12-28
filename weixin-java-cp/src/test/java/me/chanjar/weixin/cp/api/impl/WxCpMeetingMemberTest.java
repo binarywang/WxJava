@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import org.testng.annotations.Test;
 
@@ -66,5 +67,23 @@ public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checkDevicesInMeetingRejectsInvalidInput() throws Exception {
     service.checkDevicesInMeeting("u", Collections.singletonList(" "), null);
+  }
+
+  @Test
+  public void getGuests() throws Exception {
+    expect("/cgi-bin/meeting/get_guests",
+      "{\"meetingid\":\"01\",\"meeting_code\":\"002\",\"title\":\"讨论\",\"guests\":[{\"area\":\"86\","
+      + "\"phone_number\":\"00000\",\"guest_name\":\"嘉宾\"}]}");
+    WxCpMeetingGuests result = service.getGuests("01");
+    assertBody("{\"meetingid\":\"01\"}");
+    assertEquals(result.getMeetingCode(), "002");
+    assertEquals(result.getTitle(), "讨论");
+    assertEquals(result.getGuests().get(0).getPhoneNumber(), "00000");
+    assertEquals(result.getGuests().get(0).getGuestName(), "嘉宾");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getGuestsRejectsInvalidInput() throws Exception {
+    service.getGuests(" ");
   }
 }

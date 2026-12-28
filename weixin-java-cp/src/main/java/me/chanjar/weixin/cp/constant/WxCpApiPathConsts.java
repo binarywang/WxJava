@@ -546,6 +546,9 @@ public interface WxCpApiPathConsts {
     /** 获取成员设备是否入会。 */
     String MEETING_CHECK_DEVICES_IN_MEETING = "/cgi-bin/meeting/check_device_in_meeting";
 
+    /** 获取会议嘉宾列表。 */
+    String MEETING_GET_GUESTS = "/cgi-bin/meeting/get_guests";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
