@@ -687,6 +687,9 @@ public interface WxCpApiPathConsts {
     /** 结束会议投票。 */
     String MEETING_FINISH_POLL = "/cgi-bin/meeting/poll/finish";
 
+    /** 创建网络研讨会。 */
+    String MEETING_CREATE_WEBINAR = "/cgi-bin/meeting/webinar/create";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

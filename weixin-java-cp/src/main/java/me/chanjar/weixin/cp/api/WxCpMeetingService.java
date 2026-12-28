@@ -58,6 +58,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
 
 /**
  * 企业微信会议接口。
@@ -1323,5 +1325,19 @@ public interface WxCpMeetingService {
     String meetingId, String operatorUserId, int instanceId, String themeId, String pollId)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现结束会议投票");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98842">创建网络研讨会</a>。
+   * 封面、描述和展示人数需要开启活动页，允许观众回放须设置云录制。
+   *
+   * @param adminUserId 研讨会管理员的成员ID
+   * @param request 研讨会主题、起止时间、入场方式、回放与可选配置
+   * @return 研讨会ID、会议号、观众及嘉宾链接和人工审核信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWebinar createWebinar(String adminUserId, WxCpWebinarRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现创建网络研讨会");
   }
 }

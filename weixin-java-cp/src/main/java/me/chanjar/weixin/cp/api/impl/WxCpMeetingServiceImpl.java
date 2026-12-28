@@ -67,6 +67,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.HashMap;
@@ -1309,5 +1311,63 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     addThemeId(body, themeId);
     addPollId(body, pollId);
     sendMeeting(MEETING_FINISH_POLL, body);
+  }
+
+  private void checkWebinarText(String value, int maximum) {
+    if (StringUtils.isBlank(value) || value.codePointCount(0, value.length()) > maximum) {
+      throw new IllegalArgumentException("研讨会文本不能为空且不能超过" + maximum + "个字符");
+    }
+  }
+
+  private JsonObject webinarBody(WxCpWebinarRequest request) {
+    if (request == null || request.getAdmissionType() == null || request.getPlaybackForAudience() == null) {
+      throw new IllegalArgumentException("须指定研讨会入场方式及回放设置");
+    }
+    checkWebinarText(request.getTitle(), 255);
+    if (request.getSponsor() != null) {
+      checkWebinarText(request.getSponsor(), 40);
+    }
+    if (request.getDescription() != null) {
+      checkWebinarText(request.getDescription(), 5000);
+    }
+    if (StringUtils.isBlank(request.getStartTime()) || StringUtils.isBlank(request.getEndTime())
+      || Long.parseLong(request.getStartTime()) >= Long.parseLong(request.getEndTime())) {
+      throw new IllegalArgumentException("须按时间顺序指定开始和结束时间，单位为秒");
+    }
+    int type = request.getAdmissionType();
+    if (type < 0 || type > 2) {
+      throw new IllegalArgumentException("入场方式应为0到2");
+    }
+    if (type == 2 && (request.getPassword() == null || !request.getPassword().matches("[0-9]{4,6}"))) {
+      throw new IllegalArgumentException("密码入场须提供4到6位数字密码");
+    }
+    if (request.getPlaybackForAudience() && (request.getMediaSetting() == null
+      || !"cloud".equals(request.getMediaSetting().getAutoRecordType()))) {
+      throw new IllegalArgumentException("允许观众回放时须开启云录制");
+    }
+    if (request.getHosts() != null) {
+      for (WxCpWebinarRequest.Host host : request.getHosts()) {
+        if (host == null || StringUtils.isBlank(host.getUserId())) {
+          throw new IllegalArgumentException("主持人ID不能为空");
+        }
+      }
+    }
+    if (request.getSensitiveWords() != null) {
+      if (request.getSensitiveWords().size() > 50) {
+        throw new IllegalArgumentException("敏感词不能超过50个");
+      }
+      request.getSensitiveWords().forEach(word -> checkWebinarText(word, 10));
+    }
+    return WxCpGsonBuilder.create().toJsonTree(request).getAsJsonObject();
+  }
+
+  @Override
+  public WxCpWebinar createWebinar(String adminUserId, WxCpWebinarRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(adminUserId)) {
+      throw new IllegalArgumentException("网络研讨会管理员ID不能为空");
+    }
+    JsonObject body = webinarBody(request);
+    body.addProperty("admin_userid", adminUserId);
+    return postMeeting(MEETING_CREATE_WEBINAR, body, WxCpWebinar.class);
   }
 }

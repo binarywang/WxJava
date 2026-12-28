@@ -1,0 +1,56 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import java.util.Arrays;
+import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinar;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpWebinarRequest;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
+
+  private WxCpWebinarRequest webinar() {
+    return new WxCpWebinarRequest().setTitle("主题").setStartTime("1800000000").setEndTime("1800003600")
+      .setAdmissionType(0).setPlaybackForAudience(false);
+  }
+
+  @Test
+  public void createWebinar() throws Exception {
+    expect("/cgi-bin/meeting/webinar/create", "{\"meetingid\":\"01\",\"meeting_code\":\"002\",\"title\":\"主题\","
+      + "\"audience_join_link\":\"https://example.test/view\","
+      + "\"guest_join_link\":\"https://example.test/guest\","
+      + "\"manual_check_link\":\"https://example.test/review\"}");
+    WxCpWebinarRequest request = webinar().setEnableQa(false).setEnableManualCheck(true)
+      .setHosts(Collections.singletonList(new WxCpWebinarRequest.Host().setUserId("host")))
+      .setSensitiveWords(Collections.singletonList("词")).setPlaybackForAudience(true)
+      .setMediaSetting(new WxCpWebinarRequest.MediaSetting().setAutoRecordType("cloud").setEnableEnterMute(false));
+    WxCpWebinar result = service.createWebinar("u", request);
+    assertBody("{\"title\":\"主题\",\"start_time\":\"1800000000\",\"end_time\":\"1800003600\","
+      + "\"admission_type\":0,\"playback_for_audience\":true,\"admin_userid\":\"u\","
+      + "\"enable_qa\":false,\"hosts\":[{\"userid\":\"host\"}],\"sensitive_words\":[\"词\"],"
+      + "\"enable_manual_check\":true,\"media_setting\":{\"auto_record_type\":\"cloud\","
+      + "\"enable_enter_mute\":false}}");
+    assertTrue(body.get("start_time").getAsJsonPrimitive().isString());
+    assertEquals(result.getMeetingId(), "01");
+    assertEquals(result.getMeetingCode(), "002");
+    assertEquals(result.getAudienceJoinLink(), "https://example.test/view");
+    assertEquals(result.getGuestJoinLink(), "https://example.test/guest");
+    assertEquals(result.getManualCheckLink(), "https://example.test/review");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void createWebinarRejectsInvalidInput() throws Exception {
+    service.createWebinar("u", webinar().setPlaybackForAudience(true));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresPasswordForRestrictedAdmission() throws Exception {
+    service.createWebinar("u", webinar().setAdmissionType(2));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsOversizedSensitiveWordList() throws Exception {
+    service.createWebinar("u", webinar().setSensitiveWords(Collections.nCopies(51, "词")));
+  }
+}
