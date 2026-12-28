@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
@@ -317,5 +318,17 @@ public interface WxCpOaMailService {
    */
   default WxCpMailUnreadCount getUnreadMailCount(String userId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询成员邮箱未读数");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95513">获取成员邮箱功能属性</a>。
+   *
+   * @param userId 成员用户ID
+   * @param types 功能类型，1强制安全登录，2为IMAP/SMTP，3为POP/SMTP，4安全登录
+   * @return 功能类型和当前开关状态
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailUserOptions getMailUserOptions(String userId, List<Integer> types) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取成员邮箱功能属性");
   }
 }

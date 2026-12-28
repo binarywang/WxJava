@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
@@ -48,6 +49,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBL
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_USEROPTION_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_DEL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_LIST;
@@ -402,5 +404,22 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpMailUnreadCount getUnreadMailCount(String userId) throws WxErrorException {
     return post(EXMAIL_MAIL_GET_NEWCOUNT, required("userid", userId), WxCpMailUnreadCount.class);
+  }
+
+  private void checkOptionType(Integer type) {
+    if (type == null || type < 1 || type > 4) {
+      throw new IllegalArgumentException("邮箱功能类型须为1到4");
+    }
+  }
+
+  @Override
+  public WxCpMailUserOptions getMailUserOptions(String userId, List<Integer> types) throws WxErrorException {
+    JsonObject body = required("userid", userId);
+    if (types == null || types.isEmpty()) {
+      throw new IllegalArgumentException("请指定邮箱功能类型");
+    }
+    types.forEach(this::checkOptionType);
+    body.add("type", WxCpGsonBuilder.create().toJsonTree(types));
+    return post(EXMAIL_USEROPTION_GET, body, WxCpMailUserOptions.class);
   }
 }

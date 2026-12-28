@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
@@ -354,5 +355,19 @@ public class WxCpOaMailServiceTest {
     when(cp.post("https://api.test/cgi-bin/exmail/mail/get_newcount", "{\"userid\":\"member\"}"))
       .thenReturn("{\"errcode\":0,\"count\":0}");
     assertEquals(service.getUnreadMailCount("member").getCount().longValue(), 0L);
+  }
+
+  @Test
+  public void getMailUserOptions() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/useroption/get", "{\"userid\":\"member\",\"type\":[2,4]}"))
+      .thenReturn("{\"errcode\":0,\"option\":{\"list\":[{\"type\":2,\"value\":\"0\"},{\"type\":4,\"value\":\"1\"}]}}");
+    WxCpMailUserOptions result = service.getMailUserOptions("member", asList(2, 4));
+    assertEquals(result.getOption().getList().get(0).getType().intValue(), 2);
+    assertEquals(result.getOption().getList().get(1).getValue(), "1");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectUnknownOptionType() throws Exception {
+    service.getMailUserOptions("member", singletonList(5));
   }
 }
