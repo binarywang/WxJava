@@ -51,7 +51,9 @@ python3 scripts/ai-docs/wxjava.py uninstall --agent codex --project /path/to/my-
 
 从 [GitHub Releases](https://github.com/binarywang/WxJava/releases) 选择业务项目实际使用的版本，查找 `wxjava-ai-X.Y.Z.zip`。旧版本可能没有附件。若缺失，请按[同版依赖](compatibility.md)核对源码。开发分支和 PR 的预览包位于 [AI docs 工作流](https://github.com/binarywang/WxJava/actions/workflows/ai-docs-check.yml) 的 wxjava-ai-docs 构件中。
 
-解压后从 manifest.json 确认 version、sourcePom、tag 和 commit。正式版构建可能在打标签后才去掉 .B，因此以标签版本为准。预览包的 tag 为空。dirty 为 true 表示含本地变更，此时 commit 仅代表基础提交，新增内容以包内文件为准。llms.txt 指向对应源码，docs/ai 内含指南与能力索引，api 内含服务、方法和 Bean 路径，skills 和 scripts/ai-docs/wxjava.py 可直接用于本地安装。运行 Java 示例需另取对应提交的完整源码。
+解压后从 manifest.json 确认 version、sourcePom、tag 和 commit。正式版构建可能在打标签后才去掉 .B，因此以标签版本为准。预览包的 tag 为空。dirty 为 true 表示含本地变更，此时 commit 仅代表基础提交，新增内容以包内文件为准。
+
+从 `llms.txt` 开始，按 ZIP 根目录下的相对路径读取指南，保留链接中的章节锚点。包外源码链接固定到对应提交或标签，需要联网或另备源码。docs/ai 内含指南与能力索引，api 内含服务、方法和 Bean 路径，skills 和 scripts/ai-docs/wxjava.py 可直接用于本地安装。运行 Java 示例需另取对应提交的完整源码。
 
 维护者在源码根目录执行以下命令生成预览包。
 

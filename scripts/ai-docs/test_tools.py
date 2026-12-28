@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -526,11 +527,33 @@ class LoginTest {
     link = render("docs/ai/README.md", "[x](../../README.md#test)", {}, "v4.8.7")
     self.assertIn("/blob/v4.8.7/README.md#test", link)
 
+  def test_offline_index_resolves_exact_packaged_targets_only(self):
+    repo = "https://github.com/binarywang/WxJava/blob/develop/"
+    text = (f"[guide]({repo}docs/ai/tools.md#install) [other]({repo}docs/ai/tools.md.bak) "
+            f"[code]({repo}AGENTS.md) [external](https://example.org/file)")
+    files = {"docs/ai/tools.md"}
+    for ref in ("v4.8.7", "abc123"):
+      index = render("llms.txt", text, files, ref)
+      self.assertIn("[guide](docs/ai/tools.md#install)", index)
+      self.assertIn(f"/blob/{ref}/docs/ai/tools.md.bak", index)
+      self.assertIn(f"/blob/{ref}/AGENTS.md", index)
+      self.assertIn("[external](https://example.org/file)", index)
+      self.assertIn(f"/blob/{ref}/docs/ai/tools.md#install", render("skills/demo/SKILL.md", text, files, ref))
+
   def test_archive(self):
     with tempfile.TemporaryDirectory() as output, ZipFile(bundle(directory=Path(output))) as archive:
       self.assertIsNone(archive.testzip())
       meta = json.loads(archive.read("manifest.json"))
       self.assertEqual(archive.read("api/version.txt").decode().strip(), meta["version"])
+      index = archive.read("llms.txt").decode()
+      links = re.findall(r"\]\(([^)]+)\)", index)
+      local = {url.partition("#")[0] for url in links if not url.startswith("https://")}
+      packaged = set(archive.namelist())
+      self.assertTrue(local <= packaged)
+      self.assertTrue({name for name in packaged if name.startswith("docs/ai/scenarios/")} <= local)
+      self.assertIn("docs/ai/onboarding.md", local)
+      self.assertIn(f"/blob/{meta['commit']}/AGENTS.md", index)
+      self.assertNotIn("/blob/develop/", index)
       self.assertIn("api/modules.json", archive.namelist())
       from doctor import scan_deprecated_methods
       expected = scan_deprecated_methods(ROOT / "target/ai-reference")

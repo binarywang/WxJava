@@ -22,6 +22,11 @@ def version_for(tag, pom):
 def render(name, text, files, ref):
   def link(match):
     address = match[1]
+    prefix = f"{REPO}/blob/{ref}/"
+    if name == "llms.txt" and address.startswith(prefix):
+      relative = address[len(prefix):]
+      if relative.partition("#")[0] in files:
+        return f"]({relative})"
     if address.startswith(("https:", "http:", "#", "mailto:")):
       return match[0]
     path, _, anchor = address.partition("#")
@@ -34,7 +39,7 @@ def render(name, text, files, ref):
 
   text = text.replace("/blob/develop/", f"/blob/{ref}/").replace("/tree/develop/", f"/tree/{ref}/")
   if name == "llms.txt":
-    text = text.replace("指向 develop", f"指向 {ref}")
+    text = text.replace("指向 develop", f"优先指向包内文件，包外源码链接指向 {ref}")
   return re.sub(r"\]\(([^)]+)\)", link, text)
 
 
@@ -80,10 +85,7 @@ def bundle(tag=None, directory=ROOT / "target"):
       if name.endswith(".md") or name == "llms.txt":
         text = render(name, path.read_text(encoding="utf-8"), files, ref)
         if name == "llms.txt" and dirty:
-          text = text.replace(f"指向 {ref}", "优先指向包内文件，预览包含本地变更")
-          for file in files:
-            if file.startswith(("docs/ai/", "skills/")):
-              text = text.replace(f"{REPO}/blob/{ref}/{file}", file)
+          text = text.replace("优先指向包内文件", "优先指向包内文件，预览包含本地变更")
         archive.writestr(name, text)
       else:
         archive.write(path, name)
