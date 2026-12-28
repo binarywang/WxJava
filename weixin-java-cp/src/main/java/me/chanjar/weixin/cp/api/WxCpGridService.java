@@ -48,4 +48,14 @@ public interface WxCpGridService {
   WxCpBaseResp updateCategory(
     String categoryId, String categoryName, int level, String parentCategoryId)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94538">删除网格事件分类</a>。
+   *
+   * @param categoryId 分类 ID
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 参数为空或不符合接口约束
+   */
+  WxCpBaseResp deleteCategory(String categoryId) throws WxErrorException;
 }

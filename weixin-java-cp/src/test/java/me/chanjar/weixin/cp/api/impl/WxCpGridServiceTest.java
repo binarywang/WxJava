@@ -69,4 +69,16 @@ public class WxCpGridServiceTest {
   public void rejectsLongNames() throws Exception {
     new WxCpGridServiceImpl(cp).updateCategory("001", "1234567890123456789012345678901", 1, null);
   }
+
+  @Test
+  public void deletesByCategoryId() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/delete_cata";
+    when(cp.post(url, "{\"category_id\":\"003\"}")).thenReturn("{\"errcode\":0}");
+    assertTrue(new WxCpGridServiceImpl(cp).deleteCategory("003").success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresCategoryId() throws Exception {
+    new WxCpGridServiceImpl(cp).deleteCategory(null);
+  }
 }

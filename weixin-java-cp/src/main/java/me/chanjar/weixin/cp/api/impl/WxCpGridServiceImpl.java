@@ -71,4 +71,12 @@ public class WxCpGridServiceImpl implements WxCpGridService {
     body.addProperty("category_id", categoryId);
     return WxCpBaseResp.fromJson(post(UPDATE_CATA, body));
   }
+
+  @Override
+  public WxCpBaseResp deleteCategory(String categoryId) throws WxErrorException {
+    checkId(categoryId);
+    JsonObject body = new JsonObject();
+    body.addProperty("category_id", categoryId);
+    return WxCpBaseResp.fromJson(post(DELETE_CATA, body));
+  }
 }

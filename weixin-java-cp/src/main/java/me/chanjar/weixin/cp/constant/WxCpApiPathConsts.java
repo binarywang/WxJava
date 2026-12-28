@@ -2138,6 +2138,9 @@ public interface WxCpApiPathConsts {
 
   /** 居民联系的网格与事件分类。 */
   interface Grid {
+    /** 删除网格事件分类。 */
+    String DELETE_CATA = "/cgi-bin/report/grid/delete_cata";
+
     /** 修改网格事件分类。 */
     String UPDATE_CATA = "/cgi-bin/report/grid/update_cata";
 
