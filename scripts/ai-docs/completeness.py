@@ -101,6 +101,7 @@ def collect(path, relative, scenarios, evidence, startup):
     evidence["unreadable"] += 1
     return
   if "test" in relative.parts:
+    wiring_method = None
     if relative == evidence["startupModule"] / STARTER_FILE:
       # A context check exercises wiring, not any specific SDK business method.
       if (re.search(r"\bpackage\s+example\.starter\s*;", source)
@@ -109,7 +110,8 @@ def collect(path, relative, scenarios, evidence, startup):
         selected = {name for name in TEMPLATES
                     if f"assertNotNull(context.getBean({TEMPLATES[name][1]}Controller.class))" in source}
         evidence["starterTest"] = {"file": relative.as_posix(), "scenarios": selected}
-    collect_tests(source, relative, scenarios, evidence)
+        wiring_method = STARTER_METHOD
+    collect_tests(source, relative, scenarios, evidence, wiring_method=wiring_method)
     return
   ranges = []
   injected = None

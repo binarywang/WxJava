@@ -58,7 +58,7 @@ def assertion_rows(source, bounds, checks):
     yield {"kind": kind, "line": source.count("\n", 0, match.start()) + 1, "checks": observed}
 
 
-def collect_tests(source, relative, scenarios, evidence):
+def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
   if "Wx" not in source or not TEST.search(source):
     return
   file = relative.as_posix()
@@ -75,6 +75,8 @@ def collect_tests(source, relative, scenarios, evidence):
   unwrapped = VERIFY.sub(unwrap, source)
   candidates, methods = {}, {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(unwrapped, scenarios, ranges):
+    if bounds.name == wiring_method:
+      continue
     # A generic Mockito matcher such as any() provides no evidence for a specific payment channel.
     if name in CHANNELS and not channel:
       continue

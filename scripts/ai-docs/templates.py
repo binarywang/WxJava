@@ -5,6 +5,7 @@ import re
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
   "miniapp-login": ("miniapp", "MiniappLogin", "用现有账号绑定和会话服务实现 Sessions.issue，按应用隔离用户"),
+  "multi-tenant": ("ma", "MultiTenant", "由可信路由设置请求属性 verifiedTenant，实现 Sessions.issue，按租户、AppID、OpenID 隔离业务会话"),
   "miniapp-phone": ("miniapp", "MiniappPhone", "用服务端绑定查 OpenID，实现 Phones 并在事务内检查号码冲突"),
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
@@ -18,10 +19,16 @@ TEMPLATES = {
   "pay-refund-query": ("pay", "PayRefundQuery", "用 Records 按用户和商户查已授权退款，只返回核对后的状态"),
   "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
+SINGLE_ACCOUNT_TEMPLATES = [name for name, (module, _, _) in TEMPLATES.items() if module != "ma"]
 PARTS = ("controller", "service", "test", "config")
 STARTER_TEST = "example.starter.WxJavaStarterTest"
 STARTER_FILE = "src/test/java/" + STARTER_TEST.replace(".", "/") + ".java"
 STARTER_METHOD = "bindExportedYamlAndWireControllers"
+
+
+def starter_for(module):
+  product = "miniapp-multi" if module == "ma" else module
+  return f"wx-java-{product}-spring-boot-starter"
 
 
 def scoped_configuration(module, content, scenarios, *, required_only=False):
@@ -50,7 +57,7 @@ def available(root, scenario):
 
 def suggestion(scenario, dependency, strategy):
   module, _, integration = TEMPLATES[scenario]
-  starter = f"wx-java-{module}-spring-boot-starter"
+  starter = starter_for(module)
   ready = (dependency["artifact"] == starter and dependency.get("resolvedVersion")
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
            and strategy in ("sameVersion", "compiledFallback"))
@@ -58,10 +65,14 @@ def suggestion(scenario, dependency, strategy):
   if ready and "httpClient" in dependency and dependency["httpClient"]["status"] != "classesFound":
     ready = False
     action = "先核对 configurationReview 中的 HTTP 客户端和运行时依赖，验证 Starter 启动后再合并模板"
+  elif ready and module == "ma":
+    action = "确认租户来源和 wx.ma.apps 绑定，验证实际账号切换与异常清理，按项目依赖预检 main 和 all"
   elif ready:
     action = "确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板"
   elif dependency.get("includedDeclarations"):
     action = "先确认附加模块如何提供服务实例，核实启动模块实际装配后再选取业务逻辑和测试"
+  elif module == "ma":
+    action = "先确认使用小程序多账号 Starter，核对 wx.ma.apps、可信租户路由和实际依赖，不混用单账号配置"
   elif "-multi-" in artifact:
     action = "保留多账号映射，由服务端按可信账号选择对应服务，避免套用单账号配置或直接注入默认服务"
   elif artifact.endswith("-solon-plugin"):
@@ -102,7 +113,7 @@ def template(root, scenario, part="all", *, selection=None):
       scope = "test" if role == "test" else "main"
       path = f"src/{scope}/java/example/wxjava/{name}"
     files.append({"role": role, "path": path, "content": content})
-  return {"scenario": scenario, "starter": f"wx-java-{module}-spring-boot-starter",
+  return {"scenario": scenario, "starter": starter_for(module),
           "framework": "Spring MVC", "integration": integration, "files": files}
 
 
@@ -180,8 +191,12 @@ def add_maven(result, scenarios, maven_sdk, local):
     if maven_sdk == "auto":
       artifacts = {row["artifact"] for row in local.artifacts}
       for module in sorted({TEMPLATES[name][0] for name in scenarios}):
-        if "weixin-java-" + module not in artifacts:
-          raise ValueError(f"classpath 缺少 weixin-java-{module}，无法自动确定该产品的实际版本")
+        product = "miniapp" if module == "ma" else module
+        if "weixin-java-" + product not in artifacts:
+          raise ValueError(f"classpath 缺少 weixin-java-{product}，无法自动确定该产品的实际版本")
+        other = {"ma": "miniapp", "miniapp": "ma"}.get(module)
+        if other and starter_for(other) in artifacts:
+          raise ValueError("实际 classpath 含另一种小程序 Starter，请核对单账号与多账号装配方式")
       maven_sdk = versions.pop()
     elif maven_sdk not in versions:
       raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
@@ -215,6 +230,8 @@ def _compose(root, scenarios, part):
     raise ValueError("请指定不重复的模板场景")
   if len(scenarios) == 1:
     return template(root, scenarios[0], part)
+  if {"ma", "miniapp"} <= {TEMPLATES[name][0] for name in scenarios if name in TEMPLATES}:
+    raise ValueError("小程序单账号与多账号 Starter 不能混合导出。按现有账号模式选取登录模板，其他操作需复用所选租户服务")
   files, starters, settings, integration = {}, [], {}, {}
   for scenario in scenarios:
     item = template(root, scenario, part, selection=scenarios)

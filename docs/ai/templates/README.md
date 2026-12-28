@@ -1,10 +1,11 @@
 # Spring MVC 接入模板
 
-适用于已有 Spring MVC、Spring Boot 单账号 Starter 的项目。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
+适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
 | 场景 | 入口 | 需要业务系统提供的实现 |
 |---|---|---|
 | [miniapp-login](../scenarios/miniapp-login.md) | [POST /wechat/miniapp/login](miniapp-login/MiniappLoginController.java) | [MiniappLoginService.Sessions](miniapp-login/MiniappLoginService.java) 对接账号绑定和会话签发 |
+| [multi-tenant](../scenarios/multi-tenant.md) | [POST /wechat/miniapp/login](multi-tenant/MultiTenantController.java) | 可信路由设置 `verifiedTenant`，[MultiTenantService.Sessions](multi-tenant/MultiTenantService.java) 按租户、AppID 和 OpenID 签发业务会话 |
 | [miniapp-phone](../scenarios/miniapp-phone.md) | [POST /wechat/miniapp/phone](miniapp-phone/MiniappPhoneController.java) | [MiniappPhoneService.Phones](miniapp-phone/MiniappPhoneService.java) 查登录用户的 OpenID 并检查换绑冲突 |
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
@@ -30,6 +31,17 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login --dest target/login-exa
 
 MCP 调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all"}`。可将 `all` 换成 `controller`、`service`、`test` 或 `config`。省略 `template` 时返回原场景指南。MCP 仅读取内容，由 Agent 在目标项目中合并。
 
+### 小程序多租户登录
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py template multi-tenant --maven-sdk 4.8.7.B --dest target/tenant-tests
+mvn -f target/tenant-tests/pom.xml test
+```
+
+[多租户测试](multi-tenant/MultiTenantTest.java)模拟同一个 OpenID 在两个应用登录、未知租户、登录交换失败和线程复用。生产环境由服务端验证租户归属，将可信租户键放入请求属性 `verifiedTenant`。模板不从请求头、查询参数或 JSON 读取租户。未提供或无法识别租户时返回 403。登录成功只返回业务会话。
+
+`multi-tenant` 与 `miniapp-login` 使用相同路径。选择多租户后，不要再导出小程序单账号模板。为同一租户获取手机号或发送订阅消息时，复用 [账号选择与清理逻辑](../scenarios/multi-tenant.md)，同时核对业务会话的租户和 AppID。其他产品可按需组合，例如 `multi-tenant mp-message`。
+
 ### 组合导出
 
 小程序登录、下单、支付查单、支付通知、退款申请、退款查询和退款通知可以一次导出。先确认这些支付入口共用同一境内普通商户配置，付款人 OpenID 与下单 AppID 对应。
@@ -43,7 +55,7 @@ MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","i
 
 ## 独立运行 MockMvc 测试
 
-在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用单账号 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
+在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用所选 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify \
@@ -60,7 +72,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 13 个场景中选择一个或多个，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 14 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -115,7 +127,7 @@ python3 -B scripts/ai-docs/wxjava.py template pay-jsapi --part test --test-frame
 
 ## 用业务项目的依赖预检
 
-查看 `plan` 或 `plan_integration` 的 `steps[].template`。仅当当前版本包含完整模板时才有此项。匹配实际单账号 Starter、元数据包含示例固定键且场景指南编译通过时，状态为 `candidate`。其他情况为 `review`，先核对框架和账号模式。即使是候选模板也需确认业务项目使用 Spring MVC。
+查看 `plan` 或 `plan_integration` 的 `steps[].template`。仅当当前版本包含完整模板时才有此项。匹配实际 Starter、元数据包含示例固定键且场景指南编译通过时，状态为 `candidate`。其他情况为 `review`，先核对框架和账号模式。即使是候选模板也需确认业务项目使用 Spring MVC。动态的 `wx.ma.apps` 映射需单独执行启动测试。
 
 先[导出可信的项目依赖](../onboarding.md#核对实际版本)。`main` 预检 Controller 和 Service，`all` 额外编译 MockMvc 测试。测试依赖需包含 Spring Test、Mockito 及所选测试框架。Maven 可用 `mvn dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/wxjava-test.txt`，Gradle Java 项目可使用 testCompileClasspath。
 
@@ -163,7 +175,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 13 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 13 个单账号模板，以及多租户登录与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

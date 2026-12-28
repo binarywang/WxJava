@@ -9,7 +9,7 @@ import tempfile
 from acceptance import metrics
 from local_sdk import LocalSdk
 from plan import plan
-from templates import TEMPLATES, compose, export_template, template
+from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template, template
 from wxjava import ROOT
 
 
@@ -89,7 +89,9 @@ def check(scenarios):
       print(scenario, "MockMvc OK", flush=True)
     if len(scenarios) > 1:
       classpath, = web.values()
-      check_combined(stage / "combined", list(scenarios), classpath, tests)
+      groups = [SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant", "mp-message"]] if scenarios == TEMPLATES else [list(scenarios)]
+      for index, selection in enumerate(groups):
+        check_combined(stage / f"combined-{index}", selection, classpath, tests)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,10 @@ package example.starter;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceHttpClientImpl;
 // </miniapp>
+// <ma>
+import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
+import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+// </ma>
 // <pay>
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -42,6 +46,12 @@ public class WxJavaStarterTest {
       return mock(MiniappLoginService.Sessions.class);
     }
     // </miniapp-login>
+    // <multi-tenant>
+    @Bean
+    public MultiTenantService.Sessions tenantSessions() {
+      return mock(MultiTenantService.Sessions.class);
+    }
+    // </multi-tenant>
     // <miniapp-phone>
     @Bean
     public MiniappPhoneService.Phones phones() {
@@ -128,6 +138,10 @@ public class WxJavaStarterTest {
         // <miniapp>
         "--WX_MA_APP_ID=mock-miniapp", "--WX_MA_SECRET=mock-only",
         // </miniapp>
+        // <ma>
+        "--WX_NORTH_APP_ID=app-north", "--WX_NORTH_SECRET=mock-north",
+        "--WX_SOUTH_APP_ID=app-south", "--WX_SOUTH_SECRET=mock-south",
+        // </ma>
         // <mp>
         "--WX_MP_APP_ID=mock-mp", "--WX_MP_SECRET=mock-only",
         // </mp>
@@ -155,6 +169,18 @@ public class WxJavaStarterTest {
       assertEquals(ma.getWxMaConfig().getAppid(), "mock-miniapp");
       assertTrue("mock-only".equals(ma.getWxMaConfig().getSecret()));
       // </miniapp>
+      // <ma>
+      WxMaMultiServices tenants = context.getBean(WxMaMultiServices.class);
+      try {
+        for (String tenant : new String[]{"north", "south"}) {
+          assertEquals(tenants.getWxMaService(tenant).getWxMaConfig().getAppid(), "app-" + tenant);
+          assertTrue(("mock-" + tenant).equals(tenants.getWxMaService(tenant).getWxMaConfig().getSecret()));
+        }
+        assertNull(tenants.getWxMaService("missing"));
+      } finally {
+        WxMaConfigHolder.remove();
+      }
+      // </ma>
       // <mp>
       WxMpService mp = context.getBean(WxMpService.class);
       assertTrue(mp instanceof WxMpServiceHttpClientImpl);
@@ -185,6 +211,9 @@ public class WxJavaStarterTest {
       // <miniapp-login>
       assertNotNull(context.getBean(MiniappLoginController.class));
       // </miniapp-login>
+      // <multi-tenant>
+      assertNotNull(context.getBean(MultiTenantController.class));
+      // </multi-tenant>
       // <miniapp-phone>
       assertNotNull(context.getBean(MiniappPhoneController.class));
       // </miniapp-phone>

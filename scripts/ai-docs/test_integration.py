@@ -17,7 +17,7 @@ from local_sdk import LocalSdk, types
 from preflight import adapt_notification, preflight
 from plan import plan
 from reuse import targets
-from templates import TEMPLATES, compose, export_template, junit_test
+from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template, junit_test
 
 
 def fixture_classpath(folder):
@@ -539,7 +539,7 @@ class IntegrationTests(unittest.TestCase):
         result = plan(ROOT, None, None, phrase, {})
         self.assertEqual(result["topic"], "multi-tenant")
         self.assertEqual(result["dependencies"][0]["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
-        self.assertNotIn("template", result["steps"][0])
+        self.assertEqual(result["steps"][0]["template"]["path"], "templates/multi-tenant")
     for phrase in ("公众号多租户", "公众号多账号切换", "支持多个公众号", "两个公众号切换"):
       with self.subTest(phrase=phrase):
         self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "multi-account")
@@ -556,6 +556,38 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
     compound = plan(ROOT, None, None, "多个小程序登录并绑定手机号", {})
     self.assertEqual(set(compound["choices"]), {"multi-tenant", "miniapp-phone"})
+
+  def test_multi_tenant_template_is_isolated_from_single_account(self):
+    starter = "wx-java-miniapp-multi-spring-boot-starter"
+    export = compose(ROOT, ["multi-tenant"], maven_sdk="4.8.7.B")
+    self.assertEqual(export["starter"], starter)
+    files = {row["role"]: row["content"] for row in export["files"]}
+    self.assertIn("<artifactId>" + starter + "</artifactId>", files["build"])
+    self.assertNotIn("wx-java-miniapp-spring-boot-starter", files["build"])
+    self.assertIn("WX_NORTH_APP_ID", files["config"])
+    self.assertIn("WX_SOUTH_SECRET", files["config"])
+    self.assertNotIn("miniapp:", files["config"])
+    self.assertIn("WxMaMultiServices", files["service"])
+    self.assertIn("WxMaConfigHolder.remove()", files["service"])
+    self.assertIn('@RequestAttribute', files["controller"])
+    for name in ("miniapp-login", "miniapp-phone", "miniapp-subscribe"):
+      with self.assertRaisesRegex(ValueError, "单账号"):
+        compose(ROOT, [name, "multi-tenant"])
+      with self.assertRaisesRegex(ValueError, "单账号"):
+        compose(ROOT, ["multi-tenant", name], "config")
+    mixed = compose(ROOT, ["multi-tenant", "mp-message"], maven_sdk="4.8.7.B")
+    self.assertEqual(mixed["starters"], [starter, "wx-java-mp-spring-boot-starter"])
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "app"
+      export_template(export, project)
+      review = plan(ROOT, project, None, "multi-tenant", {}, review=True)["steps"][0]["review"]
+      self.assertIn("starterTest", review)
+      business, = review["testCandidates"]
+      self.assertTrue(business["file"].endswith("/MultiTenantTest.java"))
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      sdk.artifacts.append({"artifact": starter, "version": sdk.artifacts[0]["version"]})
+      with self.assertRaisesRegex(ValueError, "另一种小程序 Starter"):
+        compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
 
   def test_account_routing_with_older_catalogs(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -1746,6 +1778,7 @@ class SendTest {
 
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
+             "multi-tenant": "MultiTenantService.Sessions",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
@@ -1754,8 +1787,8 @@ class SendTest {
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
     self.assertEqual(set(ports), set(TEMPLATES))
-    for selection in [[name] for name in ports] + [list(ports), ["cp-message", "mp-message", "pay-refund-query"],
-                                                  ["cp-oauth", "cp-message"]]:
+    for selection in [[name] for name in ports] + [SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant", "mp-message"],
+                                                  ["cp-message", "mp-message", "pay-refund-query"], ["cp-oauth", "cp-message"]]:
       with self.subTest(selection=selection):
         result = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
         source, = [row["content"] for row in result["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
@@ -1769,7 +1802,8 @@ class SendTest {
         self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in source, "pay-refund" in selection)
         for name, port in ports.items():
           self.assertEqual(port in source, name in selection)
-        for prefix, sdk in (("miniapp", "WxMaService"), ("mp", "WxMpService"),
+        self.assertEqual("WxMaMultiServices" in source, "multi-tenant" in selection)
+        for prefix, sdk in (("miniapp", "WxMaServiceHttpClientImpl"), ("mp", "WxMpService"),
                             ("cp", "WxCpService"), ("pay", "WxPayService")):
           self.assertEqual(sdk in source, any(name.startswith(prefix + "-") for name in selection))
     self.assertEqual(len(compose(ROOT, ["miniapp-login"])["files"]), 4)
@@ -1793,8 +1827,15 @@ class SendTest {
       self.assertEqual(sum(row["role"] == "test" for row in result["files"]), 2)
 
   def test_junit5_export_preserves_scenarios_and_expected_values(self):
-    default = compose(ROOT, list(TEMPLATES), maven_sdk="4.8.7.B")
-    junit = compose(ROOT, list(TEMPLATES), maven_sdk="4.8.7.B", test_framework="junit5")
+    for selection in (SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant"]):
+      self.check_junit5_selection(selection)
+    service = compose(ROOT, ["pay-jsapi"], "test", test_framework="junit5")["files"][0]
+    self.assertIn('assertEquals("prepay_id=mock", fields.get("package").getAsString());', service["content"])
+    self.assertIn("assertEquals(1259, request.getValue().getAmount().getTotal().intValue());", service["content"])
+
+  def check_junit5_selection(self, selection):
+    default = compose(ROOT, selection, maven_sdk="4.8.7.B")
+    junit = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
     self.assertEqual(junit["testFramework"], "junit5")
     self.assertEqual([f["path"] for f in default["files"]], [f["path"] for f in junit["files"]])
     for old, new in zip(default["files"], junit["files"]):
@@ -1808,9 +1849,8 @@ class SendTest {
         self.assertIn("<artifactId>junit-jupiter</artifactId>", text)
       else:
         self.assertEqual(old, new)
-    service = compose(ROOT, ["pay-jsapi"], "test", test_framework="junit5")["files"][0]
-    self.assertIn('assertEquals("prepay_id=mock", fields.get("package").getAsString());', service["content"])
-    self.assertIn("assertEquals(1259, request.getValue().getAmount().getTotal().intValue());", service["content"])
+
+  def test_junit5_rejects_unsupported_conversions(self):
     with self.assertRaises(ValueError):
       compose(ROOT, ["pay-jsapi"], "service", test_framework="junit5")
     with self.assertRaises(ValueError):

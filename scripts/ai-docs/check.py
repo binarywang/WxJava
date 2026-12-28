@@ -59,7 +59,7 @@ def validate_links():
 
 
 def examples(work, cp):
-  from templates import TEMPLATES, compose
+  from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose
 
   sources = []
   pages = sorted((DOCS / "scenarios").glob("*.md"))
@@ -83,7 +83,7 @@ def examples(work, cp):
   print(f"{len(sources)} Java examples OK")
   configs = re.findall(r"^```yaml\n(.*?)^```$", (DOCS / "configuration.md").read_text(), re.M | re.S)
   require(len(configs) == len(MODULES), "Unexpected YAML block count")
-  combined = compose(Path("."), list(TEMPLATES), "config")["files"][0]["content"]
+  combined = compose(Path("."), SINGLE_ACCOUNT_TEMPLATES, "config")["files"][0]["content"]
   shared = work / "combined.yaml"
   shared.write_text(combined.replace("${WX_CP_AGENT_ID}", "123"), encoding="utf-8")
   template_modules = {item[0] for item in TEMPLATES.values()}
@@ -101,7 +101,10 @@ def examples(work, cp):
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
     properties = f"com.binarywang.spring.starter.wxjava.{package}.properties.{name}"
     subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, source], check=True)
-    if module in template_modules:
+    if module == "ma":
+      multi = compose(Path("."), ["multi-tenant"], "config")["files"][0]["content"]
+      require(multi == matches[0], "ma: template configuration drift")
+    elif module in template_modules:
       require(matches[0].removeprefix("wx:\n") in combined, f"{module}: template configuration drift")
       subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, shared], check=True)
     if module == "pay":

@@ -13,7 +13,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import TEMPLATES, compose, export_template
+from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template
 
 SDK = "4.8.7.B"
 
@@ -108,12 +108,12 @@ def check_context(profile, offline):
     require(passed_tests(project)["example.StarterContextTest"] == 1, "Real Starter context test did not pass")
 
 
-def check(profile, offline, framework):
+def check(profile, offline, framework, scenarios):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "mockmvc"
     cli = [sys.executable, "-B", "scripts/ai-docs/wxjava.py"]
-    command = [*cli, "template", *TEMPLATES, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
+    command = [*cli, "template", *scenarios, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
     export = json.loads(subprocess.check_output(command, cwd=ROOT))
     cp = project / "target/classpath.txt"
     args, env = maven(project, profile, offline)
@@ -123,20 +123,22 @@ def check(profile, offline, framework):
     require(not sdk.duplicates and not sdk.missing, "Incomplete or ambiguous classpath")
     require({item["version"] for item in sdk.artifacts} == {SDK}, "Wrong SDK version")
     require(sdk.test_frameworks == {framework}, "Wrong test framework")
-    require(set(export["starters"]) <= {item["artifact"] for item in sdk.artifacts}, "Missing Starter")
+    starters = export["starters"] if "starters" in export else [export["starter"]]
+    require(set(starters) <= {item["artifact"] for item in sdk.artifacts}, "Missing Starter")
     require(f"spring-boot-{boot}.jar" in {Path(jar).name for jar in sdk.jars}, "Wrong Spring Boot version")
     selection = ["--test-framework", "auto", "--classpath-file", cp]
-    preview = json.loads(subprocess.check_output([*cli, "template", *TEMPLATES, "--maven-sdk", "auto", *selection],
+    preview = json.loads(subprocess.check_output([*cli, "template", *scenarios, "--maven-sdk", "auto", *selection],
                                                  cwd=ROOT, env=env))
     for row in preview["files"]:
       require(row["content"] == (project / row["path"]).read_text(encoding="utf-8"), "Automatic export differs")
-    report = json.loads(subprocess.check_output([*cli, "preflight", *TEMPLATES, "--template", "all", *selection],
+    report = json.loads(subprocess.check_output([*cli, "preflight", *scenarios, "--template", "all", *selection],
                                                 cwd=ROOT, env=env))
-    require(report["scenarios"] == list(TEMPLATES), "Preflight did not cover the exported selection")
+    require(report.get("scenarios", [report["scenario"]]) == scenarios, "Preflight did not cover the exported selection")
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    for name, (_, stem, _) in TEMPLATES.items():
+    for name in scenarios:
+      stem = TEMPLATES[name][1]
       bytecode = project / f"target/classes/example/wxjava/{stem}Controller.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
       source = ROOT / f"docs/ai/templates/{name}/{stem}Test.java"
@@ -147,7 +149,7 @@ def check(profile, offline, framework):
               f"{name}: missing combined Starter execution evidence")
       gaps = metrics(step)["gaps"]
       require(not any(gaps.values()), f"{name}: standalone project review failed {gaps}")
-    print(f"Spring Boot {boot}, WxJava {SDK}, {framework}: {len(TEMPLATES)} templates, "
+    print(f"Spring Boot {boot}, WxJava {SDK}, {framework}: {len(scenarios)} templates, "
           f"{sum(passed.values())} tests OK", flush=True)
 
 
@@ -159,9 +161,11 @@ if __name__ == "__main__":
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["cp-oauth", "cp-message"], version="4.8.0")
+    check_exported_context(False, options.offline, "testng", selection=["multi-tenant"], version="4.8.0")
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
-      check(boot3, options.offline, selected)
+      check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
+      check(boot3, options.offline, selected, ["multi-tenant"])
       check_exported_context(boot3, options.offline, selected)
     if options.test_framework != "junit5":
       check_context(boot3, options.offline)

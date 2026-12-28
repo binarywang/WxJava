@@ -128,6 +128,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     tenant = await self.call(session, "plan_integration", topic="多个小程序登录", answers={})
     self.assertEqual(tenant["steps"][0]["scenario"], "multi-tenant")
     self.assertEqual(tenant["dependencies"][0]["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
+    self.assertEqual(tenant["steps"][0]["template"]["path"], "templates/multi-tenant")
+    exported = await self.call(session, "get_example", scenario="multi-tenant", template="all",
+                               maven_sdk="4.8.7.B", test_framework="junit5")
+    self.assertEqual(exported["starter"], "wx-java-miniapp-multi-spring-boot-starter")
+    self.assertIn("verifiedTenant", exported["files"][0]["content"])
+    self.assertTrue((await session.call_tool("get_example", {
+      "scenario": "multi-tenant", "include_scenarios": ["miniapp-login"], "template": "all"})).isError)
     identity = await self.call(session, "search_capability", query="小程序一键登录并绑定手机号")
     self.assertEqual([item["id"] for item in identity["matches"]], ["miniapp-login", "miniapp-phone"])
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])

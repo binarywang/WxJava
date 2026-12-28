@@ -60,6 +60,8 @@ class MultiTenant {
 
 示例在顶层请求内完成选择与清理。[共享模式](../../../spring-boot-starters/MULTI_TENANT_MODE_IMPROVEMENT.md)下，异步任务必须在执行线程重新选择租户。嵌套调用须保存并恢复外层选择。
 
+[Spring MVC 模板](../templates/README.md#小程序多租户登录)使用服务端请求属性 `verifiedTenant` 选择租户。可导出 Controller、Service、配置和双租户登录测试。
+
 ## 验收
 
 在同一线程交替登录两个租户，令两个应用返回相同 OpenID，验证得到不同的绑定键。空白租户或登录码不能触发服务选择，未知租户或缺少 AppID 时不能兑换登录码。模拟空响应、空白 OpenID 和 SDK 异常，确认全部拒绝登录且清理线程选择。参见[离线用例](../examples/business/BusinessScenariosTest.java)。

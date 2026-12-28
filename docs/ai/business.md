@@ -1,6 +1,6 @@
 # 按业务选择微信接口
 
-下表按小程序、公众号、网站应用、企业微信、支付、开放平台、小店和通用配置排列。登录与支付回调等基础接口见[首批场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
+下表按小程序、公众号、网站应用、企业微信、支付、开放平台、小店和通用配置排列。[小程序多租户登录](scenarios/multi-tenant.md)和支付回调等接口见[基础场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
@@ -30,7 +30,6 @@
 | [微信小店售后查询](scenarios/store-after-sale.md) | [store](configuration.md#store) | `getAfterSaleService().get` |
 | [Redis 共享公众号令牌](scenarios/shared-redis.md) | [mp](configuration.md#mp) | `WxMpRedisConfigImpl` |
 | [公众号多账号选择](scenarios/multi-account.md) | [mp](configuration.md#mp) | `setMultiConfigStorages / switchover` |
-| [小程序多租户](scenarios/multi-tenant.md) | [ma](configuration.md#ma) | `WxMaMultiServices.getWxMaService` |
 | [公众号 HTTP 正向代理](scenarios/http-proxy.md) | [mp](configuration.md#mp) | `setHttpProxyHost / setHttpProxyPort` |
 
 [首批场景](README.md) · [组合流程](workflows.md) · [本地运行](examples/README.md)
