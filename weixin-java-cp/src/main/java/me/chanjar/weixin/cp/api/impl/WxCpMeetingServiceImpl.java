@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -554,5 +555,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingVipJob submitVipAssignment(List<String> userIds) throws WxErrorException {
     return submitVipJob(MEETING_SUBMIT_VIP_ASSIGNMENT, userIds);
+  }
+
+  private WxCpMeetingVipJobResult vipJobResult(String path, String jobId) throws WxErrorException {
+    if (StringUtils.isBlank(jobId)) {
+      throw new IllegalArgumentException("任务ID不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("jobid", jobId);
+    return postMeeting(path, body, WxCpMeetingVipJobResult.class);
+  }
+
+  @Override
+  public WxCpMeetingVipJobResult getVipAssignmentResult(String jobId) throws WxErrorException {
+    return vipJobResult(MEETING_GET_VIP_ASSIGNMENT_RESULT, jobId);
   }
 }
