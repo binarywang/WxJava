@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.brandmembercard.*;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 商家名片品牌会员卡。 */
@@ -150,4 +151,17 @@ public interface BrandMemberCardService {
    */
   UserMembershipCard confirmUserCard(
     String userCardCode, String confirmState, UserCardChanges details) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015283692">会员卡事件通知</a>。
+   * 验签并解密用户开卡或删卡通知。请核对商家业务数据并按通知ID幂等处理。
+   * 组件主动入会时，商家需通过 {@link #confirmUserCard} 同步开卡结果。
+   *
+   * @param notifyData 原始通知正文，不可重新序列化
+   * @param header 通知请求签名头
+   * @return 原始通知和解密后的会员卡资料，商家分配卡号时开卡通知不含卡号
+   * @throws WxPayException 验签、解密失败或通知内容不符合预期
+   */
+  MemberCardNotifyResult parseCardNotification(String notifyData, SignatureHeader header)
+    throws WxPayException;
 }

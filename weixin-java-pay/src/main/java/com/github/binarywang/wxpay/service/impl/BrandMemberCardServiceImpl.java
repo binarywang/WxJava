@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.brandmembercard.*;
+import com.github.binarywang.wxpay.bean.notify.OriginNotifyResponse;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandMemberCardService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -360,5 +362,28 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     body.addProperty("user_card_confirm_state", confirmState);
     String json = payService.postV3WithWechatpaySerial(payService.getPayBaseUrl() + path, body.toString());
     return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
+  }
+
+  @Override
+  public MemberCardNotifyResult parseCardNotification(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    if (header == null || StringUtils.isAnyBlank(header.getSerial(), header.getSignature(),
+      header.getNonce(), header.getTimeStamp(), notifyData)) {
+      throw new WxPayException("会员卡事件通知正文和签名头不能为空");
+    }
+    MemberCardNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, MemberCardNotifyResult.class, UserMembershipCard.class);
+    OriginNotifyResponse raw = notify.getRawData();
+    UserMembershipCard card = notify.getResult();
+    boolean isCardEvent = "BRAND_MEMBER_CARD_SP.USER_CARD.CREATE".equals(raw.getEventType())
+      || "BRAND_MEMBER_CARD_SP.USER_CARD.DELETE".equals(raw.getEventType());
+    if (!isCardEvent || !"encrypt-resource".equals(raw.getResourceType())
+      || !"user_card".equals(raw.getResource().getOriginalType())
+      || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm()) || card == null
+      || StringUtils.isAnyBlank(raw.getId(), card.getBrandId(), card.getCardId(), card.getOpenId(),
+        card.getUserCardState())) {
+      throw new WxPayException("会员卡事件通知类型或内容不符合预期");
+    }
+    return notify;
   }
 }
