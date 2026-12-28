@@ -61,4 +61,15 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   String getBillDownloadUrl(String billDate, String subMchId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025022">获取分账退款账单下载链接</a>。
+   * 请在 30 秒内使用 {@link WxPayService#downloadBill(String)} 下载，读取后关闭返回的流。
+   *
+   * @param billDate 账单日期，格式 yyyy-MM-dd，支持最近 90 天
+   * @param subMchId 二级商户号，机构或服务商传 null 查询所有二级商户，直连传 null
+   * @return 短期有效的账单下载地址，请勿记录到日志
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  String getRefundBillDownloadUrl(String billDate, String subMchId) throws WxPayException;
 }

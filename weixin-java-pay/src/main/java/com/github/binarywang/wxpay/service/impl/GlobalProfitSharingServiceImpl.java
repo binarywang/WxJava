@@ -74,4 +74,9 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
   public String getBillDownloadUrl(String billDate, String subMchId) throws WxPayException {
     return billUrl("/v3/global/profit-sharing/bill-download-url", billDate, subMchId);
   }
+
+  @Override
+  public String getRefundBillDownloadUrl(String billDate, String subMchId) throws WxPayException {
+    return billUrl("/v3/global/profit-sharing/refunds/bill-download-url", billDate, subMchId);
+  }
 }

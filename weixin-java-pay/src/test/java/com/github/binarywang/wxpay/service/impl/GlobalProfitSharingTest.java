@@ -72,4 +72,14 @@ public class GlobalProfitSharingTest {
   public void failsWhenDownloadAddressIsMissing() throws Exception {
     new GlobalPayTestClient("{}").getGlobalProfitSharingService().getBillDownloadUrl("2026-01-02", null);
   }
+
+  @Test
+  public void requestsCombinedOrSingleSubMerchantRefundBill() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"download_url\":\"https://example.com/refund\"}");
+    String url = client.getGlobalProfitSharingService().getRefundBillDownloadUrl("2026-01-03", null);
+    client.check("GET", "/v3/global/profit-sharing/refunds/bill-download-url?bill_date=2026-01-03", null);
+    assertEquals(url, "https://example.com/refund");
+    client.getGlobalProfitSharingService().getRefundBillDownloadUrl("2026-01-03", "a+b");
+    client.check("GET", "/v3/global/profit-sharing/refunds/bill-download-url?sub_mchid=a%2Bb&bill_date=2026-01-03", null);
+  }
 }
