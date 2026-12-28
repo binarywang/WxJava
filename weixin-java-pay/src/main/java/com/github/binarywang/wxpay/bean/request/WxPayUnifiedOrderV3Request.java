@@ -100,6 +100,7 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
    *  附加数据，在查询API和支付通知中原样返回，可作为自定义参数使用
    *  示例值：自定义数据
    * </pre>
+   * 会员卡实时动态参数参见 {@link com.github.binarywang.wxpay.bean.brandmembercard.MemberCardActivity#buildAttach}。
    */
   @SerializedName(value = "attach")
   protected String attach;
