@@ -198,6 +198,19 @@ python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop
 
 遇到多个候选（`ambiguous`）、启动类文件内自定义扫描（`customScan`）、无法确认注解或包名（`unconfirmed`）、读取失败（`unreadable`）时不推荐包名。没有识别到启动类时省略 `packageSelection`。其他配置类、组合注解、Kotlin 和非标准源码目录需要手工检查。
 
+### 合并前核对同名文件
+
+运行上面的 `plan` 或 MCP `plan_integration` 后，逐步查看 `steps[].template.mergeChecks`。发现同名文件时，完整方案的 `status` 会提示 `review`。即使 `template.status` 为 `candidate`，也要先核对现有实现。例子中启动模块是 `app`，推荐包名是 `com.shop.wechat`。
+
+| matches[].kind | 命中示例 | 合并方式 |
+|---|---|---|
+| `targetPath` | `app/src/main/java/com/shop/wechat/MiniappLoginController.java` | 在新目录导出模板，对比后只补缺少的逻辑，保留原有鉴权、路由与异常处理 |
+| `sameName` | `lib/src/main/java/com/shared/MiniappLoginService.java` | 核对类声明、依赖关系和 Spring Bean 注册，优先复用。没有候选包名时全部按同名线索处理 |
+
+工具只在选定模块的 `src/main/java` 查找 Controller 和 Service，在 `src/test/java` 查找测试。按实际账号模式匹配模板，组合流程测试只列在首个步骤。每个角色的 `count` 是命中总数，`matches` 最多列出 5 个相对路径，推荐路径优先。交付清单只汇总数量。
+
+匹配仅依据文件名和路径。没有 `mergeChecks` 时，仍须核对不同类名下的同一路由、非标准源码目录及未扫描的模块。配置文件另看 `fileChecks`。不要直接用独立工程替换业务项目。
+
 ### 核对单账号 Starter 的 HTTP 客户端
 
 小程序和公众号示例即使通过编译，启动时仍可能缺少 HTTP 客户端类。请提供[启动模块的运行时清单](#核对实际版本)，在 `dependencies[].httpClient` 查看配置键 `key`、来源 `source` 和检查结果 `status`。只检查对应的单账号 Spring Boot Starter。

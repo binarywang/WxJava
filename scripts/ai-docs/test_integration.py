@@ -1515,6 +1515,66 @@ class IntegrationTests(unittest.TestCase):
       sdk.javap = None
       self.assertEqual(check()["status"], "review")
 
+  def test_template_merge_checks_prioritize_target_and_respect_selected_modules(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for module in ("shop", "lib", "other"):
+        (root / module).mkdir()
+        (root / module / "pom.xml").write_text("<project/>")
+      src = root / "shop/src/main/java/com/shop"
+      target = src / "wechat/MiniappLoginController.java"
+      target.parent.mkdir(parents=True)
+      target.write_text("class MiniappLoginController { /* private-marker */ }")
+      (src / "App.java").write_text("package com.shop; @org.springframework.boot.autoconfigure.SpringBootApplication class App {}")
+      for i in range(6):
+        folder = src / f"legacy{i}"
+        folder.mkdir()
+        (folder / target.name).touch()
+      for module in ("lib", "other"):
+        folder = root / module / "src/main/java/com/shop/wechat"
+        folder.mkdir(parents=True)
+        (folder / "MiniappLoginService.java").touch()
+      test = root / "shop/src/test/java/com/shop/wechat"
+      test.mkdir(parents=True)
+      (test / "MiniappLoginTest.java").touch()
+      (test / "MiniappLoginService.java").touch()
+      (test / "MiniappPhoneTest.java").touch()
+      result = plan(ROOT, root, None, "miniapp-login", {}, build="shop/pom.xml", include_builds=["lib/pom.xml"])
+      template = result["steps"][0]["template"]
+      controller, service, tests = template["mergeChecks"]
+      self.assertEqual((controller["role"], controller["count"], len(controller["matches"])), ("controller", 7, 5))
+      self.assertEqual(controller["matches"][0], {"kind": "targetPath", "file": target.relative_to(root).as_posix()})
+      self.assertEqual(service, {"role": "service", "count": 1, "matches": [
+        {"kind": "sameName", "file": "lib/src/main/java/com/shop/wechat/MiniappLoginService.java"}]})
+      self.assertEqual((tests["role"], tests["matches"][0]["kind"]), ("test", "targetPath"))
+      self.assertNotIn("private-marker", json.dumps(result))
+      self.assertIn("private-marker", target.read_text())
+      text = handoff(result)["markdown"]
+      self.assertIn("9 个同名 Java 文件。其中 2 个位于推荐路径", text)
+      self.assertNotIn("legacy", text)
+      self.assertNotIn("com.shop", text)
+      single = plan(ROOT, root, None, "miniapp-login", {}, build="shop/pom.xml")
+      self.assertEqual([row["role"] for row in single["steps"][0]["template"]["mergeChecks"]], ["controller", "test"])
+
+  def test_merge_checks_follow_the_exported_flow_and_phone_variants(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      app = root / "checkout"
+      export_template(compose(ROOT, ["pay-refund-notify", "miniapp-subscribe"], maven_sdk="4.8.7.B"), app)
+      result = plan(ROOT, app, None, "处理退款回调后发送小程序订阅消息", {}, review=True)
+      callback, message = result["steps"]
+      self.assertEqual([row["role"] for row in callback["template"]["mergeChecks"]],
+                       ["controller", "service", "test", "flowTest"])
+      self.assertEqual(len(message["template"]["mergeChecks"]), 3)
+      self.assertIn("目标包名尚待确认", handoff(result)["markdown"])
+      self.assertNotIn("mergeChecks", plan(ROOT, app, None, "pay-notify", {})["steps"][0]["template"])
+      tenant = root / "tenant"
+      export_template(compose(ROOT, ["multi-tenant", "miniapp-phone"], maven_sdk="4.8.7.B"), tenant)
+      phone, = plan(ROOT, tenant, None, "login", {"entry": "multi-tenant-phone-only"})["steps"]
+      checks = phone["template"]["mergeChecks"]
+      self.assertEqual(len(checks), 3)
+      self.assertTrue(all("MultiTenantPhone" in row["matches"][0]["file"] for row in checks))
+
   def test_template_package_uses_only_the_selected_application(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

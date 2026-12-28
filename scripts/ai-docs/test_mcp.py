@@ -36,6 +36,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             export = await self.call(session, "get_example", scenario="miniapp-login", template="service",
                                      java_package=package)
             self.assertIn("package com.shop.wechat;", export["files"][0]["content"])
+            service = project / export["files"][0]["path"]
+            service.parent.mkdir(parents=True, exist_ok=True)
+            service.write_text(export["files"][0]["content"])
+            try:
+              existing = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
+              check, = existing["steps"][0]["template"]["mergeChecks"]
+              self.assertEqual(check["matches"], [{"file": export["files"][0]["path"], "kind": "targetPath"}])
+            finally:
+              service.unlink()
           finally:
             app.unlink()
           properties = project / "gradle.properties"

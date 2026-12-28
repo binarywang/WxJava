@@ -56,11 +56,40 @@ CONTROLLER_SCENARIOS = {stem: name for name, (_, stem, _) in TEMPLATES.items()}
 CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 
 
+JAVA_ROLES = ("controller", "service", "test")
+TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
+TEMPLATE_FILES.update(filename for _, filename in FLOW_TESTS)
+
+
 def template_spec(scenario, selection=(), miniapp_mode=None):
   """Resolve the source, Starter and business port together, independent of argument order."""
   if scenario == "miniapp-phone" and ("multi-tenant" in selection or miniapp_mode == "multi"):
     return TENANT_PHONE
   return TemplateSpec(scenario, *TEMPLATES[scenario])
+
+
+def merge_checks(root, scenario, selection, mode, template, module, sources):
+  """Compare selected template names with observed files, without reading or replacing their contents."""
+  stem = template_spec(scenario, selection, mode).stem
+  names = {role: stem + role.capitalize() + ".java" for role in JAVA_ROLES}
+  combined = template.get("scenarios", ())
+  if combined and scenario == combined[0]:
+    for required, filename in FLOW_TESTS:
+      path = root / "docs/ai/templates/flows" / filename
+      if required <= set(combined) and path.is_file() and not path.is_symlink():
+        names["flowTest"] = filename
+  package = template.get("javaPackage")
+  checks = []
+  for role, filename in names.items():
+    scope = "test" if role in ("test", "flowTest") else "main"
+    paths = sources.get((scope, filename), ())
+    if not paths:
+      continue
+    target = module / "src" / scope / "java" / package.replace(".", "/") / filename if package else None
+    ordered = sorted(paths, key=lambda path: (path != target, path))
+    checks.append({"role": role, "count": len(paths), "matches": [
+      {"file": path.as_posix(), "kind": "targetPath" if path == target else "sameName"} for path in ordered[:5]]})
+  return checks
 
 
 def starter_for(module):
@@ -113,7 +142,7 @@ def available(root, scenario, selection=(), miniapp_mode=None):
     return False
   spec = template_spec(scenario, selection, miniapp_mode)
   folder = root / "docs/ai/templates" / spec.folder
-  sources = [folder / (spec.stem + part.capitalize() + ".java") for part in ("controller", "service", "test")]
+  sources = [folder / (spec.stem + part.capitalize() + ".java") for part in JAVA_ROLES]
   return all(source.is_file() and not source.is_symlink() for source in sources)
 
 

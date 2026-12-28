@@ -132,6 +132,13 @@ def handoff(result, *, env_checklist=False):
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
     if step.get("template"):
       template = step["template"]
+      if template.get("mergeChecks"):
+        checks = template["mergeChecks"]
+        total = sum(row["count"] for row in checks)
+        exact = sum(match["kind"] == "targetPath" for row in checks for match in row["matches"])
+        location = f"其中 {exact} 个位于推荐路径。" if template.get("javaPackage") else "目标包名尚待确认。"
+        lines.append(f"- 发现 {total} 个同名 Java 文件。{location}"
+                     "先核对 `template.mergeChecks`，保留原有实现和测试，避免重复注册路由或 Bean。")
       if template["status"] == "candidate":
         lines.append("- 可选 Spring MVC 模板。" + template["next"] + "。" + template["integration"])
       else:

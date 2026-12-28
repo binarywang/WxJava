@@ -217,6 +217,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
                        env_checklist: bool = False, reports_after_ms: Optional[int] = None) -> dict:
     """按中文业务短语、向导主题或场景 ID 生成接入方案。歧义时先回答问题，id=topic 时改传选中的场景 ID。
     reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+    合并源码前检查 template.mergeChecks，核对推荐路径已有文件和其他同名文件，避免覆盖实现或重复注册。
     若步骤提供 template.javaPackage，先核对业务组件扫描范围，再将该值作为 get_example 和 preflight_scenario 的 java_package。
     include_builds 可追加诊断结果中的业务模块一起分析，依赖与 classpath 仍以 build 指定的启动模块为准。
     完整 review 时可传测试前记录的 13 位 Unix 毫秒时间戳 reports_after_ms，只采信此后更新的报告。

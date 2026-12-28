@@ -39,7 +39,7 @@ MCP 调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all"
 
 ### 使用业务项目包名
 
-先查看接入方案的[启动模块包名建议](../onboarding.md#从启动模块选择-java-包名)，再从现有 Controller 或 Service 的 `package` 声明确认包名，选择业务应用能扫描到的子包。下面以 `com.shop.wechat` 为例，把支付回调和订阅消息导出到新目录。
+先查看接入方案的[启动模块包名建议](../onboarding.md#从启动模块选择-java-包名)，再从现有 Controller 或 Service 的 `package` 声明确认包名，选择业务应用能扫描到的子包。先按 `template.mergeChecks` [核对同名文件](../onboarding.md#合并前核对同名文件)。下面以 `com.shop.wechat` 为例，把支付回调和订阅消息导出到新目录。
 
 ```shell
 python3 -B scripts/ai-docs/wxjava.py template pay-notify miniapp-subscribe \

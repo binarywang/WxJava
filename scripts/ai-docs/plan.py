@@ -16,7 +16,8 @@ if __package__:
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
-  from .templates import available, flow_reference, scoped_configuration, starter_for, suggestion, valid_package
+  from .templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+                          starter_for, suggestion, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
@@ -31,7 +32,8 @@ else:
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
-  from templates import available, flow_reference, scoped_configuration, starter_for, suggestion, valid_package
+  from templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+                          starter_for, suggestion, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,6 +78,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   if review:
     evidence["flow"] = flow_reference(root, scenarios, evidence["startupModule"])
   applications = []
+  evidence["templateFiles"] = {}
   modules = {project / Path(b).parent for b in builds}
   selected_files = ((module, path) for module in selected for path in files(project / module, modules))
   for module, path in selected_files:
@@ -83,6 +86,8 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     startup = module == evidence["startupModule"]
     parts = relative.relative_to(module).parts
     is_test = parts[:2] != ("src", "main") and "test" in parts
+    if path.name in TEMPLATE_FILES and parts[:3] in (("src", "main", "java"), ("src", "test", "java")):
+      evidence["templateFiles"].setdefault((parts[1], path.name), []).append(relative)
     config = re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name)
     if review:
       collect(path, relative, scenarios, evidence, startup, is_test)
@@ -548,6 +553,11 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         step["template"]["javaPackage"] = package
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow
+      if evidence.get("templateFiles"):
+        checks = merge_checks(root, name, selection, mode, step["template"], evidence["startupModule"],
+                              evidence["templateFiles"])
+        if checks:
+          step["template"]["mergeChecks"] = checks
     elif name == "miniapp-phone" and ("multi-tenant" in selection or mode == "multi"):
       notes.append("所选版本缺少多租户手机号模板，请按指南复用租户服务，勿套用单账号模板")
     if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
@@ -578,6 +588,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
+  if any(step.get("template", {}).get("mergeChecks") for step in steps):
+    notes.append("所选模块存在与模板同名的 Java 文件，请逐项核对 template.mergeChecks，优先复用并保留已有修改")
   file_checks = []
   if build:
     file_checks.append({"file": build, "task": "仅补充缺少的依赖，沿用现有版本管理"})
