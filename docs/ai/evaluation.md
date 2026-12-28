@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 微信小店订单查询
+
+`store-order` 使用 Java 8 和 Maven。将生成的 `target/shop-trial/store-order` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/ShopOrder.md)复用 [Snapshots](../../scripts/ai-docs/evaluation/Snapshots.java) 更新订单状态。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case store-order
+python3 -B scripts/ai-docs/evaluate.py prepare target/shop-trial --case store-order
+```
+
+验收用真实 `WxStoreOrderServiceImpl` 构造请求并解析模拟响应，核对店铺授权、字符串订单号、脱敏选项、业务错误和秒级更新时间。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-store-order.json`。上线前按[订单指南](scenarios/store-order.md)验证真实数据库的条件更新和访问控制。
+
 ## 企业微信群机器人
 
 `cp-robot` 使用 Java 8 和 Maven。把生成的 `target/robot-trial/cp-robot` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/GroupNotice.md)复用 [GroupOutbox](../../scripts/ai-docs/evaluation/GroupOutbox.java) 发送纯文本通知。

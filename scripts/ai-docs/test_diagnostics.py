@@ -941,6 +941,29 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_store_order_requires_authorized_fresh_snapshot(self):
+    self.assert_optional_exercise("store-order", "ShopOrder", "Snapshots", "小店", [
+      ("blank(operator)", "false"),
+      ("authorize(operator, appId", 'authorize("admin", appId'),
+      ("authorize(operator, appId", 'authorize(operator, "north"'),
+      ("appId, localId);", 'appId, "local");'),
+      ("blank(grant.storeOrderId)", "false"),
+      ("getOrder(grant.storeOrderId, true)", "getOrder(localId, true)"),
+      ("getOrder(grant.storeOrderId, true)", "getOrder(String.valueOf(Long.parseLong(grant.storeOrderId)), true)"),
+      ("getOrder(grant.storeOrderId, true)", "getOrder(grant.storeOrderId)"),
+      ("response == null || ", ""),
+      ("!response.isSuccess()", "false"),
+      ("order == null || ", ""),
+      ("!grant.storeOrderId.equals(order.getOrderId())", "false"),
+      ("order.getStatus() == null", "false"),
+      ("status.getKey() == order.getStatus()", "true"),
+      ("order.getUpdateTime() == null", "false"),
+      ("order.getUpdateTime() <= 0", "false"),
+      ("<= grant.updatedAt", "< grant.updatedAt"),
+      ("order.getUpdateTime()", "order.getCreateTime()"),
+      ("return store.saveIfNewer(grant, order.getStatus(), order.getUpdateTime());",
+       "store.saveIfNewer(grant, order.getStatus(), order.getUpdateTime()); return true;")])
+
   def test_cp_robot_requires_authorized_route_and_single_attempt(self):
     self.assert_optional_exercise("cp-robot", "GroupNotice", "GroupOutbox", "群机器人", [
       ("blank(groupId)", "false"),
