@@ -1617,4 +1617,18 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("selected_layout_id", layoutId);
     sendMeeting(MEETING_SET_DEFAULT_LAYOUT, body);
   }
+
+  @Override
+  public void applyAdvancedLayout(String meetingId, String layoutId, List<String> tmpOpenIds)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutId(layoutId, true);
+    body.addProperty("layout_id", layoutId);
+    if (tmpOpenIds != null && !tmpOpenIds.isEmpty()) {
+      checkIds(tmpOpenIds);
+      checkLayoutItems(tmpOpenIds, 20, null);
+      body.add("user_list", idObjects("tmp_openid", tmpOpenIds));
+    }
+    sendMeeting(MEETING_APPLY_ADVANCED_LAYOUT, body);
+  }
 }

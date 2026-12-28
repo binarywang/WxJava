@@ -1506,4 +1506,19 @@ public interface WxCpMeetingService {
   default void setDefaultLayout(String meetingId, String layoutId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现设置会议默认布局");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98869">设置高级布局</a>。
+   * 指定成员时仅支持H.323或SIP终端。
+   *
+   * @param meetingId 会议ID
+   * @param layoutId 布局ID，空字符串恢复默认布局
+   * @param tmpOpenIds 指定终端的临时成员ID，最多20人，null或空列表应用到整场会议
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void applyAdvancedLayout(String meetingId, String layoutId, List<String> tmpOpenIds)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现设置高级布局");
+  }
 }

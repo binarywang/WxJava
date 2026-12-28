@@ -161,4 +161,23 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
     service.setDefaultLayout("m", "01");
     assertBody("{\"meetingid\":\"m\",\"selected_layout_id\":\"01\"}");
   }
+
+  @Test
+  public void applyAdvancedLayout() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/apply", "{\"errcode\":0}");
+    service.applyAdvancedLayout("m", "01", Collections.singletonList("x"));
+    assertBody("{\"meetingid\":\"m\",\"layout_id\":\"01\",\"user_list\":[{\"tmp_openid\":\"x\"}]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void applyAdvancedLayoutRejectsInvalidInput() throws Exception {
+    service.applyAdvancedLayout("m", "", Collections.nCopies(21, "x"));
+  }
+
+  @Test
+  public void applyAdvancedLayoutRestoreMeeting() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/apply", "{\"errcode\":0}");
+    service.applyAdvancedLayout("m", "", null);
+    assertBody("{\"meetingid\":\"m\",\"layout_id\":\"\"}");
+  }
 }
