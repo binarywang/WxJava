@@ -204,9 +204,9 @@ def configuration_entries(path):
     yield re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project"
 
 
-def deprecated_methods(api):
+def scan_deprecated_methods(api):
   result = {}
-  for file in api.glob("*/*Service.json"):
+  for file in sorted(api.glob("*/*Service.json")):
     service = json.loads(file.read_text(encoding="utf-8"))
     methods = service["methods"]
     live = {m["name"] for m in methods if not m["deprecated"]}
@@ -214,6 +214,18 @@ def deprecated_methods(api):
     if names:
       result[service["service"].split(".")[-1]] = names
   return result
+
+
+def deprecated_methods(api):
+  summary = api / "deprecated-methods.json"
+  if not summary.is_file():
+    return scan_deprecated_methods(api)
+  data = json.loads(summary.read_text(encoding="utf-8"))
+  if not isinstance(data, dict) or any(
+      not re.fullmatch(r"[\w$]+Service", service) or not isinstance(names, list)
+      or not all(isinstance(name, str) for name in names) for service, names in data.items()):
+    raise ValueError("弃用方法索引格式错误，请重新生成或解压同版文档包")
+  return {service: set(names) for service, names in data.items()}
 
 
 def _index_snapshot(root, include_methods):

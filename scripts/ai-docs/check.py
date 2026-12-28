@@ -213,6 +213,10 @@ def index(work, cp, update, catalog_only=False):
   if catalog_only:
     print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services in {tracked}")
     return
+  from doctor import scan_deprecated_methods
+  deprecated = {name: sorted(methods) for name, methods in scan_deprecated_methods(output).items()}
+  (output / "deprecated-methods.json").write_text(json.dumps(deprecated, indent=2, sort_keys=True) + "\n",
+                                                  encoding="utf-8")
   accessors = 0
   for module in catalog:
     root = Path(module, "src/main/java")

@@ -35,6 +35,8 @@ python3 scripts/ai-docs/wxjava.py bean WxPayRefundNotifyV3Result.Amount
 
 完整检查先在临时目录生成索引，再整体替换 `target/ai-reference`。替换失败时会尝试恢复旧目录。正在使用索引的 Agent 如遇文件切换，请在生成结束后重试。维护旧版适配提示时，还需运行[已发布版本的兼容性回归](../evaluation.md#已发布版本的兼容性回归)。
 
+完整索引中的 `deprecated-methods.json` 汇总同一服务中所有重载都已弃用的方法名。[项目诊断](../doctor.md)优先读取这一份文件。使用不含该文件的旧版文档包时，工具从各服务的 JSON 现算相同结果。更新 SDK 后请重新生成完整索引，`--catalog-only` 只核对服务目录。
+
 在刚克隆的仓库中，用 JDK 8 和 Python 3.9+ 即可离线核对目录。设置 `JAVA_HOME` 并将其 `bin` 加入 `PATH`，在仓库根目录运行第一条命令。它会列出新增、删除和移动的接口，目录有差异时返回非零。确认差异属于本次修改后，再执行第二条命令并审阅 Git 差异。
 
 ```shell

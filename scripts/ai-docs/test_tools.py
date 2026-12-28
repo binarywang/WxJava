@@ -140,6 +140,24 @@ public class Demo implements Item<String> {
       with patch("doctor.time.sleep", side_effect=lambda _: stage.rename(target / "ai-reference")):
         self.assertEqual(index_version(root), "4.8.7.B")
 
+  def test_deprecation_summary_matches_legacy_overload_handling(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      api = root / "api"
+      (api / "module").mkdir(parents=True)
+      (api / "version.txt").write_text("1.2.3")
+      methods = [{"name": "removed", "deprecated": True}, {"name": "mixed", "deprecated": True},
+                 {"name": "mixed", "deprecated": False}, {"name": "active", "deprecated": False}]
+      (api / "module/ExampleService.json").write_text(json.dumps({"service": "pkg.ExampleService", "methods": methods}))
+      expected = ("1.2.3", {"ExampleService": {"removed"}})
+      self.assertEqual(deprecations(root), expected)
+      (api / "deprecated-methods.json").write_text(json.dumps({"ExampleService": ["removed"]}))
+      with patch.object(Path, "glob", side_effect=AssertionError("unexpected service scan")):
+        self.assertEqual(deprecations(root), expected)
+      (api / "deprecated-methods.json").write_text('{"ExampleService":"removed"}')
+      with self.assertRaisesRegex(ValueError, "弃用方法索引"):
+        deprecations(root)
+
   def test_service_catalog_in_clean_checkout(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -453,6 +471,10 @@ class LoginTest {
       meta = json.loads(archive.read("manifest.json"))
       self.assertEqual(archive.read("api/version.txt").decode().strip(), meta["version"])
       self.assertIn("api/modules.json", archive.namelist())
+      from doctor import scan_deprecated_methods
+      expected = scan_deprecated_methods(ROOT / "target/ai-reference")
+      summary = json.loads(archive.read("api/deprecated-methods.json"))
+      self.assertEqual(summary, {key: sorted(names) for key, names in expected.items()})
       self.assertIn("scripts/ai-docs/wxjava_mcp.py", archive.namelist())
       self.assertIn("scripts/ai-docs/mcp-requirements.txt", archive.namelist())
       fields = "api/weixin-java-miniapp/fields/cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult.json"
