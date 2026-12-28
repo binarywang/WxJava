@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayouts;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUserLayout;
 import org.testng.annotations.Test;
 
 import static org.mockito.Mockito.when;
@@ -203,5 +204,26 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listLayoutsRejectsInvalidInput() throws Exception {
     service.listLayouts(null);
+  }
+
+  @Test
+  public void getUserLayout() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/get_user_layout",
+      "{\"selected_layout_id\":\"02\",\"layout_type\":3,"
+      + "\"page_list\":[{\"layout_template_id\":\"t\",\"enable_polling\":true,"
+      + "\"polling_setting\":{\"polling_interval_unit\":1,\"polling_interval\":5,"
+      + "\"ignore_user_novideo\":false,\"ignore_user_absence\":true},"
+      + "\"user_seat_list\":[{\"grid_id\":\"02\",\"grid_type\":1,\"video_type\":3,"
+      + "\"user_list\":[{\"tmp_openid\":\"x\",\"nick_name\":\"QQ==\"},{\"userid\":\"u\","
+      + "\"nick_name\":\"Qg==\"}]}]}]}");
+    WxCpMeetingUserLayout result = service.getUserLayout("m", "x", 0);
+    assertBody("{\"meetingid\":\"m\",\"tmp_openid\":\"x\",\"instance_id\":0}");
+    assertEquals(result.getLayoutType().intValue(), 3);
+    assertTrue(result.getPageList().get(0).getEnablePolling());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getUserLayoutRejectsInvalidInput() throws Exception {
+    service.getUserLayout("m", "x", -1);
   }
 }

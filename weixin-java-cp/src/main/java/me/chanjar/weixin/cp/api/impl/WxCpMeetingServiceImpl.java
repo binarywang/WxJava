@@ -65,6 +65,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptSearch;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUserLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
@@ -1635,5 +1636,18 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingLayouts listLayouts(String meetingId) throws WxErrorException {
     return postMeeting(MEETING_LIST_LAYOUTS, meetingRequest(meetingId), WxCpMeetingLayouts.class);
+  }
+
+  @Override
+  public WxCpMeetingUserLayout getUserLayout(
+    String meetingId, String tmpOpenId, int instanceId) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkTmpOpenId(tmpOpenId);
+    if (instanceId < 0) {
+      throw new IllegalArgumentException("终端设备类型不能为负数");
+    }
+    body.addProperty("tmp_openid", tmpOpenId);
+    body.addProperty("instance_id", instanceId);
+    return postMeeting(MEETING_GET_USER_LAYOUT, body, WxCpMeetingUserLayout.class);
   }
 }

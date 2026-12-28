@@ -56,6 +56,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptSearch;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUserLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
@@ -1532,5 +1533,20 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingLayouts listLayouts(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议布局列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98865">获取用户布局</a>。
+   *
+   * @param meetingId 会议ID
+   * @param tmpOpenId 成员的临时ID
+   * @param instanceId 终端设备类型，0表示PSTN
+   * @return 成员的布局类型、选中ID与页面信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingUserLayout getUserLayout(
+    String meetingId, String tmpOpenId, int instanceId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取用户布局");
   }
 }
