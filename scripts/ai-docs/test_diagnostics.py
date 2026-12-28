@@ -949,6 +949,24 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_shared_redis_isolation(self):
+    self.assert_optional_exercise("shared-redis", "SharedTokens", "MpAccount", "Redis", [
+      ("redis == null", "false"),
+      ("account == null", "false"),
+      ("blank(account.redisPrefix)", "false"),
+      ("blank(account.appId)", "false"),
+      ("blank(account.secret)", "false"),
+      ("value.trim()", "value"),
+      ("redis, account.redisPrefix", 'redis, "wx:prod"'),
+      ("redis, account.redisPrefix", 'redis, account.redisPrefix + ":" + account.appId'),
+      ("config.setAppId(account.appId);", ""),
+      ("config.setAppId(account.appId);", 'config.setAppId("north");'),
+      ("config.setSecret(account.secret);", ""),
+      ("config.setSecret(account.secret);", "config.setSecret(account.appId);"),
+      ("mp.setWxMpConfigStorage(config);", "config.getAccessToken(); mp.setWxMpConfigStorage(config);"),
+      ("mp.setWxMpConfigStorage(config);", "mp.setWxMpConfigStorage(config); mp.setWxMpConfigStorage(config);"),
+    ])
+
   def test_mp_proxy_before_client_initialization(self):
     self.assert_optional_exercise("http-proxy", "MpProxy", "ProxySettings", "代理", [
       ("config.getAppId().trim()", "config.getAppId()"),

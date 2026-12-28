@@ -101,6 +101,15 @@ def examples(work, cp):
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
     properties = f"com.binarywang.spring.starter.wxjava.{package}.properties.{name}"
     subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, source], check=True)
+    if module == "mp":
+      readme = Path("spring-boot-starters/wx-java-mp-spring-boot-starter/README.md").read_text()
+      redis = work / "mp-redis.properties"
+      keys = ("wx.mp.config-storage.type=", "wx.mp.config-storage.key-prefix=")
+      settings = "\n".join(line.strip() for line in readme.splitlines() if line.strip().startswith(keys))
+      guide = (DOCS / "scenarios/shared-redis.md").read_text()
+      require(f"```properties\n{settings}\n```" in guide, "MP Redis settings differ from Starter README")
+      redis.write_text(settings)
+      subprocess.run(["java", "-cp", cp, "Bind", properties, "wx.mp", redis], check=True)
     if module == "ma":
       multi = compose(Path("."), ["multi-tenant"], "config")["files"][0]["content"]
       require(multi == matches[0], "ma: template configuration drift")

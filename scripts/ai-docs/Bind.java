@@ -1,3 +1,5 @@
+import com.binarywang.spring.starter.wxjava.mp.enums.StorageType;
+import com.binarywang.spring.starter.wxjava.mp.properties.WxMpProperties;
 import com.binarywang.spring.starter.wxjava.pay.config.WxPayAutoConfiguration;
 import com.binarywang.spring.starter.wxjava.pay.properties.WxPayProperties;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -7,6 +9,7 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.bind.handler.NoUnboundElementsBindHandler;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
+import org.springframework.boot.env.PropertiesPropertySourceLoader;
 import org.springframework.boot.env.YamlPropertySourceLoader;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
@@ -47,6 +50,16 @@ class Bind {
       throw new IllegalArgumentException("Unexpected prefix " + prefix);
     }
     FileSystemResource resource = new FileSystemResource(args[2]);
+    if (type == WxMpProperties.class && args[2].endsWith(".properties")) {
+      Binder binder = new Binder(ConfigurationPropertySources.from(new PropertiesPropertySourceLoader().load("wx", resource)));
+      WxMpProperties.ConfigStorage storage = binder.bind(prefix, Bindable.of(WxMpProperties.class),
+          new NoUnboundElementsBindHandler(BindHandler.DEFAULT)).get().getConfigStorage();
+      if (storage.getType() != StorageType.Jedis || !"wx:prod".equals(storage.getKeyPrefix())) {
+        throw new IllegalStateException("Unexpected Redis storage or prefix in MP Starter README");
+      }
+      System.out.println("MP Starter Redis properties OK");
+      return;
+    }
     new Binder(ConfigurationPropertySources.from(new YamlPropertySourceLoader().load("wx", resource)))
       .bind(prefix, Bindable.of(type), new NoUnboundElementsBindHandler(BindHandler.DEFAULT)).get();
     if (type == WxPayProperties.class) {

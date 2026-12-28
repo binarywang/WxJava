@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 共享 Redis 公众号令牌
+
+将生成的 Java 8 Maven 项目 `target/redis-trial/shared-redis` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/SharedTokens.md)复用 [MpAccount](../../scripts/ai-docs/evaluation/MpAccount.java) 和应用提供的 Redis 适配器。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case shared-redis
+python3 -B scripts/ai-docs/evaluate.py prepare target/redis-trial --case shared-redis
+```
+
+验收使用真实 `WxMpRedisConfigImpl` 和内存模拟存储，检查令牌、票据、手动失效及刷新锁的共享与隔离。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-shared-redis.json`。Starter 设置和部署验证见[接入指南](scenarios/shared-redis.md)。
+
 ## 公众号 HTTP 正向代理
 
 将生成的 Java 8 Maven 项目 `target/proxy-trial/http-proxy` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MpProxy.md)复用 [ProxySettings](../../scripts/ai-docs/evaluation/ProxySettings.java) 和已有公众号配置。

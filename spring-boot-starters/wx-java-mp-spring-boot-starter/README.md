@@ -20,8 +20,10 @@
     wx.mp.use-stable-access-token=@useStableAccessToken
     # 存储配置redis(可选)
     # 注意: 下方 redis.host 仅为显式配置示例，默认不配置。省略时，Jedis/Redisson 模式分别复用容器中的 JedisPool/RedissonClient
-    wx.mp.config-storage.type= edis                     # 配置类型: Memory(默认), Jedis, RedisTemplate
-    wx.mp.config-storage.key-prefix=wx                  # 相关redis前缀配置: wx(默认)
+    # 存储类型可选 Memory（默认）、Jedis、Redisson、RedisTemplate
+    wx.mp.config-storage.type=Jedis
+    # 默认前缀为 wx，同一环境的同一公众号各节点使用相同前缀
+    wx.mp.config-storage.key-prefix=wx:prod
     wx.mp.config-storage.redis.host=127.0.0.1
     wx.mp.config-storage.redis.port=6379
 	#单机和sentinel同时存在时，优先使用sentinel配置
