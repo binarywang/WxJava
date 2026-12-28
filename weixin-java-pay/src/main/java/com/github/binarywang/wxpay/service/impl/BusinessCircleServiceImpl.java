@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
+import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.RefundResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -114,5 +115,17 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
     String path = String.format("/v3/businesscircle/user-authorizations/%s", id);
     String url = payService.getPayBaseUrl() + path + memberQuery(appId, subMchId);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), PointsAuthorization.class);
+  }
+
+  @Override
+  public PointsCommitResult queryPointsCommitStatus(
+    String openId, String appId, Long brandId, String subMchId) throws WxPayException {
+    String id = memberPath(openId, appId, subMchId);
+    if (brandId == null) {
+      throw new WxPayException("须指定品牌ID");
+    }
+    String path = String.format("/v3/businesscircle/users/%s/points/commit_status", id);
+    String url = payService.getPayBaseUrl() + path + memberQuery(appId, subMchId) + "&brandid=" + brandId;
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), PointsCommitResult.class);
   }
 }

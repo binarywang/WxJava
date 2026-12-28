@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.service;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
+import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.RefundResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -45,5 +46,22 @@ public interface BusinessCircleService {
   default PointsAuthorization queryAuthorization(
     String openId, String appId, String subMchId) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持商圈会员积分服务授权查询");
+  }
+
+  /**
+   * 商圈会员待积分状态查询（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012534994">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012474129">服务商</a>）。
+   * 会员须已授权积分服务，商圈应已接入快速积分插件2.4.0及以上版本。
+   *
+   * @param openId 会员的OpenID
+   * @param appId 绑定品牌的下单AppID
+   * @param brandId 品牌ID
+   * @param subMchId 服务商须传子商户号，普通商户传null
+   * @return 当日待积分状态，字段缺省时不代表已完成
+   * @throws WxPayException 参数无效或请求失败
+   * @throws UnsupportedOperationException 当前实现不支持此操作
+   */
+  default PointsCommitResult queryPointsCommitStatus(
+    String openId, String appId, Long brandId, String subMchId) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持商圈会员待积分状态查询");
   }
 }

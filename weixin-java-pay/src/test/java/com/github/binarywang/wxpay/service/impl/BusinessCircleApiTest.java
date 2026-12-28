@@ -96,4 +96,18 @@ public class BusinessCircleApiTest {
   public void rejectsBlankSubMerchant() throws Exception {
     service.queryAuthorization("user", "app", "");
   }
+
+  @Test
+  public void distinguishesPendingAndAbsentPointsStatus() throws Exception {
+    String path = "/v3/businesscircle/users/u%2B1/points/commit_status?appid=app";
+    client.expect("GET_SERIAL", path + "&sub_mchid=002&brandid=3000000000", "{\"points_commit_status\":\"PENDING\"}");
+    assertEquals(service.queryPointsCommitStatus("u+1", "app", 3000000000L, "002").getPointsCommitStatus(), "PENDING");
+    client.expect("GET_SERIAL", path + "&brandid=1", "{}");
+    assertNull(service.queryPointsCommitStatus("u+1", "app", 1L, null).getPointsCommitStatus());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPointsBrandId() throws Exception {
+    service.queryPointsCommitStatus("open", "app", null, "002");
+  }
 }
