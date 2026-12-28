@@ -1185,6 +1185,53 @@ class IntegrationTests(unittest.TestCase):
         config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
         self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
 
+  def test_multi_tenant_app_ids_are_checked_per_document_without_disclosure(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "build.gradle").write_text(
+        "implementation 'com.github.binarywang:wx-java-miniapp-multi-spring-boot-starter:4.8.7.B'")
+      config = root / "application.yaml"
+      sample = """wx:
+  ma:
+    apps:
+      private-north:
+        app-id: '${PRIVATE_APP}'
+      private-south:
+        appId: ${PRIVATE_APP} # copied
+"""
+      def run(topic="multi-tenant", baseline=None):
+        result = plan(ROOT, root, None, topic, {}, review=True, with_snapshot=True, baseline=baseline)
+        report = (json.dumps(result) + handoff(result)["markdown"]).lower()
+        self.assertNotRegex(report, r"private(?:[-_]|north|south|value)")
+        return result
+
+      config.write_text(sample)
+      bad = run()
+      issue, = bad["steps"][0]["review"]["configurationChecks"]
+      self.assertEqual((issue["code"], issue["key"]), ("duplicateTenantAppId", "wx.ma.apps.{account}.app-id"))
+      self.assertEqual((issue["line"], issue["relatedLine"]), (7, 5))
+      self.assertIn("AppID", handoff(bad)["markdown"])
+      self.assertEqual(run("miniapp-login")["steps"][0]["review"]["configurationChecks"], [issue])
+      self.assertNotIn("configurationChecks", run("mp-oauth")["steps"][0]["review"])
+      config.write_text(sample.replace("PRIVATE_APP", "PRIVATE_NORTH", 1))
+      fixed = run(baseline=bad["snapshot"])
+      self.assertIn("configurationChecks", [row["metric"] for row in fixed["incremental"]["improvements"]])
+      north = "wx.ma.apps.private-north.app-id"
+      south = "wx.ma.apps.private-south.appId"
+      config.write_text(north + ": privateValue\n---\n" + south + ": privateValue\n")
+      self.assertNotIn("configurationChecks", run()["steps"][0]["review"])
+      config.unlink()
+      config = root / "application-stage.properties"
+      for separator, flagged in (("", True), ("#---\n", False), ("!---\n", False)):
+        config.write_text(north + "=privateValue\n" + separator + south + "=privateValue\n")
+        checks = run()["steps"][0]["review"].get("configurationChecks", [])
+        self.assertEqual(bool(checks), flagged)
+        if flagged:
+          self.assertEqual(checks[0]["scope"], "profile")
+      for value in ("", "${PRIVATE_APP:default}", "${nested:${PRIVATE_APP}}"):
+        config.write_text(f"{north}={value}\n{south}={value}\n")
+        self.assertNotIn("configurationChecks", run()["steps"][0]["review"])
+
   def test_cp_agent_id_range_uses_the_actual_starter_metadata(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)

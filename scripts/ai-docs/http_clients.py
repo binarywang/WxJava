@@ -63,7 +63,7 @@ def configured_client(paths, key):
   found = []
   for path in paths:
     try:
-      for prop, _, value, scope in configuration_entries(path):
+      for prop, _, value, scope, _ in configuration_entries(path):
         if prop != key.replace("-", ""):
           continue
         token = re.sub("[-_]", "", (value or "").lower())

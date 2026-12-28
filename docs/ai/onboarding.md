@@ -310,6 +310,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | includedOnly | 只在附加模块找到该键。检查启动模块是否导入这份配置、使用外部配置中心或由部署环境注入，避免重复配置 |
 | emptySetting | 示例所需的变量对应键已声明，但本地值为空，例如 `wx.miniapp.secret=`。此时 `missingKeys` 不增加。核对生效的 profile 和外部覆盖，使用假凭据运行绑定测试 |
 | invalidAgentId | 排查企业微信单账号 Starter 的 `wx.cp.agent-id` 中的普通文本和超出绑定类型范围的十进制整数。环境占位符需在启动时验证 |
+| duplicateTenantAppId | [小程序多账号 Starter](configuration.md#ma) 的两个租户使用了相同的 AppID 字面量或相同的简单占位符。对照 `file` 内的 `line` 和 `relatedLine` 核实两处配置，报告使用 `{account}` 隐藏租户键 |
 | placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
 
@@ -317,7 +318,9 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 
 企业微信项目提供启动模块的 `--classpath-file` 后，查看 `dependencies[].agentIdType`。工具从实际单账号 Starter 的配置元数据读取 `Integer` 或 `Long`。例如同一应用 ID `2147483648` 超出 4.8.0 的 `Integer` 范围，但可绑定为 4.8.7.B 的 `Long`。缺少依赖、类型不明或存在冲突时省略该字段，数值只检查是否超出 `Long` 范围。请另行确认应用 ID 有效且与当前企业匹配。
 
-变量名比对只检查单账号 Starter 的简单占位符，按当前场景列出相关配置键。支付复用小程序或公众号 AppID 等跨产品映射、自定义变量、嵌套占位符和动态多账号绑定需另行核对。
+变量名与指南的比对只检查单账号 Starter 的简单占位符。支付复用小程序或公众号 AppID 等跨产品映射、自定义变量和嵌套占位符需另行核对。
+
+多账号 AppID 查重限定在启动模块的同一文件、同一配置文档中，支持简单字面量和 `${NAME}`。工具不会读取环境变量值。不同变量指向同一 AppID、带默认值的占位符、跨文件覆盖和动态绑定需在启动时核实。
 
 `scope` 为 `project` 表示在启动模块发现候选，`profile` 表示它可能只在特定环境生效，`included` 表示仅见于附加模块。工具不执行 Spring 配置解析，无法判断运行时覆盖顺序。修正后重跑启动测试、更新依赖清单并在相同范围复查。`gaps.configurationChecks` 记录待核对项数，缺少新指标的旧快照需要用同版工具重建。
 

@@ -22,10 +22,12 @@ CONFIGURATION_ADVICE = {
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
   "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
+  "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
 }
 OPPOSITE_CALLBACK = {"wx.pay.notifyurl": "WX_PAY_REFUND_NOTIFY_URL", "wx.pay.refundnotifyurl": "WX_PAY_NOTIFY_URL"}
+TENANT_APP_ID = "wx.ma.apps.{account}.app-id"
 
 
 def configuration_issue(key, value, bindings, agent_id_type=None):
@@ -63,10 +65,14 @@ def collect(path, relative, scenarios, evidence, startup):
       return
     if "test" not in relative.parts and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       try:
-        for key, line, value, scope in configuration_entries(path):
+        # Keep comparisons local to this file. Never put account names or scalar values in the report.
+        tenant_ids = {}
+        for key, line, value, scope, document in configuration_entries(path):
           if not key.startswith("wx."):
             continue
           location = {"file": relative.as_posix(), "line": line}
+          if startup and re.fullmatch(r"wx\.ma\.apps\.[^.]+\.appid", key):
+            tenant_ids[document, key] = (value, line, scope)
           # The startup module is visited before all included builds.
           if not startup and key in evidence["keys"]:
             continue
@@ -76,6 +82,16 @@ def collect(path, relative, scenarios, evidence, startup):
           if code:
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
+        seen = {}
+        for (document, _), (value, line, scope) in tenant_ids.items():
+          if not value or not re.fullmatch(r"[a-zA-Z0-9_-]+|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}", value):
+            continue
+          previous = seen.setdefault((document, value), line)
+          if previous != line:
+            evidence["configurationChecks"].setdefault(TENANT_APP_ID.replace("-", ""), {
+              "file": relative.as_posix(), "line": line, "relatedLine": previous,
+              "code": "duplicateTenantAppId", "scope": scope})
+            break
       except (OSError, UnicodeError):
         evidence["unreadable"] += 1
     return
@@ -398,6 +414,8 @@ def summarize(step, dependency, evidence, resolved):
     review["testFilesTruncated"] = True
   checks = []
   relevant = [entry["key"] for entry in keys]
+  if artifact == "wx-java-miniapp-multi-spring-boot-starter":
+    relevant.append(TENANT_APP_ID)
   if (step["scenario"] == "pay-refund" and artifact == "wx-java-pay-spring-boot-starter"
       and evidence["configurationChecks"].get("wx.pay.refundnotifyurl", {}).get("code")
       in ("callbackPlaceholderMismatch", "placeholderMismatch")):

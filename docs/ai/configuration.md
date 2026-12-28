@@ -117,6 +117,8 @@ wx:
 
 [wx-java-miniapp-multi-spring-boot-starter](../../spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/README.md) 使用 wx.ma。以下按独立实例选取租户。与单账号小程序配置二选一，租户键由业务系统定义。
 
+每个租户使用独立的 AppID。当前 [Starter 装配逻辑](../../spring-boot-starters/wx-java-miniapp-multi-spring-boot-starter/src/main/java/com/binarywang/spring/starter/wxjava/miniapp/configuration/services/AbstractWxMaConfiguration.java) 会在创建服务前拒绝重复的 AppID。复制配置时同时替换租户键和对应的环境变量，启动测试中核对各服务的实际 AppID。
+
 ```yaml
 wx:
   ma:

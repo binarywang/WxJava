@@ -5,6 +5,9 @@ import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
+import com.binarywang.spring.starter.wxjava.miniapp.configuration.services.WxMaInMemoryConfiguration;
+import com.binarywang.spring.starter.wxjava.miniapp.properties.WxMaMultiProperties;
+import com.binarywang.spring.starter.wxjava.miniapp.properties.WxMaSingleProperties;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesImpl;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesSharedImpl;
@@ -73,6 +76,19 @@ public class BusinessScenariosTest {
     assertEquals(h5.getSceneInfo().getPayerClientIp(), "192.0.2.1");
     assertEquals(h5.getSceneInfo().getH5Info().getType(), "Wap");
     assertSame(PayApp.create(pay, app), params);
+  }
+
+  @Test
+  public void multiStarterRequiresDistinctAppIds() {
+    WxMaMultiProperties properties = new WxMaMultiProperties();
+    for (String tenant : new String[]{"north", "south"}) {
+      WxMaSingleProperties app = new WxMaSingleProperties();
+      app.setAppId("same-app");
+      properties.getApps().put(tenant, app);
+    }
+    WxMaInMemoryConfiguration starter = new WxMaInMemoryConfiguration(properties);
+    RuntimeException failure = expectThrows(RuntimeException.class, starter::wxMaMultiServices);
+    assertTrue(failure.getMessage().contains("appId"));
   }
 
   @Test

@@ -1,4 +1,5 @@
 """Read declared configuration only. Never load build plugins or print property values."""
+from bisect import bisect_left
 import json
 import os
 from pathlib import Path
@@ -180,7 +181,8 @@ def configuration_entries(path):
   """Read simple local scalars. None marks an indented continuation. Never report values."""
   lines = path.read_text(encoding="utf-8").splitlines()
   properties = list(configuration_keys(lines))
-  conditional = ("-" in path.stem or any(row.strip() in ("---", "#---", "!---") for row in lines)
+  boundaries = [n for n, row in enumerate(lines, 1) if re.fullmatch(r"[#!]?---(?:\s+#.*)?", row.strip())]
+  conditional = ("-" in path.stem or bool(boundaries)
                  or any(re.sub("[-_]", "", prop.lower()) in ("spring.profiles", "spring.config.activate.onprofile")
                         for prop, _ in properties))
   for prop, number in properties:
@@ -201,7 +203,8 @@ def configuration_entries(path):
         value = ""
       elif len(value) >= 2 and value[0] in "\"'" and value[0] == value[-1]:
         value = value[1:-1]
-    yield re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project"
+    yield (re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project",
+           bisect_left(boundaries, number))
 
 
 def scan_deprecated_methods(api):
