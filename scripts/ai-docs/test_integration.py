@@ -1132,6 +1132,38 @@ class DemoTest {
       source.write_text(source.read_text().split("  @org.junit")[0] + "}")
       self.assertFalse(review()["testCandidates"])
 
+  def test_verify_sdk_subservice_for_void_calls(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "pom.xml").write_text("<project/>")
+      tests = project / "src/test/java"
+      tests.mkdir(parents=True)
+      source = tests / "SendTest.java"
+      before = """import cn.binarywang.wx.miniapp.api.WxMaService;
+class SendTest {
+  @Test void denied(WxMaService wx) {
+    verify(wx.getSubscribeService(), Mockito.never()).sendSubscribeMsg(any());
+    verify(wx.getMsgService()).sendKefuMsg(any());
+    verify(untyped.getSubscribeService()).sendSubscribeMsg(any());
+  }
+"""
+      def candidates():
+        step, = plan(ROOT, project, None, "miniapp-subscribe", {}, review=True)["steps"]
+        return step["review"]["testCandidates"]
+
+      source.write_text(before + "}")
+      self.assertFalse(candidates())
+      source.write_text(before + """  @Test void accepted(WxMaService wx) {
+    Mockito.verify(wx
+        .getSubscribeService(), times(1)).sendSubscribeMsg(captor.capture());
+  }
+}""")
+      candidate, = candidates()
+      denied, accepted = candidate["methods"]
+      self.assertEqual(denied["calls"], [{"line": 4, "kind": "never"}])
+      self.assertEqual(accepted["calls"], [{"line": 9, "kind": "verify"}])
+      self.assertEqual(accepted["assertions"][0]["kind"], "interaction")
+
   def test_negative_verification_does_not_cover_a_separate_operation(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

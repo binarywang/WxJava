@@ -11,7 +11,7 @@ else:
 
 
 TEST = re.compile(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest)\b")
-VERIFY = re.compile(r"\b(?:Mockito\s*\.\s*)?verify\s*\(\s*([\w$]+)\s*"
+VERIFY = re.compile(r"\b(?:Mockito\s*\.\s*)?verify\s*\(\s*([\w$]+(?:\s*\.\s*\w+\s*\(\s*\))*)\s*"
                     r"(?:,\s*(?:Mockito\s*\.\s*)?(\w+\s*\([^()]*\))\s*)?\)(?=\s*\.)")
 KINDS = {
   "equality": "assertEquals assertNotEquals assertArrayEquals assertSame assertNotSame",

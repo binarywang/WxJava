@@ -641,6 +641,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 `testCandidates[].methods` 按方法声明行定位。只收录在 `@Test` 或 `@ParameterizedTest` 方法体内直接找到当前场景 SDK 调用的测试。每个文件最多展示 8 个方法，每个方法最多展示 8 处调用、16 处断言。超限时检查文件的 `truncated` 和步骤的 `pending`。
 
 1. 看 `calls[].kind`。常见的 `when`、`given` 标为 `stub`，`verify(mock).方法(...)` 标为 `verify`，`verify(mock, never())` 和 `times(0)` 标为 `never`，其余识别到的调用标为 `direct`。同一文件只有禁止调用的断言时，不计为该操作的测试覆盖。例如查询测试禁止发起退款，不会单凭这条断言将其算作退款申请测试。
+   对返回 `void` 的 SDK 方法，可以用 `verify(wx.getSubscribeService()).sendSubscribeMsg(captor.capture())` 核对实际参数。工具会按声明的 SDK 类型和指南里的无参调用链匹配此类验证，仍需检查捕获值和业务结果断言。
 2. 看 `assertions[]` 的行号和类型。工具识别常见相等、条件、异常、Mock 交互、MockMvc 响应和匹配器断言。用 `checks` 里的 ID 对照 `business.checks[].regression`。例如 `assertEquals(1000, result.getAmount().getTotal())` 可定位到 `notify_amount`，仍要确认金额不符时未入账。只在准备数据时调用 `getTotal()` 不会产生这个断言线索。
 3. 看 `methods[].execution`。在所选类级报告中，仅精确匹配唯一的方法名或其无参形式 `方法名()`。参数化展示名、重载、同一行多方法和未执行的方法可能为 `unknown`。类级通过时也要核对目标方法。
 
