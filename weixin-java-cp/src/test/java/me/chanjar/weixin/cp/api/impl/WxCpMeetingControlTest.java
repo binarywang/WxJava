@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -41,5 +42,19 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void validatesChatOption() throws Exception {
     service.updateInMeetingSettings("01", new WxCpMeetingControlSettings().setAllowChat(3));
+  }
+
+  @Test
+  public void setCoHost() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/set_cohost", "{\"errcode\":0}");
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t1").setInstanceId(1);
+    service.setCoHost("01", user, false);
+    assertBody("{\"meetingid\":\"01\",\"action\":false,\"operated_user\":{\"tmp_openid\":\"t1\","
+      + "\"instance_id\":1}}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setCoHostRejectsInvalidInput() throws Exception {
+    service.setCoHost("01", new WxCpMeetingParticipant().setTmpOpenId("t"), true);
   }
 }

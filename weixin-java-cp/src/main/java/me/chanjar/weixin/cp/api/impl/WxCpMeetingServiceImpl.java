@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -709,5 +710,25 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     options.entrySet().forEach(entry -> body.add(entry.getKey(), entry.getValue()));
     sendMeeting(MEETING_UPDATE_IN_MEETING_SETTINGS, body);
+  }
+
+  private JsonObject participant(WxCpMeetingParticipant user) {
+    if (user == null || StringUtils.isBlank(user.getTmpOpenId()) || user.getInstanceId() == null) {
+      throw new IllegalArgumentException("须指定成员临时ID和终端类型");
+    }
+    return WxCpGsonBuilder.create().toJsonTree(user).getAsJsonObject();
+  }
+
+  private JsonObject userControl(String meetingId, WxCpMeetingParticipant user) {
+    JsonObject body = meetingRequest(meetingId);
+    body.add("operated_user", participant(user));
+    return body;
+  }
+
+  @Override
+  public void setCoHost(String meetingId, WxCpMeetingParticipant user, boolean action) throws WxErrorException {
+    JsonObject body = userControl(meetingId, user);
+    body.addProperty("action", action);
+    sendMeeting(MEETING_SET_CO_HOST, body);
   }
 }

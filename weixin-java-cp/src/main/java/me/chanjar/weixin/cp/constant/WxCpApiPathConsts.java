@@ -558,6 +558,9 @@ public interface WxCpApiPathConsts {
     /** 管理会中设置。 */
     String MEETING_UPDATE_IN_MEETING_SETTINGS = "/cgi-bin/meeting/realcontrol/set";
 
+    /** 管理联席主持人。 */
+    String MEETING_SET_CO_HOST = "/cgi-bin/meeting/realcontrol/set_cohost";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

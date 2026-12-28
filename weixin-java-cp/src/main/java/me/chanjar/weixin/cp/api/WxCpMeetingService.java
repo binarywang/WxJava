@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -657,5 +658,19 @@ public interface WxCpMeetingService {
   default void updateInMeetingSettings(String meetingId, WxCpMeetingControlSettings settings)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现管理会中设置");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98180">管理联席主持人</a>。
+   * 暂不支持对 MRA 设备执行此操作。
+   *
+   * @param meetingId 会议ID
+   * @param user 目标成员的会中临时ID及终端类型
+   * @param action true设置联席主持人，false撤销
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setCoHost(String meetingId, WxCpMeetingParticipant user, boolean action) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现管理联席主持人");
   }
 }
