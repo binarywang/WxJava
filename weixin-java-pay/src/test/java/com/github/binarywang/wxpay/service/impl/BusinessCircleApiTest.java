@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BusinessCircleService;
@@ -68,5 +69,31 @@ public class BusinessCircleApiTest {
   @Test(expectedExceptions = UnsupportedOperationException.class)
   public void rejectsUnsupportedNetworkClient() throws Exception {
     new WxPayServiceJoddHttpImpl().getBusinessCircleService().notifyPoints(unifiedPoints());
+  }
+
+  @Test
+  public void queriesAuthorizationForBothMerchantTypes() throws Exception {
+    String path = "/v3/businesscircle/user-authorizations/u%2F%2B%20x?appid=a%26b";
+    client.expect("GET_SERIAL", path, "{\"openid\":\"u/+ x\",\"authorize_state\":\"UNAUTHORIZED\"}");
+    PointsAuthorization state = service.queryAuthorization("u/+ x", "a&b", null);
+    assertEquals(state.getOpenId(), "u/+ x");
+    assertEquals(state.getAuthorizeState(), "UNAUTHORIZED");
+    assertNull(state.getAuthorizeTime());
+    client.expect("GET_SERIAL", path + "&sub_mchid=01",
+      "{\"authorize_state\":\"DEAUTHORIZED\",\"authorize_time\":\"2025-01-01T00:00:00Z\","
+        + "\"deauthorize_time\":\"2025-02-01T00:00:00Z\"}");
+    state = service.queryAuthorization("u/+ x", "a&b", "01");
+    assertEquals(state.getAuthorizeTime(), "2025-01-01T00:00:00Z");
+    assertEquals(state.getDeauthorizeTime(), "2025-02-01T00:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresValidMemberId() throws Exception {
+    service.queryAuthorization("..", "app", null);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsBlankSubMerchant() throws Exception {
+    service.queryAuthorization("user", "app", "");
   }
 }

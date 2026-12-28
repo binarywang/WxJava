@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
+import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.RefundResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -17,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Objects;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -89,5 +91,28 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
     } catch (GeneralSecurityException | IOException e) {
       throw new WxPayException("解析报文异常！", e);
     }
+  }
+
+  private String memberPath(String openId, String appId, String subMchId) throws WxPayException {
+    requireV3();
+    if (StringUtils.isAnyBlank(openId, appId) || ".".equals(openId) || "..".equals(openId)
+      || (subMchId != null && StringUtils.isBlank(subMchId))) {
+      throw new WxPayException("须指定有效的 OpenID、AppID，服务商还须提供子商户号");
+    }
+    return SensitiveRequestUtils.encodeQueryValue(openId).replace("+", "%20");
+  }
+
+  private String memberQuery(String appId, String subMchId) {
+    String query = "?appid=" + SensitiveRequestUtils.encodeQueryValue(appId);
+    return subMchId == null ? query : query + "&sub_mchid=" + SensitiveRequestUtils.encodeQueryValue(subMchId);
+  }
+
+  @Override
+  public PointsAuthorization queryAuthorization(
+    String openId, String appId, String subMchId) throws WxPayException {
+    String id = memberPath(openId, appId, subMchId);
+    String path = String.format("/v3/businesscircle/user-authorizations/%s", id);
+    String url = payService.getPayBaseUrl() + path + memberQuery(appId, subMchId);
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), PointsAuthorization.class);
   }
 }
