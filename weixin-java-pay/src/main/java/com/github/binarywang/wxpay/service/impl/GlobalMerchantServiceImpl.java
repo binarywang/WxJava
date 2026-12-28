@@ -7,15 +7,24 @@ import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalMerchantService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
+import com.google.common.io.ByteStreams;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
 
 import javax.crypto.Cipher;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Base64;
@@ -125,5 +134,32 @@ public class GlobalMerchantServiceImpl implements GlobalMerchantService {
     JsonObject body = parameters(request);
     body.remove("attach");
     return GSON.fromJson(payService.patchV3(url, body.toString()), GlobalMerchantResult.class);
+  }
+
+  @Override
+  public String uploadImage(File image) throws WxPayException, IOException {
+    String filename = image.getName();
+    if (filename.length() > 128 || !filename.matches("(?i).+\\.(jpe?g|png|bmp)")
+      || filename.indexOf('"') >= 0 || filename.indexOf('\\') >= 0
+      || filename.chars().anyMatch(Character::isISOControl)) {
+      throw new WxPayException("境外进件图片文件名或格式无效");
+    }
+    int maxBytes = 2 * 1024 * 1024;
+    byte[] content;
+    try (InputStream input = new FileInputStream(image)) {
+      content = ByteStreams.toByteArray(ByteStreams.limit(input, maxBytes + 1L));
+    }
+    if (content.length == 0 || content.length > maxBytes) {
+      throw new WxPayException("境外进件图片不能为空或超过 2 MB");
+    }
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/merchant/media/upload";
+    WechatPayUploadHttpPost post = new WechatPayUploadHttpPost.Builder(URI.create(url))
+      .withImage(filename, DigestUtils.sha256Hex(content), new ByteArrayInputStream(content)).build();
+    JsonObject result = GSON.fromJson(payService.postV3(url, post), JsonObject.class);
+    if (result == null || !result.has("media_id") || result.get("media_id").isJsonNull()
+      || StringUtils.isBlank(result.get("media_id").getAsString())) {
+      throw new WxPayException("未返回境外进件图片标识");
+    }
+    return result.get("media_id").getAsString();
   }
 }

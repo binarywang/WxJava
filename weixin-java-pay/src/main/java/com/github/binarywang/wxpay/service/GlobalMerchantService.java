@@ -5,6 +5,9 @@ import com.github.binarywang.wxpay.bean.global.GlobalMerchantRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
+import java.io.File;
+import java.io.IOException;
+
 /** 微信支付境外机构子商户管理。 */
 public interface GlobalMerchantService {
 
@@ -41,4 +44,15 @@ public interface GlobalMerchantService {
    * @throws WxPayException 参数校验或微信支付请求失败
    */
   GlobalMerchantResult update(String subMchId, GlobalMerchantRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025099">图片上传</a>。
+   * 对上传的原始字节计算 SHA-256，文件名最多 128 个字符。
+   *
+   * @param image 需要上传的 JPG、JPEG、PNG 或 BMP 图片，最大 2 MB
+   * @return 用于进件资料的 media_id
+   * @throws WxPayException 参数校验或微信支付请求失败
+   * @throws IOException 读写文件失败
+   */
+  String uploadImage(File image) throws WxPayException, IOException;
 }
