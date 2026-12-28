@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
@@ -30,6 +31,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayouts;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -1454,5 +1456,62 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingLayoutTemplates listLayoutTemplates() throws WxErrorException {
     String url = cpService.getWxCpConfigStorage().getApiUrl(MEETING_LIST_LAYOUT_TEMPLATES);
     return WxCpGsonBuilder.create().fromJson(cpService.get(url, null), WxCpMeetingLayoutTemplates.class);
+  }
+
+  private void checkLayoutId(String id, boolean allowReset) {
+    if (StringUtils.isBlank(id) && !(allowReset && "".equals(id))) {
+      throw new IllegalArgumentException("请指定布局或背景ID");
+    }
+  }
+
+  private void checkLayoutItems(List<?> items, int maximum, Integer order) {
+    if (items == null || items.isEmpty() || items.size() > maximum
+      || (order != null && (order < 1 || order > items.size()))) {
+      throw new IllegalArgumentException("列表须有1至" + maximum + "项，默认序号从1开始且不能超过列表长度");
+    }
+  }
+
+  private void checkBasicPages(List<WxCpMeetingBasicLayout.Page> pages) {
+    if (pages == null || pages.isEmpty()) {
+      throw new IllegalArgumentException("布局至少需要一页");
+    }
+    for (WxCpMeetingBasicLayout.Page page : pages) {
+      if (page == null || StringUtils.isBlank(page.getLayoutTemplateId())) {
+        throw new IllegalArgumentException("缺少布局模板ID");
+      }
+      if (page.getUserSeatList() == null) {
+        continue;
+      }
+      int apps = 0;
+      for (WxCpMeetingBasicLayout.Seat seat : page.getUserSeatList()) {
+        if (seat == null || StringUtils.isBlank(seat.getGridId()) || seat.getGridType() == null
+          || seat.getGridType() < 1 || seat.getGridType() > 3) {
+          throw new IllegalArgumentException("须指定宫格ID和有效的宫格类型");
+        }
+        if (seat.getGridType() == 1 && (StringUtils.isBlank(seat.getNickName())
+          || (StringUtils.isBlank(seat.getUserId()) && StringUtils.isBlank(seat.getTmpOpenId())))) {
+          throw new IllegalArgumentException("视频宫格须指定成员身份及昵称");
+        }
+        if (seat.getGridType() == 3 && ++apps > 1) {
+          throw new IllegalArgumentException("单页最多一个拓展应用");
+        }
+      }
+    }
+  }
+
+  @Override
+  public WxCpMeetingLayouts addBasicLayouts(
+    String meetingId, List<WxCpMeetingBasicLayout> layouts, Integer defaultOrder)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutItems(layouts, 10, defaultOrder);
+    for (WxCpMeetingBasicLayout layout : layouts) {
+      checkBasicPages(layout == null ? null : layout.getPageList());
+    }
+    body.add("layout_list", WxCpGsonBuilder.create().toJsonTree(layouts));
+    if (defaultOrder != null) {
+      body.addProperty("default_layout_order", defaultOrder);
+    }
+    return postMeeting(MEETING_ADD_BASIC_LAYOUTS, body, WxCpMeetingLayouts.class);
   }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
@@ -21,6 +22,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayouts;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -1429,5 +1431,21 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingLayoutTemplates listLayoutTemplates() throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取布局模板列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98845">添加会议基础布局</a>。
+   *
+   * @param meetingId 会议ID
+   * @param layouts 基础布局，每场最多10个，会前指定受邀成员，会中指定参会成员
+   * @param defaultOrder 可选，应用布局序号，从1开始
+   * @return 新增布局及已选中的布局ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingLayouts addBasicLayouts(
+    String meetingId, List<WxCpMeetingBasicLayout> layouts, Integer defaultOrder)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现添加会议基础布局");
   }
 }

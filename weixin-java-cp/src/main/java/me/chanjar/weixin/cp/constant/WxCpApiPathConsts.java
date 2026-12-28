@@ -711,6 +711,9 @@ public interface WxCpApiPathConsts {
     /** 获取布局模板列表。 */
     String MEETING_LIST_LAYOUT_TEMPLATES = "/cgi-bin/meeting/layout/list_template";
 
+    /** 添加会议基础布局。 */
+    String MEETING_ADD_BASIC_LAYOUTS = "/cgi-bin/meeting/layout/add";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
