@@ -33,6 +33,7 @@ public class WxCpMeetingChangeTest {
       {"join_meeting_before_host", WxCpConsts.MeetingChangeType.JOIN_MEETING_BEFORE_HOST},
       {"join_waiting_room", WxCpConsts.MeetingChangeType.JOIN_WAITING_ROOM},
       {"quit_waiting_room", WxCpConsts.MeetingChangeType.QUIT_WAITING_ROOM},
+      {"join_from_meeting_room", WxCpConsts.MeetingChangeType.JOIN_FROM_MEETING_ROOM},
     };
   }
 
@@ -68,5 +69,13 @@ public class WxCpMeetingChangeTest {
     assertEquals(event.getFromUserTmpOpenId(), "operator");
     assertEquals(event.getOperatedUser().getUserId(), "target");
     assertEquals(event.getOperatedUser().getTmpOpenId(), "guest");
+  }
+
+  @Test
+  public void admitsGuestWithoutEnterpriseUserId() {
+    WxCpXmlMessage event = parse("join_from_meeting_room",
+      "<OperatedUser><TmpOpenId>guest</TmpOpenId></OperatedUser>");
+    assertEquals(event.getOperatedUser().getTmpOpenId(), "guest");
+    assertNull(event.getOperatedUser().getUserId());
   }
 }
