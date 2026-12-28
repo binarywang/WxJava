@@ -941,6 +941,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_mp_tags_confirms_only_successful_batches(self):
+    self.assert_optional_exercise("mp-tags", "Tagging", "TagJobs", "标签", [
+      ("blank(operator)", "false"),
+      ("load(operator, appId", 'load("operator", appId'),
+      ("load(operator, appId", 'load(operator, "app"'),
+      ("appId, jobId);", 'appId, "job");'),
+      ("job.tagId <= 0", "job.tagId < 0"),
+      ("job.pending == null", "false"),
+      ("member == null || ", ""),
+      ("!appId.equals(member.appId)", "false"),
+      ("blank(member.openId)", "false"),
+      ("new LinkedHashSet<>()", "new java.util.TreeSet<>()"),
+      ("unique.add(member.openId)", "unique.add(member.openId.toLowerCase())"),
+      ("Set<String> unique = new LinkedHashSet<>()", "List<String> unique = new ArrayList<>()"),
+      ("Math.min(job.batchSize,", "Math.min(2,"),
+      ("batchTagging(job.tagId,", "batchTagging((long) job.tagId.intValue(),"),
+      ("batchTagging(job.tagId,", "batchUntagging(job.tagId,"),
+      ("jobs.confirm(job, batch);", "jobs.confirm(job, openIds);"),
+      ("jobs.confirm(job, batch);", ""),
+      ("if (!wx.getUserTagService()", "if (wx.getUserTagService()"),
+      ("return true;", "return !openIds.isEmpty();")])
+
   def test_miniapp_logistics_requires_parcel_ownership_and_matching_path(self):
     self.assert_optional_exercise("miniapp-logistics", "Tracking", "Parcels", "包裹", [
       ("blank(parcelId)", "false"),

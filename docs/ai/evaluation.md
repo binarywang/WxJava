@@ -151,6 +151,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/code-trial --case miniapp-
 
 验收用真实 `WxMaQrcodeServiceImpl` 生成请求，在 `WxMaService.execute` 处模拟响应。检查链接授权、页面和 scene、正式版参数、缓存隔离、空结果及异常后的重新请求。审阅源码后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-miniapp-code.json`。离线返回的是模拟字节，实际扫码和页面访问权限仍需联调。
 
+## 公众号用户标签
+
+将生成的 `target/tag-trial/mp-tags` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Tagging.md)复用 [TagJobs](../../scripts/ai-docs/evaluation/TagJobs.java)。该 Java 8 Maven 项目只处理已有标签。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-tags
+python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
+```
+
+验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
+
 ## 公众号网页授权登录
 
 `mp-oauth` 是独立的 Java 8 Maven 评测，不改变默认 12 组任务。先运行参考实现，再将生成的 `target/mp-trial/mp-oauth` 目录交给 Agent。按[任务说明](../../scripts/ai-docs/evaluation/MpLogin.md)复用现有的 [BrowserSessions](../../scripts/ai-docs/evaluation/BrowserSessions.java)，审阅交付源码后按[实测流程](#测试实际-agent)使用同一用例名评分。
