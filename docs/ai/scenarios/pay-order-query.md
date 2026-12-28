@@ -58,6 +58,14 @@ class PayOrderQuery {
 
 只向调用方返回状态。查询失败时保留原单并提示稍后核实，限制用户和订单的查询频率。后台补偿如需入账，与[支付回调](pay-notify.md)共用幂等事务，避免两条路径重复入账或发货。
 
+## Spring MVC 接入
+
+[只读查询模板](../templates/pay-order-query/PayOrderQueryService.java)通过 `Orders.findAuthorized` 读取本地订单。接入项目的认证和订单仓储后，用 [MockMvc 测试](../templates/pay-order-query/PayOrderQueryTest.java)核对返回状态和异常处理。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py template pay-order-query --dest target/order-query
+```
+
 ## 验收
 
 未授权或商户订单号无效时不请求微信。模拟尚未付款且没有交易号、金额的响应。分别篡改 AppID、商户号、订单号、交易号、总额和币种，断言拒绝返回成功。覆盖未知状态、空结果和 SDK 异常，确认无下单、退款或记账操作。

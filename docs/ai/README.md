@@ -8,7 +8,7 @@
 
 ## 登录、消息与支付基础场景
 
-下表 10 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
+下表 11 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
 
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 
@@ -20,6 +20,7 @@
 | [公众号消息接收与回复](scenarios/mp-message.md) | mp | `WxMpService` | `checkSignature / WxMpXmlMessage.fromXml` |
 | [企业微信应用消息](scenarios/cp-message.md) | cp | `WxCpService` | `getMessageService().send` |
 | [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
+| [微信支付 V3 只读查单](scenarios/pay-order-query.md) | pay | `WxPayService` | `queryOrderV3` |
 | [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |
 | [微信支付 V3 申请退款与确认](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
 | [微信支付 V3 只读退款查询](scenarios/pay-refund-query.md) | pay | `WxPayService` | `refundQueryV3` |

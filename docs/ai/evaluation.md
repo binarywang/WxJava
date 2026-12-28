@@ -21,11 +21,11 @@
 
 ## 独立 Maven 工程回归
 
-索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各导出一份 TestNG 工程和一份 JUnit 5 工程。每组运行 10 个模板的 23 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
+索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各导出一份 TestNG 工程和一份 JUnit 5 工程。每组运行 11 个模板的 26 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
 
 脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并预检 JSAPI 下单模板。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
-每组的 10 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 23 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+每组的 11 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 26 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 
 默认和 TestNG 模式还会分别用 Boot 2、Boot 3 加载小程序登录与公众号消息的组合模板，接入评测项目的会话组件。除验证实际 HTTP 客户端、AppID 和两个 Controller 的装配外，还从 Maven 单独导出运行时清单，检查接入规划对两个客户端的判断。测试不监听端口或请求微信。
 

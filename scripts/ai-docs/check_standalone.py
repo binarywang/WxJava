@@ -63,7 +63,7 @@ def check_exported_context(profile, offline, framework):
   selection = {
     (False, "testng"): ["miniapp-login"],
     (False, "junit5"): ["mp-oauth", "mp-message"],
-    (True, "testng"): ["pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
+    (True, "testng"): ["pay-jsapi", "pay-order-query", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
     (True, "junit5"): ["cp-message"],
   }[profile, framework]
   with tempfile.TemporaryDirectory() as tmp:

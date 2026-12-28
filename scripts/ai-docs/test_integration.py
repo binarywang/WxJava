@@ -72,6 +72,7 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("private-text", json.dumps(result))
         self.assertEqual(result["topic"], "pay-order-query")
         step, = result["steps"]
+        self.assertEqual(step["template"]["path"], "templates/pay-order-query")
         self.assertIn("pay.queryOrderV3(null, orderNo)", step["examples"][0])
         self.assertNotIn("createOrderV3", step["examples"][0])
         self.assertNotIn("notify-url", result["dependencies"][0].get("configurationExample", ""))
@@ -191,6 +192,7 @@ class IntegrationTests(unittest.TestCase):
       return compose(ROOT, list(scenarios), "config")["files"][0]["content"]
 
     query = config("pay-refund-query")
+    self.assertEqual(query, config("pay-order-query"))
     self.assertNotIn("notify-url", query)
     self.assertNotIn("notify-url", config("pay-notify"))
     self.assertNotIn("refund-notify-url", config("pay-jsapi"))
@@ -227,6 +229,9 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("核实生效配置、动态绑定及外部配置来源", standalone["steps"][0]["review"]["pending"])
       self.assertIn("可选", handoff(result)["markdown"])
       self.assertNotIn("notify-url", handoff(review("pay-refund-query"))["markdown"])
+      lookup = review("pay-order-query")
+      self.assertEqual(missing(lookup, "pay-order-query"), 0)
+      self.assertNotIn("notify-url", handoff(lookup)["markdown"])
       sdk.properties.pop("wx.pay.refund-notify-url")
       item, = review("pay-refund-notify")["dependencies"]
       self.assertNotIn("refund-notify-url", item["configurationExample"])
@@ -894,8 +899,7 @@ class DemoTest {
       (project / "pom.xml").write_text("<project/>")
       tests = project / "src/test/java"
       tests.mkdir(parents=True)
-      for scenario in ("miniapp-login", "miniapp-phone", "mp-oauth", "mp-message", "cp-message",
-                       "pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"):
+      for scenario in TEMPLATES:
         sample, = (ROOT / "docs/ai/templates" / scenario).glob("*Test.java")
         (tests / sample.name).write_bytes(sample.read_bytes())
         step = plan(ROOT, project, None, scenario, {}, review=True)["steps"][0]
@@ -907,7 +911,7 @@ class DemoTest {
         for method in candidate["methods"]:
           self.assertIn("http", [item["kind"] for item in method["assertions"]])
           kinds = {item["kind"] for item in method["calls"]}
-          if scenario == "pay-refund-query" and method is candidate["methods"][0]:
+          if scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
           else:
             self.assertIn("stub", kinds)
@@ -915,6 +919,8 @@ class DemoTest {
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
         if scenario == "pay-jsapi":
           self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
+        if scenario == "pay-order-query":
+          self.assertTrue({"query_order", "query_status"} <= checks)
         if scenario == "pay-refund":
           self.assertTrue({"refund_once", "refund_balance"} <= checks)
         if scenario == "pay-refund-query":
@@ -1080,6 +1086,7 @@ class DemoTest {
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
+             "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
     self.assertEqual(set(ports), set(TEMPLATES))

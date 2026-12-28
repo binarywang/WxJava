@@ -72,6 +72,12 @@ public class WxJavaStarterTest {
       return mock(PayJsapiService.Orders.class);
     }
     // </pay-jsapi>
+    // <pay-order-query>
+    @Bean
+    public PayOrderQueryService.Orders queryOrders() {
+      return mock(PayOrderQueryService.Orders.class);
+    }
+    // </pay-order-query>
     // <pay-notify>
     @Bean
     public PayNotifyService.Ledger ledger() {
@@ -175,6 +181,9 @@ public class WxJavaStarterTest {
       assertEquals(pay.getNotifyUrl(), "https://example.invalid/pay/notify");
       assertNotNull(context.getBean(PayJsapiController.class));
       // </pay-jsapi>
+      // <pay-order-query>
+      assertNotNull(context.getBean(PayOrderQueryController.class));
+      // </pay-order-query>
       // <pay-notify>
       assertNotNull(context.getBean(PayNotifyController.class));
       // </pay-notify>

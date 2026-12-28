@@ -229,7 +229,7 @@ class LoginTest {
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
     scenarios = json.loads(subprocess.check_output(command))["scenarios"]
     self.assertTrue({"miniapp-login", "miniapp-phone", "mp-oauth", "mp-message", "cp-message",
-                     "pay-jsapi", "pay-notify", "pay-refund"}.issubset(scenarios))
+                     "pay-jsapi", "pay-order-query", "pay-notify", "pay-refund"}.issubset(scenarios))
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp) / "example"
       info = json.loads(subprocess.check_output([*command, "miniapp-login", "--dest", str(folder)]))
@@ -255,13 +255,14 @@ class LoginTest {
         failed = subprocess.run([*command, "miniapp-login", extra, "--dest", str(destination)], capture_output=True)
         self.assertEqual(failed.returncode, 2)
         self.assertFalse(destination.exists())
-      scenarios = ["miniapp-login", "pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"]
+      scenarios = ["miniapp-login", "pay-jsapi", "pay-order-query", "pay-notify", "pay-refund",
+                   "pay-refund-query", "pay-refund-notify"]
       result = json.loads(subprocess.check_output([*command, *scenarios, "--dest", str(destination)]))
       self.assertEqual(result["scenarios"], scenarios)
       self.assertEqual(list(result["integration"]), scenarios)
       self.assertEqual(result["starters"], ["wx-java-miniapp-spring-boot-starter", "wx-java-pay-spring-boot-starter"])
-      self.assertEqual(len(result["paths"]), 19)
-      self.assertEqual(len(list(destination.rglob("*Controller.java"))), 6)
+      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 1)
+      self.assertEqual(len(list(destination.rglob("*Controller.java"))), len(scenarios))
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)
       self.assertEqual(config.count("  pay:\n"), 1)
