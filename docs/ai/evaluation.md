@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[登录后绑定手机号](#小程序登录后绑定手机号)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -66,6 +66,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/identity-trial --case mini
 ```
 
 验收在本地使用 `WxMaUserServiceImpl`，模拟登录兑换和手机号请求，核对发送给 SDK 的两种授权码以及手机号请求中的 `openid`。检查跨应用会话和失效会话不会发起请求，授权期间会话失效时写入失败。另测号码冲突、重复确认、前导零、区号区分和错误传播。真实项目仍需按[组合流程](workflows.md#小程序登录后绑定手机号)验证登录态、用户授权和持久化事务。
+
+## 企业微信网页登录
+
+`cp-oauth` 使用 Java 8 和 Maven。将生成的 `target/cp-trial/cp-oauth` 目录交给 Agent，让它按[任务说明](../../scripts/ai-docs/evaluation/WorkLogin.md)接入企业微信自建应用，复用项目已有的 [WorkSessions](../../scripts/ai-docs/evaluation/WorkSessions.java)。审阅交付内容后按[实测流程](#测试实际-agent)使用相同用例名评分。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case cp-oauth
+python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
+```
+
+验收用实际 `WxCpOAuth2ServiceImpl` 构造授权地址和兑换请求，模拟微信响应。检查企业、应用和浏览器切换、过期与重放、请求前消费 state、成员 UserID、应用访问权限和异常传播。另用自定义服务模拟空结果。该用例只评测 Java 适配器。真实项目还需按[登录指南](scenarios/cp-oauth.md)验证跨节点状态存储、浏览器会话轮换和权限变更。
 
 ## 支付与公众号
 

@@ -875,6 +875,19 @@ dependencies {
         ("return accounts.bind(session, appId, openId, country, number);",
          "accounts.bind(session, appId, openId, country, number); return true;")])
 
+  def test_cp_oauth_binds_one_time_state_and_checks_membership(self):
+    self.assert_optional_exercise("cp-oauth", "WorkLogin", "WorkSessions", "企业", [
+        ("buildAuthorizationUrl(grant.callback, grant.state)", "buildAuthorizationUrl(grant.callback, browser)"),
+        ("sessions.consume(corp, agent, browser, state)", "sessions.consume(corp, 7L, browser, state)"),
+        ("sessions.consume(corp, agent, browser, state)", 'sessions.consume("north", agent, browser, state)'),
+        ("sessions.consume(corp, agent, browser, state)", 'sessions.consume(corp, agent, "first", state)'),
+        ("sessions.consume(corp, agent, browser, state)", "true"),
+        ("getUserInfo(code)", "getUserInfo(state)"),
+        ("member == null || blank(member.getUserId())", "blank(member.getUserId())"),
+        ("member.getUserId()", "member.getOpenId()"),
+        ("return sessions.signIn(browser, corp, agent, member.getUserId());",
+         "sessions.signIn(browser, corp, agent, member.getUserId()); return true;")])
+
   def test_subscribe_requires_a_valid_claim_and_records_delivery_outcome(self):
     self.assert_optional_exercise("miniapp-subscribe", "Subscribe", "Notifications", "订阅", [
         ("claimIfPending(operator,", 'claimIfPending("operator",'),
