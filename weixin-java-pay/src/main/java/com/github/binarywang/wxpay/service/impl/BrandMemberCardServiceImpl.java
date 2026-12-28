@@ -429,4 +429,37 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     checkIdentity(notify.getResult());
     return notify;
   }
+
+  private JsonObject identityBody(MemberCardIdentity card, int brandIdLimit) throws WxPayException {
+    checkIdentity(card);
+    if (card.getBrandId().length() > brandIdLimit || card.getCardId().length() > 32 || card.getOpenId().length() > 128
+      || !card.getUserCardCode().matches("[!-~]{1,32}")) {
+      throw new WxPayException("品牌ID、会员卡模板ID、用户OpenID或会员卡号格式错误");
+    }
+    // 使用声明类型，避免把事件中的商品券批次、消耗积分等只读字段提交给微信支付。
+    return GSON.toJsonTree(card, MemberCardIdentity.class).getAsJsonObject();
+  }
+
+  @Override
+  public PointsExchangeResult confirmPointsExchange(
+    PointsExchangeEvent event, String result, String rejectReason) throws WxPayException {
+    JsonObject body = identityBody(event, 16);
+    if (StringUtils.isAnyBlank(event.getRecordId(), event.getExchangeCouponTemplateId())
+      || event.getRecordId().length() > 64 || event.getExchangeCouponTemplateId().length() > 32) {
+      throw new WxPayException("请提供有效的兑券记录ID和模板ID");
+    }
+    if ("POINT_EXCHANGE_COUPON_REJECT".equals(result)) {
+      if (StringUtils.isBlank(rejectReason) || rejectReason.codePointCount(0, rejectReason.length()) > 32) {
+        throw new WxPayException("拒绝兑券须提供理由，最多32个字符");
+      }
+      body.addProperty("reject_reason", rejectReason);
+    } else if (!"POINT_EXCHANGE_COUPON_ALLOW".equals(result) || rejectReason != null) {
+      throw new WxPayException("无效的积分兑券决定，允许时不应提供拒绝理由");
+    }
+    body.addProperty("record_id", event.getRecordId());
+    body.addProperty("exchange_coupon_template_id", event.getExchangeCouponTemplateId());
+    body.addProperty("result", result);
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-points/exchange-coupon/confirm";
+    return GSON.fromJson(payService.postV3(url, body.toString()), PointsExchangeResult.class);
+  }
 }

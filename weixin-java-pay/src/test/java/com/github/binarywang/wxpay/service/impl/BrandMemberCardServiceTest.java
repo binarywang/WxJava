@@ -395,4 +395,57 @@ public class BrandMemberCardServiceTest {
   public void rejectsInvalidConfirmationState() throws Exception {
     service.confirmUserCard("01", "EFFECTIVE", new UserCardChanges());
   }
+
+  private PointsExchangeEvent exchangeEvent() {
+    PointsExchangeEvent event = new PointsExchangeEvent();
+    event.setRecordId("record").setExchangeCouponTemplateId("template").setProductCouponId("product");
+    event.setBrandId("01").setCardId("02").setUserCardCode("0003").setOpenId("user");
+    return event;
+  }
+
+  @Test
+  public void confirmsExchangeWithoutEchoingReadOnlyFields() throws Exception {
+    client.expect("POST", "/v3/brand/partner/card-member/user-points/exchange-coupon/confirm",
+      "{\"record_id\":\"record\",\"exchange_coupon_template_id\":\"template\",\"brand_id\":\"01\","
+        + "\"card_id\":\"02\",\"user_card_code\":\"0003\",\"openid\":\"user\","
+        + "\"state\":\"POINT_EXCHANGE_COUPON_SUCCESS\",\"product_coupon_id\":\"product\","
+        + "\"product_coupon_stock_type\":\"PRODUCT_COUPON_STOCK_TYPE_CASH_FAVOR\","
+        + "\"stock_id\":\"batch\",\"coupon_code\":\"0007\"}");
+    PointsExchangeResult result = service.confirmPointsExchange(exchangeEvent(), "POINT_EXCHANGE_COUPON_ALLOW", null);
+    assertEquals(client.body.entrySet().size(), 7);
+    assertEquals(client.body.get("record_id").getAsString(), "record");
+    assertEquals(client.body.get("exchange_coupon_template_id").getAsString(), "template");
+    assertEquals(client.body.get("brand_id").getAsString(), "01");
+    assertEquals(client.body.get("card_id").getAsString(), "02");
+    assertEquals(client.body.get("user_card_code").getAsString(), "0003");
+    assertEquals(client.body.get("openid").getAsString(), "user");
+    assertEquals(client.body.get("result").getAsString(), "POINT_EXCHANGE_COUPON_ALLOW");
+    assertFalse(client.body.has("product_coupon_id"));
+    assertEquals(result.getState(), "POINT_EXCHANGE_COUPON_SUCCESS");
+    assertEquals(result.getProductCouponStockType(), "PRODUCT_COUPON_STOCK_TYPE_CASH_FAVOR");
+    assertEquals(result.getStockId(), "batch");
+    assertEquals(result.getCouponCode(), "0007");
+    assertEquals(result.getOpenId(), "user");
+  }
+
+  @Test
+  public void returnsFailedExchangeForMerchantRollback() throws Exception {
+    client.expect("POST", "/v3/brand/partner/card-member/user-points/exchange-coupon/confirm",
+      "{\"state\":\"POINT_EXCHANGE_COUPON_FAIL\",\"reject_reason\":\"积分不足\"}");
+    PointsExchangeResult result = service.confirmPointsExchange(exchangeEvent(), "POINT_EXCHANGE_COUPON_REJECT", "积分不足");
+    assertEquals(client.body.get("reject_reason").getAsString(), "积分不足");
+    assertEquals(result.getState(), "POINT_EXCHANGE_COUPON_FAIL");
+    assertEquals(result.getRejectReason(), "积分不足");
+    assertNull(result.getCouponCode());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresExchangeRejectionReason() throws Exception {
+    service.confirmPointsExchange(exchangeEvent(), "POINT_EXCHANGE_COUPON_REJECT", " ");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void distinguishesDecisionFromFinalExchangeState() throws Exception {
+    service.confirmPointsExchange(exchangeEvent(), "POINT_EXCHANGE_COUPON_SUCCESS", null);
+  }
 }

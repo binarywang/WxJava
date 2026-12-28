@@ -188,4 +188,17 @@ public interface BrandMemberCardService {
    */
   PointsSyncNotifyResult parsePointsSyncNotification(
     String notifyData, SignatureHeader header) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015897268">同步积分兑券结果</a>。
+   * 收到 {@link #parsePointsExchangeNotification} 解析的事件后调用。若返回 POINT_EXCHANGE_COUPON_FAIL，商家须回滚已扣积分。
+   *
+   * @param event 已验签解密的兑券事件，重试须复用记录ID
+   * @param result 允许传 POINT_EXCHANGE_COUPON_ALLOW，拒绝传 POINT_EXCHANGE_COUPON_REJECT
+   * @param rejectReason 拒绝时必填，最多32个字符，允许时传 null
+   * @return 微信支付返回的最终兑券状态和商品券信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PointsExchangeResult confirmPointsExchange(
+    PointsExchangeEvent event, String result, String rejectReason) throws WxPayException;
 }
