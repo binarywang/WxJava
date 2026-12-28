@@ -67,14 +67,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             }
             dependencies {
               constraints { implementation("com.github.binarywang:weixin-java-cp:4.1.0") }
+              compileOnly("com.github.binarywang:weixin-java-mp:4.8.0")
               implementation(libs.wx.pay)
             }""")
             catalog = await self.call(session, "diagnose_project")
             module, = [p for p in catalog["projects"] if p["build"] == shop.name + "/build.gradle"]
-            self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-pay", "version": "4.8.0"}])
+            self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-mp", "version": "4.8.0"},
+                                                       {"artifact": "weixin-java-pay", "version": "4.8.0"}])
             self.assertEqual(module["frameworks"], {})
-            finding, = module["findings"]
-            self.assertEqual((finding["code"], finding["detail"]), ("gradle_constraint_only", "weixin-java-cp"))
+            self.assertEqual({(f["code"], f["detail"]) for f in module["findings"]},
+                             {("gradle_constraint_only", "weixin-java-cp"), ("compile_only_dependency", "weixin-java-mp")})
             self.assertNotIn("do-not-return", json.dumps(catalog))
         else:
           await self.check_defaults(session)

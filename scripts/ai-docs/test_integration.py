@@ -397,6 +397,29 @@ class IntegrationTests(unittest.TestCase):
           self.assertFalse(dep["existing"])
           self.assertTrue(any("主代码编译" in note for note in result["notes"]))
 
+  def test_compile_only_sdk_keeps_version_but_requires_runtime_confirmation(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      for name, declaration in [
+          ("pom.xml", "<project><dependencies><dependency><groupId>com.github.binarywang</groupId>"
+                      "<artifactId>weixin-java-pay</artifactId><version>4.8.0</version><scope>provided</scope>"
+                      "</dependency></dependencies></project>"),
+          ("build.gradle", "dependencies { compileOnly 'com.github.binarywang:weixin-java-pay:4.8.0' }"),
+          ("build.gradle.kts", 'dependencies { compileOnlyApi("com.github.binarywang:weixin-java-pay:4.8.0") }')]:
+        with self.subTest(build=name):
+          path = project / name
+          path.write_text(declaration)
+          result = plan(ROOT, project, None, "pay-order-query", {})
+          unrelated = plan(ROOT, project, None, "miniapp-login", {})
+          path.unlink()
+          dep, = result["dependencies"]
+          self.assertEqual((dep["action"], dep["existing"]), ("reuse", ["weixin-java-pay"]))
+          self.assertEqual(result["project"]["dependencies"][0]["version"], "4.8.0")
+          finding, = result["project"]["findings"]
+          self.assertEqual((finding["code"], finding["detail"]), ("compile_only_dependency", "weixin-java-pay"))
+          self.assertIn("运行时类路径", handoff(result)["markdown"])
+          self.assertNotIn("运行时类路径", handoff(unrelated)["markdown"])
+
   def test_handoff_distinguishes_host_and_template_wiring(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

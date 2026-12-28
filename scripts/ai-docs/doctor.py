@@ -105,32 +105,37 @@ def gradle_declarations(text, catalog=None):
   return text, declarations + plugins
 
 
-def dependencies(path, *, exercise=False, runtime_only=None, constraints=None, poms=None, catalog=None):
+def dependencies(path, *, exercise=False, runtime_only=None, compile_only=None, constraints=None, poms=None, catalog=None):
   dependencies = []
+  regular = set()
 
-  def runtime(group, artifact):
-    if runtime_only is not None and group == "com.github.binarywang" and ARTIFACT.fullmatch(artifact):
-      runtime_only.add(artifact)
-
-  if path.name == "pom.xml":
+  maven = path.name == "pom.xml"
+  if maven:
     java, rows = maven_declarations([read_pom(path)] if exercise or poms is None else poms, exercise)
-    for group, artifact, version, scope in rows:
-      if scope == "runtime":
-        runtime(group, artifact)
-      elif scope in ("compile", "provided", "system", "import"):
-        dependencies.append((group, artifact, version))
   else:
     text, declarations = gradle_declarations(path.read_text(encoding="utf-8"), catalog)
     match = re.search(r'(?:sourceCompatibility|JavaLanguageVersion.of|jvmToolchain)\s*[=(]\s*["\x27]?(?:JavaVersion.VERSION_)?([\d_.]+)', text)
     java = match[1].replace("_", ".") if match else ""
-    for scope, group, artifact, version in declarations:
-      if scope == "constraint":
-        if constraints is not None and group == "com.github.binarywang" and ARTIFACT.fullmatch(artifact):
-          constraints.add(artifact)
-      elif scope in ("runtime", "runtimeOnly"):
-        runtime(group, artifact)
-      elif not exercise or scope in ("implementation", "plugin"):
-        dependencies.append((group, artifact, version))
+    rows = ((group, artifact, version, scope) for scope, group, artifact, version in declarations)
+  for group, artifact, version, scope in rows:
+    wxjava = group == "com.github.binarywang" and ARTIFACT.fullmatch(artifact)
+    if maven and scope not in ("compile", "provided", "system", "import", "runtime"):
+      continue
+    if scope in ("constraint", "runtime", "runtimeOnly"):
+      target = constraints if scope == "constraint" else runtime_only
+      if wxjava and target is not None:
+        target.add(artifact)
+      continue
+    if not maven and exercise and scope not in ("implementation", "plugin"):
+      continue
+    dependencies.append((group, artifact, version))
+    if wxjava and compile_only is not None:
+      if scope in ("provided", "compileOnly", "compileOnlyApi"):
+        compile_only.add(artifact)
+      else:
+        regular.add(artifact)
+  if compile_only is not None:
+    compile_only.difference_update(regular)
   return java, dependencies
 
 
@@ -193,6 +198,7 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
     findings.append(dict(code=code, file=file.relative_to(root).as_posix(), line=line, detail=detail))
 
   runtime_only = set()
+  compile_only = set()
   constraints = set()
   parents = local_parents(build, poms) if poms.get(build) is not None else []
   catalog = GradleCatalog(build, root, catalogs) if build not in poms else None
@@ -202,7 +208,8 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
   else:
     chain = [poms[path] for path in reversed([build] + parents)] if build in poms else None
     try:
-      java, deps = dependencies(build, runtime_only=runtime_only, constraints=constraints, poms=chain, catalog=catalog)
+      java, deps = dependencies(build, runtime_only=runtime_only, compile_only=compile_only,
+                                constraints=constraints, poms=chain, catalog=catalog)
     except (UnicodeError, OSError):
       report("unreadable_build")
   frameworks = {}
@@ -234,6 +241,8 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
   declared = {item["artifact"] for item in artifacts}
   for artifact in sorted(runtime_only - declared):
     report("runtime_only_dependency", detail=artifact)
+  for artifact in sorted(compile_only - runtime_only):
+    report("compile_only_dependency", detail=artifact)
   for artifact in sorted(constraints - declared - runtime_only):
     report("gradle_constraint_only", detail=artifact)
   if len(versions) > 1:

@@ -94,17 +94,21 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   sdk = "weixin-java-" + product
   prefix = "wx-java-" + product
   declared = [d["artifact"] for d in context.get("dependencies", [])]
-  for finding in context.get("findings", []):
-    if finding["code"] in ("runtime_only_dependency", "gradle_constraint_only"):
-      name = finding["detail"]
-      if name == sdk or name.startswith(prefix + "-"):
-        if finding["code"] == "gradle_constraint_only":
-          notes.append(f"{name} 仅出现在 Gradle constraints 版本约束中。检查 compileClasspath，缺少依赖时再添加 implementation")
-        else:
-          notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
+
   def matches(name):
     return name == sdk or (name.startswith(prefix + "-") and
                            name.endswith(("-spring-boot-starter", "-solon-plugin")))
+
+  for finding in context.get("findings", []):
+    name = finding.get("detail")
+    if not name or not matches(name):
+      continue
+    if finding["code"] == "gradle_constraint_only":
+      notes.append(f"{name} 仅出现在 Gradle constraints 版本约束中。检查 compileClasspath，缺少依赖时再添加 implementation")
+    elif finding["code"] == "runtime_only_dependency":
+      notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
+    elif finding["code"] == "compile_only_dependency":
+      notes.append(f"{name} 仅声明在编译时范围。核对启动模块的运行时类路径和部署容器，确认由谁提供对应版本，避免重复引入")
 
   existing = sorted({name for name in declared + resolved if matches(name)})
   related = [item for row in included for item in row["dependencies"] if matches(item["artifact"])]

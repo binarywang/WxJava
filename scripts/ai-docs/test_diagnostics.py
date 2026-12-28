@@ -197,6 +197,12 @@ class MavenProjectTest(unittest.TestCase):
     self.assertIsNone(java("../base"))
     self.assertEqual(diagnose(self.root)["projects"][-1]["findings"][0]["code"], "unreadable_build")
 
+  def test_managed_provided_scope_respects_child_override(self):
+    parent = self.root / "pom.xml"
+    parent.write_text(parent.read_text().replace("${sdk}</version>", "${sdk}</version><scope>provided</scope>"))
+    self.assertEqual(self.child()["findings"][0]["code"], "compile_only_dependency")
+    self.assertEqual(self.child("<scope>compile</scope>")["findings"], [])
+
 
 class GradleCatalogTest(unittest.TestCase):
   def setUp(self):
@@ -359,6 +365,16 @@ dependencies {
     self.assertEqual({f["code"] for f in module["findings"]}, {"gradle_constraint_only", "runtime_only_dependency"})
     self.assertEqual(sdk_version("auto", None, self.root), "4.8.7.B")
     self.assertEqual(plan(ROOT, self.root, None, "mp-oauth", {})["dependencies"][0]["action"], "reuse")
+
+  def test_compile_only_checks_the_same_artifact_across_all_scopes(self):
+    self.reader()
+    self.build.write_text("dependencies { compileOnly(libs.wx.mini); runtimeOnly(libs.wx.pay) }")
+    self.assertEqual({f["code"] for f in self.module()["findings"]},
+                     {"runtime_only_dependency", "compile_only_dependency"})
+    for other in ("runtimeOnly", "implementation", "api"):
+      for order in (["compileOnly", other], [other, "compileOnly"]):
+        self.build.write_text("dependencies { " + "; ".join(k + "(libs.wx.mini)" for k in order) + " }")
+        self.assertFalse(self.module()["findings"], order)
 
   def test_invalid_or_out_of_scope_catalog(self):
     self.reader()
