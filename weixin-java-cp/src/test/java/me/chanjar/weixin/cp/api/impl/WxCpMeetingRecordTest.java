@@ -1,0 +1,67 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
+
+  @Test
+  public void listRecordings() throws Exception {
+    expect("/cgi-bin/meeting/record/list", "{\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"record_meetings\":[{\"meeting_record_id\":\"02\",\"meetingid\":\"01\","
+      + "\"meeting_code\":\"003\",\"host_user_id\":\"u\",\"meeting_start_time\":1700000000123,"
+      + "\"state\":3,\"record_files\":[{\"record_file_id\":\"03\",\"record_size\":4000000000,"
+      + "\"sharing_expire\":1700000000999,\"allow_download\":false,\"required_same_corp\":true}]}]}");
+    WxCpMeetingRecordQuery query = new WxCpMeetingRecordQuery().setMeetingCode("003")
+      .setStartTime(1L).setEndTime(1L + 31 * 86400L).setLimit(20).setCursor("page");
+    WxCpMeetingRecordings result = service.listRecordings(query);
+    assertBody("{\"meeting_code\":\"003\",\"start_time\":1,\"end_time\":2678401,\"cursor\":\"page\","
+      + "\"limit\":20}");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingRecordings.Recording recording = result.getRecordList().get(0);
+    assertEquals(recording.getMeetingRecordId(), "02");
+    assertEquals(recording.getMeetingStartTime().longValue(), 1700000000123L);
+    assertEquals(recording.getHostUserId(), "u");
+    WxCpMeetingRecordings.FileInfo file = recording.getRecordFileList().get(0);
+    assertEquals(file.getRecordFileId(), "03");
+    assertEquals(file.getRecordSize().longValue(), 4000000000L);
+    assertEquals(file.getSharingExpire().longValue(), 1700000000999L);
+    assertFalse(file.getAllowDownload());
+  }
+
+  @Test
+  public void listRecordingsByCreator() throws Exception {
+    expect("/cgi-bin/meeting/record/list", "{\"record_list\":[{\"state\":1},{\"state\":3,"
+      + "\"record_file_list\":[{\"record_file_id\":\"file\"}]}]}");
+    WxCpMeetingRecordQuery query = new WxCpMeetingRecordQuery().setUserId("u").setStartTime(1L).setEndTime(2L);
+    WxCpMeetingRecordings result = service.listRecordings(query);
+    assertBody("{\"userid\":\"u\",\"start_time\":1,\"end_time\":2}");
+    assertNull(result.getRecordList().get(0).getRecordFileList());
+    assertEquals(result.getRecordList().get(1).getRecordFileList().get(0).getRecordFileId(), "file");
+    service.listRecordings(query.setUserId(null).setMeetingId("01"));
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertFalse(body.has("userid"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsRecordConflictingIds() throws Exception {
+    service.listRecordings(new WxCpMeetingRecordQuery().setStartTime(1L).setEndTime(2L)
+      .setMeetingId("01").setUserId("u").setMeetingCode("01"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsRecordMonthRange() throws Exception {
+    service.listRecordings(new WxCpMeetingRecordQuery().setStartTime(1L).setEndTime(2L)
+      .setMeetingId("01").setEndTime(31 * 86400L + 2));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsRecordLargePage() throws Exception {
+    service.listRecordings(new WxCpMeetingRecordQuery().setStartTime(1L).setEndTime(2L)
+      .setMeetingId("01").setLimit(21));
+  }
+}

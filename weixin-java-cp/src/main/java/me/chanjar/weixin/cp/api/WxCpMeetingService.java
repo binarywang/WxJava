@@ -22,6 +22,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
@@ -760,5 +762,18 @@ public interface WxCpMeetingService {
    */
   default void dismiss(String meetingId, Boolean forceDismiss, Boolean retrieveCode) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现结束会议");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98192">获取会议录制列表</a>。
+   * 时间跨度不超过31天。录制与文件列表兼容参数表和示例中的两组字段名。
+   *
+   * @param query 三选一的会议或成员标识、起止Unix秒及可选分页条件
+   * @return 会议录制、转码状态、文件及共享信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRecordings listRecordings(WxCpMeetingRecordQuery query) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议录制列表");
   }
 }

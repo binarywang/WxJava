@@ -31,6 +31,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
@@ -805,5 +807,28 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.addProperty("retrieve_code", retrieveCode ? 1 : 0);
     }
     sendMeeting(MEETING_DISMISS, body);
+  }
+
+  @Override
+  public WxCpMeetingRecordings listRecordings(WxCpMeetingRecordQuery query) throws WxErrorException {
+    if (query == null || query.getStartTime() == null || query.getEndTime() == null) {
+      throw new IllegalArgumentException("请指定录制查询条件和起止时间");
+    }
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotBlank(query.getMeetingId())) {
+      body.addProperty("meetingid", query.getMeetingId());
+    }
+    if (StringUtils.isNotBlank(query.getMeetingCode())) {
+      body.addProperty("meeting_code", query.getMeetingCode());
+    }
+    if (StringUtils.isNotBlank(query.getUserId())) {
+      body.addProperty("userid", query.getUserId());
+    }
+    if (body.entrySet().size() != 1) {
+      throw new IllegalArgumentException("会议ID、会议号、成员ID必须指定其中一个");
+    }
+    timeRange(body, query.getStartTime(), query.getEndTime(), 31);
+    page(body, query.getCursor(), query.getLimit(), 20);
+    return postMeeting(MEETING_LIST_RECORDINGS, body, WxCpMeetingRecordings.class);
   }
 }

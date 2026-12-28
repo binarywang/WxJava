@@ -579,6 +579,9 @@ public interface WxCpApiPathConsts {
     /** 结束会议。 */
     String MEETING_DISMISS = "/cgi-bin/meeting/realcontrol/dismiss";
 
+    /** 获取会议录制列表。 */
+    String MEETING_LIST_RECORDINGS = "/cgi-bin/meeting/record/list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
