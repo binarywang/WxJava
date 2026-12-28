@@ -84,6 +84,22 @@ def message_terms(text):
   return text
 
 
+def web_login_terms(text):
+  """Resolve the client before interpreting a scope shared by MP and CP."""
+  def entry(match):
+    return "企业微信网页授权" if match[1] in ("企业微信", "企微") else "公众号网页授权"
+
+  text = re.sub(r"(企业微信|企微|公众号|微信内|微信浏览器内?)内?"
+                r"(?:(?:h5|oauth2|网页){0,2}(?:静默授权|(?:静默|微信|授权)?登录)"
+                r"|(?:h5|oauth2|网页){1,2}(?:授权|获取openid))", entry, text)
+  if "snsapibase" in text:
+    cp = bool(re.search(r"企业微信|企微", text))
+    mp = bool(re.search(r"公众号|(?<!企业)微信(?:内|浏览器)", text))
+    if cp != mp:
+      text = text.replace("snsapibase", "企业微信网页授权" if cp else "公众号网页授权")
+  return text
+
+
 def identity_terms(text):
   """Keep an existing login distinct from a request to implement login and phone binding."""
   if not any(word in text for word in ("小程序", "wx.login", "code2session")):
@@ -107,7 +123,15 @@ def search(query, root=ROOT):
     return {"question": "已有小程序登录态只需绑定手机号吗？若还需实现登录，用 login 向导的 miniapp-phone 选项。"
                         "手机号授权码不能替代 wx.login 的 code。",
             "candidates": ["miniapp-login", "miniapp-phone"]}
-  original = identity_terms(message_terms(original))
+  original = identity_terms(web_login_terms(message_terms(original)))
+  if root != ROOT and "snsapibase" in original:
+    # Older catalogs treated the shared scope as a unique MP alias.
+    return search("snsapi_base")
+  if (("公众号" in original and "snsapiuserinfo" in original) or
+      ("公众号网页授权" in original and re.search(r"头像|昵称|用户资料|用户信息", original))):
+    return {"question": "只需要登录身份，还是还需用户资料？公众号示例使用 snsapi_base，仅获取身份。"
+                        "需要资料时另行核对 snsapi_userinfo 授权和 getUserInfo 调用。",
+            "candidates": ["mp-oauth"]}
   if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")

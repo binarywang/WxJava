@@ -2,7 +2,9 @@
 
 [接入准备](../README.md) · [单账号配置](../configuration.md#mp) · [WxMpService](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpService.java)
 
-在公众号后台配置网页授权域名。服务端从固定白名单选择回调 URL，生成随机一次性 state，绑定浏览器会话并设置短有效期。这里只获取身份。
+适用于微信内打开的公众号网页。在公众号后台配置网页授权域名。服务端从固定白名单选择回调 URL，生成随机一次性 state，绑定浏览器会话并设置短有效期。
+
+示例和模板使用 `snsapi_base`，只获取登录身份。需要用户资料时另行确认 `snsapi_userinfo` 授权，核对 [WxOAuth2Service](../../../weixin-java-common/src/main/java/me/chanjar/weixin/common/service/WxOAuth2Service.java) 的 `getUserInfo`。企业微信应用内的页面请用[企业微信网页授权](cp-oauth.md)。
 
 ## 服务端调用
 

@@ -21,6 +21,12 @@ python3 -B scripts/ai-docs/wxjava.py template miniapp-login miniapp-phone --dest
 
 MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 `{"topic":"login","answers":{"entry":"miniapp-phone"}}`。用 `get_example` 组合读取时传 `{"scenario":"miniapp-login","include_scenarios":["miniapp-phone"],"template":"all"}`。按[组合流程](workflows.md#小程序登录后绑定手机号)对接会话和手机号绑定。分别预检两个步骤，登录编译通过并不能证明实际 SDK 支持带 OpenID 的手机号接口。
 
+### 网页登录先确认打开页面的客户端
+
+把“微信内 H5 登录”或“企业微信内 H5 登录”传给 `plan` 或 MCP 的 `plan_integration`。前者选择[公众号网页授权](scenarios/mp-oauth.md)，后者选择[企业微信网页授权](scenarios/cp-oauth.md)。仅提供 `snsapi_base` 或“H5 登录”时，先确认入口。两个 SDK 都使用这一授权范围。
+
+公众号示例只用 OpenID 建立业务会话。涉及头像、昵称等用户资料时另行确认授权需求。网站扫码与移动 APP 登录请用 `login` 向导的 `website` 或 `app` 入口确认接入前提。
+
 ### 用户只查支付状态时
 
 “小程序支付订单查询”或“按商户订单号查单”可直接交给 `plan_integration`，选取 [pay-order-query](scenarios/pay-order-query.md)。先检查登录用户对本地订单的读权限，再按商户订单号调用 `queryOrderV3(null, orderNo)`。只要求“查单”时，先确认要查支付、退款还是小店履约。

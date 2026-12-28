@@ -403,6 +403,44 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_web_login_uses_the_product_and_not_the_shared_scope(self):
+    cases = {
+      "mp-oauth": ("微信公众号网页静默授权", "公众号微信登录", "微信公众号 OAuth2 网页授权", "公众号静默登录",
+                   "微信内 H5 登录", "微信浏览器内登录", "微信内网页获取 OpenID", "公众号使用 snsapi_base"),
+      "cp-oauth": ("企微授权登录", "企业微信内 H5 登录", "企业微信网页授权 snsapi_base", "企微使用 snsapi_base"),
+    }
+    for scenario, phrases in cases.items():
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          result = plan(ROOT, None, None, phrase, {})
+          self.assertEqual([step["scenario"] for step in result["steps"]], [scenario])
+          service = "WxMpService" if scenario == "mp-oauth" else "WxCpService"
+          self.assertIn(service, result["steps"][0]["examples"][0])
+
+  def test_web_login_keeps_ambiguous_or_unsupported_requests_open(self):
+    for phrase in ("snsapi_base", "H5 登录", "公众号静默登录和企业微信内 H5 登录"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(set(result["choices"]), {"mp-oauth", "cp-oauth"})
+        self.assertNotIn("steps", result)
+    for phrase in ("公众号网页授权获取头像昵称", "公众号 OAuth2 登录 snsapi_userinfo", "微信内 H5 登录获取用户信息"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertIn("snsapi_base", result["question"])
+        self.assertNotIn("steps", result)
+    self.assertEqual(plan(ROOT, None, None, "H5 支付", {})["topic"], "pay-h5")
+    self.assertEqual(plan(ROOT, None, None, "微信内 H5 登录并 JSAPI 支付", {})["topic"], "payment")
+
+  def test_shared_web_login_scope_is_ambiguous_even_with_an_old_catalog(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "docs/ai").mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["clarifications"] = [row for row in data["clarifications"] if "snsapi_base" not in row["aliases"]]
+      next(row for row in data["capabilities"] if row["id"] == "mp-oauth")["aliases"].append("snsapi_base")
+      (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
+      self.assertEqual(set(plan(root, None, None, "snsapi_base", {})["choices"]), {"mp-oauth", "cp-oauth"})
+
   def test_miniapp_login_and_phone_share_one_module(self):
     answers = {"entry": "miniapp-phone"}
     for phrase in ("微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",

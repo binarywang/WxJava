@@ -128,6 +128,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])
     self.assertEqual([s["scenario"] for s in combined["steps"]], ["miniapp-login", "miniapp-phone"])
     self.assertEqual(len(combined["dependencies"]), 1)
+    scope = await self.call(session, "search_capability", query="snsapi_base")
+    self.assertEqual(set(scope["candidates"]), {"mp-oauth", "cp-oauth"})
+    for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):
+      login = await self.call(session, "plan_integration", topic=phrase, answers={})
+      self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])

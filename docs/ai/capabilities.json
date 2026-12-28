@@ -18,6 +18,11 @@
       "question": "入口是小程序、公众号内网页、企业微信还是网站扫码？网站扫码需另查开放平台网站应用授权，不套用公众号示例。"
     },
     {
+      "aliases": ["snsapi_base", "H5 登录"],
+      "candidates": ["mp-oauth", "cp-oauth"],
+      "question": "网页在微信内打开，还是在企业微信应用内打开？两套 SDK 都使用 snsapi_base，请确认登录入口和身份类型。"
+    },
+    {
       "aliases": ["退款"],
       "candidates": ["pay-refund", "pay-refund-query", "pay-refund-notify"],
       "question": "需要申请一笔退款、查询已有退款的状态，还是处理退款结果通知？"
@@ -127,7 +132,9 @@
         "公众号登录",
         "公众号网页授权",
         "微信内网页登录",
-        "snsapi_base"
+        "公众号静默登录",
+        "公众号 OAuth2 登录",
+        "微信内 H5 登录"
       ],
       "requires": "公众号已配置网页授权域名",
       "guide": "scenarios/mp-oauth.md"
@@ -420,6 +427,8 @@
       "aliases": [
         "企业微信登录",
         "企微网页授权",
+        "企业微信 H5 登录",
+        "企微授权登录",
         "员工登录"
       ],
       "requires": "企业应用有可信回调域名",
