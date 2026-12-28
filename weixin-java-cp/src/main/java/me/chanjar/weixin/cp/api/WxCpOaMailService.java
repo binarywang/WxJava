@@ -12,6 +12,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
@@ -305,5 +306,16 @@ public interface WxCpOaMailService {
   default WxCpBaseResp setMailboxEnabled(String userId, Long publicEmailId, boolean enabled)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持启用或禁用邮箱账号");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95514">查询成员邮箱未读数</a>。
+   *
+   * @param userId 成员用户ID
+   * @return 当前未读邮件数
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailUnreadCount getUnreadMailCount(String userId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询成员邮箱未读数");
   }
 }

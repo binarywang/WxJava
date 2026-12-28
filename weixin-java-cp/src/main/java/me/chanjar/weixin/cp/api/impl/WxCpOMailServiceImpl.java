@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
@@ -39,6 +40,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_MAIL_GET_NEWCOUNT;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE_AUTH_CODE;
@@ -395,5 +397,10 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     }
     body.addProperty("type", enabled ? 1 : 2);
     return post(EXMAIL_ACCOUNT_ACT_EMAIL, body, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpMailUnreadCount getUnreadMailCount(String userId) throws WxErrorException {
+    return post(EXMAIL_MAIL_GET_NEWCOUNT, required("userid", userId), WxCpMailUnreadCount.class);
   }
 }

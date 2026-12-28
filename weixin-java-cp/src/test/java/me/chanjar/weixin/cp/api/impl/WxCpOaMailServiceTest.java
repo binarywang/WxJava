@@ -348,4 +348,11 @@ public class WxCpOaMailServiceTest {
   public void requireMailboxTarget() throws Exception {
     service.setMailboxEnabled(null, null, true);
   }
+
+  @Test
+  public void getUnreadMailCount() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/mail/get_newcount", "{\"userid\":\"member\"}"))
+      .thenReturn("{\"errcode\":0,\"count\":0}");
+    assertEquals(service.getUnreadMailCount("member").getCount().longValue(), 0L);
+  }
 }
