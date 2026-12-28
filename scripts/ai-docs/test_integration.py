@@ -909,6 +909,39 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(set(plan(ROOT, None, None, "多个小程序登录还是获取手机号", {})["choices"]),
                      {"multi-tenant", "miniapp-phone"})
 
+  def test_tenant_login_preserves_native_and_solon_services(self):
+    version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+    plugin = "wx-java-miniapp-multi-solon-plugin"
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      cp = project / "classpath.txt"
+      jars = [ROOT / name / "target" / f"{name}-{version}.jar" for name in ("weixin-java-common", "weixin-java-miniapp")]
+      build = project / "build.gradle"
+      build.write_text("implementation 'org.noear:solon:3.2.0'")
+      result = plan(ROOT, project, None, "多个小程序登录", {})
+      self.assertEqual(result["dependencies"][0]["artifact"], plugin)
+      for artifact, snippet in [("weixin-java-miniapp", "Map<String, WxMaService> services"),
+                                (plugin, "com.binarywang.solon.wxjava.miniapp.service.WxMaMultiServices")]:
+        if artifact == plugin:
+          jars.append(ROOT / "solon-plugins" / plugin / "target" / f"{plugin}-{version}.jar")
+        cp.write_text("\n".join(map(str, jars)))
+        build.write_text(f"implementation 'com.github.binarywang:{artifact}:{version}'")
+        local = LocalSdk(cp)
+        query = "小程序登录并绑定手机号" if artifact == plugin else "多个小程序登录并绑定手机号"
+        result = plan(ROOT, project, local, query, {}, verify=True)
+        dep, = result["dependencies"]
+        self.assertEqual((dep["artifact"], dep["action"]), (artifact, "reuse"))
+        self.assertNotIn("configurationExample", dep)
+        login, phone = result["steps"]
+        self.assertEqual(login["scenario"], "multi-tenant")
+        self.assertIn(snippet, login["examples"][0])
+        self.assertNotIn("spring.starter", login["examples"][0])
+        self.assertIn("WxMaConfigHolder.remove()", login["examples"][0])
+        for step in (login, phone):
+          self.assertEqual(step["preflight"]["status"], "compiled")
+          self.assertEqual(step["template"]["status"], "review")
+        self.assertEqual(preflight(ROOT, local, "multi-tenant")["status"], "compiled")
+
   def test_multi_tenant_login_and_phone_share_one_account_mapping(self):
     starter = "wx-java-miniapp-multi-spring-boot-starter"
     for phrase in ("多个小程序登录并绑定手机号", "多租户 wx.login 后获取手机号", "多租户小程序一键登录并获取手机号"):

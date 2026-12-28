@@ -2,7 +2,7 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#ma) · `WxMaMultiServices`
 
-使用 multi Starter。服务端根据已验证的业务上下文选择租户键（例如 `north` 和 `south`），再从所选服务读取实际 AppID。不要直接使用客户端提交的租户、AppID 或 OpenID 确定绑定。
+下方示例使用 Spring Boot 多账号 Starter。服务端根据已验证的业务上下文选择租户键（例如 `north` 和 `south`），再从所选服务读取实际 AppID。不要直接使用客户端提交的租户、AppID 或 OpenID 确定绑定。
 
 ```java
 import cn.binarywang.wx.miniapp.api.WxMaService;
@@ -55,6 +55,11 @@ class MultiTenant {
   }
 }
 ```
+
+已有原生 SDK 或 Solon 项目可用 `plan --verify` 取得与依赖一致的登录示例。预检只编译示例，不启动业务应用。
+
+- 原生 SDK 使用服务端维护的 `Map<String, WxMaService>`，每个租户对应独立配置的服务实例。未知租户返回空值并拒绝登录，不回退到默认服务。
+- Solon 多账号插件 `wx-java-miniapp-multi-solon-plugin` 使用 `com.binarywang.solon.wxjava.miniapp.service.WxMaMultiServices`。按[插件说明](../../../solon-plugins/wx-java-miniapp-multi-solon-plugin/README.md)核对 `app.properties` 的 `wx.ma.apps` 配置。不要在 Solon 中引入 Spring MVC 模板。
 
 在服务端用返回的 `(tenant, appId, openId)` 查绑定，再由业务系统签发会话。不要返回原始登录结果或记录 session_key。
 

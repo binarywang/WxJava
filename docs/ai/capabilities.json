@@ -645,7 +645,7 @@
         "小程序多账号",
         "多小程序"
       ],
-      "requires": "使用小程序 multi Starter 和可信租户键",
+      "requires": "从可信租户键选择对应的 WxMaService",
       "guide": "scenarios/multi-tenant.md"
     },
     {

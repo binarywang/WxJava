@@ -16,8 +16,24 @@ else:
   from templates import compose, select_test_framework
 
 
+MULTI_SOLON = "wx-java-miniapp-multi-solon-plugin"
+NATIVE_MA = "weixin-java-miniapp"
+
+
+def tenant_guide(page, artifact):
+  """Keep the tenant checks identical across Spring, Solon and native SDK examples."""
+  spring = "import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;"
+  if artifact == MULTI_SOLON:
+    return page.replace(spring, "import com.binarywang.solon.wxjava.miniapp.service.WxMaMultiServices;")
+  if artifact == NATIVE_MA:
+    return (page.replace(spring, "import java.util.Map;")
+            .replace("WxMaMultiServices services", "Map<String, WxMaService> services")
+            .replace("services.getWxMaService(tenant)", "services.get(tenant)"))
+  return page
+
+
 def preflight(root, sdk, scenario, template="", test_framework=None, *, include_scenarios=None,
-              miniapp_mode=None, java_package=None):
+              miniapp_mode=None, java_package=None, tenant_artifact=None):
   if include_scenarios and not template:
     raise ValueError("组合预检仅支持模板，请选择 --template main 或 all")
   scenarios = [scenario, *(include_scenarios or [])]
@@ -47,6 +63,15 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
         sources[Path(row["path"]).name] = (row["content"], 0)
   else:
     guide = page.read_text(encoding="utf-8")
+    if scenario == "multi-tenant":
+      if tenant_artifact is None:
+        names = {row["artifact"] for row in sdk.artifacts}
+        wrappers = {name for name in names if name.startswith("wx-java-miniapp-")}
+        if wrappers == {MULTI_SOLON}:
+          tenant_artifact = MULTI_SOLON
+        elif not wrappers and NATIVE_MA in names:
+          tenant_artifact = NATIVE_MA
+      guide = tenant_guide(guide, tenant_artifact)
     for index, block in enumerate(re.finditer(r"^```java\n(.*?)^```$", guide, re.M | re.S)):
       sources[f"Example{index}.java"] = (block.group(1), guide.count("\n", 0, block.start(1)))
     if not sources:

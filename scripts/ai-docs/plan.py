@@ -13,7 +13,7 @@ if __package__:
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
   from .local_sdk import mp_subscription_issue, phone_api_issue
-  from .preflight import adapt_notification, preflight
+  from .preflight import MULTI_SOLON, NATIVE_MA, adapt_notification, preflight, tenant_guide
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
@@ -30,7 +30,7 @@ else:
   from completeness import collect, summarize, summarize_injections
   from guide import guide
   from local_sdk import mp_subscription_issue, phone_api_issue
-  from preflight import adapt_notification, preflight
+  from preflight import MULTI_SOLON, NATIVE_MA, adapt_notification, preflight, tenant_guide
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
@@ -167,8 +167,13 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   elif wrappers:
     artifact = wrappers[0]
   elif module == "ma":
-    artifact = starter_for("ma")
-    if "spring-boot" not in frameworks or sdk in existing:
+    if sdk in existing:
+      artifact = sdk
+    elif set(frameworks) == {"solon"}:
+      artifact = MULTI_SOLON
+    else:
+      artifact = starter_for("ma")
+    if artifact == starter_for("ma") and "spring-boot" not in frameworks:
       notes.append("多租户示例依赖 Spring Boot 多账号 Starter，请先确认项目装配方式")
   elif sdk in existing or scenario in ("multi-account", "shared-redis", "http-proxy", "website-login"):
     artifact = sdk
@@ -180,7 +185,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
     notes.append(f"暂列 {product} 原生 SDK，请确认框架与账号模式")
   if artifact and artifact not in existing:
     notes.append(f"确认是否引入 {artifact} 并核对项目 BOM 或依赖版本")
-  if module == "ma" and artifact != starter_for("ma"):
+  if module == "ma" and artifact not in (starter_for("ma"), MULTI_SOLON, NATIVE_MA):
     artifact = None
     notes.append("当前依赖与小程序多账号示例不匹配，请先核对账号模式")
   if scenario in ("multi-account", "shared-redis", "http-proxy") and wrappers:
@@ -198,7 +203,11 @@ def dependency(module, scenario, context, resolved, config, notes, included):
     match = re.search(r"^## " + section + r"\s+(?:(?!^## ).)*?^```yaml\n(.*?)^```", config, re.M | re.S)
     if match:
       result["configurationExample"] = match[1].strip()
-  if artifact == sdk:
+  if artifact == MULTI_SOLON:
+    result["configurationReview"] = "复用 Solon 的 WxMaMultiServices，核对 app.properties 中 wx.ma.apps 的租户键、app-id 和 app-secret"
+  elif artifact == NATIVE_MA and module == "ma":
+    result["configurationReview"] = "由服务端维护可信租户到独立 WxMaService 的映射，未知租户拒绝登录，不回退默认账号"
+  elif artifact == sdk:
     result["configurationReview"] = "核对原生 SDK 实例的账号选择、配置来源和凭据加载方式"
   elif "configurationExample" not in result:
     result["configurationReview"] = "核对所选版本插件配置或现有 SDK 初始化与凭据来源，不套用单账号 Starter 配置"
@@ -502,24 +511,28 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             guide_bindings[key.replace("-", "")] = (variable, optional)
       check_configuration(dependencies[module], local, notes, decision["scenarios"])
     item = dependencies[module]
-    if name == "miniapp-login" and item["artifact"] == starter_for("ma") and item["action"] == "reuse":
+    if name == "miniapp-login" and item["artifact"] in (starter_for("ma"), MULTI_SOLON) and item["action"] == "reuse":
       if infer_login and (not local or (item.get("resolvedVersion") and not local.missing and not local.duplicates)):
         if "multi-tenant" not in catalog:
           raise ValueError("所选版本缺少多租户登录指南，请核对 WxMaMultiServices，勿套用单账号示例")
         name = "multi-tenant"
         if topic == "miniapp-login":
           topic = name
-        item["configurationReview"] = "已识别小程序多账号 Starter，按可信租户选择服务，后续操作复用同一租户与 AppID"
+        if item["artifact"] != MULTI_SOLON:
+          item["configurationReview"] = "已识别小程序多账号 Starter，按可信租户选择服务，后续操作复用同一租户与 AppID"
       else:
         notes.append("当前项目使用小程序多账号映射，合并单账号登录模板前请核对装配方式，按需选用 multi-tenant")
     step_dependencies[name] = item
-    if name == "miniapp-phone" and item["artifact"] == starter_for("ma"):
+    if name == "miniapp-phone" and (tenant_phone or item["artifact"] in (starter_for("ma"), MULTI_SOLON)):
       notes.append("手机号请求按可信租户重新选择 WxMaService。先核对当前会话的租户、AppID 和 OpenID，"
                    "不匹配时不兑换授权码。顶层请求在 finally 中调用 WxMaConfigHolder.remove()。"
                    "勿引入单账号 Starter")
     row = catalog[name]
     page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
-    test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
+    if name == "multi-tenant":
+      page = tenant_guide(page, item["artifact"])
+    test = (preflight(root, local, name, tenant_artifact=item["artifact"] or "")
+            if verify and local else {"status": "unchecked"})
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
     strategy = compatibility(local, version, item, name, test, examples)
     if test["status"] != "compiled":
@@ -538,7 +551,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   selection = [step["scenario"] for step in steps]
   modes = {}
   if "miniapp-phone" in selection and "miniapp-login" not in selection:
-    if tenant_phone or step_dependencies["miniapp-phone"]["artifact"] == starter_for("ma"):
+    if tenant_phone or step_dependencies["miniapp-phone"]["artifact"] in (starter_for("ma"), MULTI_SOLON):
       modes["miniapp-phone"] = "multi"
   specs = {name: template_spec(name, selection, modes.get(name)) for name in selection
            if available(root, name, selection, modes.get(name))}

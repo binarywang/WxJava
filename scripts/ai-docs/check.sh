@@ -2,6 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 modules=(spring-boot-starters/wx-java-{mp,miniapp,pay,cp,open,store,miniapp-multi}-spring-boot-starter
+         solon-plugins/wx-java-miniapp-multi-solon-plugin
          weixin-java-{qidian,aispeech,channel})
 projects=$(IFS=,; echo "${modules[*]}")
 "${MVN:-./mvnw}" -B -ntp -pl "$projects" -am -DskipTests package \

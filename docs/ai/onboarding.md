@@ -14,9 +14,9 @@
 
 “多个小程序登录”会选择[小程序多租户](scenarios/multi-tenant.md)，核对现有的 `wx.ma.apps` 和 `WxMaMultiServices`。“公众号多租户”会选择[公众号多账号](scenarios/multi-account.md)，先查看已有的公众号配置和切换逻辑。
 
-已有项目只说“小程序登录”时，`plan` 会检查启动模块和提供的 classpath。若明确使用 `wx-java-miniapp-multi-spring-boot-starter`，自动选择 `multi-tenant`，包括登录向导和小程序支付流程中的登录步骤。附加模块单独声明、依赖冲突或 classpath 不完整时不会自动切换。显式指定 `miniapp-login` 仍保留原指南，遇到多账号装配时提示复核。
+已有项目只说“小程序登录”时，`plan` 会检查启动模块和提供的 classpath。若明确使用 `wx-java-miniapp-multi-spring-boot-starter` 或 `wx-java-miniapp-multi-solon-plugin`，自动选择 `multi-tenant`，包括登录向导和小程序支付流程中的登录步骤。附加模块单独声明、依赖冲突或 classpath 不完整时不会自动切换。显式指定 `miniapp-login` 仍保留原指南，遇到多账号装配时提示复核。
 
-“多个小程序登录并绑定手机号”会依次选择 `multi-tenant` 和 `miniapp-phone`，共用一份多账号依赖和 `wx.ma.apps` 配置。MCP 可直接传这句话，也可用 `{"topic":"login","answers":{"entry":"multi-tenant-phone"}}`。已有单账号 Starter 时先核实装配，工具会标为 `review`。
+“多个小程序登录并绑定手机号”会依次选择 `multi-tenant` 和 `miniapp-phone`，按现有装配方式共用同一份租户映射。已有原生 SDK 的项目复用服务端维护的租户服务映射。MCP 可直接传这句话，也可用 `{"topic":"login","answers":{"entry":"multi-tenant-phone"}}`。已有单账号 Starter 时先核实装配，工具会标为 `review`。
 
 已有登录时，描述为“小程序登录已接好，只需要绑定手机号”。启动模块使用多账号 Starter 时，方案会给出 `template.miniappMode=multi`。尚未提供工程时可以直接说“多个小程序已登录，只绑手机号”，或使用 `{"topic":"login","answers":{"entry":"multi-tenant-phone-only"}}`。按[手机号模板](templates/README.md#多租户登录后绑定手机号)复用现有会话，只接入手机号接口。
 

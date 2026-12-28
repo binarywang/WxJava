@@ -164,6 +164,8 @@ def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
     action = "确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板"
   elif dependency.get("includedDeclarations"):
     action = "先确认附加模块如何提供服务实例，核实启动模块实际装配后再选取业务逻辑和测试"
+  elif module == "ma" and artifact in ("weixin-java-miniapp", "wx-java-miniapp-multi-solon-plugin"):
+    action = "保留现有租户服务选择和请求入口，仅参考业务校验和测试，不引入 Spring MVC 模板或 Starter"
   elif module == "ma":
     action = "先确认使用小程序多账号 Starter，核对 wx.ma.apps、可信租户路由和实际依赖，不混用单账号配置"
   elif "-multi-" in artifact:
