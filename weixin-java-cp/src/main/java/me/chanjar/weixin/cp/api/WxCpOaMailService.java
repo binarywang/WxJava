@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
@@ -104,5 +105,17 @@ public interface WxCpOaMailService {
    */
   default WxCpMailAliases getAppEmailAlias() throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询应用邮箱账号及别名");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95510">创建邮件群组</a>。
+   * 仅已授权的自建应用可调用。自定义发信权限时须指定允许的邮箱、部门或标签。
+   *
+   * @param group 群组邮箱、名称及至少一项非空的成员范围
+   * @return 创建结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp createMailGroup(WxCpMailGroup group) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持创建邮件群组");
   }
 }

@@ -3,11 +3,14 @@ package me.chanjar.weixin.cp.api.impl;
 import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import static java.util.Collections.singletonList;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
@@ -77,5 +80,36 @@ public class WxCpOaMailServiceTest {
     WxCpMailAliases aliases = service.getAppEmailAlias();
     assertEquals(aliases.getEmail(), "new@example.org");
     assertEquals(aliases.getAliasList().get(0), "old@example.org");
+  }
+
+  @Test
+  public void createMailGroup() throws Exception {
+    WxCpMailGroup group = new WxCpMailGroup().setGroupId("g@example.org").setGroupName("群组")
+      .setEmailList(new WxCpMailList<>(singletonList("a@example.org")))
+      .setGroupList(new WxCpMailList<>(singletonList("b@example.org")))
+      .setDepartmentList(new WxCpMailList<>(singletonList(3L)))
+      .setTagList(new WxCpMailList<>(singletonList(3000000000L)))
+      .setAllowType(3).setAllowEmailList(new WxCpMailList<>(singletonList("sender@example.org")))
+      .setAllowDepartmentList(new WxCpMailList<>(singletonList(4L)))
+      .setAllowTagList(new WxCpMailList<>(singletonList(5L)));
+    when(cp.post("https://api.test/cgi-bin/exmail/group/create",
+      "{\"groupid\":\"g@example.org\",\"groupname\":\"群组\",\"email_list\":{\"list\":[\"a@example.org\"]},"
+      + "\"tag_list\":{\"list\":[3000000000]},\"department_list\":{\"list\":[3]},"
+      + "\"group_list\":{\"list\":[\"b@example.org\"]},\"allow_type\":3,"
+      + "\"allow_emaillist\":{\"list\":[\"sender@example.org\"]},\"allow_departmentlist\":{\"list\":[4]},"
+      + "\"allow_taglist\":{\"list\":[5]}}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.createMailGroup(group).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectGroupWithoutMembers() throws Exception {
+    service.createMailGroup(new WxCpMailGroup().setGroupId("g@example.org").setGroupName("group"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requireCustomGroupScope() throws Exception {
+    service.createMailGroup(new WxCpMailGroup().setGroupId("g@example.org").setGroupName("group")
+      .setDepartmentList(new WxCpMailList<>(singletonList(1L))).setAllowType(3));
   }
 }

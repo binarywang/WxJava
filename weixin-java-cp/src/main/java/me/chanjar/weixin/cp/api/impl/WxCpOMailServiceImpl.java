@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.JsonObject;
+import java.nio.charset.StandardCharsets;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +12,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
@@ -21,6 +24,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_UPDATE_EMAIL_ALIAS;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -140,5 +144,52 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   public WxCpMailAliases getAppEmailAlias() throws WxErrorException {
     String response = cpService.post(url(EXMAIL_APP_GET_EMAIL_ALIAS), "");
     return WxCpGsonBuilder.create().fromJson(response, WxCpMailAliases.class);
+  }
+
+  private boolean hasMembers(WxCpMailList<?>... lists) {
+    for (WxCpMailList<?> list : lists) {
+      if (list != null && !list.getList().isEmpty()) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private JsonObject groupBody(WxCpMailGroup group, boolean create) {
+    if (group == null || StringUtils.isBlank(group.getGroupId())) {
+      throw new IllegalArgumentException("群组邮箱不能为空");
+    }
+    String name = group.getGroupName();
+    if ((create || name != null) && (StringUtils.isBlank(name) || name.getBytes(StandardCharsets.UTF_8).length > 200)) {
+      throw new IllegalArgumentException("群组名称不能为空且不能超过200字节");
+    }
+    boolean replaceAll = group.getEmailList() != null && group.getGroupList() != null
+      && group.getDepartmentList() != null && group.getTagList() != null;
+    if ((create || replaceAll) && !hasMembers(group.getEmailList(), group.getGroupList(),
+      group.getDepartmentList(), group.getTagList())) {
+      throw new IllegalArgumentException("邮件群组成员不能全部为空");
+    }
+    Integer type = group.getAllowType();
+    if (type != null && (type < 0 || type > 3)) {
+      throw new IllegalArgumentException("群组使用权限须为0到3");
+    }
+    boolean supplied = group.getAllowEmailList() != null || group.getAllowDepartmentList() != null
+      || group.getAllowTagList() != null;
+    if (type != null && type != 3 && supplied) {
+      throw new IllegalArgumentException("仅自定义权限可指定发信范围");
+    }
+    if (Integer.valueOf(3).equals(type) && !hasMembers(group.getAllowEmailList(),
+      group.getAllowDepartmentList(), group.getAllowTagList())) {
+      throw new IllegalArgumentException("自定义权限须指定发信范围");
+    }
+    JsonObject body = WxCpGsonBuilder.create().toJsonTree(group).getAsJsonObject();
+    body.remove("errcode");
+    body.remove("errmsg");
+    return body;
+  }
+
+  @Override
+  public WxCpBaseResp createMailGroup(WxCpMailGroup group) throws WxErrorException {
+    return post(EXMAIL_GROUP_CREATE, groupBody(group, true), WxCpBaseResp.class);
   }
 }
