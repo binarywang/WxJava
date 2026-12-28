@@ -738,6 +738,9 @@ public interface WxCpApiPathConsts {
     /** 批量删除布局。 */
     String MEETING_DELETE_LAYOUTS = "/cgi-bin/meeting/advanced_layout/batch_delete";
 
+    /** 添加会议背景。 */
+    String MEETING_ADD_BACKGROUNDS = "/cgi-bin/meeting/layout/add_background";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

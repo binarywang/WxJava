@@ -14,6 +14,8 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgroundImage;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgrounds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
@@ -1658,5 +1660,24 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     checkLayoutItems(layoutIds, 20, null);
     body.add("layout_id_list", WxCpGsonBuilder.create().toJsonTree(layoutIds));
     sendMeeting(MEETING_DELETE_LAYOUTS, body);
+  }
+
+  @Override
+  public WxCpMeetingBackgrounds addBackgrounds(
+    String meetingId, List<WxCpMeetingBackgroundImage> images, Integer defaultOrder)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutItems(images, 7, defaultOrder);
+    for (WxCpMeetingBackgroundImage image : images) {
+      if (image == null || StringUtils.isBlank(image.getImageUrl()) || image.getImageMd5() == null
+        || !image.getImageMd5().matches("[a-fA-F0-9]{32}")) {
+        throw new IllegalArgumentException("请提供图片地址及32位十六进制MD5");
+      }
+    }
+    body.add("image_list", WxCpGsonBuilder.create().toJsonTree(images));
+    if (defaultOrder != null) {
+      body.addProperty("default_image_order", defaultOrder);
+    }
+    return postMeeting(MEETING_ADD_BACKGROUNDS, body, WxCpMeetingBackgrounds.class);
   }
 }

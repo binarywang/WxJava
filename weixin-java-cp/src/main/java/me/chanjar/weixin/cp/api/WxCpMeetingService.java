@@ -5,6 +5,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgroundImage;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgrounds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
@@ -1561,5 +1563,22 @@ public interface WxCpMeetingService {
    */
   default void deleteLayouts(String meetingId, List<String> layoutIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现批量删除布局");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98851">添加会议背景</a>。
+   * 上传异步完成，可通过素材上传结果事件确认。
+   *
+   * @param meetingId 会议ID
+   * @param images 每场最多7张PNG图片，至少1920×1080且不超过10MB
+   * @param defaultOrder 默认图片序号，从1开始，省略时为1
+   * @return 新增背景ID、摘要及已选背景ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingBackgrounds addBackgrounds(
+    String meetingId, List<WxCpMeetingBackgroundImage> images, Integer defaultOrder)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现添加会议背景");
   }
 }

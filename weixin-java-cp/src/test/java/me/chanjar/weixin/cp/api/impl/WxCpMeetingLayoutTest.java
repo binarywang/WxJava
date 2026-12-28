@@ -3,6 +3,8 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgroundImage;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBackgrounds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayouts;
@@ -237,5 +239,24 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void deleteLayoutsRejectsInvalidInput() throws Exception {
     service.deleteLayouts("m", Collections.nCopies(21, "01"));
+  }
+
+  @Test
+  public void addBackgrounds() throws Exception {
+    expect("/cgi-bin/meeting/layout/add_background",
+      "{\"selected_background_id\":\"01\",\"background_list\":[{\"background_id\":\"01\","
+      + "\"image_md5\":\"00000000000000000000000000000000\"}]}");
+    WxCpMeetingBackgroundImage image = new WxCpMeetingBackgroundImage()
+      .setImageMd5("00000000000000000000000000000000").setImageUrl("https://example.test/image.png");
+    WxCpMeetingBackgrounds result = service.addBackgrounds("m", Collections.singletonList(image), 1);
+    assertBody("{\"meetingid\":\"m\",\"image_list\":[{\"image_md5\":\"0000000000000000000000000000000"
+      + "0\",\"image_url\":\"https://example.test/image.png\"}],\"default_image_order\":1}");
+    assertEquals(result.getSelectedBackgroundId(), "01");
+    assertEquals(result.getBackgroundList().get(0).getImageMd5(), image.getImageMd5());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void addBackgroundsRejectsInvalidInput() throws Exception {
+    service.addBackgrounds("m", Collections.nCopies(8, new WxCpMeetingBackgroundImage()), null);
   }
 }
