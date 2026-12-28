@@ -22,6 +22,7 @@ public class WxCpMeetingChangeTest {
       {"stop_recording", WxCpConsts.MeetingChangeType.STOP_RECORDING},
       {"recording_complete", WxCpConsts.MeetingChangeType.RECORDING_COMPLETE},
       {"meeting_room_response", WxCpConsts.MeetingChangeType.MEETING_ROOM_RESPONSE},
+      {"modify_meeting", WxCpConsts.MeetingChangeType.MODIFY_MEETING},
     };
   }
 

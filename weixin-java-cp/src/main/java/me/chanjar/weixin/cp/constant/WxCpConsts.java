@@ -806,5 +806,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98783">会议室应答事件</a>。 */
     public static final String MEETING_ROOM_RESPONSE = "meeting_room_response";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/99081">修改会议事件</a>。 */
+    public static final String MODIFY_MEETING = "modify_meeting";
   }
 }
