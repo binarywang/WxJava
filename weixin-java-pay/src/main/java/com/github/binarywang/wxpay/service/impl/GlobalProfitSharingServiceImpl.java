@@ -127,4 +127,21 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(copy));
     return GSON.fromJson(result, GlobalProfitSharingOrder.class);
   }
+
+  @Override
+  public GlobalProfitSharingOrder unfreeze(
+    String transactionId, String outOrderNo, String description, String subMchId)
+    throws WxPayException {
+    checkOrder(transactionId, outOrderNo);
+    if (StringUtils.isBlank(description)) {
+      throw new WxPayException("解冻原因不能为空");
+    }
+    JsonObject body = merchant(subMchId);
+    body.addProperty("transaction_id", transactionId);
+    body.addProperty("out_order_no", outOrderNo);
+    body.addProperty("description", description);
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/orders/unfreeze";
+    String result = payService.postV3WithWechatpaySerial(url, body.toString());
+    return GSON.fromJson(result, GlobalProfitSharingOrder.class);
+  }
 }

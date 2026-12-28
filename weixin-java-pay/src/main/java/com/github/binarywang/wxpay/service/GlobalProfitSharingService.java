@@ -85,4 +85,19 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalProfitSharingOrder requestSharing(GlobalProfitSharingRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024897">解冻剩余资金</a>。
+   * 将剩余未分账金额全部解冻给出资方。不得复用其他分账指令的分账单号。
+   *
+   * @param transactionId 原微信支付订单号
+   * @param outOrderNo 商户分账单号
+   * @param description 解冻原因，供账单展示
+   * @param subMchId 机构或服务商传二级商户号，直连传 null
+   * @return 解冻受理结果，最终状态通过 queryOrder 查询
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingOrder unfreeze(
+    String transactionId, String outOrderNo, String description, String subMchId)
+    throws WxPayException;
 }

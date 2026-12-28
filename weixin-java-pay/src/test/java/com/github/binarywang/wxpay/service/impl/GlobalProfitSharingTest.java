@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import org.testng.annotations.Test;
@@ -81,5 +82,20 @@ public class GlobalProfitSharingTest {
     assertEquals(url, "https://example.com/refund");
     client.getGlobalProfitSharingService().getRefundBillDownloadUrl("2026-01-03", "a+b");
     client.check("GET", "/v3/global/profit-sharing/refunds/bill-download-url?sub_mchid=a%2Bb&bill_date=2026-01-03", null);
+  }
+
+  @Test
+  public void unfreezesAndReadsSponsorSettlement() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"state\":\"FINISHED\",\"receivers\":[{"
+      + "\"detail_type\":\"UNFREEZE_TO_SPONSOR\",\"settlement_currency\":\"HKD\","
+      + "\"settlement_amount\":880,\"rate_value\":83640300,\"result\":\"SUCCESS\"}]}");
+    GlobalProfitSharingOrder order = client.getGlobalProfitSharingService().unfreeze("tx", "bill-2", "余款", null);
+    client.check("POST", "/v3/global/profit-sharing/orders/unfreeze",
+      "{\"transaction_id\":\"tx\",\"out_order_no\":\"bill-2\",\"description\":\"余款\"}");
+    GlobalProfitSharingOrder.Detail detail = order.getReceivers().get(0);
+    assertEquals(detail.getRate().longValue(), 83640300L);
+    assertEquals(detail.getSettlementCurrency(), "HKD");
+    assertEquals(detail.getSettlementAmount().longValue(), 880L);
+    assertEquals(detail.getDetailType(), "UNFREEZE_TO_SPONSOR");
   }
 }
