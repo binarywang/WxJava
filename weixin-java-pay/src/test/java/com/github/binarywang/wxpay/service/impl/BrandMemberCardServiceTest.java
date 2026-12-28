@@ -448,4 +448,31 @@ public class BrandMemberCardServiceTest {
   public void distinguishesDecisionFromFinalExchangeState() throws Exception {
     service.confirmPointsExchange(exchangeEvent(), "POINT_EXCHANGE_COUPON_SUCCESS", null);
   }
+
+  @Test
+  public void syncsExactPointsBalance() throws Exception {
+    for (long balance : new long[]{0, 4294967296L}) {
+      client.expect("POST", "/v3/brand/partner/card-member/user-points/sync",
+        "{\"brand_id\":\"01\",\"card_id\":\"02\",\"openid\":\"user\",\"user_card_code\":\"0003\","
+          + "\"out_request_no\":\"NO_1-A\",\"point_balance\":" + balance + "}");
+      PointsBalanceResult result = service.syncPointsBalance(exchangeEvent(), "NO_1-A", balance);
+      assertEquals(client.body.entrySet().size(), 6);
+      assertEquals(client.body.get("out_request_no").getAsString(), "NO_1-A");
+      assertTrue(client.body.getAsJsonPrimitive("point_balance").isNumber());
+      assertEquals(client.body.get("point_balance").getAsLong(), balance);
+      assertEquals(result.getPointBalance().longValue(), balance);
+      assertEquals(result.getOutRequestNo(), "NO_1-A");
+      assertEquals(result.getUserCardCode(), "0003");
+    }
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsInvalidBalanceRequestNumber() throws Exception {
+    service.syncPointsBalance(exchangeEvent(), "invalid/number", 1);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresMemberCodeToSyncPoints() throws Exception {
+    service.syncPointsBalance(exchangeEvent().setUserCardCode(null), "NO_1", 1);
+  }
 }

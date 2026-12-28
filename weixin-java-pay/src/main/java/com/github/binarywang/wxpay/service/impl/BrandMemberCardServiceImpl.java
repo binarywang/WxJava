@@ -462,4 +462,21 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-points/exchange-coupon/confirm";
     return GSON.fromJson(payService.postV3(url, body.toString()), PointsExchangeResult.class);
   }
+
+  private void checkRequestNo(String number, int maxLength) throws WxPayException {
+    if (number == null || number.length() > maxLength || !number.matches("[0-9a-zA-Z_-]+")) {
+      throw new WxPayException("商家请求单号过长或包含无效字符");
+    }
+  }
+
+  @Override
+  public PointsBalanceResult syncPointsBalance(
+    MemberCardIdentity card, String outRequestNo, long pointBalance) throws WxPayException {
+    JsonObject body = identityBody(card, 16);
+    checkRequestNo(outRequestNo, 128);
+    body.addProperty("out_request_no", outRequestNo);
+    body.addProperty("point_balance", pointBalance);
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-points/sync";
+    return GSON.fromJson(payService.postV3(url, body.toString()), PointsBalanceResult.class);
+  }
 }

@@ -201,4 +201,17 @@ public interface BrandMemberCardService {
    */
   PointsExchangeResult confirmPointsExchange(
     PointsExchangeEvent event, String result, String rejectReason) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015897280">同步积分余额</a>。
+   * 商家主动同步或在收到 {@link #parsePointsSyncNotification} 解析的查询通知后调用，重试复用原请求单号。
+   *
+   * @param card 会员身份，可直接使用积分同步通知的解密结果
+   * @param outRequestNo 商家唯一请求单号，最多128位英文字母、数字、连字符或下划线
+   * @param pointBalance 当前积分余额
+   * @return 同步后的积分余额、会员身份和商家请求单号
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PointsBalanceResult syncPointsBalance(
+    MemberCardIdentity card, String outRequestNo, long pointBalance) throws WxPayException;
 }
