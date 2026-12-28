@@ -1593,4 +1593,16 @@ public interface WxCpMeetingService {
   default void setDefaultBackground(String meetingId, String backgroundId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现设置会议默认背景");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98856">获取会议背景列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @return 当前背景ID与背景列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingBackgrounds listBackgrounds(String meetingId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议背景列表");
+  }
 }
