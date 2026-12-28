@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalCertificates;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
@@ -14,12 +15,21 @@ import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.util.AesUtils;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
@@ -204,5 +214,52 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/settle/settlements"
       + GlobalPayUtils.query(params);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalSettlementResult.class);
+  }
+
+  @Override
+  public GlobalCertificates downloadCertificates() throws WxPayException {
+    String key = payService.getConfig().getApiV3Key();
+    if (key == null || key.getBytes(StandardCharsets.UTF_8).length != 32) {
+      throw new WxPayException("下载境外平台证书须配置 32 字节 APIv3 密钥");
+    }
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/certificates";
+    String body = payService.getV3WithWechatPaySerial(url);
+    try {
+      GlobalCertificates result = GSON.fromJson(body, GlobalCertificates.class);
+      if (result == null || result.getData() == null || result.getData().isEmpty()) {
+        throw new WxPayException("境外平台证书列表为空");
+      }
+      AesUtils aes = new AesUtils(key.getBytes(StandardCharsets.UTF_8));
+      CertificateFactory factory = CertificateFactory.getInstance("X.509");
+      for (GlobalCertificates.Entry entry : result.getData()) {
+        decryptCertificate(entry, aes, factory);
+      }
+      return result;
+    } catch (GeneralSecurityException | IOException | RuntimeException e) {
+      throw new WxPayException("境外平台证书解析或解密失败", e);
+    }
+  }
+
+  private void decryptCertificate(GlobalCertificates.Entry entry, AesUtils aes, CertificateFactory factory)
+    throws GeneralSecurityException, IOException, WxPayException {
+    if (entry == null || StringUtils.isAnyBlank(entry.getSerialNo(), entry.getEffectiveTime(), entry.getExpireTime())
+      || !entry.getSerialNo().matches("[0-9a-fA-F]{1,40}")
+      || !OffsetDateTime.parse(entry.getEffectiveTime()).isBefore(OffsetDateTime.parse(entry.getExpireTime()))) {
+      throw new WxPayException("境外平台证书元数据无效");
+    }
+    GlobalCertificates.EncryptedCertificate encrypted = entry.getEncryptCertificate();
+    if (encrypted == null || !"AEAD_AES_256_GCM".equals(encrypted.getAlgorithm())
+      || !"certificate".equals(encrypted.getAssociatedData())
+      || StringUtils.isAnyBlank(encrypted.getNonce(), encrypted.getCiphertext())) {
+      throw new WxPayException("境外平台证书加密参数无效");
+    }
+    String pem = aes.decryptToString(encrypted.getAssociatedData().getBytes(StandardCharsets.UTF_8),
+      encrypted.getNonce().getBytes(StandardCharsets.UTF_8), encrypted.getCiphertext());
+    X509Certificate certificate = (X509Certificate) factory.generateCertificate(
+      new ByteArrayInputStream(pem.getBytes(StandardCharsets.UTF_8)));
+    if (!certificate.getSerialNumber().equals(new BigInteger(entry.getSerialNo(), 16))) {
+      throw new WxPayException("境外平台证书序列号不匹配");
+    }
+    entry.setCertificate(certificate);
   }
 }

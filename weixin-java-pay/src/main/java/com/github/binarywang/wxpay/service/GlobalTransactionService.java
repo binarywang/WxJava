@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalCertificates;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
@@ -151,5 +152,18 @@ public interface GlobalTransactionService {
    */
   default GlobalSettlementResult querySettlements(GlobalSettlementRequest request) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持查询结算资金明细");
+  }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013878">下载平台证书</a>。
+   * 通过已配置验签器的 APIv3 客户端下载并使用 APIv3 密钥解密。不会自动导入或替换验签器。
+   * 轮换时可能提前返回尚未生效的证书，使用前须核对平台时间和证书有效期。
+   *
+   * @return 证书列表，含原始加密数据、平台启用和弃用时间、已解密的 X.509 证书
+   * @throws WxPayException 参数校验或微信支付请求失败
+   * @throws UnsupportedOperationException 当前实现不提供此功能
+   */
+  default GlobalCertificates downloadCertificates() throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持下载平台证书");
   }
 }
