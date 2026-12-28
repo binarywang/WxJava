@@ -72,16 +72,7 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
 
   @Override
   public PaidResult decryptPaidNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException {
-    BusinessCircleNotifyData.Resource resource = data.getResource();
-    String cipherText = resource.getCipherText();
-    String associatedData = resource.getAssociatedData();
-    String nonce = resource.getNonce();
-    String apiV3Key = this.payService.getConfig().getApiV3Key();
-    try {
-      return GSON.fromJson(AesUtils.decryptToString(associatedData, nonce, cipherText, apiV3Key), PaidResult.class);
-    } catch (GeneralSecurityException | IOException e) {
-      throw new WxPayException("解析报文异常！", e);
-    }
+    return decryptResource(data, PaidResult.class);
   }
 
   @Override
@@ -192,5 +183,17 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
       throw new WxPayException("商圈授权结果缺少会员或授权信息");
     }
     return new BusinessCircleNotification<>(raw, event);
+  }
+
+  @Override
+  public BusinessCircleNotification<PaidResult> parsePaymentNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    BusinessCircleNotifyData raw = verifiedNotice(data, header, "MALL_TRANSACTION.SUCCESS");
+    PaidResult paid = decryptResource(raw, PaidResult.class);
+    if (paid == null || paid.getAmount() == null || StringUtils.isAnyBlank(paid.getMchid(),
+      paid.getTransactionId(), paid.getOpenid(), paid.getAppid())) {
+      throw new WxPayException("商圈支付通知缺少交易信息");
+    }
+    return new BusinessCircleNotification<>(raw, paid);
   }
 }

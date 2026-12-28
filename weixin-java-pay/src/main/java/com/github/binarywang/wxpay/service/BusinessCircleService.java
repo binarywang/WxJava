@@ -40,6 +40,13 @@ public interface BusinessCircleService {
    */
   BusinessCircleNotifyData parseNotifyData(String data, SignatureHeader header) throws WxPayException;
 
+  /**
+   * 解密已验签的商圈通知资源，此方法不校验事件类型。
+   *
+   * @param data 调用方已验签的通知
+   * @return 支付结果，接收回调推荐使用 parsePaymentNotification
+   * @throws WxPayException 解密或解析失败
+   */
   PaidResult decryptPaidNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException;
 
   RefundResult decryptRefundNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException;
@@ -101,5 +108,20 @@ public interface BusinessCircleService {
   default BusinessCircleNotification<PointsAuthorizationEvent> parseAuthorizationNotification(
     String data, SignatureHeader header) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持商圈会员积分服务授权结果通知");
+  }
+
+  /**
+   * 商圈会员场内支付结果通知（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012285856">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012076414">服务商</a>）。
+   * 按通知ID幂等处理，核对订单和金额后同步积分结果。
+   *
+   * @param data 未经修改的原始通知正文
+   * @param header 微信支付签名头，四项均必填
+   * @return 通知及消费金额、订单号、可选的手动积分标记
+   * @throws WxPayException 验签、解密失败或通知不符合预期
+   * @throws UnsupportedOperationException 当前实现不支持此操作
+   */
+  default BusinessCircleNotification<PaidResult> parsePaymentNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持商圈会员场内支付结果通知");
   }
 }

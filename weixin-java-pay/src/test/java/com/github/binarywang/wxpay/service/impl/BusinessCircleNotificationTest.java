@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
+import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorizationEvent;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -92,5 +93,28 @@ public class BusinessCircleNotificationTest {
     String data = body(AUTH, "transaction", null,
       "{\"openid\":\"user\",\"code\":\"03\",\"mchid\":\"001\",\"auth_type\":\"REGISTERED_MODE\"}");
     service.parseAuthorizationNotification(data, sign(data));
+  }
+
+  private static final String PAYMENT = "{\"mchid\":\"001\",\"merchant_name\":\"商户\",\"shop_name\":\"门店\","
+    + "\"shop_number\":\"03\",\"appid\":\"app\",\"openid\":\"user\",\"time_end\":\"2026-01-01T00:00:00Z\","
+    + "\"transaction_id\":\"tx\",\"amount\":135}";
+
+  @Test
+  public void readsManualAndAutomaticPayments() throws Exception {
+    String event = "MALL_TRANSACTION.SUCCESS";
+    String data = body(event, CARD, null, PAYMENT);
+    BusinessCircleNotification<PaidResult> notice = service.parsePaymentNotification(data, sign(data));
+    assertNull(notice.getResult().getCommitTag());
+    assertEquals(notice.getResult().getTransactionId(), "tx");
+    assertEquals(notice.getResult().getAmount().intValue(), 135);
+    assertEquals(service.decryptPaidNotifyDataResource(notice.getRawData()).getShopNumber(), "03");
+    String manual = body(event, CARD, "test", PAYMENT.replace("}", ",\"commit_tag\":\"manual\"}"));
+    assertEquals(service.parsePaymentNotification(manual, sign(manual)).getResult().getCommitTag(), "manual");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMisroutedPayment() throws Exception {
+    String data = body(AUTH, CARD, null, PAYMENT);
+    service.parsePaymentNotification(data, sign(data));
   }
 }
