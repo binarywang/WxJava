@@ -38,4 +38,15 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   MembershipTemplate getTemplate(String brandId, String cardId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336977">修改会员卡模板信息</a>。
+   * 开启主动入会所需的权益、回调地址及协议可以已配置或本次补齐。卡类型和分配方式不可修改。
+   *
+   * @param cardId 会员卡模板ID
+   * @param changes 品牌ID和至少一项修改内容，未指定的字段保持原值
+   * @return 更新后的模板
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MembershipTemplate updateTemplate(String cardId, MembershipTemplateConfig changes) throws WxPayException;
 }

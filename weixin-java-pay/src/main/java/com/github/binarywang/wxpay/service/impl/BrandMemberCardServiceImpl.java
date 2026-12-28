@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.service.BrandMemberCardService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -133,5 +134,19 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String path = String.format("/v3/brand/partner/card-member/cards/%s", pathId(cardId));
     String url = payService.getPayBaseUrl() + path + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId);
     return GSON.fromJson(payService.getV3(url), MembershipTemplate.class);
+  }
+
+  @Override
+  public MembershipTemplate updateTemplate(String cardId, MembershipTemplateConfig changes) throws WxPayException {
+    if (changes == null) {
+      throw new WxPayException("请指定模板修改内容");
+    }
+    checkConfig(changes);
+    JsonObject body = GSON.toJsonTree(changes, MembershipTemplateConfig.class).getAsJsonObject();
+    if (body.size() == 1) {
+      throw new WxPayException("除品牌ID外请至少指定一项修改内容");
+    }
+    String path = String.format("/v3/brand/partner/card-member/cards/%s", pathId(cardId));
+    return GSON.fromJson(payService.patchV3(payService.getPayBaseUrl() + path, body.toString()), MembershipTemplate.class);
   }
 }

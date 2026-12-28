@@ -136,4 +136,30 @@ public class BrandMemberCardServiceTest {
   public void requiresCardId() throws Exception {
     service.getTemplate("01", "..");
   }
+
+  @Test
+  public void patchesOnlyMutableFieldsAndPreservesOmittedJoinSetting() throws Exception {
+    String path = "/v3/brand/partner/card-member/cards/002";
+    client.expect("PATCH", path, "{\"card_id\":\"002\",\"support_user_active_join\":false}");
+    MembershipTemplate changes = new MembershipTemplate().setCardId("002").setState("CARD_EFFECTIVE");
+    changes.setAppid("app").setCodeMode("SYSTEM_ALLOCATE").setOutRequestNo("request");
+    changes.setBrandId("01").setNeedPinned(false);
+    assertFalse(service.updateTemplate("002", changes).getSupportUserActiveJoin());
+    assertEquals(client.body.toString(), "{\"brand_id\":\"01\",\"need_pinned\":false}");
+    service.updateTemplate("002", new MembershipTemplateConfig().setBrandId("01").setSupportUserActiveJoin(true));
+    assertTrue(client.body.get("support_user_active_join").getAsBoolean());
+    service.updateTemplate("002", new MembershipTemplateConfig().setBrandId("01").setSupportUserActiveJoin(false));
+    assertFalse(client.body.get("support_user_active_join").getAsBoolean());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsEmptyTemplateUpdate() throws Exception {
+    service.updateTemplate("002", new MembershipTemplateConfig().setBrandId("01"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsIncompleteDateRange() throws Exception {
+    service.updateTemplate("002", new MembershipTemplateConfig().setBrandId("01").setValidDateInformation(
+      new MembershipValidity().setType("FIX_TIME_RANGE").setAvailableBeginTime("2027-01-01T00:00:00Z")));
+  }
 }
