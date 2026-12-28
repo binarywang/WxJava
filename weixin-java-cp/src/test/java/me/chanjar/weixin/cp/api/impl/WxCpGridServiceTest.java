@@ -56,4 +56,17 @@ public class WxCpGridServiceTest {
   public void requiresParentForSecondLevel() throws Exception {
     new WxCpGridServiceImpl(cp).addCategory("name", 2, null);
   }
+
+  @Test
+  public void updatesNameAndParent() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/update_cata";
+    String json = "{\"category_name\":\"照明\",\"level\":2,\"parent_category_id\":\"002\",\"category_id\":\"003\"}";
+    when(cp.post(url, json)).thenReturn("{\"errcode\":0}");
+    assertTrue(new WxCpGridServiceImpl(cp).updateCategory("003", "照明", 2, "002").success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsLongNames() throws Exception {
+    new WxCpGridServiceImpl(cp).updateCategory("001", "1234567890123456789012345678901", 1, null);
+  }
 }

@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 
@@ -31,5 +32,20 @@ public interface WxCpGridService {
    * @throws IllegalArgumentException 参数为空或不符合接口约束
    */
   WxCpGridCategoryResult addCategory(String categoryName, int level, String parentCategoryId)
+    throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94537">修改网格事件分类</a>。
+   *
+   * @param categoryId 分类 ID
+   * @param categoryName 分类名，最多 30 个字，同一一级分类下的二级分类名称须唯一
+   * @param level 层级，1 或 2
+   * @param parentCategoryId 所属一级分类 ID，二级分类必填，一级分类忽略
+   * @return 修改结果
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 参数为空或不符合接口约束
+   */
+  WxCpBaseResp updateCategory(
+    String categoryId, String categoryName, int level, String parentCategoryId)
     throws WxErrorException;
 }

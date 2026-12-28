@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpGridService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -53,5 +54,21 @@ public class WxCpGridServiceImpl implements WxCpGridService {
     throws WxErrorException {
     JsonObject body = category(categoryName, level, parentCategoryId);
     return WxCpGsonBuilder.create().fromJson(post(ADD_CATA, body), WxCpGridCategoryResult.class);
+  }
+
+  private void checkId(String categoryId) {
+    if (StringUtils.isBlank(categoryId)) {
+      throw new IllegalArgumentException("网格事件分类 ID 不能为空");
+    }
+  }
+
+  @Override
+  public WxCpBaseResp updateCategory(
+    String categoryId, String categoryName, int level, String parentCategoryId)
+    throws WxErrorException {
+    checkId(categoryId);
+    JsonObject body = category(categoryName, level, parentCategoryId);
+    body.addProperty("category_id", categoryId);
+    return WxCpBaseResp.fromJson(post(UPDATE_CATA, body));
   }
 }
