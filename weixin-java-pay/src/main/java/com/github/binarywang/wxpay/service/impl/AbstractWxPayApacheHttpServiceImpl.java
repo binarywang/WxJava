@@ -462,6 +462,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
   private static boolean isSensitiveV3Url(String url) {
     String path = java.net.URI.create(url).getPath();
     return path.contains("/v3/brand/") || path.contains("/v3/marketing/partner/product-coupon/")
+      || path.contains("/v3/marketing/partnerships")
       || path.contains("/v3/fund-app/mch-transfer/elecsign/")
       || path.contains("/v3/global/merchants")
       || path.contains("/v3/global/customs/")
@@ -518,6 +519,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/global/merchants")) {
       return "[global-merchants]";
+    }
+    if (url.contains("/v3/marketing/partnerships")) {
+      return "[partnership]";
     }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;

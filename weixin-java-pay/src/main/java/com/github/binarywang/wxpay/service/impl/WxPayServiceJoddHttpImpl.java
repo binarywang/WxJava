@@ -13,6 +13,7 @@ import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.GlobalRefundService;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
+import com.github.binarywang.wxpay.service.MarketingPartnershipService;
 import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.SmartGuideService;
@@ -321,5 +322,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
         response.close();
       }
     }
+  }
+
+  @Override
+  public MarketingPartnershipService getMarketingPartnershipService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 代金券和商家券的委托营销授权，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

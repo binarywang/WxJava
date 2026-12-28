@@ -1988,4 +1988,12 @@ public interface WxPayService {
   default String getV2(String url) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持微信支付 V2 GET");
   }
+
+  /**
+   * @return 代金券和商家券的委托营销授权
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default MarketingPartnershipService getMarketingPartnershipService() {
+    return new com.github.binarywang.wxpay.service.impl.MarketingPartnershipServiceImpl(this);
+  }
 }
