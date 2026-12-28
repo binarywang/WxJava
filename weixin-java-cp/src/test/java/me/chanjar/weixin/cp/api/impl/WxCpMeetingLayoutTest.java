@@ -317,4 +317,16 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
     service.deleteBackground("m", selected);
     assertEquals(body.get("background_id").getAsString(), "01");
   }
+
+  @Test
+  public void deleteBackgrounds() throws Exception {
+    expect("/cgi-bin/meeting/layout/batch_delete_background", "{\"errcode\":0}");
+    service.deleteBackgrounds("m", Arrays.asList("01", "02"));
+    assertBody("{\"meetingid\":\"m\",\"background_id_list\":[\"01\",\"02\"]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deleteBackgroundsRejectsInvalidInput() throws Exception {
+    service.deleteBackgrounds("m", Collections.singletonList(""));
+  }
 }

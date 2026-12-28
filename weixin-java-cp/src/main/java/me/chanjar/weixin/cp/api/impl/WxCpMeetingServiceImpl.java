@@ -1701,4 +1701,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("background_id", backgroundId);
     sendMeeting(MEETING_DELETE_BACKGROUND, body);
   }
+
+  @Override
+  public void deleteBackgrounds(String meetingId, List<String> backgroundIds) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(backgroundIds);
+    body.add("background_id_list", WxCpGsonBuilder.create().toJsonTree(backgroundIds));
+    sendMeeting(MEETING_DELETE_BACKGROUNDS, body);
+  }
 }
