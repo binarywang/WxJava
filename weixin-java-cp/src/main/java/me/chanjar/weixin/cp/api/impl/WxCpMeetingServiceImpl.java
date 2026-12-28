@@ -27,6 +27,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
@@ -37,6 +38,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomCall;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
@@ -1038,5 +1040,28 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingRoomInventory getRoomInventory() throws WxErrorException {
     return postMeeting(MEETING_GET_ROOM_INVENTORY, new JsonObject(), WxCpMeetingRoomInventory.class);
+  }
+
+  private JsonObject roomCall(String meetingId, String roomId, WxCpMeetingMraAddress address) {
+    JsonObject body = meetingRequest(meetingId);
+    if (StringUtils.isNotBlank(roomId) == (address != null)) {
+      throw new IllegalArgumentException("会议室ID与MRA地址必须指定其中一个");
+    }
+    if (address == null) {
+      body.addProperty("meeting_room_id", roomId);
+    } else {
+      Integer protocol = address.getProtocol();
+      if (protocol == null || (protocol != 1 && protocol != 2) || StringUtils.isBlank(address.getDialString())) {
+        throw new IllegalArgumentException("须指定SIP或H.323协议信令地址");
+      }
+      body.add("mra_address", WxCpGsonBuilder.create().toJsonTree(address));
+    }
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingRoomCall callRoom(
+    String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
+    return postMeeting(MEETING_CALL_ROOM, roomCall(meetingId, roomId, address), WxCpMeetingRoomCall.class);
   }
 }

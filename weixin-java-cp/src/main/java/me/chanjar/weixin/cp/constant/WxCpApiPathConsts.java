@@ -633,6 +633,9 @@ public interface WxCpApiPathConsts {
     /** 获取Rooms会议室资源。 */
     String MEETING_GET_ROOM_INVENTORY = "/cgi-bin/meeting/rooms/get_inventory";
 
+    /** 呼叫Rooms会议室。 */
+    String MEETING_CALL_ROOM = "/cgi-bin/meeting/rooms/call";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

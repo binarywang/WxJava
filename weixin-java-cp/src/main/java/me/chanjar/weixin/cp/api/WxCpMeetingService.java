@@ -18,6 +18,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
@@ -28,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomCall;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
@@ -1028,5 +1030,20 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRoomInventory getRoomInventory() throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室资源");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98804">呼叫Rooms会议室</a>。
+   *
+   * @param meetingId 会议ID
+   * @param roomId Rooms会议室ID，与MRA地址二选一
+   * @param address MRA呼叫地址，与会议室ID二选一
+   * @return 呼叫ID，可用于取消本次呼叫
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomCall callRoom(
+    String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现呼叫Rooms会议室");
   }
 }

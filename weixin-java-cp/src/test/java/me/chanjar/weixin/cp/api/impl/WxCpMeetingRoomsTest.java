@@ -2,6 +2,8 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomCall;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
@@ -172,5 +174,24 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
     assertEquals(result.getSpecialUsedCount().longValue(), 4L);
     assertEquals(result.getNormalExpiredCount().longValue(), 0L);
     assertEquals(result.getSpecialExpiredCount().longValue(), 2L);
+  }
+
+  @Test
+  public void callRoom() throws Exception {
+    expect("/cgi-bin/meeting/rooms/call", "{\"invite_id\":\"0002\"}");
+    WxCpMeetingMraAddress address = new WxCpMeetingMraAddress().setProtocol(1).setDialString("room@example.test");
+    WxCpMeetingRoomCall result = service.callRoom("m", null, address);
+    assertBody("{\"meetingid\":\"m\",\"mra_address\":{\"protocol\":1,\"dial_string\":\"room@example.test\"}}");
+    assertEquals(result.getInviteId(), "0002");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void callRoomRejectsInvalidInput() throws Exception {
+    service.callRoom("m", "01", new WxCpMeetingMraAddress());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsIncompleteMraAddress() throws Exception {
+    service.callRoom("m", null, new WxCpMeetingMraAddress().setProtocol(2));
   }
 }
