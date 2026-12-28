@@ -5,6 +5,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
@@ -1150,5 +1151,21 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingCallout callOut(String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现批量外呼");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98824">获取会议的外呼状态</a>。
+   * 包含客户端、API和网页的外呼，网络研讨会暂不支持。
+   *
+   * @param meetingId 会议ID
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认20，最多100
+   * @return 各号码的外呼状态、临时成员ID和下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingCalloutStatus getCalloutStatus(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议的外呼状态");
   }
 }

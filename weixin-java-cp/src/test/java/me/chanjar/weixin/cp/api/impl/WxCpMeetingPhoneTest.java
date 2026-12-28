@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import org.testng.annotations.Test;
 
@@ -31,5 +32,23 @@ public class WxCpMeetingPhoneTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresAreaForCalls() throws Exception {
     service.callOut("01", Collections.singletonList(new WxCpMeetingPhone().setPhone("000")));
+  }
+
+  @Test
+  public void getCalloutStatus() throws Exception {
+    expect("/cgi-bin/meeting/phone/get_callout_status",
+      "{\"phone_numbers\":[{\"area\":86,\"phone\":\"000000\",\"extension_number\":\"001\","
+      + "\"status\":\"connected\",\"tmp_openid\":\"t\"}],\"next_cursor\":\"next\",\"has_more\":true}");
+    WxCpMeetingCalloutStatus result = service.getCalloutStatus("01", "page", 100);
+    assertBody("{\"meetingid\":\"01\",\"cursor\":\"page\",\"limit\":100}");
+    assertEquals(result.getPhoneNumbers().get(0).getTmpOpenId(), "t");
+    assertEquals(result.getPhoneNumbers().get(0).getPhone(), "000000");
+    assertEquals(result.getNextCursor(), "next");
+    assertTrue(result.getHasMore());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getCalloutStatusRejectsInvalidInput() throws Exception {
+    service.getCalloutStatus("01", null, 101);
   }
 }

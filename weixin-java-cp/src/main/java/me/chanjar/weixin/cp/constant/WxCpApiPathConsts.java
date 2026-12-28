@@ -657,6 +657,9 @@ public interface WxCpApiPathConsts {
     /** 批量外呼。 */
     String MEETING_CALL_OUT = "/cgi-bin/meeting/phone/callout";
 
+    /** 获取会议的外呼状态。 */
+    String MEETING_GET_CALLOUT_STATUS = "/cgi-bin/meeting/phone/get_callout_status";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

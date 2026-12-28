@@ -14,6 +14,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCalloutStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
@@ -1151,5 +1152,13 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingCallout callOut(String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
     return postMeeting(MEETING_CALL_OUT, phoneRequest(meetingId, numbers, 50), WxCpMeetingCallout.class);
+  }
+
+  @Override
+  public WxCpMeetingCalloutStatus getCalloutStatus(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    page(body, cursor, limit, 100);
+    return postMeeting(MEETING_GET_CALLOUT_STATUS, body, WxCpMeetingCalloutStatus.class);
   }
 }
