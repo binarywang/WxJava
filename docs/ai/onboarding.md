@@ -868,7 +868,7 @@ MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。�
 
 审查[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，不代表生产事务或后台消费者已经验证。
 
-- `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
+- `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。支持[自定义业务包名](templates/README.md#使用业务项目包名)，按源码目录与实际全限定类名匹配。启动模块内存在多份同名流程测试时，`fixture` 为 `ambiguous`，需人工确认。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
 - `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。回调或消息端的 Controller、Service 更新后都要重新测试。
 - 增量快照在回调步骤记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
 

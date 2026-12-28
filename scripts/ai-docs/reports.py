@@ -206,14 +206,14 @@ def gradle_inputs(project, builds):
 def flow_result(project, flow, matches, steps, shared_timestamp):
   """Require every reference method in the same current class report."""
   sources = {flow["file"]}
-  module = flow["module"]
+  folder = flow["module"] / "src/main/java" / flow["package"].replace(".", "/")
   for step in steps:
     review = step["review"]
     sources.update(call["file"] for call in review["calls"])
     sources.update(business_sources(review.get("business", {})))
     stem = TEMPLATES[step["scenario"]][1]
     for role in ("Controller", "Service"):
-      sources.add(module / "src/main/java/example/wxjava" / (stem + role + ".java"))
+      sources.add(folder / (stem + role + ".java"))
   execution, methods = latest_result(project, matches, sources, shared_timestamp)
   if flow["fixture"] != "matched":
     execution, methods = {"status": "unknown"}, {}
@@ -235,9 +235,10 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     names[startup][STARTER_TEST] = {STARTER_METHOD}
     module = Path(startup).parent
     inputs = {starter["file"], module / "src/main/resources/application-wxjava.yaml"}
+    folder = module / "src/main/java" / starter["package"].replace(".", "/")
     for stem in starter["controllers"]:
       for role in ("Controller", "Service"):
-        inputs.add(module / "src/main/java/example/wxjava" / (stem + role + ".java"))
+        inputs.add(folder / (stem + role + ".java"))
   if flow:
     flow_build = owner_build(flow["file"], builds)
     names[flow_build].setdefault(flow["class"], set()).update(flow["methods"])

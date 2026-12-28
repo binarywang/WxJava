@@ -10,14 +10,16 @@ if __package__:
   from .doctor import configuration_entries
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
-  from .templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
+  from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
+                          scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                         MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
   from doctor import configuration_entries
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
-  from templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
+  from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
+                          scoped_configuration, valid_package)
 
 
 CONFIGURATION_ADVICE = {
@@ -60,12 +62,27 @@ def configuration_issue(key, value, bindings, agent_id_type=None):
   return None
 
 
-def collect(path, relative, scenarios, evidence, startup):
+def collect_flow(flow, relative, raw):
+  base = flow["module"] / "src/test/java"
+  if relative.name != Path(flow["file"]).name or base not in relative.parents:
+    return
+  package = ".".join(relative.parent.relative_to(base).parts)
+  if not valid_package(package) or relative.parent != base / package.replace(".", "/"):
+    return
+  if flow["fixture"] != "missing":
+    flow["fixture"] = "ambiguous"
+    return
+  matched = any(raw == code.replace(DEFAULT_PACKAGE, package) for code in flow["sources"])
+  flow.update({"file": relative.as_posix(), "package": package, "class": package + "." + relative.stem,
+               "fixture": "matched" if matched else "modified"})
+
+
+def collect(path, relative, scenarios, evidence, startup, is_test):
   if path.suffix != ".java":
-    if path.name == "lombok.config" and "test" not in relative.parts:
+    if path.name == "lombok.config" and not is_test:
       evidence["lombok"][relative.parent] = relative.as_posix()
       return
-    if "test" not in relative.parts and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
+    if not is_test and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       try:
         # Keep comparisons local to this file. Never put account names or scalar values in the report.
         tenant_ids = {}
@@ -100,7 +117,7 @@ def collect(path, relative, scenarios, evidence, startup):
   try:
     raw = path.read_text(encoding="utf-8")
     keyed = None
-    if LAUNCH_PREFIX.keys() & scenarios.keys() and "test" not in relative.parts and "createOrderV3" in raw:
+    if LAUNCH_PREFIX.keys() & scenarios.keys() and not is_test and "createOrderV3" in raw:
       # Keep only known keys locally. Mask them at equal width for the shared call graph.
       keyed = clean(raw, keep_literals=LAUNCH_LITERALS)
       source = re.sub(r'"[a-zA-Z]+"', lambda m: " " * len(m[0]), keyed)
@@ -109,10 +126,10 @@ def collect(path, relative, scenarios, evidence, startup):
   except (OSError, UnicodeError):
     evidence["unreadable"] += 1
     return
-  if "test" in relative.parts:
+  if is_test:
     flow = evidence.get("flow")
-    if flow and relative.as_posix() == flow["file"]:
-      flow["fixture"] = "matched" if raw in flow["sources"] else "modified"
+    if flow and startup:
+      collect_flow(flow, relative, raw)
     wiring_method = None
     if relative == evidence["startupModule"] / STARTER_FILE:
       # A context check exercises wiring, not any specific SDK business method.
@@ -121,7 +138,10 @@ def collect(path, relative, scenarios, evidence, startup):
           and re.search(r"@Test\s+public\s+void\s+" + STARTER_METHOD + r"\s*\(\s*\)", source)):
         selected = {stem: scenario for stem, scenario in CONTROLLER_SCENARIOS.items()
                     if f"assertNotNull(context.getBean({stem}Controller.class))" in source}
-        evidence["starterTest"] = {"file": relative.as_posix(), "controllers": selected}
+        imports = re.findall(r"\bimport\s+([\w.]+)\.\*\s*;", source)
+        packages = [name for name in imports if valid_package(name) and f'@ComponentScan("{name}")' in raw]
+        if len(packages) == 1:
+          evidence["starterTest"] = {"file": relative.as_posix(), "controllers": selected, "package": packages[0]}
         wiring_method = STARTER_METHOD
     collect_tests(source, relative, scenarios, evidence, wiring_method=wiring_method)
     return

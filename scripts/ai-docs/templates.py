@@ -215,6 +215,31 @@ def junit_test(code):
   return code
 
 
+DEFAULT_PACKAGE = "example.wxjava"
+JAVA_RESERVED = set("""
+  abstract assert boolean break byte case catch char class const continue default do double else enum extends
+  final finally float for goto if implements import instanceof int interface long native new package private
+  protected public return short static strictfp super switch synchronized this throw throws transient try void
+  volatile while true false null _
+""".split())
+
+
+def valid_package(name):
+  return (isinstance(name, str) and len(name) <= 200
+          and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*", name) is not None
+          and not JAVA_RESERVED.intersection(name.split("."))
+          and name.split(".")[0] != "java" and name != "example.starter")
+
+
+def relocate(result, package):
+  """Rewrite only reviewed template sources, never files in the user's application."""
+  for row in result["files"]:
+    if row["path"].endswith(".java"):
+      row["path"] = row["path"].replace("/example/wxjava/", "/" + package.replace(".", "/") + "/")
+      row["content"] = row["content"].replace(DEFAULT_PACKAGE, package)
+  result["javaPackage"] = package
+
+
 def flow_reference(root, scenarios, module):
   """Identify the reviewed flow fixture in the selected startup module."""
   for required, filename in FLOW_TESTS:
@@ -226,12 +251,15 @@ def flow_reference(root, scenarios, module):
     if not methods or len(set(methods)) != code.count("@Test"):
       continue
     return {"module": module, "file": (module / "src/test/java/example/wxjava" / filename).as_posix(),
-            "class": "example.wxjava." + path.stem, "methods": methods,
+            "class": DEFAULT_PACKAGE + "." + path.stem, "package": DEFAULT_PACKAGE, "methods": methods,
             "sources": (code, junit_test(code)), "fixture": "missing"}
 
 
-def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None):
+def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None,
+            java_package=None):
   """Optionally add a standalone Maven build without running it or reading a project's POM."""
+  if java_package is not None and (part == "config" or not valid_package(java_package)):
+    raise ValueError("Java 包名仅适用于源码模板，请用点分隔合法英文标识符，避开 java 命名空间和 example.starter")
   if test_framework is not None and part not in ("all", "test"):
     raise ValueError("选择测试框架需要 all 或 test 模板")
   framework = select_test_framework(test_framework, local)
@@ -248,12 +276,13 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
       for row in result["files"]:
         if row["role"] == "test":
           row["content"] = junit_test(row["content"])
-  if maven_sdk is None:
-    return result
-  if part != "all":
-    raise ValueError("独立 Maven 测试工程仅支持完整模板 all")
-  result = add_maven(result, specs, maven_sdk, local)
-  add_starter_test(root, result, specs.values())
+  if maven_sdk is not None:
+    if part != "all":
+      raise ValueError("独立 Maven 测试工程仅支持完整模板 all")
+    result = add_maven(result, specs, maven_sdk, local)
+    add_starter_test(root, result, specs.values())
+  if java_package is not None:
+    relocate(result, java_package)
   return result
 
 

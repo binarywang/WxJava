@@ -65,13 +65,15 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   for module, path in selected_files:
     relative = path.relative_to(project)
     startup = module == evidence["startupModule"]
+    parts = relative.relative_to(module).parts
+    is_test = parts[:2] != ("src", "main") and "test" in parts
     config = re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name)
     if review:
-      collect(path, relative, scenarios, evidence, startup)
+      collect(path, relative, scenarios, evidence, startup, is_test)
       if config:
         # Test resources can invalidate a run but cannot supply production configuration.
         evidence["reportInputs"].add(relative)
-    if "test" in relative.parts:
+    if is_test:
       continue
     if config:
       role = "配置"

@@ -16,7 +16,8 @@ else:
   from templates import compose, select_test_framework
 
 
-def preflight(root, sdk, scenario, template="", test_framework=None, *, include_scenarios=None, miniapp_mode=None):
+def preflight(root, sdk, scenario, template="", test_framework=None, *, include_scenarios=None,
+              miniapp_mode=None, java_package=None):
   if include_scenarios and not template:
     raise ValueError("组合预检仅支持模板，请选择 --template main 或 all")
   scenarios = [scenario, *(include_scenarios or [])]
@@ -30,6 +31,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
     raise ValueError("模板预检应选择 main 或 all")
   if test_framework is not None and template != "all":
     raise ValueError("选择测试框架需要预检完整模板 all")
+  if java_package is not None and not template:
+    raise ValueError("指定 Java 包名需要预检模板 main 或 all")
   if miniapp_mode is not None and not template:
     raise ValueError("选择小程序账号模式需要预检模板 main 或 all")
   sources = {}
@@ -38,7 +41,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
     roles = ("controller", "service", "test") if template == "all" else ("controller", "service")
     for role in roles:
       selection = compose(root, scenarios, role, test_framework=framework if role == "test" else None,
-                          local=None if sdk.missing or sdk.duplicates else sdk, miniapp_mode=miniapp_mode)
+                          local=None if sdk.missing or sdk.duplicates else sdk, miniapp_mode=miniapp_mode,
+                          java_package=java_package)
       for row in selection["files"]:
         sources[Path(row["path"]).name] = (row["content"], 0)
   else:
@@ -51,6 +55,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
             "status": "blocked", "diagnostics": []}
   if template:
     report["template"] = template
+    if java_package is not None:
+      report["javaPackage"] = java_package
     if include_scenarios:
       report["scenarios"] = scenarios
     if template == "all":

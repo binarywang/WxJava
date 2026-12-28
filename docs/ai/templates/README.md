@@ -37,6 +37,22 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login --dest target/login-exa
 
 MCP 调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all"}`。可将 `all` 换成 `controller`、`service`、`test` 或 `config`。省略 `template` 时返回原场景指南。MCP 仅读取内容，由 Agent 在目标项目中合并。
 
+### 使用业务项目包名
+
+从现有 Controller 或 Service 的 `package` 声明确认包名，选择业务应用能扫描到的子包。下面以 `com.shop.wechat` 为例，把支付回调和订阅消息导出到新目录。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py template pay-notify miniapp-subscribe \
+  --java-package com.shop.wechat --maven-sdk 4.8.7.B --dest target/shop-wechat
+mvn -f target/shop-wechat/pom.xml test
+```
+
+主源码和测试分别放在 `src/main/java/com/shop/wechat` 和 `src/test/java/com/shop/wechat`。独立工程的 `example.starter.WxJavaStarterTest` 保持原位，导入和扫描范围随业务包名更新。合入实际应用时保留原有构建和配置，按项目注入业务实现，单独验证应用能装配这些组件。
+
+- CLI 预检用 `preflight pay-notify miniapp-subscribe --template all --java-package com.shop.wechat --classpath-file /absolute/shop/target/wxjava-test.txt`，与导出时使用相同测试框架。
+- MCP 的 `get_example` 和 `preflight_scenario` 可传相同的 `java_package`。指定后响应的 `javaPackage` 回显包名。仅查询指南或配置时省略该参数。
+- 默认包名为 `example.wxjava`。自定义包名最长 200 个字符，用点分隔，每段以英文字母或下划线开头，其余可含数字。避开 Java 保留字、单个下划线、`java` 命名空间及装配测试包 `example.starter`。
+
 ### 小程序多租户登录
 
 ```shell

@@ -189,6 +189,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java"):
       combined_test, = (row for row in flows["files"] if row["path"].endswith(name))
       self.assertIn("org.junit.jupiter.api.Test", combined_test["content"])
+    moved = await self.call(session, "get_example", scenario="pay-notify", template="test",
+                            include_scenarios=["miniapp-subscribe"], java_package="com.shop.wechat")
+    self.assertEqual(moved["javaPackage"], "com.shop.wechat")
+    self.assertTrue(all(row["path"].startswith("src/test/java/com/shop/wechat/") for row in moved["files"]))
+    self.assertTrue((await session.call_tool("get_example", {
+      "scenario": "pay-notify", "template": "service", "java_package": "com..shop"})).isError)
     notice = await self.call(session, "get_example", scenario="miniapp-subscribe", template="service")
     self.assertIn("getSubscribeService().sendSubscribeMsg", notice["files"][0]["content"])
     template = await self.call(session, "get_example", scenario="mp-template", template="service")
@@ -558,7 +564,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(application["status"], "failed")
     self.assertIn("file", application["diagnostics"][0])
     tests = await self.call(session, "preflight_scenario", scenario="miniapp-login", template="all",
-                            test_framework="junit5", include_scenarios=["pay-jsapi"])
+                            test_framework="junit5", include_scenarios=["pay-jsapi"], java_package="com.shop.wechat")
+    self.assertEqual(tests["javaPackage"], "com.shop.wechat")
     self.assertEqual(tests["scenarios"], ["miniapp-login", "pay-jsapi"])
     self.assertEqual(tests["status"], "failed")
     self.assertTrue((await session.call_tool("preflight_scenario", {

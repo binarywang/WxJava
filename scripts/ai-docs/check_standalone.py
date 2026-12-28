@@ -109,12 +109,15 @@ def check_context(profile, offline):
     require(passed_tests(project)["example.StarterContextTest"] == 1, "Real Starter context test did not pass")
 
 
-def check(profile, offline, framework, scenarios, miniapp_mode=None):
+def check(profile, offline, framework, scenarios, miniapp_mode=None, java_package=None):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "mockmvc"
     cli = [sys.executable, "-B", "scripts/ai-docs/wxjava.py"]
     command = [*cli, "template", *scenarios, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
+    package = java_package or "example.wxjava"
+    package_args = ["--java-package", package] if java_package else []
+    command.extend(package_args)
     if miniapp_mode:
       command.extend(["--miniapp-mode", miniapp_mode])
     export = json.loads(subprocess.check_output(command, cwd=ROOT))
@@ -129,7 +132,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None):
     starters = export["starters"] if "starters" in export else [export["starter"]]
     require(set(starters) <= {item["artifact"] for item in sdk.artifacts}, "Missing Starter")
     require(f"spring-boot-{boot}.jar" in {Path(jar).name for jar in sdk.jars}, "Wrong Spring Boot version")
-    selection = ["--test-framework", "auto", "--classpath-file", cp]
+    selection = ["--test-framework", "auto", "--classpath-file", cp, *package_args]
     preview = json.loads(subprocess.check_output([*cli, "template", *scenarios, "--maven-sdk", "auto", *selection],
                                                  cwd=ROOT, env=env))
     for row in preview["files"]:
@@ -138,11 +141,13 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None):
                                                 cwd=ROOT, env=env))
     require(report.get("scenarios", [report["scenario"]]) == scenarios, "Preflight did not cover the exported selection")
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
+    if java_package:
+      require(export["javaPackage"] == preview["javaPackage"] == report["javaPackage"] == package, "Package mismatch")
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
     for name, label, prefix in (("pay-notify", "支付", "Paid"), ("pay-refund-notify", "退款", "Refund")):
       if {name, "miniapp-subscribe"} <= set(scenarios):
-        require(passed[f"example.wxjava.{prefix}MiniappMessageTest"] == 4, f"{name}: missing flow tests")
+        require(passed[f"{package}.{prefix}MiniappMessageTest"] == 4, f"{name}: missing flow tests")
         result = plan(ROOT, project, sdk, f"处理{label}回调后发送小程序订阅消息", {}, review=True)
         flow = result["steps"][0]["review"]["flowTest"]
         require(flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
@@ -150,11 +155,11 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None):
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem
-      bytecode = project / f"target/classes/example/wxjava/{stem}Controller.class"
+      bytecode = project / "target/classes" / package.replace(".", "/") / f"{stem}Controller.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
       source = ROOT / f"docs/ai/templates/{spec.folder}/{stem}Test.java"
       expected = sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
-      require(passed[f"example.wxjava.{stem}Test"] == expected >= 2, f"{name}: incorrect MockMvc test count")
+      require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect MockMvc test count")
       step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
       require(step["review"]["starterTest"]["execution"]["status"] == "passed",
               f"{name}: missing combined Starter execution evidence")
@@ -183,6 +188,8 @@ if __name__ == "__main__":
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
       check(boot3, options.offline, selected, ["multi-tenant", "miniapp-phone"])
       check(boot3, options.offline, selected, ["miniapp-phone"], miniapp_mode="multi")
+      check(boot3, options.offline, selected, ["pay-notify", "pay-refund-notify", "miniapp-subscribe"],
+            java_package="com.shop.wechat")
       check_exported_context(boot3, options.offline, selected)
     if options.test_framework != "junit5":
       check_context(boot3, options.offline)

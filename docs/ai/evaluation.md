@@ -59,7 +59,7 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 第三个工程用 `--miniapp-mode multi` 单独导出手机号接口，运行 3 个 MockMvc 测试。脚本再用 Maven 导出的测试 classpath 自动选择 SDK 版本、账号模式和测试框架，逐文件对比两次导出的内容，并分别[预检三个工程](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
-三个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认每组 63 个单场景 MockMvc 用例、8 个跨场景用例与 3 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+三个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认每组 63 个单场景 MockMvc 用例、8 个跨场景用例与 3 个启动用例均已通过，并核对接入审查能定位启动结果。每组还会使用 `--java-package com.shop.wechat` 导出支付回调、退款回调和小程序订阅消息，运行 18 个测试，核对编译预检、装配及两条流程的报告。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 
 另用 4.8.7.B、Spring Boot 2 和 TestNG 分别验证 Native、H5 和 APP 下单与查单、通知的组合，检查未导出 JSAPI 时也能绑定支付通知地址。
 

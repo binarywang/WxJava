@@ -388,6 +388,59 @@ class IntegrationTests(unittest.TestCase):
                    "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
 
+  def test_custom_package_changes_only_template_java(self):
+    for selection in (list(SINGLE_ACCOUNT_TEMPLATES), ["multi-tenant", "miniapp-phone"]):
+      original = compose(ROOT, selection, maven_sdk="4.8.7.B")
+      moved = compose(ROOT, selection, maven_sdk="4.8.7.B", java_package="com.shop.wechat")
+      self.assertEqual(len(original["files"]), len(moved["files"]))
+      for old, new in zip(original["files"], moved["files"]):
+        if not old["path"].endswith(".java"):
+          self.assertEqual(old, new)
+          continue
+        self.assertNotIn("example.wxjava", new["content"])
+        if old["path"].endswith("WxJavaStarterTest.java"):
+          self.assertEqual(old["path"], new["path"])
+          self.assertIn('@ComponentScan("com.shop.wechat")', new["content"])
+        else:
+          self.assertIn("/java/com/shop/wechat/", new["path"])
+          self.assertTrue(new["content"].startswith("package com.shop.wechat;"))
+    for package in ("", "a.", ".a", "com..shop", "com/other", "../app", "org.3x", "java.lang", "com.null",
+                    "a._", "a.class", "example.starter", "com.shop;", "com.shop\n", "a" * 201):
+      with self.subTest(package=package), self.assertRaisesRegex(ValueError, "Java 包名"):
+        compose(ROOT, ["miniapp-login"], java_package=package)
+    with self.assertRaisesRegex(ValueError, "Java 包名"):
+      compose(ROOT, ["miniapp-login"], "config", java_package="com.shop")
+
+  def test_relocated_flow_only_accepts_current_package_reports(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp) / "test"
+      pair = ["pay-notify", "miniapp-subscribe"]
+      package = "com.test.wechat"
+      export_template(compose(ROOT, pair, maven_sdk="4.8.7.B", java_package=package), app)
+      folder = app / "target/surefire-reports"
+      folder.mkdir(parents=True)
+      xml = folder / "TEST-TestSuite.xml"
+      test = app / "src/test/java/com/test/wechat/PaidMiniappMessageTest.java"
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
+
+      def review():
+        result = plan(ROOT, Path(tmp), None, "处理支付回调后发送小程序订阅消息", {}, build="test/pom.xml", review=True)
+        for step in result["steps"]:
+          self.assertTrue(step["review"]["calls"])
+        return result["steps"][0]["review"]["flowTest"]
+
+      rows = "".join(f'<testcase classname="example.wxjava.PaidMiniappMessageTest" name="{name}"/>'
+                     for name in methods)
+      xml.write_text("<testsuite>" + rows + "</testsuite>")
+      self.assertEqual(review()["execution"]["status"], "unknown")
+      xml.write_text("<testsuite>" + rows.replace("example.wxjava", package) + "</testsuite>")
+      self.assertEqual(review()["execution"]["status"], "passed")
+      duplicate = app / "src/test/java/example/wxjava" / test.name
+      duplicate.parent.mkdir(parents=True)
+      duplicate.write_text(test.read_text().replace(package, "example.wxjava"))
+      flow = review()
+      self.assertEqual((flow["fixture"], flow["execution"]["status"]), ("ambiguous", "unknown"))
+
   def test_flow_review_requires_every_method_in_one_fresh_report(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "shop"
