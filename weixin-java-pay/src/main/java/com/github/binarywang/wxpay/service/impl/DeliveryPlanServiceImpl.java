@@ -1,0 +1,50 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.deliveryplan.*;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.DeliveryPlanService;
+import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+
+/** 服务商商品券投放计划。 */
+@RequiredArgsConstructor
+public class DeliveryPlanServiceImpl implements DeliveryPlanService {
+  private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+  private final WxPayService payService;
+
+  private void checkRequestNo(String requestNo) throws WxPayException {
+    if (requestNo == null || !requestNo.matches("[A-Za-z0-9_-]{6,40}")) {
+      throw new WxPayException("请求单号须为6至40位字母、数字、下划线或短横线");
+    }
+  }
+
+  @Override
+  public DeliveryPlanResult create(CreateDeliveryPlanRequest request) throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getBrandId(), request.getProductCouponId())
+      || request.getReuseCouponConfig() == null) {
+      throw new WxPayException("须提供品牌ID、商品券ID和是否复用配置");
+    }
+    checkRequestNo(request.getOutRequestNo());
+    String mode = request.getUsageMode();
+    if (mode == null || "SINGLE".equals(mode)) {
+      if (StringUtils.isBlank(request.getStockId()) || request.getStockBundleId() != null) {
+        throw new WxPayException("单券模式须填写批次ID且不能填写批次组ID");
+      }
+    } else if ("PROGRESSIVE_BUNDLE".equals(mode)) {
+      if (StringUtils.isBlank(request.getStockBundleId()) || request.getStockId() != null) {
+        throw new WxPayException("多次优惠模式须填写批次组ID且不能填写批次ID");
+      }
+    } else {
+      throw new WxPayException("不支持的商品券使用模式");
+    }
+    if (!request.getReuseCouponConfig()
+      && (StringUtils.isBlank(request.getPlanName()) || request.getTotalCount() == null)) {
+      throw new WxPayException("自定义配置须提供计划名称和总库存");
+    }
+    String url = payService.getPayBaseUrl() + "/v3/marketing/partner/delivery-plan/delivery-plans";
+    return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), DeliveryPlanResult.class);
+  }
+}

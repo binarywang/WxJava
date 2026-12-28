@@ -37,7 +37,7 @@ public class BrandSensitiveLoggingTest {
   @Test
   public void shouldKeepReceiverBodyOutOfTransportLogs() throws Exception {
     for (WxPayService pay : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
-      for (int route = 0; route < 20; route++) {
+      for (int route = 0; route < 21; route++) {
         for (boolean failure : new boolean[]{false, true}) {
           final String[] sent = new String[1];
           CloseableHttpClient client = new CloseableHttpClient() {
@@ -102,6 +102,8 @@ public class BrandSensitiveLoggingTest {
               else if (route == 18) pay.getV3("https://example.com/v3/fund-app/mch-transfer/elecsign/transfer-bill-no/"
                 + ACCOUNT);
               else if (route == 19) pay.postV3("https://example.com/v3/marketing/partnerships/build",
+                "{\"name\":\"" + NAME + "\",\"account\":\"" + ACCOUNT + "\"}");
+              else if (route == 20) pay.postV3("https://example.com/v3/marketing/partner/delivery-plan/delivery-plans",
                 "{\"name\":\"" + NAME + "\",\"account\":\"" + ACCOUNT + "\"}");
               else pay.getBrandProfitSharingService().deleteReceiver(BrandProfitSharingReceiverDeleteRequest.newBuilder()
                 .brandMchId("brand").appid("app").type("MERCHANT_ID").account(ACCOUNT).build());

@@ -1,0 +1,90 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.deliveryplan.*;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.DeliveryPlanService;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class DeliveryPlanServiceTest {
+  private MarketingApiTestClient client;
+  private DeliveryPlanService service;
+
+  @BeforeMethod
+  public void setUp() {
+    client = new MarketingApiTestClient();
+    service = client.getDeliveryPlanService();
+  }
+
+  @Test
+  public void exposesServiceOnV3Clients() {
+    assertSame(client.getDeliveryPlanService(), service);
+    assertNotNull(new WxPayServiceHttpComponentsImpl().getDeliveryPlanService());
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void rejectsUnsupportedClient() {
+    new WxPayServiceJoddHttpImpl().getDeliveryPlanService();
+  }
+
+  private CreateDeliveryPlanRequest request() {
+    return new CreateDeliveryPlanRequest().setOutRequestNo("test_1").setBrandId("b").setProductCouponId("p")
+      .setReuseCouponConfig(true).setStockId("s");
+  }
+
+  @Test
+  public void createsSingleCouponPlanWithDefaults() throws Exception {
+    client.expect("POST", "/v3/marketing/partner/delivery-plan/delivery-plans",
+      "{\"plan\":{\"plan_id\":\"001\",\"plan_state\":\"CREATED\",\"stock_id\":\"s\",\"reuse_coupon_config\":true}}");
+    DeliveryPlan plan = service.create(request()).getPlan();
+    assertEquals(client.body.toString(), "{\"out_request_no\":\"test_1\",\"brand_id\":\"b\","
+      + "\"product_coupon_id\":\"p\",\"stock_id\":\"s\",\"reuse_coupon_config\":true}");
+    assertEquals(plan.getPlanId(), "001");
+    assertEquals(plan.getPlanState(), "CREATED");
+    assertTrue(plan.getReuseCouponConfig());
+  }
+
+  @Test
+  public void sendsCustomBundleConfiguration() throws Exception {
+    client.expect("POST", "/v3/marketing/partner/delivery-plan/delivery-plans",
+      "{\"plan\":{\"stock_bundle_id\":\"g\",\"total_count\":3000000000,\"exclude_expired_coupon_from_limit\":false}}");
+    CreateDeliveryPlanRequest custom = request().setStockId(null).setUsageMode("PROGRESSIVE_BUNDLE")
+      .setStockBundleId("g").setReuseCouponConfig(false).setPlanName("春日").setTotalCount(3000000000L)
+      .setExcludeExpiredCouponFromLimit(false);
+    DeliveryPlan plan = service.create(custom).getPlan();
+    assertFalse(client.body.has("stock_id"));
+    assertFalse(client.body.has("user_limit"));
+    assertFalse(client.body.has("delivery_start_time"));
+    assertEquals(client.body.get("stock_bundle_id").getAsString(), "g");
+    assertFalse(client.body.get("reuse_coupon_config").getAsBoolean());
+    assertFalse(client.body.get("exclude_expired_coupon_from_limit").getAsBoolean());
+    assertEquals(plan.getTotalCount().longValue(), 3000000000L);
+    assertFalse(plan.getExcludeExpiredCouponFromLimit());
+    service.create(custom.setUserLimit(2L).setDailyLimit(100L).setRecommendWord("推荐")
+      .setDeliveryStartTime("2027-01-01T00:00:00+08:00").setDeliveryEndTime("2027-02-01T00:00:00+08:00"));
+    assertEquals(client.body.get("daily_limit").getAsLong(), 100L);
+    assertEquals(client.body.get("delivery_end_time").getAsString(), "2027-02-01T00:00:00+08:00");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsConflictingStockIds() throws Exception {
+    service.create(request().setUsageMode("PROGRESSIVE_BUNDLE").setStockBundleId("g"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresSingleStockIdByDefault() throws Exception {
+    service.create(request().setStockId(null));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresCustomPlanNameAndCount() throws Exception {
+    service.create(request().setReuseCouponConfig(false));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresValidRequestNo() throws Exception {
+    service.create(request().setOutRequestNo("x"));
+  }
+}

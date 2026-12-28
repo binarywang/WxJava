@@ -55,4 +55,9 @@ class MarketingApiTestClient extends WxPayServiceApacheHttpImpl {
   public String getV3(String url) {
     return receive("GET", url, null);
   }
+
+  @Override
+  public String postV3(String url, String data) {
+    return receive("POST", url, data);
+  }
 }

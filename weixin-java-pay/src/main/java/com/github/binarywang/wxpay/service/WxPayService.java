@@ -1996,4 +1996,12 @@ public interface WxPayService {
   default MarketingPartnershipService getMarketingPartnershipService() {
     return new com.github.binarywang.wxpay.service.impl.MarketingPartnershipServiceImpl(this);
   }
+
+  /**
+   * @return 服务商商品券投放计划
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default DeliveryPlanService getDeliveryPlanService() {
+    return new com.github.binarywang.wxpay.service.impl.DeliveryPlanServiceImpl(this);
+  }
 }
