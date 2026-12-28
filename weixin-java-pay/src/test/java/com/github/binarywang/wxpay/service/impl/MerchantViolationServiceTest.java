@@ -39,4 +39,11 @@ public class MerchantViolationServiceTest {
     client.expect("GET", "/v3/merchant-risk-manage/violation-notifications", "{}");
     assertNull(service.getNotifyUrl().getNotifyUrl());
   }
+
+  @Test
+  public void deletesWithoutRequestOrResponseBody() throws Exception {
+    client.expect("DELETE", "/v3/merchant-risk-manage/violation-notifications", "");
+    service.deleteNotifyUrl();
+    assertNull(client.body);
+  }
 }

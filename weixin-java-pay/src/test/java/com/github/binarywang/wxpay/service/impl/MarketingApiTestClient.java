@@ -75,4 +75,9 @@ class MarketingApiTestClient extends WxPayServiceApacheHttpImpl {
   public String getV3WithWechatPaySerial(String url) {
     return receive("GET_SERIAL", url, null);
   }
+
+  @Override
+  public String deleteV3(String url) {
+    return receive("DELETE", url, null);
+  }
 }

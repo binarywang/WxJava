@@ -18,4 +18,10 @@ public class MerchantViolationServiceImpl implements MerchantViolationService {
     String url = payService.getPayBaseUrl() + "/v3/merchant-risk-manage/violation-notifications";
     return GSON.fromJson(payService.getV3(url), MerchantViolationNotifyUrl.class);
   }
+
+  @Override
+  public void deleteNotifyUrl() throws WxPayException {
+    String url = payService.getPayBaseUrl() + "/v3/merchant-risk-manage/violation-notifications";
+    payService.deleteV3(url);
+  }
 }
