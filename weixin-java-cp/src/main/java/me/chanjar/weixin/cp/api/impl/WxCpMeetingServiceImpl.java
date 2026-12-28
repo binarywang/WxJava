@@ -731,4 +731,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("action", action);
     sendMeeting(MEETING_SET_CO_HOST, body);
   }
+
+  @Override
+  public void muteUser(String meetingId, WxCpMeetingParticipant user, boolean mute) throws WxErrorException {
+    JsonObject body = userControl(meetingId, user);
+    // 官方 JSON 示例中 option 为布尔值，operated_user 为单个对象。
+    body.addProperty("option", mute);
+    sendMeeting(MEETING_MUTE_USER, body);
+  }
 }

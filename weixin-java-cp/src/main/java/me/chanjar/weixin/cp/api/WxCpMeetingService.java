@@ -673,4 +673,18 @@ public interface WxCpMeetingService {
   default void setCoHost(String meetingId, WxCpMeetingParticipant user, boolean action) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现管理联席主持人");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98184">静音成员</a>。
+   * 终端类型应与被操作成员的实际设备一致。
+   *
+   * @param meetingId 会议ID
+   * @param user 目标成员的会中临时ID及终端类型
+   * @param mute true静音，false解除静音
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void muteUser(String meetingId, WxCpMeetingParticipant user, boolean mute) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现静音成员");
+  }
 }

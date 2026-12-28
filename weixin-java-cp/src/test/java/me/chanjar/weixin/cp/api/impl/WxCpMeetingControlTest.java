@@ -57,4 +57,21 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
   public void setCoHostRejectsInvalidInput() throws Exception {
     service.setCoHost("01", new WxCpMeetingParticipant().setTmpOpenId("t"), true);
   }
+
+  @Test
+  public void muteUser() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/mute_user", "{\"errcode\":0}");
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t1").setInstanceId(1);
+    service.muteUser("01", user, false);
+    assertBody("{\"meetingid\":\"01\",\"option\":false,\"operated_user\":{\"tmp_openid\":\"t1\","
+      + "\"instance_id\":1}}");
+    assertTrue(body.get("option").getAsJsonPrimitive().isBoolean());
+    service.muteUser("01", user, true);
+    assertTrue(body.get("option").getAsBoolean());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void muteUserRejectsInvalidInput() throws Exception {
+    service.muteUser("01", null, true);
+  }
 }
