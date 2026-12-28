@@ -828,6 +828,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 检查报告时效时，工具会核对以下文件的修改时间。
 
 - 启动模块和指定附加模块的构建文件、已识别的本地父 POM 和实际引用的 Gradle 版本目录 `gradle/libs.versions.toml`。引用的版本目录缺失或通过符号链接提供时，已匹配的执行记录标为 `unknown`。
+- Gradle 项目还检查从所选模块到最近的 `settings.gradle` 或 `settings.gradle.kts` 所在目录，最远到传入的项目根目录。沿途已有的设置脚本、`build.gradle`、`build.gradle.kts`、`gradle.properties` 和 `gradle.lockfile` 更新后，旧报告标记为 `stale`。例如根项目修改了统一管理的 SDK 版本，要重新运行子模块测试。时效检查只比较文件时间，不读取属性值。遇到这些文件的符号链接时，报告标记为 `unknown`。
 - 这些模块中的 `application`、`app` 及其带 profile 的 properties、yml 和 yaml 文件。测试资源也参与时间比较，但不能补齐生产配置。因为无法静态确认激活的 profile，未启用的配置更新也可能触发重跑提示。
 - 测试源码、直接调用文件和返回的调用线索涉及的文件，包括接口、实现候选、工厂方法、Lombok 配置和已定位的编译类。
 

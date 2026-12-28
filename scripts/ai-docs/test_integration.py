@@ -1472,6 +1472,45 @@ class IntegrationTests(unittest.TestCase):
       os.utime(parent, (future, future))
       self.assertEqual(run()["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
 
+  def test_gradle_report_inputs_stop_at_nested_settings_and_exclude_siblings(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      app = root / "nested/shop/api"
+      (app / "src/test/java").mkdir(parents=True)
+      (app / "build.gradle").touch()
+      (app / "src/test/java/LoginTest.java").write_text(
+        "import cn.binarywang.wx.miniapp.api.WxMaService; "
+        "class LoginTest { @Test void login(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}")
+      settings = root / "nested/settings.gradle"
+      settings.write_text("include 'shop:api'")
+      report = app / "build/test-results/test/TEST-LoginTest.xml"
+      report.parent.mkdir(parents=True)
+      report.write_text('<testsuite><testcase classname="LoginTest" name="login"/></testsuite>')
+      now = report.stat().st_mtime_ns
+      later = now + 1000000000
+
+      def check(status):
+        result = plan(ROOT, root, None, "miniapp-login", {}, build="nested/shop/api/build.gradle", review=True)
+        candidate, = result["steps"][0]["review"]["testCandidates"]
+        self.assertEqual(candidate["execution"]["status"], status)
+        self.assertEqual(candidate["methods"][0]["execution"]["status"], status)
+        self.assertNotIn("private-value", json.dumps(result))
+
+      for name in ("settings.gradle.kts", "build.gradle", "gradle.properties", "nested/other/build.gradle"):
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("// private-value")
+        os.utime(path, ns=(later, later))
+      check("passed")
+      for path in (settings, root / "nested/build.gradle.kts", app.parent / "build.gradle", app / "gradle.properties"):
+        path.touch()
+        os.utime(path, ns=(later, later))
+        check("stale")
+        os.utime(path, ns=(now, now))
+        check("passed")
+      (app / "gradle.lockfile").symlink_to(root / "gradle.properties")
+      check("unknown")
+
   def test_report_freshness_tracks_selected_configs_and_gradle_catalog(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -1512,7 +1551,10 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(metrics["gaps"]["unverifiedMethods"], int(expected != "passed"))
         return result
 
-      inputs = [catalog, write("app/src/main/resources/application-prod.yaml", "wx: private-value"),
+      inputs = [catalog, root / "settings.gradle.kts", write("build.gradle", "// private-value"),
+                write("gradle.properties", "wxVersion=private-value"), write("app/gradle.lockfile", "# private-value"),
+                write("lib/gradle.properties", "wxVersion=private-value"),
+                write("app/src/main/resources/application-prod.yaml", "wx: private-value"),
                 write("app/src/test/resources/application.properties", "wx.miniapp.appid=private-value"),
                 write("lib/app.yml", "wx: private-value")]
       for path in inputs:

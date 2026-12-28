@@ -26,6 +26,18 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         if options:
           await self.check_tools(session)
           project = Path(options[options.index("--project") + 1])
+          properties = project / "gradle.properties"
+          report = project / "build/test-results/test/TEST-LoginTest.xml"
+          later = report.stat().st_mtime_ns + 1000000000
+          properties.write_text("wxVersion=private-build-value")
+          try:
+            os.utime(properties, ns=(later, later))
+            updated = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, review=True)
+            candidate, = updated["steps"][0]["review"]["testCandidates"]
+            self.assertEqual(candidate["execution"]["status"], "stale")
+            self.assertNotIn("private-build-value", json.dumps(updated))
+          finally:
+            properties.unlink()
           for topic, scenario, stem, prefix, field, wrong, getter in (
               ("微信 APP 支付", "pay-app", "PayApp", "appLaunch", "prepayid", "prepayId", "getPrepayId"),
               ("公众号支付", "pay-jsapi", "PayJsapi", "jsapiLaunch", "timeStamp", "timestamp", "getTimeStamp")):

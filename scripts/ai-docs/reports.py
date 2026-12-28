@@ -5,9 +5,11 @@ import xml.etree.ElementTree as ET
 
 if __package__:
   from .doctor import owner_build
+  from .gradle_catalog import SETTINGS, gradle_directories
   from .templates import STARTER_METHOD, STARTER_TEST
 else:
   from doctor import owner_build
+  from gradle_catalog import SETTINGS, gradle_directories
   from templates import STARTER_METHOD, STARTER_TEST
 
 MAX_FILE = 8 * 1024 * 1024
@@ -171,6 +173,17 @@ def latest_result(project, matches, sources, shared_timestamp, method=None):
   return {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}, methods
 
 
+def gradle_inputs(project, builds):
+  """Parent scripts can configure subprojects. Compare timestamps without reading property values."""
+  folders = {folder for build in builds if Path(build).name != "pom.xml"
+             for folder in gradle_directories(project / build, project)}
+  for folder in folders:
+    for name in (*SETTINGS, "build.gradle", "build.gradle.kts", "gradle.properties", "gradle.lockfile"):
+      path = folder / name
+      if path.is_symlink() or path.is_file():
+        yield path.relative_to(project)
+
+
 def attach_reports(project, builds, steps, classes, shared_inputs, starter=None):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
@@ -188,7 +201,8 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None)
   for build, methods in names.items():
     reports[build], skipped, remaining = read_reports(project, build, methods, remaining)
     ignored += skipped
-  shared_timestamp = input_timestamp(project, {*builds.values(), *shared_inputs})
+  inputs_to_check = {*builds.values(), *shared_inputs, *gradle_inputs(project, builds.values())}
+  shared_timestamp = input_timestamp(project, inputs_to_check)
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored

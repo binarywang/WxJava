@@ -34,6 +34,20 @@ def read_catalog(path):
     return {}, "invalid"
 
 
+SETTINGS = ("settings.gradle", "settings.gradle.kts")
+
+
+def gradle_directories(build, root):
+  """Walk from the module to its nearest settings file, bounded by the supplied project."""
+  build.relative_to(root)
+  folders = []
+  for folder in build.parents:
+    folders.append(folder)
+    if folder == root or any((folder / name).is_symlink() or (folder / name).is_file() for name in SETTINGS):
+      break
+  return folders
+
+
 class GradleCatalog:
   def __init__(self, build, root, cache):
     self.build = build
@@ -43,11 +57,7 @@ class GradleCatalog:
     self.problem = None
 
   def load(self):
-    # A nested settings file starts another build. Never walk beyond the directory supplied by the user.
-    self.build.relative_to(self.root)
-    for folder in self.build.parents:
-      if folder == self.root or any((folder / name).is_file() for name in ("settings.gradle", "settings.gradle.kts")):
-        break
+    folder = gradle_directories(self.build, self.root)[-1]
     self.path = folder / "gradle/libs.versions.toml"
     if self.path not in self.cache:
       self.cache[self.path] = read_catalog(self.path)
