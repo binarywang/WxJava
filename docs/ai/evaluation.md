@@ -19,11 +19,21 @@
 
 4.1.0 的两个通知用例还会取出[接入方案提供的适配示例](onboarding.md#旧版支付和退款通知)，与仓库内的[模拟通知测试](../../scripts/ai-docs/evaluation/LegacyNotifyAcceptance.java)一起编译并运行。验证正文和四个请求头原样传递，拒绝空值、非整数、非正数和超出整数范围的退款额。用户项目的 `plan --verify` 只编译示例。
 
+## 场景配置与环境变量回归
+
+运行 `scripts/ai-docs/check.sh` 时，集成测试会遍历[能力索引](capabilities.json)，将各场景的 Starter 示例 YAML 与[交付清单](onboarding.md#生成交付清单)中的配置键、示例变量和可选标记逐项比对。提供业务模板的场景还要核对导出的占位符。可以单独离线重跑。
+
+```shell
+PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTests.test_catalog_starter_placeholders
+```
+
+测试在临时 Spring Boot 项目中先检查原始配置，再将同一产品的必填占位符依次错移一位，要求 `configurationChecks` 标出对应的每个键。原生初始化场景检查清单不会列出 Starter 变量，多租户场景核对账号占位符。实际配置绑定由 Spring Boot 测试另行验证。
+
 ## 独立 Maven 工程回归
 
 索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各导出一份 TestNG 工程和一份 JUnit 5 工程。每组运行 11 个模板的 26 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
 
-脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并预检 JSAPI 下单模板。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
+脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并在一次编译中[预检全部 11 个模板](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
 每组的 11 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 26 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 

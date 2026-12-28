@@ -3,6 +3,7 @@ from io import BytesIO
 import json
 import os
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -421,6 +422,55 @@ class IntegrationTests(unittest.TestCase):
     partner = plan(ROOT, None, None, "payment", {"merchant": "partner"})
     self.assertTrue(partner["notes"])
     self.assertFalse(partner["scenarios"])
+
+  def test_catalog_starter_placeholders(self):
+    """Compare the rendered checklist with the YAML, then miswire each single-account example."""
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "build.gradle").write_text("plugins { id 'org.springframework.boot' version '2.5.15' }")
+      config = project / "application.yaml"
+      for item in catalog["capabilities"]:
+        name = item["id"]
+        with self.subTest(scenario=name):
+          config.write_text("")
+          result = plan(ROOT, project, None, name, {})
+          dep, = result["dependencies"]
+          markdown = handoff(result, env_checklist=True)["markdown"]
+          rows = re.findall(r"(?m)^\| `([^`]+)` \| `(WX_\w+)` \| (需提供|可省略) \|$", markdown)
+          if name in ("multi-account", "shared-redis", "http-proxy"):
+            self.assertFalse(rows)
+            continue
+          example = dep["configurationExample"]
+          # Extract the literal placeholders independently of the production configuration parser.
+          pattern = r"\$\{(WX_\w+)(:?)\}"
+          variables = re.findall(pattern, example)
+          self.assertTrue(variables)
+          self.assertCountEqual([(var, usage) for _, var, usage in rows],
+                                [(var, "可省略" if colon else "需提供") for var, colon in variables])
+          if name in TEMPLATES:
+            exported = compose(ROOT, [name], "config")["files"][0]["content"]
+            self.assertCountEqual(re.findall(pattern, exported), variables)
+          if name == "multi-tenant":
+            self.assertTrue(all(key.startswith("wx.ma.apps.{account}.") for key, _, _ in rows))
+            continue
+          for key, var, usage in rows:
+            self.assertTrue(key.startswith("wx." + item["module"] + "."))
+            placeholder = "${" + var + (":}" if usage == "可省略" else "}")
+            self.assertIn("    " + key.split(".")[-1] + ": " + placeholder, example.splitlines())
+          config.write_text(example)
+          correct = plan(ROOT, project, None, name, {}, review=True)["steps"][0]["review"]
+          self.assertFalse(correct.get("configurationChecks"))
+          self.assertTrue(all(row["location"] for row in correct["configuration"]))
+          required = [(key, var) for key, var, usage in rows if usage == "需提供"]
+          if len(required) < 2:
+            continue
+          names = [var for _, var in required]
+          rotated = dict(zip(names, names[1:] + names[:1]))
+          config.write_text(re.sub(pattern, lambda m: "${" + rotated[m[1]] + "}" if not m[2] else m[0], example))
+          broken = plan(ROOT, project, None, name, {}, review=True)["steps"][0]["review"]
+          self.assertCountEqual([check["key"] for check in broken.get("configurationChecks", [])],
+                                [key for key, _ in required])
 
   def test_runtime_only_sdk_does_not_trigger_reuse(self):
     with tempfile.TemporaryDirectory() as tmp:
