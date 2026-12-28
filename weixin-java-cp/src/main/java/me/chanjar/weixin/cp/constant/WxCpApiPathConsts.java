@@ -522,6 +522,9 @@ public interface WxCpApiPathConsts {
     /** 取消高级功能账号。 */
     String MEETING_SUBMIT_VIP_REVOCATION = "/cgi-bin/meeting/vip/submit_batch_del_job";
 
+    /** 查询取消高级功能账号结果。 */
+    String MEETING_GET_VIP_REVOCATION_RESULT = "/cgi-bin/meeting/vip/batch_del_job_result";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

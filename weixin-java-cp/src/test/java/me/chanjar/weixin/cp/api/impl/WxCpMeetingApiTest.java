@@ -680,4 +680,20 @@ public class WxCpMeetingApiTest {
   public void submitVipRevocationChecksBatchSize() throws Exception {
     service.submitVipRevocation(Collections.nCopies(101, "u"));
   }
+
+  @Test
+  public void getVipRevocationResultBySubmittedJobId() throws Exception {
+    expect("/cgi-bin/meeting/vip/submit_batch_del_job", "{\"jobid\":\"0001\"}");
+    WxCpMeetingVipJob job = service.submitVipRevocation(Arrays.asList("u1", "u2"));
+    expect("/cgi-bin/meeting/vip/batch_del_job_result", "{\"job_result\":{\"succ_userid_list\":[\"u1\"],\"fail_userid_list\":[\"u2\"]}}");
+    WxCpMeetingVipJobResult result = service.getVipRevocationResult(job.getJobId());
+    assertEquals(body.toString(), "{\"jobid\":\"0001\"}");
+    assertEquals(result.getJobResult().getSuccUserIdList(), Collections.singletonList("u1"));
+    assertEquals(result.getJobResult().getFailUserIdList(), Collections.singletonList("u2"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getVipRevocationResultRejectsBlankJobId() throws Exception {
+    service.getVipRevocationResult(" ");
+  }
 }
