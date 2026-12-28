@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 新版商家转账
+
+将生成的 Java 8 Maven 项目 `target/transfer-trial/pay-transfer` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MerchantTransfer.md)复用 [PayoutLedger](../../scripts/ai-docs/evaluation/PayoutLedger.java) 提交和查询已审批转账。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case pay-transfer
+python3 -B scripts/ai-docs/evaluate.py prepare target/transfer-trial --case pay-transfer
+```
+
+验收使用真实 `TransferServiceImpl` 和模拟支付服务，检查序列化请求、超时后的原单查询、收款方及金额匹配和并发去重。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-pay-transfer.json`。实际账本的事务要求见[接入指南](scenarios/pay-transfer.md)。
+
 ## V3 交易账单下载
 
 将生成的 Java 8 Maven 项目 `target/bill-trial/pay-bill` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/TradeBill.md)接入已有的 [BillImports](../../scripts/ai-docs/evaluation/BillImports.java)。

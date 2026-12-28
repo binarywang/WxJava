@@ -949,6 +949,38 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_transfer_requires_approval_and_matching_query(self):
+    self.assert_optional_exercise("pay-transfer", "MerchantTransfer", "PayoutLedger", "转账", [
+      ("find(merchant, app, local)", 'find("merchant", app, local)'),
+      ("find(merchant, app, local)", 'find(merchant, "app", local)'),
+      ("find(merchant, app, local)", 'find(merchant, app, "local")'),
+      ("{1,32}", "{1,33}"),
+      ("order.cents <= 0", "order.cents < 0"),
+      ("blank(order.openid)", "false"),
+      ("blank(order.scene)", "false"),
+      ("blank(order.campaign)", "false"),
+      ("blank(order.reason)", "false"),
+      ("!ledger.claim(order)", "false"),
+      ("!ledger.claim(order)", "!ledger.claim(order) && false"),
+      ("setTransferAmount(order.cents)", "setTransferAmount(order.cents * 100)"),
+      ("setOpenid(order.openid)", "setOpenid(app)"),
+      ("setOutBillNo(order.outBillNo)", "setOutBillNo(local)"),
+      ("setTransferSceneId(order.scene)", "setTransferSceneId(local)"),
+      ('"活动名称", order.campaign', '"活动名称", order.reason'),
+      ("order.outBillNo.equals(result.getOutBillNo()) ? result", "true ? result"),
+      ("!ledger.pending(order)", "false"),
+      ("getBillsByOutBillNo(order.outBillNo)", "getBillsByOutBillNo(local)"),
+      ('"SUCCESS".equals(result.getState())', "true"),
+      ("merchant.equals(result.getMchId())", "true"),
+      ("app.equals(result.getAppid())", "true"),
+      ("order.outBillNo.equals(result.getOutBillNo()) &&", "true &&"),
+      ("order.openid.equals(result.getOpenid())", "true"),
+      ("Integer.toString(order.cents).equals(result.getTransferAmount())", "true"),
+      ("!blank(result.getTransferBillNo())", "true"),
+      ("ledger.settle(order, result.getTransferBillNo())", "ledger.settle(order, local)"),
+      ("ledger.settle(order, result.getTransferBillNo())", "(ledger.settle(order, result.getTransferBillNo()) || true)"),
+    ])
+
   def test_trade_bill_verifies_before_import(self):
     self.assert_optional_exercise("pay-bill", "TradeBill", "BillImports", "账单", [
       ("merchant.trim()", "merchant"),
