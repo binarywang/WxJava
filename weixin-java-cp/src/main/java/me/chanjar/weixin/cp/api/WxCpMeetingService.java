@@ -4,6 +4,7 @@ import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
@@ -30,16 +31,13 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
  */
 public interface WxCpMeetingService {
   /**
-   * 创建预约会议
-   * <p>
-   * 该接口用于创建一个预约会议。
-   * <p>
-   * 请求方式： POST（HTTPS）
-   * 请求地址： https://qyapi.weixin.qq.com/cgi-bin/meeting/create?access_token=ACCESS_TOKEN
+   * 创建预约会议（<a href="https://developer.work.weixin.qq.com/document/path/99104">基础功能</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/98148">高级功能</a>）。
+   * 受邀人使用 invitees.userid，兼容通过 attendees.userid 传入的名单。
    *
-   * @param meeting the meeting
-   * @return 会议ID string
-   * @throws WxErrorException the wx error exception
+   * @param meeting 预约信息，须提供管理员和标题
+   * @return 完整响应JSON，需结构化结果时可使用 {@link #createWithResult(WxCpMeeting)}
+   * @throws WxErrorException 企业微信接口调用失败
    */
   String create(WxCpMeeting meeting) throws WxErrorException;
 
@@ -437,5 +435,18 @@ public interface WxCpMeetingService {
    */
   default void setInvitees(String meetingId, List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现更新会议受邀成员列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98148">创建预约会议</a>。
+   * 以结构化形式返回 {@link #create(WxCpMeeting)} 的结果。
+   *
+   * @param meeting 预约信息，须提供管理员和标题
+   * @return 会议ID、无效账号及高级功能返回的会议号和链接
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingCreateResult createWithResult(WxCpMeeting meeting) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现创建预约会议");
   }
 }

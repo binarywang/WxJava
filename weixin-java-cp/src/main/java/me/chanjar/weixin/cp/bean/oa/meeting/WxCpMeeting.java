@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.bean.oa.meeting;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -101,6 +102,14 @@ public class WxCpMeeting implements Serializable, ToJson {
    */
   @SerializedName("attendees")
   private Attendees attendees;
+
+  /** 预约时使用其userid列表，优先于兼容字段attendees。 */
+  @SerializedName("invitees")
+  private Attendees invitees;
+
+  /** 创建时邀请的会议嘉宾。 */
+  @SerializedName("guests")
+  private List<Guest> guests;
 
 
   /**
@@ -258,10 +267,30 @@ public class WxCpMeeting implements Serializable, ToJson {
     /**
      * 重复间隔
      * 仅当指定为自定义重复时有效
-     * 目前仅当repeat_type为2时，即周期为周时，支持设置该字段，且值不能大于2。
+     * 自定义重复时必填，单位由重复类型决定。
      */
     @SerializedName("repeat_interval")
     private Integer repeatInterval;
+
+    /** 是否自定义重复，0否，1是。 */
+    @SerializedName("is_custom_repeat")
+    private Integer isCustomRepeat;
+
+    /** 自定义周重复，1至7表示周一至周日。 */
+    @SerializedName("repeat_day_of_week")
+    private List<Integer> repeatDayOfWeek;
+
+    /** 自定义月重复，取值1至31。 */
+    @SerializedName("repeat_day_of_month")
+    private List<Integer> repeatDayOfMonth;
+
+    /** 结束类型，0按日期，1按次数。 */
+    @SerializedName("repeat_until_type")
+    private Integer repeatUntilType;
+
+    /** 按次数结束时的会议场数。 */
+    @SerializedName("repeat_until_count")
+    private Integer repeatUntilCount;
 
     /**
      * 指定会议开始前多久提醒用户，相对于meeting_start前的秒数，默认不提醒。
@@ -284,6 +313,7 @@ public class WxCpMeeting implements Serializable, ToJson {
     /**
      * 入会密码，仅可输入4-6位纯数字
      */
+    @ToString.Exclude
     @SerializedName("password")
     private String password;
     /**
@@ -330,5 +360,67 @@ public class WxCpMeeting implements Serializable, ToJson {
      */
     @SerializedName("ring_users")
     private Attendees ringUsers;
+
+    /** 是否允许参会者自行解除静音。 */
+    @SerializedName("allow_unmute_self")
+    private Boolean allowUnmuteSelf;
+
+    /** 全体静音，禁止自行解除静音时须为true。 */
+    @SerializedName("mute_all")
+    private Boolean muteAll;
+
+    /** 屏幕水印样式，0单排，1多排。 */
+    @SerializedName("watermark_type")
+    private Integer watermarkType;
+
+    /** 自动录制类型，none禁用，local本地，cloud云端。 */
+    @SerializedName("auto_record_type")
+    private String autoRecordType;
+
+    /** 云录制是否在有成员入会时开启。 */
+    @SerializedName("attendee_join_auto_record")
+    private Boolean attendeeJoinAutoRecord;
+
+    /** 云录制是否允许主持人暂停或停止。 */
+    @SerializedName("enable_host_pause_auto_record")
+    private Boolean enableHostPauseAutoRecord;
+
+    /** 创建时是否开启同声传译。 */
+    @SerializedName("enable_interpreter")
+    private Boolean enableInterpreter;
+
+    /** 是否开启报名。 */
+    @SerializedName("enable_enroll")
+    private Boolean enableEnroll;
+
+    /** 是否开启主持人密钥。 */
+    @SerializedName("enable_host_key")
+    private Boolean enableHostKey;
+
+    /** 六位数字主持人密钥。 */
+    @ToString.Exclude
+    @SerializedName("host_key")
+    private String hostKey;
+  }
+
+  /** 会议嘉宾。 */
+  @Data
+  @Accessors(chain = true)
+  public static class Guest implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 国家或地区代码，如86。 */
+    @SerializedName("area")
+    private String area;
+
+    /** 手机号。 */
+    @ToString.Exclude
+    @SerializedName("phone_number")
+    private String phoneNumber;
+
+    /** 嘉宾姓名，最多16个字符。 */
+    @ToString.Exclude
+    @SerializedName("guest_name")
+    private String guestName;
   }
 }

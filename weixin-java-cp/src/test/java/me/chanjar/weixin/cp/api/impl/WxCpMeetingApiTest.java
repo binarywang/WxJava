@@ -8,7 +8,9 @@ import java.util.Base64;
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
@@ -497,5 +499,45 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksInviteeCount() throws Exception {
     service.setInvitees("01", Collections.nCopies(2001, "u"));
+  }
+
+  @Test
+  public void createsRecurringMeetingWithoutChangingOriginalAttendees() throws Exception {
+    String response = "{\"errcode\":0,\"meetingid\":\"001\",\"meeting_code\":\"002\","
+      + "\"meeting_link\":\"https://example.test/join\",\"excess_users\":[\"u2\"]}";
+    expect("/cgi-bin/meeting/create", response);
+    WxCpMeeting.Attendees attendees = new WxCpMeeting.Attendees().setUserId(Arrays.asList("u1", "u2"));
+    WxCpMeeting meeting = new WxCpMeeting().setAdminUserId("u1").setTitle("周会").setAttendees(attendees)
+      .setGuests(Collections.singletonList(new WxCpMeeting.Guest().setArea("86").setPhoneNumber("000000")))
+      .setSettings(new WxCpMeeting.Setting().setAllowUnmuteSelf(false).setMuteAll(true).setAutoRecordType("cloud")
+        .setAttendeeJoinAutoRecord(true).setEnableInterpreter(false).setEnableEnroll(true).setEnableHostKey(true))
+      .setReminders(new WxCpMeeting.Reminder().setIsRepeat(1).setRepeatType(1).setIsCustomRepeat(1)
+        .setRepeatDayOfWeek(Arrays.asList(1, 2)).setRepeatInterval(1).setRepeatUntilType(1).setRepeatUntilCount(10));
+    WxCpMeetingCreateResult result = service.createWithResult(meeting);
+    assertEquals(body.get("admin_userid").getAsString(), "u1");
+    assertEquals(body.get("invitees").toString(), "{\"userid\":[\"u1\",\"u2\"]}");
+    assertFalse(body.has("attendees"));
+    assertSame(meeting.getAttendees(), attendees);
+    assertNull(meeting.getInvitees());
+    assertEquals(body.getAsJsonArray("guests").get(0).getAsJsonObject().get("phone_number").getAsString(), "000000");
+    JsonObject settings = body.getAsJsonObject("settings");
+    assertFalse(settings.get("allow_unmute_self").getAsBoolean());
+    assertTrue(settings.get("mute_all").getAsBoolean());
+    assertTrue(settings.get("enable_enroll").getAsBoolean());
+    assertEquals(settings.get("auto_record_type").getAsString(), "cloud");
+    JsonObject reminders = body.getAsJsonObject("reminders");
+    assertEquals(reminders.get("repeat_day_of_week").toString(), "[1,2]");
+    assertEquals(reminders.get("repeat_until_type").getAsInt(), 1);
+    assertEquals(reminders.get("repeat_until_count").getAsInt(), 10);
+    assertEquals(result.getMeetingId(), "001");
+    assertEquals(result.getMeetingCode(), "002");
+    assertEquals(result.getMeetingLink(), "https://example.test/join");
+    assertEquals(result.getExcessUsers(), Collections.singletonList("u2"));
+    assertEquals(service.create(meeting), response);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresMeetingOrganizer() throws Exception {
+    service.createWithResult(new WxCpMeeting().setTitle("test"));
   }
 }

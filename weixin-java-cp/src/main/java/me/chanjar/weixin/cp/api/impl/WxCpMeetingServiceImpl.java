@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
@@ -51,7 +52,7 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public String create(WxCpMeeting meeting) throws WxErrorException {
     return this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(MEETING_ADD),
-      WxCpGsonBuilder.create().toJson(meeting));
+      reservationBody(meeting).toString());
   }
 
   @Override
@@ -466,5 +467,27 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.add("invitees", idObjects("userid", userIds));
     }
     cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_INVITEES), body.toString());
+  }
+
+  private JsonObject reservationBody(WxCpMeeting meeting) {
+    JsonObject body = WxCpGsonBuilder.create().toJsonTree(meeting).getAsJsonObject();
+    // 详情中的参会记录不能用于邀请。旧调用方使用 attendees.userid 传递邀请名单。
+    body.remove("attendees");
+    body.remove("invitees");
+    WxCpMeeting.Attendees invitees = meeting.getInvitees() != null ? meeting.getInvitees() : meeting.getAttendees();
+    if (invitees != null && invitees.getUserId() != null) {
+      JsonObject users = new JsonObject();
+      users.add("userid", WxCpGsonBuilder.create().toJsonTree(invitees.getUserId()));
+      body.add("invitees", users);
+    }
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingCreateResult createWithResult(WxCpMeeting meeting) throws WxErrorException {
+    if (meeting == null || StringUtils.isBlank(meeting.getAdminUserId()) || StringUtils.isBlank(meeting.getTitle())) {
+      throw new IllegalArgumentException("请指定会议管理员和标题");
+    }
+    return WxCpGsonBuilder.create().fromJson(create(meeting), WxCpMeetingCreateResult.class);
   }
 }
