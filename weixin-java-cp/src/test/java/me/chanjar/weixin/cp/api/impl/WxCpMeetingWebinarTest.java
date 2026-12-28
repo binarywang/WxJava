@@ -82,4 +82,46 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
   public void cancelWebinarRejectsInvalidInput() throws Exception {
     service.cancelWebinar(" ");
   }
+
+  @Test
+  public void getWebinar() throws Exception {
+    expect("/cgi-bin/meeting/webinar/get",
+      "{\"meetingid\":\"01\",\"subject\":\"题目\",\"status\":\"MEETING_STATE_STARTED\","
+      + "\"hosts\":[{\"userid\":\"u\"}],\"media_setting\":{\"enable_enter_mute\":true},"
+      + "\"playback_url\":\"https://example.test/replay\","
+      + "\"display_number_of_attendees\":\"1\",\"allow_attendees_invite_others\":false}");
+    WxCpWebinar result = service.getWebinar(null, "002");
+    assertBody("{\"meeting_code\":\"002\"}");
+    assertEquals(result.getTitle(), "题目");
+    assertEquals(result.getStatus(), "MEETING_STATE_STARTED");
+    assertEquals(result.getHosts().get(0).getUserId(), "u");
+    assertTrue(result.getMediaSetting().getEnableEnterMute());
+    assertEquals(result.getPlaybackUrl(), "https://example.test/replay");
+    assertEquals(result.getDisplayNumberOfAttendees().intValue(), 1);
+    assertFalse(result.getAllowAttendeesInviteOthers());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getWebinarRejectsInvalidInput() throws Exception {
+    service.getWebinar(null, " ");
+  }
+
+  @Test
+  public void getWebinarPrefersMeetingId() throws Exception {
+    expect("/cgi-bin/meeting/webinar/get", "{\"meetingid\":\"01\"}");
+    WxCpWebinar result = service.getWebinar("01", "002");
+    assertBody("{\"meetingid\":\"01\"}");
+    assertEquals(result.getMeetingId(), "01");
+  }
+
+  @Test
+  public void getWebinarUsingExampleFieldNames() throws Exception {
+    expect("/cgi-bin/meeting/webinar/get", "{\"title\":\"题目\",\"media_setting\":{\"mute_enable_join\":false},"
+      + "\"display_number_of_attendees\":0}");
+    WxCpWebinar result = service.getWebinar("01", null);
+    assertBody("{\"meetingid\":\"01\"}");
+    assertEquals(result.getTitle(), "题目");
+    assertFalse(result.getMediaSetting().getEnableEnterMute());
+    assertEquals(result.getDisplayNumberOfAttendees().intValue(), 0);
+  }
 }

@@ -1385,4 +1385,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public void cancelWebinar(String meetingId) throws WxErrorException {
     sendMeeting(MEETING_CANCEL_WEBINAR, meetingRequest(meetingId));
   }
+
+  private JsonObject webinarLookup(String meetingId, String meetingCode) {
+    boolean byId = StringUtils.isNotBlank(meetingId);
+    if (!byId && StringUtils.isBlank(meetingCode)) {
+      throw new IllegalArgumentException("请提供网络研讨会ID或会议号");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty(byId ? "meetingid" : "meeting_code", byId ? meetingId : meetingCode);
+    return body;
+  }
+
+  @Override
+  public WxCpWebinar getWebinar(String meetingId, String meetingCode) throws WxErrorException {
+    return postMeeting(MEETING_GET_WEBINAR, webinarLookup(meetingId, meetingCode), WxCpWebinar.class);
+  }
 }

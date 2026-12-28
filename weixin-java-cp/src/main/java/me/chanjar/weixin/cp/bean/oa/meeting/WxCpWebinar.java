@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.bean.oa.meeting;
 
 import com.google.gson.annotations.SerializedName;
+import java.util.List;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -45,4 +46,52 @@ public class WxCpWebinar extends WxCpBaseResp {
 
   @SerializedName("manual_check_password")
   private String manualCheckPassword;
+
+  @SerializedName("status")
+  private String status;
+
+  @SerializedName("sponsor")
+  private String sponsor;
+
+  @SerializedName("hosts")
+  private List<WxCpWebinarRequest.Host> hosts;
+
+  @SerializedName("cover_url")
+  private String coverUrl;
+
+  @SerializedName("description")
+  private String description;
+
+  @SerializedName("enable_guest_invite_link")
+  private Boolean enableGuestInviteLink;
+
+  @SerializedName("media_setting")
+  private WxCpWebinarRequest.MediaSetting mediaSetting;
+
+  @SerializedName("enable_qa")
+  private Boolean enableQa;
+
+  @SerializedName("activity_page")
+  private Boolean activityPage;
+
+  @SerializedName("display_number_of_attendees")
+  private Integer displayNumberOfAttendees;
+
+  @SerializedName("playback_for_audience")
+  private Boolean playbackForAudience;
+
+  @SerializedName("playback_url")
+  private String playbackUrl;
+
+  @SerializedName("preparation_mode")
+  private Boolean preparationMode;
+
+  @SerializedName("warm_up_picture")
+  private String warmUpPicture;
+
+  @SerializedName("warm_up_video")
+  private String warmUpVideo;
+
+  @SerializedName("allow_attendees_invite_others")
+  private Boolean allowAttendeesInviteOthers;
 }

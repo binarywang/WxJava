@@ -1364,4 +1364,17 @@ public interface WxCpMeetingService {
   default void cancelWebinar(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现取消网络研讨会");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98860">获取网络研讨会详情</a>。
+   *
+   * @param meetingId 网络研讨会ID，同时指定会议号时以ID为准
+   * @param meetingCode 网络研讨会的会议号，未指定ID时必填
+   * @return 会议状态、主持人、媒体设置、入场链接及回放和暖场配置
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWebinar getWebinar(String meetingId, String meetingCode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会详情");
+  }
 }
