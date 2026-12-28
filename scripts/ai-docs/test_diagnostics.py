@@ -68,6 +68,41 @@ class MavenProjectTest(unittest.TestCase):
       <dependencies><dependency>{self.sdk}<scope>test</scope></dependency></dependencies></project>""")
     self.assertFalse(diagnose(self.root)["projects"][-1]["dependencies"])
 
+  def test_ci_version_parent_chain_supplies_managed_sdk_only(self):
+    parent = self.root / "pom.xml"
+    original = parent.read_text().replace("<properties>", """<properties>
+      <revision>1.2.3</revision><sha1/><changelist>-SNAPSHOT</changelist>""")
+    app = self.api / "app"
+    app.mkdir()
+    for expression in ("${revision}", "${revision}${sha1}${changelist}", "1.2.3${changelist}"):
+      with self.subTest(expression=expression):
+        coords = self.parent.replace(">1<", ">" + expression + "<")
+        parent.write_text(original.replace(self.parent, coords))
+        (self.api / "pom.xml").write_text(f"""<project><parent>{coords}</parent><artifactId>api</artifactId>
+          <packaging>pom</packaging><properties><wx>4.8.0</wx></properties></project>""")
+        (app / "pom.xml").write_text(f"""<project><parent>{coords.replace("shop", "api")}</parent>
+          <dependencies><dependency>{self.sdk}</dependency></dependencies></project>""")
+        row = diagnose(self.root)["projects"][-1]
+        self.assertEqual(row["mavenParents"], ["api/pom.xml", "pom.xml"])
+        self.assertEqual(row["java"], "1.8")
+        self.assertEqual(row["frameworks"], {"spring-boot": "2.1.5.RELEASE"})
+        self.assertEqual(row["dependencies"], [{"artifact": "weixin-java-miniapp", "version": "4.8.0"}])
+        self.assertEqual(sdk_version("auto", None, self.root, "api/app/pom.xml"), "4.8.0")
+
+  def test_ci_version_parent_requires_an_exact_supported_expression(self):
+    parent = self.root / "pom.xml"
+    original = parent.read_text()
+    for value, replacement in (("1", "${unknown}"), ("1", "${revision}${other}"),
+                               ("shop", "${revision}"), ("example", "${revision}")):
+      coords = self.parent.replace(value, replacement)
+      parent.write_text(original.replace(self.parent, coords))
+      self.assertNotIn("mavenParents", self.child(parent=coords))
+    coords = self.parent.replace(">1<", ">${revision}<")
+    parent.write_text(original.replace(self.parent, coords))
+    self.assertNotIn("mavenParents", self.child(parent=coords.replace("${revision}", "${revision}${changelist}")))
+    self.assertNotIn("mavenParents", self.child(parent=coords, relative="<relativePath/>"))
+    self.assertNotIn("mavenParents", self.child())
+
   def test_local_parent_cycle_does_not_supply_versions(self):
     parent = self.root / "pom.xml"
     parent.write_text(f"""<project>{self.parent}

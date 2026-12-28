@@ -11,16 +11,16 @@ from plan import ROOT, plan
 from handoff import handoff
 
 
-def resolve(folder, version):
+def resolve(folder, version, project_version):
   app = folder / "app"
   app.mkdir()
-  coords = "<groupId>example</groupId><artifactId>shop</artifactId><version>1</version>"
+  coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
   modules = ["<groupId>com.github.binarywang</groupId><artifactId>weixin-java-" + name + "</artifactId>"
              for name in ("miniapp", "pay")]
   managed = "".join("<dependency>" + entry + "<version>${wx.version}</version></dependency>" for entry in modules)
   direct = "".join("<dependency>" + entry + "</dependency>" for entry in modules)
   (folder / "pom.xml").write_text(f"""<project><modelVersion>4.0.0</modelVersion>{coords}<packaging>pom</packaging>
-    <properties><wx.version>{version}</wx.version></properties>
+    <properties><revision>1.2.3</revision><sha1/><changelist>-SNAPSHOT</changelist><wx.version>{version}</wx.version></properties>
     <dependencyManagement><dependencies>{managed}</dependencies></dependencyManagement></project>""")
   (app / "pom.xml").write_text(f"""<project><modelVersion>4.0.0</modelVersion>
     <parent>{coords}</parent><artifactId>app</artifactId><dependencies>{direct}</dependencies></project>""")
@@ -32,8 +32,8 @@ def resolve(folder, version):
 
 
 class ReleasedSdkTest(unittest.TestCase):
-  def check_release(self, folder, version, failures):
-    sdk = resolve(folder, version)
+  def check_release(self, folder, version, failures, project_version="1"):
+    sdk = resolve(folder, version, project_version)
     self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
     self.assertEqual(sdk_version("auto", sdk, None), version)
     adapted = {}
@@ -88,7 +88,8 @@ class ReleasedSdkTest(unittest.TestCase):
 
   def test_480(self):
     with tempfile.TemporaryDirectory() as tmp:
-      self.check_release(Path(tmp), "4.8.0", {"miniapp-phone": ("bindingRequired", "OpenID")})
+      self.check_release(Path(tmp), "4.8.0", {"miniapp-phone": ("bindingRequired", "OpenID")},
+                         project_version="${revision}${sha1}${changelist}")
 
 
 if __name__ == "__main__":

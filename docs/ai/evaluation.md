@@ -6,7 +6,7 @@
 
 维护者在源码根目录运行 `scripts/ai-docs/check.sh` 生成当前索引后，可单独执行 `python3 -B scripts/ai-docs/check_releases.py`。默认使用仓库的 Maven Wrapper，也可设 `MVN=mvn`。首次运行需要从 Maven 仓库获取指定版本和依赖。脚本只构建临时测试 POM 的 classpath，不读取用户项目或调用微信。
 
-检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
+检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理 WxJava 依赖版本。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|

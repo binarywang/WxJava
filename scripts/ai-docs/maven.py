@@ -5,6 +5,9 @@ import re
 import xml.etree.ElementTree as ET
 
 
+CI_VERSION = re.compile(r"(?:[\w.+-]|\$\{(?:revision|sha1|changelist)\})+")
+
+
 def read_pom(path):
   pom = ET.fromstring(path.read_text(encoding="utf-8"))
   for node in pom.iter():
@@ -13,7 +16,7 @@ def read_pom(path):
 
 
 def local_parents(path, poms):
-  """Only follow literal, matching parent coordinates among previously scanned POMs."""
+  """Match raw parent coordinates within scanned POMs, including Maven CI-friendly versions."""
   parents = []
   seen = {path}
   while len(parents) < 16:
@@ -36,7 +39,10 @@ def local_parents(path, poms):
       actual = parent.findtext(key)
       if actual is None and key != "artifactId":
         actual = parent.findtext("parent/" + key)
-      if not expected or "$" in expected or expected != (actual or "").strip():
+      if not expected or expected != (actual or "").strip():
+        return parents
+      # Compare identical expressions only. Never substitute CLI, environment or settings values.
+      if "$" in expected and (key != "version" or not CI_VERSION.fullmatch(expected)):
         return parents
     parents.append(candidate)
     seen.add(candidate)

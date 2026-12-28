@@ -28,10 +28,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           project = Path(options[options.index("--project") + 1])
           with tempfile.TemporaryDirectory(dir=project) as tmp:
             lib = Path(tmp)
-            coords = "<groupId>example</groupId><artifactId>parent</artifactId><version>1</version>"
+            coords = "<groupId>example</groupId><artifactId>parent</artifactId><version>${revision}</version>"
             sdk = "<groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>"
             (lib / "base").mkdir()
             (lib / "base/pom.xml").write_text(f"""<project>{coords}<packaging>pom</packaging>
+              <properties><revision>1.2.3</revision></properties>
               <dependencyManagement><dependencies><dependency>{sdk}<version>4.1.0</version></dependency>
               </dependencies></dependencyManagement></project>""")
             (lib / "pom.xml").write_text(f"""<project><parent>{coords}<relativePath>base</relativePath></parent>

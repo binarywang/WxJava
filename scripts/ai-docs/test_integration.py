@@ -624,10 +624,10 @@ class IntegrationTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
       parent = root / "pom.xml"
-      coords = "<groupId>example</groupId><artifactId>shop</artifactId><version>1</version>"
+      coords = "<groupId>example</groupId><artifactId>shop</artifactId><version>${revision}</version>"
       sdk = "<groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>"
       parent.write_text(f"""<project>{coords}<packaging>pom</packaging>
-        <properties><java.version>1.8</java.version></properties>
+        <properties><java.version>1.8</java.version><revision>1.2.3</revision></properties>
         <dependencyManagement><dependencies><dependency>{sdk}<version>4.1.0</version></dependency>
         </dependencies></dependencyManagement></project>""")
       api = root / "api"
