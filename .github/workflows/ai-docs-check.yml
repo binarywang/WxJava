@@ -79,6 +79,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-tags --report target/wxjava-reference-mp-tags.json
       - name: Verify official account OAuth and browser-bound state
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-oauth --report target/wxjava-reference-mp-oauth.json
+      - name: Verify delegated mini program code generation and cache isolation
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case open-miniapp --report target/wxjava-reference-open-miniapp.json
       - name: Verify delegated official account menu access
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case open-mp --report target/wxjava-reference-open-mp.json
       - name: Verify official account JS-SDK page signing

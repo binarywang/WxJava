@@ -949,6 +949,31 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_delegated_code_scopes_cache(self):
+    self.assert_optional_exercise("open-miniapp", "DelegatedCode", "CodeGrants", "小程序码", [
+      ("blank(component)", "false"),
+      ("blank(tenant)", "false"),
+      ("blank(link)", "false"),
+      ("resolve(component, tenant, link)", 'resolve("platform", tenant, link)'),
+      ("resolve(component, tenant, link)", 'resolve(component, "north", link)'),
+      ("resolve(component, tenant, link)", 'resolve(component, tenant, "link")'),
+      ("blank(route.appId)", "false"),
+      ("{1,32}", "{1,33}"),
+      ("{1,32}", "{1,31}"),
+      ("!page.matches", "false && !page.matches"),
+      ("if (cached != null)", "if (false)"),
+      ("getWxMaServiceByAppid(route.appId)", 'getWxMaServiceByAppid("first")'),
+      ("scene, page, true", "page, scene, true"),
+      ("scene, page, true", "scene, page, false"),
+      ('"release"', '"trial"'),
+      ("430, true", "280, true"),
+      ("430, true", "430, false"),
+      ("null, false", "null, true"),
+      ("image.length == 0", "false"),
+      ("!grants.publish(route, image)", "!grants.publish(route, image) && false"),
+      ("publish(route, image)", "publish(route, new byte[]{0})"),
+    ])
+
   def test_delegated_menu_rechecks_access(self):
     self.assert_optional_exercise("open-mp", "DelegatedMenu", "MenuAccess", "菜单", [
       ("blank(component)", "false"),

@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 代小程序生成小程序码
+
+将 Java 8 Maven 项目 `target/code-trial/open-miniapp` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/DelegatedCode.md)复用 [CodeGrants](../../scripts/ai-docs/evaluation/CodeGrants.java) 中的业务链接和缓存。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case open-miniapp
+python3 -B scripts/ai-docs/evaluate.py prepare target/code-trial --case open-miniapp
+```
+
+验收使用真实 `WxMaQrcodeServiceImpl` 和模拟网络响应，检查授权方选择、正式版参数、命中缓存前的授权及写入时的版本复核。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-open-miniapp.json`。业务存储约定及旧版本限制见[接入指南](scenarios/open-miniapp.md)。
+
 ## 代公众号读取菜单
 
 将生成的 Java 8 Maven 项目 `target/menu-trial/open-mp` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/DelegatedMenu.md)复用 [MenuAccess](../../scripts/ai-docs/evaluation/MenuAccess.java) 核验租户绑定及菜单权限。
