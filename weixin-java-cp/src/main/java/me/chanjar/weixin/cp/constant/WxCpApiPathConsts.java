@@ -666,6 +666,9 @@ public interface WxCpApiPathConsts {
     /** 创建会议投票主题。 */
     String MEETING_CREATE_POLL_THEME = "/cgi-bin/meeting/poll/create_theme";
 
+    /** 修改会议投票主题。 */
+    String MEETING_UPDATE_POLL_THEME = "/cgi-bin/meeting/poll/update_theme";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

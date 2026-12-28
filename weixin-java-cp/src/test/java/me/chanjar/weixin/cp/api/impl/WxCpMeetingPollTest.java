@@ -45,4 +45,18 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
     theme.setPollQuestions(Collections.nCopies(11, theme.getPollQuestions().get(0)));
     service.createPollTheme("m", "u", 1, theme);
   }
+
+  @Test
+  public void updatePollTheme() throws Exception {
+    expect("/cgi-bin/meeting/poll/update_theme", "{\"errcode\":0}");
+    service.updatePollTheme("m", "u", 1, "001", theme());
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_topic\":\"决定\","
+      + "\"poll_desc\":\"说明\",\"is_anony\":0,\"poll_questions\":[{\"question_desc\":\"选项\","
+      + "\"question_type\":0,\"poll_option\":[\"甲\",\"乙\"]}],\"poll_theme_id\":\"001\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updatePollThemeRejectsInvalidInput() throws Exception {
+    service.updatePollTheme("m", "u", 1, " ", theme());
+  }
 }
