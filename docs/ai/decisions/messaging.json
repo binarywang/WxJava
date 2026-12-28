@@ -12,8 +12,12 @@
       }
     },
     "direction": {
-      "question": "主动发送通知还是被动回复？",
-      "options": {"push": ["模板通知", "mp-template"], "reply": ["收到消息后回复", "mp-message"]}
+      "question": "公众号使用哪种消息能力？",
+      "options": {
+        "push": ["模板消息", "mp-template"],
+        "subscribe": ["用户已订阅的通知", "mp-subscribe"],
+        "reply": ["收到消息后回复", "mp-message"]
+      }
     }
   }
 }

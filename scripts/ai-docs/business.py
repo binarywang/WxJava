@@ -129,6 +129,11 @@ RULES = {
           "核对公众号下的收件人和模板字段，保存消息 ID，区分接口受理和最终送达。",
           "重复业务事件不重复发送，超时或失败回执不能记为送达。"),
   )),
+  "mp-subscribe": ("send", (
+    Check("mp_subscription", ("openId", "toUser", "templateId", "dataMap", "conditionalWrite"),
+          "核对公众号、订阅授权、收件人和模板字段，按事件去重并关联返回的消息 ID。",
+          "未订阅或绑定其他应用时不发送，重复事件不重发，异常或仅返回消息 ID 时不标记送达。"),
+  )),
   "cp-customers": ("listExternalContacts", (
     Check("external_relation", ("corpId", "userId", "externalUserId"),
           "以企业、成员和外部联系人共同定位客户关系，区分权限错误和关系解除。",

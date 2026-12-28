@@ -138,7 +138,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                      ("小程序支付下单超时，只查支付结果", "pay-order-query", "queryOrderV3"),
                                      ("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
                                      ("微信支付完成后发小程序订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
-                                     ("退款成功后给用户发订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
+                                     ("退款成功后给用户发小程序订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
                                      ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("小程序支付退款查询", "pay-refund-query", "refundQueryV3"),
@@ -157,6 +157,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in yaml, scenario == "pay-refund-notify")
 
   async def check_tools(self, session):
+    prompt = await self.call(session, "search_capability", query="订阅消息")
+    self.assertEqual(set(prompt["candidates"]), {"miniapp-subscribe", "mp-subscribe"})
+    mp = await self.call(session, "plan_integration", topic="公众号订阅通知", answers={})
+    self.assertEqual(mp["topic"], "mp-subscribe")
+    self.assertIn("getSubscribeMsgService().send(", mp["steps"][0]["examples"][0])
     result = await self.call(session, "search_capability", query="小程序登录")
     example = await self.call(session, "get_example", scenario=result["matches"][0]["id"])
     self.assertIn("getSessionInfo", example["guide"])

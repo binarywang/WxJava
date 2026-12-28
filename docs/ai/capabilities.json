@@ -1,6 +1,11 @@
 {
   "clarifications": [
     {
+      "aliases": ["订阅消息", "订阅通知"],
+      "candidates": ["miniapp-subscribe", "mp-subscribe"],
+      "question": "用户在哪个产品订阅了模板，小程序还是公众号？请使用该产品下的 OpenID 和模板 ID。"
+    },
+    {
       "aliases": [
         "微信登录",
         "微信扫码登录"
@@ -276,8 +281,8 @@
       "title": "小程序订阅消息",
       "module": "miniapp",
       "aliases": [
-        "订阅消息",
         "小程序订阅通知",
+        "WxMaSubscribeMessage",
         "小程序提醒"
       ],
       "requires": "用户已订阅对应模板",
@@ -330,6 +335,19 @@
       ],
       "requires": "公众号已选择模板",
       "guide": "scenarios/mp-template.md"
+    },
+    {
+      "id": "mp-subscribe",
+      "title": "公众号订阅通知",
+      "module": "mp",
+      "aliases": [
+        "公众号订阅消息",
+        "WxMpSubscribeMessage",
+        "getSubscribeMsgService",
+        "bizsend"
+      ],
+      "requires": "当前公众号已配置订阅通知模板，用户已授权对应模板",
+      "guide": "scenarios/mp-subscribe.md"
     },
     {
       "id": "mp-menu",

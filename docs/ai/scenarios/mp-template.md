@@ -2,7 +2,7 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#mp) · `WxMpService`
 
-在有权限的公众号中选择模板，服务端按对应公众号的 OpenID 和模板字段组装通知。
+在有权限的公众号中选择模板，服务端按对应公众号的 OpenID 和模板字段组装通知。若用户授权的是订阅通知模板，请使用[公众号订阅通知](mp-subscribe.md)。
 
 ```java
 import java.util.List;

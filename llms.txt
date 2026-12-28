@@ -72,6 +72,7 @@
 - [小程序文本内容安全](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-content.md)
 - [小程序物流助手查轨迹](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/miniapp-logistics.md)
 - [公众号模板消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-template.md)
+- [公众号订阅通知](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-subscribe.md)
 - [公众号菜单管理](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-menu.md)
 - [公众号用户标签](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-tags.md)
 - [公众号 JS-SDK 签名](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-js-sdk.md)

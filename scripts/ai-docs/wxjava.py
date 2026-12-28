@@ -50,7 +50,7 @@ PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成�
 MESSAGE_CONTEXT = re.compile(
   rf"(?P<operation>申请|发起|提交|{READ})?{PAY_EVENT}"
   rf"(?:(?:之?后|时)[，,]?(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)|后?通知给?{RECIPIENT}[，,]?(?:使用|通过|用))"
-  r"(?=(?:小程序)?订阅消息|(?:公众号)?模板消息)")
+  r"(?=(?:小程序|公众号)?订阅(?:消息|通知)|(?:公众号)?模板消息)")
 USER_NOTICE = re.compile(
   rf"{PAY_EVENT}(?:之?后|时)?[，,]?(?:通知给?{RECIPIENT}|{SEND_TO}通知)|{SEND_TO}{PAY_EVENT}通知")
 
@@ -74,10 +74,26 @@ def refund_terms(text):
   return re.sub(r"(?:申请|提交|发起)退款(?=(?:结果|成功|完成|异步)?(?:回调|通知))", "退款", text)
 
 
+def message_terms(text):
+  # Preserve the product even when its payment event is removed. Never overwrite an explicit recipient product.
+  products = [name for name in ("小程序", "公众号") if name in text]
+  text = re.sub(r"(?:给|向)(小程序|公众号)用户(?:发送|推送|发)订阅(?:通知|消息)", r"发送\1订阅消息", text)
+  text = MESSAGE_CONTEXT.sub(lambda m: m[0] if m["operation"] else "", text)
+  if len(products) == 1:
+    text = re.sub(r"(?<!小程序)(?<!公众号)订阅(?:通知|消息)", products[0] + "订阅消息", text)
+  return text
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
-  original = re.sub(r"小程序(?:发送|推送|发)?订阅通知", "小程序订阅消息", normalized(query))
-  original = MESSAGE_CONTEXT.sub(lambda m: m[0] if m["operation"] else "", original)
+  original = normalized(query)
+  if "公众号" in original and ("一次性订阅" in original or "sendonce" in original):
+    return {"question": "请核对公众号授权流程。需要返回布尔值的 sendOnce，还是返回消息 ID 的订阅通知 send？仅后者适用 mp-subscribe。",
+            "candidates": ["mp-subscribe"]}
+  original = message_terms(original)
+  if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
+    if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
+      raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
@@ -108,8 +124,8 @@ def search(query, root=ROOT):
                                      or re.search(rf"{SEND_TO}支付回调", text))):
     refund = notice is not None and "退款" in notice[0]
     kind = "退款" if refund else "支付"
-    return {"question": f"要接收商户服务端{kind}通知，还是向用户发送小程序订阅消息或公众号模板消息？",
-            "candidates": ["pay-refund-notify" if refund else "pay-notify", "miniapp-subscribe", "mp-template"]}
+    return {"question": f"要接收商户服务端{kind}通知，还是向用户发送小程序订阅消息、公众号订阅通知或模板消息？",
+            "candidates": ["pay-refund-notify" if refund else "pay-notify", "miniapp-subscribe", "mp-subscribe", "mp-template"]}
   if root != ROOT and ("退款" in text or "refund" in text or "支付查单" in text
                        or "queryorderv3" in text or "payorderquery" in text):
     current = search(query)
@@ -140,6 +156,9 @@ def search(query, root=ROOT):
       if "pay-order-query" in keys and word == "微信支付":
         continue
       if word in text and not any(word in other and other != word for other, _ in matches):
+        if word in ("订阅消息", "订阅通知") and keys:
+          return {"question": "涉及多个场景，请确认订阅产品和要先处理的操作。",
+                  "candidates": sorted(keys.union(group["candidates"]))}
         return {"question": group["question"], "candidates": group["candidates"]}
   return {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
 

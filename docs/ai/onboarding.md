@@ -27,9 +27,10 @@
 | 接收支付回调和退款回调 | 分别选择两个通知场景，分别验证报文和业务处理 |
 | 小程序支付成功后给用户发订阅消息、退款完成后给用户发小程序订阅通知 | 用 [miniapp-subscribe](scenarios/miniapp-subscribe.md)，复用已确认的业务事件和订阅记录 |
 | 公众号支付完成后给用户发送模板消息 | 用 [mp-template](scenarios/mp-template.md)，按公众号的模板和用户绑定发送 |
+| 支付成功后给用户发公众号订阅消息 | 用 [mp-subscribe](scenarios/mp-subscribe.md)，核对公众号订阅授权并保存消息 ID |
 | 前端支付成功回调、支付成功通知用户、退款成功通知用户 | 先确认是客户端结果、商户服务端回调，还是发给用户的消息。客户端回调不能替代服务端支付确认 |
 
-若同时要求“处理支付回调后发送订阅消息”，分别完成回调和发送。服务端先确认交易并记录业务事件，再由通知组件按事件去重发送。发送失败时只核对通知结果，不能重新下单、入账或发起退款。
+只说“订阅消息”时先确认用户在哪个产品订阅。若同时要求“处理支付回调后发送小程序订阅消息”，分别完成回调和发送。服务端先确认交易并记录业务事件，再由通知组件按事件去重发送。发送失败时只核对通知结果，不能重新下单、入账或发起退款。
 
 明确要求下单并处理回调时，走 `payment` 向导。服务商、子商户、跨境交易和 V2 先核对商户模式及协议。所选版本缺少通知指南时，核对实际 JAR 中的方法与返回类型。
 
@@ -261,7 +262,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
 ```
 
-查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 39 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
+查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 40 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
 
 | 场景 ID | 核查重点 |
 |---|---|
@@ -277,7 +278,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | miniapp-code、miniapp-logistics | 小程序码的环境与页面隔离、物流订单归属与多包裹运单 |
 | miniapp-content、miniapp-subscribe | 内容审核结果、用户订阅授权、模板字段和事件去重 |
 | mp-message、mp-js-sdk | 明文消息验签和收发方、页面域名与签名 URL |
-| mp-menu、mp-tags、mp-template | 菜单发布审批、标签分批失败与消息送达状态 |
+| mp-menu、mp-tags、mp-template、mp-subscribe | 菜单发布审批、标签分批失败、订阅授权与消息送达状态 |
 | cp-directory、cp-customers | 企业可见范围、部门增量同步和多成员客户关系 |
 | cp-message、cp-robot | 应用可见成员、无效收件人和机器人目标群 |
 | open-authorize、open-miniapp、open-mp | 租户授权绑定、授权方服务选择及撤权后缓存失效 |

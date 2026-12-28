@@ -155,7 +155,8 @@ class IntegrationTests(unittest.TestCase):
         ("miniapp-subscribe", "sendSubscribeMsg",
          ("小程序发订阅通知", "小程序支付成功后给用户发订阅消息", "微信支付完成后，向客户推送小程序订阅消息",
           "退款完成后给用户发小程序订阅通知", "小程序支付退款成功后发送订阅消息",
-          "支付成功通知用户，使用小程序订阅消息", "微信退款成功后给买家发订阅消息")),
+          "支付成功通知用户，使用小程序订阅消息", "微信退款成功后给买家发小程序订阅消息")),
+        ("mp-subscribe", "send", ("支付成功后给用户发公众号订阅消息", "公众号支付完成后推送订阅通知")),
         ("mp-template", "sendTemplateMsg",
          ("公众号支付完成后给用户发送模板消息", "退款成功后推送公众号模板消息"))):
       for phrase in phrases:
@@ -169,12 +170,48 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付异步通知给用户", "pay-notify")):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase, {})
-        self.assertEqual(set(result["choices"]), {callback, "miniapp-subscribe", "mp-template"})
+        self.assertEqual(set(result["choices"]), {callback, "miniapp-subscribe", "mp-subscribe", "mp-template"})
         self.assertNotIn("steps", result)
-    for phrase, other in (("小程序支付和订阅消息", "pay-jsapi"), ("处理支付回调后发送订阅消息", "pay-notify"),
-                          ("申请退款后给用户发订阅消息", "pay-refund"), ("退款回调和订阅消息", "pay-refund-notify")):
+    for phrase, other in (("小程序支付和订阅消息", "pay-jsapi"), ("处理支付回调后发送小程序订阅消息", "pay-notify"),
+                          ("申请退款后给用户发小程序订阅消息", "pay-refund"), ("退款回调和小程序订阅消息", "pay-refund-notify")):
       with self.subTest(phrase=phrase):
         self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {other, "miniapp-subscribe"})
+
+  def test_subscription_messages_select_the_right_product(self):
+    for phrase in ("公众号订阅消息", "微信公众号发送订阅通知", "给公众号用户推送订阅消息", "WxMpSubscribeMessage"):
+      with self.subTest(phrase=phrase):
+        step, = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual(step["scenario"], "mp-subscribe")
+        self.assertIn("getSubscribeMsgService().send(", step["examples"][0])
+        self.assertNotIn("WxMaService", step["examples"][0])
+    for phrase in ("发订阅消息", "退款完成后给用户发订阅通知", "小程序订阅消息和公众号订阅消息"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(set(result["choices"]), {"miniapp-subscribe", "mp-subscribe"})
+        self.assertNotIn("steps", result)
+    result = plan(ROOT, None, None, "处理支付回调后发送订阅消息", {})
+    self.assertEqual(set(result["choices"]), {"pay-notify", "miniapp-subscribe", "mp-subscribe"})
+    for phrase, expected in (("小程序支付成功后给公众号用户发送订阅消息", "mp-subscribe"),
+                             ("公众号支付成功后给小程序用户发送订阅通知", "miniapp-subscribe")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], expected)
+    for phrase in ("公众号一次性订阅消息", "公众号 sendOnce"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertIn("sendOnce", result["question"])
+      self.assertNotIn("steps", result)
+    selected = guide(ROOT, "messaging", {"recipient": "follower", "direction": "subscribe"})
+    self.assertEqual(selected["scenarios"], ["mp-subscribe"])
+
+  def test_missing_mp_subscription_guide_does_not_select_miniapp(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "mp-subscribe"]
+      next(row for row in data["capabilities"] if row["id"] == "miniapp-subscribe")["aliases"].append("订阅消息")
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少公众号订阅"):
+        plan(root, None, None, "公众号发订阅消息", {})
 
   def test_missing_payment_notification_guide_cannot_fall_back_to_order(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -268,7 +305,7 @@ class IntegrationTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp) / "app"
       export_template(compose(ROOT, ["mp-oauth"], maven_sdk="4.8.7.B"), folder)
-      for scenario in ("mp-oauth", "mp-menu", "mp-tags", "mp-template", "mp-js-sdk", "mp-message"):
+      for scenario in ("mp-oauth", "mp-menu", "mp-tags", "mp-template", "mp-subscribe", "mp-js-sdk", "mp-message"):
         with self.subTest(scenario=scenario):
           result = plan(ROOT, folder, None, scenario, {}, review=True, with_snapshot=True)
           expected = scenario == "mp-message"

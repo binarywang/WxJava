@@ -6,15 +6,45 @@ import com.github.binarywang.wxpay.bean.request.WxPayUnifiedOrderV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3Result;
 import com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.api.impl.WxMpSubscribeMsgServiceImpl;
 import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import me.chanjar.weixin.open.api.WxOpenService;
+import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
 
+import java.util.Collections;
+import java.util.Map;
+
+import static me.chanjar.weixin.mp.enums.WxMpApiUrl.SubscribeMsg.SEND_SUBSCRIBE_MESSAGE_URL;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public class BusinessScenariosTest {
+  @Test
+  public void mpSubscriptionSerializesTemplateAndReturnsMessageId() throws Exception {
+    WxMpService mp = mock(WxMpService.class);
+    when(mp.getSubscribeMsgService()).thenReturn(new WxMpSubscribeMsgServiceImpl(mp));
+    when(mp.post(eq(SEND_SUBSCRIBE_MESSAGE_URL), anyString()))
+        .thenReturn("{\"errcode\":0,\"msgid\":1234567890123456789}", "{\"errcode\":40003,\"errmsg\":\"mock\"}");
+    Map<String, String> fields = Collections.singletonMap("thing1", "已备货");
+    assertEquals(MpSubscribe.send(mp, "recipient", "approved", fields), "1234567890123456789");
+    ArgumentCaptor<String> request = ArgumentCaptor.forClass(String.class);
+    verify(mp).post(eq(SEND_SUBSCRIBE_MESSAGE_URL), request.capture());
+    JsonObject body = new Gson().fromJson(request.getValue(), JsonObject.class);
+    assertEquals(body.get("touser").getAsString(), "recipient");
+    assertEquals(body.get("template_id").getAsString(), "approved");
+    JsonObject data = body.getAsJsonObject("data");
+    assertEquals(data.size(), 1);
+    assertEquals(data.getAsJsonObject("thing1").get("value").getAsString(), "已备货");
+    WxErrorException error = expectThrows(WxErrorException.class,
+        () -> MpSubscribe.send(mp, "recipient", "approved", fields));
+    assertEquals(error.getError().getErrorCode(), 40003);
+  }
+
   @Test
   public void channelSpecificResults() throws Exception {
     WxPayService pay = mock(WxPayService.class);
