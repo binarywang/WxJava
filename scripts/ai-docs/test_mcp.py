@@ -44,6 +44,18 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn("private-build-value", json.dumps(updated))
           finally:
             properties.unlink()
+          with tempfile.TemporaryDirectory(dir=project) as tmp:
+            service = Path(tmp) / "MpSubscribeService.java"
+            source = (ROOT / "docs/ai/templates/mp-subscribe" / service.name).read_text()
+            service.write_text(source.replace("claimIfPending", "findById"))
+            args = dict(topic="公众号订阅通知", answers={}, review=True, with_snapshot=True)
+            before = await self.call(session, "plan_integration", **args)
+            self.assertEqual(before["snapshot"]["scenarios"]["mp-subscribe"]["gaps"]["notificationClaim"], 1)
+            service.write_text(source)
+            fixed = await self.call(session, "plan_integration", baseline=before["snapshot"], **args)
+            self.assertEqual([row["metric"] for row in fixed["incremental"]["improvements"]], ["notificationClaim"])
+            site, = fixed["steps"][0]["review"]["business"]["sites"]
+            self.assertEqual(site["notificationClaim"], "before")
           for topic, scenario, stem, prefix, field, wrong, getter in (
               ("微信 APP 支付", "pay-app", "PayApp", "appLaunch", "prepayid", "prepayId", "getPrepayId"),
               ("公众号支付", "pay-jsapi", "PayJsapi", "jsapiLaunch", "timeStamp", "timestamp", "getTimeStamp")):

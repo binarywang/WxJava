@@ -1,4 +1,5 @@
 """Scenario review prompts and bounded, method-local evidence. No business code runs."""
+from collections import deque
 import re
 from typing import NamedTuple
 
@@ -374,6 +375,23 @@ def phone_openid(source, offset, end):
   return "unknown"
 
 
+NOTIFICATION_SCENARIOS = frozenset(("miniapp-subscribe", "mp-subscribe", "mp-template"))
+NOTIFICATION_CLAIM = re.compile(
+    r"\b(?:claimIfPending|outbox\s*\.\s*claim|queue\s*\.\s*reserve)\s*\(([^(){};]{1,512})\)")
+
+
+def notification_claim(source, offset, claims):
+  """Use each completed reservation at most once as evidence before a send."""
+  earlier = None
+  while claims and claims[0].end() <= offset:
+    earlier = claims.popleft()
+  if not earlier and not claims:
+    return {"notificationClaim": "unknown"}
+  claim = earlier or claims[0]
+  return {"notificationClaim": "before" if earlier else "after",
+          "notificationClaimLine": source.count("\n", 0, claim.start()) + 1}
+
+
 STATE_CONSUMPTION = re.compile(
     r"\b(?:consumeState|(?:states|sessions)\s*\.\s*consume)\s*\(([^(){};]{0,512})\)")
 
@@ -451,6 +469,7 @@ def launch_issues(name, keyed, bounds, offset):
 
 
 def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
+  reservations = {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
     if channel and channel["channel"] != CHANNELS[name]:
@@ -473,6 +492,12 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
         site[LAUNCH_PREFIX[name] + "Issues"] = issues
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
+    if name in NOTIFICATION_SCENARIOS:
+      if bounds not in reservations:
+        reservations[bounds] = deque(
+            m for m in NOTIFICATION_CLAIM.finditer(source, bounds.body, bounds.end)
+            if re.search(r"\b(?!null\b)[a-zA-Z_$]\w*", m[1]))
+      site.update(notification_claim(source, offset, reservations[bounds]))
     if name in AUTHORIZATION_METHODS:
       site.update(oauth_state(source, offset, bounds))
     if injected and (offset, sdk) in injected:

@@ -80,6 +80,72 @@ class Entry {
     self.assertNotIn("conditionalWrite", site["observed"])
     self.assertNotIn("private-webhook", json.dumps(review))
 
+  def test_notification_claim_order_is_local_to_each_send(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void publish(WxMpService wx) {
+    wx.getSubscribeMsgService().send(first);
+    notifications.claimIfPending(operator,
+        appId, privateEventId);
+    wx.getSubscribeMsgService().send(second);
+    wx.getSubscribeMsgService().send(third);
+    queue.reserve(event);
+    wx.getSubscribeMsgService().send(fourth);
+    wx.getSubscribeMsgService().send(fifth);
+  }
+  void unrelated(WxMpService wx) {
+    // notifications.claimIfPending(operator, app, id);
+    String value = "queue.reserve(secret)";
+    cache.putIfAbsent(key, value);
+    queue.reserve(null);
+    stock.reserve(product);
+    wx.getSubscribeMsgService().send(last);
+  }
+}""")
+    result = self.review("mp-subscribe")
+    sites = result["business"]["sites"]
+    self.assertEqual([(s["notificationClaim"], s.get("notificationClaimLine")) for s in sites],
+                     [("after", 5), ("before", 5), ("after", 9), ("before", 9), ("unknown", None)])
+    self.assertEqual(result["notificationClaimWarnings"], 3)
+    self.assertTrue(result["business"]["truncated"])
+    self.assertNotIn("privateEventId", json.dumps(result))
+    self.java.write_text(self.java.read_text().replace(
+        "getSubscribeMsgService().send(", "getTemplateMsgService().sendTemplateMsg(", 5))
+    site, = self.review("mp-subscribe")["business"]["sites"]
+    self.assertEqual(site["notificationClaim"], "unknown")
+
+  def test_notification_claim_tracks_fixes_and_regressions(self):
+    def run(body, baseline=None):
+      self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void send(WxMpService wx) { %s }
+}""" % body)
+      return plan(ROOT, self.root, None, "mp-template", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    send = "wx.getTemplateMsgService().sendTemplateMsg(message);"
+    claim = "Event event = outbox.claim(operator, appId, eventId);"
+    before = run(send)
+    self.assertEqual(before["snapshot"]["scenarios"]["mp-template"]["gaps"]["notificationClaim"], 1)
+    self.assertIn("原子领取事件", handoff(before)["markdown"])
+    self.assertTrue(any("notificationClaim" in hint for hint in before["steps"][0]["review"]["pending"]))
+    fixed = run(claim + send, before["snapshot"])
+    self.assertEqual([i["metric"] for i in fixed["incremental"]["improvements"]], ["notificationClaim"])
+    self.assertNotIn("notificationClaimWarnings", fixed["steps"][0]["review"])
+    after = run(send + claim, fixed["snapshot"])
+    self.assertEqual([i["metric"] for i in after["incremental"]["regressions"]], ["notificationClaim"])
+    self.assertEqual(after["steps"][0]["review"]["business"]["sites"][0]["notificationClaim"], "after")
+
+  def test_notification_templates_reserve_before_delivery(self):
+    for scenario in ("mp-template", "mp-subscribe", "miniapp-subscribe"):
+      with self.subTest(scenario=scenario):
+        service, = (ROOT / "docs/ai/templates" / scenario).glob("*Service.java")
+        self.java.write_bytes(service.read_bytes())
+        review = self.review(scenario)
+        site, = review["business"]["sites"]
+        self.assertEqual(site["notificationClaim"], "before")
+        self.assertLess(site["notificationClaimLine"], site["line"])
+        self.assertNotIn("notificationClaimWarnings", review)
+
   def test_typed_message_subservices_stay_separate(self):
     self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;

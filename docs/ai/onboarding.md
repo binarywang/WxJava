@@ -441,6 +441,18 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after` 和 `unknown`。含 `mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少上述指标时，用同版工具重建基线。
 
+审查[公众号订阅通知](scenarios/mp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md)和[小程序订阅消息](scenarios/miniapp-subscribe.md)时，对照每处发送的 `line`、`notificationClaim` 和可选的 `notificationClaimLine`。即使 `observed.conditionalWrite` 有值，条件写入也可能发生在发送之后。
+
+| notificationClaim | 如何复核 |
+|---|---|
+| before | 发送前看到领取调用。确认占用的是当前事件，领取失败会停止发送，且领取事务在请求微信前已提交 |
+| after | 只在本次发送之后看到领取调用。检查是否先发后占，或领取的是下一条事件 |
+| unknown | 未识别到对应领取。沿调用链检查其他命名、上游队列和存储层，复核并发去重 |
+
+工具按同一方法内的源码顺序匹配 `claimIfPending(...)`、`outbox.claim(...)` 和 `queue.reserve(...)` 的简单参数。连续发送时只使用上次已识别的通知发送之后、当前发送之前最近的一次领取作为前置证据。工具无法证明分支执行顺序、授权有效性或事务原子性。用同一事件重复提交和发送后写库失败的用例检查实际调用次数。
+
+交付清单和增量验收的 `gaps.notificationClaim` 统计已列出的 `after` 和 `unknown`。包含这三个场景的旧快照缺少该指标时，使用同版工具重建基线。
+
 审查[小程序手机号绑定](scenarios/miniapp-phone.md)时，即使同一方法出现 `openId`，也要逐处看 `business.sites[].phoneOpenId`。例如先查出绑定，再调用 `getPhoneNumber(code)` 仍会标为 `omitted`。
 
 | phoneOpenId | 处理方式 |

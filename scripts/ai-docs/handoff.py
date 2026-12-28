@@ -157,6 +157,9 @@ def handoff(result, *, env_checklist=False):
               fields.add(f"{action} `{issue['field']}` 对应的 `{issue['getter']}()`")
         lines.append(f"- {CHANNELS[step['scenario']]} 调起字段映射需确认，" + "，".join(sorted(fields))
                      + "。用 HTTP 测试确认键名与字符串值。")
+      if review.get("notificationClaimWarnings"):
+        lines.append(f"- {review['notificationClaimWarnings']} 处通知发送前未确认原子领取事件。"
+                     "沿调用链核对授权和唯一约束，用重复事件及写回失败验证不会重发。")
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")

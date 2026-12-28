@@ -3,10 +3,10 @@ from collections import Counter
 import json
 
 if __package__:
-  from .business import LAUNCH_PREFIX, RULES
+  from .business import LAUNCH_PREFIX, NOTIFICATION_SCENARIOS, RULES
   from .reuse import CHANNELS
 else:
-  from business import LAUNCH_PREFIX, RULES
+  from business import LAUNCH_PREFIX, NOTIFICATION_SCENARIOS, RULES
   from reuse import CHANNELS
 
 
@@ -48,6 +48,8 @@ def metrics(step):
     gaps[prefix] = review.get(prefix + "Warnings", 0)
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
+  if step["scenario"] in NOTIFICATION_SCENARIOS:
+    gaps["notificationClaim"] = review.get("notificationClaimWarnings", 0)
   if "authorization" in business:
     gaps["missingAuthorizationUrl"] = int(not business["authorization"]["sites"])
     if business["authorization"]["truncated"]:
