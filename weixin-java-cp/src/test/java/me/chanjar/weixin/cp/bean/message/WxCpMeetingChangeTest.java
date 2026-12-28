@@ -31,6 +31,7 @@ public class WxCpMeetingChangeTest {
       {"join_meeting", WxCpConsts.MeetingChangeType.JOIN_MEETING},
       {"quit_meeting", WxCpConsts.MeetingChangeType.QUIT_MEETING},
       {"join_meeting_before_host", WxCpConsts.MeetingChangeType.JOIN_MEETING_BEFORE_HOST},
+      {"join_waiting_room", WxCpConsts.MeetingChangeType.JOIN_WAITING_ROOM},
     };
   }
 

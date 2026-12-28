@@ -833,5 +833,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98353">成员等待主持人入会事件</a>。 */
     public static final String JOIN_MEETING_BEFORE_HOST = "join_meeting_before_host";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98354">成员进入等候室事件</a>。 */
+    public static final String JOIN_WAITING_ROOM = "join_waiting_room";
   }
 }
