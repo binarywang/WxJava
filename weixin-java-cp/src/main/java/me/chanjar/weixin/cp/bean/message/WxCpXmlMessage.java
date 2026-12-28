@@ -74,6 +74,10 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String enrollId;
 
+  /** 等候室操作或角色变更的被操作者，区别于 FromUserName 标识的操作者。 */
+  @WxXmlAlias("OperatedUser")
+  private MeetingOperatedUser operatedUser;
+
   /** 会议室应答事件中的 MRA 设备，与 MeetingRoomId 二选一。 */
   @WxXmlAlias("MraAddress")
   private MraAddress mraAddress;
@@ -853,5 +857,20 @@ public class WxCpXmlMessage implements Serializable {
     @WxXmlAlias("DialString")
     @WxXmlCData
     private String dialString;
+  }
+
+  /** 会议中的被操作成员。 */
+  @Data
+  public static class MeetingOperatedUser implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 仅企业成员有值。 */
+    @WxXmlAlias("UserId")
+    @WxXmlCData
+    private String userId;
+
+    @WxXmlAlias("TmpOpenId")
+    @WxXmlCData
+    private String tmpOpenId;
   }
 }

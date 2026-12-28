@@ -32,6 +32,7 @@ public class WxCpMeetingChangeTest {
       {"quit_meeting", WxCpConsts.MeetingChangeType.QUIT_MEETING},
       {"join_meeting_before_host", WxCpConsts.MeetingChangeType.JOIN_MEETING_BEFORE_HOST},
       {"join_waiting_room", WxCpConsts.MeetingChangeType.JOIN_WAITING_ROOM},
+      {"quit_waiting_room", WxCpConsts.MeetingChangeType.QUIT_WAITING_ROOM},
     };
   }
 
@@ -58,5 +59,14 @@ public class WxCpMeetingChangeTest {
     assertEquals(mra.getRoomResponseStatus().intValue(), 3);
     assertEquals(mra.getMraAddress().getProtocol().intValue(), 2);
     assertEquals(mra.getMraAddress().getDialString(), "00123");
+  }
+
+  @Test
+  public void distinguishesOperatorAndWaitingRoomMember() {
+    WxCpXmlMessage event = parse("quit_waiting_room", "<FromUserTmpOpenId>operator</FromUserTmpOpenId>"
+      + "<OperatedUser><UserId>target</UserId><TmpOpenId>guest</TmpOpenId></OperatedUser>");
+    assertEquals(event.getFromUserTmpOpenId(), "operator");
+    assertEquals(event.getOperatedUser().getUserId(), "target");
+    assertEquals(event.getOperatedUser().getTmpOpenId(), "guest");
   }
 }
