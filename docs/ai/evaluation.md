@@ -4,6 +4,10 @@
 
 ## 按需求选择用例
 
+使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。
+
+评分时使用与包内 `manifest.json` 对应的完整源码，向 `score` 传入用例目录的父目录。练习与该源码的 `prepare --all` 输出一致，使用 `sourcePom` 版本，即使正式标签省略了 `.B` 也请保留任务指定版本。ZIP 不包含评分器、参考答案或构建依赖。
+
 在 WxJava 源码根目录运行 `catalog`。它只读取场景和评测定义，无需 JDK。省略筛选条件可列出全部用例和指南。已有接入计划时，直接传入计划中的场景 ID。
 
 ```shell

@@ -552,6 +552,22 @@ class LoginTest {
       self.assertTrue(local <= packaged)
       self.assertTrue({name for name in packaged if name.startswith("docs/ai/scenarios/")} <= local)
       self.assertIn("docs/ai/onboarding.md", local)
+      self.assertIn("exercises/README.md", local)
+      from evaluate import catalog, full_suite, prepare
+      cases = full_suite()
+      self.assertEqual(json.loads(archive.read("exercises/catalog.json")), catalog())
+      listing = archive.read("exercises/README.md").decode()
+      self.assertEqual(re.findall(r"\]\(([\w-]+)/TASK\.md\)", listing), cases)
+      with tempfile.TemporaryDirectory() as workspace:
+        projects = Path(workspace) / "exercises"
+        prepare(projects, cases=cases)
+        expected = {path.relative_to(workspace).as_posix(): path.read_bytes()
+                    for path in projects.rglob("*") if path.is_file()}
+        actual = {name: archive.read(name) for name in packaged
+                  if name.startswith("exercises/") and name.count("/") >= 2}
+        self.assertEqual(actual, expected)
+        self.assertFalse(any(name.endswith("Adapter.java") for name in actual))
+      self.assertFalse(any(name.startswith("scripts/ai-docs/evaluat") for name in packaged))
       self.assertIn(f"/blob/{meta['commit']}/AGENTS.md", index)
       self.assertNotIn("/blob/develop/", index)
       self.assertIn("api/modules.json", archive.namelist())

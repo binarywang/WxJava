@@ -40,7 +40,26 @@ def render(name, text, files, ref):
   text = text.replace("/blob/develop/", f"/blob/{ref}/").replace("/tree/develop/", f"/tree/{ref}/")
   if name == "llms.txt":
     text = text.replace("指向 develop", f"优先指向包内文件，包外源码链接指向 {ref}")
+    text += "\n## Offline exercises\n\n- [按场景选择空白接入项目](exercises/README.md)\n"
   return re.sub(r"\]\(([^)]+)\)", link, text)
+
+
+def exercise_files():
+  from evaluate import catalog, fixture
+  data = catalog()
+  titles = {row["id"]: row["title"] for row in data["scenarios"]}
+  files = {"exercises/catalog.json": json.dumps(data, ensure_ascii=False, indent=2) + "\n"}
+  lines = ["# 离线接入练习", "",
+           f"评分使用源码版本 `{data['sdkVersion']}`。复制一个完整用例目录到空工作区，保留目录名，按 TASK.md 完成接入。",
+           "参见[评分说明](../docs/ai/evaluation.md)和[机器可读目录](catalog.json)。", ""]
+  for row in data["cases"]:
+    case = row["case"]
+    title = "、".join(titles[key] for key in row["scenarios"])
+    lines.append(f"- [{case}]({case}/TASK.md) {title}（Java {row['java']}，{row['build']}）")
+    for path, content in fixture(case, solved=False).items():
+      files[f"exercises/{case}/{path.as_posix()}"] = content
+  files["exercises/README.md"] = "\n".join(lines) + "\n"
+  return files
 
 
 def bundle(tag=None, directory=ROOT / "target"):
@@ -78,12 +97,16 @@ def bundle(tag=None, directory=ROOT / "target"):
     files["api/" + path.relative_to(api).as_posix()] = path
   output = directory / f"wxjava-ai-{version}.zip"
   metadata = {"version": version, "sourcePom": pom, "commit": commit, "tag": tag, "dirty": dirty}
+  exercises = exercise_files()
+  packaged = files.keys() | exercises.keys()
   with ZipFile(output, "w", compression=ZIP_DEFLATED) as archive:
     archive.writestr("manifest.json", json.dumps(metadata, indent=2) + "\n")
     archive.writestr("api/version.txt", version + "\n")
+    for name, content in exercises.items():
+      archive.writestr(name, content)
     for name, path in sorted(files.items()):
       if name.endswith(".md") or name == "llms.txt":
-        text = render(name, path.read_text(encoding="utf-8"), files, ref)
+        text = render(name, path.read_text(encoding="utf-8"), packaged, ref)
         if name == "llms.txt" and dirty:
           text = text.replace("优先指向包内文件", "优先指向包内文件，预览包含本地变更")
         archive.writestr(name, text)
