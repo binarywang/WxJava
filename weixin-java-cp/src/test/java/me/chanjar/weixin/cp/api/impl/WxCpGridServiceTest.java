@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
+import me.chanjar.weixin.cp.bean.report.WxCpGridList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
 import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
@@ -156,5 +157,21 @@ public class WxCpGridServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void neverDefaultDeletionToRoot() throws Exception {
     new WxCpGridServiceImpl(cp).deleteGrid(null);
+  }
+
+  @Test
+  public void listGrids() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/list";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"grid_list\":[{\"grid_id\":\"001\",\"grid_name\":1}]}");
+    WxCpGridList.Grid root = new WxCpGridServiceImpl(cp).listGrids(null).getGridList().get(0);
+    assertEquals(root.getGridName(), "1");
+    when(cp.post(url, "{\"grid_id\":\"001\"}")).thenReturn("{\"errcode\":0,\"grid_list\":[{\"grid_id\":\"002\","
+      + "\"grid_name\":\"一区\",\"grid_parent_id\":\"001\",\"grid_admin\":[\"admin\"],\"grid_member\":[\"member\"]}]}");
+    WxCpGridList.Grid child = new WxCpGridServiceImpl(cp).listGrids(root.getGridId()).getGridList().get(0);
+    assertEquals(child.getGridId(), "002");
+    assertEquals(child.getGridName(), "一区");
+    assertEquals(child.getGridParentId(), root.getGridId());
+    assertEquals(child.getGridAdmin(), singletonList("admin"));
+    assertEquals(child.getGridMember(), singletonList("member"));
   }
 }

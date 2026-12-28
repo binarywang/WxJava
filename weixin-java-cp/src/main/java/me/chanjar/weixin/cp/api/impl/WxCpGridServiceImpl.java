@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
+import me.chanjar.weixin.cp.bean.report.WxCpGridList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
 import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
@@ -129,5 +130,14 @@ public class WxCpGridServiceImpl implements WxCpGridService {
     JsonObject body = new JsonObject();
     body.addProperty("grid_id", gridId);
     return WxCpBaseResp.fromJson(post(DELETE_GRID, body));
+  }
+
+  @Override
+  public WxCpGridList listGrids(String gridId) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotBlank(gridId)) {
+      body.addProperty("grid_id", gridId);
+    }
+    return WxCpGsonBuilder.create().fromJson(post(LIST_GRIDS, body), WxCpGridList.class);
   }
 }

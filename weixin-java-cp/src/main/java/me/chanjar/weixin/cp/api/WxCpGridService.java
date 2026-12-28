@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
+import me.chanjar.weixin.cp.bean.report.WxCpGridList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
 import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
@@ -102,5 +103,16 @@ public interface WxCpGridService {
    */
   default WxCpBaseResp deleteGrid(String gridId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持删除网格和子网格");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94481">查询网格列表</a>。
+   *
+   * @param gridId 目标网格ID，为空时查询根节点及其子节点，仅授权的自建应用可调用
+   * @return 网格ID、名称、父节点、管理员和成员
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpGridList listGrids(String gridId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询网格列表");
   }
 }
