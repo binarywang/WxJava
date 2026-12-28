@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -75,6 +75,17 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 | multi | Spring Boot 2、多个小程序 | wx-java-miniapp-multi-spring-boot-starter |
 
 `boot2` 和 `multi` 还要求在 `src/main/resources/application.properties` 写入任务指定的环境变量占位符。验收使用实际 Starter 的属性类及 Spring Boot Binder。单账号检查 AppID 和 Secret，多账号检查 north 和 south 的映射、账号隔离与占位符。漏配、前缀错误、重复属性和串用密钥都会影响评分。
+
+## 小程序多租户登录
+
+默认用例 `multi` 已由调用方选好服务。要评测 Agent 能否根据可信租户选择服务、隔离业务会话并清理线程上下文，单独运行 `multi-tenant`。这是 [Java 8 适配器任务](../../scripts/ai-docs/evaluation/TenantLogin.md)，项目已包含 [TenantSessions](../../scripts/ai-docs/evaluation/TenantSessions.java) 和 Spring Boot 2 依赖。
+
+```sh
+python3 -B scripts/ai-docs/evaluate.py baseline --case multi-tenant
+python3 -B scripts/ai-docs/evaluate.py prepare target/tenant-trial --case multi-tenant
+```
+
+将生成的 `target/tenant-trial/multi-tenant` 目录交给 Agent。按[实测流程](#测试实际-agent)审阅源码，再用相同用例评分。配置检查通过 Spring Boot Binder 核对两个租户的环境变量映射。[行为验收](../../scripts/ai-docs/evaluation/TenantLoginAcceptance.java)分别运行隔离和共享两种服务实现，模拟两个应用返回相同 OpenID，验证兑换时所选账号、兑换次数、会话归属，以及无效输入、SDK 和业务异常后的线程清理。需要验证 HTTP 入口和 Starter 启动时，另运行[多租户模板测试](templates/README.md#小程序多租户登录)。
 
 ## 小程序登录后绑定手机号
 

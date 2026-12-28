@@ -55,15 +55,18 @@ CASES = {
 }
 # Preserve the original default set for repeated trials. Web exercises also execute candidate tests.
 WEB = "boot2-web"
+TENANT = "multi-tenant"
 ALL_CASES = {
   **CASES,
   WEB: Exercise(8, STARTER, name="WebLogin"),
+  TENANT: Exercise(8, MULTI, CASES["multi"].framework, name="TenantLogin", component="TenantSessions"),
   "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
   "miniapp-login-phone": Exercise(8, SDK, name="Identity", component="Bindings"),
   "cp-oauth": Exercise(8, "weixin-java-cp", name="WorkLogin", component="WorkSessions"),
 }
 PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
+PROPERTIES[TENANT] = PROPERTIES["multi"]
 BRIDGE = JAVA / "wxjava/SessionBridge.java"
 WEB_TEST = Path("src/test/java/example/wxjava/MiniappLoginTest.java")
 
@@ -73,6 +76,10 @@ def version():
 
 
 def task(case, level, name):
+  if case == TENANT:
+    return (f"为现有 Java {level} Spring Boot 项目接入多个小程序的登录。仅在 pom.xml 新增一个匹配的 "
+            f"com.github.binarywang Starter，版本 {version()}，保留原依赖及已有业务组件。\n"
+            + (TEMPLATES / "TenantLogin.md").read_text(encoding="utf-8"))
   if name != "Login":
     return (f"为这个 Java {level} Maven 项目添加一个 com.github.binarywang 的原生 SDK 依赖，版本 {version()}。\n"
             f"仅新增 src/main/java/example/{name}Adapter.java，定义 package example 下的 public final class {name}Adapter。\n"
@@ -131,7 +138,7 @@ def fixture(case, solved=False):
   files = {Path("TASK.md"): task(case, level, name)}
   if case in PROPERTIES:
     variables = ("north 使用 WX_NORTH_APP_ID 和 WX_NORTH_SECRET，south 使用 WX_SOUTH_APP_ID 和 WX_SOUTH_SECRET"
-                 if case == "multi" else "使用 WX_MA_APP_ID 和 WX_MA_SECRET")
+                 if artifact == MULTI else "使用 WX_MA_APP_ID 和 WX_MA_SECRET")
     files[Path("TASK.md")] += (f"另新增 {CONFIG.as_posix()}，仅配置小程序 AppID 和 Secret。{variables}。"
                               "用 ${变量名} 占位，禁止写入实际值。\n")
     if solved:
@@ -208,6 +215,7 @@ def diagnostic(stage, name, stderr):
   hints = {
     "WebLogin": "检查 Spring 组件装配、POST 路由、身份与已有会话绑定、响应字段和异常状态码",
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
+    "TenantLogin": "核对可信租户选择、实际 AppID、登录码单次兑换、OpenID 与会话绑定，以及成功和异常后的线程清理",
     "Identity": "区分登录和手机号授权码，核对当前应用的会话绑定、OpenID、区号与纯号码、冲突和过期会话处理",
     "WorkLogin": "核对企业、应用和原浏览器会话，先消费一次性 state，再兑换 code，使用成员 UserID 并尊重业务授权结果",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",

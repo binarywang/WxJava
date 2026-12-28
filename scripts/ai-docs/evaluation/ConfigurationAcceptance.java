@@ -39,7 +39,7 @@ public final class ConfigurationAcceptance {
     }
     Binder binder = new Binder(new MapConfigurationPropertySource(properties));
     BindHandler handler = new NoUnboundElementsBindHandler(BindHandler.DEFAULT);
-    if ("multi".equals(args[0])) {
+    if ("multi".equals(args[0]) || "multi-tenant".equals(args[0])) {
       WxMaMultiProperties multi = binder.bind(WxMaMultiProperties.PREFIX,
         Bindable.of(WxMaMultiProperties.class), handler).get();
       check(properties.size() == 4 && multi.getApps().size() == 2);

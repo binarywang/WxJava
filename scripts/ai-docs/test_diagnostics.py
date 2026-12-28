@@ -857,6 +857,35 @@ dependencies {
         self.assertEqual(detail["file"], name + "Acceptance.java")
         self.assertGreater(detail["line"], 0)
 
+  def test_multi_tenant_login_requires_account_selection_and_cleanup(self):
+    self.assert_optional_exercise("multi-tenant", "TenantLogin", "TenantSessions", "租户", [
+      ("blank(tenant) || blank(code)", "blank(tenant)"),
+      ("getWxMaService(tenant)", 'getWxMaService("north")'),
+      ("throw new IllegalArgumentException(\"未知租户\");", 'ma = tenants.getWxMaService("north");'),
+      ("blank(appId)", "false"),
+      ("WxMaJscode2SessionResult session =", "WxMaConfigHolder.remove(); WxMaJscode2SessionResult session ="),
+      ("ma.getUserService().getSessionInfo(code);", "ma.getUserService().getSessionInfo(code);\n"
+                                                  "      ma.getUserService().getSessionInfo(code);"),
+      ("blank(openId)", "openId == null"),
+      ("sessions.issue(tenant, appId, openId)", "sessions.issue(appId, tenant, openId)"),
+      ("sessions.issue(tenant, appId, openId)", "sessions.issue(tenant, appId, code)"),
+      ("blank(token)", "false"),
+      ("WxMaConfigHolder.remove();", ""),
+      ("return token;", "return openId;"),
+    ])
+
+  def test_multi_tenant_login_checks_actual_starter_binding(self):
+    case = "multi-tenant"
+    solved = self.root.parent / "solved"
+    prepare(solved, True, [case])
+    config = solved / case / CONFIG
+    config.write_text(config.read_text().replace("WX_SOUTH_APP_ID", "WX_NORTH_APP_ID"))
+    result = grade(solved, case, os.environ["JAVA_HOME"])
+    self.assertEqual(result["behavior"], "pass", result)
+    self.assertEqual(result["configuration"], "fail", result)
+    self.assertEqual(report([result], "candidate")["passed"], 0)
+    self.assertNotIn("WX_NORTH_APP_ID", json.dumps(result))
+
   def test_payment_order_query_is_read_only(self):
     self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [
         ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
