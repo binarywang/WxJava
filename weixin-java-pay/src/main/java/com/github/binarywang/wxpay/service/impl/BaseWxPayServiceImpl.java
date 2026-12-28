@@ -152,6 +152,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   private final CustomDeclarationService customDeclarationService = new CustomDeclarationServiceImpl(this);
 
   @Getter
+  private final CustomDeclarationV2Service customDeclarationV2Service = new CustomDeclarationV2ServiceImpl(this);
+
+  @Getter
   private final GlobalProfitSharingService globalProfitSharingService = new GlobalProfitSharingServiceImpl(this);
 
   @Getter
@@ -1745,5 +1748,10 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   @Override
   public BusinessOperationTransferService getBusinessOperationTransferService() {
     return businessOperationTransferService;
+  }
+
+  /** V2 报关 XML 可能含有证件信息，不记录请求、响应或原始异常内容。 */
+  static boolean isCustomsV2Url(String url) {
+    return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/"));
   }
 }

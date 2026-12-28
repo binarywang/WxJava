@@ -1,0 +1,114 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
+import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
+import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.util.SignUtils;
+import com.github.binarywang.wxpay.util.XmlConfig;
+import org.testng.annotations.Test;
+
+import java.util.Map;
+
+import static org.testng.Assert.*;
+
+public class CustomDeclarationV2Test {
+  private static final String KEY = "test-merchant-key";
+
+  private static class Client extends WxPayServiceImpl {
+    private String path;
+    private String response = "";
+    private boolean signed = true;
+    private Map<String, String> sent;
+
+    Client() {
+      WxPayConfig config = new WxPayConfig();
+      config.setMchId("merchant");
+      config.setAppId("app");
+      config.setMchKey(KEY);
+      config.setSignType("HMAC-SHA256");
+      config.setSubMchId("not-sent");
+      config.setSubAppId("not-sent");
+      setConfig(config);
+    }
+
+    @Override
+    public String post(String url, String requestStr, boolean useKey, String mimeType) {
+      assertFalse(useKey);
+      assertEquals(mimeType, "text/xml");
+      assertEquals(url, "https://api.mch.weixin.qq.com" + path);
+      sent = BaseWxPayResult.fromXML(requestStr, CustomsV2DeclarationResult.class).toMap();
+      assertTrue(SignUtils.checkSign(sent, "MD5", KEY));
+      assertEquals(sent.get("appid"), "app");
+      assertEquals(sent.get("mch_id"), "merchant");
+      assertFalse(sent.containsKey("nonce_str"));
+      assertFalse(sent.containsKey("sub_mch_id"));
+      assertFalse(sent.containsKey("sub_appid"));
+      String content = "<return_code>SUCCESS</return_code><result_code>SUCCESS</result_code>"
+        + "<appid>app</appid><mch_id>merchant</mch_id>" + response;
+      String sign = SignUtils.createSign(BaseWxPayResult.fromXML("<xml>" + content + "</xml>",
+        CustomsV2DeclarationResult.class).toMap(), KEY);
+      return "<xml>" + content + (signed ? "<sign>" + sign + "</sign>" : "") + "</xml>";
+    }
+  }
+
+  private CustomsV2DeclarationRequest order() {
+    return new CustomsV2DeclarationRequest().setOutTradeNo("order-1").setTransactionId("tx")
+      .setCustoms("NINGBO").setMchCustomsNo("registered");
+  }
+
+  @Test
+  public void signsSubmitAndModificationInBothXmlModes() throws Exception {
+    boolean previous = XmlConfig.fastMode;
+    try {
+      for (boolean fast : new boolean[]{false, true}) {
+        XmlConfig.fastMode = fast;
+        Client client = new Client();
+        client.path = "/cgi-bin/mch/customs/customdeclareorder";
+        client.response = "<state>PROCESSING</state><sub_order_id>0001</sub_order_id>"
+          + "<cert_check_result>SAME</cert_check_result><verify_department>UNIONPAY</verify_department>"
+          + "<verify_department_trade_id>0002</verify_department_trade_id>";
+        CustomsV2DeclarationRequest request = order().setSubOrderNo("part").setFeeType("CNY")
+          .setOrderFee(120).setProductFee(100).setTransportFee(20).setDuty(10)
+          .setCertType("IDCARD").setCertId("test-id").setName("测试<&>");
+        CustomsV2DeclarationResult result = client.getCustomDeclarationV2Service().declare(request);
+        assertEquals(client.sent.get("name"), "测试<&>");
+        assertEquals(client.sent.get("cert_id"), "test-id");
+        assertEquals(client.sent.get("order_fee"), "120");
+        assertEquals(client.sent.get("duty"), "10");
+        assertFalse(client.sent.containsKey("action_type"));
+        assertFalse(request.toString().contains("test-id"));
+        assertEquals(result.getState(), "PROCESSING");
+        assertEquals(result.getSubOrderId(), "0001");
+        assertEquals(result.getCertCheckResult(), "SAME");
+        assertEquals(result.getVerifyDepartmentTradeId(), "0002");
+        client.getCustomDeclarationV2Service().declare(order().setActionType("MODIFY"));
+        assertEquals(client.sent.get("action_type"), "MODIFY");
+        assertFalse(client.sent.containsKey("order_fee"));
+        assertEquals(client.getConfig().getSignType(), "HMAC-SHA256");
+      }
+    } finally {
+      XmlConfig.fastMode = previous;
+    }
+  }
+
+  @Test(expectedExceptions = WxPayException.class, expectedExceptionsMessageRegExp = ".*签名.*")
+  public void refusesUnsignedSuccess() throws Exception {
+    Client client = new Client();
+    client.path = "/cgi-bin/mch/customs/customdeclareorder";
+    client.signed = false;
+    client.getCustomDeclarationV2Service().declare(order());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsInvalidSplitTotal() throws Exception {
+    new Client().getCustomDeclarationV2Service().declare(order().setSubOrderNo("part").setFeeType("CNY")
+      .setOrderFee(120).setProductFee(110).setTransportFee(20));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsCostsWithoutSplit() throws Exception {
+    new Client().getCustomDeclarationV2Service().declare(order().setOrderFee(100));
+  }
+}

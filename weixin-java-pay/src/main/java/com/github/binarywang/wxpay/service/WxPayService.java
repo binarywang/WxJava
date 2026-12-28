@@ -1943,4 +1943,11 @@ public interface WxPayService {
   default CustomDeclarationService getCustomDeclarationService() {
     return new com.github.binarywang.wxpay.service.impl.CustomDeclarationServiceImpl(this);
   }
+
+  /**
+   * @return 微信支付 V2 报关服务，使用商户密钥签名。境外 APIv3 请使用 {@link #getCustomDeclarationService()}。
+   */
+  default CustomDeclarationV2Service getCustomDeclarationV2Service() {
+    return new com.github.binarywang.wxpay.service.impl.CustomDeclarationV2ServiceImpl(this);
+  }
 }

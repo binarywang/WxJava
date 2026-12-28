@@ -102,6 +102,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
     try {
       HttpRequest request = this.buildHttpRequest(url, requestStr, useKey, mimeType);
       String responseString = this.getResponseString(request.send());
+      if (isCustomsV2Url(url)) {
+        wxApiData.remove();
+        return responseString;
+      }
 
       log.info("\n【请求地址】：{}\n【请求数据】：{}\n【响应数据】：{}", url, requestStr, responseString);
       if (this.getConfig().isIfSaveApiData()) {
@@ -109,6 +113,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
       }
       return responseString;
     } catch (Exception e) {
+      if (isCustomsV2Url(url)) {
+        wxApiData.remove();
+        throw new WxPayException("微信支付 V2 报关请求失败", e);
+      }
       log.error("\n【请求地址】：{}\n【请求数据】：{}\n【异常信息】：{}", url, requestStr, e.getMessage());
       wxApiData.set(new WxPayApiData(url, requestStr, null, e.getMessage()));
       throw new WxPayException(e.getMessage(), e);
