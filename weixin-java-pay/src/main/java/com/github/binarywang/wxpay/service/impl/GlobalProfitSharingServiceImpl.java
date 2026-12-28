@@ -4,6 +4,7 @@ import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiver;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverId;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
@@ -189,5 +190,20 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/receivers";
     String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(copy));
     return GSON.fromJson(result, GlobalProfitSharingReceiver.class);
+  }
+
+  private JsonObject receiverParams(GlobalProfitSharingReceiverId receiver) throws WxPayException {
+    checkReceiver(receiver.getType(), receiver.getAccount(), receiver.getAppId(), receiver.getSubAppId());
+    return GSON.toJsonTree(receiver).getAsJsonObject();
+  }
+
+  @Override
+  public GlobalProfitSharingReceiver queryReceiver(GlobalProfitSharingReceiverId receiver)
+    throws WxPayException {
+    JsonObject query = receiverParams(receiver);
+    query.remove("account");
+    String path = String.format("/v3/global/profit-sharing/receivers/%s", GlobalPayUtils.encode(receiver.getAccount()));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(query);
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingReceiver.class);
   }
 }

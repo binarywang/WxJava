@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiver;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverId;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import org.testng.annotations.Test;
@@ -53,5 +54,27 @@ public class GlobalProfitSharingReceiverTest {
     assertFalse(client.json().has("name"));
     assertEquals(client.json().get("custom_relation").getAsString(), "合作方");
     assertEquals(result.getFailDescription(), "请补充材料");
+  }
+
+  @Test
+  public void queriesReviewStatusWithAccountInPathOnly() throws Exception {
+    RecordingV3PayService client = new RecordingV3PayService();
+    client.response = "{\"state\":\"AUDIT_FAILED\",\"fail_reason\":\"PARTNERSHIP_NOT_SUPPORTED\"}";
+    GlobalProfitSharingReceiverId id = new GlobalProfitSharingReceiverId().setType("PERSONAL_SUB_OPENID")
+      .setSubMchId("sub").setSubAppId("child+1").setAccount("user/1");
+    GlobalProfitSharingReceiver result = client.getGlobalProfitSharingService().queryReceiver(id);
+    assertEquals(client.method, "GET_SERIAL");
+    assertEquals(client.url, "https://apihk.mch.weixin.qq.com/v3/global/profit-sharing/receivers/user%2F1"
+      + "?sub_mchid=sub&sub_appid=child%2B1&type=PERSONAL_SUB_OPENID");
+    assertEquals(result.getState(), "AUDIT_FAILED");
+    assertEquals(result.getFailReason(), "PARTNERSHIP_NOT_SUPPORTED");
+    assertEquals(id.getAccount(), "user/1");
+  }
+
+  @Test(expectedExceptions = WxPayException.class, expectedExceptionsMessageRegExp = ".*应用 ID.*")
+  public void requiresMatchingAppForPersonalAccount() throws Exception {
+    GlobalProfitSharingReceiverId id = new GlobalProfitSharingReceiverId().setType("PERSONAL_SUB_OPENID")
+      .setAppId("wrongApp").setAccount("recipient");
+    new RecordingV3PayService().getGlobalProfitSharingService().queryReceiver(id);
   }
 }
