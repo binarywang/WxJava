@@ -25,6 +25,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_UPDATE_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_CREATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -191,5 +192,10 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpBaseResp createMailGroup(WxCpMailGroup group) throws WxErrorException {
     return post(EXMAIL_GROUP_CREATE, groupBody(group, true), WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpBaseResp updateMailGroup(WxCpMailGroup group) throws WxErrorException {
+    return post(EXMAIL_GROUP_UPDATE, groupBody(group, false), WxCpBaseResp.class);
   }
 }

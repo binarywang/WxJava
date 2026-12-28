@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 更新邮件群组。 */
+    String EXMAIL_GROUP_UPDATE = "/cgi-bin/exmail/group/update";
+
     /** 创建邮件群组。 */
     String EXMAIL_GROUP_CREATE = "/cgi-bin/exmail/group/create";
 

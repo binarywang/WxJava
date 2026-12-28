@@ -118,4 +118,16 @@ public interface WxCpOaMailService {
   default WxCpBaseResp createMailGroup(WxCpMailGroup group) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持创建邮件群组");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97995">更新邮件群组</a>。
+   * 只可修改本应用创建的群组。省略列表保持原值，空列表清空对应成员，不能清空所有成员。
+   *
+   * @param group 必填群组邮箱，其余字段按需设置
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp updateMailGroup(WxCpMailGroup group) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新邮件群组");
+  }
 }

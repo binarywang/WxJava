@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import static java.util.Collections.emptyList;
 import static java.util.Collections.singletonList;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
@@ -111,5 +112,29 @@ public class WxCpOaMailServiceTest {
   public void requireCustomGroupScope() throws Exception {
     service.createMailGroup(new WxCpMailGroup().setGroupId("g@example.org").setGroupName("group")
       .setDepartmentList(new WxCpMailList<>(singletonList(1L))).setAllowType(3));
+  }
+
+  @Test
+  public void updateMailGroup() throws Exception {
+    WxCpMailGroup group = new WxCpMailGroup().setGroupId("g@example.org")
+      .setEmailList(new WxCpMailList<>(emptyList()));
+    group.setErrcode(0L);
+    group.setErrmsg("ok");
+    when(cp.post("https://api.test/cgi-bin/exmail/group/update",
+      "{\"groupid\":\"g@example.org\",\"email_list\":{\"list\":[]}}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.updateMailGroup(group).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectUnexpectedGroupScope() throws Exception {
+    service.updateMailGroup(new WxCpMailGroup().setGroupId("g@example.org").setAllowType(2)
+      .setAllowTagList(new WxCpMailList<>(emptyList())));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectClearingAllMembers() throws Exception {
+    service.updateMailGroup(new WxCpMailGroup().setGroupId("g@example.org")
+      .setEmailList(new WxCpMailList<>(emptyList())).setGroupList(new WxCpMailList<>(emptyList()))
+      .setDepartmentList(new WxCpMailList<>(emptyList())).setTagList(new WxCpMailList<>(emptyList())));
   }
 }
