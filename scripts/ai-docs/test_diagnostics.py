@@ -941,6 +941,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_miniapp_content_requires_explicit_pass_on_current_revision(self):
+    self.assert_optional_exercise("miniapp-content", "Moderation", "Drafts", "文本审核", [
+      ("blank(session)", "false"),
+      ("load(appId, session", 'load("app", session'),
+      ("load(appId, session", 'load(appId, "session"'),
+      ("session, draftId);", 'session, "draft");'),
+      ("blank(draft.text)", "false"),
+      ("draft.scene != 2", "draft.scene != 3"),
+      ('version("2")', 'version("1")'),
+      ("openid(draft.openId)", "openid(session)"),
+      ("scene(draft.scene)", "scene(1)"),
+      ("content(draft.text)", "content(draft.text.trim())"),
+      ("response == null || ", ""),
+      ("response.getErrcode() == null || ", ""),
+      ("response.getErrcode() != 0", "false"),
+      ("response.getResult() == null", "false"),
+      ('"pass".equals(suggest)', '"pass".equalsIgnoreCase(suggest)'),
+      ('"pass".equals(suggest)', '!"risky".equals(suggest)'),
+      ("return drafts.apply(draft, Decision.PUBLISHED);", "drafts.apply(draft, Decision.PUBLISHED); return true;"),
+      ("Decision.REVIEW", "Decision.PUBLISHED"),
+      ("Decision.REJECTED", "Decision.REVIEW")])
+
   def test_miniapp_code_checks_authorization_cache_and_request(self):
     self.assert_optional_exercise("miniapp-code", "MiniCode", "CodeStore", "小程序码", [
       ("blank(linkId)", "false"),

@@ -65,6 +65,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-login-phone --report target/wxjava-reference-login-phone.json
       - name: Verify mini program tenant selection and cleanup
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case multi-tenant --report target/wxjava-reference-multi-tenant.json
+      - name: Verify mini program moderation and draft revisions
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-content --report target/wxjava-reference-miniapp-content.json
       - name: Verify mini program code generation and cache isolation
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-code --report target/wxjava-reference-miniapp-code.json
       - name: Verify website QR login and browser-bound state

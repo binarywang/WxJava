@@ -118,6 +118,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/identity-trial --case mini
 
 验收在本地使用 `WxMaUserServiceImpl`，模拟登录兑换和手机号请求，核对发送给 SDK 的两种授权码以及手机号请求中的 `openid`。检查跨应用会话和失效会话不会发起请求，授权期间会话失效时写入失败。另测号码冲突、重复确认、前导零、区号区分和错误传播。真实项目仍需按[组合流程](workflows.md#小程序登录后绑定手机号)验证登录态、用户授权和持久化事务。
 
+## 小程序文本内容安全
+
+用 `miniapp-content` 验证 Java 8 Maven 项目中的发布前审核。仅把生成的 `target/content-trial/miniapp-content` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Moderation.md)复用 [Drafts](../../scripts/ai-docs/evaluation/Drafts.java)。练习只允许业务场景 1 和 2，实际项目按内容类型选择。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-content
+python3 -B scripts/ai-docs/evaluate.py prepare target/content-trial --case miniapp-content
+```
+
+验收用真实 `WxMaSecurityServiceImpl` 处理模拟响应，核对请求对象、会话归属、审核总评和草稿版本。另用模拟服务覆盖空响应及缺失错误码。审阅源码后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-miniapp-content.json`。上线前按[审核指南](scenarios/miniapp-content.md)验证持久化和审核流程。
+
 ## 生成小程序码
 
 `miniapp-code` 使用 Java 8 和 Maven。只把生成的 `target/code-trial/miniapp-code` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MiniCode.md)复用 [CodeStore](../../scripts/ai-docs/evaluation/CodeStore.java)。练习中的业务链接只使用英文字母、数字、下划线和短横线作为标识，实际应用可按[接入指南](scenarios/miniapp-code.md)核对支持的字符。
