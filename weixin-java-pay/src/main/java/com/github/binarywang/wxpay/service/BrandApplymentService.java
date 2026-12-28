@@ -4,6 +4,7 @@ import com.github.binarywang.wxpay.bean.brandapplyment.BrandApplymentCancelReque
 import com.github.binarywang.wxpay.bean.brandapplyment.BrandApplymentQueryResult;
 import com.github.binarywang.wxpay.bean.brandapplyment.BrandApplymentRequest;
 import com.github.binarywang.wxpay.bean.brandapplyment.BrandApplymentResult;
+import com.github.binarywang.wxpay.bean.brandapplyment.BrandProductAuthorities;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /**
@@ -46,4 +47,17 @@ public interface BrandApplymentService {
    * @throws WxPayException 接口调用失败
    */
   BrandApplymentQueryResult queryApplymentByApplymentId(String applymentId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017410365">查询品牌生效中的产品权限</a>。
+   * 普通服务商可调用，每商户号每秒最多10次。
+   *
+   * @param brandId 授权的品牌ID
+   * @return 生效的授权类型、可选产品权限列表和更新时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   * @throws UnsupportedOperationException 当前实现不支持查询品牌产品权限
+   */
+  default BrandProductAuthorities queryProductAuthorities(String brandId) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持查询品牌产品权限");
+  }
 }
