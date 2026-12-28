@@ -98,6 +98,7 @@
     "me.chanjar.weixin.cp.tp.service.WxCpTpContactService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpContactService.java",
     "me.chanjar.weixin.cp.tp.service.WxCpTpCustomizedService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpCustomizedService.java",
     "me.chanjar.weixin.cp.tp.service.WxCpTpDepartmentService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpDepartmentService.java",
+    "me.chanjar.weixin.cp.tp.service.WxCpTpDeviceDataService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpDeviceDataService.java",
     "me.chanjar.weixin.cp.tp.service.WxCpTpEditionService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpEditionService.java",
     "me.chanjar.weixin.cp.tp.service.WxCpTpIdConvertService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpIdConvertService.java",
     "me.chanjar.weixin.cp.tp.service.WxCpTpLicenseService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/tp/service/WxCpTpLicenseService.java",
