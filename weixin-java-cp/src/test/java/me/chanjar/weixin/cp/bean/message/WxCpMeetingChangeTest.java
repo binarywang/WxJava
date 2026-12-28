@@ -26,6 +26,7 @@ public class WxCpMeetingChangeTest {
       {"cancel_meeting", WxCpConsts.MeetingChangeType.CANCEL_MEETING},
       {"meeting_start", WxCpConsts.MeetingChangeType.MEETING_START},
       {"meeting_end", WxCpConsts.MeetingChangeType.MEETING_END},
+      {"meeting_mute_all", WxCpConsts.MeetingChangeType.MEETING_MUTE_ALL},
     };
   }
 
