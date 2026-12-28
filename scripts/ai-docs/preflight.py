@@ -58,7 +58,14 @@ def adapt_notification(sdk, scenario, examples):
   if len(examples) != 1:
     return None
   code, = examples
-  if scenario == "pay-notify":
+  if scenario == "mp-subscribe":
+    signature = "static String send(WxMpService mp, String openId, String templateId, Map<String, String> fields)"
+    call = "return mp.getSubscribeMsgService().send(message);"
+    if code.count(signature) != 1 or code.count(call) != 1:
+      return None
+    code = code.replace(signature, signature.replace("static String", "static void"))
+    code = code.replace(call, "mp.getSubscribeMsgService().send(message);")
+  elif scenario == "pay-notify":
     old = "WxPayNotifyV3Result"
     if code.count(old) != 2 or ("import com.github.binarywang.wxpay.bean.notify." + old + ";") not in code:
       return None

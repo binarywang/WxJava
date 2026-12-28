@@ -1581,6 +1581,28 @@ class SendTest {
               self.assertNotIn("private-text", json.dumps(result))
               self.assertIn("适配示例未通过", handoff(result)["markdown"])
 
+  def test_mp_subscription_keeps_the_message_id_unless_send_is_void(self):
+    name = "mp-subscribe"
+    with tempfile.TemporaryDirectory() as tmp:
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      cp = Path(tmp) / "classpath.txt"
+      cp.write_text(str(ROOT / f"weixin-java-mp/target/weixin-java-mp-{version}.jar"))
+      sdk = LocalSdk(cp)
+      with patch("plan.preflight", return_value={"status": "failed"}), patch("preflight._compile") as compiler:
+        step, = plan(ROOT, None, sdk, name, {}, verify=True)["steps"]
+        self.assertNotIn("adaptation", step["compatibility"])
+        source, = plan(ROOT, None, sdk, name, {})["steps"][0]["examples"]
+        self.assertIsNone(adapt_notification(sdk, name, [source.replace(".send(", ".sendOnce(")]))
+        compiler.assert_not_called()
+        with patch.object(sdk, "check", return_value={"matches": [{"returns": ["void"]}]}):
+          compiler.return_value = {"status": "failed"}
+          result = plan(ROOT, None, sdk, name, {}, verify=True)
+          step, = result["steps"]
+          compiler.assert_called_once()
+          self.assertFalse(step["examples"])
+          self.assertEqual(step["compatibility"]["adaptation"], {"status": "failed"})
+          self.assertIn("无法取得消息 ID", handoff(result)["markdown"])
+
   def test_actual_sdk_compatibility(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)

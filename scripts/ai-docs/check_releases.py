@@ -15,11 +15,11 @@ def resolve(folder, version, project_version):
   app = folder / "app"
   app.mkdir()
   coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
-  modules = ["<groupId>com.github.binarywang</groupId><artifactId>weixin-java-" + name + "</artifactId>"
-             for name in ("miniapp", "pay")]
+  modules = {f"<groupId>com.github.binarywang</groupId><artifactId>weixin-java-{name}</artifactId>": source
+             for name, source in (("miniapp", "${wx.version}"), ("mp", "${wx.version}"), ("pay", "${project.version}"))}
   # Exercise a named property and the child module's project.version in the same managed model.
   managed = "".join(f"<dependency>{entry}<version>{source}</version></dependency>"
-                    for entry, source in zip(modules, ("${wx.version}", "${project.version}")))
+                    for entry, source in modules.items())
   direct = "".join("<dependency>" + entry + "</dependency>" for entry in modules)
   (folder / "pom.xml").write_text(f"""<project><modelVersion>4.0.0</modelVersion>{coords}<packaging>pom</packaging>
     <properties><revision>1.2.3</revision><sha1/><changelist>-SNAPSHOT</changelist><wx.version>{version}</wx.version></properties>
@@ -40,8 +40,8 @@ class ReleasedSdkTest(unittest.TestCase):
     self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
     self.assertEqual(sdk_version("auto", sdk, None), version)
     adapted = {}
-    for scenario in ("miniapp-login", "miniapp-phone", "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
-                     "pay-refund-query", "pay-refund-notify"):
+    for scenario in ("miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-subscribe", "mp-template",
+                     "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify", "pay-refund-query", "pay-refund-notify"):
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)
         item, = result["dependencies"]
@@ -74,10 +74,11 @@ class ReleasedSdkTest(unittest.TestCase):
       folder = Path(tmp)
       sdk, adapted = self.check_release(folder, "4.1.0", {
         "miniapp-phone": ("adapt", "getPhoneNoInfo"),
+        "mp-subscribe": ("adapt", "send 返回 void"),
         "pay-notify": ("adapt", "WxPayOrderNotifyV3Result"),
         "pay-refund-notify": ("adapt", "getRefund() 返回 String")})
-      self.assertEqual(set(adapted), {"pay-notify", "pay-refund-notify"})
-      # Run only our two guides with pinned releases in this fixture, never a user project or classpath.
+      self.assertEqual(set(adapted), {"mp-subscribe", "pay-notify", "pay-refund-notify"})
+      # Run only our own guides with pinned releases in this fixture, never a user project or classpath.
       sources = [Path(__file__).parent / "evaluation/LegacyNotifyAcceptance.java"]
       for name, code in adapted.items():
         path = folder / (name + ".java")

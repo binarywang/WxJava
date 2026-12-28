@@ -239,6 +239,15 @@ def compatibility(local, version, dependency, name, test, examples):
   if not versions:
     return result("missingModule", f"核实启动模块是否包含 {module}，检查装配方式和传递依赖")
   if test["status"] == "failed":
+    if name == "mp-subscribe":
+      try:
+        send = local.check("me.chanjar.weixin.mp.api.WxMpSubscribeMsgService", "send",
+                           ["me.chanjar.weixin.mp.bean.subscribe.WxMpSubscribeMessage"])
+      except ValueError:
+        send = None
+      if send and any(row["returns"] == ["void"] for row in send["matches"]):
+        return notification("实际公众号订阅通知 send 返回 void，无法取得消息 ID。正常返回只登记受理，"
+                            "不能判定送达。业务必须关联消息 ID 时先核对支持返回 String 的版本，不要改用 sendOnce")
     if name == "pay-refund-notify":
       try:
         amount = local.check("com.github.binarywang.wxpay.bean.notify.WxPayRefundNotifyV3Result$Amount",

@@ -6,18 +6,20 @@
 
 维护者在源码根目录运行 `scripts/ai-docs/check.sh` 生成当前索引后，可单独执行 `python3 -B scripts/ai-docs/check_releases.py`。默认使用仓库的 Maven Wrapper，也可设 `MVN=mvn`。首次运行需要从 Maven 仓库获取指定版本和依赖。脚本只构建临时测试 POM 的 classpath，不读取用户项目或调用微信。
 
-检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
+检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序和公众号 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
 | 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
+| [小程序订阅消息](scenarios/miniapp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md) | 示例可编译 | 示例可编译 |
+| [公众号订阅通知](scenarios/mp-subscribe.md) | `send` 返回 `void`，调整后重新编译验证 | `send` 返回消息 ID，示例可编译 |
 | [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
 | [支付成功回调](scenarios/pay-notify.md) | 提示旧返回类型，替换后重新编译验证 | 示例可编译 |
 | [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
 
-4.1.0 的两个通知用例还会取出[接入方案提供的适配示例](onboarding.md#旧版支付和退款通知)，与仓库内的[模拟通知测试](../../scripts/ai-docs/evaluation/LegacyNotifyAcceptance.java)一起编译并运行。验证正文和四个请求头原样传递，拒绝空值、非整数、非正数和超出整数范围的退款额。用户项目的 `plan --verify` 只编译示例。
+4.1.0 的三个通知用例还会取出[公众号订阅通知](onboarding.md#旧版公众号订阅通知)和[支付及退款通知](onboarding.md#旧版支付和退款通知)的适配代码，与仓库内的[模拟通知测试](../../scripts/ai-docs/evaluation/LegacyNotifyAcceptance.java)一起编译并运行。公众号用例验证收件人、模板字段和异常传递。支付用例验证正文和四个请求头原样传递，拒绝空值、非整数、非正数和超出整数范围的退款额。用户项目的 `plan --verify` 只编译示例。
 
 ## 场景配置与环境变量回归
 

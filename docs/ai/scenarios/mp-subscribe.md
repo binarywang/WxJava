@@ -28,6 +28,7 @@ class MpSubscribe {
 
 ## 验收
 
-- [当前实现](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/impl/WxMpSubscribeMsgServiceImpl.java)的 `send` 读取响应中的 `msgid`，返回字符串。将其与公众号及业务事件关联，分别记录请求受理和最终送达。另一个方法 `sendOnce` 对应一次性订阅消息，返回布尔值，不能替代这里的 `send`。
+- [当前实现](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/impl/WxMpSubscribeMsgServiceImpl.java)的 `send` 读取响应中的 `msgid`，返回字符串。将其与公众号及业务事件关联，分别记录请求受理和最终送达。
+- [旧版预检](../onboarding.md#旧版公众号订阅通知)发现 `send` 返回 `void` 时，只能按业务事件登记受理，不能假设已取得消息 ID。另一个方法 `sendOnce` 对应一次性订阅消息，返回布尔值，不能替代这里的 `send`。
 - 模拟未订阅、应用不匹配和重复事件，确认不会发送。用实际模板核对序列化的收件人、模板 ID 和各字段。
 - 非零 `errcode` 会引发 `WxErrorException`。不要把异常或空消息 ID 标记为送达。超时或受理后写回失败时保留事件，先核对结果，避免重复发送。

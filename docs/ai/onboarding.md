@@ -111,6 +111,19 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
 
 预检失败或受阻时，方案保留指南路径与诊断，清空对应的 `examples`。单账号 Starter 的 `resolvedVersion` 来自实际依赖，`unconfirmedKeys` 列出未在对应 Starter 元数据确认的固定键。存在未确认键时先核对属性类，再做配置绑定测试。动态账号 Map 需要另行验证。编译检查不会执行示例或业务项目。
 
+#### 旧版公众号订阅通知
+
+从启动模块导出实际依赖后，运行以下命令。MCP 使用 `plan_integration` 并传入 `{"topic":"mp-subscribe","answers":{},"verify":true}`。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan mp-subscribe \
+  --classpath-file /absolute/shop/app/target/wxjava-classpath.txt --verify
+```
+
+WxJava 4.1.0 的 `WxMpSubscribeMsgService.send(WxMpSubscribeMessage)` 返回 `void`，4.8.0 返回 `String`。工具在原指南编译失败后检查实际 JAR 的方法签名。若返回 `void`，会将示例方法改为无返回值，保留原发送调用并重新编译。仅当 `steps[].compatibility.adaptation.status` 为 `compiled` 时才提供适配代码。原预检仍保留失败记录，方案需要复核。
+
+旧接口正常返回时，只按本地事件登记受理。若业务必须使用微信消息 ID 关联送达结果，先核对支持该返回值的版本，不要用业务事件编号充当消息 ID。
+
 #### 旧版支付和退款通知
 
 例如项目使用 WxJava 4.1.0，只有当前版本的指南时，可以用实际 JAR 试编译通知代码。
