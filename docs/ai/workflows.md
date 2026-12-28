@@ -12,7 +12,7 @@
 
 使用[多租户登录](scenarios/multi-tenant.md)时，登录会话绑定租户、AppID 和 OpenID。手机号请求从可信路由取得租户，核对会话后调用 `WxMaMultiServices.getWxMaService(tenant)` 重新选取服务。检查实际 AppID 和当前用户的绑定，全部匹配后再把所选服务、授权码和 OpenID 交给[手机号示例](scenarios/miniapp-phone.md)。顶层请求在 `finally` 中执行 `WxMaConfigHolder.remove()`，包括提前返回和异常分支。
 
-验收时让两个应用返回相同 OpenID。拿 north 的会话请求 south 时，应在兑换授权码前拒绝，两个租户的绑定都不变。随后在同一线程用 south 的合法会话请求，确认只对 south 生效。
+参照[多租户绑定代码](examples/miniapp-login/MultiTenantPhone.java)和[离线测试](examples/miniapp-login/MultiTenantPhoneTest.java)，让两个应用返回相同 OpenID。拿 north 的会话请求 south 时，应在兑换授权码前拒绝，两个租户的绑定都不变。随后在同一线程用 south 的合法会话请求，确认只对 south 生效。
 
 ## 小程序登录后支付
 

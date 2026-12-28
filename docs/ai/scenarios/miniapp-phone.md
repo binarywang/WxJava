@@ -24,6 +24,8 @@ class MiniappPhone {
 
 调用前从当前登录绑定读取同一小程序的非空 OpenID，供微信校验。按[绑定模板](../templates/miniapp-phone/MiniappPhoneService.java)分别读取 `getCountryCode()` 和 `getPurePhoneNumber()`，两者都必须是非空 ASCII 数字串。保留前导零，不从完整号码截取纯号码。写入时在同一事务内复核当前绑定和号码归属，冲突时禁止自动合并。仅向页面显示脱敏号码。
 
+使用多账号 Starter 时，按[多租户绑定示例](../examples/miniapp-login/MultiTenantPhone.java)传入当前租户对应的服务。复用[多租户登录](multi-tenant.md)保存在服务端的身份，不接受客户端指定的租户、AppID 或 OpenID。
+
 先[按实际版本适配](../onboarding.md#按实际版本适配)，核对 `WxMaUserService` 和实际实现。
 
 - 4.1.0 没有 `getPhoneNumber`。旧版 `getPhoneNoInfo(sessionKey, encryptedData, iv)` 使用加密数据，不能用手机号 code 替代这些参数。
