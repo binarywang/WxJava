@@ -660,6 +660,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议的外呼状态。 */
     String MEETING_GET_CALLOUT_STATUS = "/cgi-bin/meeting/phone/get_callout_status";
 
+    /** 获取电话入会的成员ID。 */
+    String MEETING_GET_PHONE_MEMBER_IDS = "/cgi-bin/meeting/phone/get_tmp_openid";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

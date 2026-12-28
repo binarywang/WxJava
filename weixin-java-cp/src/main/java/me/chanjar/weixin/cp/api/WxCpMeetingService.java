@@ -25,6 +25,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1167,5 +1168,19 @@ public interface WxCpMeetingService {
   default WxCpMeetingCalloutStatus getCalloutStatus(
     String meetingId, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议的外呼状态");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98825">获取电话入会的成员ID</a>。
+   *
+   * @param meetingId 会议ID
+   * @param numbers 电话号码和区号列表，可选填分机号，单次最多20个
+   * @return 接通后的历史临时成员ID，同一座机可返回多条
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingPhoneMembers getPhoneMemberIds(
+    String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取电话入会的成员ID");
   }
 }
