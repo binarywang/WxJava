@@ -693,6 +693,9 @@ public interface WxCpApiPathConsts {
     /** 修改网络研讨会。 */
     String MEETING_UPDATE_WEBINAR = "/cgi-bin/meeting/webinar/update";
 
+    /** 取消网络研讨会。 */
+    String MEETING_CANCEL_WEBINAR = "/cgi-bin/meeting/webinar/cancel";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

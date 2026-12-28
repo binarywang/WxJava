@@ -1380,4 +1380,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("meetingid", meetingId);
     sendMeeting(MEETING_UPDATE_WEBINAR, body);
   }
+
+  @Override
+  public void cancelWebinar(String meetingId) throws WxErrorException {
+    sendMeeting(MEETING_CANCEL_WEBINAR, meetingRequest(meetingId));
+  }
 }

@@ -70,4 +70,16 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
   public void updateWebinarRejectsInvalidInput() throws Exception {
     service.updateWebinar("01", webinar().setEndTime("1700000000"));
   }
+
+  @Test
+  public void cancelWebinar() throws Exception {
+    expect("/cgi-bin/meeting/webinar/cancel", "{\"errcode\":0}");
+    service.cancelWebinar("01");
+    assertBody("{\"meetingid\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void cancelWebinarRejectsInvalidInput() throws Exception {
+    service.cancelWebinar(" ");
+  }
 }
