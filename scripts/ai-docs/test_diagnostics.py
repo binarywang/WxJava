@@ -939,6 +939,19 @@ dependencies {
         ("return codeUrl;", "return order.notifyUrl;"),
         ("String codeUrl =", "pay.createOrderV3(TradeTypeEnum.NATIVE, request); String codeUrl =")])
 
+  def test_wap_payment_uses_trusted_address_and_validates_redirect(self):
+    self.assert_optional_exercise("pay-h5", "WapCheckout", "Order", "H5", [
+        ("TradeTypeEnum.H5", "TradeTypeEnum.NATIVE"),
+        ("address.getHostAddress()", '"192.0.2.1"'),
+        ("address.isAnyLocalAddress()", "false"),
+        ('h5.setType("Wap")', 'h5.setType("Android")'),
+        ("request.setSceneInfo(scene);", ""),
+        ("amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
+        ("!validUrl(order.notifyUrl)", "false"),
+        ("!validUrl(link)", "link == null"),
+        ("return link;", "order.credit(link); return link;"),
+        ("String link =", "pay.createOrderV3(TradeTypeEnum.H5, request); String link =")])
+
   def test_payment_order_query_is_read_only(self):
     self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [
         ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
