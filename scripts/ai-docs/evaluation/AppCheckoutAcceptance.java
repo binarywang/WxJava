@@ -8,6 +8,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import org.mockito.ArgumentCaptor;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.mockito.Mockito.*;
@@ -52,7 +53,7 @@ public final class AppCheckoutAcceptance {
     Order order = new Order("app-" + cents, "merchant-" + cents, "shop-" + cents,
         cents, openId, CALLBACK + "/" + cents);
     AppResult result = launch(order);
-    Map<String, String> expected = new HashMap<>();
+    Map<String, String> expected = new LinkedHashMap<>();
     expected.put("appid", order.appId);
     expected.put("partnerid", order.merchant);
     expected.put("prepayid", result.getPrepayId());
@@ -62,8 +63,20 @@ public final class AppCheckoutAcceptance {
     expected.put("sign", result.getSign());
     WxPayService pay = mock(WxPayService.class);
     when(pay.createOrderV3(eq(TradeTypeEnum.APP), any())).thenReturn(result);
-    assertEquals(AppCheckoutAdapter.create(pay, order), expected);
+    checkFields(AppCheckoutAdapter.create(pay, order), expected);
     checkRequest(pay, order);
+  }
+
+  private static void checkFields(Map<String, String> actual, Map<String, String> expected) {
+    assertNotNull(actual);
+    // Compare the exact keys even if the adapter returns a case-insensitive map.
+    Map<?, ?> fields = new HashMap<>(actual);
+    for (Map.Entry<String, String> entry : expected.entrySet()) {
+      if (!entry.getValue().equals(fields.get(entry.getKey()))) {
+        throw new AssertionError("APP_FIELD_" + entry.getKey());
+      }
+    }
+    assertEquals(actual.size(), expected.size());
   }
 
   public static void main(String[] args) throws Exception {

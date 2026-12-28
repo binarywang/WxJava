@@ -143,7 +143,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/native-trial --case pay-na
 
 只将 `target/native-trial/pay-native` 交给 Agent。审阅交付的源码后按[实测流程](#测试实际-agent)使用 `--case pay-native` 评分。要检查 HTTP 入口、订单占用和回调配置，另运行 [Native 组合示例](templates/README.md#native-扫码支付)。
 
-[原生 APP 下单任务](../../scripts/ai-docs/evaluation/AppCheckout.md)从已授权并占用的订单开始。验收对比返回的完整 Map，捕获将 `partnerid` 写成 `partnerId`、将 `package` 写成 `packageValue`、返回额外字段等错误。CI 单独保存 APP 参考报告。
+[原生 APP 下单任务](../../scripts/ai-docs/evaluation/AppCheckout.md)从已授权并占用的订单开始。验收对比返回的完整 Map，捕获将 `partnerid` 写成 `partnerId`、将 `package` 写成 `packageValue`、返回额外字段等错误。若字段缺失或值不符，`diagnostics[].next` 会指出首个不匹配的标准键名及对应的 SDK getter。例如将 `partnerId` 修正为 `partnerid` 时，仍使用 `AppResult.getPartnerId()` 的原始字符串值。报告不包含实际返回值。CI 单独保存 APP 参考报告。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py baseline --case pay-app

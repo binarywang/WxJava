@@ -8,7 +8,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from doctor import dependencies, diagnose
-from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report, response_checks, summarize, trial_info
+from evaluate import (CASES, CONFIG, JAVA, compare_reports, diagnostic, grade, prepare, report, response_checks,
+                      summarize, trial_info)
 from launch import sdk_version
 from maven import read_pom
 from plan import ROOT, plan
@@ -951,6 +952,37 @@ dependencies {
         ("!validUrl(link)", "link == null"),
         ("return link;", "order.credit(link); return link;"),
         ("String link =", "pay.createOrderV3(TradeTypeEnum.H5, request); String link =")])
+
+  def test_app_checkout_diagnostics_identify_only_known_launch_fields(self):
+    solved = self.root.parent / "app"
+    prepare(solved, True, ["pay-app"])
+    adapter = solved / "pay-app" / JAVA / "AppCheckoutAdapter.java"
+    source = adapter.read_text()
+    source = source.replace("new LinkedHashMap<>()", "new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER)")
+    for key, getter in (("appid", "getAppid"), ("partnerid", "getPartnerId"), ("prepayid", "getPrepayId"),
+                        ("package", "getPackageValue"), ("noncestr", "getNoncestr"),
+                        ("timestamp", "getTimestamp"), ("sign", "getSign")):
+      with self.subTest(key=key):
+        wrong = "partnerId" if key == "partnerid" else "private-key"
+        adapter.write_text(source.replace(f'fields.put("{key}"', f'fields.put("{wrong}"'))
+        result = grade(solved, "pay-app", os.environ["JAVA_HOME"])
+        self.assertEqual(result["behavior"], "fail", result)
+        issue, = result["diagnostics"]
+        self.assertIn(f'"{key}"', issue["next"])
+        self.assertIn(getter + "()", issue["next"])
+        self.assertNotIn("private-key", json.dumps(result))
+
+  def test_app_launch_hint_ignores_unrecognized_errors(self):
+    generic = diagnostic("behavior", "AppCheckout", "")
+    header = 'Exception in thread "main" java.lang.AssertionError: APP_FIELD_'
+    frame = "\n\tat example.AppCheckoutAcceptance.checkFields(AppCheckoutAcceptance.java:73)"
+    for text in ("unknown", "partnerid extra"):
+      issue = diagnostic("behavior", "AppCheckout", header + text + frame)
+      self.assertEqual(issue["next"], generic["next"])
+    other = "\n\tat example.AppCheckoutAdapter.create(AppCheckoutAdapter.java:10)"
+    self.assertEqual(diagnostic("behavior", "AppCheckout", header + "partnerid" + other), generic)
+    self.assertEqual(diagnostic("behavior", "WapCheckout", header + "partnerid" + frame),
+                     diagnostic("behavior", "WapCheckout", ""))
 
   def test_app_checkout_checks_mobile_fields_and_order_ownership(self):
     self.assert_optional_exercise("pay-app", "AppCheckout", "Order", "APP", [

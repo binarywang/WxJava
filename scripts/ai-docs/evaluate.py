@@ -200,6 +200,12 @@ def classpath(artifact):
   return os.pathsep.join(paths)
 
 
+APP_GETTERS = {
+  "appid": "getAppid", "partnerid": "getPartnerId", "prepayid": "getPrepayId", "package": "getPackageValue",
+  "noncestr": "getNoncestr", "timestamp": "getTimestamp", "sign": "getSign",
+}
+
+
 def diagnostic(stage, name, stderr):
   """Keep only known source locations. Test and compiler messages can contain application data."""
   if stage == "compile":
@@ -237,6 +243,12 @@ def diagnostic(stage, name, stderr):
     "Account": "核对账号选择失败的处理和异常路径上的上下文清理",
   }
   result = {"stage": stage, "next": hints[name]}
+  if name == "AppCheckout" and stage == "behavior":
+    field = re.search(r'(?m)^Exception in thread "main" java\.lang\.AssertionError: APP_FIELD_([a-z]+)\r?\n'
+                      r'\s+at example\.AppCheckoutAcceptance\.checkFields\(AppCheckoutAcceptance\.java:\d+\)', stderr)
+    if field and field[1] in APP_GETTERS:
+      key = field[1]
+      result["next"] = f'核对 APP 调起字段 "{key}" 的小写键名，原样返回 AppResult.{APP_GETTERS[key]}() 的字符串值'
   source = name + "Acceptance.java"
   match = re.search(r"\(" + re.escape(source) + r":(\d{1,7})\)", stderr)
   if match:
