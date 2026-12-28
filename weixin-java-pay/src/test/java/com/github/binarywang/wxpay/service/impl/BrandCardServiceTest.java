@@ -172,4 +172,43 @@ public class BrandCardServiceTest {
   public void requiresPreviewBrand() throws Exception {
     service.getPreviewUrl(byId().setBrandId(null));
   }
+
+  private BrandCardLink link(String scene) {
+    return new BrandCardLink().setBrandId("01").setPaymentScene(scene);
+  }
+
+  @Test
+  public void submitsSceneSpecificCardLinks() throws Exception {
+    client.expect("POST", "/v3/brand/card/card-links",
+      "{\"business_code\":\"order_1\",\"brand_id\":\"01\",\"payment_scene\":\"MINI_PROGRAM\","
+        + "\"appid\":\"app\",\"card_link_mchid\":\"0002\"}");
+    BrandCardLinkApplication result = service.applyLink("order_1", link("MINI_PROGRAM").setAppid("app").setCardLinkMchid("0002"));
+    assertEquals(client.body.toString(), "{\"brand_id\":\"01\",\"payment_scene\":\"MINI_PROGRAM\","
+      + "\"appid\":\"app\",\"card_link_mchid\":\"0002\",\"business_code\":\"order_1\"}");
+    assertEquals(result.getCardLinkMchid(), "0002");
+    assertEquals(result.getBusinessCode(), "order_1");
+    service.applyLink("order_2", link("APP").setAppid("app"));
+    assertFalse(client.body.has("card_link_mchid"));
+    service.applyLink("order_3", link("PAYMENT_CODE").setCardLinkMchid("0003"));
+    assertFalse(client.body.has("appid"));
+    String serviceId = "00000000000000000000000000000001";
+    service.applyLink("order_4", link("PAYMENT_SCORE").setServiceId(serviceId));
+    assertEquals(client.body.get("service_id").getAsString(), serviceId);
+    assertFalse(client.body.has("appid"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsAppMerchantNumber() throws Exception {
+    service.applyLink("order_1", link("APP").setAppid("app").setCardLinkMchid("02"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresScoreServiceId() throws Exception {
+    service.applyLink("order_1", link("PAYMENT_SCORE").setServiceId("1"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPaymentCodeMerchant() throws Exception {
+    service.applyLink("order_1", link("PAYMENT_CODE"));
+  }
 }

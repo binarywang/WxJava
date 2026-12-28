@@ -58,4 +58,15 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardPreview getPreviewUrl(BrandCardApplication application) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016333302">添加交易连接名片规则申请</a>。
+   * 提交后须跟踪申请状态，部分场景需商户号超管确认。
+   *
+   * @param businessCode 品牌下唯一的业务申请编号
+   * @param link 交易连接规则，收银类小程序须同时提供AppID和商户号
+   * @return 受理的申请编号和交易场景
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardLinkApplication applyLink(String businessCode, BrandCardLink link) throws WxPayException;
 }

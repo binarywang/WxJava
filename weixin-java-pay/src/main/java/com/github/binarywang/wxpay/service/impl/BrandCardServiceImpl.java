@@ -169,4 +169,48 @@ public class BrandCardServiceImpl implements BrandCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs/preview-url" + applicationQuery(application);
     return GSON.fromJson(payService.getV3(url), BrandCardPreview.class);
   }
+
+  private void checkLink(BrandCardLink link) throws WxPayException {
+    if (link == null || StringUtils.isBlank(link.getPaymentScene())) {
+      throw new WxPayException("须指定交易场景");
+    }
+    checkBrand(link.getBrandId());
+    String appId = link.getAppid();
+    String mchId = link.getCardLinkMchid();
+    String serviceId = link.getServiceId();
+    switch (link.getPaymentScene()) {
+      case "MINI_PROGRAM":
+        if (StringUtils.isBlank(appId) || (mchId != null && StringUtils.isBlank(mchId)) || serviceId != null) {
+          throw new WxPayException("小程序支付须提供AppID，收银类小程序还须提供商户号，不能填写服务ID");
+        }
+        break;
+      case "APP":
+        if (StringUtils.isBlank(appId) || mchId != null || serviceId != null) {
+          throw new WxPayException("APP支付仅支持填写AppID");
+        }
+        break;
+      case "PAYMENT_CODE":
+        if (StringUtils.isBlank(mchId) || appId != null || serviceId != null) {
+          throw new WxPayException("付款码支付仅支持填写商户号");
+        }
+        break;
+      case "PAYMENT_SCORE":
+        if (serviceId == null || !serviceId.matches("[0-9]{32}") || appId != null || mchId != null) {
+          throw new WxPayException("支付分支付仅支持填写32位数字的服务ID");
+        }
+        break;
+      default:
+        throw new WxPayException("不支持的交易连接名片场景");
+    }
+  }
+
+  @Override
+  public BrandCardLinkApplication applyLink(String businessCode, BrandCardLink link) throws WxPayException {
+    checkCode(businessCode);
+    checkLink(link);
+    JsonObject body = GSON.toJsonTree(link, BrandCardLink.class).getAsJsonObject();
+    body.addProperty("business_code", businessCode);
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-links";
+    return GSON.fromJson(payService.postV3(url, body.toString()), BrandCardLinkApplication.class);
+  }
 }
