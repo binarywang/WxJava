@@ -941,6 +941,29 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_miniapp_logistics_requires_parcel_ownership_and_matching_path(self):
+    self.assert_optional_exercise("miniapp-logistics", "Tracking", "Parcels", "包裹", [
+      ("blank(parcelId)", "false"),
+      ("find(appId, session", 'find("app", session'),
+      ("find(appId, session", 'find(appId, "session"'),
+      ("session, orderId, parcelId);", 'session, "local", parcelId);'),
+      ("orderId, parcelId);", 'orderId, "a");'),
+      ("blank(shipment.openId)", "false"),
+      ("orderId(shipment.expressOrderId)", "orderId(orderId)"),
+      ("openid(shipment.openId)", "openid(session)"),
+      ("deliveryId(shipment.deliveryId)", 'deliveryId("SF")'),
+      ("waybillId(shipment.waybillId)", "waybillId(parcelId)"),
+      ("path == null || ", ""),
+      ("!shipment.openId.equals(path.getOpenid())", "false"),
+      ("!shipment.deliveryId.equals(path.getDeliveryId())", "false"),
+      ("!shipment.waybillId.equals(path.getWaybillId())", "false"),
+      ("path.getPathItemList() != null", "true"),
+      ("item == null || ", ""),
+      ("item.getActionTime() == null", "false"),
+      ("item.getActionType() == null", "false"),
+      ("new Event(item.getActionTime(),", "new Event(item.getActionTime().intValue(),"),
+      ("return events;", "java.util.Collections.reverse(events); return events;")])
+
   def test_miniapp_content_requires_explicit_pass_on_current_revision(self):
     self.assert_optional_exercise("miniapp-content", "Moderation", "Drafts", "文本审核", [
       ("blank(session)", "false"),
