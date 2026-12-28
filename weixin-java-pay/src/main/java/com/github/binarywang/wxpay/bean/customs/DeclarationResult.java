@@ -155,4 +155,15 @@ public class DeclarationResult implements Serializable {
    */
   @SerializedName(value = "verify_department_trade_id")
   private String verifyDepartmentTradeId;
+
+  /** 报关信息修改后返回的最后更新时间，RFC 3339 格式。 */
+  @SerializedName("modify_time")
+  private String modifyTime;
+
+  /** 保留新增 modifyTime 字段前的构造方法。 */
+  public DeclarationResult(String appid, String mchid, String outTradeNo, String transactionId, String state,
+                           String subOrderNo, String subOrderId, String verifyDepartment, String verifyDepartmentTradeId) {
+    this(appid, mchid, outTradeNo, transactionId, state, subOrderNo, subOrderId,
+      verifyDepartment, verifyDepartmentTradeId, null);
+  }
 }

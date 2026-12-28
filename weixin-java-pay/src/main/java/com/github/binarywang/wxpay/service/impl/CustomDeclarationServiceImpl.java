@@ -81,7 +81,9 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
 
   @Override
   public DeclarationResult modify(DeclarationRequest request) throws WxPayException {
-    String response = this.payService.patchV3(DECLARATION_BASE_URL.concat("/orders"), GSON.toJson(request));
+    JsonObject body = parameters(request);
+    body.remove("fee_type");
+    String response = payService.patchV3(url("/v3/global/customs/orders"), body.toString());
     return GSON.fromJson(response, DeclarationResult.class);
   }
 

@@ -49,14 +49,12 @@ public interface CustomDeclarationService {
   VerifyCertificateResult verifyCertificate(VerifyCertificateRequest request) throws WxPayException;
 
   /**
-   * <pre>
-   * 报关信息修改API
-   * 文档地址: <a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_5.shtml">...</a>
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025136">报关信息修改</a>。
+   * 修改后平台会重新申报，无需再重推。修改接口不发送初次申报专用的 fee_type。
    *
-   * @param request the request
-   * @return 返回数据 declaration result
-   * @throws WxPayException the wx pay exception
+   * @param request 原订单和海关信息、备案号及待修改的费用
+   * @return 新申报状态及更新时间
+   * @throws WxPayException 请求失败或参数处理异常
    */
   DeclarationResult modify(DeclarationRequest request) throws WxPayException;
 

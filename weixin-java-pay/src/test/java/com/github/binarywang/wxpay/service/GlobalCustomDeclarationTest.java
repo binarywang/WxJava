@@ -135,4 +135,23 @@ public class GlobalCustomDeclarationTest {
     new RecordingV3PayService().getCustomDeclarationService().redeclare(RedeclareRequest.builder()
       .outTradeNo("order").subOrderNo("part").subOrderId("id").build());
   }
+
+  @Test
+  public void modifiesWithoutDeclarationOnlyCurrencyAndReadsTime() throws Exception {
+    RecordingV3PayService client = new RecordingV3PayService();
+    client.response = "{\"out_trade_no\":\"order\",\"modify_time\":\"2026-02-01T12:00:00Z\"}";
+    DeclarationRequest request = order().setAppid("app").setMchid("merchant");
+    DeclarationResult result = client.getCustomDeclarationService().modify(request);
+    assertEquals(client.url, "https://apihk.mch.weixin.qq.com/v3/global/customs/orders");
+    assertEquals(client.method, "PATCH");
+    assertFalse(client.json().has("fee_type"));
+    assertEquals(request.getFeeType(), "CNY");
+    assertEquals(client.json().get("product_fee").getAsInt(), 450);
+    assertEquals(result.getOutTradeNo(), "order");
+    assertEquals(result.getModifyTime(), "2026-02-01T12:00:00Z");
+    DeclarationResult legacy = new DeclarationResult("app", "merchant", "order", "tx", "SUCCESS",
+      null, null, "UNIONPAY", "trade");
+    assertNull(legacy.getModifyTime());
+    assertEquals(legacy.getVerifyDepartmentTradeId(), "trade");
+  }
 }
