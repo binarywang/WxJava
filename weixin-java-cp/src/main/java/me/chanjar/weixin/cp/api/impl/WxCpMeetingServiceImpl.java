@@ -1631,4 +1631,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     sendMeeting(MEETING_APPLY_ADVANCED_LAYOUT, body);
   }
+
+  @Override
+  public WxCpMeetingLayouts listLayouts(String meetingId) throws WxErrorException {
+    return postMeeting(MEETING_LIST_LAYOUTS, meetingRequest(meetingId), WxCpMeetingLayouts.class);
+  }
 }

@@ -1521,4 +1521,16 @@ public interface WxCpMeetingService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现设置高级布局");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98862">获取会议布局列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @return 当前选中的布局及基础、高级布局列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingLayouts listLayouts(String meetingId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议布局列表");
+  }
 }

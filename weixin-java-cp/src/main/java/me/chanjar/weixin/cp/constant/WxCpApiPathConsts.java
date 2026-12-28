@@ -729,6 +729,9 @@ public interface WxCpApiPathConsts {
     /** 设置高级布局。 */
     String MEETING_APPLY_ADVANCED_LAYOUT = "/cgi-bin/meeting/advanced_layout/apply";
 
+    /** 获取会议布局列表。 */
+    String MEETING_LIST_LAYOUTS = "/cgi-bin/meeting/advanced_layout/list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

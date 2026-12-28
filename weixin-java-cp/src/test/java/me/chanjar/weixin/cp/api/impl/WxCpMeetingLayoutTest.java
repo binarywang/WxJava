@@ -180,4 +180,28 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
     service.applyAdvancedLayout("m", "", null);
     assertBody("{\"meetingid\":\"m\",\"layout_id\":\"\"}");
   }
+
+  @Test
+  public void listLayouts() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/list",
+      "{\"selected_layout_id\":\"02\",\"layout_list\":[{\"layout_id\":\"01\","
+      + "\"page_list\":[{\"layout_template_id\":\"t\",\"user_seat_list\":[{\"grid_id\":\"01\","
+      + "\"grid_type\":1,\"userid\":\"u\",\"nick_name\":\"甲\"}]}]},{\"layout_name\":\"轮询\","
+      + "\"page_list\":[{\"layout_template_id\":\"t\",\"enable_polling\":true,"
+      + "\"polling_setting\":{\"polling_interval_unit\":1,\"polling_interval\":5,"
+      + "\"ignore_user_novideo\":false,\"ignore_user_absence\":true},"
+      + "\"user_seat_list\":[{\"grid_id\":\"02\",\"grid_type\":1,\"video_type\":3,"
+      + "\"user_list\":[{\"tmp_openid\":\"x\",\"nick_name\":\"QQ==\"},{\"userid\":\"u\","
+      + "\"nick_name\":\"Qg==\"}]}]}],\"layout_id\":\"02\"}]}");
+    WxCpMeetingLayouts result = service.listLayouts("m");
+    assertBody("{\"meetingid\":\"m\"}");
+    assertEquals(result.getSelectedLayoutId(), "02");
+    assertEquals(result.getLayoutList().get(0).getPageList().get(0).getUserSeatList().get(0).getUserId(), "u");
+    assertEquals(result.getLayoutList().get(1).getLayoutName(), "轮询");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listLayoutsRejectsInvalidInput() throws Exception {
+    service.listLayouts(null);
+  }
 }
