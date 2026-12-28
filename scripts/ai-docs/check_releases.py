@@ -13,14 +13,23 @@ from handoff import handoff
 
 MODULE_VERSIONS = {"miniapp": "${wx.version}", "mp": "${wx.version}", "cp": "${wx.version}",
                    "pay": "${project.version}"}
+SEPARATE_RELEASES = {
+  "open": {"4.1.0": {"open-miniapp": ("adapt", "checkPath")}, "4.8.0": {}},
+  "ma": {"4.8.0": {}},
+  "store": {"4.8.7.B": {}},
+}
 
 
-def resolve(folder, version, project_version):
+def artifact(module):
+  return "wx-java-miniapp-multi-spring-boot-starter" if module == "ma" else "weixin-java-" + module
+
+
+def resolve(folder, version, project_version, module_versions):
   app = folder / "app"
   app.mkdir()
   coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
-  modules = {f"<groupId>com.github.binarywang</groupId><artifactId>weixin-java-{name}</artifactId>": source
-             for name, source in MODULE_VERSIONS.items()}
+  modules = {f"<groupId>com.github.binarywang</groupId><artifactId>{artifact(name)}</artifactId>": source
+             for name, source in module_versions.items()}
   # Exercise a named property and the child module's project.version in the same managed model.
   managed = "".join(f"<dependency>{entry}<version>{source}</version></dependency>"
                     for entry, source in modules.items())
@@ -39,10 +48,25 @@ def resolve(folder, version, project_version):
 
 
 class ReleasedSdkTest(unittest.TestCase):
+  @classmethod
+  def setUpClass(cls):
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+    cls.scenarios = {row["id"]: row["module"] for row in catalog["capabilities"]}
+
+  def test_release_coverage(self):
+    self.assertEqual(set(self.scenarios.values()), set(MODULE_VERSIONS) | set(SEPARATE_RELEASES))
+
+  def test_separate_releases(self):
+    # Avoid satisfying missing transitive dependencies with a direct dependency from the main fixture.
+    for module, releases in SEPARATE_RELEASES.items():
+      for version, failures in releases.items():
+        with self.subTest(module=module, version=version), tempfile.TemporaryDirectory() as tmp:
+          folder = Path(tmp)
+          sdk = resolve(folder, version, "1", {module: "${wx.version}"})
+          self.check_scenarios(folder, sdk, version, (module,), failures)
+
   def check_release(self, folder, version, failures, project_version="1"):
-    sdk = resolve(folder, version, project_version)
-    self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
-    self.assertEqual(sdk_version("auto", sdk, None), version)
+    sdk = resolve(folder, version, project_version, MODULE_VERSIONS)
     for verify in (False, True):
       with self.subTest(version=version, verify=verify, scenario="miniapp-login-phone"):
         combined = plan(ROOT, folder, sdk, "小程序登录并绑定手机号", {}, build="app/pom.xml", verify=verify)
@@ -56,20 +80,28 @@ class ReleasedSdkTest(unittest.TestCase):
         strategy, hint = failures["miniapp-phone"]
         self.assertEqual(phone["compatibility"]["strategy"], strategy)
         self.assertIn(hint, handoff(combined)["markdown"])
+    return sdk, self.check_scenarios(folder, sdk, version, MODULE_VERSIONS, failures)
+
+  def check_scenarios(self, folder, sdk, version, modules, failures):
+    self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
+    self.assertEqual(sdk_version("auto", sdk, None), version)
     adapted = {}
-    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
-    scenarios = [row["id"] for row in catalog["capabilities"] if row["module"] in MODULE_VERSIONS]
+    scenarios = [name for name, module in self.scenarios.items() if module in modules]
+    self.assertTrue(scenarios)
     self.assertTrue(failures.keys() <= set(scenarios))
     for scenario in scenarios:
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)
         item, = result["dependencies"]
+        self.assertEqual(item["artifact"], artifact(self.scenarios[scenario]))
         self.assertEqual((item["action"], item["resolvedVersion"]), ("reuse", version))
         step, = result["steps"]
+        self.assertEqual(step["scenario"], scenario)
         strategy = step["compatibility"]
         if scenario not in failures:
           self.assertEqual(step["preflight"]["status"], "compiled", step["preflight"])
-          self.assertEqual(strategy["strategy"], "compiledFallback")
+          expected = "sameVersion" if result["indexVersion"] == version else "compiledFallback"
+          self.assertEqual(strategy["strategy"], expected)
           self.assertTrue(step["examples"])
           self.assertNotIn("adaptation", strategy)
           continue
@@ -92,7 +124,7 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertEqual(strategy["adaptation"]["status"], "compiled")
         self.assertIn("适配示例已编译", handoff(result)["markdown"])
         adapted[scenario], = strategy["adaptation"]["examples"]
-    return sdk, adapted
+    return adapted
 
   def test_410(self):
     with tempfile.TemporaryDirectory() as tmp:

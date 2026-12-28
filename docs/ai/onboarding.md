@@ -142,7 +142,7 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
 
 | 场景 | 旧版项目需要确认的能力 |
 |---|---|
-| [小程序码](scenarios/miniapp-code.md) | `createWxaCodeUnlimitBytes` 的八参数重载支持 `checkPath` 和 `envVersion`。使用短重载前核实页面校验和发布环境 |
+| [小程序码](scenarios/miniapp-code.md)、[第三方平台代小程序生成码](scenarios/open-miniapp.md) | 核对实际引入的 `weixin-java-miniapp` 是否提供支持 `checkPath` 和 `envVersion` 的八参数 `createWxaCodeUnlimitBytes`。使用短重载前核实页面校验和发布环境 |
 | [文本审核](scenarios/miniapp-content.md) | `getSecurityService().checkMessage(request)` 接收 OpenID 和场景，返回审核建议。布尔结果无法区分复核和风险 |
 | [新版商家转账](scenarios/pay-transfer.md) | `transferBills` 和 `getBillsByOutBillNo` 分别负责提交和按商户单号查询。旧版企业付款和批量转账使用不同流程 |
 | [V3 交易账单](scenarios/pay-bill.md) | `applyTradeBill` 申请下载地址，`downloadBill(String)` 用该地址获取文件流。按日期下载的旧重载不能直接使用下载地址 |

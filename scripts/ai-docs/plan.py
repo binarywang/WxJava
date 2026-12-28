@@ -238,7 +238,7 @@ def missing_guide_api(local, name, examples):
 
   code = "".join(examples)
   try:
-    if name == "miniapp-code" and 'createWxaCodeUnlimitBytes(scene, page, true, "release",' in code:
+    if name in ("miniapp-code", "open-miniapp") and 'createWxaCodeUnlimitBytes(scene, page, true, "release",' in code:
       if missing(ma + "api.WxMaQrcodeService", "createWxaCodeUnlimitBytes", text, text, "boolean", text,
                  "int", "boolean", ma + "bean.WxMaCodeLineColor", "boolean"):
         return ("实际 JAR 缺少支持 checkPath 和 envVersion 的八参数 createWxaCodeUnlimitBytes。"
