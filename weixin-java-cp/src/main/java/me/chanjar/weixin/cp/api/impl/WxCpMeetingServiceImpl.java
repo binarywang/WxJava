@@ -891,4 +891,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     sendMeeting(MEETING_UPDATE_RECORD_SHARING, body);
   }
+
+  @Override
+  public void deleteRecording(String meetingId, String recordId) throws WxErrorException {
+    sendMeeting(MEETING_DELETE_RECORDING, meetingRecording(meetingId, recordId));
+  }
 }

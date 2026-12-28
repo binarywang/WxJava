@@ -1,11 +1,14 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import org.testng.annotations.Test;
 
+import static org.mockito.Mockito.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.testng.Assert.*;
 
 public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
@@ -140,5 +143,29 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
   public void rejectsUnexpectedExpirySharingSettings() throws Exception {
     service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
       .setEnableSharingExpire(false).setSharingExpire(1L));
+  }
+
+  @Test
+  public void deleteRecording() throws Exception {
+    expect("/cgi-bin/meeting/record/delete", "{\"errcode\":0}");
+    service.deleteRecording("01", "02");
+    assertBody("{\"meetingid\":\"01\",\"meeting_record_id\":\"02\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deleteRecordingRejectsInvalidInput() throws Exception {
+    service.deleteRecording("01", " ");
+  }
+
+  @Test
+  public void propagatesRecordingDeletionErrors() throws Exception {
+    WxErrorException error = new WxErrorException("test");
+    doThrow(error).when(cp).post(anyString(), anyString());
+    try {
+      service.deleteRecording("01", "02");
+      fail("应传递接口异常");
+    } catch (WxErrorException actual) {
+      assertSame(actual, error);
+    }
   }
 }

@@ -810,4 +810,17 @@ public interface WxCpMeetingService {
     String meetingId, String recordId, WxCpMeetingRecordSharing config) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改会议录制共享设置");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98206">删除会议录制</a>。
+   * 此操作删除该录制ID下的所有云录制文件。
+   *
+   * @param meetingId 会议ID
+   * @param recordId 会议录制ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deleteRecording(String meetingId, String recordId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现删除会议录制");
+  }
 }

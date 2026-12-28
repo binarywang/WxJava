@@ -588,6 +588,9 @@ public interface WxCpApiPathConsts {
     /** 修改会议录制共享设置。 */
     String MEETING_UPDATE_RECORD_SHARING = "/cgi-bin/meeting/record/update_sharing_config";
 
+    /** 删除会议录制。 */
+    String MEETING_DELETE_RECORDING = "/cgi-bin/meeting/record/delete";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
