@@ -70,4 +70,24 @@ public class MerchantElectronicBillTest {
     assertEquals(result.getSignatureStatus(), "FAILED");
     assertEquals(result.getUpdateTime(), CREATED);
   }
+
+  @Test
+  public void applyByWechatNumber() throws Exception {
+    pay.expectedUrl = BASE + "/v3/fund-app/mch-transfer/elecsign/transfer-bill-no";
+    pay.expectedBody = "{\"transfer_bill_no\":\"000001\"}";
+    pay.response = "{\"state\":\"FINISHED\",\"create_time\":\"" + CREATED + "\"}";
+    ElectronicBillResult result = service.applyElectronicBillByTransferBillNo("000001");
+    assertEquals(result.getSignatureStatus(), "FINISHED");
+    assertEquals(result.getCreateTime(), CREATED);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectMissingWechatNumber() throws Exception {
+    service.applyElectronicBillByTransferBillNo(" ");
+  }
+
+  @Test(expectedExceptions = UnsupportedOperationException.class)
+  public void rejectUnsupportedClient() throws Exception {
+    new MerchantTransferServiceImpl(new WxPayServiceJoddHttpImpl()).applyElectronicBillByTransferBillNo("000001");
+  }
 }

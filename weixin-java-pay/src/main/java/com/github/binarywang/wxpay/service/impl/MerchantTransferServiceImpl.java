@@ -13,6 +13,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
@@ -185,5 +186,14 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
 
   private String encodeBillNo(String number) {
     return SensitiveRequestUtils.encodeQueryValue(number).replace("+", "%20");
+  }
+
+  @Override
+  public ElectronicBillResult applyElectronicBillByTransferBillNo(String transferBillNo) throws WxPayException {
+    checkBillNo(transferBillNo, 64);
+    String url = wxPayService.getPayBaseUrl() + "/v3/fund-app/mch-transfer/elecsign/transfer-bill-no";
+    JsonObject body = new JsonObject();
+    body.addProperty("transfer_bill_no", transferBillNo);
+    return GSON.fromJson(wxPayService.postV3(url, body.toString()), ElectronicBillResult.class);
   }
 }

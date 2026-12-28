@@ -226,4 +226,16 @@ public interface MerchantTransferService {
    * @throws WxPayException the wx pay exception
    */
   void closeReservationTransferBatch(String outBatchNo) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012716456">微信单号申请电子回单</a>。
+   * 仅限六个月内、已提供收款人姓名且成功的用户确认模式转账。受理后须查询生成结果。
+   *
+   * @param transferBillNo 微信转账单号，最长64个字符
+   * @return 申请状态和创建时间，状态通过 getSignatureStatus 获取
+   * @throws WxPayException 调用微信支付失败或单号无效
+   */
+  default ElectronicBillResult applyElectronicBillByTransferBillNo(String transferBillNo) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持微信单号申请电子回单");
+  }
 }
