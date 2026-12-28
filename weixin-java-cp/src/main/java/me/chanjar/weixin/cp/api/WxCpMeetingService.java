@@ -26,6 +26,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1182,5 +1184,23 @@ public interface WxCpMeetingService {
   default WxCpMeetingPhoneMembers getPhoneMemberIds(
     String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取电话入会的成员ID");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98834">创建会议投票主题</a>。
+   * 仅进行中的会议可调用，操作者须为主持人或会议管理员。
+   *
+   * @param meetingId 会议ID
+   * @param operatorUserId 操作者标识，按文档传操作者的openid
+   * @param instanceId 操作者入会使用的设备类型
+   * @param theme 投票主题及问题，每题2至10个选项
+   * @return 新建的投票主题ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingPollThemeResult createPollTheme(
+    String meetingId, String operatorUserId, int instanceId, WxCpMeetingPollTheme theme)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现创建会议投票主题");
   }
 }

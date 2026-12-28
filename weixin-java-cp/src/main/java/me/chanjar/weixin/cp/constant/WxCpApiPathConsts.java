@@ -663,6 +663,9 @@ public interface WxCpApiPathConsts {
     /** 获取电话入会的成员ID。 */
     String MEETING_GET_PHONE_MEMBER_IDS = "/cgi-bin/meeting/phone/get_tmp_openid";
 
+    /** 创建会议投票主题。 */
+    String MEETING_CREATE_POLL_THEME = "/cgi-bin/meeting/poll/create_theme";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

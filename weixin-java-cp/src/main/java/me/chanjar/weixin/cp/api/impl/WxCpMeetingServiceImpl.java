@@ -35,6 +35,8 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1167,5 +1169,60 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingPhoneMembers getPhoneMemberIds(
     String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
     return postMeeting(MEETING_GET_PHONE_MEMBER_IDS, phoneRequest(meetingId, numbers, 20), WxCpMeetingPhoneMembers.class);
+  }
+
+  private void addPollOperator(JsonObject body, String operatorUserId, int instanceId) {
+    if (StringUtils.isBlank(operatorUserId)) {
+      throw new IllegalArgumentException("投票操作者标识不能为空");
+    }
+    body.addProperty("operator_userid", operatorUserId);
+    body.addProperty("instance_id", instanceId);
+  }
+
+  private JsonObject pollRequest(String meetingId, String operatorUserId, int instanceId) {
+    JsonObject body = meetingRequest(meetingId);
+    addPollOperator(body, operatorUserId, instanceId);
+    return body;
+  }
+
+  private void checkPollText(String value, int maximum) {
+    if (StringUtils.isBlank(value) || value.codePointCount(0, value.length()) > maximum) {
+      throw new IllegalArgumentException("投票文本不能为空且不能超过" + maximum + "个字符");
+    }
+  }
+
+  private void addPollTheme(JsonObject body, WxCpMeetingPollTheme theme) {
+    if (theme == null || theme.getPollQuestions() == null || theme.getPollQuestions().isEmpty()
+      || theme.getPollQuestions().size() > 10) {
+      throw new IllegalArgumentException("每个投票须包含1到10个问题");
+    }
+    checkPollText(theme.getPollTopic(), 50);
+    checkPollText(theme.getPollDesc(), 100);
+    if (theme.getIsAnony() != null && theme.getIsAnony() != 0 && theme.getIsAnony() != 1) {
+      throw new IllegalArgumentException("匿名选项只能为0或1");
+    }
+    for (WxCpMeetingPollTheme.Question question : theme.getPollQuestions()) {
+      if (question == null || question.getQuestionType() == null
+        || (question.getQuestionType() != 0 && question.getQuestionType() != 1)) {
+        throw new IllegalArgumentException("请指定投票题型，0单选，1多选");
+      }
+      checkPollText(question.getQuestionDesc(), 50);
+      List<String> options = question.getPollOption();
+      if (options == null || options.size() < 2 || options.size() > 10) {
+        throw new IllegalArgumentException("每道投票题须有2到10个选项");
+      }
+      options.forEach(option -> checkPollText(option, 36));
+    }
+    JsonObject data = WxCpGsonBuilder.create().toJsonTree(theme).getAsJsonObject();
+    data.entrySet().forEach(entry -> body.add(entry.getKey(), entry.getValue()));
+  }
+
+  @Override
+  public WxCpMeetingPollThemeResult createPollTheme(
+    String meetingId, String operatorUserId, int instanceId, WxCpMeetingPollTheme theme)
+    throws WxErrorException {
+    JsonObject body = pollRequest(meetingId, operatorUserId, instanceId);
+    addPollTheme(body, theme);
+    return postMeeting(MEETING_CREATE_POLL_THEME, body, WxCpMeetingPollThemeResult.class);
   }
 }
