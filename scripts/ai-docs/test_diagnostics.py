@@ -952,6 +952,23 @@ dependencies {
         ("return link;", "order.credit(link); return link;"),
         ("String link =", "pay.createOrderV3(TradeTypeEnum.H5, request); String link =")])
 
+  def test_app_checkout_checks_mobile_fields_and_order_ownership(self):
+    self.assert_optional_exercise("pay-app", "AppCheckout", "Order", "APP", [
+        ("TradeTypeEnum.APP", "TradeTypeEnum.JSAPI"),
+        ("amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
+        ("request.setAmount(amount);", "request.setAmount(amount); request.setPayer(new WxPayUnifiedOrderV3Request.Payer());"),
+        ("!validUrl(order.notifyUrl)", "false"),
+        ("!order.appId.equals(result.getAppid())", "false"),
+        ("!order.merchant.equals(result.getPartnerId())", "false"),
+        ('!"Sign=WXPay".equals(result.getPackageValue())', "false"),
+        ("blank(result.getSign())", "false"),
+        ('fields.put("partnerid"', 'fields.put("partnerId"'),
+        ('fields.put("package"', 'fields.put("packageValue"'),
+        ('fields.put("timestamp", result.getTimestamp())', 'fields.put("timestamp", result.getNoncestr())'),
+        ("return fields;", 'fields.put("extra", order.orderNo); return fields;'),
+        ("return fields;", "order.credit(result.getPrepayId()); return fields;"),
+        ("AppResult result =", "pay.createOrderV3(TradeTypeEnum.APP, request); AppResult result =")])
+
   def test_payment_order_query_is_read_only(self):
     self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [
         ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),

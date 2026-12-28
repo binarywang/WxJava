@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[Native、H5 下单和只读查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[Native、H5、APP 下单和只读查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -123,6 +123,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 |---|---|---|
 | [pay-jsapi](scenarios/pay-jsapi.md) | weixin-java-pay | 使用本地订单和整数分，校验付款人、通知地址及 JSAPI 返回值 |
 | [pay-native](scenarios/pay-native.md)（单独指定） | weixin-java-pay | 从本地订单出码，校验通知地址和金额，不传付款人。链接缺失或 SDK 抛错时不重试，出码不入账 |
+| [pay-app](scenarios/pay-app.md)（单独指定） | weixin-java-pay | 使用移动应用 AppID，核对商户号和七个调起字段，预支付不入账，失败不重试 |
 | [pay-h5](scenarios/pay-h5.md)（单独指定） | weixin-java-pay | 微信外 Wap 场景使用真实传入的 IPv4 或 IPv6，校验订单和 HTTPS 跳转地址。跳转不入账，失败不重试 |
 | [pay-order-query](scenarios/pay-order-query.md)（单独指定） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
@@ -141,6 +142,15 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/native-trial --case pay-na
 ```
 
 只将 `target/native-trial/pay-native` 交给 Agent。审阅交付的源码后按[实测流程](#测试实际-agent)使用 `--case pay-native` 评分。要检查 HTTP 入口、订单占用和回调配置，另运行 [Native 组合示例](templates/README.md#native-扫码支付)。
+
+[原生 APP 下单任务](../../scripts/ai-docs/evaluation/AppCheckout.md)从已授权并占用的订单开始。验收对比返回的完整 Map，捕获将 `partnerid` 写成 `partnerId`、将 `package` 写成 `packageValue`、返回额外字段等错误。CI 单独保存 APP 参考报告。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case pay-app
+python3 -B scripts/ai-docs/evaluate.py prepare target/app-trial --case pay-app
+```
+
+只将 `target/app-trial/pay-app` 交给 Agent。审阅源码后按[实测流程](#测试实际-agent)使用 `--case pay-app` 评分。HTTP 序列化和跨渠道占用订单另见 [APP 组合示例](templates/README.md#原生-app-支付)。上线前还需真机验证调起、取消和返回后的查单流程。
 
 [H5 下单任务](../../scripts/ai-docs/evaluation/WapCheckout.md)复用本地订单及服务端传入的 `InetAddress`。验收使用带主机名的 IPv4、IPv6 地址，核对 SDK 请求中的数字 IP 和 Wap 场景。通过 SDK 的 `getPayInfo` 取得浏览器跳转地址，检查链接完整性、订单状态和异常后的调用次数。CI 单独保存 H5 参考报告。
 
