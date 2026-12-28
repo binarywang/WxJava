@@ -8,6 +8,11 @@ if __package__:
 else:
   from local_sdk import mp_subscription_issue, phone_api_issue
 
+FLOW_TESTS = (
+  ({"pay-notify", "miniapp-subscribe"}, "PaidMiniappMessageTest.java"),
+  ({"pay-refund-notify", "miniapp-subscribe"}, "RefundMiniappMessageTest.java"),
+)
+
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
   "miniapp-login": ("miniapp", "MiniappLogin", "用现有账号绑定和会话服务实现 Sessions.issue，按应用隔离用户"),
@@ -331,11 +336,12 @@ def _compose(root, scenarios, part, specs):
         raise ValueError("模板源码路径冲突，请分别导出")
       else:
         files[row["path"]] = row
-  if part in ("all", "test") and {"pay-notify", "miniapp-subscribe"} <= specs.keys():
-    flow = root / "docs/ai/templates/flows/PaidMiniappMessageTest.java"
-    if flow.is_file() and not flow.is_symlink():
-      path = "src/test/java/example/wxjava/" + flow.name
-      files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
+  if part in ("all", "test"):
+    for required, filename in FLOW_TESTS:
+      flow = root / "docs/ai/templates/flows" / filename
+      if required <= specs.keys() and flow.is_file() and not flow.is_symlink():
+        path = "src/test/java/example/wxjava/" + flow.name
+        files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
   if settings:
     path = "src/main/resources/application-wxjava.yaml"
     content = "wx:\n" + "".join(value.removeprefix("wx:\n") for value in settings.values())

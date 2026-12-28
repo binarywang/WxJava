@@ -180,10 +180,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     export = await self.call(session, "get_example", scenario=expected[0], include_scenarios=expected[1:],
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], expected)
-    paid = await self.call(session, "get_example", scenario="pay-notify", template="test",
-                           include_scenarios=["miniapp-subscribe"], test_framework="junit5")
-    combined_test, = (row for row in paid["files"] if row["path"].endswith("PaidMiniappMessageTest.java"))
-    self.assertIn("org.junit.jupiter.api.Test", combined_test["content"])
+    flows = await self.call(session, "get_example", scenario="pay-notify", template="test",
+                            include_scenarios=["pay-refund-notify", "miniapp-subscribe"], test_framework="junit5")
+    for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java"):
+      combined_test, = (row for row in flows["files"] if row["path"].endswith(name))
+      self.assertIn("org.junit.jupiter.api.Test", combined_test["content"])
     notice = await self.call(session, "get_example", scenario="miniapp-subscribe", template="service")
     self.assertIn("getSubscribeService().sendSubscribeMsg", notice["files"][0]["content"])
     template = await self.call(session, "get_example", scenario="mp-template", template="service")

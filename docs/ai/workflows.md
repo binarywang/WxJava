@@ -48,12 +48,25 @@
 | 本地提交失败 | 不应答成功，未入账也没有任务。恢复后重投回调可正常入账 |
 | 发送超时、发送成功后写回失败 | 超时登记 UNKNOWN，写回失败保留领取记录。再次收到支付回调或任务也不重发 |
 
+将回调换成 `pay-refund-notify` 时，导出 [RefundMiniappMessageTest](templates/flows/RefundMiniappMessageTest.java)。回调返回 204 表示本地已保存通知。后台消费者只为 `SUCCESS` 生成退款成功消息任务。
+
+| 业务情况 | 离线断言 |
+|---|---|
+| 同一订单两笔部分退款，同一退款换通知 ID 重投 | 按商户、退款单号和状态去重。两笔退款各自取得订阅授权后各发送一次 |
+| 退款异常或关闭 | 两条通知均保存，不生成成功任务。异常退款随后收到成功回调时只生成一条任务 |
+| 找不到退款单、保存失败、金额或事件类型不符 | 前两种返回 503，后两种返回 400，均未保存通知。存储恢复后重投成功 |
+| 消息发送超时 | 保留 UNKNOWN 状态，重复回调和重新授权都不会触发自动重发 |
+
 以下命令在新目录验证组件装配和上述流程。测试用内存对象模拟一个订单的入账与通知任务，仅供离线验证。业务系统仍需实现数据库事务、唯一约束与后台消费者，并补测并发回调、事务回滚和任务重复投递。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template pay-notify miniapp-subscribe \
   --maven-sdk 4.8.7.B --dest target/payment-message
 mvn -f target/payment-message/pom.xml test
+
+python3 -B scripts/ai-docs/wxjava.py template pay-refund-notify miniapp-subscribe \
+  --maven-sdk 4.8.7.B --dest target/refund-message
+mvn -f target/refund-message/pom.xml test
 ```
 
 ## 支付成功后发送企业微信通知

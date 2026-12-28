@@ -138,7 +138,7 @@ python3 -B scripts/ai-docs/wxjava.py plan messaging \
 - `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe` 或 `mp-template`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
 - MCP 用 `plan_integration` 传入自然语言和空 `answers`，或传入 `topic=messaging` 和上面的答案。若返回 `steps[].template.scenarios`，用第一项作为 `get_example` 的 `scenario`，其余项传给 `include_scenarios`，同时指定 `template=all` 和实际 `maven_sdk`。旧版需要适配时，先分别核对签名并重新预检。
 
-参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。支付回调和小程序订阅消息组合额外提供共享内存存储的流程测试。其他组合分别验证两个入口，仍需在业务项目中验证事件传递。
+参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。将支付回调或退款回调与小程序订阅消息组合导出时，工程会附带从回调到消息发送的流程测试。其他组合分别验证两个入口，仍需在业务项目中验证事件传递。
 
 明确要求下单并处理回调时，走 `payment` 向导。服务商、子商户、跨境交易和 V2 先核对商户模式及协议。所选版本缺少通知指南时，核对实际 JAR 中的方法与返回类型。
 
@@ -853,7 +853,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 ### 核对测试执行记录
 
-使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在测试源码所属模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。
+使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在测试源码所属模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。文件中有内部辅助类时，仅匹配唯一顶层类直接声明的测试方法。内部类方法和包含多个顶层类型的文件需要人工核对。
 
 只验收本次构建时，在启动测试前记录同一台机器的 Unix 毫秒时间戳。以下示例从 WxJava 源码目录运行，`app` 指向已导出的 JSAPI 示例工程。
 

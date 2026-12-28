@@ -388,14 +388,20 @@ class IntegrationTests(unittest.TestCase):
                    "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
 
-  def test_paid_message_flow_test_follows_both_templates(self):
-    name = "PaidMiniappMessageTest.java"
-    pair = ["pay-notify", "miniapp-subscribe"]
+  def test_message_flows_follow_selected_callbacks(self):
+    for callback, name in (("pay-notify", "PaidMiniappMessageTest.java"),
+                           ("pay-refund-notify", "RefundMiniappMessageTest.java")):
+      with self.subTest(callback=callback):
+        self.check_message_flow(callback, name)
+
+  def check_message_flow(self, callback, name):
+    pair = [callback, "miniapp-subscribe"]
 
     def flow_files(selection, part="all", **options):
       return [row for row in compose(ROOT, selection, part, **options)["files"] if row["path"].endswith(name)]
 
-    for selection in (pair, pair[::-1], ["pay-order-query", *pair]):
+    for selection in (pair, pair[::-1], ["pay-order-query", *pair],
+                      ["pay-notify", "pay-refund-notify", pair[1]]):
       test, = flow_files(selection)
       self.assertEqual(test["path"], "src/test/java/example/wxjava/" + name)
       self.assertEqual(test["role"], "test")
@@ -406,7 +412,7 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("org.testng", junit["content"])
     for part in ("controller", "service", "config"):
       self.assertFalse(flow_files(pair, part))
-    for selection in ([pair[0]], [pair[1]], ["pay-refund-notify", pair[1]], [pair[0], "mp-subscribe"]):
+    for selection in ([pair[0]], [pair[1]], ["pay-order-query", pair[1]], [pair[0], "mp-subscribe"]):
       self.assertFalse(flow_files(selection))
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -1586,6 +1592,39 @@ class IntegrationTests(unittest.TestCase):
       for options in ({}, {"review": True, "injection_summary": True, "compare_qualifiers": True}):
         with self.assertRaisesRegex(ValueError, "完整 review"):
           plan(ROOT, project, None, "pay-jsapi", {}, reports_after_ms=cutoff, **options)
+
+  def test_report_only_matches_direct_methods_of_the_outer_test_class(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      folder = root / "src/test/java/example"
+      folder.mkdir(parents=True)
+      source = folder / "DeliveryTest.java"
+      code = """package example;
+import cn.binarywang.wx.miniapp.api.WxMaSubscribeService;
+public class DeliveryTest {
+  @Test public void outer() throws Exception {
+    WxMaSubscribeService api = mock(WxMaSubscribeService.class);
+    verify(api).sendSubscribeMsg(any());
+  }
+  static class Nested {
+    @Test public void inner() throws Exception {
+      WxMaSubscribeService api = mock(WxMaSubscribeService.class);
+      verify(api).sendSubscribeMsg(any());
+    }
+  }
+}
+"""
+      reports = root / "target/surefire-reports"
+      reports.mkdir(parents=True)
+      for extra, expected in (("", "passed"), ("class Other {}", "unknown")):
+        source.write_text(code + extra)
+        (reports / "TEST-Delivery.xml").write_text(
+          '<testsuite><testcase classname="example.DeliveryTest" name="outer"/>'
+          '<testcase classname="example.DeliveryTest" name="inner"/></testsuite>')
+        result = plan(ROOT, root, None, "miniapp-subscribe", {}, review=True)
+        candidate, = result["steps"][0]["review"]["testCandidates"]
+        self.assertEqual([m["execution"]["status"] for m in candidate["methods"]], [expected, "unknown"])
 
   def test_maven_launch_inputs_expire_business_and_starter_reports(self):
     with tempfile.TemporaryDirectory() as tmp:

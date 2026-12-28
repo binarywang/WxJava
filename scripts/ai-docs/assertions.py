@@ -58,6 +58,25 @@ def assertion_rows(source, bounds, checks):
     yield {"kind": kind, "line": source.count("\n", 0, match.start()) + 1, "checks": observed}
 
 
+def outer_method_bodies(source, stem):
+  """Only a method directly in the file's sole top-level class can use its XML report."""
+  depth = 0
+  types = []
+  bodies = set()
+  for token in re.finditer(r"[{}]|\b(class|interface|enum|record)\s+([\w$]+)", source):
+    if token[0] == "{":
+      if depth == 1:
+        bodies.add(token.end())
+      depth += 1
+    elif token[0] == "}":
+      depth -= 1
+      if depth < 0:
+        return set()
+    elif depth == 0:
+      types.append(token.groups())
+  return bodies if depth == 0 and types == [("class", stem)] else set()
+
+
 def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
   if "Wx" not in source or not TEST.search(source):
     return
@@ -119,7 +138,10 @@ def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
       evidence["limitedTests"].add(name)
       continue
     evidence["tests"][name].append(hit)
-  if not candidates or re.findall(r"\bclass\s+([\w$]+)", source) != [relative.stem]:
+  if not candidates:
+    return
+  outer = outer_method_bodies(source, relative.stem)
+  if not outer:
     return
   package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)
   qualified = (package[1] + "." if package else "") + relative.stem
@@ -127,5 +149,5 @@ def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
   lines = Counter(source.count("\n", 0, method.declaration) + 1 for method in ranges)
   evidence["classes"][file] = (qualified, {
     row["line"]: method.name for (_, method), row in methods.items()
-    if names[method.name] == 1 and lines[row["line"]] == 1
+    if method.body in outer and names[method.name] == 1 and lines[row["line"]] == 1
   })
