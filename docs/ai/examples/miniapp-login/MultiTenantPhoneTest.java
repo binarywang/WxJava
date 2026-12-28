@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesImpl;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesSharedImpl;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -22,12 +23,19 @@ import static org.testng.Assert.*;
 public class MultiTenantPhoneTest {
   private static final String PHONE = "{\"phone_info\":{\"countryCode\":\"86\",\"purePhoneNumber\":\"00123\"}}";
 
+  @Test
+  public void independentServicesKeepTenantIdentity() throws Exception {
+    WxMaMultiServicesImpl tenants = new WxMaMultiServicesImpl();
+    TenantFlowChecks.verifyFlow(tenants::addWxMaService, tenants::getWxMaService,
+        (tenant, code) -> MultiTenant.login(tenants, tenant, code));
+  }
+
   private static final class Fixture {
     final WxMaService transport = mock(WxMaService.class);
     final WxMaService shared = spy(new WxMaServiceImpl());
     final WxMaMultiServices tenants = new WxMaMultiServicesSharedImpl(shared);
     final MultiTenantPhone.Bindings bindings = mock(MultiTenantPhone.Bindings.class);
-    final MultiTenantPhone flow = new MultiTenantPhone(tenants, bindings);
+    final MultiTenantPhone flow = new MultiTenantPhone(tenants::getWxMaService, bindings);
 
     Fixture() throws WxErrorException {
       doNothing().when(shared).initHttp();

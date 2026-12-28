@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -941,6 +942,34 @@ class IntegrationTests(unittest.TestCase):
           self.assertEqual(step["preflight"]["status"], "compiled")
           self.assertEqual(step["template"]["status"], "review")
         self.assertEqual(preflight(ROOT, local, "multi-tenant")["status"], "compiled")
+
+        self.run_tenant_flow(project, jars, login, phone, artifact == plugin)
+
+  def run_tenant_flow(self, project, jars, login, phone, solon):
+    output = project / ("solon" if solon else "native")
+    output.mkdir()
+    registry = ("com.binarywang.solon.wxjava.miniapp.service.WxMaMultiServicesImpl" if solon
+                else "java.util.HashMap<String, cn.binarywang.wx.miniapp.api.WxMaService>")
+    methods = "services::addWxMaService, services::getWxMaService" if solon else "services::put, services::get"
+    runner = output / "TenantTrial.java"
+    runner.write_text(f"""class TenantTrial {{
+  public static void main(String[] args) throws Exception {{
+    {registry} services = new {registry}();
+    TenantFlowChecks.verifyFlow({methods}, (tenant, code) -> MultiTenant.login(services, tenant, code));
+  }}
+}}
+""", encoding="utf-8")
+    sources = [runner]
+    for step in (login, phone):
+      source = output / (step["scenario"] + ".java")
+      source.write_text(step["examples"][0], encoding="utf-8")
+      sources.append(source)
+    examples = ROOT / "docs/ai/examples/miniapp-login"
+    sources.extend([examples / "MultiTenantPhone.java", examples / "TenantFlowChecks.java"])
+    dependencies = (ROOT / "weixin-java-miniapp/target/ai-classpath.txt").read_text().strip()
+    cp = os.pathsep.join([str(output), *map(str, jars), dependencies])
+    subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-cp", cp, "-d", output, *sources], check=True)
+    subprocess.run(["java", "-cp", cp, "TenantTrial"], check=True)
 
   def test_multi_tenant_login_and_phone_share_one_account_mapping(self):
     starter = "wx-java-miniapp-multi-spring-boot-starter"

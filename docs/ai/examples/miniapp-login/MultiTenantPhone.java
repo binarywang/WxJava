@@ -2,7 +2,7 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
-import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+import java.util.function.Function;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /** One top-level phone request, using the identity saved by the server at login. */
@@ -15,10 +15,10 @@ final class MultiTenantPhone {
     boolean bindIfCurrent(String user, MultiTenant.Identity session, String country, String number);
   }
 
-  private final WxMaMultiServices tenants;
+  private final Function<String, WxMaService> tenants;
   private final Bindings bindings;
 
-  MultiTenantPhone(WxMaMultiServices tenants, Bindings bindings) {
+  MultiTenantPhone(Function<String, WxMaService> tenants, Bindings bindings) {
     this.tenants = tenants;
     this.bindings = bindings;
   }
@@ -35,7 +35,7 @@ final class MultiTenantPhone {
       if (!session.openId.equals(bindings.openId(user, verifiedTenant, session.appId))) {
         return false;
       }
-      WxMaService service = tenants.getWxMaService(verifiedTenant);
+      WxMaService service = tenants.apply(verifiedTenant);
       WxMaConfig config = service == null ? null : service.getWxMaConfig();
       if (config == null || !session.appId.equals(config.getAppid())) {
         return false;
