@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [pay-order-query](#支付与公众号) 验证只读支付查单，或指定 [boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -10,7 +10,7 @@
 
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
-| 小程序登录、JSAPI 下单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
+| 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
 | [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
 | [支付成功回调](scenarios/pay-notify.md) | 提示旧返回类型，替换后重新编译验证 | 示例可编译 |
 | [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
@@ -49,6 +49,7 @@
 | 用例 | 预期依赖 | 重点验收 |
 |---|---|---|
 | [pay-jsapi](scenarios/pay-jsapi.md) | weixin-java-pay | 使用本地订单和整数分，校验付款人、通知地址及 JSAPI 返回值 |
+| [pay-order-query](scenarios/pay-order-query.md)（单独指定） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
@@ -56,6 +57,15 @@
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
 `multi` 的调用方已选好小程序服务。`multi-account` 要求适配器自行选择并清理公众号账号。
+
+[只读查单任务](../../scripts/ai-docs/evaluation/OrderQuery.md)沿用已有的 `Order`。调用方已完成用户授权，评分器验证适配器行为。未支付时允许缺少交易号和金额，支付成功时还会用有优惠的订单区分订单总额和用户实付金额。为保留默认 12 组的历史可比性，CI 单独生成查单参考报告。可在仓库根目录运行以下命令。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case pay-order-query
+python3 -B scripts/ai-docs/evaluate.py prepare target/order-query-trial --case pay-order-query
+```
+
+将生成的 `target/order-query-trial/pay-order-query` 目录交给 Agent。交付后先审阅源码，再按[实测流程](#测试实际-agent)使用相同的 `--case pay-order-query` 评分。
 
 ## Spring MVC 登录接入
 

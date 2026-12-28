@@ -55,7 +55,11 @@ CASES = {
 }
 # Preserve the original default set for repeated trials. Web exercises also execute candidate tests.
 WEB = "boot2-web"
-ALL_CASES = {**CASES, WEB: Exercise(8, STARTER, name="WebLogin")}
+ALL_CASES = {
+  **CASES,
+  WEB: Exercise(8, STARTER, name="WebLogin"),
+  "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
+}
 PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
 BRIDGE = JAVA / "wxjava/SessionBridge.java"
 WEB_TEST = Path("src/test/java/example/wxjava/MiniappLoginTest.java")
@@ -120,7 +124,7 @@ def web_build_matches(path):
 def fixture(case, solved=False):
   if case == WEB:
     return web_fixture(solved)
-  level, artifact, framework, name, component = CASES[case]
+  level, artifact, framework, name, component = ALL_CASES[case]
   files = {Path("TASK.md"): task(case, level, name)}
   if case in PROPERTIES:
     variables = ("north 使用 WX_NORTH_APP_ID 和 WX_NORTH_SECRET，south 使用 WX_SOUTH_APP_ID 和 WX_SOUTH_SECRET"
@@ -202,6 +206,7 @@ def diagnostic(stage, name, stderr):
     "WebLogin": "检查 Spring 组件装配、POST 路由、身份与已有会话绑定、响应字段和异常状态码",
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
+    "OrderQuery": "核对查单参数顺序、应用和商户、原单总额、交易号及状态，查询不得写入订单",
     "Notify": "核对原文、四个请求头、商户、分值和重复入账行为",
     "Refund": "核对原订单总额、退款额、固定退款单号和成功状态确认",
     "RefundFollowup": "核对查询只读、退款通知类型与状态、订单与退款金额和重复成功通知的处理",

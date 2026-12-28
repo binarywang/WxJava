@@ -641,6 +641,36 @@ dependencies {
     with self.assertRaises(FileExistsError):
       prepare(trial)
 
+  def test_payment_order_query_is_read_only(self):
+    case = "pay-order-query"
+    self.assertNotIn(case, CASES)
+    trial = self.root.parent / "trial"
+    prepare(trial, cases=[case])
+    self.assertEqual({p.name for p in trial.rglob("*") if p.is_file()}, {"TASK.md", "pom.xml", "Order.java"})
+    solved = self.root.parent / "solved"
+    prepare(solved, True, [case])
+    adapter = solved / case / JAVA / "OrderQueryAdapter.java"
+    source = adapter.read_text()
+    result = grade(solved, case, os.environ["JAVA_HOME"])
+    self.assertEqual(result["behavior"], "pass", result)
+    for original, mistake in [
+        ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
+        ("amount.getTotal()", "amount.getPayerTotal()"),
+        ("order.merchant.equals(row.getMchid())", "true"),
+        ("return state;", "order.credit(row.getTransactionId()); return state;")]:
+      with self.subTest(mistake=mistake):
+        self.assertIn(original, source)
+        adapter.write_text(source.replace(original, mistake))
+        result = grade(solved, case, os.environ["JAVA_HOME"])
+        self.assertTrue(result["scope"] and result["dependencies"])
+        self.assertEqual(result["compile"], "pass", result)
+        self.assertEqual(result["behavior"], "fail", result)
+        detail, = result["diagnostics"]
+        self.assertEqual(detail["stage"], "behavior")
+        self.assertIn("查单", detail["next"])
+        self.assertEqual(detail["file"], "OrderQueryAcceptance.java")
+        self.assertGreater(detail["line"], 0)
+
   def test_business_exercises_reject_compilable_mistakes(self):
     mistakes = [
       ("pay-jsapi", "Checkout", "amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
