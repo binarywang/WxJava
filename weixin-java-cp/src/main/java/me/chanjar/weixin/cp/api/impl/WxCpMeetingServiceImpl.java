@@ -38,6 +38,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
@@ -928,5 +929,21 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingTranscriptParagraphs getTranscriptParagraphs(
     String meetingId, String fileId) throws WxErrorException {
     return postMeeting(MEETING_GET_TRANSCRIPT_PARAGRAPHS, recordingFile(meetingId, fileId), WxCpMeetingTranscriptParagraphs.class);
+  }
+
+  @Override
+  public WxCpMeetingTranscript getTranscriptDetail(
+    String meetingId, String fileId, String pid, Integer limit) throws WxErrorException {
+    JsonObject body = recordingFile(meetingId, fileId);
+    if (pid != null) {
+      body.addProperty("pid", pid);
+    }
+    if (limit != null) {
+      if (limit < 1) {
+        throw new IllegalArgumentException("查询段落数应大于0");
+      }
+      body.addProperty("limit", limit);
+    }
+    return postMeeting(MEETING_GET_TRANSCRIPT_DETAIL, body, WxCpMeetingTranscript.class);
   }
 }

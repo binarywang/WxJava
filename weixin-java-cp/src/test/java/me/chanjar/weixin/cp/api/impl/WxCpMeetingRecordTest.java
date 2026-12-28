@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import org.testng.annotations.Test;
 
@@ -264,5 +265,33 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getTranscriptParagraphsRejectsInvalidInput() throws Exception {
     service.getTranscriptParagraphs("01", null);
+  }
+
+  @Test
+  public void getTranscriptDetail() throws Exception {
+    expect("/cgi-bin/meeting/record/transcript/get_detail",
+      "{\"has_more\":true,\"transcripts\":{\"paragraphs\":[{\"pid\":\"001\",\"start_time\":0,"
+      + "\"end_time\":2000,\"speaker_info\":{\"userid\":\"u\"},\"sentences\":[{\"sid\":\"002\","
+      + "\"start_time\":123,\"end_time\":1000,\"words\":[{\"wid\":\"003\",\"start_time\":123,"
+      + "\"end_time\":456,\"text\":\"会议\"}]}]}],\"keywords\":[\"周会\"],\"audio_detect\":1}}");
+    WxCpMeetingTranscript result = service.getTranscriptDetail("01", "03", "001", 1);
+    assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\",\"pid\":\"001\",\"limit\":1}");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getTranscripts().getKeywords().get(0), "周会");
+    WxCpMeetingTranscript.Paragraph paragraph = result.getTranscripts().getParagraphs().get(0);
+    assertEquals(paragraph.getPid(), "001");
+    assertEquals(paragraph.getSpeakerInfo().getUserId(), "u");
+    assertEquals(paragraph.getSentences().get(0).getSid(), "002");
+    WxCpMeetingTranscript.Word word = paragraph.getSentences().get(0).getWords().get(0);
+    assertEquals(word.getWid(), "003");
+    assertEquals(word.getText(), "会议");
+    assertEquals(word.getStartTime().longValue(), 123L);
+    service.getTranscriptDetail("01", "03", null, null);
+    assertEquals(body.entrySet().size(), 2);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getTranscriptDetailRejectsInvalidInput() throws Exception {
+    service.getTranscriptDetail("01", "03", "001", 0);
   }
 }

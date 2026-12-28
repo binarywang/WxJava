@@ -603,6 +603,9 @@ public interface WxCpApiPathConsts {
     /** 获取录制转写段落信息。 */
     String MEETING_GET_TRANSCRIPT_PARAGRAPHS = "/cgi-bin/meeting/record/transcript/get_paragraph_list";
 
+    /** 获取录制转写详情。 */
+    String MEETING_GET_TRANSCRIPT_DETAIL = "/cgi-bin/meeting/record/transcript/get_detail";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
