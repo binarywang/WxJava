@@ -74,6 +74,14 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String enrollId;
 
+  /** 会议素材是否全部上传成功，false 表示需要重新上传全部素材。 */
+  @WxXmlAlias("AllUploadStatus")
+  private Boolean allUploadStatus;
+
+  /** 每个素材对应一个同级 UploadInfo 元素。 */
+  @WxXmlImplicit(itemFieldName = "UploadInfo")
+  private List<MeetingUploadInfo> uploadInfo;
+
   /** PSTN 外呼状态，例如 START_ACCEPT 表示用户接听。 */
   @WxXmlAlias("PstnStatus")
   @WxXmlCData
@@ -899,6 +907,25 @@ public class WxCpXmlMessage implements Serializable {
     private String warmUpVideo;
 
     /** 1 成功，0 失败。 */
+    @WxXmlAlias("UploadStatus")
+    private Integer uploadStatus;
+
+    @WxXmlAlias("ErrorMsg")
+    private String errorMsg;
+  }
+
+  /** 单项会议素材的上传结果。 */
+  @Data
+  public static class MeetingUploadInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("MediumUrl")
+    private String mediumUrl;
+
+    /** 1 视频，2 图片，3 文件。 */
+    @WxXmlAlias("MediumType")
+    private Integer mediumType;
+
     @WxXmlAlias("UploadStatus")
     private Integer uploadStatus;
 

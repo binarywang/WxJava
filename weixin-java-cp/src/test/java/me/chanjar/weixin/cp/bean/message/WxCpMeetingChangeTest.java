@@ -41,6 +41,7 @@ public class WxCpMeetingChangeTest {
       {"webinar_role_change", WxCpConsts.MeetingChangeType.WEBINAR_ROLE_CHANGE},
       {"webinar_warm_up_upload", WxCpConsts.MeetingChangeType.WEBINAR_WARM_UP_UPLOAD},
       {"pstn_status_update", WxCpConsts.MeetingChangeType.PSTN_STATUS_UPDATE},
+      {"medium_upload", WxCpConsts.MeetingChangeType.MEDIUM_UPLOAD},
     };
   }
 
@@ -122,5 +123,20 @@ public class WxCpMeetingChangeTest {
   public void readsPstnStatus() {
     WxCpXmlMessage event = parse("pstn_status_update", "<PstnStatus><![CDATA[START_ACCEPT]]></PstnStatus>");
     assertEquals(event.getPstnStatus(), "START_ACCEPT");
+  }
+
+  @Test
+  public void preservesRepeatedUploadResults() {
+    WxCpXmlMessage event = parse("medium_upload", "<AllUploadStatus>false</AllUploadStatus>"
+      + "<UploadInfo><MediumUrl>first</MediumUrl><MediumType>3</MediumType><UploadStatus>0</UploadStatus>"
+      + "<ErrorMsg>失败</ErrorMsg></UploadInfo><UploadInfo><MediumUrl>second</MediumUrl>"
+      + "<MediumType>1</MediumType><UploadStatus>1</UploadStatus></UploadInfo>");
+    assertEquals(event.getAllUploadStatus(), Boolean.FALSE);
+    assertEquals(event.getUploadInfo().size(), 2);
+    assertEquals(event.getUploadInfo().get(0).getErrorMsg(), "失败");
+    assertEquals(event.getUploadInfo().get(0).getMediumType().intValue(), 3);
+    assertEquals(event.getUploadInfo().get(1).getMediumUrl(), "second");
+    assertEquals(event.getUploadInfo().get(1).getUploadStatus().intValue(), 1);
+    assertNull(event.getUploadInfo().get(1).getErrorMsg());
   }
 }
