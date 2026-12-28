@@ -11,6 +11,7 @@ import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpOMailServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
@@ -727,5 +728,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpGridReportService getGridReportService() {
     return new WxCpGridReportServiceImpl(this);
+  }
+
+  /**
+   * @return 企业微信应用邮件、邮件群组及公共邮箱服务
+   */
+  default WxCpOaMailService getOaMailService() {
+    return new WxCpOMailServiceImpl(this);
   }
 }

@@ -5,10 +5,11 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 
 /**
- * 企业微信y邮件相关接口.
+ * 企业微信邮件相关接口。请先在邮件应用配置调用权限，避免记录邮件原文、成员信息或客户端专用密码。
  * <a href="https://developer.work.weixin.qq.com/document/path/95486">邮件</a>
  *
  * @author Hugo
@@ -54,4 +55,18 @@ public interface WxCpOaMailService {
    */
   WxCpBaseResp mailMeetingSend(@NonNull WxCpMailMeetingSendRequest request) throws WxErrorException;
 
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97369">分页查询应用收件箱</a>。
+   *
+   * @param beginTime 开始时间，Unix时间戳，单位秒
+   * @param endTime 结束时间，Unix时间戳，单位秒
+   * @param cursor 上一页返回的游标，首页可为空
+   * @param limit 每页数量，默认100，最多1000
+   * @return 邮件ID列表、游标及是否还有下一页
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailPage listAppMails(
+    long beginTime, long endTime, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持分页查询应用收件箱");
+  }
 }

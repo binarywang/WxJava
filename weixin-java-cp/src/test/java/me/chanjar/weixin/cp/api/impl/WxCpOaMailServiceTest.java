@@ -1,0 +1,57 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.cp.api.WxCpOaMailService;
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import static org.mockito.Mockito.*;
+import static org.testng.Assert.*;
+
+public class WxCpOaMailServiceTest {
+  private WxCpService cp;
+  private WxCpOaMailService service;
+
+  @BeforeMethod
+  public void setUp() {
+    cp = mock(WxCpService.class);
+    service = new WxCpOMailServiceImpl(cp);
+    WxCpConfigStorage config = mock(WxCpConfigStorage.class);
+    when(cp.getWxCpConfigStorage()).thenReturn(config);
+    when(config.getApiUrl(anyString())).thenAnswer(call -> "https://api.test" + call.getArgument(0));
+  }
+
+  @Test
+  public void listAppMails() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/app/get_mail_list";
+    when(cp.post(url, "{\"begin_time\":1,\"end_time\":3000000000}"))
+      .thenReturn("{\"errcode\":0,\"next_cursor\":\"next\",\"has_more\":1,\"mail_list\":[{\"mail_id\":\"001\"}]}");
+    WxCpMailPage page = service.listAppMails(1L, 3000000000L, null, null);
+    assertEquals(page.getMailList().get(0).getMailId(), "001");
+    assertEquals(page.getHasMore().intValue(), 1);
+    when(cp.post(url, "{\"begin_time\":1,\"end_time\":3000000000,\"cursor\":\"next\",\"limit\":1000}"))
+      .thenReturn("{\"errcode\":0,\"has_more\":0,\"mail_list\":[]}");
+    page = service.listAppMails(1L, 3000000000L, page.getNextCursor(), 1000);
+    assertTrue(page.getMailList().isEmpty());
+    assertEquals(page.getHasMore().intValue(), 0);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectOversizedMailPage() throws Exception {
+    service.listAppMails(1, 2, null, 1001);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectInvalidInterval() throws Exception {
+    service.listAppMails(2, 1, null, null);
+  }
+
+  @Test
+  public void exposeMailService() {
+    WxCpService client = new WxCpServiceImpl();
+    assertTrue(client.getOaMailService() instanceof WxCpOMailServiceImpl);
+    assertSame(client.getOaMailService(), client.getOaMailService());
+  }
+}

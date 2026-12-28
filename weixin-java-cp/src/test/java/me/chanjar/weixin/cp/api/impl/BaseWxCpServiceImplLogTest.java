@@ -96,4 +96,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideResidentData() throws Exception {
     assertSensitiveLogs("report/resident/get_order_list", "report/resident/get_order_info");
   }
+
+  @Test
+  public void shouldHideMailData() throws Exception {
+    assertSensitiveLogs("exmail/app/read_mail", "exmail/publicmail/create");
+  }
 }

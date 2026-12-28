@@ -56,6 +56,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpSchoolService schoolService = new WxCpSchoolServiceImpl(this);
   private final WxCpGridService gridService = new WxCpGridServiceImpl(this);
   private final WxCpGridReportService gridReportService = new WxCpGridReportServiceImpl(this);
+  private final WxCpOaMailService oaMailService = new WxCpOMailServiceImpl(this);
   private final WxCpSchoolUserService schoolUserService = new WxCpSchoolUserServiceImpl(this);
   private final WxCpSchoolHealthService schoolHealthService = new WxCpSchoolHealthServiceImpl(this);
   private final WxCpLivingService livingService = new WxCpLivingServiceImpl(this);
@@ -408,6 +409,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/edit_strategy_tag")
       || uri.contains("/cgi-bin/externalcontact/del_strategy_tag")
       || uri.contains("/cgi-bin/card/invoice/reimburse/")
+      || uri.contains("/cgi-bin/exmail/")
       || uri.contains("/cgi-bin/report/resident/")
       || uri.contains("/cgi-bin/report/patrol/")
       || uri.contains("/cgi-bin/report/grid/")
@@ -823,5 +825,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpGridReportService getGridReportService() {
     return gridReportService;
+  }
+
+  @Override
+  public WxCpOaMailService getOaMailService() {
+    return oaMailService;
   }
 }

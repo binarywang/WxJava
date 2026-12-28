@@ -2191,4 +2191,11 @@ public interface WxCpApiPathConsts {
     String PATROL_GET_GRID_INFO = "/cgi-bin/report/patrol/get_grid_info";
 
   }
+
+  /** 企业邮箱。 */
+  interface Exmail {
+    /** 分页查询应用收件箱。 */
+    String EXMAIL_APP_GET_MAIL_LIST = "/cgi-bin/exmail/app/get_mail_list";
+
+  }
 }
