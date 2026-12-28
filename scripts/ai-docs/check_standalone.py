@@ -166,7 +166,8 @@ if __name__ == "__main__":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["cp-oauth", "cp-message"], version="4.8.0")
     check_exported_context(False, options.offline, "testng", selection=["multi-tenant"], version="4.8.0")
-    check_exported_context(False, options.offline, "testng", selection=["pay-app"], version="4.8.0")
+    for channel in ("pay-jsapi", "pay-app"):
+      check_exported_context(False, options.offline, "testng", selection=[channel], version="4.8.0")
     for channel in ("pay-native", "pay-h5", "pay-app"):
       check_exported_context(False, options.offline, "testng", selection=[channel, "pay-order-query", "pay-notify"])
   for boot3 in (False, True):

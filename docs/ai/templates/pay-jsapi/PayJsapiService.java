@@ -64,6 +64,8 @@ public class PayJsapiService {
       return null;
     }
     WxPayUnifiedOrderV3Request request = new WxPayUnifiedOrderV3Request();
+    request.setAppid(appId);
+    request.setMchid(merchant);
     request.setOutTradeNo(orderNo);
     request.setNotifyUrl(notifyUrl);
     request.setDescription(order.description);
@@ -77,9 +79,9 @@ public class PayJsapiService {
     WxPayUnifiedOrderV3Result.JsapiResult result = pay.createOrderV3(TradeTypeEnum.JSAPI, request);
     if (result == null || !appId.equals(result.getAppId()) || blank(result.getPrepayId())
         || !("prepay_id=" + result.getPrepayId()).equals(result.getPackageValue())
-        || blank(result.getNonceStr()) || blank(result.getTimeStamp()) || blank(result.getSignType())
+        || blank(result.getNonceStr()) || blank(result.getTimeStamp()) || !"RSA".equals(result.getSignType())
         || blank(result.getPaySign())) {
-      throw new IllegalStateException("请核实预支付结果");
+      throw new WxPayException("JSAPI 调起参数缺失或与订单不符，请先查单");
     }
     orders.recordPrepay(merchant, orderNo, result.getPrepayId());
     Map<String, String> fields = new LinkedHashMap<>();
