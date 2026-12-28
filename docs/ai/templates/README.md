@@ -9,6 +9,7 @@
 | [miniapp-phone](../scenarios/miniapp-phone.md) | [POST /wechat/miniapp/phone](miniapp-phone/MiniappPhoneController.java) | [MiniappPhoneService.Phones](miniapp-phone/MiniappPhoneService.java) 查登录用户的 OpenID 并检查换绑冲突 |
 | [miniapp-phone 多账号](#多租户登录后绑定手机号) | [POST /wechat/miniapp/phone](multi-tenant-phone/MultiTenantPhoneController.java) | [MultiTenantPhoneService.Bindings](multi-tenant-phone/MultiTenantPhoneService.java) 按租户、应用和用户复核绑定与号码归属 |
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
+| [miniapp-code](../scenarios/miniapp-code.md) | [POST /wechat/miniapp/links/{linkId}/code](miniapp-code/MiniappCodeController.java) | [MiniappCodeService.Store](miniapp-code/MiniappCodeService.java) 逐次校验链接权限，按 AppID、环境、页面和 scene 区分缓存 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
 | [mp-js-sdk](../scenarios/mp-js-sdk.md) | [POST /wechat/mp/js-sdk](mp-js-sdk/MpJsSdkController.java) | [MpJsSdkService.Hosts](mp-js-sdk/MpJsSdkService.java) 按 AppID 读取允许签名的页面域名 |
 | [mp-subscribe](../scenarios/mp-subscribe.md) | [POST /wechat/mp/subscriptions/{eventId}/send](mp-subscribe/MpSubscribeController.java) | [MpSubscribeService.Notifications](mp-subscribe/MpSubscribeService.java) 校验订阅权限，原子领取授权与事件，记录受理结果 |

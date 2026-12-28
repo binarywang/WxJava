@@ -4,7 +4,6 @@
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [生成小程序码](scenarios/miniapp-code.md) | [miniapp](configuration.md#miniapp) | `getQrcodeService().createWxaCodeUnlimitBytes` |
 | [小程序文本内容安全](scenarios/miniapp-content.md) | [miniapp](configuration.md#miniapp) | `getSecurityService().checkMessage` |
 | [小程序物流助手查轨迹](scenarios/miniapp-logistics.md) | [miniapp](configuration.md#miniapp) | `getExpressService().getPath` |
 | [公众号菜单管理](scenarios/mp-menu.md) | [mp](configuration.md#mp) | `getMenuService().menuGet / menuCreate` |

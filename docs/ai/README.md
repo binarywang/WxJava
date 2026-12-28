@@ -18,6 +18,7 @@
 | [小程序多租户登录](scenarios/multi-tenant.md) | ma | `WxMaMultiServices` | `getWxMaService(tenant).getUserService().getSessionInfo` |
 | [小程序获取手机号](scenarios/miniapp-phone.md) | miniapp | `WxMaService` | `getUserService().getPhoneNumber` |
 | [小程序订阅消息](scenarios/miniapp-subscribe.md) | miniapp | `WxMaService` | `getSubscribeService().sendSubscribeMsg` |
+| [生成小程序码](scenarios/miniapp-code.md) | miniapp | `WxMaService` | `getQrcodeService().createWxaCodeUnlimitBytes` |
 | [公众号网页授权登录](scenarios/mp-oauth.md) | mp | `WxMpService` | `getOAuth2Service().buildAuthorizationUrl / getAccessToken` |
 | [公众号 JS-SDK 签名](scenarios/mp-js-sdk.md) | mp | `WxMpService` | `createJsapiSignature` |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | mp | `WxMpService` | `getSubscribeMsgService().send` |

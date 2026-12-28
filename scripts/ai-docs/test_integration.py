@@ -1384,7 +1384,7 @@ class AccountTrial {{
       with self.assertRaisesRegex(ValueError, "实际小程序 Starter"):
         preflight(ROOT, sdk, "miniapp-phone", "main", miniapp_mode="multi")
       with self.assertRaises(ValueError):
-        preflight(ROOT, sdk, "miniapp-code", "main")
+        preflight(ROOT, sdk, "miniapp-logistics", "main")
       for part in ("main", "all"):
         report = preflight(ROOT, sdk, "miniapp-login", part)
         self.assertEqual(report["status"], "failed")
@@ -1425,7 +1425,7 @@ class AccountTrial {{
                       for row in export["files"] if row["role"] in roles}
           self.assertEqual(compiler.call_args.args[1], expected)
         self.assertEqual(compiler.call_count, 2)
-        for mode, extra in (("", "pay-jsapi"), ("main", "miniapp-login"), ("all", "miniapp-code"),
+        for mode, extra in (("", "pay-jsapi"), ("main", "miniapp-login"), ("all", "miniapp-logistics"),
                             ("main", "../configuration")):
           with self.assertRaises(ValueError):
             preflight(ROOT, sdk, "miniapp-login", mode, include_scenarios=[extra])
@@ -2889,6 +2889,8 @@ class SendTest {
           kinds = {item["kind"] for item in method["calls"]}
           if scenario == "miniapp-subscribe":
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
+          elif scenario == "miniapp-code" and method in candidate["methods"][1:3]:
+            self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
@@ -2902,6 +2904,8 @@ class SendTest {
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
         if scenario == "miniapp-subscribe":
           self.assertIn("subscribe_consent", checks)
+        if scenario == "miniapp-code":
+          self.assertIn("code_target", checks)
         if scenario == "mp-js-sdk":
           self.assertIn("js_page", checks)
         if scenario == "pay-jsapi":
@@ -3063,7 +3067,11 @@ class LoginTest {
       self.assertEqual(result["dependencies"][0]["resolvedVersion"], version)
       self.assertEqual(result["steps"][0]["template"]["status"], "review")
       self.assertEqual(plan(ROOT, None, None, "miniapp-login", {})["steps"][0]["template"]["status"], "review")
-      self.assertNotIn("template", plan(ROOT, None, None, "miniapp-code", {})["steps"][0])
+      self.assertNotIn("template", plan(ROOT, None, None, "miniapp-logistics", {})["steps"][0])
+      code = plan(ROOT, project, LocalSdk(cp), "生成小程序码", {}, verify=True)["steps"][0]
+      self.assertEqual(code["template"]["path"], "templates/miniapp-code")
+      self.assertEqual(code["template"]["status"], "review")
+      self.assertEqual(code["preflight"]["status"], "compiled")
 
   def test_maven_template_uses_project_classpath_only_for_matching_products(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -3169,6 +3177,7 @@ class LoginTest {
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "multi-tenant": "MultiTenantService.Sessions",
+             "miniapp-code": "MiniappCodeService.Store",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-subscribe": "MpSubscribeService.Notifications",
              "mp-template": "MpTemplateService.Notifications",
