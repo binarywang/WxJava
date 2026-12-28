@@ -5,6 +5,8 @@ import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayBase;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalSettlementRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalSettlementResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -16,6 +18,10 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 
 /** 境外订单及付款码支付。 */
 @RequiredArgsConstructor
@@ -161,5 +167,42 @@ public class GlobalTransactionServiceImpl implements GlobalTransactionService {
       GlobalPayUtils.encode(order.getOutTradeNo()));
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path;
     return GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), GlobalDepositResult.class);
+  }
+
+  private LocalDate settlementDate(String value) throws WxPayException {
+    if (value == null || !value.matches("[0-9]{8}")) {
+      throw new WxPayException("结算日期应为 yyyyMMdd");
+    }
+    try {
+      return LocalDate.parse(value, DateTimeFormatter.BASIC_ISO_DATE);
+    } catch (DateTimeParseException e) {
+      throw new WxPayException("结算日期无效", e);
+    }
+  }
+
+  @Override
+  public GlobalSettlementResult querySettlements(GlobalSettlementRequest request) throws WxPayException {
+    if (request == null || request.getLimit() == null || request.getLimit() < 1 || request.getLimit() > 30
+      || request.getOffset() == null || request.getOffset() < 0 || request.getOffset() > 0xffffffffL) {
+      throw new WxPayException("结算查询须指定 1 至 30 的条数和非负的 uint32 起始位置");
+    }
+    boolean settled = "SETTLED".equals(request.getSettleState());
+    if (!settled && !"UNSETTLE".equals(request.getSettleState())) {
+      throw new WxPayException("结算状态须为 SETTLED 或 UNSETTLE");
+    }
+    String start = request.getSettleStartDate();
+    String end = request.getSettleEndDate();
+    LocalDate from = settled || start != null ? settlementDate(start) : null;
+    LocalDate to = settled || end != null ? settlementDate(end) : null;
+    if (from != null && to != null && from.isAfter(to)) {
+      throw new WxPayException("结算开始日期不能晚于结束日期");
+    }
+    JsonObject params = GSON.toJsonTree(request).getAsJsonObject();
+    if (StringUtils.isBlank(request.getSubMchId())) {
+      params.remove("sub_mchid");
+    }
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/settle/settlements"
+      + GlobalPayUtils.query(params);
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalSettlementResult.class);
   }
 }

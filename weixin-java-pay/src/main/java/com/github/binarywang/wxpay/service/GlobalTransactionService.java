@@ -4,6 +4,8 @@ import com.github.binarywang.wxpay.bean.global.GlobalDepositOrder;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalDepositResult;
 import com.github.binarywang.wxpay.bean.global.GlobalMicropayRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalSettlementRequest;
+import com.github.binarywang.wxpay.bean.global.GlobalSettlementResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionNotifyResult;
 import com.github.binarywang.wxpay.bean.global.GlobalTransactionResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -136,5 +138,18 @@ public interface GlobalTransactionService {
    */
   default GlobalDepositResult reverseDeposit(GlobalDepositOrder order) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持境外押金撤销");
+  }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013893">查询结算资金明细</a>。
+   * 已结算时必须指定起止日期，未结算时可省略。金额以币种最小单位计。
+   *
+   * @param request 结算状态、日期、子商户及分页条件
+   * @return 一页结算记录、普通交易金额和可选分账金额
+   * @throws WxPayException 参数校验或微信支付请求失败
+   * @throws UnsupportedOperationException 当前实现不提供此功能
+   */
+  default GlobalSettlementResult querySettlements(GlobalSettlementRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持查询结算资金明细");
   }
 }

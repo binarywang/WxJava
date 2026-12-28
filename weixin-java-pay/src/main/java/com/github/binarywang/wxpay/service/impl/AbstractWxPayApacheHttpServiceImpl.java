@@ -500,6 +500,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     if (url.contains("/v3/global/refund/")) {
       return "[global-refund-balance]";
     }
+    if (url.contains("/v3/global/settle/settlements")) {
+      return "[global-settlements]";
+    }
     if (url.contains("/v3/global/settle/deposit-orders/")) {
       return "[global-deposit]";
     }
