@@ -360,6 +360,31 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
+def tenant_cleanup(source, bounds, offset):
+  """Only count a finally attached to a try enclosing this tenant call."""
+  stack = []
+  ends = {}
+  blocks = []
+  for token in re.compile(r"\btry\s*\{|[{}]").finditer(source, bounds.body, bounds.end):
+    if token[0] != "}":
+      stack.append(token)
+    elif stack:
+      opening = stack.pop()
+      ends[opening.end()] = token.end()
+      if opening[0].startswith("try") and opening.end() <= offset < token.start():
+        blocks.append(token.end())
+  catch = re.compile(r"\s*catch\s*\([^(){}]*\)\s*\{")
+  final = re.compile(r"\s*finally\s*\{")
+  for end in blocks:
+    while (handler := catch.match(source, end, bounds.end)) and handler.end() in ends:
+      end = ends[handler.end()]
+    cleanup = final.match(source, end, bounds.end)
+    if cleanup and cleanup.end() in ends:
+      match = re.compile(expression("WxMaConfigHolder.remove")).search(source, cleanup.end(), ends[cleanup.end()])
+      if match:
+        return source.count("\n", 0, match.start()) + 1
+
+
 def sdk_calls(source, scenarios, ranges, *, review=False):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
@@ -548,6 +573,11 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     rule = rule_for(name, scenarios[name])
     observed.update(observations(source, bounds, rule[1]))
+    if name == "multi-tenant":
+      observed.pop("cleanupInFinally", None)
+      cleanup = tenant_cleanup(source, bounds, offset)
+      if cleanup:
+        observed["cleanupInFinally"] = cleanup
     if rule is NATIVE_TENANT and chain == "getUserService.getSessionInfo":
       line = service_map_lookup(source, bounds, offset)
       if line:

@@ -477,9 +477,17 @@ def summarize(step, dependency, evidence, resolved):
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []),
                                          evidence["graph"], evidence["targets"][scenario])
-    if scenario == "multi-tenant" and review["business"]["anchor"] == "getSessionInfo":
-      if any("serviceMapLookup" not in site["observed"] for site in review["business"]["sites"]):
-        pending.append("未定位部分登录调用的租户映射，请追踪服务来源并确认未知租户不会使用默认账号")
+    if scenario == "multi-tenant":
+      sites = review["business"]["sites"]
+      if review["business"]["anchor"] == "getSessionInfo":
+        missing = sum("serviceMapLookup" not in site["observed"] for site in sites)
+        if missing:
+          review["tenantLookupWarnings"] = missing
+          pending.append("未定位部分登录调用的租户映射，请追踪服务来源并确认未知租户不会使用默认账号")
+      missing = sum("cleanupInFinally" not in site["observed"] for site in sites)
+      if missing:
+        review["tenantCleanupWarnings"] = missing
+        pending.append("核对租户调用所在的 try 是否有对应的 finally 清理，嵌套调用需恢复外层账号")
     checks = review_injections(review["business"], evidence, pending)
     if checks:
       review["injectionChecks"] = checks

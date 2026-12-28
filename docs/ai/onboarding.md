@@ -497,6 +497,8 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 审查[多租户登录](scenarios/multi-tenant.md)时，Spring Boot 和 Solon 多账号组件以 `getWxMaService` 定位服务选择。原生 SDK 以 `getSessionInfo` 定位登录调用，另查 `serviceMapLookup`。普通登录也可能命中该调用，需核对租户来源与未知租户处理。
 
+交付清单和验收快照分别统计原生登录缺少直接映射线索的调用数（`gaps.tenantLookup`）和多租户调用缺少对应清理线索的调用数（`gaps.tenantCleanup`）。只统计 `business.sites` 列出的调用。多租户场景的 `cleanupInFinally` 要求调用位于普通 `try` 块中，且对应 `finally` 中出现 `WxMaConfigHolder.remove()`。外层过滤器、带资源的 try 或封装方法需要人工核对，仍要验证异常和嵌套路径。旧版多租户快照缺少这些指标时，请用同版工具重建基线。
+
 审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，分两处核对。
 
 1. `business.authorization` 列出授权入口的方法名和最多 5 处生产代码位置。网站使用 `buildQrConnectUrl`，公众号和企业微信各自的授权服务使用 `buildAuthorizationUrl`。找不到对应调用时，交付清单提示复核，快照的 `gaps.missingAuthorizationUrl` 为 1。若由网关或其他模块生成地址，沿实际调用链核对。

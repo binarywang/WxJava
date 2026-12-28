@@ -46,6 +46,9 @@ def metrics(step):
   if step["scenario"] in LAUNCH_PREFIX:
     prefix = LAUNCH_PREFIX[step["scenario"]]
     gaps[prefix] = review.get(prefix + "Warnings", 0)
+  if step["scenario"] == "multi-tenant":
+    gaps["tenantLookup"] = review.get("tenantLookupWarnings", 0)
+    gaps["tenantCleanup"] = review.get("tenantCleanupWarnings", 0)
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
   if step["scenario"] in MESSAGE_ID_SCENARIOS:

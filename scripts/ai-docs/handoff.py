@@ -186,6 +186,11 @@ def handoff(result, *, env_checklist=False):
       if review.get("notificationClaimWarnings"):
         lines.append(f"- {review['notificationClaimWarnings']} 处通知发送前未确认原子领取事件。"
                      "沿调用链核对授权和唯一约束，用重复事件及写回失败验证不会重发。")
+      if review.get("tenantLookupWarnings"):
+        lines.append(f"- {review['tenantLookupWarnings']} 处登录未确认租户映射。核实服务端选取的租户，测试未知租户不兑换登录码。")
+      if review.get("tenantCleanupWarnings"):
+        lines.append(f"- {review['tenantCleanupWarnings']} 处租户调用未确认对应的 finally 清理。"
+                     "核对线程选择的清理或恢复，模拟同线程异常后切换租户。")
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")

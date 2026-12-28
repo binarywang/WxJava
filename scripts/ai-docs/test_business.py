@@ -809,6 +809,50 @@ class TenantTest {
         self.assertTrue(any("租户映射" in note for note in review["pending"]))
         self.assertNotIn("private-tenant", json.dumps(review))
 
+  def test_tenant_review_reports_per_call_cleanup_and_mapping_regressions(self):
+    (self.root / "pom.xml").write_text("""<project><dependencies><dependency>
+      <groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>
+      <version>4.8.7.B</version></dependency></dependencies></project>""")
+    source = plan(ROOT, self.root, None, "multi-tenant", {})["steps"][0]["examples"][0]
+
+    def run(code, baseline=None):
+      self.java.write_text(code)
+      return plan(ROOT, self.root, None, "multi-tenant", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    unsafe = source.replace("services.get(tenant)", "defaultService").replace(
+      "WxMaConfigHolder.remove();", "metrics.record();").replace(
+      "try {", "try { metrics.start(); } finally { WxMaConfigHolder.remove(); } try {")
+    before = run(unsafe)
+    gaps = before["snapshot"]["scenarios"]["multi-tenant"]["gaps"]
+    self.assertEqual((gaps["tenantLookup"], gaps["tenantCleanup"]), (1, 1))
+    self.assertIn("未确认租户映射", handoff(before)["markdown"])
+    self.assertIn("未确认对应的 finally", handoff(before)["markdown"])
+    fixed = run(source.replace("} finally", "} catch (RuntimeException ex) { throw ex; } finally"),
+                before["snapshot"])
+    metrics = {"tenantLookup", "tenantCleanup"}
+    self.assertEqual({item["metric"] for item in fixed["incremental"]["improvements"]}, metrics)
+    self.assertNotIn("未确认对应的 finally", handoff(fixed)["markdown"])
+    again = run(unsafe, fixed["snapshot"])
+    self.assertEqual({item["metric"] for item in again["incremental"]["regressions"]}, metrics)
+    del gaps["tenantCleanup"]
+    with self.assertRaisesRegex(ValueError, "验收指标不同"):
+      run(source, before["snapshot"])
+
+  def test_only_enclosing_finally_counts_for_each_tenant_call(self):
+    self.java.write_text("""import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+class App {
+  void login(WxMaMultiServices tenants) {
+    tenants.getWxMaService(first);
+    try { tenants.getWxMaService(second); }
+    finally { WxMaConfigHolder.remove(); }
+    tenants.getWxMaService(third);
+  }
+}""")
+    review = self.review("multi-tenant")
+    self.assertEqual(review["tenantCleanupWarnings"], 2)
+    self.assertEqual([s["observed"].get("cleanupInFinally") for s in review["business"]["sites"]], [None, 6, None])
+    self.assertNotIn("tenantLookupWarnings", review)
+
   def test_solon_tenant_review_keeps_plugin_anchor(self):
     (self.root / "pom.xml").write_text("""<project><dependencies><dependency>
       <groupId>com.github.binarywang</groupId><artifactId>wx-java-miniapp-multi-solon-plugin</artifactId>
