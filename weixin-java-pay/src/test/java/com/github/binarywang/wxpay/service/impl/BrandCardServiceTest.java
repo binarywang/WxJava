@@ -226,4 +226,19 @@ public class BrandCardServiceTest {
   public void requiresMiniProgramIdToUnbind() throws Exception {
     service.unbindLink(link("MINI_PROGRAM").setCardLinkMchid("002"));
   }
+
+  @Test
+  public void cancelsPendingLinkByBusinessCode() throws Exception {
+    client.expect("POST", "/v3/brand/card/card-links/cancel-applyment", "{\"business_code\":\"pending_1\",\"brand_id\":\"01\"}");
+    BrandCardLinkApplication result = service.cancelLink("01", "pending_1");
+    assertEquals(client.body.toString(), "{\"business_code\":\"pending_1\",\"brand_id\":\"01\"}");
+    assertEquals(result.getBusinessCode(), "pending_1");
+    assertEquals(result.getBrandId(), "01");
+    assertNull(result.getPaymentScene());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPendingApplicationCode() throws Exception {
+    service.cancelLink("01", null);
+  }
 }

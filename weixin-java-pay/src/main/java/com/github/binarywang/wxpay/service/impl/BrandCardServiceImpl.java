@@ -221,4 +221,15 @@ public class BrandCardServiceImpl implements BrandCardService {
     String data = GSON.toJson(link, BrandCardLink.class);
     return GSON.fromJson(payService.postV3(url, data), BrandCardLink.class);
   }
+
+  @Override
+  public BrandCardLinkApplication cancelLink(String brandId, String businessCode) throws WxPayException {
+    checkBrand(brandId);
+    checkCode(businessCode);
+    JsonObject body = new JsonObject();
+    body.addProperty("business_code", businessCode);
+    body.addProperty("brand_id", brandId);
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-links/cancel-applyment";
+    return GSON.fromJson(payService.postV3(url, body.toString()), BrandCardLinkApplication.class);
+  }
 }

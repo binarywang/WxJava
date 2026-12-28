@@ -79,4 +79,15 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardLink unbindLink(BrandCardLink link) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016366797">撤销交易连接名片配置申请</a>。
+   * 仅撤销已发起但未生效的申请，撤销后重新申请须使用新业务编号。
+   *
+   * @param brandId 品牌ID
+   * @param businessCode 添加申请的业务申请编号
+   * @return 仅包含品牌ID和业务申请编号的撤销结果
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardLinkApplication cancelLink(String brandId, String businessCode) throws WxPayException;
 }
