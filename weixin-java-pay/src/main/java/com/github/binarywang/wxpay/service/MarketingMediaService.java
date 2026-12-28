@@ -8,39 +8,30 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * <pre>
- * 微信支付营销专用媒体接口.
- * </pre>
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015900513">微信支付营销图片上传</a>，
+ * 适用于商家名片会员、代金券、支付有礼等营销场景。
  *
  * @author thinsstar
  */
 public interface MarketingMediaService {
   /**
-   * <pre>
-   * 营销专用接口-图片上传API
-   * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter9_0_1.shtml
-   * 接口链接：https://api.mch.weixin.qq.com/v3/marketing/favor/media/image-upload
-   * </pre>
+   * 上传营销图片，文件名最长128个字符，支持 JPG、BMP 和 PNG。
    *
-   * @param imageFile 需要上传的图片文件
-   * @return ImageUploadResult 微信返回的媒体文件标识Id。示例值：6uqyGjGrCf2GtyXP8bxrbuH9-aAoTjH-rKeSl3Lf4_So6kdkQu4w8BYVP3bzLtvR38lxt4PjtCDXsQpzqge_hQEovHzOhsLleGFQVRF-U_0
-   * @throws WxPayException the wx pay exception
+   * @param imageFile 非空图片文件，最大2 MB
+   * @return 包含图片地址 media_url 的上传结果
+   * @throws WxPayException 文件名或大小无效，或微信支付调用失败
+   * @throws IOException 文件读取失败
    */
   MarketingImageUploadResult imageUploadV3(File imageFile) throws WxPayException, IOException;
 
   /**
-   * <pre>
-   * 营销专用接口-图片上传API
-   * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter9_0_1.shtml
-   * 接口链接：https://api.mch.weixin.qq.com/v3/marketing/favor/media/image-upload
-   * </pre>
+   * 从流上传营销图片。调用方负责关闭输入流。
    *
-   * @param inputStream 需要上传的图片文件流
-   * @param fileName    需要上传的图片文件名
-   * @return ImageUploadResult 微信返回的媒体文件标识Id。示例值：6uqyGjGrCf2GtyXP8bxrbuH9-aAoTjH-rKeSl3Lf4_So6kdkQu4w8BYVP3bzLtvR38lxt4PjtCDXsQpzqge_hQEovHzOhsLleGFQVRF-U_0
-   * @throws WxPayException the wx pay exception
+   * @param inputStream 非空图片流，最大2 MB
+   * @param fileName 图片文件名，最长128个字符，支持 JPG、BMP 和 PNG
+   * @return 包含图片地址 media_url 的上传结果
+   * @throws WxPayException 文件名或大小无效，或微信支付调用失败
+   * @throws IOException 输入流读取失败
    */
   MarketingImageUploadResult imageUploadV3(InputStream inputStream, String fileName) throws WxPayException, IOException;
-
-
 }
