@@ -26,19 +26,22 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         if options:
           await self.check_tools(session)
           project = Path(options[options.index("--project") + 1])
-          with tempfile.TemporaryDirectory(dir=project) as tmp:
-            service = Path(tmp) / "PayAppService.java"
-            source = (ROOT / "docs/ai/templates/pay-app/PayAppService.java").read_text()
-            service.write_text(source.replace('"prepayid"', '"prepayId"'))
-            app = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={}, review=True)
-            review = app["steps"][0]["review"]
-            self.assertEqual(review["appLaunchWarnings"], 1)
-            issue, = review["business"]["sites"][0]["appLaunchIssues"]
-            self.assertEqual(issue["field"], "prepayid")
-            self.assertEqual(issue["getter"], "getPrepayId")
-            service.write_text(source)
-            fixed = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={}, review=True)
-            self.assertNotIn("appLaunchWarnings", fixed["steps"][0]["review"])
+          for topic, scenario, stem, prefix, field, wrong, getter in (
+              ("微信 APP 支付", "pay-app", "PayApp", "appLaunch", "prepayid", "prepayId", "getPrepayId"),
+              ("公众号支付", "pay-jsapi", "PayJsapi", "jsapiLaunch", "timeStamp", "timestamp", "getTimeStamp")):
+            with tempfile.TemporaryDirectory(dir=project) as tmp:
+              service = Path(tmp) / (stem + "Service.java")
+              source = (ROOT / "docs/ai/templates" / scenario / service.name).read_text()
+              service.write_text(source.replace(f'"{field}"', f'"{wrong}"'))
+              checkout = await self.call(session, "plan_integration", topic=topic, answers={}, review=True)
+              review = checkout["steps"][0]["review"]
+              self.assertEqual(review[prefix + "Warnings"], 1)
+              issue, = review["business"]["sites"][0][prefix + "Issues"]
+              self.assertEqual(issue["field"], field)
+              self.assertEqual(issue["getter"], getter)
+              service.write_text(source)
+              fixed = await self.call(session, "plan_integration", topic=topic, answers={}, review=True)
+              self.assertNotIn(prefix + "Warnings", fixed["steps"][0]["review"])
           with tempfile.TemporaryDirectory(dir=project) as tmp:
             lib = Path(tmp)
             coords = "<groupId>example</groupId><artifactId>parent</artifactId><version>${revision}</version>"

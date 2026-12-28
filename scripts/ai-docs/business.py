@@ -19,10 +19,17 @@ APP_GETTERS = {
   "appid": "getAppid", "partnerid": "getPartnerId", "prepayid": "getPrepayId", "package": "getPackageValue",
   "noncestr": "getNoncestr", "timestamp": "getTimestamp", "sign": "getSign",
 }
-APP_KEYS = {key: key for key in APP_GETTERS}
-APP_KEYS.update(partnerId="partnerid", prepayId="prepayid", packageValue="package", appId="appid",
-                nonceStr="noncestr", timeStamp="timestamp")
-APP_LITERALS = frozenset(f'"{key}"' for key in APP_KEYS)
+JSAPI_GETTERS = {
+  "appId": "getAppId", "timeStamp": "getTimeStamp", "nonceStr": "getNonceStr",
+  "package": "getPackageValue", "signType": "getSignType", "paySign": "getPaySign",
+}
+LAUNCH_GETTERS = {"pay-app": APP_GETTERS, "pay-jsapi": JSAPI_GETTERS}
+LAUNCH_PREFIX = {name: CHANNELS[name].lower() + "Launch" for name in LAUNCH_GETTERS}
+LAUNCH_KEYS = {name: {key: key for key in getters} for name, getters in LAUNCH_GETTERS.items()}
+LAUNCH_KEYS["pay-app"].update(partnerId="partnerid", prepayId="prepayid", packageValue="package", appId="appid",
+                              nonceStr="noncestr", timeStamp="timestamp")
+LAUNCH_KEYS["pay-jsapi"].update({key.lower(): key for key in JSAPI_GETTERS}, packageValue="package", sign="paySign")
+LAUNCH_LITERALS = frozenset(f'"{key}"' for keys in LAUNCH_KEYS.values() for key in keys)
 
 
 BINDING = Check("app_identity", ("appId", "openId", "identityPair"),
@@ -255,6 +262,9 @@ for scenario, channel in CHANNELS.items():
     checks.append(Check("jsapi_payer", ("setOpenid", "setPayer"),
                         "付款人 OpenID 应来自下单应用下的当前用户绑定。",
                         "切换应用后不得复用原应用付款人。"))
+    checks.append(Check("jsapi_launch", tuple(JSAPI_GETTERS.values()),
+                        "使用支付应用的 JSAPI 调起结果，保留六个字符串字段及原始大小写。",
+                        "核对 timeStamp 是字符串、package 含 prepay_id= 前缀，缺签名或应用不符时拒绝调起。"))
   if channel == "H5":
     checks.append(Check("h5_scene", ("setSceneInfo", "setPayerClientIp", "setH5Info"),
                         "核对终端 IP 来自受信代理链，并按实际浏览器设置 H5 场景。",
@@ -377,8 +387,8 @@ def oauth_state(source, offset, bounds):
   return {"oauthState": "unknown"}
 
 
-def app_launch_issues(keyed, bounds, offset):
-  """Only inspect direct writes from a single APP result to a returned local map."""
+def launch_issues(name, keyed, bounds, offset):
+  """Only inspect direct writes from a single checkout result to a returned local map."""
   assigned = re.search(r'\b([\w$]+)\s*=\s*$', keyed[bounds.body:offset])
   body = keyed[offset:bounds.end]
   if not assigned or len(re.findall(r'\bcreateOrderV3\s*\(', keyed[bounds.body:bounds.end])) != 1:
@@ -392,9 +402,9 @@ def app_launch_issues(keyed, bounds, offset):
                       rf'{result}\s*\.\s*(get\w+)\s*\(\s*\)\s*\)')
   issues = {}
   for match in writes.finditer(body):
-    key = APP_KEYS.get(match[1])
-    if key and (key != match[1] or APP_GETTERS[key] != match[2]):
-      issues.setdefault(key, {"field": key, "getter": APP_GETTERS[key],
+    key = LAUNCH_KEYS[name].get(match[1])
+    if key and (key != match[1] or LAUNCH_GETTERS[name][key] != match[2]):
+      issues.setdefault(key, {"field": key, "getter": LAUNCH_GETTERS[name][key],
                               "line": keyed.count("\n", 0, offset + match.start()) + 1})
   return list(issues.values())
 
@@ -416,10 +426,10 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     observed.update(observations(source, bounds, RULES[name][1]))
     site["observed"] = observed
-    if name == "pay-app" and channel and keyed:
-      issues = app_launch_issues(keyed, bounds, offset)
+    if name in LAUNCH_PREFIX and channel and keyed:
+      issues = launch_issues(name, keyed, bounds, offset)
       if issues:
-        site["appLaunchIssues"] = issues
+        site[LAUNCH_PREFIX[name] + "Issues"] = issues
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
     if name in AUTHORIZATION_METHODS:

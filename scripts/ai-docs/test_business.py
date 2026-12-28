@@ -791,6 +791,39 @@ class Entry {
     fixed = check(correct + '\n    fields.put("timestamp", result.getTimestamp());', changed["snapshot"])
     self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["appLaunch"])
 
+  def test_jsapi_launch_review_distinguishes_app_keys_and_raw_prepay_id(self):
+    source = (ROOT / "docs/ai/templates/pay-jsapi/PayJsapiService.java").read_text()
+
+    def review(text, baseline=None):
+      self.java.write_text(text)
+      return plan(ROOT, self.root, None, "小程序支付下单、查单和通知", {}, review=True,
+                  with_snapshot=True, baseline=baseline)
+
+    before = review(source)
+    wrong = source.replace('"appId"', '"appid"').replace('"timeStamp"', '"timestamp"')
+    wrong = wrong.replace('"nonceStr"', '"noncestr"').replace('"signType"', '"signtype"')
+    wrong = wrong.replace('"paySign"', '"sign"').replace('"package", result.getPackageValue()',
+                                                         '"package", result.getPrepayId()')
+    changed = review(wrong, before["snapshot"])
+    step, query, notify = changed["steps"]
+    report = step["review"]
+    self.assertEqual(report["jsapiLaunchWarnings"], 6)
+    self.assertNotIn("appLaunchWarnings", report)
+    issues = report["business"]["sites"][0]["jsapiLaunchIssues"]
+    self.assertEqual({row["field"]: row["getter"] for row in issues}, {
+      "appId": "getAppId", "timeStamp": "getTimeStamp", "nonceStr": "getNonceStr",
+      "package": "getPackageValue", "signType": "getSignType", "paySign": "getPaySign"})
+    self.assertIn("getPackageValue()", handoff(changed)["markdown"])
+    self.assertEqual([r["metric"] for r in changed["incremental"]["regressions"]], ["jsapiLaunch"])
+    for other in (query, notify):
+      self.assertNotIn("jsapiLaunch", changed["snapshot"]["scenarios"][other["scenario"]]["gaps"])
+    fixed = review(source, changed["snapshot"])
+    self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["jsapiLaunch"])
+    for text in (wrong.replace("TradeTypeEnum.JSAPI", "channel"),
+                 wrong.replace("return fields;", "return convert(fields);"),
+                 wrong.replace("return fields;", "pay.createOrderV3(TradeTypeEnum.APP, request); return fields;")):
+      self.assertNotIn("jsapiLaunchWarnings", review(text)["steps"][0]["review"])
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;

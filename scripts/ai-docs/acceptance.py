@@ -3,10 +3,10 @@ from collections import Counter
 import json
 
 if __package__:
-  from .business import RULES
+  from .business import LAUNCH_PREFIX, RULES
   from .reuse import CHANNELS
 else:
-  from business import RULES
+  from business import LAUNCH_PREFIX, RULES
   from reuse import CHANNELS
 
 
@@ -43,8 +43,9 @@ def metrics(step):
   }
   if step["scenario"] in CHANNELS:
     gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
-  if step["scenario"] == "pay-app":
-    gaps["appLaunch"] = review.get("appLaunchWarnings", 0)
+  if step["scenario"] in LAUNCH_PREFIX:
+    prefix = LAUNCH_PREFIX[step["scenario"]]
+    gaps[prefix] = review.get(prefix + "Warnings", 0)
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
   if "authorization" in business:

@@ -1974,7 +1974,7 @@ class SendTest {
         if scenario == "miniapp-subscribe":
           self.assertIn("subscribe_consent", checks)
         if scenario == "pay-jsapi":
-          self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
+          self.assertTrue({"pay_channel", "order_amount", "jsapi_payer", "jsapi_launch"} <= checks)
         if scenario == "pay-h5":
           self.assertTrue({"pay_channel", "order_amount", "h5_scene"} <= checks)
         if scenario == "pay-app":

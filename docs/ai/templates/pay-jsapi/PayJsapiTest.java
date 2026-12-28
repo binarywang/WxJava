@@ -90,11 +90,11 @@ public class PayJsapiTest {
     assertEquals(fields.size(), 6);
     assertTrue(fields.entrySet().stream().allMatch(e -> e.getValue().getAsJsonPrimitive().isString()));
     assertEquals(fields.get("appId").getAsString(), "app");
-    assertEquals(fields.get("timeStamp").getAsString(), "123");
+    assertEquals(fields.get("timeStamp").getAsString(), launch().getTimeStamp());
     assertEquals(fields.get("nonceStr").getAsString(), "nonce");
     assertEquals(fields.get("package").getAsString(), "prepay_id=mock");
     assertEquals(fields.get("signType").getAsString(), "RSA");
-    assertEquals(fields.get("paySign").getAsString(), "mock-signature");
+    assertEquals(fields.get("paySign").getAsString(), launch().getPaySign());
   }
 
   @Test

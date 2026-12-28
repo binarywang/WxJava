@@ -5,13 +5,13 @@ from pathlib import Path
 import re
 
 if __package__:
-  from .business import APP_LITERALS, AUTHORIZATION_METHODS, RULES, business_review, sites
+  from .business import AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, RULES, business_review, sites
   from .doctor import configuration_entries
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 else:
-  from business import APP_LITERALS, AUTHORIZATION_METHODS, RULES, business_review, sites
+  from business import AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, RULES, business_review, sites
   from doctor import configuration_entries
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
@@ -98,9 +98,9 @@ def collect(path, relative, scenarios, evidence, startup):
   try:
     raw = path.read_text(encoding="utf-8")
     keyed = None
-    if "pay-app" in scenarios and "test" not in relative.parts and "createOrderV3" in raw:
+    if LAUNCH_PREFIX.keys() & scenarios.keys() and "test" not in relative.parts and "createOrderV3" in raw:
       # Keep only known keys locally. Mask them at equal width for the shared call graph.
-      keyed = clean(raw, keep_literals=APP_LITERALS)
+      keyed = clean(raw, keep_literals=LAUNCH_LITERALS)
       source = re.sub(r'"[a-zA-Z]+"', lambda m: " " * len(m[0]), keyed)
     else:
       source = clean(raw)
@@ -472,11 +472,12 @@ def summarize(step, dependency, evidence, resolved):
       if warnings:
         review["paymentChannelWarnings"] = warnings
         pending.append(f"按 business.sites 的 paymentChannel 追踪动态参数，验证目标入口传入 {CHANNELS[scenario]}")
-    if scenario == "pay-app":
-      warnings = sum(len(site.get("appLaunchIssues", [])) for site in review["business"]["sites"])
+    if scenario in LAUNCH_PREFIX:
+      prefix = LAUNCH_PREFIX[scenario]
+      warnings = sum(len(site.get(prefix + "Issues", [])) for site in review["business"]["sites"])
       if warnings:
-        review["appLaunchWarnings"] = warnings
-        pending.append("按 business.sites 的 appLaunchIssues 核对 APP 调起字段与 getter，用 HTTP 测试确认响应")
+        review[prefix + "Warnings"] = warnings
+        pending.append(f"按 business.sites 的 {prefix}Issues 核对 {CHANNELS[scenario]} 调起字段与 getter，用 HTTP 测试确认响应")
     if scenario == "miniapp-phone":
       warnings = sum(site["phoneOpenId"] != "argument" for site in review["business"]["sites"])
       if warnings:
