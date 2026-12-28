@@ -123,4 +123,15 @@ public interface WxCpGridReportService {
    * @throws IllegalArgumentException 必填标识为空
    */
   WxCpGridReportDetail getResidentOrder(String orderId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93517">查询居民上报事件分类统计</a>。
+   *
+   * @param categoryId 为空时获取全部一级分类统计，传一级分类ID查询其二级分类统计
+   * @return 居民上报事件分类、累计上报数和累计办结数
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpGridReportStatistics getResidentCategoryStatistics(String categoryId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询居民上报事件分类统计");
+  }
 }

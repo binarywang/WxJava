@@ -124,4 +124,10 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportDetail getResidentOrder(String orderId) throws WxErrorException {
     return post(RESIDENT_GET_ORDER_INFO, requiredId("order_id", orderId), WxCpGridReportDetail.class);
   }
+
+  @Override
+  public WxCpGridReportStatistics getResidentCategoryStatistics(String categoryId) throws WxErrorException {
+    return post(RESIDENT_CATEGORY_STATISTIC, optionalId("category_id", categoryId),
+      WxCpGridReportStatistics.class);
+  }
 }

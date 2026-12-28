@@ -238,4 +238,18 @@ public class WxCpGridReportServiceTest {
   public void getResidentOrderRejectsInvalidInput() throws Exception {
     new WxCpGridReportServiceImpl(cp).getResidentOrder(" ");
   }
+
+  @Test
+  public void getResidentCategoryStatistics() throws Exception {
+    String url = "https://api.test/cgi-bin/report/resident/category_statistic";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"dashboard_list\":[{\"category_id\":\"001\","
+      + "\"category_name\":\"一级\",\"category_level\":1,\"total_case\":3000000000,\"total_solved\":5,\"category_type\":1}]}");
+    WxCpGridReportStatistics result = new WxCpGridReportServiceImpl(cp).getResidentCategoryStatistics(null);
+    assertEquals(result.getDashboardList().get(0).getTotalCase().longValue(), 3000000000L);
+    when(cp.post(url, "{\"category_id\":\"001\"}")).thenReturn("{\"errcode\":0,\"dashboard_list\":["
+      + "{\"category_name\":\"其他\",\"category_level\":2,\"category_type\":0,\"total_solved\":2}]}");
+    result = new WxCpGridReportServiceImpl(cp).getResidentCategoryStatistics(result.getDashboardList().get(0).getCategoryId());
+    assertEquals(result.getDashboardList().get(0).getCategoryType().intValue(), 0);
+    assertEquals(result.getDashboardList().get(0).getTotalSolved().longValue(), 2L);
+  }
 }
