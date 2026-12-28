@@ -1032,6 +1032,26 @@ dependencies {
         ("return sessions.signIn(browser, corp, agent, member.getUserId());",
          "sessions.signIn(browser, corp, agent, member.getUserId()); return true;")])
 
+  def test_mp_subscription_requires_valid_fields_before_reserving_grant(self):
+    self.assert_optional_exercise("mp-subscribe", "MpSubscribe", "SubscriptionQueue", "订阅额度", [
+        ("queue.find(operator,", 'queue.find("operator",'),
+        ("!appId.equals(event.appId)", "false"),
+        ("event.title.length() > 20", "event.title.length() >= 20"),
+        ("if (!appId.equals", "if (blank(event.title)) queue.reserve(event); if (!appId.equals"),
+        ("if (!queue.reserve(event))", "if (!queue.reserve(event) && false)"),
+        ("if (!queue.reserve(event))", "if (!queue.reserve(event) || !queue.reserve(event))"),
+        (".toUser(event.openId)", ".toUser(operator)"),
+        ('"thing1"', '"thing2"'),
+        ("messageId = wx.getSubscribeMsgService().send(message);",
+         'messageId = String.valueOf(wx.getSubscribeMsgService().sendOnce(message));'),
+        ("if (blank(messageId))", "if (messageId == null)"),
+        ("Outcome.ACCEPTED, messageId", "Outcome.ACCEPTED, eventId"),
+        ("Outcome.UNKNOWN, null", "Outcome.ACCEPTED, null"),
+        ("throw e;", "return false;"),
+        ("queue.record(event, Outcome.ACCEPTED, messageId);",
+         "try { queue.record(event, Outcome.ACCEPTED, messageId); }"
+         " catch (RuntimeException e) { wx.getSubscribeMsgService().send(message); throw e; }")])
+
   def test_mp_template_preserves_acceptance_id_and_unresolved_claims(self):
     self.assert_optional_exercise("mp-template", "MpTemplate", "TemplateOutbox", "受理消息 ID", [
         ("claim(operator,", 'claim("operator",'),

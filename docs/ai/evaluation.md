@@ -129,6 +129,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
+| [mp-subscribe](scenarios/mp-subscribe.md)（单独指定） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
 | [mp-template](scenarios/mp-template.md)（单独指定） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
 | [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
@@ -170,6 +171,19 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/order-query-trial --case p
 ```
 
 将生成的 `target/order-query-trial/pay-order-query` 目录交给 Agent。交付后先审阅源码，再按[实测流程](#测试实际-agent)使用相同的 `--case pay-order-query` 评分。
+
+## 公众号订阅通知
+
+`mp-subscribe` 是独立的 Java 8 Maven 任务。运行以下命令后，只把 `target/mp-subscribe-trial/mp-subscribe` 目录交给 Agent。要求按[任务说明](../../scripts/ai-docs/evaluation/MpSubscribe.md)复用现有 [SubscriptionQueue](../../scripts/ai-docs/evaluation/SubscriptionQueue.java)。交付后先审阅源码，再按[实测流程](#测试实际-agent)用同一 `--case mp-subscribe` 给可信项目评分。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-subscribe
+python3 -B scripts/ai-docs/evaluate.py prepare target/mp-subscribe-trial --case mp-subscribe
+```
+
+- 练习项目把读取事件和占用额度分成两步。先按操作人读取事件、检查公众号和字段，再由队列原子校验授权并占用额度，避免无效数据消耗授权。每份授权只供一次发送是这个练习的业务约定。
+- 验收检查同一事件重复提交、两个事件共用一份额度、同一收件人有两份独立额度。发送抛错、消息 ID 为空或写回失败后均不得重复发送。空 ID 在本任务中返回 false，HTTP 模板会返回 502。
+- 成功路径使用真实 SDK 组装 `bizsend` 请求并解析模拟响应，核对收件人、模板、`data.thing1.value` 与消息 ID。CI 单独保存 `target/wxjava-reference-mp-subscribe.json`。测试不验证真实微信送达或数据库并发隔离。
 
 ## 公众号模板消息
 

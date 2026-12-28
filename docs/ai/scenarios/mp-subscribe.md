@@ -44,7 +44,7 @@ mvn -f target/mp-subscribe-tests/pom.xml test
 ## 验收
 
 - [MockMvc 测试](../templates/mp-subscribe/MpSubscribeTest.java) 模拟领取和写回，验证客户端无法覆盖收件人、授权、模板和内容。上线前用真实存储验证授权撤销、同一额度的并发占用及写回失败。
-
+- [独立接入评测](../evaluation.md#公众号订阅通知)检查 Agent 能否复用已有队列，先校验事件，再占用订阅额度，并避免不同事件重复消耗同一份授权。
 - [当前实现](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/impl/WxMpSubscribeMsgServiceImpl.java)的 `send` 读取响应中的 `msgid`，返回字符串。将其与公众号及业务事件关联，分别记录请求受理和最终送达。
 - [旧版预检](../onboarding.md#旧版公众号订阅通知)发现 `send` 返回 `void` 时，只能按业务事件登记受理，不能假设已取得消息 ID。另一个方法 `sendOnce` 对应一次性订阅消息，返回布尔值，不能替代这里的 `send`。
 - 模拟未订阅、应用不匹配和重复事件，确认不会发送。用实际模板核对序列化的收件人、模板 ID 和各字段。
