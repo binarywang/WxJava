@@ -11,15 +11,23 @@ import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
+import com.google.common.io.ByteStreams;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 
 /** 境外分账。 */
@@ -225,5 +233,36 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     request.setURI(URI.create(url));
     request.setEntity(new StringEntity(body.toString(), ContentType.APPLICATION_JSON));
     payService.requestV3(url, request);
+  }
+
+  @Override
+  public String uploadFile(File file) throws IOException, WxPayException {
+    String filename = file.getName();
+    if (filename.length() > 256 || !filename.matches("(?i).+\\.(pdf|jpg|bmp|png)")
+      || filename.indexOf('"') >= 0 || filename.indexOf('\\') >= 0
+      || filename.chars().anyMatch(Character::isISOControl)) {
+      throw new WxPayException("境外分账文件名或文件类型无效");
+    }
+    // 仅保留一份有界快照，避免计算摘要后源文件变化导致签名和上传内容不一致。
+    int maxBytes = 5 * 1024 * 1024;
+    byte[] content;
+    try (InputStream input = new FileInputStream(file)) {
+      content = ByteStreams.toByteArray(ByteStreams.limit(input, maxBytes + 1L));
+    }
+    if (content.length == 0 || content.length > maxBytes) {
+      throw new WxPayException("境外分账文件不能为空或超过 5 MB");
+    }
+    JsonObject meta = new JsonObject();
+    meta.addProperty("filename", filename);
+    meta.addProperty("digest", DigestUtils.sha256Hex(content));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/merchant-storage/file/upload";
+    WechatPayUploadHttpPost post = new WechatPayUploadHttpPost.Builder(URI.create(url))
+      .buildWithMeta(filename, meta.toString(), new ByteArrayInputStream(content));
+    JsonObject result = GSON.fromJson(payService.postV3(url, post), JsonObject.class);
+    if (result == null || !result.has("file_id") || result.get("file_id").isJsonNull()
+      || StringUtils.isBlank(result.get("file_id").getAsString())) {
+      throw new WxPayException("未返回境外分账文件标识");
+    }
+    return result.get("file_id").getAsString();
   }
 }

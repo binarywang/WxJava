@@ -10,6 +10,9 @@ import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmou
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
+import java.io.File;
+import java.io.IOException;
+
 /** 境外分账。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
 public interface GlobalProfitSharingService {
 
@@ -147,4 +150,15 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   void deleteReceiver(GlobalProfitSharingReceiverId receiver) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024913">上传分账证明文件</a>。
+   * 用于接收方申请函或合作关系证明。按参数表使用 digest 传递文件 SHA-256 摘要。
+   *
+   * @param file PDF、JPG、BMP 或 PNG 文件，大小不超过 5 MB
+   * @return 微信返回的 file_id，填写到添加接收方请求的相应材料字段
+   * @throws IOException 读取文件失败
+   * @throws WxPayException 文件不符合要求、请求失败或未返回文件标识
+   */
+  String uploadFile(File file) throws IOException, WxPayException;
 }

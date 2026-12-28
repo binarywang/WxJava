@@ -66,8 +66,6 @@ public class WechatPayUploadHttpPost extends HttpPost {
       this.fileName = fileName;
       this.fileInputStream = inputStream;
       this.customMeta = meta;
-      String mimeType = URLConnection.guessContentTypeFromName(fileName);
-      this.fileContentType = ContentType.create(mimeType == null ? "application/octet-stream" : mimeType);
       return this;
     }
 
@@ -75,11 +73,29 @@ public class WechatPayUploadHttpPost extends HttpPost {
       if (fileName == null || fileInputStream == null || customMeta == null || uri == null) {
         throw new IllegalArgumentException("缺少电子发票文件上传信息");
       }
-      WechatPayUploadHttpPost request = new WechatPayUploadHttpPost(uri, customMeta);
+      return buildWithMeta(fileName, customMeta, fileInputStream);
+    }
+
+    /**
+     * 构造使用业务自定义元信息的文件上传请求，签名与表单使用同一份 JSON。
+     *
+     * @param fileName 已校验的文件名
+     * @param meta 参与签名的元信息 JSON
+     * @param input 文件内容，调用方在请求结束后关闭
+     * @return 包含 file 和 meta 两个表单项的请求
+     * @throws IllegalArgumentException 缺少上传参数
+     */
+    public WechatPayUploadHttpPost buildWithMeta(String fileName, String meta, InputStream input) {
+      if (fileName == null || meta == null || input == null || uri == null) {
+        throw new IllegalArgumentException("缺少文件上传信息");
+      }
+      String mime = URLConnection.guessContentTypeFromName(fileName);
+      ContentType type = mime == null ? ContentType.APPLICATION_OCTET_STREAM : ContentType.create(mime);
+      WechatPayUploadHttpPost request = new WechatPayUploadHttpPost(uri, meta);
       MultipartEntityBuilder entityBuilder = MultipartEntityBuilder.create();
       entityBuilder.setMode(HttpMultipartMode.RFC6532)
-        .addBinaryBody("file", fileInputStream, fileContentType, fileName)
-        .addTextBody("meta", customMeta, ContentType.APPLICATION_JSON);
+        .addBinaryBody("file", input, type, fileName)
+        .addTextBody("meta", meta, ContentType.APPLICATION_JSON);
       request.setEntity(entityBuilder.build());
       request.addHeader("Accept", ContentType.APPLICATION_JSON.toString());
       return request;
