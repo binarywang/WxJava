@@ -14,6 +14,7 @@
 | [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
 | [cp-message](../scenarios/cp-message.md) | [POST /wechat/cp/events/{eventId}/send](cp-message/CpMessageController.java) | [CpMessageService.Deliveries](cp-message/CpMessageService.java) 校验发送权限、领取单人成员通知并记录结果 |
 | [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
+| [pay-native](../scenarios/pay-native.md) | [POST /wechat/pay/orders/{orderNo}/native](pay-native/PayNativeController.java) | [PayNativeService.Orders](pay-native/PayNativeService.java) 跨渠道锁定本人待支付订单，只记录出码 |
 | [pay-order-query](../scenarios/pay-order-query.md) | [GET /wechat/pay/orders/{orderNo}/status](pay-order-query/PayOrderQueryController.java) | [PayOrderQueryService.Orders](pay-order-query/PayOrderQueryService.java) 按用户、商户和应用读取已授权订单，提供原单总额和已知交易号 |
 | [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
 | [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
@@ -78,6 +79,18 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-order-que
 
 MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-order-query","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 21 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
+### Native 扫码支付
+
+PC 结账页可以把[出码](../scenarios/pay-native.md)、[只读查单](../scenarios/pay-order-query.md)和[支付通知](../scenarios/pay-notify.md)导出到同一个工程。只需一个支付 Starter 和一份 `wx.pay` 配置。将 `WX_PAY_NOTIFY_URL` 指向业务网关实际转发到通知接口的 HTTPS 地址。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-native pay-order-query pay-notify \
+  --maven-sdk 4.8.7.B --dest target/native-checkout
+mvn -f target/native-checkout/pom.xml test
+```
+
+在 MCP 的 `get_example` 和 `preflight_scenario` 中使用 `{"scenario":"pay-native","include_scenarios":["pay-order-query","pay-notify"],"template":"all"}`。需要独立工程时，仅在 `get_example` 追加 `"maven_sdk":"4.8.7.B"`。如果只需查看已有订单的支付状态，单独选择 `pay-order-query`。
+
 ## 独立运行 MockMvc 测试
 
 在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用所选 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
@@ -99,7 +112,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 14 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 15 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -114,7 +127,7 @@ mvn test
 |---|---|
 | 小程序、公众号 | HTTP 客户端实现、AppID 和 Secret 绑定。选中公众号消息回调时还核对 Token |
 | 企业微信 | 企业 ID、应用 Secret 占位符和数字类型的 AgentId |
-| 微信支付 | AppID、商户号、API v3 配置、公钥模式、证书序列号与密钥路径。JSAPI 下单和退款申请分别检查各自的通知地址 |
+| 微信支付 | AppID、商户号、API v3 配置、公钥模式、证书序列号与密钥路径。JSAPI 与 Native 下单共用支付通知地址，退款申请另查退款通知地址 |
 
 支付示例使用虚构的文件路径，只核对配置值传递到 `WxPayConfig`。启动测试不打开密钥文件、不发起支付请求，也无法证明商户权限、证书有效性或通知地址可达。仅接收通知或查询退款时不会增加下单、退款申请的地址配置。
 
@@ -204,7 +217,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 13 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 14 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

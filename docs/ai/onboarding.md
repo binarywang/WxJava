@@ -49,6 +49,8 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 ### 网页支付按实际浏览器选渠道
 
+“PC 网站扫码支付”使用 [Native 下单](scenarios/pay-native.md)。要同时验证出码、查单和支付通知，按[Native 组合示例](templates/README.md#native-扫码支付)导出三个场景。已有收款二维码时，查询状态只需 `pay-order-query`。
+
 “微信内 H5 支付”和“公众号网页支付”使用 [JSAPI 下单](scenarios/pay-jsapi.md)，需有支付 AppID 下的付款人 OpenID。“微信外手机浏览器支付”使用 [H5 下单](scenarios/pay-h5.md)，在浏览器跳转。只说“H5 支付”时工具会列出 H5 示例，接入前确认页面确实在微信外打开。
 
 同一页面同时支持两种浏览器时，分别按 `payment` 向导的 `wechat` 和 `h5` 渠道核对配置与返回值。已有下单系统时，“微信内 H5 支付回调”只选支付通知，“微信内 H5 支付只查支付状态”只选查单。

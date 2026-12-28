@@ -100,6 +100,12 @@ public class WxJavaStarterTest {
       return mock(PayJsapiService.Orders.class);
     }
     // </pay-jsapi>
+    // <pay-native>
+    @Bean
+    public PayNativeService.Orders nativeOrders() {
+      return mock(PayNativeService.Orders.class);
+    }
+    // </pay-native>
     // <pay-order-query>
     @Bean
     public PayOrderQueryService.Orders queryOrders() {
@@ -162,9 +168,9 @@ public class WxJavaStarterTest {
         "--WX_PAY_CERT_SERIAL_NO=mock-serial", "--WX_PAY_PRIVATE_KEY_PATH=/offline/mock-private.pem",
         "--WX_PAY_PUBLIC_KEY_ID=mock-public", "--WX_PAY_PUBLIC_KEY_PATH=/offline/mock-public.pem",
         // </pay>
-        // <pay-jsapi>
+        // <pay-checkout>
         "--WX_PAY_NOTIFY_URL=https://example.invalid/pay/notify",
-        // </pay-jsapi>
+        // </pay-checkout>
         // <pay-refund>
         "--WX_PAY_REFUND_NOTIFY_URL=https://example.invalid/refund/notify",
         // </pay-refund>
@@ -241,10 +247,15 @@ public class WxJavaStarterTest {
       // <cp-message>
       assertNotNull(context.getBean(CpMessageController.class));
       // </cp-message>
-      // <pay-jsapi>
+      // <pay-checkout>
       assertEquals(pay.getNotifyUrl(), "https://example.invalid/pay/notify");
+      // </pay-checkout>
+      // <pay-jsapi>
       assertNotNull(context.getBean(PayJsapiController.class));
       // </pay-jsapi>
+      // <pay-native>
+      assertNotNull(context.getBean(PayNativeController.class));
+      // </pay-native>
       // <pay-order-query>
       assertNotNull(context.getBean(PayOrderQueryController.class));
       // </pay-order-query>

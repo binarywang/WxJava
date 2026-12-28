@@ -128,6 +128,17 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("WX_PAY_REFUND_NOTIFY_URL", startup["content"])
     self.assertEqual(standalone["files"][-1]["content"].count("wx-java-pay-spring-boot-starter"), 1)
     self.assertEqual(standalone["maven"]["java17"], "mvn -Pboot3 test")
+    native = await self.call(session, "plan_integration", topic="PC 网站扫码支付", answers={})
+    checkout, = native["steps"]
+    self.assertEqual(checkout["template"]["path"], "templates/pay-native")
+    native = await self.call(session, "get_example", scenario=checkout["scenario"], template="all",
+                             include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
+    files = {Path(item["path"]).name: item["content"] for item in native["files"]}
+    self.assertIn("TradeTypeEnum.NATIVE", files["PayNativeService.java"])
+    self.assertNotIn("PayJsapiController.java", files)
+    self.assertIn("PayNativeController.class", files["WxJavaStarterTest.java"])
+    self.assertIn("WX_PAY_NOTIFY_URL", files["application-wxjava.yaml"])
+    self.assertEqual(files["pom.xml"].count("wx-java-pay-spring-boot-starter"), 1)
     self.assertTrue((await session.call_tool("get_example", {
       "scenario": "pay-jsapi", "template": "all", "maven_sdk": "auto"})).isError)
     self.assertTrue((await session.call_tool("get_example", {

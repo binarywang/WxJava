@@ -19,6 +19,7 @@ TEMPLATES = {
   "cp-oauth": ("cp", "CpOauth", "实现 Sessions，按企业、应用和浏览器绑定一次性 state，核实成员访问权限并轮换会话"),
   "cp-message": ("cp", "CpMessage", "从已授权通知事件取得单个成员和正文，实现 Deliveries 去重并记录不可达状态"),
   "pay-jsapi": ("pay", "PayJsapi", "实现 Orders.claim，核对登录用户、待支付订单、支付账号和 OpenID，再锁定下单请求"),
+  "pay-native": ("pay", "PayNative", "实现 Orders.claim 跨渠道锁定本人待支付订单，按服务端金额下单。recordIssued 只记录出码，超时先查单"),
   "pay-order-query": ("pay", "PayOrderQuery", "实现 Orders.findAuthorized，按用户、商户和应用读取获授权的订单，只返回核对后的支付状态"),
   "pay-notify": ("pay", "PayNotify", "用订单仓储实现 Ledger，在事务内校验并幂等入账，提交后才能应答"),
   "pay-refund": ("pay", "PayRefund", "用退款仓储实现 Refunds，校验权限并锁定已审批额度，按原退款单号查询和幂等确认"),
@@ -26,6 +27,7 @@ TEMPLATES = {
   "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
 SINGLE_ACCOUNT_TEMPLATES = [name for name, (module, _, _) in TEMPLATES.items() if module != "ma"]
+PAY_CHECKOUT = {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}
 PARTS = ("controller", "service", "test", "config")
 STARTER_TEST = "example.starter.WxJavaStarterTest"
 STARTER_FILE = "src/test/java/" + STARTER_TEST.replace(".", "/") + ".java"
@@ -90,7 +92,7 @@ def scoped_configuration(module, content, scenarios, *, required_only=False):
     return re.sub(r"(?m)^    config-storage:\n      http-client-type: HttpClient$\n?", "", content)
   if module != "pay":
     return content
-  if not {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}.intersection(scenarios):
+  if not PAY_CHECKOUT.intersection(scenarios):
     content = re.sub(r"(?m)^    notify-url: .*\n?", "", content)
   if required_only or not {"pay-refund", "pay-refund-notify"}.intersection(scenarios):
     content = re.sub(r"(?m)^    refund-notify-url: .*\n?", "", content)
@@ -239,6 +241,8 @@ def add_starter_test(root, result, specs):
   pattern = r"(?ms)^ *// <([a-z-]+)>\n(.*?)^ *// </\1>\n"
   if not selected <= {match[1] for match in re.finditer(pattern, code)}:
     return  # A cached version may support only a subset of the requested Starters.
+  if PAY_CHECKOUT.intersection(selected):
+    selected.add("pay-checkout")
   code = re.sub(pattern, lambda match: match[2] if match[1] in selected else "", code)
   if result["testFramework"] == "junit5":
     code = junit_test(code)

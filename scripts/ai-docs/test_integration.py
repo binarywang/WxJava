@@ -1797,6 +1797,8 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
+          elif scenario == "pay-native" and method is candidate["methods"][1]:
+            self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
           else:
@@ -1807,6 +1809,9 @@ class SendTest {
           self.assertIn("subscribe_consent", checks)
         if scenario == "pay-jsapi":
           self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
+        if scenario == "pay-native":
+          self.assertTrue({"pay_channel", "order_amount"} <= checks)
+          self.assertNotIn("jsapi_payer", checks)
         if scenario == "pay-order-query":
           self.assertTrue({"query_order", "query_status"} <= checks)
         if scenario == "pay-refund":
@@ -1815,9 +1820,28 @@ class SendTest {
           self.assertIn("refund_snapshot", checks)
         if scenario == "pay-refund-notify":
           self.assertTrue({"refund_headers", "refund_event_once"} <= checks)
-      for scenario in ("pay-native", "pay-app", "pay-h5"):
+      for scenario in ("pay-app", "pay-h5"):
         row = plan(ROOT, project, None, scenario, {}, review=True)["steps"][0]["review"]
         self.assertFalse(row["testCandidates"])
+
+  def test_native_checkout_and_status_share_one_payment_configuration(self):
+    result = plan(ROOT, None, None, "PC 网站扫码支付", {})
+    step, = result["steps"]
+    self.assertEqual(step.get("template", {}).get("path"), "templates/pay-native")
+    scenarios = [step["scenario"], "pay-order-query", "pay-notify"]
+    exported = compose(ROOT, scenarios, maven_sdk="4.8.7.B")
+    self.assertEqual(exported["starters"], ["wx-java-pay-spring-boot-starter"])
+    config, = [row["content"] for row in exported["files"] if row["role"] == "config"]
+    self.assertEqual(config.count("WX_PAY_NOTIFY_URL"), 1)
+    self.assertNotIn("WX_PAY_REFUND_NOTIFY_URL", config)
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "web"
+      export_template(exported, project)
+      for channel in ("pay-native", "pay-jsapi", "pay-h5", "pay-app"):
+        step, = plan(ROOT, project, None, channel, {}, review=True)["steps"]
+        review = step["review"]
+        self.assertEqual(bool(review["testCandidates"]), channel == "pay-native")
+        self.assertEqual(bool(review["business"]["sites"]), channel == "pay-native")
 
   def test_report_evidence(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -1996,6 +2020,7 @@ class SendTest {
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
+             "pay-native": "PayNativeService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
@@ -2011,7 +2036,7 @@ class SendTest {
         self.assertNotIn("SessionBridge", source)
         self.assertNotIn("// <", source)
         self.assertEqual("WX_MP_TOKEN" in source, "mp-message" in selection)
-        self.assertEqual("WX_PAY_NOTIFY_URL" in source, "pay-jsapi" in selection)
+        self.assertEqual(source.count("WX_PAY_NOTIFY_URL"), int(bool({"pay-jsapi", "pay-native"}.intersection(selection))))
         self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in source, "pay-refund" in selection)
         for name, port in ports.items():
           self.assertEqual(port in source, name in selection)

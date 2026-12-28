@@ -16,7 +16,6 @@
 | [企业微信通讯录同步](scenarios/cp-directory.md) | [cp](configuration.md#cp) | `getDepartmentService().list` |
 | [企业微信客户联系](scenarios/cp-customers.md) | [cp](configuration.md#cp) | `getExternalContactService().listExternalContacts` |
 | [企业微信群机器人](scenarios/cp-robot.md) | [cp](configuration.md#cp) | `getGroupRobotService().sendText` |
-| [普通商户 V3 Native 扫码支付](scenarios/pay-native.md) | [pay](configuration.md#pay) | `createOrderV3(NATIVE)` |
 | [普通商户 V3 APP 支付](scenarios/pay-app.md) | [pay](configuration.md#pay) | `createOrderV3(APP)` |
 | [普通商户 V3 H5 支付](scenarios/pay-h5.md) | [pay](configuration.md#pay) | `createOrderV3(H5)` |
 | [新版商家转账](scenarios/pay-transfer.md) | [pay](configuration.md#pay) | `getTransferService().transferBills / getBillsByOutBillNo` |
