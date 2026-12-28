@@ -1794,6 +1794,9 @@ class SendTest {
           kinds = {item["kind"] for item in method["calls"]}
           if scenario == "miniapp-subscribe":
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
+          elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
+            # The successful exchange runs the real SDK method and mocks only the HTTP transport.
+            self.assertEqual(kinds, {"verify"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
           else:

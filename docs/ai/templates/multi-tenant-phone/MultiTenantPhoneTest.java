@@ -1,9 +1,13 @@
 package example.wxjava;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.impl.WxMaUserServiceImpl;
 import cn.binarywang.wx.miniapp.bean.WxMaPhoneNumberInfo;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -11,6 +15,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.testng.annotations.Test;
 
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -45,20 +50,22 @@ public class MultiTenantPhoneTest {
     WxMaService ma = mock(WxMaService.class, RETURNS_DEEP_STUBS);
     MultiTenantPhoneService.Bindings bindings = mock(MultiTenantPhoneService.Bindings.class);
     MockMvc mvc = endpoint(tenants, ma, bindings);
-    WxMaPhoneNumberInfo phone = new WxMaPhoneNumberInfo();
-    phone.setCountryCode("86");
-    phone.setPurePhoneNumber("00123");
-    String openId = IDENTITY.openId;
-    when(ma.getUserService().getPhoneNumber("grant", openId)).thenAnswer(call -> {
+    WxMaService transport = mock(WxMaService.class);
+    doReturn(spy(new WxMaUserServiceImpl(transport))).when(ma).getUserService();
+    when(transport.post(eq(GET_PHONE_NUMBER_URL), anyString())).thenAnswer(call -> {
       assertEquals(WxMaConfigHolder.get(), "south");
-      return phone;
+      JsonObject body = new Gson().fromJson((String) call.getArgument(1), JsonObject.class);
+      assertEquals(body.get("code"), new JsonPrimitive("grant"));
+      assertEquals(body.get("openid"), new JsonPrimitive(IDENTITY.openId));
+      return "{\"phone_info\":{\"countryCode\":\"86\",\"purePhoneNumber\":\"00123\"}}";
     });
     when(bindings.bindIfCurrent(IDENTITY, "86", "00123")).thenReturn(true);
     mvc.perform(request("grant").header("verifiedTenant", "north").param("openId", "other"))
         .andExpect(status().isNoContent()).andExpect(content().string(""));
     verify(tenants).getWxMaService("south");
-    verify(ma.getUserService()).getPhoneNumber("grant", openId);
-    verifyNoMoreInteractions(ma.getUserService());
+    verify(ma.getUserService()).getPhoneNumber("grant", IDENTITY.openId);
+    verify(transport).post(eq(GET_PHONE_NUMBER_URL), anyString());
+    verifyNoMoreInteractions(transport);
     verify(bindings).bindIfCurrent(IDENTITY, "86", "00123");
     assertEquals(WxMaConfigHolder.get(), "default");
   }

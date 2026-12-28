@@ -82,6 +82,8 @@ MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","i
 
 在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用所选 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
 
+[单账号](miniapp-phone/MiniappPhoneTest.java)和[多账号](multi-tenant-phone/MultiTenantPhoneTest.java)手机号成功用例会调用所选版本的 `WxMaUserServiceImpl`，用 Mockito 截获 `WxMaService.post`。测试验证请求地址、授权码 `code`、服务端绑定的 `openid` 和响应中的区号与纯号码。若业务项目替换了用户服务，在同一测试里接入自己的实现，保留模拟的 HTTP 调用。仅通过编译预检无法确认请求内容。
+
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify \
   --maven-sdk 4.8.7.B --dest target/checkout-tests
