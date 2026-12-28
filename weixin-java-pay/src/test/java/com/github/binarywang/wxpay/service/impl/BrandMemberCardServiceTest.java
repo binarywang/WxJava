@@ -6,6 +6,8 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandMemberCardService;
 import com.github.binarywang.wxpay.v3.auth.PublicCertificateVerifier;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.util.Arrays;
@@ -183,17 +185,20 @@ public class BrandMemberCardServiceTest {
   }
 
   private KeyPair merchant;
+  private KeyPair platform;
 
   @BeforeClass
   public void generateMerchantKey() throws Exception {
     KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
     generator.initialize(2048);
     merchant = generator.generateKeyPair();
+    platform = generator.generateKeyPair();
   }
 
   private void configureMerchant() {
     WxPayConfig config = new WxPayConfig();
     config.setPrivateKey(merchant.getPrivate());
+    config.setVerifier(new PublicCertificateVerifier(platform.getPublic(), "PUB_KEY_ID_TEST"));
     client.setConfig(config);
   }
 
@@ -252,5 +257,51 @@ public class BrandMemberCardServiceTest {
   @Test(expectedExceptions = WxPayException.class)
   public void requiresOpenIdToListUserCards() throws Exception {
     service.listUserCards("b", null, null, 0, 20);
+  }
+
+  private void populate(MemberCardProfile profile) {
+    MemberCardProfile.CommonField name = new MemberCardProfile.CommonField()
+      .setName("USER_FORM_FLAG_NAME").setValue("测试会员");
+    MemberCardProfile.CustomField preference = new MemberCardProfile.CustomField()
+      .setName("偏好").setUserChosenValues(Collections.unmodifiableList(Arrays.asList("甲", "乙")));
+    profile.setBrandId("b").setCardId("c").setOpenId("user").setPhoneNumber("test-phone")
+      .setUserInformation(new MemberCardProfile.UserInformation().setCommonFieldList(Collections.singletonList(name))
+        .setCustomFieldList(Collections.singletonList(preference)));
+  }
+
+  private void assertEncryptedCopy(MemberCardProfile original) throws Exception {
+    assertEquals(original.getPhoneNumber(), "test-phone");
+    assertEquals(original.getUserInformation().getCommonFieldList().get(0).getValue(), "测试会员");
+    assertEquals(original.getUserInformation().getCustomFieldList().get(0).getUserChosenValues(), Arrays.asList("甲", "乙"));
+    assertEquals(RsaCryptoUtil.decryptOAEP(client.body.get("phone_number").getAsString(), platform.getPrivate()), "test-phone");
+    JsonObject form = client.body.getAsJsonObject("user_information");
+    JsonObject field = form.getAsJsonArray("common_field_list").get(0).getAsJsonObject();
+    assertEquals(field.get("name").getAsString(), "USER_FORM_FLAG_NAME");
+    assertEquals(RsaCryptoUtil.decryptOAEP(field.get("value").getAsString(), platform.getPrivate()), "测试会员");
+    JsonArray values = form.getAsJsonArray("custom_field_list").get(0).getAsJsonObject().getAsJsonArray("user_chosen_values");
+    assertEquals(RsaCryptoUtil.decryptOAEP(values.get(0).getAsString(), platform.getPrivate()), "甲");
+    assertEquals(RsaCryptoUtil.decryptOAEP(values.get(1).getAsString(), platform.getPrivate()), "乙");
+  }
+
+  @Test
+  public void patchesUserCardWithoutMutatingReusableInput() throws Exception {
+    configureMerchant();
+    UserCardChanges changes = new UserCardChanges().setAttach("unchanged");
+    populate(changes);
+    client.expect("PATCH", "/v3/brand/partner/card-member/user-cards/c%2F1", userCardResponse());
+    for (int i = 0; i < 2; i++) {
+      assertDecrypted(service.updateUserCard("c/1", changes));
+      assertEncryptedCopy(changes);
+      assertEquals(client.body.get("attach").getAsString(), "unchanged");
+      assertFalse(client.body.has("user_card_code"));
+      assertFalse(client.body.has("level"));
+    }
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsUserCardUpdateWithoutChanges() throws Exception {
+    UserCardChanges changes = new UserCardChanges();
+    changes.setBrandId("b").setCardId("c").setOpenId("user");
+    service.updateUserCard("001", changes);
   }
 }

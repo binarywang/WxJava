@@ -8,8 +8,10 @@ import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import java.security.cert.X509Certificate;
 import java.util.ListIterator;
 import javax.crypto.BadPaddingException;
+import javax.crypto.IllegalBlockSizeException;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -184,15 +186,25 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     if (card == null) {
       throw new WxPayException("用户会员卡应答为空");
     }
-    card.setPhoneNumber(decryptValue(card.getPhoneNumber()));
+    processFields(card, this::decryptValue);
+    return card;
+  }
+
+  @FunctionalInterface
+  private interface FieldProcessor {
+    String apply(String value) throws WxPayException;
+  }
+
+  private void processFields(MemberCardProfile card, FieldProcessor processor) throws WxPayException {
+    card.setPhoneNumber(processor.apply(card.getPhoneNumber()));
     MemberCardProfile.UserInformation info = card.getUserInformation();
     if (info == null) {
-      return card;
+      return;
     }
     if (info.getCommonFieldList() != null) {
       for (MemberCardProfile.CommonField field : info.getCommonFieldList()) {
         if (field != null) {
-          field.setValue(decryptValue(field.getValue()));
+          field.setValue(processor.apply(field.getValue()));
         }
       }
     }
@@ -201,12 +213,11 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
         if (field != null && field.getUserChosenValues() != null) {
           ListIterator<String> values = field.getUserChosenValues().listIterator();
           while (values.hasNext()) {
-            values.set(decryptValue(values.next()));
+            values.set(processor.apply(values.next()));
           }
         }
       }
     }
-    return card;
   }
 
   @Override
@@ -244,5 +255,45 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
       }
     }
     return result;
+  }
+
+  private <T extends MemberCardProfile> JsonObject encryptedBody(T request, Class<T> type) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("须提交会员卡资料");
+    }
+    checkMember(request.getBrandId(), request.getCardId(), request.getOpenId());
+    checkValidity(request.getValidDateInformation());
+    MemberCardProfile.UserInformation info = request.getUserInformation();
+    if (info != null && info.getCustomFieldList() != null && info.getCustomFieldList().size() > 1) {
+      throw new WxPayException("最多填写一个自定义开卡字段");
+    }
+    if (request.getPhoneNumber() == null && info == null) {
+      return GSON.toJsonTree(request, type).getAsJsonObject();
+    }
+    // 在副本上逐项加密，保留调用方表单和只读列表，避免重试时二次加密。
+    T copy = GSON.fromJson(GSON.toJsonTree(request, type), type);
+    X509Certificate certificate = payService.getConfig().getVerifier().getValidCertificate();
+    processFields(copy, value -> {
+      if (value == null) {
+        return null;
+      }
+      try {
+        return RsaCryptoUtil.encryptOAEP(value, certificate);
+      } catch (IllegalBlockSizeException | IllegalArgumentException e) {
+        throw new WxPayException("会员卡敏感字段加密失败", e);
+      }
+    });
+    return GSON.toJsonTree(copy).getAsJsonObject();
+  }
+
+  @Override
+  public UserMembershipCard updateUserCard(String userCardCode, UserCardChanges changes) throws WxPayException {
+    String path = String.format("/v3/brand/partner/card-member/user-cards/%s", pathId(userCardCode));
+    JsonObject body = encryptedBody(changes, UserCardChanges.class);
+    if (body.size() == 3) {
+      throw new WxPayException("请至少指定一项需要修改的会员资料");
+    }
+    String json = payService.patchV3(payService.getPayBaseUrl() + path, body.toString());
+    return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
   }
 }

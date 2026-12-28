@@ -88,4 +88,15 @@ public interface BrandMemberCardService {
    */
   UserMembershipCardPage listUserCards(
     String brandId, String openId, String state, Integer offset, Integer limit) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336985">修改用户会员卡信息</a>。
+   * SDK 在副本上加密手机号、通用开卡字段值及自定义字段的每个选项。
+   *
+   * @param userCardCode 用户会员卡号
+   * @param changes 品牌ID、模板ID、OpenID和需更新的资料，敏感字段传明文
+   * @return 已解密的最新用户会员卡信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCard updateUserCard(String userCardCode, UserCardChanges changes) throws WxPayException;
 }
