@@ -109,6 +109,46 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付交易结果通知", "pay-notify")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
 
+  def test_existing_checkout_combines_query_and_callback_without_creation(self):
+    answers = dict(merchant="direct", channel="existing", refund="no", sharing="no")
+    scenarios = ["pay-order-query", "pay-notify"]
+    for phrase in ("已有扫码支付，只接查单和通知", "扫码支付已下单，只做查单+回调",
+                   "Native 扫码支付已接入，只接收支付通知和查询订单状态",
+                   "已有小程序支付，只需查单并接收支付成功通知", "微信外 H5 支付只查单和支付回调"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual([s["scenario"] for s in result.get("steps", [])], scenarios)
+        self.assertEqual(result, plan(ROOT, None, None, "payment", answers))
+        self.assertNotIn("createOrderV3", str(result["steps"]))
+        self.assertEqual(len(result["dependencies"]), 1)
+        for step in result["steps"]:
+          self.assertEqual(step["template"]["scenarios"], scenarios)
+        self.assertIn("境内普通商户", handoff(result)["markdown"])
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "已有扫码支付，只接查单和通知", dict(answers, channel="native"))
+    with patch("plan.available", side_effect=lambda root, name, *args: name == "pay-order-query"):
+      partial = plan(ROOT, None, None, "已有扫码支付，只接查单和通知", {})
+      self.assertNotIn("scenarios", partial["steps"][0]["template"])
+      self.assertNotIn("template", partial["steps"][1])
+      self.assertIn("未提供完整", " ".join(partial["notes"]))
+    for phrase in ("已有扫码支付，只查单和通知用户", "小程序支付只查单和通知买家", "已有扫码支付，查单或回调",
+                   "已有扫码支付，处理回调还是查单", "已有扫码支付，只查单和退款通知",
+                   "服务商扫码支付已下单，只查单和通知",
+                   "已有扫码支付，只查单和通知以及小程序订阅消息"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      for missing in scenarios:
+        data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+        data["capabilities"] = [row for row in data["capabilities"] if row["id"] != missing]
+        (docs / "capabilities.json").write_text(json.dumps(data))
+        for topic, selected in (("已有扫码支付，只接查单和通知", {}), ("payment", answers)):
+          with self.assertRaisesRegex(ValueError, "所选版本缺少支付"):
+            plan(root, None, None, topic, selected)
+
   def test_existing_scan_checkout_followups_do_not_create_a_new_order(self):
     for operation, phrases in {
         "pay-order-query": ("已有 Native 扫码支付，只查订单状态", "扫码支付已经下单，只需要查单",

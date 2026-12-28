@@ -382,7 +382,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if "answers" not in topic:
       return topic
     if answers and answers != topic["answers"]:
-      raise ValueError("需求与向导答案冲突，请核对登录入口及所需功能")
+      raise ValueError("需求与向导答案冲突，请核对业务场景及所需功能")
     topic, answers = topic["topic"], topic["answers"]
   if topic in catalog:
     if answers:
@@ -395,6 +395,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if not decision["scenarios"]:
     return decision
   tenant_phone = topic == "login" and answers.get("entry") in ("multi-tenant-phone", "multi-tenant-phone-only")
+  existing_payment = topic == "payment" and answers.get("channel") == "existing"
+  payment_pair = ["pay-order-query", "pay-notify"]
+  if existing_payment and not set(payment_pair) <= catalog.keys():
+    raise ValueError("所选版本缺少支付查单或通知指南，请核对实际 JAR，勿改用下单示例")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():
     raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}
@@ -493,6 +497,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   selection = [step["scenario"] for step in steps]
+  if existing_payment and not all(available(root, name) for name in payment_pair):
+    notes.append("当前版本未提供完整的查单和通知模板，请分别核对指南，不要重复下单")
+    payment_pair = []
   for step in steps:
     name = step["scenario"]
     item = step_dependencies[name]
@@ -500,6 +507,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             and "miniapp-login" not in selection else None)
     if available(root, name, selection, mode):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
+      if existing_payment and name in payment_pair:
+        step["template"]["scenarios"] = payment_pair
     elif name == "miniapp-phone" and ("multi-tenant" in selection or mode == "multi"):
       notes.append("所选版本缺少多租户手机号模板，请按指南复用租户服务，勿套用单账号模板")
     if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")

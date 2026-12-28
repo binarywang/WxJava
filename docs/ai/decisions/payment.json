@@ -11,11 +11,12 @@
       }
     },
     "channel": {
-      "question": "付款人在哪个终端完成支付？",
+      "question": "要接入哪个支付入口，还是复用已有下单系统？",
       "options": {
         "miniapp": ["小程序", "miniapp-login", "pay-jsapi"],
         "wechat": ["微信内网页", "mp-oauth", "pay-jsapi"],
         "native": ["扫描商户展示的二维码", "pay-native"],
+        "existing": ["已有下单系统，补查单和支付通知", "pay-order-query", "!先确认已有订单属于境内普通商户 V3，复用原订单号和支付配置。核对原下单系统的通知 URL。查单只读，通知核实后再幂等入账。"],
         "app": ["原生 APP", "pay-app"],
         "h5": ["微信外移动浏览器", "pay-h5"]
       }

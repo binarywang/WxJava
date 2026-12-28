@@ -53,6 +53,12 @@ ORDER_FOLLOWUP = re.compile(
   rf"{FOLLOWUP}(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
 NOTICE_FOLLOWUP = re.compile(
   rf"{FOLLOWUP}(?:接入|接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:回调(?:通知)?|通知)")
+STATUS_LOOKUP = rf"(?:(?:支付)?查单|{READ}(?:支付|订单|交易)(?:状态|结果))"
+STATUS_NOTICE = r"(?:接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:通知|回调)"
+STATUS_JOIN = r"(?:和|并|及|与|、|\+|或(?:者)?|还是)"
+STATUS_PAIR = re.compile(
+  rf"{FOLLOWUP}(?:接入|接|做|补充)?(?:{STATUS_LOOKUP}{STATUS_JOIN}{STATUS_NOTICE}"
+  rf"|{STATUS_NOTICE}{STATUS_JOIN}{STATUS_LOOKUP})")
 RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
@@ -211,7 +217,8 @@ def search(query, root=ROOT):
   if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
-  text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
+  text, status_pair = STATUS_PAIR.subn("支付查单和支付回调", original)
+  text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", text)
   text = NOTICE_FOLLOWUP.sub("支付回调", text)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
@@ -311,6 +318,11 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  if (status_pair and keys == {"pay-order-query", "pay-notify"}
+      and not re.search(r"或|还是|退款|分账|重新下单", original)):
+    result["matches"].sort(key=lambda row: row["id"] == "pay-notify")
+    result.update(topic="payment", answers={"merchant": "direct", "channel": "existing",
+                                            "refund": "no", "sharing": "no"})
   if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
     if keys in ({"miniapp-login", "miniapp-phone"}, {"multi-tenant", "miniapp-phone"}):
       result["matches"].sort(key=lambda row: row["id"] == "miniapp-phone")

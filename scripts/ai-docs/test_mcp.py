@@ -208,6 +208,21 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])
+    existing = await self.call(session, "search_capability", query="已有扫码支付，只接查单和通知")
+    pair = ["pay-order-query", "pay-notify"]
+    self.assertEqual([row["id"] for row in existing["matches"]], pair)
+    lookup = await self.call(session, "plan_integration", topic=existing["topic"], answers=existing["answers"])
+    self.assertEqual([step["scenario"] for step in lookup["steps"]], pair)
+    selection = lookup["steps"][0]["template"]["scenarios"]
+    followups = await self.call(session, "get_example", scenario=selection[0], include_scenarios=selection[1:],
+                                template="all", maven_sdk="4.8.7.B")
+    self.assertEqual(followups["scenarios"], pair)
+    self.assertEqual(followups["starters"], ["wx-java-pay-spring-boot-starter"])
+    main = "".join(row["content"] for row in followups["files"] if row["path"].startswith("src/main/"))
+    self.assertNotIn("createOrderV3", main)
+    self.assertNotIn("WX_PAY_NOTIFY_URL", main)
+    query_test, = [row for row in followups["files"] if row["path"].endswith("/PayOrderQueryTest.java")]
+    self.assertIn("verify(pay, never()).createOrderV3", query_test["content"])
     refund = await self.call(session, "plan_integration", topic="按商户订单号查询退款", answers={})
     self.assertIn("out_refund_no", refund["question"])
     self.assertEqual(list(refund["choices"]), ["pay-refund-query"])

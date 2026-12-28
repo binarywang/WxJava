@@ -63,6 +63,19 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 “已有 Native 扫码支付，只查订单状态”也只选 `pay-order-query`。若只处理异步通知，可说“扫码支付已下单，只接收回调”。这两种需求都复用已有收款流程，无需再次调用 `createOrderV3`。
 
+### 已经下单，只补查单和支付通知
+
+“已有扫码支付，只接查单和通知”会选择 [pay-order-query](scenarios/pay-order-query.md) 和 [pay-notify](scenarios/pay-notify.md)。“已有扫码支付，查单还是回调”则会让用户选择其中一项。组合方案按境内普通商户 V3 生成，先核对商户模式和协议。服务商、跨境和 V2 场景需另选对应接口。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '已有扫码支付，只接查单和通知' --project /absolute/shop
+python3 -B scripts/ai-docs/wxjava.py template pay-order-query pay-notify \
+  --maven-sdk 4.8.7.B --dest target/payment-status
+mvn -f target/payment-status/pom.xml test
+```
+
+MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":"direct","channel":"existing","refund":"no","sharing":"no"}}`。两个步骤共用一个支付 Starter。只读查单先核对当前用户的订单权限，通知通过核验后幂等入账。导出的工程不创建订单，通知 URL 仍由原下单系统指定，需要确认网关能把通知转发到新接口。
+
 ### 区分支付回调和用户通知
 
 从原始需求确认通知的发送方和接收方。下列短语可直接传给 `plan` 或 MCP 的 `plan_integration`。
