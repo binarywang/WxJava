@@ -69,6 +69,8 @@ dependencies {
 
 ## 检查边界
 
+在多模块项目中，根构建里的 `id("org.springframework.boot") version "3.2.5" apply false` 只声明插件版本。诊断会按[插件实际应用范围](https://docs.gradle.org/current/userguide/plugins_intermediate.html)区分模块。子模块直接启用 `id("org.springframework.boot")` 时，即使省略版本也会识别为 Spring Boot。未能从当前模块确定版本时报告为 null。通过约定插件或动态脚本启用框架时，仍需检查启动模块。
+
 例如 `dependencies { constraints { implementation("com.github.binarywang:weixin-java-pay:4.8.0") } }` 只限制版本。诊断会提示 `gradle_constraint_only`，不会据此建议复用支付 SDK 或自动选择 4.8.0 指南。确认编译类路径缺失后，在 `constraints` 外声明实际依赖。版本由约束、BOM 等管理时，按构建解析结果核对。
 
 Gradle 支持常见字符串坐标、Spring Boot 插件声明、`implementation`、`api`、`compileOnly` 等写法，以及 `platform` 和 `enforcedPlatform` 引入的 WxJava、Spring Boot BOM。注释、示例字符串、测试依赖和仅供运行时使用的声明不会作为主代码可复用的依赖。使用 `provided` 或 `compileOnly` 时还要确认部署环境如何提供 SDK。

@@ -43,12 +43,23 @@ GRADLE_CONFIGS = r"implementation|api|compile|compileOnly|compileOnlyApi|runtime
 GRADLE_SCOPE = re.compile(
   rf"""\b(?:(?P<direct>{GRADLE_CONFIGS})\b\s*\(?|add\s*\(\s*["'](?P<add>{GRADLE_CONFIGS})["']\s*,)"""
   r"\s*(?:(?P<bom>enforcedPlatform|platform)\s*\(\s*)?$")
+PLUGIN_VERSION = re.compile(
+  r"""\s*\)?\s*version\b\s*\(?\s*(?:(["'])([^'"\n]*)\1|[\w.$]+(?:\(\))?)""")
+
+
+def active_plugin_version(suffix):
+  """None means not applied here. An empty version can be inherited or computed by Gradle."""
+  version = PLUGIN_VERSION.match(suffix)
+  if re.match(r"\s*\)?\s*apply\s*\(?\s*false\b", suffix[version.end() if version else 0:]):
+    return None
+  return version[2] if version and version[2] else ""
 
 
 def gradle_declarations(text, catalog=None):
   """Keep quoted URLs intact and match coordinates only at direct dependency calls."""
   text = GRADLE_TOKEN.sub(lambda m: " " if m[0].startswith("/") or m[1] else m[0], text)
   declarations = []
+  plugins = []
   constraint_depth = 0
   for literal in GRADLE_ARGUMENT.finditer(text):
     prefix = text[max(0, literal.start() - 256):literal.start()]
@@ -61,14 +72,22 @@ def gradle_declarations(text, catalog=None):
     if literal[0] == "}":
       constraint_depth = max(0, constraint_depth - 1)
       continue
+    if literal[0] in ('"org.springframework.boot"', "'org.springframework.boot'"):
+      if re.search(r"\bid\s*\(?\s*$", prefix):
+        version = active_plugin_version(text[literal.end():literal.end() + 256])
+        if version is not None:
+          plugins.append(("plugin", "org.springframework.boot", "spring-boot", version))
+      elif re.search(r"\bapply\s*\(?\s*plugin\s*[:=]\s*$", prefix):
+        plugins.append(("plugin", "org.springframework.boot", "spring-boot", ""))
+      continue
     scope = GRADLE_SCOPE.search(prefix)
     if literal[0].startswith("libs."):
       if not catalog:
         continue
       if literal[0].startswith("libs.plugins."):
-        suffix = text[literal.end():literal.end() + 128]
-        if re.search(r"\balias\s*\(?\s*$", prefix) and not re.match(r"\s*\)?\s*apply\s*\(?\s*false\b", suffix):
-          declarations.extend(("plugin", *row) for row in catalog.resolve(literal[0]))
+        suffix = text[literal.end():literal.end() + 256]
+        if re.search(r"\balias\s*\(?\s*$", prefix) and active_plugin_version(suffix) is not None:
+          plugins.extend(("plugin", *row) for row in catalog.resolve(literal[0]))
         continue
       if not scope:
         continue
@@ -83,7 +102,7 @@ def gradle_declarations(text, catalog=None):
       if not scope["bom"] or artifact in ("wx-java-bom", "spring-boot-dependencies"):
         kind = "constraint" if constraint else scope["direct"] or scope["add"]
         declarations.append((kind, group, artifact, version))
-  return text, declarations
+  return text, declarations + plugins
 
 
 def dependencies(path, *, exercise=False, runtime_only=None, constraints=None, poms=None, catalog=None):
@@ -110,11 +129,8 @@ def dependencies(path, *, exercise=False, runtime_only=None, constraints=None, p
           constraints.add(artifact)
       elif scope in ("runtime", "runtimeOnly"):
         runtime(group, artifact)
-      elif not exercise or scope == "implementation":
+      elif not exercise or scope in ("implementation", "plugin"):
         dependencies.append((group, artifact, version))
-    boot = re.search(r"""["']org.springframework.boot["']\)?\s+version\s*["']([\w.-]+)["']""", text)
-    if boot:
-      dependencies.append(("org.springframework.boot", "spring-boot", boot[1]))
   return java, dependencies
 
 

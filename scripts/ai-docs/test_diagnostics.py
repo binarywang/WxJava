@@ -215,6 +215,37 @@ dependencies {
       result = plan(ROOT, self.root, None, "miniapp-login", {})
       self.assertEqual(result["dependencies"][0]["action"], "review")
 
+  def test_disabled_plugin_in_root_and_enabled_child_use_different_artifacts(self):
+    (self.root / "build.gradle.kts").write_text(
+      'plugins { id("org.springframework.boot") version "3.2.5" /* root */ apply false }')
+    self.build.write_text("plugins { id 'org.springframework.boot' }")
+    root, app = diagnose(self.root)["projects"]
+    self.assertEqual(root["frameworks"], {})
+    self.assertEqual(app["frameworks"], {"spring-boot": None})
+    for row, artifact in ((root, "weixin-java-miniapp"), (app, "wx-java-miniapp-spring-boot-starter")):
+      result = plan(ROOT, self.root, None, "miniapp-login", {}, build=row["build"])
+      self.assertEqual(result["dependencies"][0]["artifact"], artifact)
+
+  def test_only_direct_active_boot_plugins_count(self):
+    for script in ('plugins { id("org.springframework.boot") version("3.2.5") apply(false) }',
+                   "plugins { id 'org.springframework.boot' version '2.5.15' apply false }",
+                   'plugins { id("org.springframework.boot") version libs.versions.boot.get() apply false }',
+                   'plugins { id("org.springframework.boot") apply false }',
+                   """def sample = "id 'org.springframework.boot' version '2.5.15'" """,
+                   """// plugins { id("org.springframework.boot") version "3.2.5" }"""):
+      with self.subTest(script=script):
+        self.build.write_text(script)
+        self.assertEqual(self.module()["frameworks"], {})
+    for script, version in [('plugins { id("org.springframework.boot") }', None),
+                            ('plugins { id("org.springframework.boot") version("3.2.5") }', "3.2.5"),
+                            ("plugins { id 'org.springframework.boot' version '2.5.15' }", "2.5.15"),
+                            ('plugins { id("org.springframework.boot") version "$bootVersion" }', None),
+                            ('apply(plugin = "org.springframework.boot")', None),
+                            ("apply plugin: 'org.springframework.boot'", None)]:
+      with self.subTest(script=script):
+        self.build.write_text(script)
+        self.assertEqual(self.module()["frameworks"], {"spring-boot": version})
+
   def test_version_constraints_do_not_supply_a_compile_dependency(self):
     self.build.write_text("""plugins { id 'java-library' }
 dependencies {
@@ -518,6 +549,11 @@ implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:$versi
     original = build.read_text()
     build.write_text(original.replace("implementation", "constraints { implementation") + "}")
     self.assertFalse(grade(self.root, "gradle", None)["dependencies"])
+    boot = 'id("org.springframework.boot") version "3.2.5"'
+    build.write_text(original.replace("id 'java'", boot))
+    self.assertFalse(grade(self.root, "gradle", None)["dependencies"])
+    build.write_text(original.replace("id 'java'", "id 'java'; " + boot + " apply false"))
+    self.assertTrue(grade(self.root, "gradle", None)["dependencies"])
     for declaration in ("runtimeOnly", "testImplementation", "compileOnly", "def sample =",
                         "def flag = true // implementation", "/* implementation */"):
       with self.subTest(declaration=declaration):

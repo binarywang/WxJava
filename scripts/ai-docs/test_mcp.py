@@ -61,13 +61,17 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             (shop / "gradle/libs.versions.toml").write_text(
               '[libraries]\nwx-pay = "com.github.binarywang:weixin-java-pay:4.8.0"\n'
               'unrelated = "example:do-not-return:1.2.3"')
-            (shop / "build.gradle").write_text("""dependencies {
+            (shop / "build.gradle").write_text("""plugins {
+              id 'org.springframework.boot' version '3.2.5' apply false
+            }
+            dependencies {
               constraints { implementation("com.github.binarywang:weixin-java-cp:4.1.0") }
               implementation(libs.wx.pay)
             }""")
             catalog = await self.call(session, "diagnose_project")
             module, = [p for p in catalog["projects"] if p["build"] == shop.name + "/build.gradle"]
             self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-pay", "version": "4.8.0"}])
+            self.assertEqual(module["frameworks"], {})
             finding, = module["findings"]
             self.assertEqual((finding["code"], finding["detail"]), ("gradle_constraint_only", "weixin-java-cp"))
             self.assertNotIn("do-not-return", json.dumps(catalog))
