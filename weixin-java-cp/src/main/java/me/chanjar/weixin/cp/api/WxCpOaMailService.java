@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import lombok.NonNull;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
@@ -92,5 +93,16 @@ public interface WxCpOaMailService {
    */
   default WxCpBaseResp updateAppEmailAlias(String newEmail) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持更新应用邮箱账号");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97991">查询应用邮箱账号及别名</a>。
+   * 仅已授权的自建应用可调用。
+   *
+   * @return 主邮箱地址和收信别名
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailAliases getAppEmailAlias() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询应用邮箱账号及别名");
   }
 }

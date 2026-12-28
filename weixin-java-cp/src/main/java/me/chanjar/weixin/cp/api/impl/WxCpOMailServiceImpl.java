@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
@@ -16,6 +17,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_UPDATE_EMAIL_ALIAS;
@@ -132,5 +134,11 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpBaseResp updateAppEmailAlias(String newEmail) throws WxErrorException {
     return post(EXMAIL_APP_UPDATE_EMAIL_ALIAS, required("new_email", newEmail), WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpMailAliases getAppEmailAlias() throws WxErrorException {
+    String response = cpService.post(url(EXMAIL_APP_GET_EMAIL_ALIAS), "");
+    return WxCpGsonBuilder.create().fromJson(response, WxCpMailAliases.class);
   }
 }

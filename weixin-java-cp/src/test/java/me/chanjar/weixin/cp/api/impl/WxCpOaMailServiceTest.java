@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -67,5 +68,14 @@ public class WxCpOaMailServiceTest {
     when(cp.post("https://api.test/cgi-bin/exmail/app/update_email_alias", "{\"new_email\":\"new@example.org\"}"))
       .thenReturn("{\"errcode\":0}");
     assertTrue(service.updateAppEmailAlias("new@example.org").success());
+  }
+
+  @Test
+  public void getAppEmailAlias() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/app/get_email_alias", ""))
+      .thenReturn("{\"errcode\":0,\"email\":\"new@example.org\",\"alias_list\":[\"old@example.org\"]}");
+    WxCpMailAliases aliases = service.getAppEmailAlias();
+    assertEquals(aliases.getEmail(), "new@example.org");
+    assertEquals(aliases.getAliasList().get(0), "old@example.org");
   }
 }
