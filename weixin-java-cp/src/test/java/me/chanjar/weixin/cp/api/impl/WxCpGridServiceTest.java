@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -80,5 +81,18 @@ public class WxCpGridServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresCategoryId() throws Exception {
     new WxCpGridServiceImpl(cp).deleteCategory(null);
+  }
+
+  @Test
+  public void listsCategoriesWithEitherDocumentedKey() throws Exception {
+    for (String key : new String[]{"category_list", "cata_list"}) {
+      when(cp.post("https://api.test/cgi-bin/report/grid/list_cata", "{}")).thenReturn("{\"errcode\":0,\"" + key
+        + "\":[{\"category_id\":\"001\",\"level\":1},"
+        + "{\"category_id\":\"002\",\"level\":2,\"category_name\":\"照明\",\"parent_category_id\":\"001\"}]}");
+      WxCpGridCategoryList result = new WxCpGridServiceImpl(cp).listCategories();
+      assertNull(result.getCategoryList().get(0).getParentCategoryId());
+      assertEquals(result.getCategoryList().get(1).getCategoryName(), "照明");
+      assertEquals(result.getCategoryList().get(1).getParentCategoryId(), "001");
+    }
   }
 }

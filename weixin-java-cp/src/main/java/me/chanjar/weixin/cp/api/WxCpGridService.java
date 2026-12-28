@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 
@@ -58,4 +59,12 @@ public interface WxCpGridService {
    * @throws IllegalArgumentException 参数为空或不符合接口约束
    */
   WxCpBaseResp deleteCategory(String categoryId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94540">查询网格事件分类列表</a>。
+   *
+   * @return 一级、二级分类和所属一级分类 ID
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridCategoryList listCategories() throws WxErrorException;
 }
