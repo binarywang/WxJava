@@ -949,6 +949,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_trade_bill_verifies_before_import(self):
+    self.assert_optional_exercise("pay-bill", "TradeBill", "BillImports", "账单", [
+      ("merchant.trim()", "merchant"),
+      ("date == null", "false"),
+      ("date.toString()", "date.plusDays(1).toString()"),
+      ('setBillType("ALL")', 'setBillType("SUCCESS")'),
+      ('setBillType("ALL");', 'setBillType("ALL"); request.setTarType("GZIP");'),
+      ("bill.getDownloadUrl().trim()", "bill.getDownloadUrl()"),
+      ('!"SHA1".equalsIgnoreCase(bill.getHashType())', "false"),
+      ("[0-9a-fA-F]{40}", ".{40}"),
+      ("downloadBill(bill.getDownloadUrl())", 'downloadBill("https://example.org/stale")'),
+      ("digest.update(buffer, 0, count)", "digest.update(buffer)"),
+      ("out.write(buffer, 0, count)", "out.write(buffer)"),
+      ("Files.size(file) > 0", "true"),
+      ("bill.getHashValue().equalsIgnoreCase(hex.toString())", "true"),
+      ("equalsIgnoreCase(hex.toString())", "equals(hex.toString())"),
+      ("importOnce(merchant, date", 'importOnce("merchant", date'),
+      ('date, "ALL", file', 'date, "SUCCESS", file'),
+      ("Files.deleteIfExists(file)", "{}"),
+      ("if (in == null)", "if (false)"),
+    ])
+
   def test_shared_redis_isolation(self):
     self.assert_optional_exercise("shared-redis", "SharedTokens", "MpAccount", "Redis", [
       ("redis == null", "false"),
