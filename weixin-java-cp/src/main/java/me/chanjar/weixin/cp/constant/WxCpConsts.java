@@ -815,5 +815,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98333">会议开始事件</a>。 */
     public static final String MEETING_START = "meeting_start";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98337">会议结束事件</a>。 */
+    public static final String MEETING_END = "meeting_end";
   }
 }
