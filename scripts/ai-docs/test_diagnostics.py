@@ -864,6 +864,17 @@ dependencies {
         ("order.merchant.equals(row.getMchid())", "true"),
         ("return state;", "order.credit(row.getTransactionId()); return state;")])
 
+  def test_miniapp_identity_checks_login_and_phone_authorization_separately(self):
+    self.assert_optional_exercise("miniapp-login-phone", "Identity", "Bindings", "手机号", [
+        ("accounts.issue(appId, identity.getOpenid())", "accounts.issue(appId, code)"),
+        ("accounts.openId(session, appId)", 'accounts.openId(session, "north")'),
+        ("getPhoneNumber(phoneCode, openId)", "getPhoneNumber(phoneCode)"),
+        ("getPhoneNumber(phoneCode, openId)", "getPhoneNumber(session, openId)"),
+        ("phone.getPurePhoneNumber()", "phone.getPhoneNumber()"),
+        ('!number.matches("[0-9]+")', "number.isEmpty()"),
+        ("return accounts.bind(session, appId, openId, country, number);",
+         "accounts.bind(session, appId, openId, country, number); return true;")])
+
   def test_subscribe_requires_a_valid_claim_and_records_delivery_outcome(self):
     self.assert_optional_exercise("miniapp-subscribe", "Subscribe", "Notifications", "订阅", [
         ("claimIfPending(operator,", 'claimIfPending("operator",'),

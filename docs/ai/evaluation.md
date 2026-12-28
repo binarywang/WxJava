@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [pay-order-query](#支付与公众号) 验证只读支付查单、[miniapp-subscribe](#小程序订阅消息) 验证授权和发送去重、[boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[登录后绑定手机号](#小程序登录后绑定手机号)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -53,6 +53,17 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 | multi | Spring Boot 2、多个小程序 | wx-java-miniapp-multi-spring-boot-starter |
 
 `boot2` 和 `multi` 还要求在 `src/main/resources/application.properties` 写入任务指定的环境变量占位符。验收使用实际 Starter 的属性类及 Spring Boot Binder。单账号检查 AppID 和 Secret，多账号检查 north 和 south 的映射、账号隔离与占位符。漏配、前缀错误、重复属性和串用密钥都会影响评分。
+
+## 小程序登录后绑定手机号
+
+`miniapp-login-phone` 要求 Agent 在 Java 8 Maven 项目中复用已有的 [Bindings](../../scripts/ai-docs/evaluation/Bindings.java) 组件，按[任务说明](../../scripts/ai-docs/evaluation/Identity.md)完成登录和手机号绑定。将生成的 `target/identity-trial/miniapp-login-phone` 交给 Agent。交付后先审阅代码，再按[实测流程](#测试实际-agent)使用相同的用例名评分。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-login-phone
+python3 -B scripts/ai-docs/evaluate.py prepare target/identity-trial --case miniapp-login-phone
+```
+
+验收在本地使用 `WxMaUserServiceImpl`，模拟登录兑换和手机号请求，核对发送给 SDK 的两种授权码以及手机号请求中的 `openid`。检查跨应用会话和失效会话不会发起请求，授权期间会话失效时写入失败。另测号码冲突、重复确认、前导零、区号区分和错误传播。真实项目仍需按[组合流程](workflows.md#小程序登录后绑定手机号)验证登录态、用户授权和持久化事务。
 
 ## 支付与公众号
 
@@ -208,7 +219,7 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 3. 评分器仅解析每个失败阶段标准错误开头的 32 KiB，保留已知文件名、位置和固定提示。没有可定位行时检查本地受信任环境。不要将原始异常、测试参数和参考答案交给盲测中的 Agent。
 4. 保留首次报告。修复后单独评分失败用例，再以首次相同范围生成新的完整报告，核实其他用例是否退步。
 
-AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将默认用例和 Web 用例的两份 JSON 作为 `wxjava-reference-evaluation` 留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
+AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将默认用例和各个单独用例的 JSON 报告作为 `wxjava-reference-evaluation` 留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
 
 ## 指标与边界
 

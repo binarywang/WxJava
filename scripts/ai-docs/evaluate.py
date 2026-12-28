@@ -60,6 +60,7 @@ ALL_CASES = {
   WEB: Exercise(8, STARTER, name="WebLogin"),
   "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
+  "miniapp-login-phone": Exercise(8, SDK, name="Identity", component="Bindings"),
 }
 PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
 BRIDGE = JAVA / "wxjava/SessionBridge.java"
@@ -206,6 +207,7 @@ def diagnostic(stage, name, stderr):
   hints = {
     "WebLogin": "检查 Spring 组件装配、POST 路由、身份与已有会话绑定、响应字段和异常状态码",
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
+    "Identity": "区分登录和手机号授权码，核对当前应用的会话绑定、OpenID、区号与纯号码、冲突和过期会话处理",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
     "OrderQuery": "核对查单参数顺序、应用和商户、原单总额、交易号及状态，查询不得写入订单",
     "Notify": "核对原文、四个请求头、商户、分值和重复入账行为",
