@@ -67,6 +67,9 @@ public class CpMessageService {
     } catch (WxErrorException e) {
       deliveries.record(event, Outcome.UNKNOWN);
       throw e;
+    } catch (RuntimeException e) {
+      deliveries.record(event, Outcome.UNKNOWN);
+      throw new WxErrorException(e);
     }
     if (result == null || result.getErrCode() == null) {
       deliveries.record(event, Outcome.UNKNOWN);

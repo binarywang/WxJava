@@ -86,4 +86,19 @@ public class CpMessageTest {
     verify(deliveries).record(event, CpMessageService.Outcome.UNKNOWN);
     verify(deliveries, never()).record(event, CpMessageService.Outcome.ACCEPTED);
   }
+
+  @Test
+  public void keepClaimWhenSendFailsAtRuntime() throws Exception {
+    WxCpService wx = mock(WxCpService.class, RETURNS_DEEP_STUBS);
+    CpMessageService.Deliveries deliveries = mock(CpMessageService.Deliveries.class);
+    MockMvc mvc = endpoint(wx, deliveries);
+    CpMessageService.Notification event = new CpMessageService.Notification("claim", "member", "notice");
+    when(deliveries.claim("user", "corp", 7L, "event")).thenReturn(event).thenReturn(null);
+    when(wx.getMessageService().send(any(WxCpMessage.class))).thenThrow(new IllegalStateException("mock"));
+
+    mvc.perform(post(URL).principal(() -> "user")).andExpect(status().isBadGateway());
+    mvc.perform(post(URL).principal(() -> "user")).andExpect(status().isConflict());
+    verify(wx.getMessageService()).send(any(WxCpMessage.class));
+    verify(deliveries).record(event, CpMessageService.Outcome.UNKNOWN);
+  }
 }
