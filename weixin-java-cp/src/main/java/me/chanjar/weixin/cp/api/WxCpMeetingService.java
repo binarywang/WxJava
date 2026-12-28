@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -985,5 +986,20 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRoomConfig getRoomConfig(String roomId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室配置项");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98798">获取设备列表</a>。
+   *
+   * @param roomName 可选，会议室名称，支持模糊匹配
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认20，最多50
+   * @return 可用设备、健康状态及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomDevices listRoomDevices(String roomName, String cursor, Integer limit)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取设备列表");
   }
 }

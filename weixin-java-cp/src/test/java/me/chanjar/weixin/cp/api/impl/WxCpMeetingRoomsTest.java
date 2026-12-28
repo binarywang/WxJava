@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import org.testng.annotations.Test;
@@ -111,5 +112,26 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getRoomConfigRejectsInvalidInput() throws Exception {
     service.getRoomConfig(null);
+  }
+
+  @Test
+  public void listRoomDevices() throws Exception {
+    expect("/cgi-bin/meeting/rooms/list_devices",
+      "{\"has_more\":false,\"device_info_list\":[{\"meeting_room_id\":\"01\","
+      + "\"meeting_room_name\":\"一厅\",\"meeting_room_location\":\"二层\",\"rooms_id\":\"02\","
+      + "\"device_model\":\"screen\",\"device_monitor_info\":{\"camera_status\":false,"
+      + "\"microphone_status\":true,\"speaker_status\":true}}]}");
+    WxCpMeetingRoomDevices result = service.listRoomDevices("厅", null, 20);
+    assertBody("{\"meeting_room_name\":\"厅\",\"limit\":20}");
+    WxCpMeetingRoomDevices.Device device = result.getDeviceInfoList().get(0);
+    assertEquals(device.getMeetingRoomId(), "01");
+    assertEquals(device.getRoomsId(), "02");
+    assertFalse(device.getDeviceMonitorInfo().getCameraStatus());
+    assertTrue(device.getDeviceMonitorInfo().getMicrophoneStatus());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listRoomDevicesRejectsInvalidInput() throws Exception {
+    service.listRoomDevices(null, null, 0);
   }
 }
