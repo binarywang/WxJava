@@ -941,6 +941,30 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_store_after_sale_checks_identity_and_status(self):
+    self.assert_optional_exercise("store-after-sale", "SaleReview", "Cases", "售后", [
+      ("blank(localId)", "false"),
+      ("find(operator, appId", 'find("admin", appId'),
+      ("find(operator, appId", 'find(operator, "shop"'),
+      ("appId, localId);", 'appId, "a");'),
+      ("blank(entry.orderId)", "false"),
+      ("get(entry.afterSaleId)", "get(entry.orderId)"),
+      ("response != null && ", ""),
+      ("response.isSuccess()", "true"),
+      ("info == null || ", ""),
+      ("!entry.afterSaleId.equals(info.getAfterSaleOrderId())", "false"),
+      ("!entry.orderId.equals(info.getOrderId())", "false"),
+      ("info.getUpdateTime() <= 0", "false"),
+      ("<= entry.updatedAt", "< entry.updatedAt"),
+      ("info.getUpdateTime()", "info.getCreateTime()"),
+      ("t.getKey()", "t.name()"),
+      ("s.getKey().equals(", "s.getKey().equalsIgnoreCase("),
+      ("!knownType || !knownStatus", "!knownType && !knownStatus"),
+      ("cases.review(entry, info.getUpdateTime());", ""),
+      ("info.getType(), info.getStatus()", "info.getStatus(), info.getType()"),
+      ("return cases.save(entry, info.getType(), info.getStatus(), info.getUpdateTime());",
+       "cases.save(entry, info.getType(), info.getStatus(), info.getUpdateTime()); return true;")])
+
   def test_store_delivery_checks_inventory_and_one_time_reservation(self):
     self.assert_optional_exercise("store-delivery", "Dispatch", "Shipments", "发货", [
       ("blank(batchId)", "false"),
