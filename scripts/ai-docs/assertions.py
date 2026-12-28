@@ -3,11 +3,11 @@ from collections import Counter
 import re
 
 if __package__:
-  from .business import RULES, expression, method_ranges, sdk_calls
-  from .reuse import CHANNELS
+  from .business import RULES, expression, sdk_calls
+  from .reuse import CHANNELS, method_ranges
 else:
-  from business import RULES, expression, method_ranges, sdk_calls
-  from reuse import CHANNELS
+  from business import RULES, expression, sdk_calls
+  from reuse import CHANNELS, method_ranges
 
 
 TEST = re.compile(r"@(?:[\w.]+\.)?(?:Test|ParameterizedTest)\b")

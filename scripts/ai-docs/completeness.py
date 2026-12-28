@@ -5,15 +5,15 @@ from pathlib import Path
 import re
 
 if __package__:
-  from .business import RULES, business_review, method_ranges, sites
+  from .business import RULES, business_review, sites
   from .doctor import configuration_entries
-  from .reuse import clean
+  from .reuse import clean, method_ranges
   from .assertions import collect_tests
   from .templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
 else:
-  from business import RULES, business_review, method_ranges, sites
+  from business import RULES, business_review, sites
   from doctor import configuration_entries
-  from reuse import clean
+  from reuse import clean, method_ranges
   from assertions import collect_tests
   from templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
 

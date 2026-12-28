@@ -3,10 +3,10 @@ from collections import defaultdict, deque
 import re
 
 if __package__:
-  from .business import method_signature
+  from .reuse import DECLARATION, method_signature
   from .spring_beans import SpringBeans, injection_points
 else:
-  from business import method_signature
+  from reuse import DECLARATION, method_signature
   from spring_beans import SpringBeans, injection_points
 
 MAX_CHARS = 4 * 1024 * 1024
@@ -14,7 +14,6 @@ MAX_EDGES = 25000
 MAX_VISITS = 64
 MAX_PATHS = 5
 TYPE = re.compile(r"(?<!\.)\b(class|enum|interface|record)\s+([\w$]+)")
-DECLARATION = re.compile(r"\b((?:[a-z_]\w*\.)*[A-Z][\w$]*)\s+([\w$]+)\s*(?=[,;=)])")
 INVOKE = re.compile(r"(?<![\w$.])(?:this\s*\.\s*)?(?:([\w$]+)\s*\.\s*)?([\w$]+)\s*\(")
 
 

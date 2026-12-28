@@ -112,6 +112,46 @@ class Entry {
     self.java.write_text(self.java.read_text().replace("cn.binarywang.wx.miniapp.api", "example"))
     self.assertFalse(self.review("miniapp-login")["business"]["sites"])
 
+  def test_reuse_binds_same_named_parameters_to_their_methods(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;
+import me.chanjar.weixin.cp.api.WxCpMessageService;
+class Entry {
+  void unrelated(Other sender) { sender.send(message); }
+  void subscribe(WxMpSubscribeMsgService sender) {
+    sender.send(alert);
+  }
+  void deliver() {
+    WxCpMessageService sender = getSender();
+    sender.send(info);
+  }
+}""")
+    for scenario, expected in (("mp-subscribe", 6), ("cp-message", 10)):
+      with self.subTest(scenario=scenario):
+        step, = plan(ROOT, self.root, None, scenario, {}, review=True)["steps"]
+        reuse, = step["reuseEvidence"]
+        site, = step["review"]["business"]["sites"]
+        self.assertEqual((reuse["kind"], reuse["line"], site["line"]), ("call", expected, expected))
+    self.java.write_text(self.java.read_text().replace("sender.send(info);", ""))
+    step, = plan(ROOT, self.root, None, "cp-message", {})["steps"]
+    self.assertEqual(step["reuseEvidence"][0]["kind"], "declaration")
+
+  def test_message_field_is_not_used_for_a_shadowing_parameter(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;
+import me.chanjar.weixin.cp.api.WxCpMessageService;
+class Entry {
+  private WxMpSubscribeMsgService sender;
+  void deliver(WxCpMessageService sender) {
+    sender.send(info);
+    this.sender.send(alert);
+  }
+  void other(CustomService sender) { sender.send(other); }
+}""")
+    for scenario, expected in (("mp-subscribe", 7), ("cp-message", 6)):
+      with self.subTest(scenario=scenario):
+        step, = plan(ROOT, self.root, None, scenario, {}, review=True)["steps"]
+        self.assertEqual([hit["line"] for hit in step["reuseEvidence"]], [expected])
+        self.assertEqual([site["line"] for site in step["review"]["business"]["sites"]], [expected])
+
   def test_store_order_and_after_sale_match_the_whole_chain(self):
     self.java.write_text("""import com.binarywang.wxjava.store.api.WxStoreService;
 class Entry {

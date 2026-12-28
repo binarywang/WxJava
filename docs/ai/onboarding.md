@@ -209,7 +209,7 @@ python3 -B scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop/ap
 
 | kind | 匹配依据 | 下一步 |
 |---|---|---|
-| call | 同一文件内找到 SDK 类型声明和对应变量的示例调用链 | 查看调用上下文、参数、身份归属与异常处理 |
+| call | 找到 SDK 类型声明和调用链，参数及局部变量只匹配所在方法，字段可跨方法使用 | 查看调用上下文、参数、身份归属与异常处理 |
 | returnType | 方法返回对应 SDK 类型 | 检查是否为已有工厂或 Bean，确认账号选择方式 |
 | declaration | 字段、参数或局部变量使用该 SDK 类型 | 检查初始化与注入方式，判断能否复用 |
 
@@ -223,7 +223,7 @@ python3 -B scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop/ap
 
 如果业务代码把调用拆成两行，例如先声明 `WxMpSubscribeMsgService subscriptions = mp.getSubscribeMsgService()`，再调用 `subscriptions.send(message)`，工具会核对同版 API 索引中无参方法的返回类型和子服务声明的操作。匹配时直接定位到第二行。接入审查和 Mockito 验证也使用同一规则，企业微信的 `WxCpMessageService.send` 不计入公众号订阅通知。
 
-子服务要有明确的 Java 类型，使用完整类名或显式导入。缺少索引、版本不一致或无法确认返回类型时，只按指南原有的调用链查找。使用 `var`、通配符导入或自定义包装类时，仍需人工跟踪。
+子服务要有明确的 Java 类型，使用完整类名或显式导入。缺少索引、版本不一致或无法确认返回类型时，只按指南原有的调用链查找。若方法参数和字段同名，注意区分 `sender.send(...)` 与 `this.sender.send(...)`。方法内多个代码块的同名变量、`var`、通配符导入和自定义包装类仍需人工跟踪。
 
 匹配依赖显式 import 或全限定类型名。它不解析完整 Java 作用域、重载、通配符导入或间接封装。同名变量可能误匹配，空列表也不能证明项目中没有实现。复用判断与示例编译状态相互独立。
 

@@ -3,9 +3,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .reuse import CHANNELS, calls, declarations
+  from .reuse import CHANNELS, declarations, typed_calls
 else:
-  from reuse import CHANNELS, calls, declarations
+  from reuse import CHANNELS, declarations, typed_calls
 
 
 class Check(NamedTuple):
@@ -276,47 +276,6 @@ def expression(signal):
   return r"\b" + name + r"\s*\("
 
 
-class Method(NamedTuple):
-  header: int
-  body: int
-  end: int
-  name: str
-  declaration: int
-
-
-def method_signature(header, previous):
-  end = re.search(r"\)\s*(?:throws\s+[\w.,$\s]+)?$", header)
-  if end:
-    depth = 1
-    for i in range(end.start() - 1, -1, -1):
-      if header[i] == ")":
-        depth += 1
-      elif header[i] == "(":
-        depth -= 1
-        if depth == 0:
-          word = re.search(r"([\w$]+)\s*$", header[:i])
-          if word and word[1] not in ("if", "for", "while", "catch", "switch", "try", "synchronized"):
-            return word[1], previous + word.start()
-          break
-  return None
-
-
-def method_ranges(source):
-  """Pair braces and recognize method bodies, including annotated parameters and throws."""
-  stack = []
-  previous = 0
-  for token in re.finditer(r"[{};]", source):
-    if token[0] == "{":
-      header = source[previous:token.start()]
-      method = method_signature(header, previous)
-      stack.append((previous, token.end(), method))
-    elif token[0] == "}" and stack:
-      header_start, start, method = stack.pop()
-      if method:
-        yield Method(header_start, start, token.start(), *method)
-    previous = token.end()
-
-
 def cleanup_in_finally(source, start, end, holder):
   depth = 0
   for token in re.compile(r"\bfinally\s*\{|[{}]|" + expression(holder)).finditer(source, start, end):
@@ -338,25 +297,13 @@ def sdk_calls(source, scenarios, ranges):
   if not active or "Wx" not in source:
     return
   types = {sdk for target in active.values() for sdk in target}
-  declared = [(sdk, var, offset) for sdk, var, offset, factory in declarations(source, types) if not factory]
-  if not declared:
-    return
-
-  def enclosing(offset):
-    return next((bounds for bounds in ranges if bounds.header <= offset < bounds.end), None)
-
-  receivers = {(sdk, var, enclosing(offset)) for sdk, var, offset in declared}
-  for receiver, chain, offset, channel in calls(source):
+  declared = declarations(source, types)
+  for sdk, chain, offset, channel, bounds in typed_calls(source, declared, ranges):
+    if not bounds or offset < bounds.body:
+      continue
     for name, target in active.items():
       anchor, _ = RULES[name]
-      if chain.split(".")[-1] != anchor:
-        continue
-      bounds = enclosing(offset)
-      if not bounds or offset < bounds.body:
-        continue
-      sdk = next((sdk for sdk, methods in target.items() if chain in methods
-                  and ((sdk, receiver, bounds) in receivers or (sdk, receiver, None) in receivers)), None)
-      if not sdk:
+      if chain.split(".")[-1] != anchor or chain not in target.get(sdk, ()):
         continue
       if not channel or channel["channel"] == CHANNELS.get(name):
         yield name, sdk, chain, offset, channel, bounds
