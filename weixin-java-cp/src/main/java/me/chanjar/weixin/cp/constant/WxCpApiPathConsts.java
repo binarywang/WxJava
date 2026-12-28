@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 创建公共邮箱。 */
+    String EXMAIL_PUBLICMAIL_CREATE = "/cgi-bin/exmail/publicmail/create";
+
     /** 搜索邮件群组。 */
     String EXMAIL_GROUP_SEARCH = "/cgi-bin/exmail/group/search";
 

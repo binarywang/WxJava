@@ -18,6 +18,8 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -31,6 +33,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -229,5 +232,33 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpMailGroupSearch searchMailGroups(boolean fuzzy, String groupId) throws WxErrorException {
     return get(EXMAIL_GROUP_SEARCH, searchQuery(fuzzy, "groupid", groupId), WxCpMailGroupSearch.class);
+  }
+
+  private JsonObject publicMailBody(WxCpPublicMailRequest request) {
+    Integer flag = request.getCreateAuthCode();
+    if (flag != null && flag != 0 && flag != 1) {
+      throw new IllegalArgumentException("是否创建客户端专用密码须为0或1");
+    }
+    if (request.getAuthCodeInfo() != null) {
+      if (!Integer.valueOf(1).equals(flag)) {
+        throw new IllegalArgumentException("仅在申请客户端专用密码时可设置备注");
+      }
+      String remark = request.getAuthCodeInfo().getRemark();
+      if (remark != null && remark.getBytes(StandardCharsets.UTF_8).length > 128) {
+        throw new IllegalArgumentException("备注最多128字节");
+      }
+    }
+    return WxCpGsonBuilder.create().toJsonTree(request).getAsJsonObject();
+  }
+
+  @Override
+  public WxCpPublicMailResult createPublicMailbox(WxCpPublicMailRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEmail()) || StringUtils.isBlank(request.getName())) {
+      throw new IllegalArgumentException("邮箱地址和名称不能为空");
+    }
+    if (!hasMembers(request.getUserIdList(), request.getDepartmentList(), request.getTagList())) {
+      throw new IllegalArgumentException("公共邮箱使用权限不能为空");
+    }
+    return post(EXMAIL_PUBLICMAIL_CREATE, publicMailBody(request), WxCpPublicMailResult.class);
   }
 }

@@ -7,6 +7,8 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -166,5 +168,32 @@ public class WxCpOaMailServiceTest {
     assertEquals(result.getGroups().get(0).getGroupName(), "群组");
     when(cp.get(url, "fuzzy=0")).thenReturn("{\"errcode\":0,\"count\":0,\"groups\":[]}");
     assertTrue(service.searchMailGroups(false, null).getGroups().isEmpty());
+  }
+
+  @Test
+  public void createPublicMailbox() throws Exception {
+    WxCpPublicMailRequest request = new WxCpPublicMailRequest().setEmail("team@example.org").setName("团队")
+      .setUserIdList(new WxCpMailList<>(singletonList("member")))
+      .setDepartmentList(new WxCpMailList<>(singletonList(2L)))
+      .setTagList(new WxCpMailList<>(singletonList(3L)));
+    when(cp.post("https://api.test/cgi-bin/exmail/publicmail/create",
+      "{\"email\":\"team@example.org\",\"name\":\"团队\",\"userid_list\":{\"list\":[\"member\"]},"
+        + "\"department_list\":{\"list\":[2]},\"tag_list\":{\"list\":[3]}}"))
+      .thenReturn("{\"errcode\":0,\"id\":3000000000}");
+    WxCpPublicMailResult result = service.createPublicMailbox(request);
+    assertEquals(result.getId().longValue(), 3000000000L);
+    assertNull(result.getAuthCode());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectMissingMailboxMembers() throws Exception {
+    service.createPublicMailbox(new WxCpPublicMailRequest().setEmail("team@example.org").setName("团队"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectImplicitPasswordCreation() throws Exception {
+    service.createPublicMailbox(new WxCpPublicMailRequest().setEmail("team@example.org").setName("团队")
+      .setTagList(new WxCpMailList<>(singletonList(1L)))
+      .setAuthCodeInfo(new WxCpPublicMailRequest.AuthCodeInfo().setRemark("test")));
   }
 }

@@ -11,6 +11,8 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 
 /**
  * 企业微信邮件相关接口。请先在邮件应用配置调用权限，避免记录邮件原文、成员信息或客户端专用密码。
@@ -164,5 +166,17 @@ public interface WxCpOaMailService {
    */
   default WxCpMailGroupSearch searchMailGroups(boolean fuzzy, String groupId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持搜索邮件群组");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95511">创建公共邮箱</a>。
+   * 仅已授权的自建应用可调用，默认不申请客户端专用密码。
+   *
+   * @param request 邮箱地址、名称及至少一项非空的使用权限
+   * @return 公共邮箱ID及按需生成的客户端专用密码，密码仅返回一次
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpPublicMailResult createPublicMailbox(WxCpPublicMailRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持创建公共邮箱");
   }
 }
