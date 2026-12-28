@@ -828,11 +828,12 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 检查报告时效时，工具会核对以下文件的修改时间。
 
 - 启动模块和指定附加模块的构建文件、已识别的本地父 POM 和实际引用的 Gradle 版本目录 `gradle/libs.versions.toml`。引用的版本目录缺失或通过符号链接提供时，已匹配的执行记录标为 `unknown`。
+- Maven 按每个选中 POM 向上查找项目范围内最近的 `.mvn` 目录，比较 `maven.config`、`jvm.config`、`extensions.xml` 和 `wrapper/maven-wrapper.properties` 的修改时间，不读取文件内容。遇到配置文件或目录的符号链接时，报告标记为 `unknown`。例如新增 `-DskipTests` 后即使 Maven 构建成功，先前的测试和 Starter 报告仍为 `stale`。恢复测试后重新运行，确认 Surefire 生成了新报告。
 - Gradle 项目还检查从所选模块到最近的 `settings.gradle` 或 `settings.gradle.kts` 所在目录，最远到传入的项目根目录。沿途已有的设置脚本、`build.gradle`、`build.gradle.kts`、`gradle.properties` 和 `gradle.lockfile` 更新后，旧报告标记为 `stale`。例如根项目修改了统一管理的 SDK 版本，要重新运行子模块测试。时效检查只比较文件时间，不读取属性值。遇到这些文件的符号链接时，报告标记为 `unknown`。
 - 这些模块中的 `application`、`app` 及其带 profile 的 properties、yml 和 yaml 文件。测试资源也参与时间比较，但不能补齐生产配置。因为无法静态确认激活的 profile，未启用的配置更新也可能触发重跑提示。
 - 测试源码、直接调用文件和返回的调用线索涉及的文件，包括接口、实现候选、工厂方法、Lombok 配置和已定位的编译类。
 
-时间戳无法识别所有文件删除、外部配置、依赖或分支变化。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
+时间戳无法识别所有文件删除、外部配置、依赖或分支变化。如果通过命令行临时跳过测试，或从不同的聚合项目启动 Maven，请核对实际执行命令和报告生成时间。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
 
 对[独立工程的启动测试](templates/README.md#验证真实-starter-装配)，另看 `review.starterTest.execution`。工具按导出路径、类、方法和 Controller 断言识别所选启动模块的 `WxJavaStarterTest`，只读取该方法的报告。附加模块的同名报告不算。导出的 YAML、Controller 或 Service 更新后需重跑。移动、重命名或改写测试后可能无法识别，请直接核对构建结果。
 

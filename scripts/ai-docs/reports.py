@@ -173,6 +173,25 @@ def latest_result(project, matches, sources, shared_timestamp, method=None):
   return {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}, methods
 
 
+def maven_inputs(project, builds):
+  """Match Maven's nearest .mvn directory for each selected POM, without reading its contents."""
+  for build in builds:
+    if Path(build).name != "pom.xml":
+      continue
+    for parent in Path(build).parents:
+      folder = project / parent / ".mvn"
+      if folder.is_symlink():
+        yield folder.relative_to(project)  # input_timestamp rejects links as unknown.
+        break
+      if not folder.is_dir():
+        continue
+      for name in ("maven.config", "jvm.config", "extensions.xml", "wrapper/maven-wrapper.properties"):
+        path = folder / name
+        if path.parent.is_symlink() or path.is_symlink() or path.is_file():
+          yield path.relative_to(project)
+      break
+
+
 def gradle_inputs(project, builds):
   """Parent scripts can configure subprojects. Compare timestamps without reading property values."""
   folders = {folder for build in builds if Path(build).name != "pom.xml"
@@ -201,7 +220,8 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None)
   for build, methods in names.items():
     reports[build], skipped, remaining = read_reports(project, build, methods, remaining)
     ignored += skipped
-  inputs_to_check = {*builds.values(), *shared_inputs, *gradle_inputs(project, builds.values())}
+  selected = builds.values()
+  inputs_to_check = {*selected, *shared_inputs, *gradle_inputs(project, selected), *maven_inputs(project, selected)}
   shared_timestamp = input_timestamp(project, inputs_to_check)
   for step in steps:
     review = step["review"]

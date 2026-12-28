@@ -1472,6 +1472,66 @@ class IntegrationTests(unittest.TestCase):
       os.utime(parent, (future, future))
       self.assertEqual(run()["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
 
+  def test_maven_launch_inputs_expire_business_and_starter_reports(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      app = root / "shop/api"
+      export_template(compose(ROOT, ["pay-jsapi"], maven_sdk="4.8.7.B"), app)
+      reports = app / "target/surefire-reports"
+      reports.mkdir(parents=True)
+      xml = reports / "TEST-TestSuite.xml"
+      xml.write_text('<testsuite><testcase classname="example.wxjava.PayJsapiTest" name="returnSixLaunchStrings"/>'
+                     '<testcase classname="example.starter.WxJavaStarterTest" name="bindExportedYamlAndWireControllers"/>'
+                     '</testsuite>')
+      now = xml.stat().st_mtime_ns
+      later = now + 1000000000
+
+      def check(expected, baseline=None):
+        result = plan(ROOT, root, None, "pay-jsapi", {}, build="shop/api/pom.xml", review=True,
+                      with_snapshot=True, baseline=baseline)
+        review = result["steps"][0]["review"]
+        candidate, = review["testCandidates"]
+        self.assertEqual(review["starterTest"]["execution"]["status"], expected)
+        self.assertEqual(candidate["execution"]["status"], expected)
+        self.assertEqual([m["execution"]["status"] for m in candidate["methods"] if "counts" in m["execution"]],
+                         [expected])
+        self.assertNotIn("private-value", json.dumps(result) + handoff(result)["markdown"])
+        return result
+
+      def change(file):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("-DskipTests -Dexample=private-value")
+        os.utime(file, ns=(later, later))
+
+      change(root / "other/.mvn/maven.config")
+      change(root / "gradle.properties")
+      initial = check("passed")
+      outer = root / ".mvn"
+      change(outer / "maven.config")
+      stale = check("stale", initial["snapshot"])
+      regressions = {r["metric"] for r in stale["incremental"]["regressions"]}
+      self.assertTrue({"starterTestPassed", "passedMethods"} <= regressions)
+      local = app.parent / ".mvn"
+      local.mkdir()
+      check("passed")
+      for name in ("maven.config", "jvm.config", "extensions.xml", "wrapper/maven-wrapper.properties"):
+        path = local / name
+        change(path)
+        check("stale")
+        os.utime(path, ns=(now, now))
+        check("passed")
+        path.unlink()
+        path.symlink_to(outer / "maven.config")
+        check("unknown")
+        path.unlink()
+      (local / "wrapper").rmdir()
+      (local / "wrapper").symlink_to(outer, target_is_directory=True)
+      check("unknown")
+      (local / "wrapper").unlink()
+      local.rmdir()
+      local.symlink_to(outer, target_is_directory=True)
+      check("unknown")
+
   def test_gradle_report_inputs_stop_at_nested_settings_and_exclude_siblings(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
