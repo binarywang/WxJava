@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -1418,5 +1419,15 @@ public interface WxCpMeetingService {
   default void updateWebinarWarmUp(
     String meetingId, String picture, String video, Boolean allowInvitations) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现管理网络研讨会暖场配置");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98844">获取布局模板列表</a>。
+   *
+   * @return 企业下所有布局模板及渲染规则
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingLayoutTemplates listLayoutTemplates() throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取布局模板列表");
   }
 }

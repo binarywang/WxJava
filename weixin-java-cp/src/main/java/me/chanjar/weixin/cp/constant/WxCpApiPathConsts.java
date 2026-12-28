@@ -708,6 +708,9 @@ public interface WxCpApiPathConsts {
     /** 管理网络研讨会暖场配置。 */
     String MEETING_UPDATE_WEBINAR_WARM_UP = "/cgi-bin/meeting/webinar/update_warm_up";
 
+    /** 获取布局模板列表。 */
+    String MEETING_LIST_LAYOUT_TEMPLATES = "/cgi-bin/meeting/layout/list_template";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

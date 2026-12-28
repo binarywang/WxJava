@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -1447,5 +1448,11 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.addProperty("allow_attendees_invite_others", allowInvitations);
     }
     sendMeeting(MEETING_UPDATE_WEBINAR_WARM_UP, body);
+  }
+
+  @Override
+  public WxCpMeetingLayoutTemplates listLayoutTemplates() throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(MEETING_LIST_LAYOUT_TEMPLATES);
+    return WxCpGsonBuilder.create().fromJson(cpService.get(url, null), WxCpMeetingLayoutTemplates.class);
   }
 }
