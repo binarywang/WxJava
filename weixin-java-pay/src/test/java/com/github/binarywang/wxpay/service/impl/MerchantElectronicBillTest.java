@@ -4,6 +4,8 @@ import com.github.binarywang.wxpay.bean.merchanttransfer.ElectronicBillApplyRequ
 import com.github.binarywang.wxpay.bean.merchanttransfer.ElectronicBillResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.MerchantTransferService;
+import java.io.File;
+import java.io.InputStream;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -19,6 +21,11 @@ public class MerchantElectronicBillTest {
     private String expectedUrl;
     private String expectedBody;
     private String response;
+
+    @Override
+    public InputStream downloadV3(String url) {
+      throw new AssertionError("Validation must precede download");
+    }
 
     @Override
     public String getPayBaseUrl() {
@@ -108,5 +115,23 @@ public class MerchantElectronicBillTest {
   @Test(expectedExceptions = WxPayException.class)
   public void rejectLongWechatNumber() throws Exception {
     service.queryElectronicBillByTransferBillNo(new String(new char[65]).replace((char) 0, '1'));
+  }
+
+  @Test
+  public void validateReceiptBeforeDownloading() throws Exception {
+    String url = "https://api.mch.weixin.qq.com/v3/transferdownload/signfile?token=placeholder";
+    ElectronicBillResult invalidHost = ElectronicBillResult.builder().signatureStatus("FINISHED").downloadUrl(url)
+      .hashType("SHA256").hashValue(new String(new char[64]).replace((char) 0, '0')).build();
+    for (ElectronicBillResult bill : new ElectronicBillResult[]{
+      ElectronicBillResult.builder().signatureStatus("GENERATING").build(),
+      ElectronicBillResult.builder().signatureStatus("FINISHED").downloadUrl(url).hashType("OTHER").hashValue("a").build(),
+      invalidHost.setDownloadUrl("https://api.mch.weixin.qq.com.example.org/?token=placeholder")}) {
+      try {
+        service.downloadElectronicBill(bill, new File("unused.pdf"));
+        fail("Invalid receipt must be rejected");
+      } catch (WxPayException e) {
+        assertFalse(e.getMessage().contains("placeholder"));
+      }
+    }
   }
 }

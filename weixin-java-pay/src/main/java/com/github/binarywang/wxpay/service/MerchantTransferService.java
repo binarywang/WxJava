@@ -8,6 +8,8 @@ import com.github.binarywang.wxpay.bean.transfer.ReservationTransferBatchResult;
 import com.github.binarywang.wxpay.bean.transfer.ReservationTransferNotifyResult;
 import com.github.binarywang.wxpay.bean.transfer.UserAuthorizationStatusResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
+import java.io.File;
+import java.io.IOException;
 
 /**
  * 商家转账到零钱（直联商户）
@@ -249,5 +251,19 @@ public interface MerchantTransferService {
    */
   default ElectronicBillResult queryElectronicBillByTransferBillNo(String transferBillNo) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持微信单号查询电子回单");
+  }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4013866774">下载电子回单</a>。
+   * 仅传入已验签的微信支付查单结果。按原地址签名下载，文件非空并通过摘要校验后才原子替换目标文件。
+   * 支持 SHA256、SM3 和旧版 SHA1，SM3 需要可选依赖 bcprov-jdk18on。
+   *
+   * @param bill 状态为 FINISHED 的电子回单查询结果，链接有效期十分钟
+   * @param target 本地文件，父目录需存在并支持原子移动
+   * @throws WxPayException 结果不完整、下载失败或文件摘要不一致
+   * @throws IOException 读写文件失败
+   */
+  default void downloadElectronicBill(ElectronicBillResult bill, File target) throws WxPayException, IOException {
+    throw new UnsupportedOperationException("当前实现不支持下载电子回单");
   }
 }

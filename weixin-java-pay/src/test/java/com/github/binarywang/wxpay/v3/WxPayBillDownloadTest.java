@@ -5,12 +5,18 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
+import com.github.binarywang.wxpay.bean.merchanttransfer.ElectronicBillResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceApacheHttpImpl;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceHttpComponentsImpl;
 import com.github.binarywang.wxpay.service.impl.WxPayServiceJoddHttpImpl;
+import com.github.binarywang.wxpay.v3.util.Sm2Provider;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import org.apache.commons.codec.binary.Hex;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
 import org.apache.http.ProtocolVersion;
@@ -212,5 +218,62 @@ public class WxPayBillDownloadTest {
   @Test(expectedExceptions = UnsupportedOperationException.class)
   public void unsupportedClientDoesNotReturnNull() throws Exception {
     new WxPayServiceJoddHttpImpl().applySubMerchantFundFlowBill("test", FundBillRequest.builder().build());
+  }
+
+  @Test
+  public void downloadVerifiedElectronicBill() throws Exception {
+    String[] urls = {BASE + "/v3/transferdownload/signfile?token=test%2Bdata%3D&x=1",
+      "https://api2.mch.weixin.qq.com/v3/transferbilldownload/file?token=test%2Bvalue"};
+    Path dir = Files.createTempDirectory("wx-receipt");
+    Path target = dir.resolve("bill.pdf");
+    try {
+      for (WxPayService service : clients()) {
+        for (String algorithm : new String[]{"SHA256", "SM3", "SHA1"}) {
+          String url = urls["SHA1".equals(algorithm) ? 0 : 1];
+          MessageDigest digest = "SM3".equals(algorithm) ? MessageDigest.getInstance("SM3", Sm2Provider.get())
+            : MessageDigest.getInstance("SHA1".equals(algorithm) ? "SHA-1" : "SHA-256");
+          String expected = Hex.encodeHexString(digest.digest(DATA)).toUpperCase(java.util.Locale.ROOT);
+          ElectronicBillResult bill = ElectronicBillResult.builder().downloadUrl(url).signatureStatus("FINISHED")
+            .hashType(algorithm).hashValue(expected).build();
+          Reply reply = new Reply(DATA, "application/pdf");
+          configure(service, reply, url);
+          service.getMerchantTransferService().downloadElectronicBill(bill, target.toFile());
+          assertEquals(Files.readAllBytes(target), DATA);
+          assertEquals(reply.closes, 1);
+        }
+      }
+    } finally {
+      Files.deleteIfExists(target);
+      Files.delete(dir);
+    }
+  }
+
+  @Test
+  public void failedReceiptValidationPreservesTargetAndClosesResponse() throws Exception {
+    String url = BASE + "/v3/transferdownload/signfile?token=placeholder";
+    Path dir = Files.createTempDirectory("wx-receipt");
+    Path target = dir.resolve("existing.pdf");
+    try {
+      Files.write(target, DATA);
+      for (byte[] bytes : new byte[][]{new byte[]{1}, new byte[0]}) {
+        WxPayService service = new WxPayServiceApacheHttpImpl();
+        Reply reply = new Reply(bytes, "application/pdf");
+        configure(service, reply, url);
+        ElectronicBillResult bill = ElectronicBillResult.builder().signatureStatus("FINISHED")
+          .hashType("SHA256").hashValue(Hex.encodeHexString(MessageDigest.getInstance("SHA-256").digest()))
+          .downloadUrl(url).build();
+        try {
+          service.getMerchantTransferService().downloadElectronicBill(bill, target.toFile());
+          fail("Invalid receipt must be rejected");
+        } catch (WxPayException e) {
+          assertFalse(e.getMessage().contains("placeholder"));
+        }
+        assertEquals(Files.readAllBytes(target), DATA);
+        assertEquals(reply.closes, 1);
+      }
+    } finally {
+      Files.deleteIfExists(target);
+      Files.delete(dir);
+    }
   }
 }
