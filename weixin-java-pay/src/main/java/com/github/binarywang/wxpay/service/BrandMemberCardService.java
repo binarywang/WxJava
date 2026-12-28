@@ -28,4 +28,14 @@ public interface BrandMemberCardService {
    */
   MembershipTemplatePage listTemplates(
     String brandId, String state, Integer offset, Integer limit) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336974">查询会员卡模板信息</a>。
+   *
+   * @param brandId 品牌ID
+   * @param cardId 会员卡模板ID
+   * @return 模板详情及会员中心、权益和开卡设置
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MembershipTemplate getTemplate(String brandId, String cardId) throws WxPayException;
 }

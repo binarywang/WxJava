@@ -120,4 +120,20 @@ public class BrandMemberCardServiceTest {
   public void rejectsOversizedPage() throws Exception {
     service.listTemplates("01", null, 0, 21);
   }
+
+  @Test
+  public void readsTemplateByBrandAndCard() throws Exception {
+    client.expect("GET", "/v3/brand/partner/card-member/cards/a%2Fb?brand_id=b%2B1",
+      "{\"card_id\":\"a/b\",\"purchase_membership\":true,\"purchase_information\":{\"price\":1234},"
+        + "\"points_information\":{\"jump_appid\":\"app\"},\"balance_information\":{\"jump_path\":\"pages/money\"}}");
+    MembershipTemplate result = service.getTemplate("b+1", "a/b");
+    assertEquals(result.getPurchaseInformation().getPrice().longValue(), 1234L);
+    assertEquals(result.getPointsInformation().getJumpAppid(), "app");
+    assertEquals(result.getBalanceInformation().getJumpPath(), "pages/money");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresCardId() throws Exception {
+    service.getTemplate("01", "..");
+  }
 }

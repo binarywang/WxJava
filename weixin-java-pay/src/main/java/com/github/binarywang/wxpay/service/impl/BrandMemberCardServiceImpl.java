@@ -119,4 +119,19 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     }
     return GSON.fromJson(payService.getV3(url + page(offset, limit)), MembershipTemplatePage.class);
   }
+
+  private String pathId(String id) throws WxPayException {
+    if (StringUtils.isBlank(id) || ".".equals(id) || "..".equals(id)) {
+      throw new WxPayException("路径中的标识不能为空或相对路径");
+    }
+    return SensitiveRequestUtils.encodeQueryValue(id).replace("+", "%20");
+  }
+
+  @Override
+  public MembershipTemplate getTemplate(String brandId, String cardId) throws WxPayException {
+    requireBrand(brandId);
+    String path = String.format("/v3/brand/partner/card-member/cards/%s", pathId(cardId));
+    String url = payService.getPayBaseUrl() + path + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId);
+    return GSON.fromJson(payService.getV3(url), MembershipTemplate.class);
+  }
 }
