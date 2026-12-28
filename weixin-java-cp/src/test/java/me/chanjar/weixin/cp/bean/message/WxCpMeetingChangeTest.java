@@ -46,6 +46,7 @@ public class WxCpMeetingChangeTest {
       {"pause_recording", WxCpConsts.MeetingChangeType.PAUSE_RECORDING},
       {"resume_recording", WxCpConsts.MeetingChangeType.RESUME_RECORDING},
       {"delete_recording", WxCpConsts.MeetingChangeType.DELETE_RECORDING},
+      {"cancel_enroll", WxCpConsts.MeetingChangeType.CANCEL_ENROLL},
     };
   }
 
@@ -142,5 +143,12 @@ public class WxCpMeetingChangeTest {
     assertEquals(event.getUploadInfo().get(1).getMediumUrl(), "second");
     assertEquals(event.getUploadInfo().get(1).getUploadStatus().intValue(), 1);
     assertNull(event.getUploadInfo().get(1).getErrorMsg());
+  }
+
+  @Test
+  public void readsCancelledEnrollment() {
+    WxCpXmlMessage event = parse("cancel_enroll", "<EnrollId><![CDATA[0003]]></EnrollId>");
+    assertEquals(event.getEnrollId(), "0003");
+    assertNull(event.getFromUserTmpOpenId());
   }
 }
