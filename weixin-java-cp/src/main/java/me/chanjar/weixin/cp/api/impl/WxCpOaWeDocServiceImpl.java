@@ -15,6 +15,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.File;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -461,5 +462,17 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     request.addProperty("docid", docId);
     request.add("rule_id_list", WxCpGsonBuilder.create().toJsonTree(ruleIds));
     return postSheetPrivilege(WEDOC_SMARTSHEET_DELETE_RULE, request, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpWeDocVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
+    if (userIds == null || userIds.isEmpty() || userIds.size() > 100
+      || userIds.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("须提供1到100个非空成员ID");
+    }
+    JsonObject request = new JsonObject();
+    request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_BATCH_DEL);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipResult.class);
   }
 }

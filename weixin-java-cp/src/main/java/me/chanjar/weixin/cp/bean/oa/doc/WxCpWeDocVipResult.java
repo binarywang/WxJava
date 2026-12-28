@@ -8,14 +8,14 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 
 import java.util.List;
 
-/** 企业微信文档高级功能账号分配结果。 */
+/** 企业微信文档高级功能账号分配或撤销结果。 */
 @Getter
 @Setter
 @Accessors(chain = true)
 public class WxCpWeDocVipResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 
-  /** 包括此前已分配的成员。 */
+  /** 操作成功的成员，分配时包括此前已分配的成员。 */
   @SerializedName("succ_userid_list")
   private List<String> successUserIdList;
 

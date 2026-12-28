@@ -708,4 +708,17 @@ public interface WxCpOaWeDocService {
   default WxCpBaseResp smartSheetDeletePrivilegeRules(String docId, List<Long> ruleIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持删除智能表格成员额外权限规则");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99517">文档批量撤销高级功能账号</a>。
+   * 仅限已配置文档调用权限的自建应用。
+   *
+   * @param userIds 应用可见范围内的成员ID，单次最多100名
+   * @return 成功和失败的成员ID列表
+   * @throws IllegalArgumentException 成员列表为空、含空白ID或超过100名
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpWeDocVipResult batchDeleteVipUsers(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持文档批量撤销高级功能账号");
+  }
 }

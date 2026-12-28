@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.doc.WxCpWeDocVipResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -28,5 +29,20 @@ public class WxCpWeDocVipTest {
     WxCpWeDocVipResult result = new WxCpOaWeDocServiceImpl(cp).batchAddVipUsers(Arrays.asList("one", "two"));
     assertEquals(result.getSuccessUserIdList().get(0), "one");
     assertEquals(result.getFailedUserIdList().get(0), "two");
+  }
+
+  @Test
+  public void batchDeleteVipUsersReadsPartialSuccess() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/wedoc/vip/batch_del", "{\"userid_list\":[\"one\",\"two\"]}"))
+      .thenReturn("{\"errcode\":0,\"succ_userid_list\":[\"one\"],\"fail_userid_list\":[\"two\"]}");
+    WxCpWeDocVipResult result = new WxCpOaWeDocServiceImpl(cp).batchDeleteVipUsers(Arrays.asList("one", "two"));
+    assertTrue(result.success());
+    assertEquals(result.getSuccessUserIdList(), Collections.singletonList("one"));
+    assertEquals(result.getFailedUserIdList(), Collections.singletonList("two"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void batchDeleteVipUsersChecksMemberCount() throws Exception {
+    new WxCpOaWeDocServiceImpl(cp).batchDeleteVipUsers(Collections.nCopies(101, "u"));
   }
 }

@@ -106,4 +106,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideMeetingLinksAndAttendees() throws Exception {
     assertSensitiveLogs("meeting/get_customer_short_url", "meeting/create");
   }
+
+  @Test
+  public void shouldHideDocumentVipMembers() throws Exception {
+    assertSensitiveLogs("wedoc/vip/list", "wedoc/vip/batch_del");
+  }
 }
