@@ -334,6 +334,19 @@ def phone_openid(source, offset, end):
   return "unknown"
 
 
+STATE_CONSUMPTION = re.compile(
+    r"\b(?:consumeState|(?:states|sessions)\s*\.\s*consume)\s*\(([^(){};]{0,512})\)")
+
+
+def oauth_state(source, offset, bounds):
+  """Report lexical order only. Skip nested arguments and calls without a direct state argument."""
+  for match in STATE_CONSUMPTION.finditer(source, bounds.body, bounds.end):
+    if any(arg.strip() == "state" for arg in match[1].split(",")):
+      return {"oauthState": "before" if match.end() <= offset else "after",
+              "oauthStateLine": source.count("\n", 0, match.start()) + 1}
+  return {"oauthState": "unknown"}
+
+
 def sites(source, relative, scenarios, ranges, injected=None):
   for name, sdk, _, offset, channel, bounds in sdk_calls(source, scenarios, ranges):
     observed = {}
@@ -343,6 +356,8 @@ def sites(source, relative, scenarios, ranges, injected=None):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
+    if name in ("mp-oauth", "cp-oauth"):
+      site.update(oauth_state(source, offset, bounds))
     if injected and (offset, sdk) in injected:
       site["sdk"] = sdk
       site["injection"] = injected[(offset, sdk)]

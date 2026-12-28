@@ -41,6 +41,8 @@ def metrics(step):
   }
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
+  if step["scenario"] in ("mp-oauth", "cp-oauth"):
+    gaps["oauthState"] = review.get("oauthStateWarnings", 0)
   evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"],
               "starterTestPassed": int(starter == "passed")}
   for check in RULES.get(step["scenario"], (None, ()))[1]:

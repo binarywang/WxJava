@@ -41,6 +41,11 @@ class BusinessTests(unittest.TestCase):
         self.assertEqual(len(business["sites"]), 1)
         site = business["sites"][0]
         self.assertIn(business["anchor"], source.splitlines()[site["line"] - 1])
+        if name in ("cp-oauth", "mp-oauth"):
+          self.assertEqual(site["oauthState"], "before")
+          self.assertIn("states.consume(", source.splitlines()[site["oauthStateLine"] - 1])
+        else:
+          self.assertNotIn("oauthState", site)
         for check in business["checks"]:
           self.assertTrue(check["id"] and check["verify"] and check["regression"])
         if name in ("multi-tenant", "multi-account"):
@@ -112,6 +117,54 @@ class Entry {
     self.assertFalse(self.review("miniapp-phone")["business"]["sites"])
     self.java.write_text(self.java.read_text().replace("cn.binarywang.wx.miniapp.api", "example"))
     self.assertFalse(self.review("miniapp-login")["business"]["sites"])
+
+  def test_state_consumption_is_relative_to_each_exchange(self):
+    self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;
+class Entry {
+  void callback(WxCpService wx, String state) {
+    wx.getOauth2Service().getUserInfo(first);
+    if (!sessions.consumeState(
+        corpId, agentId, browser, state)) return;
+    wx.getOauth2Service().getUserInfo(second);
+  }
+  void other(WxCpService wx, String state) {
+    // states.consume(state)
+    String ignored = "sessions.consumeState(privateValue, state)";
+    if (blank(state) || !verifyState(state)) return;
+    sessions.consumeState(unrelated);
+    wx.getOauth2Service().getUserInfo(third);
+  }
+  void nested(WxCpService wx, String state) {
+    sessions.consumeState(state, wx.getOauth2Service().getUserInfo(last));
+  }
+}""")
+    review = self.review("cp-oauth")
+    sites = review["business"]["sites"]
+    self.assertEqual([(s["oauthState"], s.get("oauthStateLine")) for s in sites],
+                     [("after", 5), ("before", 5), ("unknown", None), ("unknown", None)])
+    self.assertEqual(review["oauthStateWarnings"], 3)
+    self.assertNotIn("privateValue", json.dumps(review))
+
+  def test_state_consumption_review_tracks_fixes_and_regressions(self):
+    def run(body, baseline=None):
+      self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void callback(WxMpService wx, String state) { %s }
+}""" % body)
+      return plan(ROOT, self.root, None, "mp-oauth", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    exchange = "wx.getOAuth2Service().getAccessToken(code);"
+    consume = "if (!states.consume(appId, browser, state)) return;"
+    before = run("if (blank(state)) return;" + exchange)
+    self.assertEqual(before["snapshot"]["scenarios"]["mp-oauth"]["gaps"]["oauthState"], 1)
+    self.assertIn("一次性消费", handoff(before)["markdown"])
+    self.assertTrue(any("oauthState" in hint for hint in before["steps"][0]["review"]["pending"]))
+    fixed = run(consume + exchange, before["snapshot"])
+    self.assertEqual([item["metric"] for item in fixed["incremental"]["improvements"]], ["oauthState"])
+    self.assertNotIn("oauthStateWarnings", fixed["steps"][0]["review"])
+    after = run(exchange + consume, fixed["snapshot"])
+    self.assertEqual([item["metric"] for item in after["incremental"]["regressions"]], ["oauthState"])
+    self.assertEqual(after["steps"][0]["review"]["business"]["sites"][0]["oauthState"], "after")
 
   def test_phone_openid_argument_is_local_to_each_sdk_call(self):
     self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaService;

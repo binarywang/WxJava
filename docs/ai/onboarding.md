@@ -337,6 +337,16 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
+审查[公众号](scenarios/mp-oauth.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，`observed.state` 可能只命中了判空代码。逐处查看 `business.sites[].oauthState`，对照授权码兑换行 `line` 和消费调用行 `oauthStateLine`。
+
+| oauthState | 如何复核 |
+|---|---|
+| before | 消费调用写在兑换前。检查所有执行分支是否都要求消费成功，失败时是否立即返回 |
+| after | 只在兑换后看到消费调用。检查是否已提前请求微信，用过期和重复回调验证请求次数为零 |
+| unknown | 同一方法中未识别到直接消费。沿调用链检查拦截器、业务封装和会话存储 |
+
+工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after` 和 `unknown`。含 `mp-oauth` 或 `cp-oauth` 的旧快照缺少该指标时，用同版工具重建基线。
+
 审查[小程序手机号绑定](scenarios/miniapp-phone.md)时，即使同一方法出现 `openId`，也要逐处看 `business.sites[].phoneOpenId`。例如先查出绑定，再调用 `getPhoneNumber(code)` 仍会标为 `omitted`。
 
 | phoneOpenId | 处理方式 |
