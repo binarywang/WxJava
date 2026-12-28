@@ -27,6 +27,19 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           await self.check_tools(session)
           project = Path(options[options.index("--project") + 1])
           with tempfile.TemporaryDirectory(dir=project) as tmp:
+            service = Path(tmp) / "PayAppService.java"
+            source = (ROOT / "docs/ai/templates/pay-app/PayAppService.java").read_text()
+            service.write_text(source.replace('"prepayid"', '"prepayId"'))
+            app = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={}, review=True)
+            review = app["steps"][0]["review"]
+            self.assertEqual(review["appLaunchWarnings"], 1)
+            issue, = review["business"]["sites"][0]["appLaunchIssues"]
+            self.assertEqual(issue["field"], "prepayid")
+            self.assertEqual(issue["getter"], "getPrepayId")
+            service.write_text(source)
+            fixed = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={}, review=True)
+            self.assertNotIn("appLaunchWarnings", fixed["steps"][0]["review"])
+          with tempfile.TemporaryDirectory(dir=project) as tmp:
             lib = Path(tmp)
             coords = "<groupId>example</groupId><artifactId>parent</artifactId><version>${revision}</version>"
             sdk = "<groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>"

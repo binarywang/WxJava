@@ -15,6 +15,16 @@ class Check(NamedTuple):
   regression: str
 
 
+APP_GETTERS = {
+  "appid": "getAppid", "partnerid": "getPartnerId", "prepayid": "getPrepayId", "package": "getPackageValue",
+  "noncestr": "getNoncestr", "timestamp": "getTimestamp", "sign": "getSign",
+}
+APP_KEYS = {key: key for key in APP_GETTERS}
+APP_KEYS.update(partnerId="partnerid", prepayId="prepayid", packageValue="package", appId="appid",
+                nonceStr="noncestr", timeStamp="timestamp")
+APP_LITERALS = frozenset(f'"{key}"' for key in APP_KEYS)
+
+
 BINDING = Check("app_identity", ("appId", "openId", "identityPair"),
                 "核对服务端取得的非空 OpenID 和当前应用 AppID 是否共同确定绑定，再签发会话。",
                 "两个 AppID 使用同一 OpenID 时账号不串用，同一应用并发首次登录只创建一份绑定。")
@@ -250,7 +260,7 @@ for scenario, channel in CHANNELS.items():
                         "核对终端 IP 来自受信代理链，并按实际浏览器设置 H5 场景。",
                         "伪造请求参数或转发头不能覆盖服务端取得的终端 IP，缺失地址时不下单。"))
   if channel == "APP":
-    checks.append(Check("app_launch", ("getPartnerId", "getPrepayId", "getPackageValue", "getSign"),
+    checks.append(Check("app_launch", tuple(APP_GETTERS.values()),
                         "核对移动应用 AppID、商户号和 APP 调起字段，保留 SDK 的签名和原始参数。",
                         "校验 HTTP 响应键名与类型，错配应用或商户、缺少签名时不返回调起参数。"))
   RULES[scenario] = ("createOrderV3", tuple(checks))
@@ -367,7 +377,29 @@ def oauth_state(source, offset, bounds):
   return {"oauthState": "unknown"}
 
 
-def sites(source, relative, scenarios, ranges, injected=None):
+def app_launch_issues(keyed, bounds, offset):
+  """Only inspect direct writes from a single APP result to a returned local map."""
+  assigned = re.search(r'\b([\w$]+)\s*=\s*$', keyed[bounds.body:offset])
+  body = keyed[offset:bounds.end]
+  if not assigned or len(re.findall(r'\bcreateOrderV3\s*\(', keyed[bounds.body:bounds.end])) != 1:
+    return []
+  returned = set(re.findall(r'\breturn\s+([\w$]+)\s*;', body)) - {"null"}
+  if len(returned) != 1:
+    return []
+  target = re.escape(returned.pop())
+  result = re.escape(assigned[1])
+  writes = re.compile(rf'(?<![\w$.]){target}\s*\.\s*put\s*\(\s*"([a-zA-Z]+)"\s*,\s*'
+                      rf'{result}\s*\.\s*(get\w+)\s*\(\s*\)\s*\)')
+  issues = {}
+  for match in writes.finditer(body):
+    key = APP_KEYS.get(match[1])
+    if key and (key != match[1] or APP_GETTERS[key] != match[2]):
+      issues.setdefault(key, {"field": key, "getter": APP_GETTERS[key],
+                              "line": keyed.count("\n", 0, offset + match.start()) + 1})
+  return list(issues.values())
+
+
+def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
   for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
     if channel and channel["channel"] != CHANNELS[name]:
@@ -384,6 +416,10 @@ def sites(source, relative, scenarios, ranges, injected=None):
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     observed.update(observations(source, bounds, RULES[name][1]))
     site["observed"] = observed
+    if name == "pay-app" and channel and keyed:
+      issues = app_launch_issues(keyed, bounds, offset)
+      if issues:
+        site["appLaunchIssues"] = issues
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
     if name in AUTHORIZATION_METHODS:

@@ -57,6 +57,10 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 “PC 网站扫码支付”使用 [Native 下单](scenarios/pay-native.md)。已有收款二维码时，查询状态只需 `pay-order-query`。
 
+检查[原生 APP 支付](scenarios/pay-app.md)时，若方法只下单一次、用返回结果的 getter 直接写入并返回同一个 Map，`review.business.sites[].appLaunchIssues` 会标出可识别的键名或取值错误。按 `line` 定位，核对 `field` 和 `getter`。例如把 `fields.put("partnerId", result.getPartnerId())` 的键改为 `"partnerid"`，保留原字符串值。
+
+`review.appLaunchWarnings` 和快照的 `gaps.appLaunch` 按已列出的调用位置及字段计数。旧 APP 快照需用同版工具重建。审查只识别七个标准键和常见驼峰写法，跳过动态键、DTO 及跨方法转换，也无法确认字段齐全。无警告时仍需用 [MockMvc 测试](templates/README.md#原生-app-支付)核对实际 HTTP 响应。
+
 境内普通商户 V3 要接入完整收款流程时，可直接说“PC 网站扫码支付，出码、查单和通知”。工具会按下单、只读查单、接收支付通知的顺序返回 `template.scenarios`，可按 [Native 组合示例](templates/README.md#native-扫码支付)一次导出。对应的向导参数是 `{"topic":"payment","answers":{"merchant":"direct","channel":"native-query","refund":"no","sharing":"no"}}`。已有下单系统时改用 `channel=existing`，保留原下单逻辑。
 
 “微信内 H5 支付”和“公众号网页支付”使用 [JSAPI 下单](scenarios/pay-jsapi.md)，需有支付 AppID 下的付款人 OpenID。“微信外手机浏览器支付”使用 [H5 下单](scenarios/pay-h5.md)，在浏览器跳转。只说“H5 支付”时工具会列出 H5 示例，接入前确认页面确实在微信外打开。

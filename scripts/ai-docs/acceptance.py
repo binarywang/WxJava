@@ -43,6 +43,8 @@ def metrics(step):
   }
   if step["scenario"] in CHANNELS:
     gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
+  if step["scenario"] == "pay-app":
+    gaps["appLaunch"] = review.get("appLaunchWarnings", 0)
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
   if "authorization" in business:

@@ -756,6 +756,41 @@ class Entry {
     query = plan(ROOT, self.root, None, "pay-order-query", {}, review=True, with_snapshot=True)
     self.assertNotIn("paymentChannel", query["snapshot"]["scenarios"]["pay-order-query"]["gaps"])
 
+  def test_app_launch_review_follows_the_returned_map_and_app_result(self):
+    def check(mapping, baseline=None):
+      self.java.write_text(PAY_IMPORT + """import static com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum.APP;
+class Entry {
+  Map<String,String> create(WxPayService pay) {
+    AppResult result = pay.createOrderV3(APP, request);
+    Map<String,String> fields = new HashMap<>();
+    audit.put("partnerId", result.getPartnerId());
+    fields.put("packageValue", other.getPackageValue());
+    fields.put("internal-name", result.getPrepayId());
+    fields.put(dynamic, result.getAppid());
+    // fields.put("prepayId", result.getPrepayId());
+    String ignored = "fields.put(\\"packageValue\\", result.getPackageValue());";
+    """ + mapping + """
+    return fields;
+  }
+}""")
+      return plan(ROOT, self.root, None, "pay-app", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    correct = 'fields.put("partnerid", result.getPartnerId());'
+    before = check(correct)
+    self.assertNotIn("appLaunchWarnings", before["steps"][0]["review"])
+    changed = check('fields.put("partnerId", result.getPartnerId());\n'
+                    '    fields.put("timestamp", result.getNoncestr());', before["snapshot"])
+    review = changed["steps"][0]["review"]
+    self.assertEqual(review["appLaunchWarnings"], 2)
+    self.assertEqual(review["business"]["sites"][0]["appLaunchIssues"], [
+      {"field": "partnerid", "getter": "getPartnerId", "line": 13},
+      {"field": "timestamp", "getter": "getTimestamp", "line": 14}])
+    self.assertNotIn("internal-name", json.dumps(changed))
+    self.assertIn("getTimestamp()", handoff(changed)["markdown"])
+    self.assertEqual([r["metric"] for r in changed["incremental"]["regressions"]], ["appLaunch"])
+    fixed = check(correct + '\n    fields.put("timestamp", result.getTimestamp());', changed["snapshot"])
+    self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["appLaunch"])
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;

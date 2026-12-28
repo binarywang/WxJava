@@ -25,8 +25,8 @@ TRADE_TYPE = re.compile(r"\s*(?P<matcher>(?:[\w.]+\.)?eq\s*\(\s*)?(?:[\w.]+\.)?T
                         r"(?P<channel>\w+)\s*(?(matcher)\)\s*),")
 
 
-def clean(source):
-  source = IGNORED.sub(lambda m: " " + "\n" * m[0].count("\n"), source)
+def clean(source, *, keep_literals=()):
+  source = IGNORED.sub(lambda m: m[0] if m[0] in keep_literals else " " + "\n" * m[0].count("\n"), source)
   if "createOrderV3" not in source:
     return source
   imports = set(STATIC_TRADE.findall(source))

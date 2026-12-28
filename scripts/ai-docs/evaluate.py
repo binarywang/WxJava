@@ -12,6 +12,7 @@ from typing import NamedTuple, Optional
 import xml.etree.ElementTree as ET
 from zipfile import BadZipFile, ZipFile
 
+from business import APP_GETTERS
 from doctor import ROOT, dependencies
 
 TEMPLATES = Path(__file__).resolve().parent / "evaluation"
@@ -198,12 +199,6 @@ def classpath(artifact):
     paths.extend(p for p in tests.split(os.pathsep)
                  if Path(p).name.startswith(("mockito-core-", "byte-buddy-agent-", "objenesis-")))
   return os.pathsep.join(paths)
-
-
-APP_GETTERS = {
-  "appid": "getAppid", "partnerid": "getPartnerId", "prepayid": "getPrepayId", "package": "getPackageValue",
-  "noncestr": "getNoncestr", "timestamp": "getTimestamp", "sign": "getSign",
-}
 
 
 def diagnostic(stage, name, stderr):

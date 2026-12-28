@@ -109,6 +109,10 @@ def handoff(result, *, env_checklist=False):
       if review.get("paymentChannelWarnings"):
         lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
+      if review.get("appLaunchWarnings"):
+        fields = sorted({f"`{issue['field']}` 对应 `{issue['getter']}()`"
+                         for site in review["business"]["sites"] for issue in site.get("appLaunchIssues", [])})
+        lines.append("- 请核对 APP 调起字段映射，" + "，".join(fields) + "。用 HTTP 测试确认键名与字符串值。")
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")
