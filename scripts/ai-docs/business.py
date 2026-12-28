@@ -299,7 +299,7 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def sdk_calls(source, scenarios, ranges, *, include_authorization=False):
+def sdk_calls(source, scenarios, ranges, *, review=False):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
   if not active or "Wx" not in source:
@@ -312,11 +312,12 @@ def sdk_calls(source, scenarios, ranges, *, include_authorization=False):
     method = chain.split(".")[-1]
     for name, target in active.items():
       anchor, _ = RULES[name]
-      if method != anchor and not (include_authorization and method == AUTHORIZATION_METHODS.get(name)):
+      if method != anchor and not (review and method == AUTHORIZATION_METHODS.get(name)):
         continue
       if chain not in target.get(sdk, ()):
         continue
-      if not channel or channel["channel"] == CHANNELS.get(name):
+      if (not channel or channel["channel"] == CHANNELS.get(name)
+          or (review and name in CHANNELS and channel["channel"] in CHANNELS.values())):
         yield name, sdk, chain, offset, channel, bounds
 
 
@@ -359,8 +360,11 @@ def oauth_state(source, offset, bounds):
 
 
 def sites(source, relative, scenarios, ranges, injected=None):
-  for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, include_authorization=True):
+  for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
+    if channel and channel["channel"] != CHANNELS[name]:
+      yield name, dict(site, channel=channel["channel"]), None
+      continue
     if chain.split(".")[-1] == AUTHORIZATION_METHODS.get(name):
       # The entry can be in a different controller. Keep it out of callback traces and state counts.
       yield name, site, None

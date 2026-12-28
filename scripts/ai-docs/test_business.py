@@ -704,6 +704,31 @@ class App {
       self.assertFalse(self.review("pay-app")["business"]["sites"][0]["observed"])
       self.assertTrue(self.review("pay-native")["business"]["sites"])
 
+  def test_other_checkout_channels_are_hints_not_implementation_evidence(self):
+    self.java.write_text(PAY_IMPORT + """class Entry {
+  void create(WxPayService pay) {
+    pay.createOrderV3(TradeTypeEnum.H5, request);
+    pay.createOrderV3(TradeTypeEnum.PRIVATE_VALUE, request);
+  }
+}""")
+    result = plan(ROOT, self.root, None, "pay-native", {}, review=True)
+    review = result["steps"][0]["review"]
+    self.assertFalse(review["calls"] or review["business"]["sites"])
+    self.assertEqual(review["otherPaymentChannels"], {
+        "expected": "NATIVE", "sites": [{"channel": "H5", "file": "Entry.java", "line": 4}], "truncated": False})
+    self.assertNotIn("PRIVATE_VALUE", json.dumps(review))
+    text = handoff(result)["markdown"]
+    self.assertIn("H5", text)
+    self.assertIn("NATIVE", text)
+    self.assertNotIn("Entry.java", text)
+    self.assertNotIn("otherPaymentChannels", self.review("pay-h5"))
+    self.assertNotIn("otherPaymentChannels", self.review("pay-order-query"))
+    self.java.write_text(PAY_IMPORT + "class Entry { void create(WxPayService pay) {\n"
+                         + "pay.createOrderV3(TradeTypeEnum.H5, request);\n" * 8 + "} }")
+    other = self.review("pay-app")["otherPaymentChannels"]
+    self.assertTrue(other["truncated"])
+    self.assertEqual(len(other["sites"]), 5)
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;
@@ -715,11 +740,14 @@ class App {
 }''')
     review = self.review("pay-native")
     self.assertEqual(review["calls"][0]["line"], 6)
+    self.assertNotIn("otherPaymentChannels", review)
     native = review["business"]["sites"]
     self.assertEqual([row["line"] for row in native], [6, 7])
     self.assertEqual(native[0]["observed"], {"TradeTypeEnum.NATIVE": 6})
     self.assertNotIn("TradeTypeEnum.NATIVE", native[1]["observed"])
-    self.assertEqual(len(self.review("pay-jsapi")["business"]["sites"]), 1)
+    dynamic = self.review("pay-jsapi")
+    self.assertEqual(len(dynamic["business"]["sites"]), 1)
+    self.assertNotIn("otherPaymentChannels", dynamic)
     self.java.write_text(self.java.read_text().replace("pay.createOrderV3(channel, request);", ""))
     jsapi = self.review("pay-jsapi")
     self.assertFalse(jsapi["calls"] or jsapi["business"]["sites"])

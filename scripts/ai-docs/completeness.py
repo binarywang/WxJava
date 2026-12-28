@@ -7,13 +7,13 @@ import re
 if __package__:
   from .business import AUTHORIZATION_METHODS, RULES, business_review, sites
   from .doctor import configuration_entries
-  from .reuse import clean, method_ranges
+  from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 else:
   from business import AUTHORIZATION_METHODS, RULES, business_review, sites
   from doctor import configuration_entries
-  from reuse import clean, method_ranges
+  from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
   from templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 
@@ -119,7 +119,10 @@ def collect(path, relative, scenarios, evidence, startup):
     ranges = list(method_ranges(source))
     injected = evidence["graph"].add(relative.as_posix(), source, ranges)
   for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected):
-    entries = evidence["business" if method is not None else "authorizations"].setdefault(name, [])
+    group = "business" if method is not None else "authorizations"
+    if "channel" in site:
+      group = "otherPaymentChannels"
+    entries = evidence.setdefault(group, {}).setdefault(name, [])
     entries.append((site, method))
     entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
     del entries[6:]
@@ -450,7 +453,13 @@ def summarize(step, dependency, evidence, resolved):
     if any("injection" in site for site in review["business"]["sites"]):
       pending.append("按 injection 行号核对 SDK 注入点、限定条件及实际使用的微信账号")
     if not review["business"]["sites"]:
-      pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
+      other = evidence.get("otherPaymentChannels", {}).get(scenario, [])
+      if other:
+        review["otherPaymentChannels"] = {"expected": CHANNELS[scenario], "sites": [site for site, _ in other[:5]],
+                                          "truncated": len(other) > 5}
+        pending.append(f"未定位 {CHANNELS[scenario]} 下单，请按 otherPaymentChannels 核对已有渠道和调用入口")
+      else:
+        pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
     if scenario == "miniapp-phone":
       warnings = sum(site["phoneOpenId"] != "argument" for site in review["business"]["sites"])
       if warnings:

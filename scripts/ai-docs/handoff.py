@@ -99,6 +99,11 @@ def handoff(result, *, env_checklist=False):
       lines.append("- 适配示例未通过编译预检，需在项目中核查依赖和调用方式。")
     if "review" in step:
       review = step["review"]
+      other = review.get("otherPaymentChannels")
+      if other:
+        channels = "、".join(sorted({site["channel"] for site in other["sites"]}))
+        lines.append(f"- 未定位 `{other['expected']}` 下单，已发现其他渠道（{channels}）。"
+                     "核对入口及返回值，保留仍在使用的渠道，单独验证目标渠道。")
       for check in review.get("configurationChecks", []):
         lines.append(f"- `{check['key']}` {check['next']}。")
       if review.get("phoneOpenIdWarnings"):
