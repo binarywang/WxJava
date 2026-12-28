@@ -4,8 +4,10 @@ import json
 
 if __package__:
   from .business import RULES
+  from .reuse import CHANNELS
 else:
   from business import RULES
+  from reuse import CHANNELS
 
 
 def metrics(step):
@@ -39,6 +41,8 @@ def metrics(step):
     "injectionWarnings": sum(row["reason"] not in ("singleMatch", "noCandidates")
                              for row in review.get("injectionChecks", [])),
   }
+  if step["scenario"] in CHANNELS:
+    gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
   if step["scenario"] == "miniapp-phone":
     gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
   if "authorization" in business:

@@ -729,6 +729,33 @@ class App {
     self.assertTrue(other["truncated"])
     self.assertEqual(len(other["sites"]), 5)
 
+  def test_dynamic_payment_channel_requires_runtime_evidence(self):
+    def check(argument, baseline=None):
+      self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void create(WxPayService pay) {
+    pay.createOrderV3(TradeTypeEnum.NATIVE, first);
+    pay.createOrderV3(""" + argument + """, second);
+  }
+}""")
+      return plan(ROOT, self.root, None, "pay-native", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    before = check("TradeTypeEnum.NATIVE")
+    self.assertEqual(before["snapshot"]["scenarios"]["pay-native"]["gaps"]["paymentChannel"], 0)
+    changed = check("privateSelection()", before["snapshot"])
+    review = changed["steps"][0]["review"]
+    self.assertEqual([site["paymentChannel"] for site in review["business"]["sites"]], ["NATIVE", "unknown"])
+    self.assertEqual(review["paymentChannelWarnings"], 1)
+    self.assertIn("paymentChannel", " ".join(review["pending"]))
+    self.assertIn("下单渠道", handoff(changed)["markdown"])
+    self.assertNotIn("privateSelection", json.dumps(changed))
+    self.assertEqual([row["metric"] for row in changed["incremental"]["regressions"]], ["paymentChannel"])
+    fixed = check("TradeTypeEnum.NATIVE", changed["snapshot"])
+    self.assertEqual([row["metric"] for row in fixed["incremental"]["improvements"]], ["paymentChannel"])
+    self.assertNotIn("paymentChannelWarnings", fixed["steps"][0]["review"])
+    query = plan(ROOT, self.root, None, "pay-order-query", {}, review=True, with_snapshot=True)
+    self.assertNotIn("paymentChannel", query["snapshot"]["scenarios"]["pay-order-query"]["gaps"])
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;

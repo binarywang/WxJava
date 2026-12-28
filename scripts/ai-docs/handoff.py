@@ -106,6 +106,9 @@ def handoff(result, *, env_checklist=False):
                      "核对入口及返回值，保留仍在使用的渠道，单独验证目标渠道。")
       for check in review.get("configurationChecks", []):
         lines.append(f"- `{check['key']}` {check['next']}。")
+      if review.get("paymentChannelWarnings"):
+        lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
+                     "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")

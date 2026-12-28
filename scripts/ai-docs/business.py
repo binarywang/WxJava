@@ -370,6 +370,8 @@ def sites(source, relative, scenarios, ranges, injected=None):
       yield name, site, None
       continue
     observed = {}
+    if name in CHANNELS:
+      site["paymentChannel"] = CHANNELS[name] if channel else "unknown"
     if channel:
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     observed.update(observations(source, bounds, RULES[name][1]))

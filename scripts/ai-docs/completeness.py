@@ -460,6 +460,11 @@ def summarize(step, dependency, evidence, resolved):
         pending.append(f"未定位 {CHANNELS[scenario]} 下单，请按 otherPaymentChannels 核对已有渠道和调用入口")
       else:
         pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
+    if scenario in CHANNELS:
+      warnings = sum(site["paymentChannel"] == "unknown" for site in review["business"]["sites"])
+      if warnings:
+        review["paymentChannelWarnings"] = warnings
+        pending.append(f"按 business.sites 的 paymentChannel 追踪动态参数，验证目标入口传入 {CHANNELS[scenario]}")
     if scenario == "miniapp-phone":
       warnings = sum(site["phoneOpenId"] != "argument" for site in review["business"]["sites"])
       if warnings:

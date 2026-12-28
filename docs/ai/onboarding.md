@@ -51,6 +51,10 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 已有项目可用 `plan --review` 检查渠道。若只找到其他渠道的下单调用，`review.otherPaymentChannels` 会给出目标渠道和最多五处相关调用位置。例如已有 H5 的项目新增 Native 时，先沿调用位置核对订单和支付配置，保留原有 H5 入口。其他渠道的调用和测试不计入 Native 验收。动态渠道需要另行追踪运行时取值。
 
+`review.business.sites[].paymentChannel` 逐次记录 `createOrderV3` 的渠道。值为 `unknown` 时，按文件和行号追踪首参来源。共用下单方法时，对每个入口分别用 Mockito 验证渠道和返回值。例如 Native 返回二维码链接，H5 返回跳转地址，两者都是字符串，编译无法区分。保留正确的动态路由。
+
+增量验收的 `gaps.paymentChannel` 统计已列出的未知渠道调用。数量增加会提示回归，需结合业务测试判断。含 JSAPI、Native、APP 或 H5 下单的旧快照缺少该指标时，用同版工具重建基线。
+
 “PC 网站扫码支付”使用 [Native 下单](scenarios/pay-native.md)。已有收款二维码时，查询状态只需 `pay-order-query`。
 
 境内普通商户 V3 要接入完整收款流程时，可直接说“PC 网站扫码支付，出码、查单和通知”。工具会按下单、只读查单、接收支付通知的顺序返回 `template.scenarios`，可按 [Native 组合示例](templates/README.md#native-扫码支付)一次导出。对应的向导参数是 `{"topic":"payment","answers":{"merchant":"direct","channel":"native-query","refund":"no","sharing":"no"}}`。已有下单系统时改用 `channel=existing`，保留原下单逻辑。
