@@ -9,6 +9,7 @@ TEMPLATES = {
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
+  "cp-oauth": ("cp", "CpOauth", "实现 Sessions，按企业、应用和浏览器绑定一次性 state，核实成员访问权限并轮换会话"),
   "cp-message": ("cp", "CpMessage", "从已授权通知事件取得单个成员和正文，实现 Deliveries 去重并记录不可达状态"),
   "pay-jsapi": ("pay", "PayJsapi", "实现 Orders.claim，核对登录用户、待支付订单、支付账号和 OpenID，再锁定下单请求"),
   "pay-order-query": ("pay", "PayOrderQuery", "实现 Orders.findAuthorized，按用户、商户和应用读取获授权的订单，只返回核对后的支付状态"),

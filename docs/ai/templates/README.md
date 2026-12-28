@@ -9,6 +9,7 @@
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
+| [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
 | [cp-message](../scenarios/cp-message.md) | [POST /wechat/cp/events/{eventId}/send](cp-message/CpMessageController.java) | [CpMessageService.Deliveries](cp-message/CpMessageService.java) 校验发送权限、领取单人成员通知并记录结果 |
 | [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
 | [pay-order-query](../scenarios/pay-order-query.md) | [GET /wechat/pay/orders/{orderNo}/status](pay-order-query/PayOrderQueryController.java) | [PayOrderQueryService.Orders](pay-order-query/PayOrderQueryService.java) 按用户、商户和应用读取已授权订单，提供原单总额和已知交易号 |
@@ -59,7 +60,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 12 个场景中选择一个或多个，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 13 个场景中选择一个或多个，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -147,7 +148,8 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [订阅消息测试](miniapp-subscribe/MiniappSubscribeTest.java) 核对收件人、模板和字段只取自已授权事件。按实际模板替换 `thing1`，为同一应用、事件、收件人和模板实现并发去重。发送超时或受理后写回失败时，先核查原记录。
 - [网页授权测试](mp-oauth/MpOauthTest.java) 使用固定 HTTPS 回调，示例的 state 有效期为 300 秒。实现跨节点共享的一次性状态存储，校验浏览器与 AppID 后原子消费。登录时轮换会话标识，把站内目标 `/account` 换成本项目的固定页面。网关和应用日志要过滤回调查询参数。单独导出时只需提供公众号 AppID 和 Secret，组合导出 `mp-message` 时才会额外生成 `WX_MP_TOKEN` 占位符。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
-- [企业微信测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
+- [企业微信登录测试](cp-oauth/CpOauthTest.java) 只使用服务端配置的 HTTPS 回调。按企业、应用和浏览器会话保存 state，300 秒内原子消费一次。登录前检查成员 UserID 和业务访问权限。将 `/account` 替换成固定站内页面，过滤网关和应用日志中的回调查询参数。
+- [企业微信应用消息测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
 - [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。响应显式使用 `package`，测试按 JSON 字段比较，避免序列化器的转义差异。
 - [查单测试](pay-order-query/PayOrderQueryTest.java) 验证未授权时不查微信、未支付时可缺交易号和金额、交易信息不符时不展示结果。接口只返回支付状态并禁止缓存。按用户和订单限流，补偿入账交给与支付通知共用的幂等事务。
 - [支付测试](pay-notify/PayNotifyTest.java) 使用模拟验签结果。接口必须保留正文和四个请求头，核对普通商户号、AppID、订单、交易号、成功状态、币种及整数分金额。实现 Ledger 时在同一事务内复核订单归属和状态、条件更新、约束交易号唯一、记录后续履约任务。仅在事务提交或确认相同交易已入账后返回 true。冲突返回 false，数据库异常向上抛出并映射到 5xx。另测并发通知、回滚重试与主动查单。
@@ -161,7 +163,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 12 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 13 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

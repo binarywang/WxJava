@@ -448,6 +448,7 @@ class IntegrationTests(unittest.TestCase):
           self.assertEqual([step["scenario"] for step in result["steps"]], [scenario])
           service = "WxMpService" if scenario == "mp-oauth" else "WxCpService"
           self.assertIn(service, result["steps"][0]["examples"][0])
+          self.assertEqual(result["steps"][0]["template"]["path"], "templates/" + scenario)
 
   def test_web_login_keeps_ambiguous_or_unsupported_requests_open(self):
     for phrase in ("snsapi_base", "H5 登录", "公众号静默登录和企业微信内 H5 登录"):
@@ -1560,12 +1561,14 @@ class SendTest {
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "cp-oauth": "CpOauthService.Sessions",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
     self.assertEqual(set(ports), set(TEMPLATES))
-    for selection in [[name] for name in ports] + [list(ports), ["cp-message", "mp-message", "pay-refund-query"]]:
+    for selection in [[name] for name in ports] + [list(ports), ["cp-message", "mp-message", "pay-refund-query"],
+                                                  ["cp-oauth", "cp-message"]]:
       with self.subTest(selection=selection):
         result = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
         source, = [row["content"] for row in result["files"] if row["path"].endswith("/WxJavaStarterTest.java")]

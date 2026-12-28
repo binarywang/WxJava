@@ -49,6 +49,17 @@ class CpOauth {
 
 按企业 ID 和返回的成员 UserID 查找业务账号，并核对其访问权限。仅返回 OpenID 或外部联系人身份时，不可签发内部会话。
 
+## Spring MVC 接入
+
+单账号项目可在 WxJava 根目录或解压后的文档包中导出[完整模板](../templates/README.md)。以下命令生成独立测试工程，目标目录须尚不存在。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template cp-oauth --maven-sdk 4.8.7.B --dest target/cp-login
+mvn -f target/cp-login/pom.xml test
+```
+
+业务系统沿用[企业微信配置](../configuration.md#cp)，实现 [CpOauthService.Sessions](../templates/cp-oauth/CpOauthService.java)。它的 `consumeState` 对应上面的 `States.consume`。访问 `/wechat/cp/login` 发起授权，回调地址固定为业务域名下的 `/wechat/cp/callback`。成功时轮换浏览器会话并跳转站内页面。与 `cp-message` 一起导出时共用一份配置。
+
 ## 验收
 
 验证跨会话、过期及重复 state 不触发换取身份。模拟非成员访问，确认拒绝进入内部系统。

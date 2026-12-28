@@ -64,7 +64,7 @@ def check_exported_context(profile, offline, framework):
     (False, "testng"): ["miniapp-login", "miniapp-subscribe"],
     (False, "junit5"): ["mp-oauth"],  # The complete export also tests callbacks with a token.
     (True, "testng"): ["pay-jsapi", "pay-order-query", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
-    (True, "junit5"): ["cp-message"],
+    (True, "junit5"): ["cp-oauth", "cp-message"],
   }[profile, framework]
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "export"

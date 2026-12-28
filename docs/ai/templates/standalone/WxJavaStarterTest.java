@@ -66,6 +66,12 @@ public class WxJavaStarterTest {
       return mock(MpMessageService.Inbox.class);
     }
     // </mp-message>
+    // <cp-oauth>
+    @Bean
+    public CpOauthService.Sessions cpSessions() {
+      return mock(CpOauthService.Sessions.class);
+    }
+    // </cp-oauth>
     // <cp-message>
     @Bean
     public CpMessageService.Deliveries deliveries() {
@@ -191,6 +197,9 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>
+      // <cp-oauth>
+      assertNotNull(context.getBean(CpOauthController.class));
+      // </cp-oauth>
       // <cp-message>
       assertNotNull(context.getBean(CpMessageController.class));
       // </cp-message>

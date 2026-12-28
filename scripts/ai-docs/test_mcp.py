@@ -133,6 +133,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):
       login = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
+      self.assertEqual(login["steps"][0]["template"]["path"], "templates/" + expected)
+    cp_login = await self.call(session, "get_example", scenario="cp-oauth", template="all")
+    self.assertEqual(cp_login["starter"], "wx-java-cp-spring-boot-starter")
+    self.assertIn("CpOauthService.java", {Path(row["path"]).name for row in cp_login["files"]})
     for phrase, expected in (("微信内 H5 支付", "pay-jsapi"), ("微信外浏览器支付", "pay-h5")):
       payment = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in payment["steps"]], [expected])
