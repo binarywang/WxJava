@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.paygift.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
+import java.util.List;
 
 /**
  * 支付有礼存量活动管理。
@@ -49,4 +50,17 @@ public interface PayGiftActivityService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   PayGiftTermination terminate(String activityId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012466735">新增支付有礼发券商户</a>（另见<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012466671">普通商户文档</a>）。
+   * 请求成功仍须逐项检查无效商户列表。
+   *
+   * @param activityId 存量活动ID
+   * @param merchantIds 发券商户号列表
+   * @param requestNo 商户侧唯一请求单号，重试时复用
+   * @return 新增时间、无效商户号和原因
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PayGiftMerchantAddResult addMerchants(
+    String activityId, List<String> merchantIds, String requestNo) throws WxPayException;
 }

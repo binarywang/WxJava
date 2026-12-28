@@ -6,6 +6,8 @@ import com.github.binarywang.wxpay.service.PayGiftActivityService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import java.util.List;
 import java.util.StringJoiner;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
@@ -62,5 +64,29 @@ public class PayGiftActivityServiceImpl implements PayGiftActivityService {
   public PayGiftTermination terminate(String activityId) throws WxPayException {
     String path = String.format("/v3/marketing/paygiftactivity/activities/%s/terminate", pathId(activityId));
     return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, ""), PayGiftTermination.class);
+  }
+
+  private String merchantChange(List<String> merchantIds, String key, String requestNo) throws WxPayException {
+    if (merchantIds == null || merchantIds.isEmpty() || StringUtils.isBlank(requestNo) || requestNo.length() > 128) {
+      throw new WxPayException("须提供发券商户号列表和不超过128个字符的请求单号");
+    }
+    for (String id : merchantIds) {
+      if (StringUtils.isBlank(id) || id.length() > 15) {
+        throw new WxPayException("商户号不能为空且最多15个字符");
+      }
+    }
+    JsonObject body = new JsonObject();
+    body.add("merchant_id_list", GSON.toJsonTree(merchantIds));
+    body.addProperty(key, requestNo);
+    return body.toString();
+  }
+
+  @Override
+  public PayGiftMerchantAddResult addMerchants(
+    String activityId, List<String> merchantIds, String requestNo) throws WxPayException {
+    String path = String.format("/v3/marketing/paygiftactivity/activities/%s/merchants/add", pathId(activityId));
+    String data = merchantChange(merchantIds, "add_request_no", requestNo);
+    String response = payService.postV3(payService.getPayBaseUrl() + path, data);
+    return GSON.fromJson(response, PayGiftMerchantAddResult.class);
   }
 }

@@ -3,6 +3,8 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.paygift.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.PayGiftActivityService;
+import java.util.Arrays;
+import java.util.Collections;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -114,5 +116,27 @@ public class PayGiftActivityServiceTest {
   @Test(expectedExceptions = WxPayException.class)
   public void rejectsRelativeActivityPath() throws Exception {
     service.terminate("..");
+  }
+
+  @Test
+  public void preservesInvalidMerchantsAndReasons() throws Exception {
+    client.expect("POST", "/v3/marketing/paygiftactivity/activities/01/merchants/add",
+      "{\"activity_id\":\"01\",\"invalid_merchant_id_list\":[{\"mchid\":\"003\",\"invalid_reason\":\"未授权\"}],"
+        + "\"add_time\":\"2025-01-01T00:00:00Z\"}");
+    PayGiftMerchantAddResult result = service.addMerchants("01", Arrays.asList("002", "003"), "retry-1");
+    assertEquals(client.body.toString(), "{\"merchant_id_list\":[\"002\",\"003\"],\"add_request_no\":\"retry-1\"}");
+    assertEquals(result.getInvalidMerchantIdList().get(0).getMchid(), "003");
+    assertEquals(result.getInvalidMerchantIdList().get(0).getInvalidReason(), "未授权");
+    assertEquals(result.getAddTime(), "2025-01-01T00:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresNonEmptyMerchantList() throws Exception {
+    service.addMerchants("01", Collections.<String>emptyList(), "retry-2");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMissingMerchantInList() throws Exception {
+    service.addMerchants("01", Arrays.asList("002", null), "retry-3");
   }
 }
