@@ -23,6 +23,36 @@ def types(descriptor):
   return values
 
 
+def phone_api_issue(sdk, sources, version=None):
+  """Check the OpenID overload used by these sources. Only fall back to releases tested against real JARs."""
+  if not any(re.search(r"\bgetPhoneNumber\s*\(\s*\w+\s*,", source) for source in sources):
+    return None
+  method = None
+  if sdk is not None:
+    try:
+      method = sdk.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
+                         ["java.lang.String", "java.lang.String"])
+    except ValueError:
+      # An unreadable classpath is not evidence of a missing method.
+      if version is None:
+        return None
+  if method is not None:
+    if method["available"]:
+      return None
+    missing = not method["overloads"]
+    source = "实际 WxMaUserService"
+  elif version in ("4.1.0", "4.8.0"):
+    missing = version == "4.1.0"
+    source = f"已发布的 WxJava {version}"
+  else:
+    return None
+  if missing:
+    return ("adapt", source + " 缺少 getPhoneNumber。不能把手机号 code 传给旧版三参数 getPhoneNoInfo。"
+            "选用支持 code 和 OpenID 校验的实现后重新预检")
+  return ("bindingRequired", source + " 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
+          "请选用支持该重载并实际发送 openid 的实现，核实账号绑定后重新预检")
+
+
 class LocalSdk:
   def __init__(self, classpath):
     self.artifacts = []

@@ -89,6 +89,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     return json.loads(result.content[0].text)
 
   async def check_defaults(self, session):
+    rejected = await session.call_tool("get_example", {"scenario": "multi-tenant", "include_scenarios": ["miniapp-phone"],
+                                                       "template": "all", "maven_sdk": "4.8.0"})
+    self.assertTrue(rejected.isError)
+    self.assertIn("OpenID", rejected.content[0].text)
     listing = await session.list_tools()
     self.assertEqual({tool.name for tool in listing.tools}, {
       "search_capability", "search_api", "get_method", "get_bean", "get_example",

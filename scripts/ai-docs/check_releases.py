@@ -10,6 +10,7 @@ from launch import sdk_version
 from local_sdk import LocalSdk
 from plan import ROOT, plan
 from handoff import handoff
+from templates import compose
 
 MODULE_VERSIONS = {"miniapp": "${wx.version}", "mp": "${wx.version}", "cp": "${wx.version}",
                    "pay": "${project.version}"}
@@ -83,10 +84,19 @@ class ReleasedSdkTest(unittest.TestCase):
               self.assertEqual(phone["preflight"]["status"], "failed")
               self.assertEqual(phone["compatibility"]["strategy"], "bindingRequired")
               self.assertFalse(phone["examples"])
+              self.check_phone_rejection(sdk, "multi-tenant", phone)
             else:
               self.assertEqual(phone["template"]["status"], "candidate")
               self.assertEqual(phone["preflight"]["status"], "compiled", phone["preflight"])
               self.assertTrue(phone["examples"])
+              export = compose(ROOT, ["multi-tenant", "miniapp-phone"], maven_sdk="auto", local=sdk)
+              self.assertEqual(export["maven"]["sdkVersion"], version)
+
+  def check_phone_rejection(self, sdk, login, phone):
+    self.assertIn("OpenID", phone["preflight"]["next"])
+    with self.assertRaisesRegex(ValueError, "OpenID"):
+      compose(ROOT, [login, "miniapp-phone"], maven_sdk="auto", local=sdk)
+    self.assertIn("maven", compose(ROOT, [login], maven_sdk="auto", local=sdk))
 
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)
@@ -103,6 +113,8 @@ class ReleasedSdkTest(unittest.TestCase):
         strategy, hint = failures["miniapp-phone"]
         self.assertEqual(phone["compatibility"]["strategy"], strategy)
         self.assertIn(hint, handoff(combined)["markdown"])
+        if verify:
+          self.check_phone_rejection(sdk, "miniapp-login", phone)
     return sdk, self.check_scenarios(folder, sdk, version, MODULE_VERSIONS, failures)
 
   def check_scenarios(self, folder, sdk, version, modules, failures):

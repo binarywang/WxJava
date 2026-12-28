@@ -120,7 +120,9 @@ python3 -B scripts/ai-docs/wxjava.py template pay-refund-query pay-refund-notify
 ```
 
 - `--sdk-version` 选择本地指南，指定 `--sdk-version auto` 时从清单读取唯一版本，需已备好同版索引。`--maven-sdk` 写入测试工程的 WxJava 版本。只有完整模板支持生成 POM。未指定 `--maven-sdk` 时保持原来的文件清单。
-- `auto` 要求所选产品的 SDK 均在清单内，且版本一致、无缺失 JAR 和重复 SDK 类。工具只读取 JAR 元数据，不把用户的路径、配置或依赖代码放进工程。生成 POM 只确定版本，不保证该版本存在对应 Starter 或支持模板中的方法。
+- `auto` 要求所选产品的 SDK 均在清单内，且版本一致、无缺失 JAR 和重复 SDK 类。生成工程不会复制用户的路径、配置或依赖代码。仍需验证对应 Starter 和模板调用能否在目标项目中编译。
+- 为 `miniapp-phone` 生成独立 Maven 工程时，如果提供了 classpath，工具会用 JDK 的 `javap` 核对 `getPhoneNumber(String, String)`。确认缺少该重载时会在写入文件前停止。没有可读签名时，仅对已回归的 4.1.0 和 4.8.0 使用已知的不兼容结论。工具不会据此推断其他版本兼容。
+- 遇到这个提示时，可先单独导出 `miniapp-login` 或 `multi-tenant` 验证登录。查看手机号服务代码时省略 `--maven-sdk`，再用实际项目的 [classpath 预检](#用业务项目的依赖预检)。不要删除 OpenID 参数。即使签名匹配，仍需核实[实际实现是否传递 openid](../scenarios/miniapp-phone.md)。
 - MCP 的 `get_example` 可传 `{"scenario":"pay-refund-query","include_scenarios":["pay-refund-notify"],"template":"all","maven_sdk":"auto"}`，启动时指定 classpath。工具返回包含 `pom.xml` 的 `files` 和 `maven` 测试命令。由 Agent 在新的测试目录写入并执行。
 
 测试通过后仍需在业务模块中执行预检和回归，核对实际框架、账号、配置加载、事务和真实签名。独立 POM 仅供测试，保留业务项目原有的依赖管理。旧版编译不通过时按[实际版本适配](../onboarding.md#按实际版本适配)，不能通过去掉业务校验来消除编译错误。

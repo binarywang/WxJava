@@ -2132,6 +2132,21 @@ class SendTest {
         self.assertTrue(phone["examples"])
       compiler.assert_not_called()
 
+  def test_maven_export_preserves_the_phone_openid_requirement(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      version = sdk.artifacts[0]["version"]
+      for overloads in ([], [{"parameters": ["java.lang.String"]}]):
+        with patch.object(sdk, "check", return_value={"available": False, "overloads": overloads}):
+          for requested in ("auto", version):
+            with self.assertRaisesRegex(ValueError, "OpenID"):
+              compose(ROOT, ["miniapp-login", "miniapp-phone"], maven_sdk=requested, local=sdk)
+          self.assertEqual(compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)["maven"]["sdkVersion"],
+                           version)
+          self.assertTrue(compose(ROOT, ["miniapp-phone"], "service", local=sdk)["files"])
+      self.assertEqual(compose(ROOT, ["miniapp-phone"], maven_sdk="auto", local=sdk)["maven"]["sdkVersion"],
+                       version)
+
   def test_actual_sdk_compatibility(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)

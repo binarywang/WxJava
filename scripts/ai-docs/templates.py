@@ -3,6 +3,11 @@ from pathlib import Path
 import re
 from typing import NamedTuple
 
+if __package__:
+  from .local_sdk import phone_api_issue
+else:
+  from local_sdk import phone_api_issue
+
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
   "miniapp-login": ("miniapp", "MiniappLogin", "用现有账号绑定和会话服务实现 Sessions.issue，按应用隔离用户"),
@@ -228,6 +233,11 @@ def add_maven(result, scenarios, maven_sdk, local):
       raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
   if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.B)?", maven_sdk):
     raise ValueError("Maven 测试需要明确的 WxJava 版本 X.Y.Z、X.Y.Z.B 或 auto")
+  if "miniapp-phone" in scenarios:
+    sources = (row["content"] for row in result["files"] if row["role"] == "service")
+    issue = phone_api_issue(local, sources, maven_sdk)
+    if issue:
+      raise ValueError(issue[1] + "。如需先验证登录，请移除 miniapp-phone 后单独导出登录模板")
   starters = result["starters"] if "starters" in result else [result["starter"]]
   rows = "\n".join(f"""    <dependency>
       <groupId>com.github.binarywang</groupId>

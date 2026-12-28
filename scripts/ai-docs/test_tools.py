@@ -371,6 +371,14 @@ class LoginTest {
       for args in [["miniapp-login", "--dest", str(folder)], ["../configuration"], ["miniapp-login", "--part", "test", "--dest", str(folder)]]:
         self.assertNotEqual(subprocess.run([*command, *args], capture_output=True).returncode, 0)
       self.assertEqual(properties.read_text(), "keep")
+      for version, cases in (("4.1.0", ["miniapp-phone"]), ("4.8.0", ["multi-tenant", "miniapp-phone"])):
+        dest = folder.parent / version
+        rejected = subprocess.run([*command, *cases, "--maven-sdk", version, "--dest", str(dest)],
+                                  capture_output=True, text=True)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn("OpenID", rejected.stderr)
+        self.assertIn("getPhoneNumber", rejected.stderr)
+        self.assertFalse(dest.exists())
     result = json.loads(subprocess.check_output([*command, "pay-notify", "--part", "service"]))
     self.assertEqual([row["role"] for row in result["files"]], ["service"])
     self.assertIn("parseOrderNotifyV3Result", result["files"][0]["content"])

@@ -12,6 +12,7 @@ if __package__:
   from .call_paths import CallGraph
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
+  from .local_sdk import phone_api_issue
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
@@ -26,6 +27,7 @@ else:
   from call_paths import CallGraph
   from completeness import collect, summarize, summarize_injections
   from guide import guide
+  from local_sdk import phone_api_issue
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
@@ -293,20 +295,10 @@ def compatibility(local, version, dependency, name, test, examples):
     hint = missing_guide_api(local, name, examples)
     if hint:
       return result("adapt", hint)
-  if (name == "miniapp-phone" and test["status"] in ("unchecked", "failed") and
-      any("getPhoneNumber(" in example for example in examples)):
-    try:
-      method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
-                           ["java.lang.String", "java.lang.String"])
-    except ValueError:
-      method = None
-    if method and not method["overloads"]:
-      return result("adapt", "实际 WxMaUserService 缺少 getPhoneNumber。请先核对手机号授权流程，"
-                    "不能把手机号 code 传给旧版三参数 getPhoneNoInfo。选用支持 code 和 OpenID 校验的实现后重新预检")
-    if method and not method["available"] and any(
-        row["parameters"] == ["java.lang.String"] for row in method["overloads"]):
-      return result("bindingRequired", "实际 JAR 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
-                    "请选用支持该重载并实际发送 openid 的实现，核实账号绑定后重新预检")
+  if name == "miniapp-phone" and test["status"] in ("unchecked", "failed"):
+    issue = phone_api_issue(local, examples)
+    if issue:
+      return result(*issue)
   if test["status"] == "failed":
     if name == "mp-subscribe":
       try:

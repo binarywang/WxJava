@@ -83,6 +83,8 @@ python3 -m venv .venv-wxjava
 
 若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。单独读取 `miniapp-phone` 模板会选用单账号 Starter。
 
+如果 `get_example` 指定了 `maven_sdk` 并提示旧版缺少手机号接口或 OpenID 重载，先单独导出登录步骤。省略 `maven_sdk` 仍可读取源码，使用 `preflight_scenario` 查看编译诊断和版本适配提示。请保留手机号绑定所需的 OpenID 校验。
+
 最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
 
 可直接向 Agent 提问“用 WxJava MCP 核对小程序登录的依赖、方法和返回字段，列出与我的版本有关的待确认项”。先核对返回的 version，重名类使用全限定名。搜索与版本比较支持 offset 和 limit 分页，单页最多 50 条。

@@ -8,9 +8,11 @@ import tempfile
 
 if __package__:
   from .doctor import index_version
+  from .local_sdk import phone_api_issue
   from .templates import compose, select_test_framework
 else:
   from doctor import index_version
+  from local_sdk import phone_api_issue
   from templates import compose, select_test_framework
 
 
@@ -50,7 +52,12 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
       report["scenarios"] = scenarios
     if template == "all":
       report["testFramework"] = framework
-  return _compile(sdk, sources, report, template)
+  result = _compile(sdk, sources, report, template)
+  if "miniapp-phone" in scenarios and result["status"] == "failed":
+    issue = phone_api_issue(sdk, (source for source, _ in sources.values()))
+    if issue:
+      result["next"] = issue[1] + "。" + result["next"]
+  return result
 
 
 def adapt_notification(sdk, scenario, examples):
