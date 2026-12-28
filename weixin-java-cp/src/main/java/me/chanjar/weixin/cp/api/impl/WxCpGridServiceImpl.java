@@ -9,6 +9,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
+import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
+import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -84,5 +86,28 @@ public class WxCpGridServiceImpl implements WxCpGridService {
   @Override
   public WxCpGridCategoryList listCategories() throws WxErrorException {
     return WxCpGsonBuilder.create().fromJson(post(LIST_CATA, new JsonObject()), WxCpGridCategoryList.class);
+  }
+
+  private JsonObject gridBody(WxCpGridRequest request) {
+    if (request == null || StringUtils.isBlank(request.getGridParentId())) {
+      throw new IllegalArgumentException("请指定父网格ID");
+    }
+    String name = request.getGridName();
+    if (StringUtils.isBlank(name) || name.codePointCount(0, name.length()) > 30) {
+      throw new IllegalArgumentException("网格名称须为1至30个字");
+    }
+    if (request.getGridAdmin() == null || request.getGridAdmin().isEmpty() || request.getGridAdmin().size() > 20
+      || request.getGridAdmin().stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("须指定1至20名网格负责人");
+    }
+    if (request.getGridMember() != null && request.getGridMember().size() > 100) {
+      throw new IllegalArgumentException("网格成员不能超过100人");
+    }
+    return WxCpGsonBuilder.create().toJsonTree(request).getAsJsonObject();
+  }
+
+  @Override
+  public WxCpGridResult addGrid(WxCpGridRequest request) throws WxErrorException {
+    return WxCpGsonBuilder.create().fromJson(post(ADD_GRID, gridBody(request)), WxCpGridResult.class);
   }
 }

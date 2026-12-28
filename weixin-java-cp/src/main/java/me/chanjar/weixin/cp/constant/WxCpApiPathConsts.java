@@ -2138,6 +2138,9 @@ public interface WxCpApiPathConsts {
 
   /** 居民联系的网格与事件分类。 */
   interface Grid {
+    /** 添加网格。 */
+    String ADD_GRID = "/cgi-bin/report/grid/add";
+
     /** 查询网格事件分类列表。 */
     String LIST_CATA = "/cgi-bin/report/grid/list_cata";
 

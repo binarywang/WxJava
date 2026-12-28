@@ -5,6 +5,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
+import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
+import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
 
 /**
  * 居民联系的网格与事件分类服务。
@@ -67,4 +69,15 @@ public interface WxCpGridService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpGridCategoryList listCategories() throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94478">添加网格</a>。
+   *
+   * @param request 网格名称、父网格ID、负责人及可选的网格成员
+   * @return 新网格ID和无效成员列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpGridResult addGrid(WxCpGridRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持添加网格");
+  }
 }

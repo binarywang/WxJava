@@ -4,10 +4,14 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryList;
 import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
+import me.chanjar.weixin.cp.bean.report.WxCpGridRequest;
+import me.chanjar.weixin.cp.bean.report.WxCpGridResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import static java.util.Collections.nCopies;
+import static java.util.Collections.singletonList;
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
@@ -94,5 +98,29 @@ public class WxCpGridServiceTest {
       assertEquals(result.getCategoryList().get(1).getCategoryName(), "照明");
       assertEquals(result.getCategoryList().get(1).getParentCategoryId(), "001");
     }
+  }
+
+  private WxCpGridRequest grid() {
+    return new WxCpGridRequest().setGridName("一区").setGridParentId("001").setGridAdmin(singletonList("admin"));
+  }
+
+  @Test
+  public void addGrid() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/report/grid/add", "{\"grid_name\":\"一区\","
+      + "\"grid_parent_id\":\"001\",\"grid_admin\":[\"admin\"],\"grid_member\":[\"unknown\"]}"))
+      .thenReturn("{\"errcode\":0,\"grid_id\":\"002\",\"invalid_userids\":[\"unknown\"]}");
+    WxCpGridResult result = new WxCpGridServiceImpl(cp).addGrid(grid().setGridMember(singletonList("unknown")));
+    assertEquals(result.getGridId(), "002");
+    assertEquals(result.getInvalidUserIds(), singletonList("unknown"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectTooManyGridAdmins() throws Exception {
+    new WxCpGridServiceImpl(cp).addGrid(grid().setGridAdmin(nCopies(21, "admin")));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectTooManyGridMembers() throws Exception {
+    new WxCpGridServiceImpl(cp).addGrid(grid().setGridMember(nCopies(101, "member")));
   }
 }
