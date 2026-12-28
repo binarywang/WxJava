@@ -2,26 +2,79 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#open) · `WxOpenService`
 
-按[模块说明](../../../weixin-java-open/README.md)接收并验证平台事件、更新 component_verify_ticket。将一次性业务关联标识绑定到已登录租户，生成白名单内的回调地址。
+按[模块说明](../../../weixin-java-open/README.md)验证平台事件并更新 `component_verify_ticket`。从服务端登录会话确定租户和平台，先检查操作人有权管理授权。本例由浏览器回调负责换码，`state` 是业务回调地址中的一次性关联标识。
+
+`TenantApprovals` 是业务接口。实现时按以下约定处理。
+
+- `begin` 创建不可预测、短期有效的 state，关联平台、租户、当前会话及所需权限。返回由服务端固定白名单地址和 state 组成的原始回调 URL，例如 `https://example.org/open/return?state=...`。SDK 会编码该 URL。
+- `consume` 在换码前原子校验并消费关联记录。过期、租户不符、会话不符或已使用时返回 null。回调参数 `auth_code` 直接传给 complete 的 code。换码失败时重新发起授权。
+- `bind` 在事务中复核关联记录仍有效、授权方归属无冲突，再保存授权方 AppID 和实际权限集合。示例要求一项业务权限，按产品和功能配置所需编号。绑定失败时保留原业务记录。
 
 ```java
+import java.util.HashSet;
+import java.util.Set;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.open.api.WxOpenService;
+import me.chanjar.weixin.open.bean.auth.WxOpenAuthorizationInfo;
 import me.chanjar.weixin.open.bean.result.WxOpenQueryAuthResult;
 
 class OpenAuthorize {
-  static String redirect(WxOpenService open, String callback) throws WxErrorException {
+  interface TenantApprovals {
+    String begin(String component, String tenant);
+    Claim consume(String component, String tenant, String state);
+    boolean bind(Claim claim, String appId, Set<Integer> scopes);
+
+    interface Claim {
+      int requiredScope();
+    }
+  }
+
+  public static String start(WxOpenService open, TenantApprovals approvals, String tenant)
+      throws WxErrorException {
+    String component = open.getWxOpenConfigStorage().getComponentAppId();
+    if (blank(component) || blank(tenant) || blank(open.getWxOpenConfigStorage().getComponentVerifyTicket())) {
+      return null;
+    }
+    String callback = approvals.begin(component, tenant);
     return open.getWxOpenComponentService().getPreAuthUrl(callback);
   }
 
-  static WxOpenQueryAuthResult exchange(WxOpenService open, String authCode) throws WxErrorException {
-    return open.getWxOpenComponentService().getQueryAuth(authCode);
+  public static boolean complete(WxOpenService open, TenantApprovals approvals, String tenant,
+                                 String state, String code) throws WxErrorException {
+    String component = open.getWxOpenConfigStorage().getComponentAppId();
+    if (blank(component) || blank(tenant) || blank(state) || blank(code)) {
+      return false;
+    }
+    TenantApprovals.Claim claim = approvals.consume(component, tenant, state);
+    if (claim == null) {
+      return false;
+    }
+    WxOpenQueryAuthResult result = open.getWxOpenComponentService().getQueryAuth(code);
+    WxOpenAuthorizationInfo info = result == null ? null : result.getAuthorizationInfo();
+    if (info == null || blank(info.getAuthorizerAppid()) || info.getFuncInfo() == null) {
+      return false;
+    }
+    Set<Integer> scopes = new HashSet<>();
+    for (Integer id : info.getFuncInfo()) {
+      if (id == null || id <= 0) {
+        return false;
+      }
+      scopes.add(id);
+    }
+    return scopes.contains(claim.requiredScope()) && approvals.bind(claim, info.getAuthorizerAppid(), scopes);
+  }
+
+  private static boolean blank(String value) {
+    return value == null || value.trim().isEmpty();
   }
 }
 ```
 
-授权完成后校验租户关联并消费 auth_code。检查返回值与 authorizationInfo，保存授权方 AppID、实际权限集及受保护的刷新凭据。取消授权时停用绑定和后台任务。
+当前 [WxOpenComponentServiceImpl](../../../weixin-java-open/src/main/java/me/chanjar/weixin/open/api/impl/WxOpenComponentServiceImpl.java) 有两处行为需要接入方处理。
+
+- `getQueryAuth` 返回前已将响应中非空的访问和刷新凭据写入 SDK 配置存储。业务绑定失败不会回滚这次写入。按平台隔离并保护配置存储，代调用前检查业务授权，禁止记录回调地址、授权码或完整响应。
+- `route` 处理 `authorized` 和 `updateauthorized` 事件时也会调用 `getQueryAuth`。接入事件和浏览器回调时应统一协调换码，避免同一授权码被消费两次。收到已验证的取消授权事件后停用绑定、缓存和后台任务。
 
 ## 验收
 
-模拟票据未就绪、重复回调、空授权结果、撤销授权。未经确认不得替换另一租户的绑定。
+按[第三方平台授权离线评测](../evaluation.md#第三方平台授权)检查票据未就绪、跨租户或重复回调、权限不足、空响应及绑定冲突。实际部署还须验证事件验签、跨实例原子消费和撤权后的任务停用。

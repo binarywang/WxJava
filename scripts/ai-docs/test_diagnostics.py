@@ -949,6 +949,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_platform_auth_consumes_state_before_exchange(self):
+    self.assert_optional_exercise("open-authorize", "PlatformAuth", "TenantApprovals", "授权", [
+      ("blank(component)", "false"),
+      ("blank(tenant)", "false"),
+      ("blank(open.getWxOpenConfigStorage().getComponentVerifyTicket())", "false"),
+      ("getPreAuthUrl(callback)", 'getPreAuthUrl(callback + "&extra=1")'),
+      ("blank(state)", "false"),
+      ("blank(code)", "false"),
+      ("consume(component, tenant, state)", 'consume("platform", tenant, state)'),
+      ("consume(component, tenant, state)", 'consume(component, "north", state)'),
+      ("consume(component, tenant, state)", "consume(component, tenant, code)"),
+      ("getQueryAuth(code)", "getQueryAuth(state)"),
+      ("blank(info.getAuthorizerAppid())", "false"),
+      ("id <= 0", "id < 0"),
+      ("id <= 0", "id == 0"),
+      ("scopes.contains(claim.requiredScope)", "!scopes.isEmpty()"),
+      ("scopes.contains(claim.requiredScope)", "scopes.contains(17)"),
+      ("approvals.bind(claim, info.getAuthorizerAppid(), scopes)", "approvals.bind(claim, component, scopes)"),
+      ("getAuthorizerAppid(), scopes)", "getAuthorizerAppid(), java.util.Collections.singleton(claim.requiredScope))"),
+      ("getAuthorizerAppid(), scopes);", "getAuthorizerAppid(), scopes) || true;"),
+    ])
+
   def test_delegated_code_scopes_cache(self):
     self.assert_optional_exercise("open-miniapp", "DelegatedCode", "CodeGrants", "小程序码", [
       ("blank(component)", "false"),

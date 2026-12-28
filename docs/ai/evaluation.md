@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 第三方平台授权
+
+将生成的 Java 8 Maven 项目 `target/auth-trial/open-authorize` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/PlatformAuth.md)复用 [TenantApprovals](../../scripts/ai-docs/evaluation/TenantApprovals.java) 管理租户授权关联。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case open-authorize
+python3 -B scripts/ai-docs/evaluate.py prepare target/auth-trial --case open-authorize
+```
+
+验收使用真实 `WxOpenComponentServiceImpl` 和模拟网络响应，检查回调编码、一次性关联、权限集合及绑定冲突。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-open-authorize.json`。生产环境的事件处理和凭据存储见[接入指南](scenarios/open-authorize.md)。
+
 ## 代小程序生成小程序码
 
 将 Java 8 Maven 项目 `target/code-trial/open-miniapp` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/DelegatedCode.md)复用 [CodeGrants](../../scripts/ai-docs/evaluation/CodeGrants.java) 中的业务链接和缓存。
