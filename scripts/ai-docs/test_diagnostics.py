@@ -941,6 +941,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_miniapp_code_checks_authorization_cache_and_request(self):
+    self.assert_optional_exercise("miniapp-code", "MiniCode", "CodeStore", "小程序码", [
+      ("blank(linkId)", "false"),
+      ("resolve(user, appId", 'resolve("user", appId'),
+      ("appId, linkId)", 'appId, "link")'),
+      ("{1,32}", "{1,33}"),
+      ("{1,32}", "{1,31}"),
+      ("[A-Za-z0-9_-]{1,32}", ".{1,32}"),
+      ("[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", ".+"),
+      ('store.get(appId, "release"', 'store.get(appId, "trial"'),
+      ('store.put(appId, "release"', 'store.put("north", "release"'),
+      ("link.page, link.scene", "link.scene, link.page"),
+      ('link.scene, link.page, true, "release"', 'link.scene, link.page, true, "trial"'),
+      ('link.page, true, "release"', 'link.page, false, "release"'),
+      ("link.scene, link.page, true", "link.page, link.scene, true"),
+      ("430, true", "280, true"),
+      ("430, true", "430, false"),
+      ("null, false);", "null, true);"),
+      ("image == null || ", ""),
+      (" || image.length == 0", ""),
+      ("return cached;", "return null;")])
+
   def test_website_requires_qr_connect_and_bound_state(self):
     self.assert_optional_exercise("website-login", "WebsiteLogin", "BrowserSessions", "网站", [
       ("wx.buildQrConnectUrl", "wx.getOAuth2Service().buildAuthorizationUrl"),

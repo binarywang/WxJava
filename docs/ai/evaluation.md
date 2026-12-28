@@ -118,6 +118,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/identity-trial --case mini
 
 验收在本地使用 `WxMaUserServiceImpl`，模拟登录兑换和手机号请求，核对发送给 SDK 的两种授权码以及手机号请求中的 `openid`。检查跨应用会话和失效会话不会发起请求，授权期间会话失效时写入失败。另测号码冲突、重复确认、前导零、区号区分和错误传播。真实项目仍需按[组合流程](workflows.md#小程序登录后绑定手机号)验证登录态、用户授权和持久化事务。
 
+## 生成小程序码
+
+`miniapp-code` 使用 Java 8 和 Maven。只把生成的 `target/code-trial/miniapp-code` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MiniCode.md)复用 [CodeStore](../../scripts/ai-docs/evaluation/CodeStore.java)。练习中的业务链接只使用英文字母、数字、下划线和短横线作为标识，实际应用可按[接入指南](scenarios/miniapp-code.md)核对支持的字符。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-code
+python3 -B scripts/ai-docs/evaluate.py prepare target/code-trial --case miniapp-code
+```
+
+验收用真实 `WxMaQrcodeServiceImpl` 生成请求，在 `WxMaService.execute` 处模拟响应。检查链接授权、页面和 scene、正式版参数、缓存隔离、空结果及异常后的重新请求。审阅源码后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-miniapp-code.json`。离线返回的是模拟字节，实际扫码和页面访问权限仍需联调。
+
 ## 公众号网页授权登录
 
 `mp-oauth` 是独立的 Java 8 Maven 评测，不改变默认 12 组任务。先运行参考实现，再将生成的 `target/mp-trial/mp-oauth` 目录交给 Agent。按[任务说明](../../scripts/ai-docs/evaluation/MpLogin.md)复用现有的 [BrowserSessions](../../scripts/ai-docs/evaluation/BrowserSessions.java)，审阅交付源码后按[实测流程](#测试实际-agent)使用同一用例名评分。
