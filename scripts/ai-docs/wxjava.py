@@ -20,7 +20,13 @@ PAY_CONTEXT = rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHA
 # Only consume a channel immediately qualifying this operation. Keep separate order requests intact.
 PAY_NOTICE = re.compile(
   rf"{PAY_CONTEXT}的?(?P<refund>(?:部分)?退款)?的?(?:成功后?|状态|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
-LOOKUP = r"(?:查(?:询|看|一下|下)?|补查|确认|核对)"
+READ = r"(?:查(?:询|看|一下|下)?|补查)"
+LOOKUP = rf"(?:{READ}|确认|核对)"
+REFUND_QUERY = rf"{READ}(?:单笔|部分)?退款"
+BY_NUMBER = rf"(?:{PAY_CONTEXT}(?:按|用|通过|根据))?"
+REFUND_BY_NUMBER = re.compile(rf"{BY_NUMBER}(?:商户退款单号|outrefundno)(?:查询|查单)")
+REFUND_WRONG_ID = re.compile(
+  rf"{BY_NUMBER}(?:商户订单号|微信支付订单号|交易号|outtradeno|transactionid|refundid)[，,]?(?:怎么|如何)?{REFUND_QUERY}")
 ORDER_DETAIL = r"(?:订单(?:支付)?(?:状态|结果)?|状态|结果|是否已?成功)"
 ORDER_QUERY = re.compile(
   rf"{LOOKUP}(?:已有的?|现有的?)?{PAY_CONTEXT}的?{ORDER_DETAIL}"
@@ -35,6 +41,9 @@ def normalized(value):
 
 
 def refund_terms(text):
+  # A channel can qualify a refund record. Keep separate requests such as “小程序支付和退款查询”.
+  text = re.sub(PAY_CONTEXT + rf"(?:的?订单)?的?(?={READ}?(?:单笔|部分)?退款)", "", text)
+  text = re.sub(REFUND_QUERY, "查询退款", text)
   qualified = r"(?:微信(?:支付)?(?:api)?(?:v3)?的?)?(?:部分)?退款"
   # A prior or expressly excluded submission is context, not an instruction to submit again.
   text, contextual = re.subn(r"(?:已经?|不要|不用|不需要|无需|禁止|不能|不再|别|勿)(?:再次?|重复|重新)?"
@@ -51,6 +60,8 @@ def search(query, root=ROOT):
   original = normalized(query)
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
+  text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
+  text = REFUND_BY_NUMBER.sub("查询退款", text)
   if "退款" in text:
     text = refund_terms(text)
   text = ORDER_QUERY.sub("支付查单", text)
@@ -62,7 +73,7 @@ def search(query, root=ROOT):
       word = normalized(term)
       if word in text:
         matches.append((word, item["id"]))
-  if (any(term in text for term in ("服务商", "子商户", "v2", "境外", "跨境", "全球支付")) and
+  if (any(term in original for term in ("服务商", "子商户", "v2", "境外", "跨境", "全球支付")) and
       ("支付" in text or "微信收款" in text or "退款" in text or any(key.startswith("pay-") for _, key in matches))):
     return {"topic": "payment", "question": "请确认境内外交易、商户模式和支付协议，避免误用境内普通商户 V3 示例。",
             "candidates": []}
@@ -97,6 +108,9 @@ def search(query, root=ROOT):
   if "退款" in text and ("微信小店" in text or "小店售后" in text):
     return {"question": "要核对微信小店售后单，还是处理微信支付商户退款单？小店售后查询不能接收支付通知。",
             "candidates": ["store-after-sale", *(refunds or REFUND_OPERATIONS)]}
+  if wrong_refund_id and keys == {"pay-refund-query"}:
+    return {"question": "能从已授权的本地退款记录取得商户退款单号 out_refund_no 吗？支付订单号、交易号和 refund_id 不能直接代入。",
+            "candidates": ["pay-refund-query"]}
   for group in data["clarifications"]:
     for term in group["aliases"]:
       word = normalized(term)

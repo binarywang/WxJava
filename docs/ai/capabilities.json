@@ -238,6 +238,8 @@
         "退款进度",
         "查退款",
         "退款查单",
+        "out_refund_no查询",
+        "out_refund_no查单",
         "refundQueryV3"
       ],
       "requires": "普通商户 V3 已有退款记录和获授权的商户退款单号",

@@ -34,7 +34,8 @@
 | 需求示例 | 下一步 |
 |---|---|
 | 微信退款、部分退款 | 先确认是申请、查单还是接收通知，不直接生成申请代码 |
-| 已申请退款，想查下进度 | 使用 [pay-refund-query](scenarios/pay-refund-query.md)，不重复提交 |
+| 已申请退款，想查下进度、小程序支付退款查询 | 使用 [pay-refund-query](scenarios/pay-refund-query.md)，不重新下单或申请退款 |
+| 按商户订单号查询退款 | 先从有权读取的本地退款记录找到对应的商户退款单号 `out_refund_no`。若有多笔退款，确认查询哪一笔 |
 | 收到微信退款的回调 | 使用 [pay-refund-notify](scenarios/pay-refund-notify.md)，保留原始报文和四个通知头 |
 | 微信小店退款回调 | 确认是[小店售后单](scenarios/store-after-sale.md)还是支付商户退款单。小店指南仅覆盖售后查询 |
 | 跨境支付退款查询 | 选择 `merchant=global`，核对实际 SDK 的 `GlobalRefundService`、商户模式和币种。此分支只给核对提示 |

@@ -108,6 +108,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])
+    refund = await self.call(session, "plan_integration", topic="按商户订单号查询退款", answers={})
+    self.assertIn("out_refund_no", refund["question"])
+    self.assertEqual(list(refund["choices"]), ["pay-refund-query"])
+    self.assertNotIn("steps", refund)
     for phrase in ("微信退款", "微信小店退款回调", "跨境支付退款查询"):
       question = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual(question["status"], "question")
@@ -116,6 +120,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                      ("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
                                      ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
+                                     ("小程序支付退款查询", "pay-refund-query", "refundQueryV3"),
                                      ("微信支付退款单查询", "pay-refund-query", "refundQueryV3")):
       matched = await self.call(session, "search_capability", query=phrase)
       self.assertEqual([r["id"] for r in matched["matches"]], [scenario])

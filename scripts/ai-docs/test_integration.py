@@ -168,6 +168,31 @@ class IntegrationTests(unittest.TestCase):
     for phrase in ("已申请退款", "禁止重新提交微信支付退款", "不要发起退款", "无需再次申请部分退款"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
+  def test_refund_lookups_use_the_refund_record_not_the_payment_channel(self):
+    for phrase in ("小程序支付退款查询", "查询小程序支付退款", "查一下公众号支付的退款进度",
+                   "APP 支付退款状态查询", "微信支付 JSAPI 订单的退款查询", "小程序支付查退款",
+                   "查询微信支付订单的退款状态", "小程序支付订单退款查询", "按 out_refund_no 查询",
+                   "小程序支付按商户退款单号查询", "小程序支付按 out_refund_no 查单"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result["topic"], "pay-refund-query")
+        step, = result["steps"]
+        self.assertIn("refundQueryV3", step["examples"][0])
+    for phrase in ("按商户订单号查询退款", "通过微信支付订单号查退款状态", "只有 out_trade_no，如何查退款",
+                   "用 transaction_id 查退款进度", "按 refund_id 查询退款", "小程序支付按商户订单号查询退款",
+                   "小程序支付通过交易号查退款"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase + " private-text", {})
+        self.assertEqual(list(result["choices"]), ["pay-refund-query"])
+        self.assertIn("out_refund_no", result["question"])
+        self.assertNotIn("private-text", json.dumps(result))
+        self.assertNotIn("steps", result)
+    for phrase in ("服务商小程序支付退款查询", "全球支付退款进度", "V2 按商户订单号查询退款"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    for phrase, first in (("JSAPI 下单和退款查询", "pay-jsapi"), ("小程序支付和退款查询", "pay-jsapi"),
+                          ("查询支付状态和退款状态", "pay-order-query"), ("支付回调和退款查询", "pay-notify")):
+      self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {first, "pay-refund-query"})
+
   def test_unqualified_or_other_product_refunds_need_confirmation(self):
     for phrase in ("微信退款", "微信支付 V3 退款", "部分退款", "微信支付退款一直没收到"):
       result = plan(ROOT, None, None, phrase, {})
@@ -252,7 +277,8 @@ class IntegrationTests(unittest.TestCase):
       next(row for row in data["capabilities"] if row["id"] == "pay-refund")["aliases"].append("微信退款")
       data["clarifications"] = [row for row in data["clarifications"] if "退款" not in row["aliases"]]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for topic in ("微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query"):
+      for topic in ("微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query",
+                    "小程序支付退款查询", "按商户订单号查询退款", "按 out_refund_no 查询"):
         with self.assertRaisesRegex(ValueError, "所选版本"):
           plan(root, None, None, topic, {})
 
