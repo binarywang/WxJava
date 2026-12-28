@@ -41,14 +41,18 @@ ORDER_QUERY = re.compile(
   rf"|{PAY_CONTEXT}查询(?=$|[。？?])"
   rf"|{LOOKUP}(?:这笔)?订单的?(?:支付状态|是否(?:已经?)?支付)"
   rf"|{BY_NUMBER}(?:商户订单号|微信支付订单号|outtradeno)(?:查单|查询)")
-# A previous, timed-out or declined checkout qualifies only its adjacent lookup.
+# A previous, timed-out or declined checkout qualifies only the adjacent follow-up.
 # Keep explicit combinations like “JSAPI 下单和查询支付状态” as two independent operations.
-PRIOR_ORDER = (rf"(?:{PAY_CONTEXT}(?:订单已经?创建|已经?下单|下单(?:后|超时))"
+ONLY = r"(?:只|仅)(?:需要?|想|要)?"
+PRIOR_ORDER = (rf"(?:{PAY_CONTEXT}(?:订单已经?创建|已经?(?:下单|生成|接入)|下单(?:已经?接好|后|超时)|(?=[，,]?{ONLY}))"
+               rf"|已经?(?:有|接入){PAY_CONTEXT}"
                rf"|{PAY_CHANNEL}下单(?:已经?接好|后|超时)"
                rf"|(?:不要|不用|无需)(?:重新|重复|再次?)?(?:发起)?(?:{PAY_CONTEXT}|{PAY_CHANNEL}下单))")
+FOLLOWUP = rf"{PRIOR_ORDER}[，,]?(?:想知道|如何|怎么|需要|{ONLY})?"
 ORDER_FOLLOWUP = re.compile(
-  rf"{PRIOR_ORDER}[，,]?(?:想知道|如何|怎么|只需|只要|只|仅)?"
-  rf"(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
+  rf"{FOLLOWUP}(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
+NOTICE_FOLLOWUP = re.compile(
+  rf"{FOLLOWUP}(?:接入|接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:回调(?:通知)?|通知)")
 RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
@@ -83,6 +87,9 @@ def refund_terms(text):
 def web_payment_terms(text):
   """Select the trade type by browser and preserve explicit conflicts for the payment guide."""
   conflict = False
+  # Treat Native and 扫码 as one channel before removing the payment event from a follow-up.
+  text = re.sub(rf"(?:{WECHAT_PAY})?native(?:扫码)?(?:支付|(?=下单))|(?:微信)?(?:支付二维码|扫码收款)",
+                "native支付", text)
 
   def channel(match):
     nonlocal conflict
@@ -205,10 +212,12 @@ def search(query, root=ROOT):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
+  text = NOTICE_FOLLOWUP.sub("支付回调", text)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
   text = REFUND_BY_NUMBER.sub("查询退款", text)
   if "退款" in text:
+    text = re.sub(rf"{FOLLOWUP}(?:接收|处理|监听)?(?=(?:{READ}|申请|发起|提交)?(?:单笔|部分)?退款)", "", text)
     text = refund_terms(text)
   text = ORDER_FOLLOWUP.sub("支付查单", ORDER_QUERY.sub("支付查单", text))
   matches = []
@@ -221,10 +230,11 @@ def search(query, root=ROOT):
       ("支付" in text or "微信收款" in text or "退款" in text or any(key.startswith("pay-") for _, key in matches))):
     return {"topic": "payment", "question": "请确认境内外交易、商户模式和支付协议，避免误用境内普通商户 V3 示例。",
             "candidates": []}
-  if "支付回调" in text:
+  client_callback = re.search(rf"{PAY_CONTEXT}的?(?:前端|客户端)(?:的)?(?:支付)?(?:成功|结果)?回调", original)
+  if "支付回调" in text or client_callback:
     if not any(row["id"] == "pay-notify" for row in data["capabilities"]):
       raise ValueError("所选版本缺少支付通知指南，请核对实际 JAR，勿改用下单示例")
-    if re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
+    if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
       return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
               "candidates": ["pay-notify"]}
     if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):

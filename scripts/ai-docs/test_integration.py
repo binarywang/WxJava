@@ -109,6 +109,34 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付交易结果通知", "pay-notify")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
 
+  def test_existing_scan_checkout_followups_do_not_create_a_new_order(self):
+    for operation, phrases in {
+        "pay-order-query": ("已有 Native 扫码支付，只查订单状态", "扫码支付已经下单，只需要查单",
+                            "PC 网站扫码支付，只需要查询支付状态", "支付二维码已生成，只查询订单状态",
+                            "Native 扫码支付下单超时，仅需查单", "JSAPI 下单已接好，只需要查单",
+                            "微信扫码收款，只查订单状态", "Native 下单已接好，只查单"),
+        "pay-notify": ("Native 扫码支付回调", "PC 网站扫码支付已经下单，只需要回调通知",
+                       "已接入扫码支付，只接收回调", "扫码支付只需要接入支付结果通知",
+                       "微信外 H5 支付已下单，仅处理支付通知", "扫码支付已下单，需要接收异步通知"),
+        "pay-refund-notify": ("Native 扫码支付退款通知", "扫码支付已下单，只接收退款通知"),
+        "pay-refund-query": ("Native 扫码支付退款查询", "扫码支付，只需要查询退款状态"),
+    }.items():
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          result = plan(ROOT, None, None, phrase, {})
+          self.assertEqual([s["scenario"] for s in result.get("steps", [])], [operation])
+          self.assertNotIn("createOrderV3", str(result["steps"][0]["examples"]))
+          self.assertEqual(result["steps"][0]["template"]["path"], "templates/" + operation)
+    for phrase in ("Native 扫码支付", "PC 网站生成微信支付二维码", "微信支付 Native 扫码下单", "Native 下单"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-native")
+    for phrase in ("服务商 Native 扫码支付回调", "跨境扫码支付已下单，只需要查单", "微信支付 V2 扫码支付回调"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    for phrase in ("扫码支付下单和支付通知", "Native 扫码支付下单并查询支付状态",
+                   "扫码支付后通知用户", "Native 扫码支付前端回调", "已有扫码支付，只通知用户"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    self.assertEqual(plan(ROOT, None, None, "Native 扫码支付成功后发小程序订阅消息", {})["topic"],
+                     "miniapp-subscribe")
+
   def test_legacy_guide_cannot_turn_payment_lookup_into_order_creation(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -117,9 +145,14 @@ class IntegrationTests(unittest.TestCase):
       data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
       data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-order-query"]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for phrase in ("小程序支付订单查询", "查询微信支付结果", "queryOrderV3", "pay-order-query", "小程序支付已下单，查一下订单状态"):
+      for phrase in ("小程序支付订单查询", "查询微信支付结果", "queryOrderV3", "pay-order-query",
+                     "小程序支付已下单，查一下订单状态", "已有 Native 扫码支付，只查订单状态"):
         with self.assertRaisesRegex(ValueError, "所选版本缺少支付查单"):
           plan(root, None, None, phrase, {})
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-notify"]
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少支付通知"):
+        plan(root, None, None, "扫码支付已经下单，只需要回调通知", {})
 
   def test_checkout_channel_depends_on_the_browser(self):
     cases = {
