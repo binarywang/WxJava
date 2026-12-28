@@ -227,6 +227,43 @@ def legacy_notify_result(local):
     return False
 
 
+def missing_guide_api(local, name, examples):
+  """Check only calls made by this guide. An unreadable signature needs a compiler check."""
+  ma = "cn.binarywang.wx.miniapp."
+  pay = "com.github.binarywang.wxpay."
+  text = "java.lang.String"
+
+  def missing(service, method, *params):
+    return not local.check(service, method, list(params))["available"]
+
+  code = "".join(examples)
+  try:
+    if name == "miniapp-code" and 'createWxaCodeUnlimitBytes(scene, page, true, "release",' in code:
+      if missing(ma + "api.WxMaQrcodeService", "createWxaCodeUnlimitBytes", text, text, "boolean", text,
+                 "int", "boolean", ma + "bean.WxMaCodeLineColor", "boolean"):
+        return ("实际 JAR 缺少支持 checkPath 和 envVersion 的八参数 createWxaCodeUnlimitBytes。"
+                "核对页面检查与发布环境，保留这两项要求后重新预检")
+    if name == "miniapp-content" and "getSecurityService().checkMessage(request)" in code:
+      if (missing(ma + "api.WxMaService", "getSecurityService") or
+          missing(ma + "api.WxMaSecurityService", "checkMessage", ma + "bean.security.WxMaMsgSecCheckCheckRequest")):
+        return ("实际 JAR 缺少 getSecurityService 或文本审核请求对象重载。保留 OpenID、场景和审核建议，"
+                "旧版布尔结果无法区分复核与风险")
+    if name == "pay-transfer" and "getTransferService().transferBills(" in code:
+      if (missing(pay + "service.WxPayService", "getTransferService") or
+          missing(pay + "service.TransferService", "transferBills", pay + "bean.transfer.TransferBillsRequest") or
+          ("getBillsByOutBillNo(" in code and missing(pay + "service.TransferService", "getBillsByOutBillNo", text))):
+        return ("实际 JAR 未提供完整的新版 transferBills 和 getBillsByOutBillNo 调用链。"
+                "核对商户已开通的转账方式，勿替换为旧版企业付款或批量转账")
+    if name == "pay-bill" and "applyTradeBill(request)" in code and "downloadBill(bill.getDownloadUrl())" in code:
+      if (missing(pay + "service.WxPayService", "applyTradeBill", pay + "bean.request.WxPayApplyTradeBillV3Request") or
+          missing(pay + "service.WxPayService", "downloadBill", text)):
+        return ("实际 JAR 未提供完整的 V3 applyTradeBill 和 downloadBill(String) 调用链。"
+                "旧版按日期下载的重载不能接收下载地址。保留原始文件校验后重新预检")
+  except ValueError:
+    return None
+  return None
+
+
 def compatibility(local, version, dependency, name, test, examples):
   """Keep the compile result distinct from the version and business contract."""
   module = "weixin-java-" + dependency["module"]
@@ -252,6 +289,10 @@ def compatibility(local, version, dependency, name, test, examples):
   if not versions:
     return result("missingModule", f"核实启动模块是否包含 {module}，检查装配方式和传递依赖")
   # A missing overload can be established from the JAR without compiling or executing the example.
+  if test["status"] in ("unchecked", "failed"):
+    hint = missing_guide_api(local, name, examples)
+    if hint:
+      return result("adapt", hint)
   if (name == "miniapp-phone" and test["status"] in ("unchecked", "failed") and
       any("getPhoneNumber(" in example for example in examples)):
     try:
@@ -438,8 +479,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if available(root, name):
       item = dependencies[catalog[name]["module"]]
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"])
-    incompatible_phone = name == "miniapp-phone" and step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
-    if incompatible_phone or step["preflight"]["status"] in ("failed", "blocked"):
+    if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
+        or step["preflight"]["status"] in ("failed", "blocked")):
       step["examples"] = []
   if review:
     evidence["compiled"] = CompiledInjections(project, selected, compare_qualifiers)

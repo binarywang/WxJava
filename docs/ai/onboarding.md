@@ -136,6 +136,17 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
 
 预检失败或受阻时，方案保留指南路径与诊断，清空对应的 `examples`。单账号 Starter 的 `resolvedVersion` 来自实际依赖，`unconfirmedKeys` 列出未在对应 Starter 元数据确认的固定键。存在未确认键时先核对属性类，再做配置绑定测试。动态账号 Map 需要另行验证。编译检查不会执行示例或业务项目。
 
+#### 旧版缺少必要接口时
+
+提供实际 classpath 后，`plan` 和 MCP 的 `plan_integration` 会按所选指南检查以下签名。已确认缺少接口时，工具隐藏对应示例，在 `compatibility.next` 给出原因。未启用 `verify` 时预检仍为 `unchecked`。若无法读取签名，请配置 JDK 并运行编译预检。
+
+| 场景 | 旧版项目需要确认的能力 |
+|---|---|
+| [小程序码](scenarios/miniapp-code.md) | `createWxaCodeUnlimitBytes` 的八参数重载支持 `checkPath` 和 `envVersion`。使用短重载前核实页面校验和发布环境 |
+| [文本审核](scenarios/miniapp-content.md) | `getSecurityService().checkMessage(request)` 接收 OpenID 和场景，返回审核建议。布尔结果无法区分复核和风险 |
+| [新版商家转账](scenarios/pay-transfer.md) | `transferBills` 和 `getBillsByOutBillNo` 分别负责提交和按商户单号查询。旧版企业付款和批量转账使用不同流程 |
+| [V3 交易账单](scenarios/pay-bill.md) | `applyTradeBill` 申请下载地址，`downloadBill(String)` 用该地址获取文件流。按日期下载的旧重载不能直接使用下载地址 |
+
 #### 小程序登录与旧版手机号接口
 
 提供实际 classpath 后，即使未启用 `--verify`，工具也会用 JDK 的 `javap` 核对手机号接口。4.1.0 缺少 `getPhoneNumber`，4.8.0 只有单参数方法。在“小程序登录并绑定手机号”方案中，这两版都会保留登录示例，隐藏不兼容的手机号示例，并在该步骤的 `compatibility.next` 中说明原因。不要删除 OpenID 参数来绕过检查。

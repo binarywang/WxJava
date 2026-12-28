@@ -1818,6 +1818,26 @@ class SendTest {
           self.assertEqual(step["compatibility"]["adaptation"], {"status": "failed"})
           self.assertIn("无法取得消息 ID", handoff(result)["markdown"])
 
+  def test_signature_review_respects_the_selected_guide_and_missing_tools(self):
+    with tempfile.TemporaryDirectory() as tmp, patch("plan.preflight") as compiler:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      with patch.object(sdk, "check", side_effect=ValueError("no javap")):
+        step, = plan(ROOT, None, sdk, "miniapp-code", {})["steps"]
+        self.assertEqual(step["compatibility"]["strategy"], "verify")
+        self.assertTrue(step["examples"])
+      root = Path(tmp)
+      guides = root / "docs/ai"
+      (guides / "scenarios").mkdir(parents=True)
+      for name in ("capabilities.json", "configuration.md"):
+        (guides / name).write_bytes((ROOT / "docs/ai" / name).read_bytes())
+      page = (ROOT / "docs/ai/scenarios/miniapp-code.md").read_text()
+      (guides / "scenarios/miniapp-code.md").write_text(page.replace('true, "release",', ''))
+      with patch.object(sdk, "check") as inspect:
+        step, = plan(root, None, sdk, "miniapp-code", {})["steps"]
+        self.assertTrue(step["examples"])
+        inspect.assert_not_called()
+      compiler.assert_not_called()
+
   def test_phone_signature_check_without_compilation(self):
     with tempfile.TemporaryDirectory() as tmp, patch("plan.preflight") as compiler:
       sdk = LocalSdk(fixture_classpath(Path(tmp)))

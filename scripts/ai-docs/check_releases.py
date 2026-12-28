@@ -1,4 +1,5 @@
 """Compare the declared model and guide preflight with pinned, released SDKs in a private Maven fixture."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -10,14 +11,16 @@ from local_sdk import LocalSdk
 from plan import ROOT, plan
 from handoff import handoff
 
+MODULE_VERSIONS = {"miniapp": "${wx.version}", "mp": "${wx.version}", "cp": "${wx.version}",
+                   "pay": "${project.version}"}
+
 
 def resolve(folder, version, project_version):
   app = folder / "app"
   app.mkdir()
   coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
   modules = {f"<groupId>com.github.binarywang</groupId><artifactId>weixin-java-{name}</artifactId>": source
-             for name, source in (("miniapp", "${wx.version}"), ("mp", "${wx.version}"),
-                                  ("cp", "${wx.version}"), ("pay", "${project.version}"))}
+             for name, source in MODULE_VERSIONS.items()}
   # Exercise a named property and the child module's project.version in the same managed model.
   managed = "".join(f"<dependency>{entry}<version>{source}</version></dependency>"
                     for entry, source in modules.items())
@@ -54,10 +57,10 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertEqual(phone["compatibility"]["strategy"], strategy)
         self.assertIn(hint, handoff(combined)["markdown"])
     adapted = {}
-    for scenario in ("miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-subscribe", "mp-template",
-                     "mp-oauth", "website-login", "cp-oauth", "cp-message",
-                     "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
-                     "pay-refund-query", "pay-refund-notify"):
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+    scenarios = [row["id"] for row in catalog["capabilities"] if row["module"] in MODULE_VERSIONS]
+    self.assertTrue(failures.keys() <= set(scenarios))
+    for scenario in scenarios:
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)
         item, = result["dependencies"]
@@ -76,8 +79,14 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertFalse(step["examples"])
         self.assertEqual(strategy["strategy"], expected)
         self.assertIn(hint, strategy["next"])
-        if scenario == "miniapp-phone":
+        if scenario not in ("mp-subscribe", "pay-notify", "pay-refund-notify"):
           self.assertNotIn("adaptation", strategy)
+          unchecked = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml")
+          unverified, = unchecked["steps"]
+          self.assertEqual(unverified["preflight"]["status"], "unchecked")
+          self.assertEqual(unverified["compatibility"]["strategy"], expected)
+          self.assertFalse(unverified["examples"])
+          self.assertIn(hint, handoff(unchecked)["markdown"])
           continue
         self.assertEqual(result["status"], "review")
         self.assertEqual(strategy["adaptation"]["status"], "compiled")
@@ -90,6 +99,10 @@ class ReleasedSdkTest(unittest.TestCase):
       folder = Path(tmp)
       sdk, adapted = self.check_release(folder, "4.1.0", {
         "miniapp-phone": ("adapt", "getPhoneNoInfo"),
+        "miniapp-code": ("adapt", "checkPath"),
+        "miniapp-content": ("adapt", "getSecurityService"),
+        "pay-transfer": ("adapt", "transferBills"),
+        "pay-bill": ("adapt", "applyTradeBill"),
         "mp-subscribe": ("adapt", "send 返回 void"),
         "pay-notify": ("adapt", "WxPayOrderNotifyV3Result"),
         "pay-refund-notify": ("adapt", "getRefund() 返回 String")})

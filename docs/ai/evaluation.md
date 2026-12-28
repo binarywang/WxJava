@@ -8,6 +8,8 @@
 
 检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序、公众号和企业微信 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
+脚本从能力索引选择小程序、公众号、企业微信和支付四个 SDK 模块下的全部 33 个场景。使用独立模块的多租户 Starter、第三方平台和微信小店另行验证。
+
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
 | 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
@@ -16,8 +18,12 @@
 | [小程序订阅消息](scenarios/miniapp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md) | 示例可编译 | 示例可编译 |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | `send` 返回 `void`，调整后重新编译验证 | `send` 返回消息 ID，示例可编译 |
 | [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
+| [小程序码](scenarios/miniapp-code.md) | 缺少指定页面校验和环境的八参数重载 | 示例可编译 |
+| [小程序文本审核](scenarios/miniapp-content.md) | 缺少请求对象和审核建议 | 示例可编译 |
+| [新版商家转账](scenarios/pay-transfer.md)、[V3 交易账单](scenarios/pay-bill.md) | 缺少对应调用链 | 示例可编译 |
 | [支付成功回调](scenarios/pay-notify.md) | 提示旧返回类型，替换后重新编译验证 | 示例可编译 |
 | [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
+| 其余 14 项，包括小程序物流、公众号消息和菜单、企业微信通讯录和其他支付渠道 | 示例可编译 | 示例可编译 |
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
 
