@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollDetail;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
@@ -150,5 +151,18 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void deletePollRequiresTarget() throws Exception {
     service.deletePoll("m", "u", 1, null, null);
+  }
+
+  @Test
+  public void startPoll() throws Exception {
+    expect("/cgi-bin/meeting/poll/start", "{\"poll_id\":\"002\"}");
+    WxCpMeetingPollResult result = service.startPoll("m", "u", 1, "001");
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_theme_id\":\"001\"}");
+    assertEquals(result.getPollId(), "002");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void startPollRejectsInvalidInput() throws Exception {
+    service.startPoll("m", "u", 1, null);
   }
 }

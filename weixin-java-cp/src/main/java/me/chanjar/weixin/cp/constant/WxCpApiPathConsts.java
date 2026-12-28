@@ -681,6 +681,9 @@ public interface WxCpApiPathConsts {
     /** 删除会议投票。 */
     String MEETING_DELETE_POLL = "/cgi-bin/meeting/poll/delete";
 
+    /** 发起会议投票。 */
+    String MEETING_START_POLL = "/cgi-bin/meeting/poll/start";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
