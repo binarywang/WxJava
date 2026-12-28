@@ -19,7 +19,7 @@ WECHAT_PAY = r"微信支付(?:apiv3|v3)?"
 PAY_CONTEXT = rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHANNEL})?(?:微信)?支付(?:apiv3|v3)?)"
 # Only consume a channel immediately qualifying this operation. Keep separate order requests intact.
 PAY_NOTICE = re.compile(
-  rf"{PAY_CONTEXT}的?(?P<refund>(?:部分)?退款)?的?(?:成功后?|状态|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
+  rf"{PAY_CONTEXT}的?(?P<refund>(?:部分)?退款)?的?(?:交易)?(?:成功后?|状态|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
 READ = r"(?:查(?:询|看|一下|下)?|补查)"
 LOOKUP = rf"(?:{READ}|确认|核对)"
 REFUND_QUERY = rf"{READ}(?:单笔|部分)?退款"
@@ -27,13 +27,22 @@ BY_NUMBER = rf"(?:{PAY_CONTEXT}(?:按|用|通过|根据))?"
 REFUND_BY_NUMBER = re.compile(rf"{BY_NUMBER}(?:商户退款单号|outrefundno)(?:查询|查单)")
 REFUND_WRONG_ID = re.compile(
   rf"{BY_NUMBER}(?:商户订单号|微信支付订单号|交易号|outtradeno|transactionid|refundid)[，,]?(?:怎么|如何)?{REFUND_QUERY}")
-ORDER_DETAIL = r"(?:订单(?:支付)?(?:状态|结果)?|状态|结果|是否已?成功)"
+ORDER_DETAIL = r"(?:(?:订单|交易)(?:支付)?(?:状态|结果)?|状态|结果|是否已?成功)"
+PAY_LOOKUP = rf"(?:{PAY_CONTEXT}|jsapi|native)"
 ORDER_QUERY = re.compile(
-  rf"{LOOKUP}(?:已有的?|现有的?)?{PAY_CONTEXT}的?{ORDER_DETAIL}"
-  rf"|{PAY_CONTEXT}的?(?:(?:主动)?查单|{LOOKUP}{ORDER_DETAIL}|订单状态|{ORDER_DETAIL}(?:查询|怎么查))"
+  rf"{LOOKUP}(?:已有的?|现有的?)?{PAY_LOOKUP}的?{ORDER_DETAIL}"
+  rf"|{PAY_LOOKUP}的?(?:(?:主动|只需|只要|只)?查单|{LOOKUP}{ORDER_DETAIL}|订单状态|{ORDER_DETAIL}(?:查询|怎么查))"
+  rf"|{PAY_CONTEXT}查询(?=$|[。？?])"
   rf"|{LOOKUP}(?:这笔)?订单的?(?:支付状态|是否(?:已经?)?支付)"
-  rf"|(?:{PAY_CONTEXT}按)?(?:商户订单号|微信支付订单号|outtradeno)(?:查单|查询)"
-  r"|(?:jsapi|native)查单")
+  rf"|{BY_NUMBER}(?:商户订单号|微信支付订单号|outtradeno)(?:查单|查询)")
+# A previous, timed-out or declined checkout qualifies only its adjacent lookup.
+# Keep explicit combinations like “JSAPI 下单和查询支付状态” as two independent operations.
+PRIOR_ORDER = (rf"(?:{PAY_CONTEXT}(?:订单已经?创建|已经?下单|下单(?:后|超时))"
+               rf"|{PAY_CHANNEL}下单(?:已经?接好|后|超时)"
+               rf"|(?:不要|不用|无需)(?:重新|重复|再次?)?(?:发起)?(?:{PAY_CONTEXT}|{PAY_CHANNEL}下单))")
+ORDER_FOLLOWUP = re.compile(
+  rf"{PRIOR_ORDER}[，,]?(?:想知道|如何|怎么|只需|只要|只|仅)?"
+  rf"(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
 
 
 def normalized(value):
@@ -64,9 +73,7 @@ def search(query, root=ROOT):
   text = REFUND_BY_NUMBER.sub("查询退款", text)
   if "退款" in text:
     text = refund_terms(text)
-  text = ORDER_QUERY.sub("支付查单", text)
-  if "支付查单" in text:
-    text = re.sub(PAY_CONTEXT + r"(?=已经?下单)", "", text)
+  text = ORDER_FOLLOWUP.sub("支付查单", ORDER_QUERY.sub("支付查单", text))
   matches = []
   for item in data["capabilities"]:
     for term in [item["id"], item["title"], *item["aliases"]]:

@@ -91,6 +91,23 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(result["id"], "topic")
       self.assertIn("pay-order-query", result["choices"])
 
+  def test_existing_payment_is_context_for_lookup(self):
+    for phrase in ("小程序支付查询", "小程序支付查询交易状态", "只想查一下微信支付交易状态",
+                   "JSAPI 交易查询", "微信支付交易查询", "小程序支付只需查单，不用下单",
+                   "小程序支付已下单，查一下订单状态", "小程序支付订单已创建，想知道是否支付成功",
+                   "小程序支付下单超时，只查支付结果", "小程序支付下单后怎么查询支付结果",
+                   "不要重新发起小程序支付，只查交易状态", "不要 JSAPI 下单，查询支付状态",
+                   "JSAPI 下单已接好，只要查单"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result["topic"], "pay-order-query")
+        self.assertEqual([step["scenario"] for step in result["steps"]], ["pay-order-query"])
+    for phrase in ("JSAPI 下单和查询支付状态", "小程序支付下单并查询支付结果"):
+      self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {"pay-jsapi", "pay-order-query"})
+    for phrase, scenario in (("JSAPI 下单", "pay-jsapi"), ("小程序支付查询退款", "pay-refund-query"),
+                             ("微信支付交易结果通知", "pay-notify")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
+
   def test_legacy_guide_cannot_turn_payment_lookup_into_order_creation(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -99,7 +116,7 @@ class IntegrationTests(unittest.TestCase):
       data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
       data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-order-query"]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for phrase in ("小程序支付订单查询", "查询微信支付结果", "queryOrderV3", "pay-order-query"):
+      for phrase in ("小程序支付订单查询", "查询微信支付结果", "queryOrderV3", "pay-order-query", "小程序支付已下单，查一下订单状态"):
         with self.assertRaisesRegex(ValueError, "所选版本缺少支付查单"):
           plan(root, None, None, phrase, {})
 

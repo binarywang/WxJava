@@ -117,6 +117,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       self.assertEqual(question["status"], "question")
       self.assertNotIn("steps", question)
     for phrase, scenario, method in (("小程序支付订单查询", "pay-order-query", "queryOrderV3"),
+                                     ("小程序支付下单超时，只查支付结果", "pay-order-query", "queryOrderV3"),
                                      ("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
                                      ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
