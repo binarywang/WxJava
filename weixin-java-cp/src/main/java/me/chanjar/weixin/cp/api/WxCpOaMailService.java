@@ -265,4 +265,16 @@ public interface WxCpOaMailService {
   default WxCpPublicMailAuthCodeList listPublicMailboxAuthCodes(long id) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持查询公共邮箱客户端专用密码元数据");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/100184">删除公共邮箱客户端专用密码</a>。
+   *
+   * @param id 公共邮箱ID
+   * @param authCodeId 待删除的客户端专用密码ID
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp deletePublicMailboxAuthCode(long id, long authCodeId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持删除公共邮箱客户端专用密码");
+  }
 }

@@ -39,6 +39,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE_AUTH_CODE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
@@ -350,5 +351,17 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     JsonObject body = new JsonObject();
     body.addProperty("id", id);
     return post(EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST, body, WxCpPublicMailAuthCodeList.class);
+  }
+
+  @Override
+  public WxCpBaseResp deletePublicMailboxAuthCode(long id, long authCodeId) throws WxErrorException {
+    checkMailboxId(id);
+    if (authCodeId < 0 || authCodeId > 0xffffffffL) {
+      throw new IllegalArgumentException("客户端专用密码ID须为无符号32位整数");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("id", id);
+    body.addProperty("auth_code_id", authCodeId);
+    return post(EXMAIL_PUBLICMAIL_DELETE_AUTH_CODE, body, WxCpBaseResp.class);
   }
 }

@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 删除公共邮箱客户端专用密码。 */
+    String EXMAIL_PUBLICMAIL_DELETE_AUTH_CODE = "/cgi-bin/exmail/publicmail/delete_auth_code";
+
     /** 查询公共邮箱客户端专用密码元数据。 */
     String EXMAIL_PUBLICMAIL_GET_AUTH_CODE_LIST = "/cgi-bin/exmail/publicmail/get_auth_code_list";
 

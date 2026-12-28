@@ -309,4 +309,11 @@ public class WxCpOaMailServiceTest {
     assertEquals(item.getLastUseTime().longValue(), 0L);
     assertEquals(item.getRemark(), "test");
   }
+
+  @Test
+  public void deletePublicMailboxAuthCode() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/publicmail/delete_auth_code",
+      "{\"id\":1,\"auth_code_id\":3000000000}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.deletePublicMailboxAuthCode(1L, 3000000000L).success());
+  }
 }
