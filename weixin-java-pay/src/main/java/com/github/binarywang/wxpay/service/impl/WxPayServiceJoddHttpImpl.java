@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandCardService;
+import com.github.binarywang.wxpay.service.BrandMemberCardService;
 import com.github.binarywang.wxpay.service.BrandStoreService;
 import com.github.binarywang.wxpay.service.BrandProfitSharingService;
 import com.github.binarywang.wxpay.service.CustomDeclarationService;
@@ -345,5 +346,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public BrandCardService getBrandCardService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 服务商商家名片配置和交易连接规则，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public BrandMemberCardService getBrandMemberCardService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 商家名片品牌会员卡，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

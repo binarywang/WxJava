@@ -1,0 +1,102 @@
+package com.github.binarywang.wxpay.service.impl;
+
+import com.github.binarywang.wxpay.bean.brandmembercard.*;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.BrandMemberCardService;
+import com.github.binarywang.wxpay.service.WxPayService;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
+
+/** 商家名片品牌会员卡。 */
+@RequiredArgsConstructor
+public class BrandMemberCardServiceImpl implements BrandMemberCardService {
+  private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+  private final WxPayService payService;
+
+  private void requireBrand(String brandId) throws WxPayException {
+    if (StringUtils.isBlank(brandId) || brandId.length() > 32) {
+      throw new WxPayException("须提供有效的品牌ID");
+    }
+  }
+
+  private void checkValidity(MembershipValidity validity) throws WxPayException {
+    if (validity == null) {
+      return;
+    }
+    String type = validity.getType();
+    Integer days = validity.getAvailableDayAfterReceive();
+    boolean hasTimes = validity.getAvailableBeginTime() != null || validity.getAvailableEndTime() != null;
+    if ("FIX_TIME_RANGE".equals(type)) {
+      if (days != null || StringUtils.isAnyBlank(validity.getAvailableBeginTime(), validity.getAvailableEndTime())) {
+        throw new WxPayException("固定有效期须提供起止时间，不填写领取后天数");
+      }
+    } else if ("FIX_TERM".equals(type)) {
+      if (hasTimes || days == null || days < 1 || days > 10958) {
+        throw new WxPayException("相对有效期须提供领取后有效天数，不填写起止时间");
+      }
+    } else if (!"PERMANENT".equals(type) || days != null || hasTimes) {
+      throw new WxPayException("有效期类型或参数不正确");
+    }
+  }
+
+  private void checkJump(MembershipTemplateConfig.Jump jump) throws WxPayException {
+    if (jump == null || StringUtils.isAnyBlank(jump.getJumpAppid(), jump.getJumpPath())) {
+      throw new WxPayException("须配置跳转小程序的AppID和路径");
+    }
+  }
+
+  private void checkConfig(MembershipTemplateConfig config) throws WxPayException {
+    requireBrand(config.getBrandId());
+    checkValidity(config.getValidDateInformation());
+    if (config.getMemberInformation() != null) {
+      checkJump(config.getMemberInformation());
+    }
+    MembershipTemplateConfig.Form form = config.getUserInformation();
+    if (form == null || form.getCustomFieldList() == null) {
+      return;
+    }
+    if (form.getCustomFieldList().size() > 1) {
+      throw new WxPayException("最多配置一个自定义开卡字段");
+    }
+    for (MembershipTemplateConfig.CustomField field : form.getCustomFieldList()) {
+      if (field == null || (field.getValues() != null && field.getValues().size() > 10)) {
+        throw new WxPayException("自定义字段不能为空且最多包含10个选项");
+      }
+      if (field.getValues() != null) {
+        for (String value : field.getValues()) {
+          if (value == null || value.codePointCount(0, value.length()) > 8) {
+            throw new WxPayException("自定义开卡选项最多8个字符");
+          }
+        }
+      }
+    }
+  }
+
+  @Override
+  public MembershipTemplate createTemplate(CreateMembershipTemplateRequest request) throws WxPayException {
+    if (request == null || request.getOutRequestNo() == null
+      || !request.getOutRequestNo().matches("[A-Za-z0-9_-]{1,128}")) {
+      throw new WxPayException("商家请求单号须为1至128位数字、字母、短横线或下划线");
+    }
+    checkConfig(request);
+    if (StringUtils.isAnyBlank(request.getAppid(), request.getCardTitle()) || request.getMemberInformation() == null
+      || !"NORMAL".equals(request.getCardType())) {
+      throw new WxPayException("须填写AppID、卡名称、会员中心信息，当前仅支持NORMAL普通会员卡");
+    }
+    if (!Boolean.FALSE.equals(request.getSupportUserActiveJoin())
+      && StringUtils.isAnyBlank(request.getBenefits(), request.getNotifyUrl(), request.getLegalAgreement())) {
+      throw new WxPayException("支持主动入会须提供权益、回调地址和协议");
+    }
+    if (Boolean.TRUE.equals(request.getNeedDisplayLevel()) && StringUtils.isBlank(request.getInitLevel())) {
+      throw new WxPayException("开启等级展示须提供初始等级");
+    }
+    if ("JUMP_MINI_PROGRAM".equals(request.getCodeType())) {
+      checkJump(request.getCodeJumpInformation());
+    }
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/cards";
+    String body = GSON.toJson(request, CreateMembershipTemplateRequest.class);
+    return GSON.fromJson(payService.postV3(url, body), MembershipTemplate.class);
+  }
+}

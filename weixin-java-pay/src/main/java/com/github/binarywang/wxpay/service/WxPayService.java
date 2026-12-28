@@ -2020,4 +2020,12 @@ public interface WxPayService {
   default BrandCardService getBrandCardService() {
     return new com.github.binarywang.wxpay.service.impl.BrandCardServiceImpl(this);
   }
+
+  /**
+   * @return 商家名片品牌会员卡
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default BrandMemberCardService getBrandMemberCardService() {
+    return new com.github.binarywang.wxpay.service.impl.BrandMemberCardServiceImpl(this);
+  }
 }

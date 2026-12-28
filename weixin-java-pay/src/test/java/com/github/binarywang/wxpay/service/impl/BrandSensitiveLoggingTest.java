@@ -37,7 +37,7 @@ public class BrandSensitiveLoggingTest {
   @Test
   public void shouldKeepReceiverBodyOutOfTransportLogs() throws Exception {
     for (WxPayService pay : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
-      for (int route = 0; route < 26; route++) {
+      for (int route = 0; route < 27; route++) {
         for (boolean failure : new boolean[]{false, true}) {
           final String[] sent = new String[1];
           CloseableHttpClient client = new CloseableHttpClient() {
@@ -113,13 +113,14 @@ public class BrandSensitiveLoggingTest {
               else if (route == 24) pay.getV3("https://example.com/v3/brand/card/card-links/business-code/" + ACCOUNT);
               else if (route == 25) pay.getV3(
                 "https://example.com/v3/brand-basic/partner/brands/" + ACCOUNT + "/product-authorities");
+              else if (route == 26) pay.getV3("https://example.com/v3/brand/partner/card-member/user-cards/" + ACCOUNT);
               else pay.getBrandProfitSharingService().deleteReceiver(BrandProfitSharingReceiverDeleteRequest.newBuilder()
                 .brandMchId("brand").appid("app").type("MERCHANT_ID").account(ACCOUNT).build());
               Assert.assertFalse(failure, "HTTP errors must propagate");
             } catch (WxPayException e) {
               Assert.assertTrue(failure);
             }
-            if (route != 3 && route != 11 && route != 16 && route != 18 && route != 23 && route != 24 && route != 25) {
+            if (route != 3 && route != 11 && route != 16 && route != 18 && route != 23 && route != 24 && route != 25 && route != 26) {
               Assert.assertTrue(sent[0].contains(NAME), "Signing transport must receive unchanged plaintext name");
             }
             Assert.assertTrue(sent[0].contains(ACCOUNT));
