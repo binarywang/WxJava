@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInventory;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import org.testng.annotations.Test;
 
@@ -156,5 +157,20 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listRoomControllersRejectsInvalidInput() throws Exception {
     service.listRoomControllers(null, "page", 51);
+  }
+
+  @Test
+  public void getRoomInventory() throws Exception {
+    expect("/cgi-bin/meeting/rooms/get_inventory",
+      "{\"normal_count\":10,\"special_count\":20,\"normal_used_count\":3,"
+      + "\"special_used_count\":4,\"normal_expired_count\":0,\"special_expired_count\":2}");
+    WxCpMeetingRoomInventory result = service.getRoomInventory();
+    assertBody("{}");
+    assertEquals(result.getNormalCount().longValue(), 10L);
+    assertEquals(result.getSpecialCount().longValue(), 20L);
+    assertEquals(result.getNormalUsedCount().longValue(), 3L);
+    assertEquals(result.getSpecialUsedCount().longValue(), 4L);
+    assertEquals(result.getNormalExpiredCount().longValue(), 0L);
+    assertEquals(result.getSpecialExpiredCount().longValue(), 2L);
   }
 }

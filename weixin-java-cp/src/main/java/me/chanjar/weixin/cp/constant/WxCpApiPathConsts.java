@@ -630,6 +630,9 @@ public interface WxCpApiPathConsts {
     /** 获取控制器列表。 */
     String MEETING_LIST_ROOM_CONTROLLERS = "/cgi-bin/meeting/rooms/list_controllers";
 
+    /** 获取Rooms会议室资源。 */
+    String MEETING_GET_ROOM_INVENTORY = "/cgi-bin/meeting/rooms/get_inventory";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

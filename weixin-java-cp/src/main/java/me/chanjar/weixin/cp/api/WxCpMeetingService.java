@@ -32,6 +32,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInventory;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
@@ -1017,5 +1018,15 @@ public interface WxCpMeetingService {
   default WxCpMeetingRoomControllers listRoomControllers(
     String controllerName, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取控制器列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98809">获取Rooms会议室资源</a>。
+   *
+   * @return 普通与专款设备的总数、使用数和过期数
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomInventory getRoomInventory() throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室资源");
   }
 }
