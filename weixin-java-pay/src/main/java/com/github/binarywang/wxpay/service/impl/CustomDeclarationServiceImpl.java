@@ -75,8 +75,10 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
 
   @Override
   public VerifyCertificateResult verifyCertificate(VerifyCertificateRequest request) throws WxPayException {
-    this.encryptFields(request);
-    String response = this.payService.postV3WithWechatpaySerial(DECLARATION_BASE_URL.concat("/verify-certificate"), GSON.toJson(request));
+    VerifyCertificateRequest copy = GSON.fromJson(GSON.toJsonTree(request), VerifyCertificateRequest.class);
+    encryptFields(copy);
+    String response = payService.postV3WithWechatpaySerial(url("/v3/global/customs/verify-certificate"),
+      parameters(copy).toString());
     return GSON.fromJson(response, VerifyCertificateResult.class);
   }
 
@@ -94,8 +96,9 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
 
   private void encryptFields(VerifyCertificateRequest request) throws WxPayException {
     try {
-      request.setCertificateId(encryptOAEP(request.getCertificateId()));
-      request.setCertificateName(encryptOAEP(request.getCertificateName()));
+      X509Certificate certificate = getValidCertificate();
+      request.setCertificateId(encryptCertificateField(request.getCertificateId(), certificate));
+      request.setCertificateName(encryptCertificateField(request.getCertificateName(), certificate));
     } catch (Exception e) {
       throw new WxPayException("敏感信息加密失败", e);
     }
@@ -105,12 +108,10 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
     return this.payService.getConfig().getVerifier().getValidCertificate();
   }
 
-  private String encryptOAEP(String message)
-    throws IllegalBlockSizeException {
-    X509Certificate certificate = getValidCertificate();
+  private String encryptCertificateField(String message, X509Certificate certificate) {
     try {
       // 身份信息校验 RSA 加密，填充方案使用 `RSAES-PKCS1-v1_5`
-      // https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_2.shtml
+      // https://pay.weixin.qq.com/doc/global/v3/zh/4013025128
       Cipher cipher = Cipher.getInstance("RSA/ECB/PKCS1Padding");
       cipher.init(Cipher.ENCRYPT_MODE, certificate.getPublicKey());
 
@@ -118,11 +119,11 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
       byte[] ciphertext = cipher.doFinal(data);
       return Base64.getEncoder().encodeToString(ciphertext);
     } catch (NoSuchAlgorithmException | NoSuchPaddingException e) {
-      throw new WxRuntimeException("当前Java环境不支持RSA v1.5/OAEP", e);
+      throw new WxRuntimeException("当前 Java 环境不支持 RSA/ECB/PKCS1Padding", e);
     } catch (InvalidKeyException e) {
       throw new IllegalArgumentException("无效的证书", e);
     } catch (IllegalBlockSizeException | BadPaddingException e) {
-      throw new IllegalBlockSizeException("加密原串的长度不能超过214字节");
+      throw new WxRuntimeException("加密报关证件字段失败", e);
     }
   }
 }

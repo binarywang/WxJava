@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 
 import java.io.Serializable;
+import lombok.ToString;
 
 /**
  * @author xifengzhu
@@ -99,7 +100,7 @@ public class VerifyCertificateRequest implements Serializable {
    * <pre>
    * 字段名：商户子订单号
    * 变量名：sub_order_no
-   * 是否必填：是
+   * 是否必填：拆单时必填
    * 类型：string（32）
    * 描述：
    *  商户子订单号，如有拆单则必传
@@ -135,6 +136,7 @@ public class VerifyCertificateRequest implements Serializable {
    *  示例值：330821198809085211
    * </pre>
    */
+  @ToString.Exclude
   @SerializedName(value = "certificate_id")
   private String certificateId;
 
@@ -149,6 +151,7 @@ public class VerifyCertificateRequest implements Serializable {
    *  示例值：330821198809085211
    * </pre>
    */
+  @ToString.Exclude
   @SerializedName(value = "certificate_name")
   private String certificateName;
 

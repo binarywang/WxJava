@@ -41,14 +41,12 @@ public interface CustomDeclarationService {
   DeclarationQueryResult query(DeclarationQueryRequest request) throws WxPayException;
 
   /**
-   * <pre>
-   * 身份信息校验API
-   * 文档地址: <a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_2.shtml">...</a>
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025128">身份信息校验</a>。
+   * 仅适用于已申报订单。证件号和姓名传明文，SDK 加密副本后发送，重试时可复用原请求。
    *
-   * @param request the request
-   * @return 返回数据 verify certification result
-   * @throws WxPayException the wx pay exception
+   * @param request 支付信息、海关备案信息及经用户授权的证件信息
+   * @return 身份核验结果
+   * @throws WxPayException 请求失败或参数处理异常
    */
   VerifyCertificateResult verifyCertificate(VerifyCertificateRequest request) throws WxPayException;
 
