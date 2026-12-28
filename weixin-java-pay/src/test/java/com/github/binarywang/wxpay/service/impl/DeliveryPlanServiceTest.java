@@ -135,4 +135,19 @@ public class DeliveryPlanServiceTest {
   public void rejectsMissingPlanId() throws Exception {
     service.terminate(" ");
   }
+
+  @Test
+  public void setsServiceProviderNotifyUrl() throws Exception {
+    String url = "https://example.com/notify";
+    client.expect("POST", "/v3/marketing/partner/delivery-plan/001/notify-url",
+      "{\"notify_url\":\"https://example.com/notify\"}");
+    assertEquals(service.setNotifyUrl("001", url).getNotifyUrl(), url);
+    assertEquals(client.body.get("notify_url").getAsString(), url);
+    assertEquals(client.body.size(), 1);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsBlankNotifyUrl() throws Exception {
+    service.setNotifyUrl("001", "");
+  }
 }

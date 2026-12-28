@@ -47,4 +47,14 @@ public interface DeliveryPlanService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   void terminate(String planId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016184598">设置营销投放计划回调地址</a>。
+   *
+   * @param spMchId 服务商商户号
+   * @param notifyUrl 接收投放计划状态变更通知的地址，最长256个字符
+   * @return 微信支付返回的通知地址
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  DeliveryPlanNotifyUrl setNotifyUrl(String spMchId, String notifyUrl) throws WxPayException;
 }

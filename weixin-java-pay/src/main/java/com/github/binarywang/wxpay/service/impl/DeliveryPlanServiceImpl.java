@@ -110,4 +110,14 @@ public class DeliveryPlanServiceImpl implements DeliveryPlanService {
     String path = String.format("/v3/marketing/partner/delivery-plan/delivery-plans/%s/terminate", pathId(planId));
     payService.postV3(payService.getPayBaseUrl() + path, "");
   }
+
+  @Override
+  public DeliveryPlanNotifyUrl setNotifyUrl(String spMchId, String notifyUrl) throws WxPayException {
+    if (StringUtils.isBlank(notifyUrl) || notifyUrl.length() > 256) {
+      throw new WxPayException("回调地址不能为空且最长256个字符");
+    }
+    String path = String.format("/v3/marketing/partner/delivery-plan/%s/notify-url", pathId(spMchId));
+    String data = GSON.toJson(new DeliveryPlanNotifyUrl().setNotifyUrl(notifyUrl));
+    return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, data), DeliveryPlanNotifyUrl.class);
+  }
 }
