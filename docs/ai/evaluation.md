@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 企业微信通讯录同步
+
+`cp-directory` 使用 Java 8 和 Maven。把生成的 `target/directory-trial/cp-directory` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Directory.md)复用 [Departments](../../scripts/ai-docs/evaluation/Departments.java) 合并可见部门。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case cp-directory
+python3 -B scripts/ai-docs/evaluate.py prepare target/directory-trial --case cp-directory
+```
+
+验收通过真实 `WxCpDepartmentServiceImpl` 构造按根查询的请求并解析模拟响应。检查授权、层级冲突、重复部门、合并后的环、权限变化及失败时的写入行为。审阅后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-cp-directory.json`。练习只覆盖部门更新和新增，真实项目还需按[通讯录指南](scenarios/cp-directory.md)验证持久化和展示范围。
+
 ## 企业微信网页登录
 
 `cp-oauth` 使用 Java 8 和 Maven。将生成的 `target/cp-trial/cp-oauth` 目录交给 Agent，让它按[任务说明](../../scripts/ai-docs/evaluation/WorkLogin.md)接入企业微信自建应用，复用项目已有的 [WorkSessions](../../scripts/ai-docs/evaluation/WorkSessions.java)。审阅交付内容后按[实测流程](#测试实际-agent)使用相同用例名评分。

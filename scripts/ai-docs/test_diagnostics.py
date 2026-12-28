@@ -941,6 +941,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_cp_directory_validates_scoped_trees_before_merge(self):
+    self.assert_optional_exercise("cp-directory", "Directory", "Departments", "部门", [
+      ("blank(operator)", "false"),
+      ("scope(operator, corpId)", 'scope("admin", corpId)'),
+      ("scope(operator, corpId)", 'scope(operator, "corp")'),
+      ("scope.roots.isEmpty()", "false"),
+      ("root <= 0", "root < 0"),
+      ("Set<Long> roots = new LinkedHashSet<>()", "List<Long> roots = new java.util.ArrayList<>()"),
+      ("list(root)", "list(null)"),
+      ("list(root)", "list((long) root.intValue())"),
+      ("departments == null", "false"),
+      ("dept.getId() <= 0", "dept.getId() < 0"),
+      ("dept.getParentId() < 0", "false"),
+      ("blank(dept.getName())", "false"),
+      ("dept.getParentId(), dept.getName()", "dept.getParentId(), dept.getName().trim()"),
+      ("old.parentId != row.parentId", "false"),
+      ("!old.name.equals(row.name)", "false"),
+      ("!part.containsKey(root)", "false"),
+      ("!valid(part, root)", "false"),
+      ("valid(all, null) && ", ""),
+      ("store.merge(scope, all.values())", "(store.merge(scope, all.values()) || true)")])
+
   def test_mp_menu_requires_approval_backup_and_readback(self):
     self.assert_optional_exercise("mp-menu", "MenuRelease", "MenuChanges", "菜单", [
       ("return wx.getMenuService().menuGet();", "wx.getMenuService().menuDelete(); return wx.getMenuService().menuGet();"),

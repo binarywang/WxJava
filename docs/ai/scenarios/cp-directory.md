@@ -2,23 +2,50 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#cp) · `WxCpService`
 
-按企业选择具有通讯录读取权限的应用，从允许访问的部门根节点开始同步。
+按企业选择具有通讯录读取权限的应用，区分应用凭据和通讯录同步凭据。以下示例只同步部门。按当前企业 ID 和操作人从服务端读取允许访问的部门根节点，不能让调用方自由指定。`list(null)` 会省略部门 ID 参数，缺少授权根时应停止。
 
 ```java
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpDepart;
 
 class CpDirectory {
-  static List<WxCpDepart> departments(WxCpService cp, Long root) throws WxErrorException {
-    return cp.getDepartmentService().list(root);
+  static Map<Long, WxCpDepart> departments(WxCpService cp, Long departmentRoot) throws WxErrorException {
+    if (departmentRoot == null || departmentRoot <= 0) {
+      throw new IllegalArgumentException("缺少授权部门");
+    }
+    List<WxCpDepart> rows = cp.getDepartmentService().list(departmentRoot);
+    if (rows == null) {
+      throw new IllegalStateException("缺少部门列表");
+    }
+    Map<Long, WxCpDepart> indexed = new LinkedHashMap<>();
+    for (WxCpDepart row : rows) {
+      if (row == null || row.getId() == null || row.getId() <= 0 || row.getParentId() == null
+          || row.getParentId() < 0 || row.getName() == null || row.getName().trim().isEmpty()) {
+        throw new IllegalStateException("部门信息不完整");
+      }
+      WxCpDepart old = indexed.putIfAbsent(row.getId(), row);
+      if (old != null && (!old.getParentId().equals(row.getParentId()) || !old.getName().equals(row.getName()))) {
+        throw new IllegalStateException("部门信息冲突");
+      }
+    }
+    if (!indexed.containsKey(departmentRoot)) {
+      throw new IllegalStateException("授权根不在返回范围内");
+    }
+    return indexed;
   }
 }
 ```
 
-以企业和部门 ID 更新层级，成员同步另按可见范围进行。区分应用凭据和通讯录同步凭据；局部结果不能用于全量删除。
+示例只完成单个根的读取与索引。写入前还要检查层级和授权。
+
+1. 根 ID 去重后逐个读取。每个非根节点都应能沿本次列表中的父 ID 到达授权根。授权根的父部门可能在可见范围外，不要据此补查上级。
+2. 多个根可能覆盖同一部门。按部门 ID 合并一致记录，拒绝名称或父 ID 冲突，再检查合并后的层级有无环。任一查询失败或数据不完整时保留原记录。
+3. 在同一事务中复核授权版本，按企业 ID 和部门 ID 更新或新增。权限缩小后本次未返回的部门仍保留，业务查询时另按最新权限过滤。成员同步单独核对可见范围。
 
 ## 验收
 
-模拟重复部门、权限缩小和中途超时，确认不会重复建部门或误删不可见部门。
+用[通讯录离线评测](../evaluation.md#企业微信通讯录同步)验证重复部门、跨根冲突、权限缩小和中途超时。联调时对照各应用实际可见范围，确认不可见部门不会被误删或继续展示。

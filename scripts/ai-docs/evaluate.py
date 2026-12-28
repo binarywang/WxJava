@@ -78,6 +78,7 @@ ALL_CASES = {
   "mp-menu": Exercise(8, "weixin-java-mp", name="MenuRelease", component="MenuChanges"),
   "mp-tags": Exercise(8, "weixin-java-mp", name="Tagging", component="TagJobs"),
   "mp-oauth": Exercise(8, "weixin-java-mp", name="MpLogin", component="BrowserSessions"),
+  "cp-directory": Exercise(8, "weixin-java-cp", name="Directory", component="Departments"),
   "cp-message": Exercise(8, "weixin-java-cp", name="WorkMessage", component="Deliveries"),
   "cp-oauth": Exercise(8, "weixin-java-cp", name="WorkLogin", component="WorkSessions"),
 }
@@ -275,6 +276,7 @@ def diagnostic(stage, name, stderr):
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
     "TenantLogin": "核对可信租户选择、实际 AppID、登录码单次兑换、OpenID 与会话绑定，以及成功和异常后的线程清理",
     "Identity": "区分登录和手机号授权码，核对当前应用的会话绑定、OpenID、区号与纯号码、冲突和过期会话处理",
+    "Directory": "核对企业与授权部门根，逐根检查层级、重复记录和环，全部有效后一次合并并保留不可见部门",
     "WorkMessage": "核对企业和应用、事件领取、单成员文本及不可达名单，发送异常需登记 UNKNOWN 并保留原异常，不重试",
     "WebsiteLogin": "核对网站应用 buildQrConnectUrl 和 snsapi_login，按 AppID 和浏览器消费 state 后兑换 code，用网站 OpenID 查绑定",
     "Tracking": "核对包裹归属、物流助手订单号和运单信息，区分无权查询、空轨迹与结果不匹配，保留节点时间和顺序",
