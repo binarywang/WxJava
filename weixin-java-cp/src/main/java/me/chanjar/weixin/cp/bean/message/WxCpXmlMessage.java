@@ -74,6 +74,10 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String enrollId;
 
+  /** 网络研讨会的暖场素材上传结果。 */
+  @WxXmlAlias("WarmUpInfo")
+  private WarmUpInfo warmUpInfo;
+
   /** 等候室操作或角色变更的被操作者，区别于 FromUserName 标识的操作者。 */
   @WxXmlAlias("OperatedUser")
   private MeetingOperatedUser operatedUser;
@@ -876,5 +880,24 @@ public class WxCpXmlMessage implements Serializable {
     /** 角色变更事件中的新角色。普通成员为 0，等候室操作可缺省。 */
     @WxXmlAlias("UserRole")
     private Integer userRole;
+  }
+
+  /** 网络研讨会暖场图片和视频信息。 */
+  @Data
+  public static class WarmUpInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("WarmUpPicture")
+    private String warmUpPicture;
+
+    @WxXmlAlias("WarmUpVideo")
+    private String warmUpVideo;
+
+    /** 1 成功，0 失败。 */
+    @WxXmlAlias("UploadStatus")
+    private Integer uploadStatus;
+
+    @WxXmlAlias("ErrorMsg")
+    private String errorMsg;
   }
 }

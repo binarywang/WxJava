@@ -39,6 +39,7 @@ public class WxCpMeetingChangeTest {
       {"close_screen_share", WxCpConsts.MeetingChangeType.CLOSE_SCREEN_SHARE},
       {"role_change", WxCpConsts.MeetingChangeType.ROLE_CHANGE},
       {"webinar_role_change", WxCpConsts.MeetingChangeType.WEBINAR_ROLE_CHANGE},
+      {"webinar_warm_up_upload", WxCpConsts.MeetingChangeType.WEBINAR_WARM_UP_UPLOAD},
     };
   }
 
@@ -104,5 +105,15 @@ public class WxCpMeetingChangeTest {
     WxCpXmlMessage event = parse("webinar_role_change", "<OperatedUser><TmpOpenId>guest</TmpOpenId>"
       + "<UserRole>6</UserRole></OperatedUser>");
     assertEquals(event.getOperatedUser().getUserRole().intValue(), 6);
+  }
+
+  @Test
+  public void readsWebinarWarmUpFailure() {
+    WxCpXmlMessage event = parse("webinar_warm_up_upload", "<WarmUpInfo><WarmUpPicture>picture</WarmUpPicture>"
+      + "<WarmUpVideo>video</WarmUpVideo><UploadStatus>0</UploadStatus><ErrorMsg>失败</ErrorMsg></WarmUpInfo>");
+    assertEquals(event.getWarmUpInfo().getWarmUpPicture(), "picture");
+    assertEquals(event.getWarmUpInfo().getWarmUpVideo(), "video");
+    assertEquals(event.getWarmUpInfo().getUploadStatus().intValue(), 0);
+    assertEquals(event.getWarmUpInfo().getErrorMsg(), "失败");
   }
 }
