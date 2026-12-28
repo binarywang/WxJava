@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
+import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleRefundEvent;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
@@ -49,6 +50,13 @@ public interface BusinessCircleService {
    */
   PaidResult decryptPaidNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException;
 
+  /**
+   * 解密已验签的商圈通知资源，此方法不校验事件类型。
+   *
+   * @param data 调用方已验签的通知
+   * @return 退款结果，金额仅支持 Integer 范围，完整金额请使用 parseRefundNotification
+   * @throws WxPayException 解密或解析失败
+   */
   RefundResult decryptRefundNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException;
 
   /**
@@ -123,5 +131,20 @@ public interface BusinessCircleService {
   default BusinessCircleNotification<PaidResult> parsePaymentNotification(
     String data, SignatureHeader header) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持商圈会员场内支付结果通知");
+  }
+
+  /**
+   * 商圈会员场内退款结果通知（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012285869">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012076419">服务商</a>）。
+   * 按退款单号核对原订单和金额，避免重复扣减积分。
+   *
+   * @param data 未经修改的原始通知正文
+   * @param header 微信支付签名头，四项均必填
+   * @return 通知及退款数据，消费和退款金额以Long表示，单位为分
+   * @throws WxPayException 验签、解密失败或通知不符合预期
+   * @throws UnsupportedOperationException 当前实现不支持此操作
+   */
+  default BusinessCircleNotification<BusinessCircleRefundEvent> parseRefundNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持商圈会员场内退款结果通知");
   }
 }

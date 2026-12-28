@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
+import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleRefundEvent;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorizationEvent;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
@@ -116,5 +117,41 @@ public class BusinessCircleNotificationTest {
   public void rejectsMisroutedPayment() throws Exception {
     String data = body(AUTH, CARD, null, PAYMENT);
     service.parsePaymentNotification(data, sign(data));
+  }
+
+  private static final String REFUND = "{\"mchid\":\"001\",\"merchant_name\":\"商户\",\"shop_name\":\"门店\","
+    + "\"shop_number\":\"0003\",\"appid\":\"app\",\"openid\":\"user\",\"refund_time\":\"2026-01-01T01:00:00Z\","
+    + "\"transaction_id\":\"tx\",\"refund_id\":\"rf\",\"pay_amount\":4000000000,\"refund_amount\":3000000000}";
+
+  @Test
+  public void readsBothDocumentedRefundResourceTypesAndLongAmounts() throws Exception {
+    for (String type : new String[]{"mall_refund", CARD}) {
+      String data = body("MALL_REFUND.SUCCESS", type, null, REFUND);
+      BusinessCircleRefundEvent refund = service.parseRefundNotification(data, sign(data)).getResult();
+      assertEquals(refund.getRefundId(), "rf");
+      assertEquals(refund.getShopNumber(), "0003");
+      assertEquals(refund.getTransactionId(), "tx");
+      assertEquals(refund.getPayAmount().longValue(), 4000000000L);
+      assertEquals(refund.getRefundAmount().longValue(), 3000000000L);
+    }
+  }
+
+  @Test
+  public void preservesLegacyRefundApiWithOptionalAssociatedData() throws Exception {
+    String data = body("MALL_REFUND.SUCCESS", CARD, null, REFUND.replace("000000000", "00"));
+    Integer amount = service.decryptRefundNotifyDataResource(service.parseNotifyData(data, sign(data))).getRefundAmount();
+    assertEquals(amount.intValue(), 300);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMisroutedRefund() throws Exception {
+    String data = body("MALL_TRANSACTION.SUCCESS", CARD, "test", REFUND);
+    service.parseRefundNotification(data, sign(data));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresRefundResource() throws Exception {
+    String data = body("MALL_REFUND.SUCCESS", "transaction", "test", REFUND);
+    service.parseRefundNotification(data, sign(data));
   }
 }

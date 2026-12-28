@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
+import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleRefundEvent;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
@@ -77,16 +78,7 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
 
   @Override
   public RefundResult decryptRefundNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException {
-    BusinessCircleNotifyData.Resource resource = data.getResource();
-    String cipherText = resource.getCipherText();
-    String associatedData = resource.getAssociatedData();
-    String nonce = resource.getNonce();
-    String apiV3Key = this.payService.getConfig().getApiV3Key();
-    try {
-      return GSON.fromJson(AesUtils.decryptToString(associatedData, nonce, cipherText, apiV3Key), RefundResult.class);
-    } catch (GeneralSecurityException | IOException e) {
-      throw new WxPayException("解析报文异常！", e);
-    }
+    return decryptResource(data, RefundResult.class);
   }
 
   private String memberPath(String openId, String appId, String subMchId) throws WxPayException {
@@ -154,7 +146,7 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
     if (raw == null || StringUtils.isBlank(raw.getId()) || !eventType.equals(raw.getEventType())
       || !"encrypt-resource".equals(raw.getResourceType()) || raw.getResource() == null
       || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm())
-      || !"discount_card".equals(raw.getResource().getOriginalType())) {
+      || !matchesResourceType(eventType, raw.getResource().getOriginalType())) {
       throw new WxPayException("商圈通知类型或资源不符合预期");
     }
     return raw;
@@ -195,5 +187,23 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
       throw new WxPayException("商圈支付通知缺少交易信息");
     }
     return new BusinessCircleNotification<>(raw, paid);
+  }
+
+  private boolean matchesResourceType(String eventType, String originalType) {
+    // 退款通知字段表写作 discount_card，商户和服务商的示例中均为 mall_refund。
+    return "discount_card".equals(originalType)
+      || ("MALL_REFUND.SUCCESS".equals(eventType) && "mall_refund".equals(originalType));
+  }
+
+  @Override
+  public BusinessCircleNotification<BusinessCircleRefundEvent> parseRefundNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    BusinessCircleNotifyData raw = verifiedNotice(data, header, "MALL_REFUND.SUCCESS");
+    BusinessCircleRefundEvent refund = decryptResource(raw, BusinessCircleRefundEvent.class);
+    if (refund == null || refund.getPayAmount() == null || refund.getRefundAmount() == null
+      || StringUtils.isAnyBlank(refund.getMchid(), refund.getTransactionId(), refund.getRefundId())) {
+      throw new WxPayException("商圈退款通知缺少交易或退款信息");
+    }
+    return new BusinessCircleNotification<>(raw, refund);
   }
 }
