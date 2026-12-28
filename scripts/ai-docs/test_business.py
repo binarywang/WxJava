@@ -55,6 +55,8 @@ class BusinessTests(unittest.TestCase):
         if name == "pay-notify":
           self.assertIn("setSerial", site["observed"])
           self.assertNotIn("getTotal", site["observed"])
+        if name == "cp-message":
+          self.assertIn("toUser", site["observed"])
 
   def test_messaging_rules_do_not_cross_products_or_collect_literals(self):
     self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;
@@ -107,6 +109,13 @@ class EntryTest {
       self.assertEqual([item["line"] for item in tests], [5] if scenario == "mp-subscribe" else [])
     for scenario in ("miniapp-subscribe", "mp-template"):
       self.assertFalse(self.review(scenario)["business"]["sites"])
+
+  def test_cp_message_recipient_in_the_template(self):
+    source = ROOT / "docs/ai/templates/cp-message/CpMessageService.java"
+    self.java.write_bytes(source.read_bytes())
+    site, = self.review("cp-message")["business"]["sites"]
+    self.assertIn("toUser", site["observed"])
+    self.assertIn("getAgentId", site["observed"])
 
   def test_typed_user_service_matches_only_the_requested_operation(self):
     self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaUserService;

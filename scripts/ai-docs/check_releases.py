@@ -55,7 +55,7 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertIn(hint, handoff(combined)["markdown"])
     adapted = {}
     for scenario in ("miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-subscribe", "mp-template",
-                     "mp-oauth", "cp-oauth", "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
+                     "mp-oauth", "cp-oauth", "cp-message", "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
                      "pay-refund-query", "pay-refund-notify"):
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)

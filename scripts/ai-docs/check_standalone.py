@@ -158,7 +158,7 @@ if __name__ == "__main__":
   options = parser.parse_args()
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
-    check_exported_context(False, options.offline, "testng", selection=["cp-oauth"], version="4.8.0")
+    check_exported_context(False, options.offline, "testng", selection=["cp-oauth", "cp-message"], version="4.8.0")
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
       check(boot3, options.offline, selected)

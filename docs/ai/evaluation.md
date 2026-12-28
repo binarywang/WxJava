@@ -12,6 +12,7 @@
 |---|---|---|
 | 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
 | [公众号网页授权](scenarios/mp-oauth.md)、[企业微信网页授权](scenarios/cp-oauth.md) | 示例可编译 | 示例可编译 |
+| [企业微信应用消息](scenarios/cp-message.md) | 发送示例可编译，缺少未许可成员的读取方法 | 发送示例可编译 |
 | [小程序订阅消息](scenarios/miniapp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md) | 示例可编译 | 示例可编译 |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | `send` 返回 `void`，调整后重新编译验证 | `send` 返回消息 ID，示例可编译 |
 | [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
@@ -42,7 +43,7 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 每组的 13 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 33 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 
-另用 4.8.0、Spring Boot 2 和 TestNG 单独验证企业微信网页登录模板，覆盖旧版 `Integer` 应用 ID、缺失应用 ID 和 Starter 配置绑定。4.1.0 在兼容性回归中只验证 SDK 指南，不要求解析同版企业微信 Starter。
+另用 4.8.0、Spring Boot 2 和 TestNG 组合验证企业微信网页登录和应用消息模板，覆盖旧版 `Integer` 应用 ID、缺失应用 ID 和 Starter 配置绑定。4.1.0 在兼容性回归中只验证 SDK 指南，不要求解析同版企业微信 Starter。
 
 默认和 TestNG 模式还会分别用 Boot 2、Boot 3 加载小程序登录与公众号消息的组合模板，接入评测项目的会话组件。除验证实际 HTTP 客户端、AppID 和两个 Controller 的装配外，还从 Maven 单独导出运行时清单，检查接入规划对两个客户端的判断。测试不监听端口或请求微信。
 

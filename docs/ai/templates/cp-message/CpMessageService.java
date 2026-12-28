@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.message.WxCpMessage;
 import me.chanjar.weixin.cp.bean.message.WxCpMessageSendResult;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -41,12 +42,15 @@ public class CpMessageService {
   }
 
   public boolean send(String user, String eventId) throws WxErrorException {
-    String corpId = wx.getWxCpConfigStorage().getCorpId();
-    Long agentId = wx.getWxCpConfigStorage().getAgentId();
-    if (blank(user) || blank(eventId) || blank(corpId) || agentId == null || agentId <= 0) {
+    WxCpConfigStorage config = wx.getWxCpConfigStorage();
+    String corpId = config.getCorpId();
+    // Keep the SDK's native ID type on the message and claim exactly that application.
+    WxCpMessage message = WxCpMessage.TEXT().agentId(config.getAgentId()).build();
+    Number agentId = message.getAgentId();
+    if (blank(user) || blank(eventId) || blank(corpId) || agentId == null || agentId.longValue() <= 0) {
       return false;
     }
-    Notification event = deliveries.claim(user, corpId, agentId, eventId);
+    Notification event = deliveries.claim(user, corpId, agentId.longValue(), eventId);
     if (event == null) {
       return false;
     }
@@ -55,7 +59,8 @@ public class CpMessageService {
       deliveries.record(event, Outcome.INVALID_EVENT);
       return false;
     }
-    WxCpMessage message = WxCpMessage.TEXT().agentId(agentId).toUser(event.userId).content(event.text).build();
+    message.setToUser(event.userId);
+    message.setContent(event.text);
     WxCpMessageSendResult result;
     try {
       result = wx.getMessageService().send(message);

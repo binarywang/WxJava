@@ -246,6 +246,7 @@ SPECIAL = {
   "page": r"\b(?:page|setPage|getPage)\b",
   "webhook": r"(?i)\b(?:configuredWebhook|webhook|webhookUrl|getWebhook)\b",
   "userId": r"\b(?:userId|userid|getUserId)\b",
+  "toUser": r"\b(?:toUser|setToUser)\s*\(",
   "externalUserId": r"\b(?:externalUserId|externalUserid|getExternalUserId)\b",
   "departmentRoot": r"\b(?:root|departmentId|deptId)\b",
   "openIds": r"\b(?:openids|openIds|getOpenIds)\b",
