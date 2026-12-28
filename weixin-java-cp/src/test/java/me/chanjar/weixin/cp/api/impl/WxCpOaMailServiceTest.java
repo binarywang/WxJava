@@ -282,4 +282,18 @@ public class WxCpOaMailServiceTest {
   public void rejectTooManyMailVipMembers() throws Exception {
     service.batchAddMailVip(nCopies(101, "member"));
   }
+
+  @Test
+  public void batchDeleteMailVip() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/vip/batch_del", "{\"userid_list\":[\"a\",\"b\"]}"))
+      .thenReturn("{\"errcode\":0,\"succ_userid_list\":[\"a\"],\"fail_userid_list\":[\"b\"]}");
+    WxCpMailVipResult result = service.batchDeleteMailVip(asList("a", "b"));
+    assertEquals(result.getSuccUserIdList(), singletonList("a"));
+    assertEquals(result.getFailUserIdList(), singletonList("b"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectBlankMailVipMembers() throws Exception {
+    service.batchDeleteMailVip(asList("member", "  "));
+  }
 }

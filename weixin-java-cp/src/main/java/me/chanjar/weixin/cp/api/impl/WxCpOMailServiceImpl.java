@@ -42,6 +42,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBL
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_DEL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -334,5 +335,10 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpMailVipResult batchAddMailVip(List<String> userIds) throws WxErrorException {
     return post(EXMAIL_VIP_BATCH_ADD, vipBody(userIds), WxCpMailVipResult.class);
+  }
+
+  @Override
+  public WxCpMailVipResult batchDeleteMailVip(List<String> userIds) throws WxErrorException {
+    return post(EXMAIL_VIP_BATCH_DEL, vipBody(userIds), WxCpMailVipResult.class);
   }
 }

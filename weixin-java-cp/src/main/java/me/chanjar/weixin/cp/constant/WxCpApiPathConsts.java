@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 批量撤销邮箱高级功能。 */
+    String EXMAIL_VIP_BATCH_DEL = "/cgi-bin/exmail/vip/batch_del";
+
     /** 批量分配邮箱高级功能。 */
     String EXMAIL_VIP_BATCH_ADD = "/cgi-bin/exmail/vip/batch_add";
 
