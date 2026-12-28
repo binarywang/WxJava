@@ -36,6 +36,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.net.ssl.SSLContext;
+import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -513,5 +514,29 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;
+  }
+
+  @Override
+  public void downloadGlobalStatement(String date, boolean institution, String subMchId, File target)
+    throws WxPayException, IOException {
+    String url = GlobalStatement.url(getConfig(), date, institution, subMchId);
+    HttpGet request = new WxPayV3DownloadHttpGet(url);
+    configureRequest(request);
+    try (CloseableHttpResponse response = createApiV3HttpClient().execute(request)) {
+      HttpEntity entity = response.getEntity();
+      if (entity == null) {
+        throw new WxPayException("境外对账单应答为空");
+      }
+      Header type = response.getFirstHeader(HttpHeaders.CONTENT_TYPE);
+      if (type != null && APPLICATION_JSON.equalsIgnoreCase(ContentType.parse(type.getValue()).getMimeType())) {
+        throw convertException(GsonParser.parse(EntityUtils.toString(entity, StandardCharsets.UTF_8)));
+      }
+      if (response.getStatusLine().getStatusCode() != HttpStatus.SC_OK) {
+        throw new WxPayException("境外对账单下载失败");
+      }
+      GlobalStatement.save(response, getConfig(), target);
+    } finally {
+      request.releaseConnection();
+    }
   }
 }

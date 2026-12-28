@@ -18,6 +18,7 @@ import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpRequestBase;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.util.Date;
 import java.util.Map;
@@ -1957,5 +1958,22 @@ public interface WxPayService {
    */
   default GlobalMerchantService getGlobalMerchantService() {
     return new com.github.binarywang.wxpay.service.impl.GlobalMerchantServiceImpl(this);
+  }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013013869">下载境外交易对账单</a>。
+   * 商户号从配置读取。校验应答签名和完整文件的 SHA-1 后，用同目录临时文件原子替换目标文件。
+   *
+   * @param date 账单日期，格式 yyyyMMdd，微信仅支持最近 180 天
+   * @param institution 机构模式传 true，直连模式传 false
+   * @param subMchId 机构可指定子商户，为空时下载全部子商户的账单，直连须为空
+   * @param target 目标文件，父目录须存在并支持原子移动
+   * @throws WxPayException 请求或校验失败
+   * @throws IOException 网络或文件读写失败
+   * @throws UnsupportedOperationException 当前客户端不支持境外对账单下载
+   */
+  default void downloadGlobalStatement(String date, boolean institution, String subMchId, File target)
+    throws WxPayException, IOException {
+    throw new UnsupportedOperationException("请使用 ApacheHttp 或 HttpComponents 客户端下载境外对账单");
   }
 }

@@ -71,6 +71,27 @@ public class WxPayValidator implements Validator {
       "Content-Type").getValue())).getMimeType())) {
       return true;
     }
+    return validateSignature(response, null);
+  }
+
+  /**
+   * 校验境外对账单应答头中的签名，文件本身仍需单独核对 SHA-1。
+   *
+   * @param response 境外对账单下载应答
+   * @return 验签通过且格式正确的 SHA-1，否则为 null
+   * @throws IOException 读取应答失败
+   */
+  public final String validateStatement(CloseableHttpResponse response) throws IOException {
+    Header[] headers = response.getHeaders("Wechatpay-Statement-Sha1");
+    if (headers.length != 1 || headers[0].getValue() == null || !headers[0].getValue().matches("[a-fA-F0-9]{40}")) {
+      return null;
+    }
+    String sha1 = headers[0].getValue();
+    // 按境外对账单文档保留 JSON 冒号前后的空格，不读取或缓存账单实体。
+    return validateSignature(response, "{\"sha1\" : \"" + sha1 + "\"}") ? sha1 : null;
+  }
+
+  private boolean validateSignature(CloseableHttpResponse response, String statementBody) throws IOException {
     Header serialNo = response.getFirstHeader("Wechatpay-Serial");
     Header sign = response.getFirstHeader("Wechatpay-Signature");
     Header signatureType = response.getFirstHeader("Wechatpay-Signature-Type");
@@ -90,7 +111,8 @@ public class WxPayValidator implements Validator {
       return false;
     }
 
-    String message = buildMessage(response);
+    String message = statementBody == null ? buildMessage(response)
+      : timestamp.getValue() + "\n" + nonce.getValue() + "\n" + statementBody + "\n";
     return verifier.verify(serialNo.getValue(), message.getBytes(StandardCharsets.UTF_8), sign.getValue(),
       signatureTypeValue);
   }
