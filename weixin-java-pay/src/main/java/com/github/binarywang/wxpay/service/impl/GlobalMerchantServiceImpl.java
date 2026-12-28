@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMerchantDetail;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -102,5 +103,18 @@ public class GlobalMerchantServiceImpl implements GlobalMerchantService {
     post.setHeader("Idempotency-Key", idempotencyKey);
     post.setEntity(new StringEntity(body.toString(), ContentType.APPLICATION_JSON));
     return GSON.fromJson(payService.postV3(url, post), GlobalMerchantResult.class);
+  }
+
+  private String merchantUrl(String subMchId) throws WxPayException {
+    if (StringUtils.isBlank(subMchId) || ".".equals(subMchId) || "..".equals(subMchId)) {
+      throw new WxPayException("须提供有效的子商户号");
+    }
+    return GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/merchants/" + GlobalPayUtils.encode(subMchId);
+  }
+
+  @Override
+  public GlobalMerchantDetail query(String spAppId, String spMchId, String subMchId) throws WxPayException {
+    String url = merchantUrl(subMchId) + GlobalPayUtils.query(institution(spAppId, spMchId));
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalMerchantDetail.class);
   }
 }

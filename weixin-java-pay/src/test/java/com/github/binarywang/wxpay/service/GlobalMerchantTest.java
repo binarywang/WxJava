@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMerchantDetail;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -109,5 +110,32 @@ public class GlobalMerchantTest {
   @Test(expectedExceptions = UnsupportedOperationException.class)
   public void rejectsJoddBeforeSending() {
     new WxPayServiceJoddHttpImpl().getGlobalMerchantService();
+  }
+
+  @Test
+  public void queriesThroughProxyAndReadsRejections() throws Exception {
+    Client client = new Client();
+    client.getConfig().setApiHostUrl("https://example.com");
+    client.getConfig().setApiHostUrlPath("/proxy");
+    client.response = "{\"sub_mchid\":\"0001\",\"contact\":{\"name\":\"contact\"},"
+      + "\"principal\":{\"number\":\"0002\"},\"business\":{\"office_account\":\"app\"},"
+      + "\"h5_payment\":{\"audit_reject_detail\":\"url\"},\"merchant_introduction\":\"intro\","
+      + "\"sub_merchant_state\":{\"sub_merchant_status\":\"INCOMPLETE_APPLICATION\","
+      + "\"application_status\":\"REJECTED\",\"application_reject_detail\":[{\"field\":\"name\",\"reason\":\"retry\"}]}}";
+    GlobalMerchantDetail result = client.getGlobalMerchantService().query("a&b", null, "id/+");
+    assertEquals(client.method, "GET_SERIAL");
+    assertEquals(client.url, "https://example.com/proxy/v3/global/merchants/id%2F%2B?sp_appid=a%26b&sp_mchid=institution");
+    assertEquals(result.getSubMchId(), "0001");
+    assertEquals(result.getContact().getName(), "contact");
+    assertEquals(result.getPrincipal().getNumber(), "0002");
+    assertEquals(result.getBusiness().getOfficeAccount(), "app");
+    assertEquals(result.getH5Payment().getAuditRejectDetail(), "url");
+    assertEquals(result.getSubMerchantState().getApplicationStatus(), "REJECTED");
+    assertEquals(result.getSubMerchantState().getApplicationRejectDetail().get(0).getReason(), "retry");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresMerchantNumber() throws Exception {
+    new Client().getGlobalMerchantService().query(null, null, " ");
   }
 }

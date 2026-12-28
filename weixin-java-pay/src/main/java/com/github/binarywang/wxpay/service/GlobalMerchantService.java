@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.global.GlobalMerchantDetail;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantRequest;
 import com.github.binarywang.wxpay.bean.global.GlobalMerchantResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -17,4 +18,16 @@ public interface GlobalMerchantService {
    * @throws WxPayException 参数校验或微信支付请求失败
    */
   GlobalMerchantResult create(String idempotencyKey, GlobalMerchantRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025092">查询子商户</a>。
+   * 联系人信息保留应答原值，不自动解密。
+   *
+   * @param spAppId 机构应用 ID，为空时使用配置
+   * @param spMchId 机构商户号，为空时使用配置
+   * @param subMchId 子商户号
+   * @return 子商户资料、H5 权限、入驻状态与驳回详情
+   * @throws WxPayException 参数校验或微信支付请求失败
+   */
+  GlobalMerchantDetail query(String spAppId, String spMchId, String subMchId) throws WxPayException;
 }
