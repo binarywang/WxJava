@@ -1126,4 +1126,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("raise_hand", raiseHand);
     sendMeeting(MEETING_SET_MRA_RAISE_HAND, body);
   }
+
+  @Override
+  public void hangUpMra(String meetingId, String tmpOpenId) throws WxErrorException {
+    sendMeeting(MEETING_HANG_UP_MRA, mraControl(meetingId, tmpOpenId));
+  }
 }

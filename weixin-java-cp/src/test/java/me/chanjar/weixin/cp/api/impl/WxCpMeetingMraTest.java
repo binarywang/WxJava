@@ -53,4 +53,16 @@ public class WxCpMeetingMraTest extends WxCpMeetingTestBase {
   public void setMraRaiseHandRejectsInvalidInput() throws Exception {
     service.setMraRaiseHand("01", " ", true);
   }
+
+  @Test
+  public void hangUpMra() throws Exception {
+    expect("/cgi-bin/meeting/mra/hangup", "{\"errcode\":0}");
+    service.hangUpMra("01", "002");
+    assertBody("{\"meetingid\":\"01\",\"mra\":{\"tmp_openid\":\"002\"}}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void hangUpMraRejectsInvalidInput() throws Exception {
+    service.hangUpMra("01", null);
+  }
 }

@@ -651,6 +651,9 @@ public interface WxCpApiPathConsts {
     /** 设置 MRA 举手或手放下。 */
     String MEETING_SET_MRA_RAISE_HAND = "/cgi-bin/meeting/mra/set_raise_hand";
 
+    /** 挂断 MRA 呼叫。 */
+    String MEETING_HANG_UP_MRA = "/cgi-bin/meeting/mra/hangup";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

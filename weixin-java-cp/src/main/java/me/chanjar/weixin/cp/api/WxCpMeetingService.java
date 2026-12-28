@@ -1122,4 +1122,17 @@ public interface WxCpMeetingService {
   default void setMraRaiseHand(String meetingId, String tmpOpenId, boolean raiseHand) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现设置 MRA 举手或手放下");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98789">挂断 MRA 呼叫</a>。
+   * 仅挂断指定的会议室连接器呼叫。
+   *
+   * @param meetingId 会议ID
+   * @param tmpOpenId 会议中MRA设备的临时成员ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void hangUpMra(String meetingId, String tmpOpenId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现挂断 MRA 呼叫");
+  }
 }
