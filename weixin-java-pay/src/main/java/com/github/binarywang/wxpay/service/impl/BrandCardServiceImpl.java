@@ -163,4 +163,10 @@ public class BrandCardServiceImpl implements BrandCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs" + applicationQuery(application);
     return GSON.fromJson(payService.getV3(url), BrandCardConfigStatus.class);
   }
+
+  @Override
+  public BrandCardPreview getPreviewUrl(BrandCardApplication application) throws WxPayException {
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs/preview-url" + applicationQuery(application);
+    return GSON.fromJson(payService.getV3(url), BrandCardPreview.class);
+  }
 }

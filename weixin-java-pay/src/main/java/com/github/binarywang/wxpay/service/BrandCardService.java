@@ -48,4 +48,14 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardConfigStatus queryConfig(BrandCardApplication application) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016641998">获取商家名片预览二维码</a>。
+   * 提交配置后、正式提交发布前，预览链接失效时使用。
+   *
+   * @param application 品牌ID必填，业务申请编号和微信支付申请单号二选一
+   * @return 重新获取的二维码链接和过期时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardPreview getPreviewUrl(BrandCardApplication application) throws WxPayException;
 }

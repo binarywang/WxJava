@@ -158,4 +158,18 @@ public class BrandCardServiceTest {
   public void rejectsBadBusinessCode() throws Exception {
     service.queryConfig(byCode().setBusinessCode("one&two"));
   }
+
+  @Test
+  public void refreshesPreviewBeforePublishing() throws Exception {
+    client.expect("GET", "/v3/brand/card/card-configs/preview-url?brand_id=01&applyment_id=0002",
+      "{\"card_preview_url\":\"https://example.com/new\",\"url_expired_time\":\"2027-01-01T12:00:00Z\"}");
+    BrandCardPreview preview = service.getPreviewUrl(byId());
+    assertEquals(preview.getCardPreviewUrl(), "https://example.com/new");
+    assertEquals(preview.getUrlExpiredTime(), "2027-01-01T12:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPreviewBrand() throws Exception {
+    service.getPreviewUrl(byId().setBrandId(null));
+  }
 }
