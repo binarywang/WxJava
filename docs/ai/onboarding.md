@@ -444,7 +444,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | includedOnly | 只在附加模块找到该键。检查启动模块是否导入这份配置、使用外部配置中心或由部署环境注入，避免重复配置 |
 | emptySetting | 示例所需的变量对应键已声明，但本地值为空，例如 `wx.miniapp.secret=`。此时 `missingKeys` 不增加。核对生效的 profile 和外部覆盖，使用假凭据运行绑定测试 |
 | invalidAgentId | 排查企业微信单账号 Starter 的 `wx.cp.agent-id` 中的普通文本和超出绑定类型范围的十进制整数。环境占位符需在启动时验证 |
-| duplicateTenantAppId | [小程序多账号 Starter](configuration.md#ma) 的两个租户使用了相同的 AppID 字面量或相同的简单占位符。对照 `file` 内的 `line` 和 `relatedLine` 核实两处配置，报告使用 `{account}` 隐藏租户键 |
+| duplicateTenantAppId | [公众号](scenarios/multi-account.md)或[小程序](scenarios/multi-tenant.md)多账号 Starter 和 Solon 插件中，同一产品、同一配置文档的两个账号使用了相同的 AppID 字面量或简单占位符。对照 `file` 内的 `line` 和 `relatedLine` 核实两处配置，报告使用 `{account}` 隐藏租户键 |
 | placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
 

@@ -2497,6 +2497,33 @@ public class DeliveryTest {
         config.write_text(f"{north}={value}\n{south}={value}\n")
         self.assertNotIn("configurationChecks", run()["steps"][0]["review"])
 
+  def test_multi_account_app_ids_are_isolated_by_product(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for suffix, filename in (("spring-boot-starter", "application.properties"), ("solon-plugin", "app.properties")):
+        (root / "build.gradle").write_text("".join(
+          f"implementation 'com.github.binarywang:wx-java-{product}-multi-{suffix}:4.8.7.B'\n"
+          for product in ("mp", "miniapp")))
+        config = root / filename
+        def review(topic):
+          result = plan(ROOT, root, None, topic, {}, review=True, with_snapshot=True)
+          self.assertNotRegex((json.dumps(result) + handoff(result)["markdown"]).lower(), r"private(-|value)")
+          return result["steps"][0]["review"].get("configurationChecks", [])
+
+        mixed = "wx.ma.apps.private-one.appId=privateValue\nwx.mp.apps.private-two.app-id=privateValue\n"
+        config.write_text(mixed)
+        self.assertFalse(review("multi-account"))
+        self.assertFalse(review("multi-tenant"))
+        config.write_text(mixed + "wx.mp.apps.private-three.appId=privateValue\n"
+                          + "wx.ma.apps.private-four.app-id=privateValue\n")
+        for topic, product, lines in (("multi-account", "mp", (3, 2)), ("multi-tenant", "ma", (4, 1))):
+          with self.subTest(suffix=suffix, topic=topic):
+            issue, = review(topic)
+            self.assertEqual(issue["code"], "duplicateTenantAppId")
+            self.assertEqual(issue["key"], f"wx.{product}.apps.{{account}}.app-id")
+            self.assertEqual((issue["line"], issue["relatedLine"]), lines)
+        config.unlink()
+
   def test_cp_agent_id_range_uses_the_actual_starter_metadata(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)
