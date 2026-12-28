@@ -1,5 +1,8 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Arrays;
+import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import org.testng.annotations.Test;
 
@@ -46,5 +49,22 @@ public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getWaitingRoomHistoryRejectsInvalidInput() throws Exception {
     service.getWaitingRoomHistory("02", null, 0);
+  }
+
+  @Test
+  public void checkDevicesInMeeting() throws Exception {
+    expect("/cgi-bin/meeting/check_device_in_meeting",
+      "{\"result_list\":[{\"meetingid\":\"02\",\"instance_id\":0}]}");
+    WxCpMeetingDeviceStatus result = service.checkDevicesInMeeting("u", Arrays.asList("01", "02"), Arrays.asList(0, 2));
+    assertBody("{\"userid\":\"u\",\"meetingid_list\":[\"01\",\"02\"],\"instance_id_list\":[0,2]}");
+    assertEquals(result.getResultList().get(0).getMeetingId(), "02");
+    assertEquals(result.getResultList().get(0).getInstanceId().intValue(), 0);
+    service.checkDevicesInMeeting("u", Collections.singletonList("02"), null);
+    assertBody("{\"userid\":\"u\",\"meetingid_list\":[\"02\"]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checkDevicesInMeetingRejectsInvalidInput() throws Exception {
+    service.checkDevicesInMeeting("u", Collections.singletonList(" "), null);
   }
 }

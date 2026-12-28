@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
@@ -581,5 +582,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingWaitingRoomUsers getWaitingRoomHistory(
     String meetingId, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取等候室成员记录");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98165">获取成员设备是否入会</a>。
+   *
+   * @param userId 企业内成员ID
+   * @param meetingIds 本企业创建的会议ID列表
+   * @param instanceIds 终端类型列表，传null查询所有设备
+   * @return 成员入会的会议和终端类型
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingDeviceStatus checkDevicesInMeeting(
+    String userId, List<String> meetingIds, List<Integer> instanceIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取成员设备是否入会");
   }
 }

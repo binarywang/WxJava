@@ -15,6 +15,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
@@ -624,5 +625,21 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     JsonObject body = meetingRequest(meetingId);
     page(body, cursor, limit, 50);
     return postMeeting(MEETING_GET_WAITING_ROOM_HISTORY, body, WxCpMeetingWaitingRoomUsers.class);
+  }
+
+  @Override
+  public WxCpMeetingDeviceStatus checkDevicesInMeeting(
+    String userId, List<String> meetingIds, List<Integer> instanceIds) throws WxErrorException {
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("成员ID不能为空");
+    }
+    checkIds(meetingIds);
+    JsonObject body = new JsonObject();
+    body.addProperty("userid", userId);
+    body.add("meetingid_list", WxCpGsonBuilder.create().toJsonTree(meetingIds));
+    if (instanceIds != null) {
+      body.add("instance_id_list", WxCpGsonBuilder.create().toJsonTree(instanceIds));
+    }
+    return postMeeting(MEETING_CHECK_DEVICES_IN_MEETING, body, WxCpMeetingDeviceStatus.class);
   }
 }

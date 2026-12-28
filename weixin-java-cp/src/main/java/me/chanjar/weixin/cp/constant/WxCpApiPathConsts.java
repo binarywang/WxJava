@@ -543,6 +543,9 @@ public interface WxCpApiPathConsts {
     /** 获取等候室成员记录。 */
     String MEETING_GET_WAITING_ROOM_HISTORY = "/cgi-bin/meeting/waitingroom/get_user_list";
 
+    /** 获取成员设备是否入会。 */
+    String MEETING_CHECK_DEVICES_IN_MEETING = "/cgi-bin/meeting/check_device_in_meeting";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
