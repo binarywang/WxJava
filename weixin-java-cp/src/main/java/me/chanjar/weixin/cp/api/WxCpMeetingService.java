@@ -5,6 +5,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
@@ -212,5 +213,20 @@ public interface WxCpMeetingService {
     String meetingId, String subMeetingId, Long startTime, Long endTime, String cursor, Integer limit)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取已参会成员列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98794">获取会议成员报名 ID</a>。
+   *
+   * @param meetingId 会议ID
+   * @param tmpOpenIds 当场会议的成员临时ID，最多500个
+   * @param sortingRules 可选，1优先手机号导入，2优先手动报名
+   * @return 已报名成员的临时ID及对应报名ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentIds getEnrollmentIds(
+    String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议成员报名 ID");
   }
 }

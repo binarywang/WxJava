@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
@@ -217,5 +218,34 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     timeRange(body, startTime, endTime, 31);
     page(body, cursor, limit, 100);
     return postMeeting(MEETING_GET_ATTENDEES, body, WxCpMeetingAttendees.class);
+  }
+
+  private void checkIds(List<String> ids) {
+    if (ids == null || ids.isEmpty() || ids.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("ID列表及其中的ID不能为空");
+    }
+  }
+
+  private WxCpMeetingEnrollmentIds queryEnrollmentIds(String path, String meetingId, List<String> tmpOpenIds,
+                                                       Integer sortingRules) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(tmpOpenIds);
+    if (tmpOpenIds.size() > 500) {
+      throw new IllegalArgumentException("一次最多查询500个成员");
+    }
+    if (sortingRules != null) {
+      if (sortingRules != 1 && sortingRules != 2) {
+        throw new IllegalArgumentException("排序规则应为1或2");
+      }
+      body.addProperty("sorting_rules", sortingRules);
+    }
+    body.add("tmp_openid_list", WxCpGsonBuilder.create().toJsonTree(tmpOpenIds));
+    return postMeeting(path, body, WxCpMeetingEnrollmentIds.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentIds getEnrollmentIds(
+    String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
+    return queryEnrollmentIds(MEETING_GET_ENROLLMENT_IDS, meetingId, tmpOpenIds, sortingRules);
   }
 }

@@ -468,6 +468,9 @@ public interface WxCpApiPathConsts {
     /** 获取已参会成员列表。 */
     String MEETING_GET_ATTENDEES = "/cgi-bin/meeting/get_attendee_list";
 
+    /** 获取会议成员报名 ID。 */
+    String MEETING_GET_ENROLLMENT_IDS = "/cgi-bin/meeting/enroll/query_by_tmp_openid";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

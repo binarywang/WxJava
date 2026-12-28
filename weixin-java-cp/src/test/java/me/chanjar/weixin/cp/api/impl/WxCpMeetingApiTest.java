@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
@@ -216,5 +217,21 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksAttendeeTimeRange() throws Exception {
     service.getAttendees("01", null, 0L, 31 * 86400L + 1, null, 100);
+  }
+
+  @Test
+  public void getEnrollmentIdsByTemporaryId() throws Exception {
+    expect("/cgi-bin/meeting/enroll/query_by_tmp_openid", "{\"enroll_id_list\":[{\"tmp_openid\":\"t1\",\"enroll_id\":\"0002\"}]}");
+    WxCpMeetingEnrollmentIds result = service.getEnrollmentIds("01", Arrays.asList("t1", "t2"), 2);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("sorting_rules").getAsInt(), 2);
+    assertEquals(body.get("tmp_openid_list").toString(), "[\"t1\",\"t2\"]");
+    assertEquals(result.getEnrollIdList().get(0).getTmpOpenId(), "t1");
+    assertEquals(result.getEnrollIdList().get(0).getEnrollId(), "0002");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsLargeMeetingEnrollmentQuery() throws Exception {
+    service.getEnrollmentIds("01", Collections.nCopies(501, "t1"), null);
   }
 }
