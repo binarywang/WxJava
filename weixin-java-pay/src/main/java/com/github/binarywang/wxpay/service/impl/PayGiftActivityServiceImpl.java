@@ -108,4 +108,13 @@ public class PayGiftActivityServiceImpl implements PayGiftActivityService {
     String url = payService.getPayBaseUrl() + "/v3/marketing/paygiftactivity/activities" + params;
     return GSON.fromJson(payService.getV3(url), PayGiftActivityPage.class);
   }
+
+  @Override
+  public PayGiftMerchantDeleteResult deleteMerchants(
+    String activityId, List<String> merchantIds, String requestNo) throws WxPayException {
+    String path = String.format("/v3/marketing/paygiftactivity/activities/%s/merchants/delete", pathId(activityId));
+    String data = merchantChange(merchantIds, "delete_request_no", requestNo);
+    String response = payService.postV3(payService.getPayBaseUrl() + path, data);
+    return GSON.fromJson(response, PayGiftMerchantDeleteResult.class);
+  }
 }

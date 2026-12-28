@@ -72,4 +72,16 @@ public interface PayGiftActivityService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   PayGiftActivityPage list(PayGiftActivityQuery query) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012466827">删除支付有礼发券商户</a>（另见<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012466787">普通商户文档</a>）。
+   *
+   * @param activityId 存量活动ID
+   * @param merchantIds 发券商户号列表
+   * @param requestNo 商户侧唯一请求单号，重试时复用
+   * @return 活动ID和删除时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PayGiftMerchantDeleteResult deleteMerchants(
+    String activityId, List<String> merchantIds, String requestNo) throws WxPayException;
 }

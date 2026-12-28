@@ -161,4 +161,19 @@ public class PayGiftActivityServiceTest {
   public void requiresBothPageParameters() throws Exception {
     service.list(new PayGiftActivityQuery().setOffset(1));
   }
+
+  @Test
+  public void usesDeleteRequestNumber() throws Exception {
+    client.expect("POST", "/v3/marketing/paygiftactivity/activities/01/merchants/delete",
+      "{\"activity_id\":\"01\",\"delete_time\":\"2025-01-02T00:00:00Z\"}");
+    PayGiftMerchantDeleteResult result = service.deleteMerchants("01", Collections.singletonList("002"), "retry-4");
+    assertEquals(client.body.toString(), "{\"merchant_id_list\":[\"002\"],\"delete_request_no\":\"retry-4\"}");
+    assertEquals(result.getActivityId(), "01");
+    assertEquals(result.getDeleteTime(), "2025-01-02T00:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresDeleteRequestNo() throws Exception {
+    service.deleteMerchants("01", Collections.singletonList("002"), " ");
+  }
 }
