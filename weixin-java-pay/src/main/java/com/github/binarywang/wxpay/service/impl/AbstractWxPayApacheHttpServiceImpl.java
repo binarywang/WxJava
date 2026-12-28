@@ -463,6 +463,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     String path = java.net.URI.create(url).getPath();
     return path.contains("/v3/brand/") || path.contains("/v3/marketing/partner/product-coupon/")
       || path.contains("/v3/brand-basic/partner/brands/")
+      || path.contains("/v3/merchant-risk-manage/violation-notifications")
       || path.contains("/v3/businesscircle/")
       || path.contains("/v3/marketing/paygiftactivity/")
       || path.contains("/v3/marketing/partner/delivery-plan/")

@@ -37,7 +37,7 @@ public class BrandSensitiveLoggingTest {
   @Test
   public void shouldKeepReceiverBodyOutOfTransportLogs() throws Exception {
     for (WxPayService pay : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
-      for (int route = 0; route < 27; route++) {
+      for (int route = 0; route < 28; route++) {
         for (boolean failure : new boolean[]{false, true}) {
           final String[] sent = new String[1];
           CloseableHttpClient client = new CloseableHttpClient() {
@@ -114,16 +114,22 @@ public class BrandSensitiveLoggingTest {
               else if (route == 25) pay.getV3(
                 "https://example.com/v3/brand-basic/partner/brands/" + ACCOUNT + "/product-authorities");
               else if (route == 26) pay.getV3("https://example.com/v3/brand/partner/card-member/user-cards/" + ACCOUNT);
+              else if (route == 27) pay.getMerchantViolationService().getNotifyUrl();
               else pay.getBrandProfitSharingService().deleteReceiver(BrandProfitSharingReceiverDeleteRequest.newBuilder()
                 .brandMchId("brand").appid("app").type("MERCHANT_ID").account(ACCOUNT).build());
               Assert.assertFalse(failure, "HTTP errors must propagate");
             } catch (WxPayException e) {
               Assert.assertTrue(failure);
             }
-            if (route != 3 && route != 11 && route != 16 && route != 18 && route != 23 && route != 24 && route != 25 && route != 26) {
+            if (route != 3 && route != 11 && route != 16 && route != 18 && route != 23 && route != 24 && route != 25
+              && route != 26 && route != 27) {
               Assert.assertTrue(sent[0].contains(NAME), "Signing transport must receive unchanged plaintext name");
             }
-            Assert.assertTrue(sent[0].contains(ACCOUNT));
+            if (route == 27) {
+              Assert.assertTrue(sent[0].endsWith("/v3/merchant-risk-manage/violation-notifications"));
+            } else {
+              Assert.assertTrue(sent[0].contains(ACCOUNT));
+            }
             Assert.assertFalse(appender.list.isEmpty(), "Capture actual executor logs");
             for (ILoggingEvent event : appender.list) {
               Assert.assertFalse(event.getFormattedMessage().contains(NAME), "Sensitive name leaked into logs");
