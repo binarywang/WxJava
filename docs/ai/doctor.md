@@ -20,6 +20,7 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 | mixed_declared_versions | 版本声明不一致，检查 BOM 管理与最终依赖树 |
 | mixed_account_modes | 同产品引用两种账号模式，核对条件装配与启动模块 |
 | runtime_only_dependency | 此模块只在 Maven `runtime` 或 Gradle `runtimeOnly` 等运行时范围声明了该 WxJava 依赖。主代码直接使用 SDK 时先检查编译类路径，必要时调整原声明，避免重复添加 |
+| gradle_constraint_only | 只找到该组件的 [Gradle 版本约束](https://docs.gradle.org/current/userguide/dependency_constraints.html)。检查业务模块的 `compileClasspath`，确认 SDK 是否由其他依赖引入 |
 | miniapp_prefix_mismatch | 小程序单账号通常用 wx.miniapp，多账号用 wx.ma；按[配置样例](configuration.md)核对激活的 profile |
 | manual_service_with_starter | 同时发现框架集成和手动创建服务。检查是否有意覆盖、是否在不同条件生效 |
 | deprecated_in_index | 在索引中该服务的同名方法均已弃用。确认实际调用的类型和版本后再迁移 |
@@ -67,6 +68,8 @@ dependencies {
 - 自定义目录名、动态脚本、复杂版本约束、BOM 最终选定的版本和传递依赖需要核对 Gradle 的实际解析结果。
 
 ## 检查边界
+
+例如 `dependencies { constraints { implementation("com.github.binarywang:weixin-java-pay:4.8.0") } }` 只限制版本。诊断会提示 `gradle_constraint_only`，不会据此建议复用支付 SDK 或自动选择 4.8.0 指南。确认编译类路径缺失后，在 `constraints` 外声明实际依赖。版本由约束、BOM 等管理时，按构建解析结果核对。
 
 Gradle 支持常见字符串坐标、Spring Boot 插件声明、`implementation`、`api`、`compileOnly` 等写法，以及 `platform` 和 `enforcedPlatform` 引入的 WxJava、Spring Boot BOM。注释、示例字符串、测试依赖和仅供运行时使用的声明不会作为主代码可复用的依赖。使用 `provided` 或 `compileOnly` 时还要确认部署环境如何提供 SDK。
 

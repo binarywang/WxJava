@@ -215,6 +215,55 @@ dependencies {
       result = plan(ROOT, self.root, None, "miniapp-login", {})
       self.assertEqual(result["dependencies"][0]["action"], "review")
 
+  def test_version_constraints_do_not_supply_a_compile_dependency(self):
+    self.build.write_text("""plugins { id 'java-library' }
+dependencies {
+  constraints /* keep this block */ {
+    implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:4.8.7.B") {
+      because("private-value }")
+      version { strictly("4.8.7.B") }
+    }
+    api 'com.github.binarywang:weixin-java-mp:4.8.0'
+    testImplementation 'com.github.binarywang:weixin-java-store:4.8.0'
+  }
+  constraints.add("implementation", "com.github.binarywang:weixin-java-pay:4.1.0")
+}""")
+    module = self.module()
+    self.assertEqual(module["dependencies"], [])
+    self.assertEqual(module["modules"], {})
+    self.assertEqual(module["frameworks"], {})
+    self.assertNotIn("private-value", json.dumps(module))
+    self.assertEqual([(f["code"], f["detail"]) for f in module["findings"]],
+                     [("gradle_constraint_only", name) for name in
+                      ("weixin-java-mp", "weixin-java-pay", "wx-java-miniapp-spring-boot-starter")])
+    with self.assertRaisesRegex(ValueError, "唯一版本"):
+      sdk_version("auto", None, self.root)
+    result = plan(ROOT, self.root, None, "miniapp-login", {})
+    self.assertEqual(result["dependencies"][0]["action"], "consider")
+    self.assertFalse(result["dependencies"][0]["existing"])
+    self.assertTrue(any("constraints" in note for note in result["notes"]))
+
+  def test_catalog_constraints_and_real_dependencies_are_independent(self):
+    self.reader()
+    self.build = self.build.rename(self.build.with_name("build.gradle.kts"))
+    self.build.write_text("""dependencies {
+  val example = "constraints {"
+  constraints {
+    implementation(libs.wx.mini)
+    add("implementation", libs.wx.pay)
+    api("com.github.binarywang:weixin-java-mp:4.1.0")
+  }
+  // constraints {
+  implementation(libs.wx.mp)
+  runtimeOnly(libs.wx.pay)
+}""")
+    module = self.module()
+    self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-mp", "version": "4.8.7.B"}])
+    self.assertEqual(module["modules"], {"mp": ["sdk"]})
+    self.assertEqual({f["code"] for f in module["findings"]}, {"gradle_constraint_only", "runtime_only_dependency"})
+    self.assertEqual(sdk_version("auto", None, self.root), "4.8.7.B")
+    self.assertEqual(plan(ROOT, self.root, None, "mp-oauth", {})["dependencies"][0]["action"], "reuse")
+
   def test_invalid_or_out_of_scope_catalog(self):
     self.reader()
     original = self.catalog.read_text()
@@ -467,6 +516,8 @@ implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:$versi
   def test_gradle_declarations_ignore_examples_and_non_main_dependencies(self):
     build = self.root / "gradle/build.gradle"
     original = build.read_text()
+    build.write_text(original.replace("implementation", "constraints { implementation") + "}")
+    self.assertFalse(grade(self.root, "gradle", None)["dependencies"])
     for declaration in ("runtimeOnly", "testImplementation", "compileOnly", "def sample =",
                         "def flag = true // implementation", "/* implementation */"):
       with self.subTest(declaration=declaration):

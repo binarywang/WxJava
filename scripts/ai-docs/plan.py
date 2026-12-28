@@ -95,10 +95,13 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   prefix = "wx-java-" + product
   declared = [d["artifact"] for d in context.get("dependencies", [])]
   for finding in context.get("findings", []):
-    if finding["code"] == "runtime_only_dependency":
+    if finding["code"] in ("runtime_only_dependency", "gradle_constraint_only"):
       name = finding["detail"]
       if name == sdk or name.startswith(prefix + "-"):
-        notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
+        if finding["code"] == "gradle_constraint_only":
+          notes.append(f"{name} 仅出现在 Gradle constraints 版本约束中。检查 compileClasspath，缺少依赖时再添加 implementation")
+        else:
+          notes.append(f"{name} 仅声明在运行时范围，主代码编译可能缺少 SDK。核对 Maven compile 或 Gradle implementation 及编译类路径")
   def matches(name):
     return name == sdk or (name.startswith(prefix + "-") and
                            name.endswith(("-spring-boot-starter", "-solon-plugin")))

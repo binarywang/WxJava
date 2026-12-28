@@ -38,7 +38,7 @@ def owner_build(file, builds):
 
 GRADLE_TOKEN = re.compile(
   r"""//[^\n]*|/\*.*?(?:\*/|\Z)|('{3}|"{3}).*?(?:\1|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
-GRADLE_ARGUMENT = re.compile(GRADLE_TOKEN.pattern + r"|(?<![\w.$])libs(?:\.[a-zA-Z]\w*)+", re.S)
+GRADLE_ARGUMENT = re.compile(GRADLE_TOKEN.pattern + r"|[{}]|(?<![\w.$])libs(?:\.[a-zA-Z]\w*)+", re.S)
 GRADLE_CONFIGS = r"implementation|api|compile|compileOnly|compileOnlyApi|runtimeOnly|runtime"
 GRADLE_SCOPE = re.compile(
   rf"""\b(?:(?P<direct>{GRADLE_CONFIGS})\b\s*\(?|add\s*\(\s*["'](?P<add>{GRADLE_CONFIGS})["']\s*,)"""
@@ -49,8 +49,18 @@ def gradle_declarations(text, catalog=None):
   """Keep quoted URLs intact and match coordinates only at direct dependency calls."""
   text = GRADLE_TOKEN.sub(lambda m: " " if m[0].startswith("/") or m[1] else m[0], text)
   declarations = []
+  constraint_depth = 0
   for literal in GRADLE_ARGUMENT.finditer(text):
     prefix = text[max(0, literal.start() - 256):literal.start()]
+    # The same configuration calls inside constraints { ... } only restrict versions.
+    # Count nested closures, ignoring braces inside comments and quoted values.
+    if literal[0] == "{":
+      if constraint_depth or re.search(r"\bconstraints\s*(?:\(\s*\))?\s*$", prefix):
+        constraint_depth += 1
+      continue
+    if literal[0] == "}":
+      constraint_depth = max(0, constraint_depth - 1)
+      continue
     scope = GRADLE_SCOPE.search(prefix)
     if literal[0].startswith("libs."):
       if not catalog:
@@ -68,13 +78,15 @@ def gradle_declarations(text, catalog=None):
       if not scope or not coordinate:
         continue
       rows = [coordinate.groups("")]
+    constraint = constraint_depth or (scope["add"] and re.search(r"\bconstraints\s*\.\s*$", prefix[:scope.start()]))
     for group, artifact, version in rows:
       if not scope["bom"] or artifact in ("wx-java-bom", "spring-boot-dependencies"):
-        declarations.append((scope["direct"] or scope["add"], group, artifact, version))
+        kind = "constraint" if constraint else scope["direct"] or scope["add"]
+        declarations.append((kind, group, artifact, version))
   return text, declarations
 
 
-def dependencies(path, *, exercise=False, runtime_only=None, poms=None, catalog=None):
+def dependencies(path, *, exercise=False, runtime_only=None, constraints=None, poms=None, catalog=None):
   dependencies = []
 
   def runtime(group, artifact):
@@ -93,7 +105,10 @@ def dependencies(path, *, exercise=False, runtime_only=None, poms=None, catalog=
     match = re.search(r'(?:sourceCompatibility|JavaLanguageVersion.of|jvmToolchain)\s*[=(]\s*["\x27]?(?:JavaVersion.VERSION_)?([\d_.]+)', text)
     java = match[1].replace("_", ".") if match else ""
     for scope, group, artifact, version in declarations:
-      if scope in ("runtime", "runtimeOnly"):
+      if scope == "constraint":
+        if constraints is not None and group == "com.github.binarywang" and ARTIFACT.fullmatch(artifact):
+          constraints.add(artifact)
+      elif scope in ("runtime", "runtimeOnly"):
         runtime(group, artifact)
       elif not exercise or scope == "implementation":
         dependencies.append((group, artifact, version))
@@ -162,6 +177,7 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
     findings.append(dict(code=code, file=file.relative_to(root).as_posix(), line=line, detail=detail))
 
   runtime_only = set()
+  constraints = set()
   parents = local_parents(build, poms) if poms.get(build) is not None else []
   catalog = GradleCatalog(build, root, catalogs) if build not in poms else None
   java, deps = "", []
@@ -170,7 +186,7 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
   else:
     chain = [poms[path] for path in reversed([build] + parents)] if build in poms else None
     try:
-      java, deps = dependencies(build, runtime_only=runtime_only, poms=chain, catalog=catalog)
+      java, deps = dependencies(build, runtime_only=runtime_only, constraints=constraints, poms=chain, catalog=catalog)
     except (UnicodeError, OSError):
       report("unreadable_build")
   frameworks = {}
@@ -199,8 +215,11 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
       modes.setdefault(module, set()).add(mode)
       if match[4]:
         frameworks.setdefault(match[4].replace("-starter", "").replace("-plugin", ""), None)
-  for artifact in sorted(runtime_only - {item["artifact"] for item in artifacts}):
+  declared = {item["artifact"] for item in artifacts}
+  for artifact in sorted(runtime_only - declared):
     report("runtime_only_dependency", detail=artifact)
+  for artifact in sorted(constraints - declared - runtime_only):
+    report("gradle_constraint_only", detail=artifact)
   if len(versions) > 1:
     report("mixed_declared_versions")
   for module, kinds in modes.items():
