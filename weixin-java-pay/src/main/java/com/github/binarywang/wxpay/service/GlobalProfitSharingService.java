@@ -100,4 +100,17 @@ public interface GlobalProfitSharingService {
   GlobalProfitSharingOrder unfreeze(
     String transactionId, String outOrderNo, String description, String subMchId)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024900">查询分账结果</a>。
+   * FINISHED 表示整笔处理完成，各明细还需根据 result 判断是否成功。
+   *
+   * @param transactionId 原微信支付订单号
+   * @param outOrderNo 商户分账单号
+   * @param subMchId 机构或服务商传二级商户号，直连传 null
+   * @return 分账或解冻状态及各接收方的处理明细
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingOrder queryOrder(String transactionId, String outOrderNo, String subMchId)
+    throws WxPayException;
 }

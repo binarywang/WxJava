@@ -98,4 +98,17 @@ public class GlobalProfitSharingTest {
     assertEquals(detail.getSettlementAmount().longValue(), 880L);
     assertEquals(detail.getDetailType(), "UNFREEZE_TO_SPONSOR");
   }
+
+  @Test
+  public void keepsClosedDetailOfFinishedOrder() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"state\":\"FINISHED\",\"receivers\":["
+      + "{\"detail_id\":\"001\",\"result\":\"CLOSED\",\"fail_reason\":\"NO_RELATION\"},"
+      + "{\"detail_id\":\"002\",\"result\":\"SUCCESS\",\"rate\":100000000}]}");
+    GlobalProfitSharingOrder order = client.getGlobalProfitSharingService().queryOrder("tx+1", "bill_1", "sub");
+    client.check("GET", "/v3/global/profit-sharing/orders/bill_1?sub_mchid=sub&transaction_id=tx%2B1", null);
+    assertEquals(order.getState(), "FINISHED");
+    assertEquals(order.getReceivers().get(0).getResult(), "CLOSED");
+    assertEquals(order.getReceivers().get(0).getFailReason(), "NO_RELATION");
+    assertEquals(order.getReceivers().get(1).getRate().longValue(), 100000000L);
+  }
 }
