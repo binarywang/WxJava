@@ -32,6 +32,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -851,5 +852,43 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     timeRange(body, startTime, endTime, 31);
     return postMeeting(MEETING_GET_RECORD_STATISTICS, body, WxCpMeetingRecordStatistics.class);
+  }
+
+  private JsonObject meetingRecording(String meetingId, String recordId) {
+    if (StringUtils.isBlank(meetingId)) {
+      throw new IllegalArgumentException("会议ID不能为空");
+    }
+    JsonObject body = recordingRequest(recordId);
+    body.addProperty("meetingid", meetingId);
+    return body;
+  }
+
+  private JsonObject sharingConfig(WxCpMeetingRecordSharing config) {
+    JsonObject settings = WxCpGsonBuilder.create().toJsonTree(config).getAsJsonObject();
+    if (Boolean.FALSE.equals(config.getEnableSharing()) && settings.entrySet().size() > 1) {
+      throw new IllegalArgumentException("关闭共享时不能提供其他共享配置");
+    }
+    Integer auth = config.getSharingAuthType();
+    if (auth != null && (auth < 0 || auth > 5)) {
+      throw new IllegalArgumentException("共享权限类型应为0到5");
+    }
+    if ((Boolean.TRUE.equals(config.getEnablePassword()) && StringUtils.isBlank(config.getPassword()))
+      || (Boolean.FALSE.equals(config.getEnablePassword()) && config.getPassword() != null)) {
+      throw new IllegalArgumentException("共享密码与密码开关不匹配");
+    }
+    if (Boolean.TRUE.equals(config.getEnableSharingExpire()) != (config.getSharingExpire() != null)) {
+      throw new IllegalArgumentException("到期时间与有效期开关不匹配");
+    }
+    return settings;
+  }
+
+  @Override
+  public void updateRecordSharing(
+    String meetingId, String recordId, WxCpMeetingRecordSharing config) throws WxErrorException {
+    JsonObject body = meetingRecording(meetingId, recordId);
+    if (config != null) {
+      body.add("sharing_config", sharingConfig(config));
+    }
+    sendMeeting(MEETING_UPDATE_RECORD_SHARING, body);
   }
 }

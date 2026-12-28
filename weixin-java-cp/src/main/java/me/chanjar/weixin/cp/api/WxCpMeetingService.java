@@ -23,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
@@ -793,5 +794,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingRecordStatistics getRecordStatistics(
     String recordId, String meetingId, Long startTime, Long endTime) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取录制文件访问统计");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98208">修改会议录制共享设置</a>。
+   * 关闭共享将清除原有配置。开启密码或有效期时须提供对应值，关闭时不得提供。
+   *
+   * @param meetingId 会议ID
+   * @param recordId 会议录制ID
+   * @param config 共享权限、密码、到期时间与下载选项，可选
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void updateRecordSharing(
+    String meetingId, String recordId, WxCpMeetingRecordSharing config) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现修改会议录制共享设置");
   }
 }

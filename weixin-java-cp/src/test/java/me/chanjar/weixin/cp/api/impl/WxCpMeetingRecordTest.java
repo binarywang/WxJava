@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import org.testng.annotations.Test;
@@ -88,5 +89,56 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
     WxCpMeetingRecordStatistics result = service.getRecordStatistics("02", null, null, null);
     assertBody("{\"meeting_record_id\":\"02\"}");
     assertEquals(result.getSummaries().get(0).getViewCount().intValue(), 3);
+  }
+
+  @Test
+  public void updateRecordSharing() throws Exception {
+    expect("/cgi-bin/meeting/record/update_sharing_config", "{\"errcode\":0}");
+    WxCpMeetingRecordSharing config = new WxCpMeetingRecordSharing().setEnableSharing(true)
+      .setSharingAuthType(2).setEnablePassword(true).setPassword("sample").setAllowDownload(false)
+      .setEnableSharingExpire(true).setSharingExpire(1700000000123L);
+    service.updateRecordSharing("01", "02", config);
+    assertBody("{\"meetingid\":\"01\",\"meeting_record_id\":\"02\","
+      + "\"sharing_config\":{\"enable_sharing\":true,\"sharing_auth_type\":2,"
+      + "\"enable_password\":true,\"password\":\"sample\",\"allow_download\":false,"
+      + "\"enable_sharing_expire\":true,\"sharing_expire\":1700000000123}}");
+  }
+
+  @Test
+  public void updateRecordSharingDisable() throws Exception {
+    expect("/cgi-bin/meeting/record/update_sharing_config", "{\"errcode\":0}");
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing().setEnableSharing(false));
+    assertBody("{\"meetingid\":\"01\",\"meeting_record_id\":\"02\","
+      + "\"sharing_config\":{\"enable_sharing\":false}}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsDisabledSharingSettings() throws Exception {
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
+      .setEnableSharing(false).setAllowDownload(true));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsPasswordSharingSettings() throws Exception {
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
+      .setEnablePassword(true));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsUnexpectedPasswordSharingSettings() throws Exception {
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
+      .setEnablePassword(false).setPassword("sample"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsMissingExpirySharingSettings() throws Exception {
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
+      .setEnableSharingExpire(true));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsUnexpectedExpirySharingSettings() throws Exception {
+    service.updateRecordSharing("01", "02", new WxCpMeetingRecordSharing()
+      .setEnableSharingExpire(false).setSharingExpire(1L));
   }
 }
