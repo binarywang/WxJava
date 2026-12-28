@@ -211,6 +211,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for phrase, expected in (("微信内 H5 支付", "pay-jsapi"), ("微信外浏览器支付", "pay-h5")):
       payment = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in payment["steps"]], [expected])
+      self.assertEqual(payment["steps"][0]["template"]["path"], "templates/" + expected)
+    wap = await self.call(session, "get_example", scenario="pay-h5", template="all",
+                          include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
+    files = {Path(row["path"]).name: row["content"] for row in wap["files"]}
+    self.assertIn("verifiedPayerIp", files["PayH5Controller.java"])
+    self.assertIn("TradeTypeEnum.H5", files["PayH5Service.java"])
+    self.assertIn("PayH5Controller.class", files["WxJavaStarterTest.java"])
+    self.assertNotIn("PayNativeController", files["WxJavaStarterTest.java"])
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])

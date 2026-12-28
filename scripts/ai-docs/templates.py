@@ -20,6 +20,7 @@ TEMPLATES = {
   "cp-message": ("cp", "CpMessage", "从已授权通知事件取得单个成员和正文，实现 Deliveries 去重并记录不可达状态"),
   "pay-jsapi": ("pay", "PayJsapi", "实现 Orders.claim，核对登录用户、待支付订单、支付账号和 OpenID，再锁定下单请求"),
   "pay-native": ("pay", "PayNative", "实现 Orders.claim 跨渠道锁定本人待支付订单，按服务端金额下单。recordIssued 只记录出码，超时先查单"),
+  "pay-h5": ("pay", "PayH5", "微信外 Wap 页面使用服务端请求属性 verifiedPayerIp，类型 InetAddress。实现 Orders.claim 跨渠道锁单，跳转不入账"),
   "pay-order-query": ("pay", "PayOrderQuery", "实现 Orders.findAuthorized，按用户、商户和应用读取获授权的订单，只返回核对后的支付状态"),
   "pay-notify": ("pay", "PayNotify", "用订单仓储实现 Ledger，在事务内校验并幂等入账，提交后才能应答"),
   "pay-refund": ("pay", "PayRefund", "用退款仓储实现 Refunds，校验权限并锁定已审批额度，按原退款单号查询和幂等确认"),
@@ -238,7 +239,7 @@ def add_starter_test(root, result, specs):
     return  # Older guide bundles have only MockMvc tests.
   selected = {spec.folder for spec in specs} | {spec.module for spec in specs}
   code = source.read_text(encoding="utf-8")
-  pattern = r"(?ms)^ *// <([a-z-]+)>\n(.*?)^ *// </\1>\n"
+  pattern = r"(?ms)^ *// <([a-z0-9-]+)>\n(.*?)^ *// </\1>\n"
   if not selected <= {match[1] for match in re.finditer(pattern, code)}:
     return  # A cached version may support only a subset of the requested Starters.
   if PAY_CHECKOUT.intersection(selected):

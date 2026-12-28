@@ -245,6 +245,10 @@ for scenario, channel in CHANNELS.items():
     checks.append(Check("jsapi_payer", ("setOpenid", "setPayer"),
                         "付款人 OpenID 应来自下单应用下的当前用户绑定。",
                         "切换应用后不得复用原应用付款人。"))
+  if channel == "H5":
+    checks.append(Check("h5_scene", ("setSceneInfo", "setPayerClientIp", "setH5Info"),
+                        "核对终端 IP 来自受信代理链，并按实际浏览器设置 H5 场景。",
+                        "伪造请求参数或转发头不能覆盖服务端取得的终端 IP，缺失地址时不下单。"))
   RULES[scenario] = ("createOrderV3", tuple(checks))
 
 # Only fixed labels and locations leave this module. A match is not proof of a comparison or write.
