@@ -4,7 +4,7 @@
 
 适用于企业微信应用内的网页。在应用后台配置可信域名。由服务端生成短期、单次、与浏览器会话绑定的 state，回调地址来自白名单。
 
-[WxCpOauth2ServiceImpl](../../../weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/impl/WxCpOauth2ServiceImpl.java) 的双参数方法默认使用 `snsapi_base`。[公众号网页授权](mp-oauth.md)也使用这个范围。请按入口选择服务，企业成员登录用下方的 `getUserInfo(code)` 核对身份。
+[WxCpOAuth2ServiceImpl](../../../weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/impl/WxCpOAuth2ServiceImpl.java) 的双参数方法默认使用 `snsapi_base`。[公众号网页授权](mp-oauth.md)也使用这个范围。请按入口选择服务，企业成员登录用下方的 `getUserInfo(code)` 核对身份。
 
 ```java
 import me.chanjar.weixin.common.error.WxErrorException;

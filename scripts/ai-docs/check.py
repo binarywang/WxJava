@@ -1,5 +1,6 @@
 """Check the service catalog directly, or run the full index after check.sh builds the Maven classpaths."""
 import argparse
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,10 @@ def require(condition, message):
 
 
 def validate_links():
+  @lru_cache(maxsize=None)
+  def names(directory):
+    return {entry.name for entry in directory.iterdir()}
+
   files = [Path("llms.txt"), *Path("skills").glob("wxjava*/SKILL.md"), *DOCS.rglob("*.md")]
   for page in files + [Path("README.md")]:
     text = page.read_text()
@@ -42,6 +47,11 @@ def validate_links():
       else:
         target = page if url.startswith("#") else page.parent / url.split("#")[0]
       require(target.exists(), f"{page}: missing {url}")
+      # A case-insensitive checkout can open links that break on Linux and GitHub.
+      part = Path(os.path.normpath(target))
+      while part.name:
+        require(part.name in names(part.parent), f"{page}: check spelling and case of {part.name} in {url}")
+        part = part.parent
       if "#" in url:
         titles = re.findall(r"^#+ (.+)$", target.read_text(), re.M)
         anchors = [re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-") for title in titles]

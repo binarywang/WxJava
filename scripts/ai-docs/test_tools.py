@@ -10,12 +10,27 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from bundle import bundle, render, version_for
-from check import publish_index
+from check import publish_index, validate_links
 from doctor import deprecations, index_version
 from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_links_require_exact_directory_and_file_names(self):
+    with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
+      docs = Path(tmp).relative_to(ROOT)
+      (docs / "api").mkdir()
+      (docs / "api/OAuth.java").touch()
+      (docs / "guides").mkdir()
+      page = docs / "guides/login.md"
+      with patch("check.DOCS", docs):
+        page.write_text("[API](../api/OAuth.java)")
+        validate_links()
+        for path in ("../api/Oauth.java", "../API/OAuth.java"):
+          page.write_text(f"[API]({path})")
+          with self.assertRaisesRegex(ValueError, "login.md"):
+            validate_links()
+
   def test_bean_command_uses_real_public_accessors(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "bean"]
     for name, getter in (("WxPayConfig", "getMchId"), ("WxPayNotifyV3Result$DecryptNotifyResult", "getMchid"),
