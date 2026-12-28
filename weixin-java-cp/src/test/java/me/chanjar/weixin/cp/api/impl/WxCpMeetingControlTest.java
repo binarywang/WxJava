@@ -126,4 +126,19 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
     WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t").setInstanceId(1);
     service.manageWaitingRoomUsers("01", Collections.singletonList(user), 2, false);
   }
+
+  @Test
+  public void kickOutUsers() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/kickout_users", "{\"errcode\":0}");
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t1").setInstanceId(1);
+    WxCpMeetingParticipant second = new WxCpMeetingParticipant().setTmpOpenId("t2").setInstanceId(0);
+    service.kickOutUsers("01", Arrays.asList(user, second), false);
+    assertBody("{\"meetingid\":\"01\",\"operated_users\":[{\"tmp_openid\":\"t1\",\"instance_id\":1},"
+      + "{\"tmp_openid\":\"t2\",\"instance_id\":0}],\"allow_rejoin\":false}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void kickOutUsersRejectsInvalidInput() throws Exception {
+    service.kickOutUsers("01", Collections.emptyList(), true);
+  }
 }

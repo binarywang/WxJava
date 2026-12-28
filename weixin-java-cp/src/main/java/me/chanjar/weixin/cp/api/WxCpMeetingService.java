@@ -732,4 +732,19 @@ public interface WxCpMeetingService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现管理等候室成员");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98181">移出成员</a>。
+   *
+   * @param meetingId 会议ID
+   * @param users 目标成员列表，每个成员均须指定会中临时ID及终端类型
+   * @param allowRejoin 是否允许再次入会
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void kickOutUsers(
+    String meetingId, List<WxCpMeetingParticipant> users, boolean allowRejoin)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现移出成员");
+  }
 }

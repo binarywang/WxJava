@@ -785,4 +785,13 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     sendMeeting(MEETING_MANAGE_WAITING_ROOM_USERS, body);
   }
+
+  @Override
+  public void kickOutUsers(
+    String meetingId, List<WxCpMeetingParticipant> users, boolean allowRejoin)
+    throws WxErrorException {
+    JsonObject body = userControls(meetingId, users);
+    body.addProperty("allow_rejoin", allowRejoin);
+    sendMeeting(MEETING_KICK_OUT_USERS, body);
+  }
 }
