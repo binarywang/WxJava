@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -274,5 +275,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingEnrollmentApproval approveWebinarEnrollments(
     String meetingId, List<String> enrollIds, int action) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现审批网络研讨会报名信息");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98817">删除会议报名信息</a>。
+   * 支持删除手动报名及导入的报名信息。
+   *
+   * @param meetingId 会议ID
+   * @param enrollIds 待删除的报名ID列表
+   * @return 成功删除的报名数量
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentDeletion deleteEnrollments(
+    String meetingId, List<String> enrollIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现删除会议报名信息");
   }
 }

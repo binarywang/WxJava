@@ -480,6 +480,9 @@ public interface WxCpApiPathConsts {
     /** 审批网络研讨会报名信息。 */
     String MEETING_APPROVE_WEBINAR_ENROLLMENTS = "/cgi-bin/meeting/webinar/enroll/approve";
 
+    /** 删除会议报名信息。 */
+    String MEETING_DELETE_ENROLLMENTS = "/cgi-bin/meeting/enroll/delete";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

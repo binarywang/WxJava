@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -278,5 +280,29 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentApproval approveWebinarEnrollments(
     String meetingId, List<String> enrollIds, int action) throws WxErrorException {
     return approve(MEETING_APPROVE_WEBINAR_ENROLLMENTS, meetingId, enrollIds, action);
+  }
+
+  private JsonArray idObjects(String key, List<String> ids) {
+    JsonArray array = new JsonArray();
+    for (String id : ids) {
+      JsonObject entry = new JsonObject();
+      entry.addProperty(key, id);
+      array.add(entry);
+    }
+    return array;
+  }
+
+  private WxCpMeetingEnrollmentDeletion removeEnrollments(String path, String meetingId, List<String> enrollIds)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(enrollIds);
+    body.add("enroll_id_list", idObjects("enroll_id", enrollIds));
+    return postMeeting(path, body, WxCpMeetingEnrollmentDeletion.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentDeletion deleteEnrollments(
+    String meetingId, List<String> enrollIds) throws WxErrorException {
+    return removeEnrollments(MEETING_DELETE_ENROLLMENTS, meetingId, enrollIds);
   }
 }
