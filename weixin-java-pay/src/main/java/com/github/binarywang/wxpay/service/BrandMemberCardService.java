@@ -214,4 +214,19 @@ public interface BrandMemberCardService {
    */
   PointsBalanceResult syncPointsBalance(
     MemberCardIdentity card, String outRequestNo, long pointBalance) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336987">创建用户动态信息</a>。
+   * 用于非微信支付渠道。微信支付下单时使用 {@link MemberCardActivity#buildAttach}。
+   *
+   * @param card 已开卡的会员身份
+   * @param outRequestNo 商家唯一请求单号，最多64位英文字母、数字、连字符或下划线
+   * @param templateId 已获权限的动态模板ID
+   * @param parameters 按模板顺序传入变量和子模板ID
+   * @return 已创建的用户动态和请求单号
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MemberCardFeedResult createUserFeed(
+    MemberCardIdentity card, String outRequestNo, int templateId, String... parameters)
+    throws WxPayException;
 }

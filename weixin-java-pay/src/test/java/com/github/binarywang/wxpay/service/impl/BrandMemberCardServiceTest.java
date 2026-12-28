@@ -475,4 +475,31 @@ public class BrandMemberCardServiceTest {
   public void requiresMemberCodeToSyncPoints() throws Exception {
     service.syncPointsBalance(exchangeEvent().setUserCardCode(null), "NO_1", 1);
   }
+
+  @Test
+  public void createsFeedWithoutOrderAttachDelimiters() throws Exception {
+    client.expect("POST", "/v3/brand/partner/card-member/user-feeds",
+      "{\"brand_id\":\"01\",\"card_id\":\"02\",\"user_card_code\":\"0003\","
+        + "\"out_request_no\":\"feed-1\",\"cell\":\"15_1200_1\"}");
+    assertEquals(MemberCardActivity.buildCell(15, "1200", "1"), "15_1200_1");
+    MemberCardFeedResult result = service.createUserFeed(exchangeEvent(), "feed-1", 15, "1200", "1");
+    assertEquals(client.body.entrySet().size(), 6);
+    assertEquals(client.body.get("cell").getAsString(), "15_1200_1");
+    assertEquals(client.body.get("openid").getAsString(), "user");
+    assertEquals(client.body.get("out_request_no").getAsString(), "feed-1");
+    assertEquals(result.getCardId(), "02");
+    assertEquals(result.getUserCardCode(), "0003");
+    assertEquals(result.getOutRequestNo(), "feed-1");
+    assertEquals(result.getCell(), "15_1200_1");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsLongFeedNumber() throws Exception {
+    service.createUserFeed(exchangeEvent(), new String(new char[65]).replace('\0', 'a'), 1, "400");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsLongCell() throws Exception {
+    service.createUserFeed(exchangeEvent(), "feed_1", 1, new String(new char[127]).replace('\0', '4'));
+  }
 }

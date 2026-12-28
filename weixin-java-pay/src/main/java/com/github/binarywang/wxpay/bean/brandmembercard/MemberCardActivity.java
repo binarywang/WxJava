@@ -37,27 +37,43 @@ public final class MemberCardActivity {
       || StringUtils.containsAny(userCardCode, '[', ']'))) {
       throw new IllegalArgumentException("无效的会员卡号");
     }
-    if (templateId < 0 || templateId > 99999 || parameters == null) {
-      throw new IllegalArgumentException("无效的动态模板ID或参数");
-    }
-    checkTemplateParameters(templateId, parameters);
     StringBuilder result = new StringBuilder(prefix);
     if (!prefix.isEmpty() && !prefix.endsWith("&")) {
       result.append('&');
     }
-    result.append("cell=[").append(templateId);
-    for (String value : parameters) {
-      if (StringUtils.isBlank(value) || StringUtils.containsAny(value, '[', ']', '_', '&')) {
-        throw new IllegalArgumentException("动态模板参数为空或包含分隔符");
-      }
-      result.append('_').append(value);
-    }
+    result.append("cell=[").append(buildCell(templateId, parameters));
     result.append("]&card_id=[").append(cardId).append(']');
     if (userCardCode != null) {
       result.append("&user_card_code=[").append(userCardCode).append(']');
     }
     if (result.length() > 128) {
       throw new IllegalArgumentException("下单附加数据不能超过128个字符");
+    }
+    return result.toString();
+  }
+
+  /**
+   * 组装会员动态的 cell 内容。非微信支付渠道通过创建用户动态接口提交此值，无需添加方括号。
+   *
+   * @param templateId 动态模板ID，最多5位数字
+   * @param parameters 按模板顺序传入变量和子模板ID
+   * @return 动态内容，最多128个字符，例如 15_1200_1
+   * @throws IllegalArgumentException 模板ID、参数或总长度无效
+   */
+  public static String buildCell(int templateId, String... parameters) {
+    if (templateId < 0 || templateId > 99999 || parameters == null) {
+      throw new IllegalArgumentException("无效的动态模板ID或参数");
+    }
+    checkTemplateParameters(templateId, parameters);
+    StringBuilder result = new StringBuilder().append(templateId);
+    for (String value : parameters) {
+      if (StringUtils.isBlank(value) || StringUtils.containsAny(value, '[', ']', '_', '&')) {
+        throw new IllegalArgumentException("动态模板参数为空或包含分隔符");
+      }
+      result.append('_').append(value);
+    }
+    if (result.length() > 128) {
+      throw new IllegalArgumentException("会员动态内容不能超过128个字符");
     }
     return result.toString();
   }

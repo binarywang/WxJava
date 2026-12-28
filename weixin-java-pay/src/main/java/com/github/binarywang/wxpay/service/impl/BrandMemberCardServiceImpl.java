@@ -479,4 +479,20 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-points/sync";
     return GSON.fromJson(payService.postV3(url, body.toString()), PointsBalanceResult.class);
   }
+
+  @Override
+  public MemberCardFeedResult createUserFeed(
+    MemberCardIdentity card, String outRequestNo, int templateId, String... parameters)
+    throws WxPayException {
+    JsonObject body = identityBody(card, 32);
+    checkRequestNo(outRequestNo, 64);
+    body.addProperty("out_request_no", outRequestNo);
+    try {
+      body.addProperty("cell", MemberCardActivity.buildCell(templateId, parameters));
+    } catch (IllegalArgumentException e) {
+      throw new WxPayException("会员动态参数不正确", e);
+    }
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-feeds";
+    return GSON.fromJson(payService.postV3(url, body.toString()), MemberCardFeedResult.class);
+  }
 }
