@@ -256,6 +256,7 @@
     "com.github.binarywang.wxpay.service.MerchantMediaService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MerchantMediaService.java",
     "com.github.binarywang.wxpay.service.MerchantSubjectAlterService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MerchantSubjectAlterService.java",
     "com.github.binarywang.wxpay.service.MerchantTransferService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MerchantTransferService.java",
+    "com.github.binarywang.wxpay.service.MerchantViolationService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MerchantViolationService.java",
     "com.github.binarywang.wxpay.service.MiPayService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MiPayService.java",
     "com.github.binarywang.wxpay.service.PartnerInvoiceService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/PartnerInvoiceService.java",
     "com.github.binarywang.wxpay.service.PartnerPayScoreService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/PartnerPayScoreService.java",
