@@ -2135,4 +2135,11 @@ public interface WxCpApiPathConsts {
     String GET_INVOICE_INFO = "/cgi-bin/card/invoice/reimburse/getinvoiceinfo";
 
   }
+
+  /** 居民联系的网格与事件分类。 */
+  interface Grid {
+    /** 查询成员管理和参与的网格。 */
+    String GET_USER_GRID_INFO = "/cgi-bin/report/grid/get_user_grid_info";
+
+  }
 }

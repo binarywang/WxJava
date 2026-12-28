@@ -54,6 +54,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private WxCpAgentService agentService = new WxCpAgentServiceImpl(this);
   private final WxCpOaService oaService = new WxCpOaServiceImpl(this);
   private final WxCpSchoolService schoolService = new WxCpSchoolServiceImpl(this);
+  private final WxCpGridService gridService = new WxCpGridServiceImpl(this);
   private final WxCpSchoolUserService schoolUserService = new WxCpSchoolUserServiceImpl(this);
   private final WxCpSchoolHealthService schoolHealthService = new WxCpSchoolHealthServiceImpl(this);
   private final WxCpLivingService livingService = new WxCpLivingServiceImpl(this);
@@ -406,6 +407,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/edit_strategy_tag")
       || uri.contains("/cgi-bin/externalcontact/del_strategy_tag")
       || uri.contains("/cgi-bin/card/invoice/reimburse/")
+      || uri.contains("/cgi-bin/report/grid/")
       || uri.contains("/cgi-bin/contactrule/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
@@ -808,5 +810,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpReimburseInvoiceService getReimburseInvoiceService() {
     return reimburseInvoiceService;
+  }
+
+  @Override
+  public WxCpGridService getGridService() {
+    return gridService;
   }
 }

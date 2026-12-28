@@ -81,4 +81,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideContactRuleMembersAndToken() throws Exception {
     assertSensitiveLogs("contactrule/list", "contactrule/update");
   }
+
+  @Test
+  public void shouldHideGridMembersAndNames() throws Exception {
+    assertSensitiveLogs("report/grid/get_user_grid_info", "report/grid/list_cata");
+  }
 }
