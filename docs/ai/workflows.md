@@ -66,8 +66,13 @@ mvn -f target/payment-message/pom.xml test
 
 python3 -B scripts/ai-docs/wxjava.py template pay-refund-notify miniapp-subscribe \
   --maven-sdk 4.8.7.B --dest target/refund-message
-mvn -f target/refund-message/pom.xml test
+started=$(python3 -c 'import time; print(time.time_ns() // 1000000)')
+mvn -f target/refund-message/pom.xml test &&
+  python3 -B scripts/ai-docs/wxjava.py plan '处理退款回调后发送小程序订阅消息' \
+    --project target/refund-message --review --reports-after-ms "$started" --handoff
 ```
+
+交付清单应显示参考流程测试 `passed`，可确认通过 4/4 个方法。核对支付流程时把需求换成“处理支付回调后发送小程序订阅消息”，项目目录改成 `target/payment-message`，并在支付工程测试前重新记录时间。单独审查一个场景不会生成组合流程结论。详见[核对测试执行记录](onboarding.md#核对测试执行记录)。
 
 ## 支付成功后发送企业微信通知
 

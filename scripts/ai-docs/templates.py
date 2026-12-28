@@ -215,6 +215,21 @@ def junit_test(code):
   return code
 
 
+def flow_reference(root, scenarios, module):
+  """Identify the reviewed flow fixture in the selected startup module."""
+  for required, filename in FLOW_TESTS:
+    path = root / "docs/ai/templates/flows" / filename
+    if required != set(scenarios) or not path.is_file() or path.is_symlink():
+      continue
+    code = path.read_text(encoding="utf-8")
+    methods = re.findall(r"@Test\s+public void (\w+)\(\)", code)
+    if not methods or len(set(methods)) != code.count("@Test"):
+      continue
+    return {"module": module, "file": (module / "src/test/java/example/wxjava" / filename).as_posix(),
+            "class": "example.wxjava." + path.stem, "methods": methods,
+            "sources": (code, junit_test(code)), "fixture": "missing"}
+
+
 def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None):
   """Optionally add a standalone Maven build without running it or reading a project's POM."""
   if test_framework is not None and part not in ("all", "test"):

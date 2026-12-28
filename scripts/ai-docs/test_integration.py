@@ -388,6 +388,61 @@ class IntegrationTests(unittest.TestCase):
                    "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
 
+  def test_flow_review_requires_every_method_in_one_fresh_report(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      pair = ["pay-refund-notify", "miniapp-subscribe"]
+      export_template(compose(ROOT, pair, maven_sdk="4.8.7.B"), project)
+      test = project / "src/test/java/example/wxjava/RefundMiniappMessageTest.java"
+      code = test.read_text()
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", code)
+      self.assertEqual(len(methods), 4)
+      folder = project / "target/surefire-reports"
+      folder.mkdir(parents=True)
+      xml = folder / "TEST-Flow.xml"
+
+      def write(names, detail=""):
+        rows = [f'<testcase classname="example.wxjava.RefundMiniappMessageTest" name="{name}">'
+                + (detail if index == 0 else "") + '</testcase>' for index, name in enumerate(names)]
+        xml.write_text("<testsuite>" + "".join(rows) + "</testsuite>")
+
+      def check(status, passed, fixture="matched", **options):
+        result = plan(ROOT, Path(tmp), None, "处理退款回调后发送小程序订阅消息", {},
+                      build="shop/pom.xml", review=True, with_snapshot=True, **options)
+        callback, delivery = result["steps"]
+        self.assertNotIn("flowTest", delivery["review"])
+        flow = callback["review"]["flowTest"]
+        self.assertEqual((flow["execution"]["status"], flow["passedMethods"], flow["fixture"]),
+                         (status, passed, fixture))
+        self.assertIn(f"可确认通过 {passed}/4", handoff(result)["markdown"])
+        metrics = result["snapshot"]["scenarios"][pair[0]]
+        self.assertEqual(metrics["gaps"]["flowTest"], int(status != "passed"))
+        self.assertEqual(metrics["evidence"]["flowMethodsPassed"], passed)
+        return result
+
+      check("unknown", 0)
+      write(methods)
+      full = check("passed", 4)
+      check("stale", 0, reports_after_ms=xml.stat().st_mtime_ns // 1000000)
+      write([methods[0]] * 4)
+      partial = check("partial", 1, baseline=full["snapshot"])
+      self.assertIn("flowTest", [row["metric"] for row in partial["incremental"]["regressions"]])
+      write(methods, "<skipped/>")
+      check("partial", 3)
+      write(methods, "<failure/>")
+      check("failed", 3)
+      write(methods)
+      service = project / "src/main/java/example/wxjava/MiniappSubscribeService.java"
+      later = xml.stat().st_mtime_ns + 1000000000
+      os.utime(service, ns=(later, later))
+      check("stale", 0)
+      os.utime(xml, ns=(later, later))
+      check("passed", 4)
+      test.write_text(code.replace("assertEquals", "assertNotEquals"))
+      check("unknown", 0, "modified")
+      test.unlink()
+      check("unknown", 0, "missing")
+
   def test_message_flows_follow_selected_callbacks(self):
     for callback, name in (("pay-notify", "PaidMiniappMessageTest.java"),
                            ("pay-refund-notify", "RefundMiniappMessageTest.java")):

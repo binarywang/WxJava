@@ -140,10 +140,13 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None):
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    if {"pay-notify", "miniapp-subscribe"} <= set(scenarios):
-      require(passed["example.wxjava.PaidMiniappMessageTest"] == 4, "Missing payment-to-message flow tests")
-    if {"pay-refund-notify", "miniapp-subscribe"} <= set(scenarios):
-      require(passed["example.wxjava.RefundMiniappMessageTest"] == 4, "Missing refund-to-message flow tests")
+    for name, label, prefix in (("pay-notify", "支付", "Paid"), ("pay-refund-notify", "退款", "Refund")):
+      if {name, "miniapp-subscribe"} <= set(scenarios):
+        require(passed[f"example.wxjava.{prefix}MiniappMessageTest"] == 4, f"{name}: missing flow tests")
+        result = plan(ROOT, project, sdk, f"处理{label}回调后发送小程序订阅消息", {}, review=True)
+        flow = result["steps"][0]["review"]["flowTest"]
+        require(flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
+                f"{name}: incomplete flow evidence {flow}")
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem

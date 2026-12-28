@@ -16,7 +16,7 @@ if __package__:
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
-  from .templates import available, scoped_configuration, starter_for, suggestion
+  from .templates import available, flow_reference, scoped_configuration, starter_for, suggestion
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
@@ -31,7 +31,7 @@ else:
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
-  from templates import available, scoped_configuration, starter_for, suggestion
+  from templates import available, flow_reference, scoped_configuration, starter_for, suggestion
   from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -58,6 +58,8 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     return result, evidence
   include_subservices(root, version, scenarios)
   evidence["startupModule"] = next(iter(selected))
+  if review:
+    evidence["flow"] = flow_reference(root, scenarios, evidence["startupModule"])
   modules = {project / Path(b).parent for b in builds}
   selected_files = ((module, path) for module in selected for path in files(project / module, modules))
   for module, path in selected_files:
@@ -547,7 +549,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       if "gradleCatalog" in builds[item]:
         inputs.add(builds[item]["gradleCatalog"])
     attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
-                   reports_after_ms=reports_after_ms)
+                   flow=evidence.get("flow"), reports_after_ms=reports_after_ms)
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")

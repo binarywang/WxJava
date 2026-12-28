@@ -59,6 +59,10 @@ def metrics(step):
     gaps["oauthState"] = review.get("oauthStateWarnings", 0)
   evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"],
               "starterTestPassed": int(starter == "passed")}
+  if "flowTest" in review:
+    flow = review["flowTest"]
+    gaps["flowTest"] = int(flow["execution"]["status"] != "passed")
+    evidence["flowMethodsPassed"] = flow["passedMethods"]
   for check in RULES.get(step["scenario"], (None, ()))[1]:
     evidence["assertion." + check.id] = sum(any(check.id in assertion["checks"] for assertion in method["assertions"])
                                            for method in methods)

@@ -6,11 +6,11 @@ import xml.etree.ElementTree as ET
 if __package__:
   from .doctor import owner_build
   from .gradle_catalog import SETTINGS, gradle_directories
-  from .templates import STARTER_METHOD, STARTER_TEST
+  from .templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
 else:
   from doctor import owner_build
   from gradle_catalog import SETTINGS, gradle_directories
-  from templates import STARTER_METHOD, STARTER_TEST
+  from templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
@@ -203,7 +203,30 @@ def gradle_inputs(project, builds):
         yield path.relative_to(project)
 
 
-def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, reports_after_ms=None):
+def flow_result(project, flow, matches, steps, shared_timestamp):
+  """Require every reference method in the same current class report."""
+  sources = {flow["file"]}
+  module = flow["module"]
+  for step in steps:
+    review = step["review"]
+    sources.update(call["file"] for call in review["calls"])
+    sources.update(business_sources(review.get("business", {})))
+    stem = TEMPLATES[step["scenario"]][1]
+    for role in ("Controller", "Service"):
+      sources.add(module / "src/main/java/example/wxjava" / (stem + role + ".java"))
+  execution, methods = latest_result(project, matches, sources, shared_timestamp)
+  if flow["fixture"] != "matched":
+    execution, methods = {"status": "unknown"}, {}
+  missing = set(flow["methods"]) - methods.keys()
+  passed = sum(outcome(methods[name]) == "passed" for name in flow["methods"] if name in methods)
+  if execution["status"] == "passed" and missing:
+    execution["status"] = "partial" if passed else "unknown"
+  return {"file": flow["file"], "fixture": flow["fixture"], "execution": execution,
+          "expectedMethods": len(flow["methods"]), "matchedMethods": len(flow["methods"]) - len(missing),
+          "passedMethods": passed if execution["status"] not in ("unknown", "stale", "ambiguous") else 0}
+
+
+def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, flow=None, reports_after_ms=None):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
@@ -215,6 +238,9 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     for stem in starter["controllers"]:
       for role in ("Controller", "Service"):
         inputs.add(module / "src/main/java/example/wxjava" / (stem + role + ".java"))
+  if flow:
+    flow_build = owner_build(flow["file"], builds)
+    names[flow_build].setdefault(flow["class"], set()).update(flow["methods"])
   reports = {}
   ignored, remaining = 0, MAX_TOTAL
   for build, methods in names.items():
@@ -226,6 +252,13 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
   if shared_timestamp is not None and reports_after_ms is not None:
     # Require a later millisecond, even if the filesystem provides finer precision.
     shared_timestamp = max(shared_timestamp, (reports_after_ms + 1) * 1_000_000)
+  if flow:
+    matches = reports[flow_build].get(flow["class"], [])
+    result = flow_result(project, flow, matches, steps, shared_timestamp)
+    review = steps[0]["review"]
+    review["flowTest"] = result
+    if result["execution"]["status"] != "passed":
+      review["pending"].append("核对回调到消息发送的完整流程测试。自定义实现需另验重复回调和发送失败")
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored

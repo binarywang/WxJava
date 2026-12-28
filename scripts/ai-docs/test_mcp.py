@@ -60,6 +60,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             service.write_text(source.replace("messageId = wx.", "messageId = null; wx."))
             lost = await self.call(session, "plan_integration", baseline=fixed["snapshot"], **args)
             self.assertEqual([row["metric"] for row in lost["incremental"]["regressions"]], ["messageIdUse"])
+          flow = await self.call(session, "plan_integration", topic="处理支付回调后发送小程序订阅消息",
+                                 answers={}, review=True)
+          missing = flow["steps"][0]["review"]["flowTest"]
+          self.assertEqual((missing["fixture"], missing["execution"]["status"]), ("missing", "unknown"))
           for topic, scenario, stem, prefix, field, wrong, getter in (
               ("微信 APP 支付", "pay-app", "PayApp", "appLaunch", "prepayid", "prepayId", "getPrepayId"),
               ("公众号支付", "pay-jsapi", "PayJsapi", "jsapiLaunch", "timeStamp", "timestamp", "getTimeStamp")):
