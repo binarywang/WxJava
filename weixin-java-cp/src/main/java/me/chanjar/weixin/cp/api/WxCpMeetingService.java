@@ -1340,4 +1340,17 @@ public interface WxCpMeetingService {
   default WxCpWebinar createWebinar(String adminUserId, WxCpWebinarRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现创建网络研讨会");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98843">修改网络研讨会</a>。
+   * 媒体配置按官方 JSON 请求示例发送单个对象。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param request 研讨会必填字段及可选的更新配置，传入主持人列表会覆盖原列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void updateWebinar(String meetingId, WxCpWebinarRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现修改网络研讨会");
+  }
 }

@@ -53,4 +53,21 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
   public void rejectsOversizedSensitiveWordList() throws Exception {
     service.createWebinar("u", webinar().setSensitiveWords(Collections.nCopies(51, "词")));
   }
+
+  @Test
+  public void updateWebinar() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update", "{\"errcode\":0}");
+    WxCpWebinarRequest request = webinar().setAdmissionType(2).setPassword("0012").setPreparationMode(false)
+      .setMediaSetting(new WxCpWebinarRequest.MediaSetting().setAllowExternalUser(false));
+    service.updateWebinar("01", request);
+    assertBody("{\"title\":\"主题\",\"start_time\":\"1800000000\",\"end_time\":\"1800003600\","
+      + "\"admission_type\":2,\"playback_for_audience\":false,\"meetingid\":\"01\","
+      + "\"password\":\"0012\",\"media_setting\":{\"allow_external_user\":false},"
+      + "\"preparation_mode\":false}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updateWebinarRejectsInvalidInput() throws Exception {
+    service.updateWebinar("01", webinar().setEndTime("1700000000"));
+  }
 }

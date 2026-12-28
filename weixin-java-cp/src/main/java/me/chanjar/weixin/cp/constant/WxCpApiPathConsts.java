@@ -690,6 +690,9 @@ public interface WxCpApiPathConsts {
     /** 创建网络研讨会。 */
     String MEETING_CREATE_WEBINAR = "/cgi-bin/meeting/webinar/create";
 
+    /** 修改网络研讨会。 */
+    String MEETING_UPDATE_WEBINAR = "/cgi-bin/meeting/webinar/update";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

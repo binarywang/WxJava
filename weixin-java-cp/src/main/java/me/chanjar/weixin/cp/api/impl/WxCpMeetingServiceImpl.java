@@ -1370,4 +1370,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("admin_userid", adminUserId);
     return postMeeting(MEETING_CREATE_WEBINAR, body, WxCpWebinar.class);
   }
+
+  @Override
+  public void updateWebinar(String meetingId, WxCpWebinarRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(meetingId)) {
+      throw new IllegalArgumentException("网络研讨会ID不能为空");
+    }
+    JsonObject body = webinarBody(request);
+    body.addProperty("meetingid", meetingId);
+    sendMeeting(MEETING_UPDATE_WEBINAR, body);
+  }
 }
