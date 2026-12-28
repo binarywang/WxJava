@@ -51,6 +51,9 @@ public class WxCpConsts {
     /** 公共邮箱变更。 */
     public static final String PUBLIC_EMAIL_CHANGE = "public_email_change";
 
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97495">应用邮箱收信事件</a>。 */
+    public static final String APP_EMAIL_CHANGE = "app_email_change";
+
     /**
      * 企业微信模板卡片事件推送
      */
@@ -779,10 +782,10 @@ public class WxCpConsts {
 
   }
 
-  /** 公共邮箱变更事件的 ChangeType。 */
+  /** 应用邮箱和公共邮箱变更事件的 ChangeType。 */
   @UtilityClass
   public static class MailChangeType {
-    /** 公共邮箱收到邮件。 */
+    /** 收到邮件。 */
     public static final String RECEIVE_EMAIL = "receive_email";
   }
 }

@@ -27,4 +27,17 @@ public class WxCpMailChangeTest {
     assertEquals(message.getId(), "001");
     assertNull(message.getAmount());
   }
+
+  @Test
+  public void parseAppEmailChange() {
+    String xml = "<xml><ToUserName><![CDATA[corp]]></ToUserName><FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>1668831860</CreateTime><MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[app_email_change]]></Event><ChangeType><![CDATA[receive_email]]></ChangeType>"
+      + "<Amount><![CDATA[2]]></Amount></xml>";
+    WxCpXmlMessage message = WxCpXmlMessage.fromXml(xml, "app");
+    assertEquals(message.getEvent(), WxCpConsts.EventType.APP_EMAIL_CHANGE);
+    assertEquals(message.getChangeType(), WxCpConsts.MailChangeType.RECEIVE_EMAIL);
+    assertEquals(message.getAmount().longValue(), 2L);
+    assertNull(message.getId());
+  }
 }

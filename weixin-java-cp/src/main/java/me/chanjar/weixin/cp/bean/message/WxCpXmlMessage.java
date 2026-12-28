@@ -459,7 +459,7 @@ public class WxCpXmlMessage implements Serializable {
   private String id;
 
   /**
-   * <a href="https://developer.work.weixin.qq.com/document/path/100180">公共邮箱收信事件</a>中的当前新邮件数。
+   * <a href="https://developer.work.weixin.qq.com/document/path/100180">公共邮箱收信事件</a>或应用邮箱收信事件中的当前新邮件数。
    */
   @WxXmlAlias("Amount")
   private Long amount;
