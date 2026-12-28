@@ -1,12 +1,13 @@
 # Spring MVC 接入模板
 
-适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 及与它组合的 `miniapp-phone` 使用小程序多账号 Starter，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
+适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，`miniapp-phone` 支持单账号和多账号，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
 | 场景 | 入口 | 需要业务系统提供的实现 |
 |---|---|---|
 | [miniapp-login](../scenarios/miniapp-login.md) | [POST /wechat/miniapp/login](miniapp-login/MiniappLoginController.java) | [MiniappLoginService.Sessions](miniapp-login/MiniappLoginService.java) 对接账号绑定和会话签发 |
 | [multi-tenant](../scenarios/multi-tenant.md) | [POST /wechat/miniapp/login](multi-tenant/MultiTenantController.java) | 可信路由设置 `verifiedTenant`，[MultiTenantService.Sessions](multi-tenant/MultiTenantService.java) 按租户、AppID 和 OpenID 签发业务会话 |
 | [miniapp-phone](../scenarios/miniapp-phone.md) | [POST /wechat/miniapp/phone](miniapp-phone/MiniappPhoneController.java) | [MiniappPhoneService.Phones](miniapp-phone/MiniappPhoneService.java) 查登录用户的 OpenID 并检查换绑冲突 |
+| [miniapp-phone 多账号](#多租户登录后绑定手机号) | [POST /wechat/miniapp/phone](multi-tenant-phone/MultiTenantPhoneController.java) | [MultiTenantPhoneService.Bindings](multi-tenant-phone/MultiTenantPhoneService.java) 按租户、应用和用户复核绑定与号码归属 |
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
@@ -44,13 +45,23 @@ mvn -f target/tenant-tests/pom.xml test
 
 ### 多租户登录后绑定手机号
 
-同时选择 `multi-tenant` 和 `miniapp-phone`，顺序不限。导出结果共用一套 `wx.ma.apps` 配置。单独选择 `miniapp-phone` 会得到单账号模板。
+同时接入登录和手机号时，选择 `multi-tenant` 和 `miniapp-phone`，顺序不限。导出结果共用一套 `wx.ma.apps` 配置。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template multi-tenant miniapp-phone \
   --maven-sdk 4.8.7.B --dest target/tenant-phone
 mvn -f target/tenant-phone/pom.xml test
 ```
+
+已有多租户登录时，只导出手机号接口，保留现有登录路由和会话实现。下面的工程只需要补齐业务侧的身份信息和 `Bindings`，测试使用模拟实现。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template miniapp-phone --miniapp-mode multi \
+  --maven-sdk 4.8.7.B --dest target/phone-only
+mvn -f target/phone-only/pom.xml test
+```
+
+单独选择 `miniapp-phone` 时，`template` 和 `preflight --template all` 都支持 `--miniapp-mode single` 或 `multi`。提供 `--classpath-file` 时，工具会识别小程序 Starter。两种 Starter 并存或指定模式与实际依赖冲突时，先核实启动模块。没有指定模式且没有 Starter 依据时默认单账号。
 
 1. 登录成功时由 `Sessions.issue` 把当前用户、租户、AppID 和 OpenID 关联到业务会话。鉴权成功后，服务端将这四项还原为 `MultiTenantPhoneService.Identity`，设置请求属性 `verifiedIdentity`。路由独立设置 `verifiedTenant`。
 2. 客户端向[手机号接口](multi-tenant-phone/MultiTenantPhoneController.java)提交按钮授权的 `phoneCode`。[绑定服务](multi-tenant-phone/MultiTenantPhoneService.java)先核对会话、当前 OpenID 和实际选中的 AppID，再兑换一次。实现 `Bindings.bindIfCurrent` 时在事务内复核用户绑定与号码归属，禁止自动换绑。

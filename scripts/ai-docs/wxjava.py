@@ -413,12 +413,14 @@ def main():
   bean_args.add_argument("--sdk-version", help="选择指定版本的本地索引")
   bean_args.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   template_args = actions.add_parser("template", help="查看 Spring MVC 模板，或导出到新目录")
-  template_args.add_argument("scenarios", nargs="*", help="一个或多个单账号场景 ID")
+  template_args.add_argument("scenarios", nargs="*", help="一个或多个模板场景 ID")
   template_args.add_argument("--part", default="all", help="all、controller、service、test 或 config")
   template_args.add_argument("--dest", type=Path, help="仅导出完整模板，目标目录必须不存在")
   template_args.add_argument("--maven-sdk", help="附带独立 MockMvc 测试 POM，传 WxJava 版本或 auto")
-  template_args.add_argument("--classpath-file", type=Path, help="从已解析的 JAR 确认 WxJava 版本或测试框架")
+  template_args.add_argument("--classpath-file", type=Path, help="从已解析的 JAR 确认 WxJava 版本、测试框架或小程序账号模式")
   for action in (check, template_args):
+    action.add_argument("--miniapp-mode", choices=("single", "multi"),
+                        help="miniapp-phone 模板的账号模式，默认按小程序 Starter 判断，无依据时使用单账号")
     action.add_argument("--test-framework", choices=("auto", "testng", "junit5"),
                         help="默认 testng，auto 从测试 classpath 确认唯一框架")
     action.add_argument("--sdk-version", help="选择本地同版模板或指南，auto 按 classpath 确认版本")
@@ -448,9 +450,11 @@ def main():
     from launch import sdk_version, select_root
     from local_sdk import LocalSdk
     from templates import TEMPLATES, available, compose, export_template
-    if args.classpath_file and args.maven_sdk is None and not args.test_framework and args.sdk_version != "auto":
-      parser.error("--classpath-file 需配合 --maven-sdk、--test-framework 或 --sdk-version auto 使用")
-    if not args.scenarios and (args.dest or args.part != "all" or args.maven_sdk is not None or args.test_framework):
+    if (args.classpath_file and args.maven_sdk is None and not args.test_framework and args.sdk_version != "auto"
+        and "miniapp-phone" not in args.scenarios):
+      parser.error("--classpath-file 需配合 --maven-sdk、--test-framework、--sdk-version auto 或 miniapp-phone 使用")
+    if not args.scenarios and (args.dest or args.part != "all" or args.maven_sdk is not None
+                               or args.test_framework or args.miniapp_mode):
       parser.error("请指定模板场景")
     if args.dest and args.part != "all":
       parser.error("--dest 仅支持完整模板")
@@ -461,7 +465,7 @@ def main():
       root = select_root(ROOT, sdk_version(args.sdk_version, local, None), args.cache.expanduser())
       if args.scenarios:
         result = compose(root, args.scenarios, args.part, maven_sdk=args.maven_sdk, local=local,
-                         test_framework=args.test_framework)
+                         test_framework=args.test_framework, miniapp_mode=args.miniapp_mode)
       else:
         result = {"scenarios": sorted(name for name in TEMPLATES if available(root, name))}
       if args.dest:
@@ -519,7 +523,7 @@ def main():
       version = sdk_version(args.sdk_version, sdk, None)
       root = select_root(ROOT, version, args.cache.expanduser())
       report = preflight(root, sdk, args.scenarios[0], args.template, test_framework=args.test_framework,
-                         include_scenarios=args.scenarios[1:])
+                         include_scenarios=args.scenarios[1:], miniapp_mode=args.miniapp_mode)
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(report, ensure_ascii=False, indent=2))

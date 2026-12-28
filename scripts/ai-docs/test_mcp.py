@@ -89,6 +89,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     return json.loads(result.content[0].text)
 
   async def check_defaults(self, session):
+    phone = await self.call(session, "get_example", scenario="miniapp-phone", miniapp_mode="multi",
+                            template="all", maven_sdk="4.8.7.B")
+    self.assertEqual(phone["starter"], "wx-java-miniapp-multi-spring-boot-starter")
+    self.assertEqual(len(phone["files"]), 6)
+    self.assertFalse(any("Login" in row["path"] or "MultiTenantService" in row["content"] for row in phone["files"]))
+    self.assertTrue((await session.call_tool("get_example", {
+      "scenario": "miniapp-phone", "miniapp_mode": "multi"})).isError)
     rejected = await session.call_tool("get_example", {"scenario": "multi-tenant", "include_scenarios": ["miniapp-phone"],
                                                        "template": "all", "maven_sdk": "4.8.0"})
     self.assertTrue(rejected.isError)

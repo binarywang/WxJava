@@ -99,7 +99,7 @@ def task(case, level, name):
 
 
 def web_fixture(solved):
-  from templates import add_maven, compose
+  from templates import add_maven, compose, template_spec
   files = {Path("TASK.md"): (TEMPLATES / "WebLogin.md").read_text(encoding="utf-8"),
            JAVA / "ShopApplication.java": (TEMPLATES / "ShopApplication.java").read_text(encoding="utf-8"),
            JAVA / "Sessions.java": (TEMPLATES / "Sessions.java").read_text(encoding="utf-8")}
@@ -111,7 +111,7 @@ def web_fixture(solved):
     files[CONFIG] = PROPERTIES[WEB]
   else:
     result = {"starters": [], "testFramework": "testng", "files": []}
-  add_maven(result, ["miniapp-login"] if solved else [], version(), None)
+  add_maven(result, {"miniapp-login": template_spec("miniapp-login")} if solved else {}, version(), None)
   for item in result["files"]:
     if item["role"] in ("build", "controller", "service") or Path(item["path"]) == WEB_TEST:
       files[Path(item["path"])] = item["content"]

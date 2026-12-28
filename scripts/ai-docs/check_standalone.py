@@ -109,12 +109,14 @@ def check_context(profile, offline):
     require(passed_tests(project)["example.StarterContextTest"] == 1, "Real Starter context test did not pass")
 
 
-def check(profile, offline, framework, scenarios):
+def check(profile, offline, framework, scenarios, miniapp_mode=None):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "mockmvc"
     cli = [sys.executable, "-B", "scripts/ai-docs/wxjava.py"]
     command = [*cli, "template", *scenarios, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
+    if miniapp_mode:
+      command.extend(["--miniapp-mode", miniapp_mode])
     export = json.loads(subprocess.check_output(command, cwd=ROOT))
     cp = project / "target/classpath.txt"
     args, env = maven(project, profile, offline)
@@ -139,7 +141,7 @@ def check(profile, offline, framework, scenarios):
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
     for name in scenarios:
-      spec = template_spec(name, scenarios)
+      spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem
       bytecode = project / f"target/classes/example/wxjava/{stem}Controller.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
@@ -168,6 +170,7 @@ if __name__ == "__main__":
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
       check(boot3, options.offline, selected, ["multi-tenant", "miniapp-phone"])
+      check(boot3, options.offline, selected, ["miniapp-phone"], miniapp_mode="multi")
       check_exported_context(boot3, options.offline, selected)
     if options.test_framework != "junit5":
       check_context(boot3, options.offline)

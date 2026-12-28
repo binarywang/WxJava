@@ -79,7 +79,13 @@ class ReleasedSdkTest(unittest.TestCase):
             self.assertEqual(login["preflight"]["status"], "compiled")
             self.assertTrue(login["examples"])
             self.assertEqual(phone["template"]["starter"], artifact(module))
+            existing = plan(ROOT, folder, sdk, "小程序登录已接好，只需要绑定手机号", {}, build="app/pom.xml")
+            standalone, = existing["steps"]
+            self.assertEqual(standalone["template"]["scenarios"], ["miniapp-phone"])
+            self.assertEqual(standalone["template"]["miniappMode"], "multi")
             if version == "4.8.0":
+              with self.assertRaisesRegex(ValueError, "OpenID"):
+                compose(ROOT, ["miniapp-phone"], maven_sdk="auto", local=sdk)
               self.assertEqual(phone["template"]["status"], "review")
               self.assertEqual(phone["preflight"]["status"], "failed")
               self.assertEqual(phone["compatibility"]["strategy"], "bindingRequired")
@@ -91,6 +97,8 @@ class ReleasedSdkTest(unittest.TestCase):
               self.assertTrue(phone["examples"])
               export = compose(ROOT, ["multi-tenant", "miniapp-phone"], maven_sdk="auto", local=sdk)
               self.assertEqual(export["maven"]["sdkVersion"], version)
+              standalone = compose(ROOT, ["miniapp-phone"], maven_sdk="auto", local=sdk)
+              self.assertEqual(standalone["starter"], artifact(module))
 
   def check_phone_rejection(self, sdk, login, phone):
     self.assertIn("OpenID", phone["preflight"]["next"])

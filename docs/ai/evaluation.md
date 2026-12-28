@@ -37,7 +37,7 @@
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
 
-手机号场景还会验证独立工程导出。4.1.0、4.8.0 的小程序 SDK 及 4.8.0 的多账号 Starter 必须拦下不兼容的手机号组合，并保留登录工程的导出能力。4.8.7.B 的多账号组合必须能按实际 JAR 自动选择版本。
+手机号场景还会验证独立工程导出。4.1.0、4.8.0 的小程序 SDK 及 4.8.0 的多账号 Starter 必须拦下不兼容的手机号组合，并保留登录工程的导出能力。4.8.7.B 的多账号组合和仅含手机号的多账号工程必须能按实际 JAR 自动选择版本。
 
 另用同一份 JAR 对[登录和手机号绑定组合方案](onboarding.md#小程序登录与旧版手机号接口)分别执行签名检查和编译预检。两步应共用一份小程序依赖，保留登录示例并只隐藏不兼容的手机号示例。仅查签名时两个步骤均标记为未编译，启用预检后应分别得到编译成功和失败结果。
 
@@ -57,9 +57,9 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，运行 13 个单账号模板的 33 个 MockMvc 测试及多租户登录与手机号绑定的 6 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
 
-脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并按账号模式分开[预检两组模板](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
+第三个工程用 `--miniapp-mode multi` 单独导出手机号接口，运行 3 个 MockMvc 测试。脚本再用 Maven 导出的测试 classpath 自动选择 SDK 版本、账号模式和测试框架，逐文件对比两次导出的内容，并分别[预检三个工程](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
-两个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 39 个 MockMvc 用例与 2 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+三个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认每组 42 个 MockMvc 用例与 3 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 
 另用 4.8.0、Spring Boot 2 和 TestNG 组合分别验证小程序多租户模板、企业微信网页登录与应用消息模板，覆盖旧版 `Integer` 应用 ID、缺失应用 ID 和 Starter 配置绑定。4.1.0 在兼容性回归中只验证 SDK 指南，不要求解析同版企业微信 Starter。
 

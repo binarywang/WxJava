@@ -26,6 +26,8 @@ class MiniappPhone {
 
 使用多账号 Starter 时，按[多租户绑定示例](../examples/miniapp-login/MultiTenantPhone.java)传入当前租户对应的服务。复用[多租户登录](multi-tenant.md)保存在服务端的身份，不接受客户端指定的租户、AppID 或 OpenID。
 
+已有多租户登录的 Spring MVC 项目可用 `template miniapp-phone --miniapp-mode multi` [单独导出手机号接口](../templates/README.md#多租户登录后绑定手机号)，无需重建登录接口。
+
 先[按实际版本适配](../onboarding.md#按实际版本适配)，核对 `WxMaUserService` 和实际实现。
 
 - 4.1.0 没有 `getPhoneNumber`。旧版 `getPhoneNoInfo(sessionKey, encryptedData, iv)` 使用加密数据，不能用手机号 code 替代这些参数。

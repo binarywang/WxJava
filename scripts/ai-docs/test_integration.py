@@ -675,6 +675,12 @@ class IntegrationTests(unittest.TestCase):
       self.assertIn("getWxMaService", step["examples"][0])
       self.assertEqual(step["review"]["business"]["anchor"], "getWxMaService")
       self.assertIn("多账号", handoff(auto)["markdown"])
+      phone, = choose("小程序登录已接好，只需要绑定手机号")["steps"]
+      self.assertEqual(phone["scenario"], "miniapp-phone")
+      self.assertEqual(phone["template"]["starter"], multi)
+      self.assertEqual(phone["template"]["scenarios"], ["miniapp-phone"])
+      self.assertEqual(phone["template"]["miniappMode"], "multi")
+      self.assertIn("--miniapp-mode multi", phone["template"]["next"])
       for explicit in ("miniapp-login", "小程序登录，无需多账号", "单账号小程序登录"):
         result = choose(explicit)
         self.assertEqual(result["steps"][0]["scenario"], "miniapp-login")
@@ -702,8 +708,37 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(choose("小程序登录", sdk=sdk)["steps"][0]["scenario"], "miniapp-login")
       sdk.artifacts.append({"artifact": multi, "version": sdk.artifacts[0]["version"]})
       self.assertEqual(plan(ROOT, None, sdk, "小程序登录", {})["topic"], "multi-tenant")
+      self.assertEqual(compose(ROOT, ["miniapp-phone"], local=sdk)["starter"], multi)
+      phone_only = compose(ROOT, ["miniapp-phone"], local=sdk, maven_sdk="auto")
+      self.assertEqual(phone_only, compose(ROOT, ["miniapp-phone"], miniapp_mode="multi",
+                                           maven_sdk=sdk.artifacts[0]["version"]))
+      with self.assertRaisesRegex(ValueError, "单账号"):
+        compose(ROOT, ["miniapp-phone"], local=sdk, miniapp_mode="single")
+      sdk.artifacts.append({"artifact": single, "version": sdk.artifacts[0]["version"]})
+      with self.assertRaisesRegex(ValueError, "两种"):
+        compose(ROOT, ["miniapp-phone"], local=sdk)
+      sdk.artifacts.pop()
       sdk.missing = 1
       self.assertEqual(choose("小程序登录", sdk=sdk)["steps"][0]["scenario"], "miniapp-login")
+      with self.assertRaisesRegex(ValueError, "补齐 classpath"):
+        compose(ROOT, ["miniapp-phone"], local=sdk)
+      self.assertEqual(preflight(ROOT, sdk, "miniapp-phone", "main")["status"], "blocked")
+
+  def test_phone_only_multi_template_does_not_replace_existing_login(self):
+    result = compose(ROOT, ["miniapp-phone"], miniapp_mode="multi", maven_sdk="4.8.7.B")
+    self.assertEqual(result["starter"], "wx-java-miniapp-multi-spring-boot-starter")
+    files = {Path(row["path"]).name: row["content"] for row in result["files"]}
+    self.assertEqual(set(files), {"MultiTenantPhoneController.java", "MultiTenantPhoneService.java",
+                                  "MultiTenantPhoneTest.java", "WxJavaStarterTest.java",
+                                  "application-wxjava.yaml", "pom.xml"})
+    self.assertIn("MultiTenantPhoneService.Bindings", files["WxJavaStarterTest.java"])
+    self.assertNotIn("MultiTenantService", "".join(files.values()))
+    self.assertNotIn("/wechat/miniapp/login", "".join(files.values()))
+    self.assertEqual(compose(ROOT, ["miniapp-phone"], miniapp_mode="single"), compose(ROOT, ["miniapp-phone"]))
+    for selection, mode in ((["miniapp-phone", "multi-tenant"], "single"), (["miniapp-phone"], "unknown"),
+                            (["miniapp-login", "miniapp-phone"], "multi"), (["mp-message"], "multi")):
+      with self.subTest(selection=selection, mode=mode), self.assertRaises(ValueError):
+        compose(ROOT, selection, miniapp_mode=mode)
 
   def test_account_routing_with_older_catalogs(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -794,6 +829,10 @@ class IntegrationTests(unittest.TestCase):
       path.write_text(path.read_text() + "\n" + str(common))
       sdk = LocalSdk(path)
       self.assertEqual(preflight(ROOT, sdk, "miniapp-phone")["status"], "compiled")
+      with self.assertRaisesRegex(ValueError, "预检模板"):
+        preflight(ROOT, sdk, "miniapp-phone", miniapp_mode="single")
+      with self.assertRaisesRegex(ValueError, "实际小程序 Starter"):
+        preflight(ROOT, sdk, "miniapp-phone", "main", miniapp_mode="multi")
       with self.assertRaises(ValueError):
         preflight(ROOT, sdk, "miniapp-code", "main")
       for part in ("main", "all"):

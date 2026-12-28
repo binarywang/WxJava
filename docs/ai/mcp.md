@@ -81,7 +81,9 @@ python3 -m venv .venv-wxjava
 
 `get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
-若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。单独读取 `miniapp-phone` 模板会选用单账号 Starter。
+若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。
+
+已有多租户登录时，将 `template.miniappMode` 传给两个工具的 `miniapp_mode`，例如 `{"scenario":"miniapp-phone","template":"all","miniapp_mode":"multi"}`。这样只新增手机号接口。省略模式时按已加载的小程序 Starter 判断，缺少依据时默认单账号。合并前核对业务会话提供的租户、用户、AppID 和 OpenID。
 
 如果 `get_example` 指定了 `maven_sdk` 并提示旧版缺少手机号接口或 OpenID 重载，先单独导出登录步骤。省略 `maven_sdk` 仍可读取源码，使用 `preflight_scenario` 查看编译诊断和版本适配提示。请保留手机号绑定所需的 OpenID 校验。
 

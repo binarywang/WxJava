@@ -18,6 +18,8 @@
 
 “多个小程序登录并绑定手机号”会依次选择 `multi-tenant` 和 `miniapp-phone`，共用一份多账号依赖和 `wx.ma.apps` 配置。MCP 可直接传这句话，也可用 `{"topic":"login","answers":{"entry":"multi-tenant-phone"}}`。已有单账号 Starter 时先核实装配，工具会标为 `review`。
 
+已有登录时，描述为“小程序登录已接好，只需要绑定手机号”。启动模块使用多账号 Starter 时，方案会给出 `template.miniappMode=multi`。按[手机号模板](templates/README.md#多租户登录后绑定手机号)复用现有会话，只接入手机号接口。
+
 ```sh
 python3 -B scripts/ai-docs/wxjava.py plan '多个小程序登录并绑定手机号' --project /absolute/shop
 ```

@@ -8,8 +8,6 @@ import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.springframework.stereotype.Service;
 
-import static example.wxjava.MultiTenantService.blank;
-
 @Service
 public class MultiTenantPhoneService {
   /** Restore these values from the authenticated session issued during login. */
@@ -72,5 +70,9 @@ public class MultiTenantPhoneService {
 
   private static boolean digits(String value) {
     return value != null && value.matches("[0-9]+");
+  }
+
+  static boolean blank(String value) {
+    return value == null || value.chars().allMatch(Character::isWhitespace);
   }
 }

@@ -495,9 +495,12 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   selection = [step["scenario"] for step in steps]
   for step in steps:
     name = step["scenario"]
-    if available(root, name, selection):
-      step["template"] = suggestion(name, step_dependencies[name], step["compatibility"]["strategy"], selection)
-    elif name == "miniapp-phone" and "multi-tenant" in selection:
+    item = step_dependencies[name]
+    mode = ("multi" if name == "miniapp-phone" and item["artifact"] == starter_for("ma")
+            and "miniapp-login" not in selection else None)
+    if available(root, name, selection, mode):
+      step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
+    elif name == "miniapp-phone" and ("multi-tenant" in selection or mode == "multi"):
       notes.append("所选版本缺少多租户手机号模板，请按指南复用租户服务，勿套用单账号模板")
     if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
         or step["preflight"]["status"] in ("failed", "blocked")):

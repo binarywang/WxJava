@@ -45,9 +45,9 @@ CONTROLLER_SCENARIOS = {stem: name for name, (_, stem, _) in TEMPLATES.items()}
 CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 
 
-def template_spec(scenario, selection=()):
+def template_spec(scenario, selection=(), miniapp_mode=None):
   """Resolve the source, Starter and business port together, independent of argument order."""
-  if scenario == "miniapp-phone" and "multi-tenant" in selection:
+  if scenario == "miniapp-phone" and ("multi-tenant" in selection or miniapp_mode == "multi"):
     return TENANT_PHONE
   return TemplateSpec(scenario, *TEMPLATES[scenario])
 
@@ -55,6 +55,31 @@ def template_spec(scenario, selection=()):
 def starter_for(module):
   product = "miniapp-multi" if module == "ma" else module
   return f"wx-java-{product}-spring-boot-starter"
+
+
+def phone_mode(scenarios, requested, local):
+  """Choose a phone template without adding a login endpoint to an existing project."""
+  if requested is not None and (requested not in ("single", "multi") or "miniapp-phone" not in scenarios):
+    raise ValueError("小程序账号模式仅适用于 miniapp-phone 模板，请选择 single 或 multi")
+  if "miniapp-phone" not in scenarios:
+    return None
+  if "multi-tenant" in scenarios:
+    if requested == "single":
+      raise ValueError("多租户登录不能搭配单账号手机号模板")
+    return "multi"
+  if local:
+    artifacts = {row["artifact"] for row in local.artifacts}
+    modes = {mode for mode, module in (("single", "miniapp"), ("multi", "ma"))
+             if starter_for(module) in artifacts}
+    if len(modes) > 1:
+      raise ValueError("classpath 同时包含两种小程序 Starter，请确认启动模块的账号模式")
+    if requested and modes and requested not in modes:
+      raise ValueError("所选单账号或多账号模式与实际小程序 Starter 不一致")
+    if modes and not requested:
+      if local.missing or local.duplicates:
+        raise ValueError("自动选择手机号模板前请补齐 classpath 并排除重复 SDK 类")
+      return modes.pop()
+  return requested or "single"
 
 
 def scoped_configuration(module, content, scenarios, *, required_only=False):
@@ -72,17 +97,17 @@ def scoped_configuration(module, content, scenarios, *, required_only=False):
   return content
 
 
-def available(root, scenario, selection=()):
+def available(root, scenario, selection=(), miniapp_mode=None):
   if scenario not in TEMPLATES:
     return False
-  spec = template_spec(scenario, selection)
+  spec = template_spec(scenario, selection, miniapp_mode)
   folder = root / "docs/ai/templates" / spec.folder
   sources = [folder / (spec.stem + part.capitalize() + ".java") for part in ("controller", "service", "test")]
   return all(source.is_file() and not source.is_symlink() for source in sources)
 
 
-def suggestion(scenario, dependency, strategy, selection=()):
-  folder, module, _, integration = template_spec(scenario, selection)
+def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
+  folder, module, _, integration = template_spec(scenario, selection, miniapp_mode)
   starter = starter_for(module)
   ready = (dependency["artifact"] == starter and dependency.get("resolvedVersion")
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
@@ -110,17 +135,21 @@ def suggestion(scenario, dependency, strategy, selection=()):
   result = {"status": "candidate" if ready else "review", "starter": starter, "integration": integration,
             "path": "templates/" + folder, "next": action}
   if folder == TENANT_PHONE.folder:
-    result["scenarios"] = ["multi-tenant", "miniapp-phone"]
-    result["next"] = "组合选择 multi-tenant 和 miniapp-phone，勿单独导出单账号手机号模板。" + action
+    if "multi-tenant" in selection:
+      result["scenarios"] = ["multi-tenant", "miniapp-phone"]
+      result["next"] = "组合选择 multi-tenant 和 miniapp-phone。" + action
+    else:
+      result.update(scenarios=["miniapp-phone"], miniappMode="multi",
+                    next="复用已有登录，使用 --miniapp-mode multi 或 MCP 的 miniapp_mode=multi。" + action)
   return result
 
 
-def template(root, scenario, part="all", *, selection=None):
+def template(root, scenario, part="all", *, selection=None, spec=None):
   if scenario not in TEMPLATES:
     raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
   if part != "all" and part not in PARTS:
     raise ValueError("模板部分应为 all、controller、service、test 或 config")
-  folder, module, stem, integration = template_spec(scenario, selection or ())
+  folder, module, stem, integration = spec or template_spec(scenario, selection or ())
   docs = root / "docs/ai"
   files = []
   for role in PARTS:
@@ -173,12 +202,18 @@ def junit_test(code):
   return code
 
 
-def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None):
+def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None):
   """Optionally add a standalone Maven build without running it or reading a project's POM."""
   if test_framework is not None and part not in ("all", "test"):
     raise ValueError("选择测试框架需要 all 或 test 模板")
   framework = select_test_framework(test_framework, local)
-  result = _compose(root, scenarios, part)
+  if not scenarios or len(scenarios) != len(set(scenarios)):
+    raise ValueError("请指定不重复的模板场景")
+  if any(name not in TEMPLATES for name in scenarios):
+    raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
+  mode = phone_mode(scenarios, miniapp_mode, local)
+  specs = {name: template_spec(name, scenarios, mode) for name in scenarios}
+  result = _compose(root, scenarios, part, specs)
   if part in ("all", "test"):
     result["testFramework"] = framework
     if framework == "junit5":
@@ -189,17 +224,16 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
     return result
   if part != "all":
     raise ValueError("独立 Maven 测试工程仅支持完整模板 all")
-  result = add_maven(result, scenarios, maven_sdk, local)
-  add_starter_test(root, result, scenarios)
+  result = add_maven(result, specs, maven_sdk, local)
+  add_starter_test(root, result, specs.values())
   return result
 
 
-def add_starter_test(root, result, scenarios):
+def add_starter_test(root, result, specs):
   """Keep only the product and business mocks needed by this isolated project."""
   source = root / "docs/ai/templates/standalone/WxJavaStarterTest.java"
   if not source.is_file() or source.is_symlink():
     return  # Older guide bundles have only MockMvc tests.
-  specs = [template_spec(name, scenarios) for name in scenarios]
   selected = {spec.folder for spec in specs} | {spec.module for spec in specs}
   code = source.read_text(encoding="utf-8")
   pattern = r"(?ms)^ *// <([a-z-]+)>\n(.*?)^ *// </\1>\n"
@@ -212,7 +246,7 @@ def add_starter_test(root, result, scenarios):
   result["maven"]["starterTest"] = STARTER_TEST
 
 
-def add_maven(result, scenarios, maven_sdk, local):
+def add_maven(result, specs, maven_sdk, local):
   if maven_sdk == "auto" and not local:
     raise ValueError("自动选择 Maven 测试版本需要 --classpath-file")
   if local:
@@ -221,7 +255,7 @@ def add_maven(result, scenarios, maven_sdk, local):
       raise ValueError("请先补齐 classpath、排除重复类并统一 WxJava 版本")
     if maven_sdk == "auto":
       artifacts = {row["artifact"] for row in local.artifacts}
-      for module in sorted({template_spec(name, scenarios).module for name in scenarios}):
+      for module in sorted({spec.module for spec in specs.values()}):
         product = "miniapp" if module == "ma" else module
         if "weixin-java-" + product not in artifacts:
           raise ValueError(f"classpath 缺少 weixin-java-{product}，无法自动确定该产品的实际版本")
@@ -233,7 +267,7 @@ def add_maven(result, scenarios, maven_sdk, local):
       raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
   if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.B)?", maven_sdk):
     raise ValueError("Maven 测试需要明确的 WxJava 版本 X.Y.Z、X.Y.Z.B 或 auto")
-  if "miniapp-phone" in scenarios:
+  if "miniapp-phone" in specs:
     sources = (row["content"] for row in result["files"] if row["role"] == "service")
     issue = phone_api_issue(local, sources, maven_sdk)
     if issue:
@@ -260,25 +294,23 @@ def add_maven(result, scenarios, maven_sdk, local):
   return result
 
 
-def _compose(root, scenarios, part):
+def _compose(root, scenarios, part, specs):
   """Build the whole selection before any write, with one configuration per shared product."""
-  if not scenarios or len(scenarios) != len(set(scenarios)):
-    raise ValueError("请指定不重复的模板场景")
-  if len(scenarios) == 1:
-    return template(root, scenarios[0], part)
-  if {"ma", "miniapp"} <= {template_spec(name, scenarios).module for name in scenarios if name in TEMPLATES}:
+  if {"ma", "miniapp"} <= {spec.module for spec in specs.values()}:
     raise ValueError("小程序单账号与多账号 Starter 不能混合导出。按现有账号模式选取登录模板，其他操作需复用所选租户服务")
-  if {"multi-tenant", "miniapp-phone"} <= set(scenarios) and not available(root, "miniapp-phone", scenarios):
+  if TENANT_PHONE in specs.values() and not available(root, "miniapp-phone", miniapp_mode="multi"):
     raise ValueError("此版本缺少多租户手机号模板，请核对指南，不要混入单账号模板")
+  if len(scenarios) == 1:
+    return template(root, scenarios[0], part, spec=specs[scenarios[0]])
   files, starters, settings, integration = {}, [], {}, {}
   for scenario in scenarios:
-    item = template(root, scenario, part, selection=scenarios)
+    item = template(root, scenario, part, selection=scenarios, spec=specs[scenario])
     integration[scenario] = item["integration"]
     if item["starter"] not in starters:
       starters.append(item["starter"])
     for row in item["files"]:
       if row["role"] == "config":
-        module = template_spec(scenario, scenarios).module
+        module = specs[scenario].module
         if settings.setdefault(module, row["content"]) != row["content"]:
           raise ValueError("同一产品包含不同的模板配置，请分别核对")
       elif row["path"] in files:

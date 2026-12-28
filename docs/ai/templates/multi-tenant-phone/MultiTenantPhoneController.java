@@ -28,10 +28,10 @@ public class MultiTenantPhoneController {
     if (identity == null) {
       return ResponseEntity.status(401).build();
     }
-    if (MultiTenantService.blank(tenant) || !tenant.equals(identity.tenant)) {
+    if (MultiTenantPhoneService.blank(tenant) || !tenant.equals(identity.tenant)) {
       return ResponseEntity.status(403).build();
     }
-    if (MultiTenantService.blank(request.phoneCode)) {
+    if (MultiTenantPhoneService.blank(request.phoneCode)) {
       return ResponseEntity.badRequest().build();
     }
     try {
