@@ -296,4 +296,18 @@ public class WxCpMeetingApiTest {
   public void rejectsBlankMeetingEnrollmentId() throws Exception {
     service.deleteEnrollments("01", Arrays.asList("01", " "));
   }
+
+  @Test
+  public void deleteWebinarEnrollmentsUsesObjects() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/delete", "{\"total_count\":2}");
+    WxCpMeetingEnrollmentDeletion result = service.deleteWebinarEnrollments("01", Arrays.asList("001", "002"));
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("enroll_id_list").toString(), "[{\"enroll_id\":\"001\"},{\"enroll_id\":\"002\"}]");
+    assertEquals(result.getTotalCount().longValue(), 2L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsBlankWebinarEnrollmentId() throws Exception {
+    service.deleteWebinarEnrollments("01", Arrays.asList("01", " "));
+  }
 }

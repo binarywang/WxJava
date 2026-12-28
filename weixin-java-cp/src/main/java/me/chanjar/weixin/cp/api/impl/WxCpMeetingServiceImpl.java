@@ -305,4 +305,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, List<String> enrollIds) throws WxErrorException {
     return removeEnrollments(MEETING_DELETE_ENROLLMENTS, meetingId, enrollIds);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentDeletion deleteWebinarEnrollments(
+    String meetingId, List<String> enrollIds) throws WxErrorException {
+    return removeEnrollments(MEETING_DELETE_WEBINAR_ENROLLMENTS, meetingId, enrollIds);
+  }
 }
