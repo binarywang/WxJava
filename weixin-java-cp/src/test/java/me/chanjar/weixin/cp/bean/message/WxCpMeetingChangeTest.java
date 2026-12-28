@@ -37,6 +37,7 @@ public class WxCpMeetingChangeTest {
       {"move_to_waiting_room", WxCpConsts.MeetingChangeType.MOVE_TO_WAITING_ROOM},
       {"open_screen_share", WxCpConsts.MeetingChangeType.OPEN_SCREEN_SHARE},
       {"close_screen_share", WxCpConsts.MeetingChangeType.CLOSE_SCREEN_SHARE},
+      {"role_change", WxCpConsts.MeetingChangeType.ROLE_CHANGE},
     };
   }
 
@@ -88,5 +89,12 @@ public class WxCpMeetingChangeTest {
       "<OperatedUser><TmpOpenId>guest</TmpOpenId></OperatedUser>");
     assertEquals(event.getOperatedUser().getTmpOpenId(), "guest");
     assertNull(event.getOperatedUser().getUserId());
+  }
+
+  @Test
+  public void readsMeetingRole() {
+    WxCpXmlMessage event = parse("role_change", "<OperatedUser><TmpOpenId>guest</TmpOpenId>"
+      + "<UserRole>0</UserRole></OperatedUser>");
+    assertEquals(event.getOperatedUser().getUserRole().intValue(), 0);
   }
 }

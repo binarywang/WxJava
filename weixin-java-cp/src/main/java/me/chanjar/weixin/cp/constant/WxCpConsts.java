@@ -851,5 +851,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98396">共享屏幕结束事件</a>。 */
     public static final String CLOSE_SCREEN_SHARE = "close_screen_share";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98397">会议成员角色变更事件</a>。 */
+    public static final String ROLE_CHANGE = "role_change";
   }
 }

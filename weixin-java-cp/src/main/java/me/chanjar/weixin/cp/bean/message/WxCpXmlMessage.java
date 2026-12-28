@@ -872,5 +872,9 @@ public class WxCpXmlMessage implements Serializable {
     @WxXmlAlias("TmpOpenId")
     @WxXmlCData
     private String tmpOpenId;
+
+    /** 角色变更事件中的新角色。普通成员为 0，等候室操作可缺省。 */
+    @WxXmlAlias("UserRole")
+    private Integer userRole;
   }
 }
