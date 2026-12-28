@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.service.BrandCardService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,5 +101,43 @@ public class BrandCardServiceImpl implements BrandCardService {
     checkServices(config.getServiceList());
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs";
     return GSON.fromJson(payService.postV3(url, GSON.toJson(config)), BrandCardPreview.class);
+  }
+
+  private void checkApplication(BrandCardApplication application) throws WxPayException {
+    if (application == null) {
+      throw new WxPayException("须提供名片配置申请标识");
+    }
+    checkBrand(application.getBrandId());
+    String id = application.getApplymentId();
+    String code = application.getBusinessCode();
+    if ((code == null) == (id == null)) {
+      throw new WxPayException("业务申请编号和微信支付申请单号须二选一");
+    }
+    if (code != null) {
+      checkCode(code);
+    } else if (StringUtils.isBlank(id) || id.length() > 25) {
+      throw new WxPayException("微信支付申请单号不能为空且不能超过25个字符");
+    }
+  }
+
+  @Override
+  public BrandCardPublication publishConfig(
+    BrandCardApplication application, String publishType, String scheduledPublishTime)
+    throws WxPayException {
+    checkApplication(application);
+    if ("SCHEDULED_PUBLISH".equals(publishType)) {
+      if (StringUtils.isBlank(scheduledPublishTime)) {
+        throw new WxPayException("定时发布须提供发布时间");
+      }
+    } else if (!"IMMEDIATE_PUBLISH".equals(publishType) || scheduledPublishTime != null) {
+      throw new WxPayException("请指定有效的发布方式，即时发布不填写定时时间");
+    }
+    JsonObject data = GSON.toJsonTree(application).getAsJsonObject();
+    data.addProperty("publish_type", publishType);
+    if (scheduledPublishTime != null) {
+      data.addProperty("scheduled_publish_time", scheduledPublishTime);
+    }
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-configs/publish";
+    return GSON.fromJson(payService.postV3(url, data.toString()), BrandCardPublication.class);
   }
 }

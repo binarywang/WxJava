@@ -91,4 +91,38 @@ public class BrandCardServiceTest {
   public void rejectsSixthItemInCategory() throws Exception {
     service.submitConfig(config().setServiceList(Collections.nCopies(6, web("1"))));
   }
+
+  private BrandCardApplication byCode() {
+    return new BrandCardApplication().setBrandId("01").setBusinessCode("code_1");
+  }
+
+  private BrandCardApplication byId() {
+    return new BrandCardApplication().setBrandId("01").setApplymentId("0002");
+  }
+
+  @Test
+  public void submitsImmediateAndScheduledPublication() throws Exception {
+    client.expect("POST", "/v3/brand/card/card-configs/publish",
+      "{\"applyment_id\":\"0002\",\"brand_id\":\"01\",\"publish_type\":\"IMMEDIATE_PUBLISH\"}");
+    assertEquals(service.publishConfig(byCode(), "IMMEDIATE_PUBLISH", null).getApplymentId(), "0002");
+    assertEquals(client.body.toString(), "{\"business_code\":\"code_1\",\"brand_id\":\"01\","
+      + "\"publish_type\":\"IMMEDIATE_PUBLISH\"}");
+    String time = "2027-01-01T12:00:00+08:00";
+    client.expect("POST", "/v3/brand/card/card-configs/publish",
+      "{\"publish_type\":\"SCHEDULED_PUBLISH\",\"scheduled_publish_time\":\"" + time + "\"}");
+    assertEquals(service.publishConfig(byId(), "SCHEDULED_PUBLISH", time).getScheduledPublishTime(), time);
+    assertEquals(client.body.get("scheduled_publish_time").getAsString(), time);
+    assertEquals(client.body.get("applyment_id").getAsString(), "0002");
+    assertFalse(client.body.has("business_code"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresScheduledTime() throws Exception {
+    service.publishConfig(byId(), "SCHEDULED_PUBLISH", null);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsAmbiguousApplication() throws Exception {
+    service.publishConfig(byCode().setApplymentId("0002"), "IMMEDIATE_PUBLISH", null);
+  }
 }

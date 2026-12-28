@@ -15,4 +15,18 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardPreview submitConfig(BrandCardConfig config) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016475176">发布商家名片配置</a>。
+   * 预览确认后提交审核，审核通过后按发布方式生效，最终状态请调用 queryConfig 查询。
+   *
+   * @param application 品牌ID必填，业务申请编号和微信支付申请单号二选一
+   * @param publishType 即时发布IMMEDIATE_PUBLISH或定时发布SCHEDULED_PUBLISH
+   * @param scheduledPublishTime 定时发布必填RFC3339时间，需在当前时间1小时后且90天内，即时发布传null
+   * @return 发布申请及计划时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardPublication publishConfig(
+    BrandCardApplication application, String publishType, String scheduledPublishTime)
+    throws WxPayException;
 }
