@@ -60,4 +60,24 @@ public class PayGiftActivityServiceTest {
   public void rejectsEmptyActivityId() throws Exception {
     service.get(" ");
   }
+
+  @Test
+  public void readsMerchantWithOptionalPagination() throws Exception {
+    String path = "/v3/marketing/paygiftactivity/activities/01/merchants";
+    client.expect("GET", path, "{\"activity_id\":\"01\",\"total_count\":0}");
+    assertEquals(service.listMerchants("01", null, null).getTotalCount().longValue(), 0L);
+    client.expect("GET", path + "?offset=1&limit=20",
+      "{\"activity_id\":\"01\",\"data\":[{\"mchid\":\"002\",\"merchant_name\":\"商户\","
+        + "\"create_time\":\"2025-01-01T00:00:00Z\"}],\"total_count\":1,\"offset\":1,\"limit\":20}");
+    PayGiftMerchantPage result = service.listMerchants("01", 1, 20);
+    assertEquals(result.getActivityId(), "01");
+    assertEquals(result.getData().get(0).getMchid(), "002");
+    assertEquals(result.getData().get(0).getCreateTime(), "2025-01-01T00:00:00Z");
+    assertEquals(result.getLimit().intValue(), 20);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsInvalidMerchantPage() throws Exception {
+    service.listMerchants("01", -1, null);
+  }
 }
