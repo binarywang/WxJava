@@ -192,7 +192,13 @@ public class BusinessScenariosTest {
   @Test
   public void preserveEncodedQuery() throws Exception {
     WxMpService mp = mock(WxMpService.class);
-    MpJsSdk.sign(mp, "https://example.org/view?b=%23&a=2#section");
+    when(mp.getWxMpConfigStorage()).thenReturn(mock(me.chanjar.weixin.mp.config.WxMpConfigStorage.class));
+    when(mp.getWxMpConfigStorage().getAppId()).thenReturn("north");
+    Map<String, String> hosts = Collections.singletonMap("north", "example.org");
+    assertNull(MpJsSdk.sign(mp, hosts, "https://example.org:8080"));
+    assertNull(MpJsSdk.sign(mp, hosts, "https://shop.example.org"));
+    verify(mp, never()).createJsapiSignature(anyString());
+    MpJsSdk.sign(mp, hosts, "https://example.org/view?b=%23&a=2#section");
     verify(mp).createJsapiSignature("https://example.org/view?b=%23&a=2");
   }
 

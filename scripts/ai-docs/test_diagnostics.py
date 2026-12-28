@@ -453,7 +453,15 @@ class EvaluationCatalogTest(unittest.TestCase):
     self.assertEqual([row["case"] for row in result["cases"]], ["pay-refund-followup"])
     self.assertEqual(result, catalog(["pay-refund-query", "pay-refund-notify", "pay-refund-query"]))
     self.assertEqual([row["case"] for row in catalog(query="网站扫码登录")["cases"]], ["website-login"])
-    partial = catalog(["mp-oauth", "mp-js-sdk"])
+    both = catalog(["mp-oauth", "mp-js-sdk"])
+    self.assertEqual(both["status"], "matched")
+    self.assertEqual([row["case"] for row in both["cases"]], ["mp-oauth", "mp-js-sdk"])
+    with patch.dict(ALL_CASES):
+      del ALL_CASES["mp-js-sdk"]
+      partial = catalog(["mp-oauth", "mp-js-sdk"])
+      missing = catalog(query="mp-js-sdk")
+      self.assertEqual(missing["status"], "no_exercise")
+      self.assertEqual(missing["cases"], [])
     self.assertEqual(partial["status"], "partial")
     self.assertEqual([row["hasExercise"] for row in partial["scenarios"]], [True, False])
     self.assertEqual([row["case"] for row in partial["cases"]], ["mp-oauth"])
@@ -461,7 +469,7 @@ class EvaluationCatalogTest(unittest.TestCase):
       catalog(["mp-oauth", "unknown"])
 
   def test_catalog_never_falls_back_to_default_exercises(self):
-    for query, status in [("微信登录", "clarify"), ("mp-js-sdk", "no_exercise"), ("xyz", "no_match")]:
+    for query, status in [("微信登录", "clarify"), ("xyz", "no_match")]:
       result = catalog(query=query)
       self.assertEqual(result["status"], status)
       self.assertEqual(result["cases"], [])
@@ -940,6 +948,26 @@ dependencies {
         expected = "BrowserLoginChecks.java" if component == "BrowserSessions" else name + "Acceptance.java"
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
+
+  def test_page_sign_preserves_original_url(self):
+    self.assert_optional_exercise("mp-js-sdk", "PageSign", "PageConfig", "签名", [
+      ("PageConfig.hostFor(appId)", '"example.org"'),
+      ('!"https".equalsIgnoreCase(uri.getScheme())', "false"),
+      ("host.equalsIgnoreCase(uri.getHost())", "host.equals(uri.getHost())"),
+      ("!hostWithPort(host, uri.getPort()).equalsIgnoreCase(uri.getRawAuthority())", "false"),
+      ('port == 443 ? host + ":443"', 'port > 0 ? host + ":" + port'),
+      ("pageUrl.indexOf", "pageUrl.lastIndexOf"),
+      ("createJsapiSignature(url)", "createJsapiSignature(pageUrl)"),
+      ("createJsapiSignature(url)", 'createJsapiSignature(url.replace("+", " "))'),
+      ("createJsapiSignature(url)", "createJsapiSignature(URI.create(url).normalize().toString())"),
+      ("!appId.equals(result.getAppId())", "false"),
+      ("!url.equals(result.getUrl())", "false"),
+      ("result.getTimestamp() <= 0", "result.getTimestamp() < 0"),
+      ("blank(result.getNonceStr())", "false"),
+      ("blank(result.getSignature())", "false"),
+      ("result.getTimestamp(),", "result.getTimestamp() * 1000,"),
+      ("result.getNonceStr(),", "result.getSignature(),"),
+    ])
 
   def test_store_product_compares_sku_prices(self):
     self.assert_optional_exercise("store-product", "ShopProduct", "CatalogItems", "商品", [

@@ -2,23 +2,61 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#mp) · `WxMpService`
 
-页面传入当前地址。服务端先解析并校验协议、域名与端口，仅允许已配置的业务页面。
+前端传入当前页面的 `location.href`。服务端按可信账号选择 `WxMpService`，从服务端配置传入 `hosts`，键是公众号 AppID，值是该账号允许的完整域名，例如 `example.org`。本例每个账号允许一个 HTTPS 域名，端口省略或写作 `:443`。
 
 ```java
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.HashMap;
+import java.util.Map;
 import me.chanjar.weixin.common.bean.WxJsapiSignature;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
 
 class MpJsSdk {
-  static WxJsapiSignature sign(WxMpService mp, String approvedUrl) throws WxErrorException {
-    int hash = approvedUrl.indexOf('#');
-    return mp.createJsapiSignature(hash < 0 ? approvedUrl : approvedUrl.substring(0, hash));
+  static Map<String, Object> sign(WxMpService mp, Map<String, String> hosts, String pageUrl)
+      throws WxErrorException {
+    String appId = mp.getWxMpConfigStorage().getAppId();
+    String host = appId == null || appId.trim().isEmpty() ? null : hosts.get(appId);
+    if (host == null || pageUrl == null) {
+      return null;
+    }
+    int hash = pageUrl.indexOf('#');
+    String url = hash < 0 ? pageUrl : pageUrl.substring(0, hash);
+    try {
+      URI uri = new URI(url);
+      if (!"https".equalsIgnoreCase(uri.getScheme()) || !host.equalsIgnoreCase(uri.getHost())
+          || !hostWithPort(host, uri.getPort()).equalsIgnoreCase(uri.getRawAuthority())) {
+        return null;
+      }
+    } catch (URISyntaxException invalid) {
+      return null;
+    }
+    WxJsapiSignature result = mp.createJsapiSignature(url);
+    if (result == null || !appId.equals(result.getAppId()) || !url.equals(result.getUrl())
+        || result.getTimestamp() <= 0 || blank(result.getNonceStr()) || blank(result.getSignature())) {
+      return null;
+    }
+    Map<String, Object> config = new HashMap<>();
+    config.put("appId", appId);
+    config.put("nonceStr", result.getNonceStr());
+    config.put("timestamp", result.getTimestamp());
+    config.put("signature", result.getSignature());
+    return config;
+  }
+
+  private static String hostWithPort(String host, int port) {
+    return port == 443 ? host + ":443" : host;
+  }
+
+  private static boolean blank(String value) {
+    return value == null || value.trim().isEmpty();
   }
 }
 ```
 
-保留查询串顺序和原始编码。前端仅接收初始化所需的签名结果，不能获得票据或 access token。
+只截掉第一个字面量 `#` 和后续片段。URI 仅用于校验，签名时保留原始路径、大小写、参数顺序、重复键、加号和百分号编码。调用方收到 null 时停止初始化。成功时将四个字段交给前端，时间戳单位为秒。不要记录完整 URL 或签名，不向前端发送票据和 access token。
 
 ## 验收
 
-对含转义查询参数及片段的地址捕获调用，确认只移除片段。拒绝非白名单域名。
+输入 `https://example.org/view?b=%23&a=+&b=2#section` 时确认 SDK 收到的地址保留 `?b=%23&a=+&b=2`。其他账号的域名、包含用户信息的地址及非授权端口均不得触发签名。见[离线评测](../evaluation.md#公众号-js-sdk-签名)。

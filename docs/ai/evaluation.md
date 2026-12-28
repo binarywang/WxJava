@@ -12,7 +12,7 @@ python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario mp
 ```
 
 - 第一条返回一个 `pay-refund-followup`，同时验收退款查询和通知。将选中的 `cases[].case` 作为 `--case` 传给 `baseline`、`prepare` 和 `score`。多个用例分别传参，同一用例只传一次。
-- 第二条返回 `partial`。公众号网页授权有 `mp-oauth`，公众号 JS-SDK 签名的 `hasExercise` 为 false，仍需按[签名指南](scenarios/mp-js-sdk.md)单独验收。
+- 第二条返回 `matched`，可分别验收公众号网页授权和 JS-SDK 签名。若其他组合返回 `partial`，对 `hasExercise` 为 false 的场景按对应指南单独验收。
 - `matched` 表示每个识别出的场景都有关联练习。按用例的 `scenarios` 核对实际任务范围，再按 Java 版本、构建工具和依赖选择。多个独立练习通过也不能证明跨场景流程已联通。`default` 标识默认集，`configuration` 和 `candidateTests` 分别表示评分器是否检查配置、运行交付的测试。
 - `clarify` 时先询问返回的 `question`。`no_match` 表示未识别需求，`no_exercise` 表示已识别场景但没有对应练习。三种情况下都不要自动调用不带 `--case` 的评测命令，否则会执行默认集。
 
@@ -172,6 +172,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 ```
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
+
+## 公众号 JS-SDK 签名
+
+把生成的 Java 8 Maven 项目 `target/page-trial/mp-js-sdk` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/PageSign.md)复用 [PageConfig](../../scripts/ai-docs/evaluation/PageConfig.java) 中的账号域名映射和返回字段。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-js-sdk
+python3 -B scripts/ai-docs/evaluate.py prepare target/page-trial --case mp-js-sdk
+```
+
+验收通过模拟 `WxMpService` 检查账号、地址校验、原始查询串、签名结果和异常传播。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-mp-js-sdk.json`。实际页面接入见[签名指南](scenarios/mp-js-sdk.md)。
 
 ## 公众号网页授权登录
 
