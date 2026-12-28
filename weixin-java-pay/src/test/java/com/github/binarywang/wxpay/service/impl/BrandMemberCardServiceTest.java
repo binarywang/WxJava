@@ -335,4 +335,34 @@ public class BrandMemberCardServiceTest {
   public void requiresTemplateForPreAuthorization() throws Exception {
     service.preAuthorize("b", null, "user");
   }
+
+  @Test
+  public void importsExistingUserWithMerchantCodeAndPickupTime() throws Exception {
+    configureMerchant();
+    ImportUserCardRequest request = new ImportUserCardRequest().setUserCardCode("old_001")
+      .setPickupTime("2026-12-01T00:00:00Z");
+    populate(request);
+    request.setValidDateInformation(new MembershipValidity().setType("FIX_TERM").setAvailableDayAfterReceive(365));
+    client.expect("POST_SERIAL", "/v3/brand/partner/card-member/user-cards/import-by-openid", userCardResponse());
+    assertDecrypted(service.importUserCard(request));
+    assertEncryptedCopy(request);
+    assertEquals(client.body.get("user_card_code").getAsString(), "old_001");
+    assertEquals(client.body.get("pickup_time").getAsString(), "2026-12-01T00:00:00Z");
+    assertFalse(client.body.has("user_card_confirm_state"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresCodeForAllImportedCards() throws Exception {
+    ImportUserCardRequest request = new ImportUserCardRequest();
+    populate(request);
+    service.importUserCard(request);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPickupTimeForRelativeValidity() throws Exception {
+    ImportUserCardRequest request = new ImportUserCardRequest().setUserCardCode("01");
+    populate(request);
+    request.setValidDateInformation(new MembershipValidity().setType("FIX_TERM").setAvailableDayAfterReceive(30));
+    service.importUserCard(request);
+  }
 }

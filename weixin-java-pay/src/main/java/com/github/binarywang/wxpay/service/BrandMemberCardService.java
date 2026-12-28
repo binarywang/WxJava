@@ -127,4 +127,14 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   MembershipPreAuth preAuthorize(String brandId, String cardId, String openId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336981">根据OPENID导入用户会员卡</a>。
+   * 相对有效期提供早于当前时间的领取时间，不能导入已过期的卡。导入后不需要再同步开卡结果。
+   *
+   * @param request 存量会员资料，两种卡号分配模式均须提供卡号
+   * @return 导入后的已解密会员卡信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCard importUserCard(ImportUserCardRequest request) throws WxPayException;
 }

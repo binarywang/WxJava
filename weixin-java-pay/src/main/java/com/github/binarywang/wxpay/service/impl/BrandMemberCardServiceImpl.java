@@ -325,4 +325,25 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/pre-auth-tokens";
     return GSON.fromJson(payService.postV3(url, body.toString()), MembershipPreAuth.class);
   }
+
+  private void checkCardCode(String code) throws WxPayException {
+    if (code == null || !code.matches("[!-~]{1,32}") || ".".equals(code) || "..".equals(code)) {
+      throw new WxPayException("会员卡号限1至32位数字、英文字母或半角标点，不能为相对路径");
+    }
+  }
+
+  @Override
+  public UserMembershipCard importUserCard(ImportUserCardRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请提供存量会员资料");
+    }
+    checkCardCode(request.getUserCardCode());
+    if (request.getValidDateInformation() != null && "FIX_TERM".equals(request.getValidDateInformation().getType())
+      && StringUtils.isBlank(request.getPickupTime())) {
+      throw new WxPayException("相对有效期须提供领取时间");
+    }
+    JsonObject body = encryptedBody(request, ImportUserCardRequest.class);
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-cards/import-by-openid";
+    return decryptCard(GSON.fromJson(payService.postV3WithWechatpaySerial(url, body.toString()), UserMembershipCard.class));
+  }
 }
