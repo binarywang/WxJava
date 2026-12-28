@@ -10,6 +10,7 @@ from zipfile import ZipFile
 from doctor import dependencies, diagnose
 from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report, response_checks, summarize, trial_info
 from launch import sdk_version
+from maven import read_pom
 from plan import ROOT, plan
 
 
@@ -102,6 +103,35 @@ class MavenProjectTest(unittest.TestCase):
     self.assertNotIn("mavenParents", self.child(parent=coords.replace("${revision}", "${revision}${changelist}")))
     self.assertNotIn("mavenParents", self.child(parent=coords, relative="<relativePath/>"))
     self.assertNotIn("mavenParents", self.child())
+
+  def test_project_version_is_resolved_for_the_declaring_module(self):
+    parent = self.root / "pom.xml"
+    parent.write_text(parent.read_text().replace("${sdk}", "${project.version}"))
+    self.assertEqual(self.child()["dependencies"][0]["version"], "1")
+    child = self.child(extra="<version>4.8.0</version>")
+    self.assertEqual(child["dependencies"][0]["version"], "4.8.0")
+    self.assertEqual(sdk_version("auto", None, self.root, "api/pom.xml"), "4.8.0")
+    # A normal project version cannot supply a missing SDK version implicitly.
+    unmanaged = self.child(extra="<version>4.8.0</version>", relative="<relativePath/>")
+    self.assertIsNone(unmanaged["dependencies"][0]["version"])
+
+  def test_explicit_project_version_handles_ci_values_and_unresolved_references(self):
+    def version(project_version, props=""):
+      self.api.joinpath("pom.xml").write_text(f"""<project><version>{project_version}</version>
+        <properties>{props}<wx.version>${{project.version}}</wx.version></properties>
+        <dependencies><dependency>{self.sdk}<version>${{wx.version}}</version></dependency></dependencies></project>""")
+      return diagnose(self.api)["projects"][0]["dependencies"][0]["version"]
+
+    ci = "${revision}${sha1}${changelist}"
+    self.assertEqual(version(ci, "<revision>4.8.7</revision><sha1/><changelist>.B</changelist>"), "4.8.7.B")
+    self.assertIsNone(version(ci, "<revision>4.8.7</revision><sha1/>"))
+    self.assertIsNone(version("${revision}", "<revision>${project.version}</revision>"))
+    self.assertIsNone(version("${unknown}"))
+
+  def test_repository_starter_uses_inherited_project_version(self):
+    starter = ROOT / "spring-boot-starters/wx-java-miniapp-spring-boot-starter/pom.xml"
+    expected = read_pom(ROOT / "pom.xml").findtext("version")
+    self.assertIn(("com.github.binarywang", "weixin-java-miniapp", expected), dependencies(starter)[1])
 
   def test_local_parent_cycle_does_not_supply_versions(self):
     parent = self.root / "pom.xml"

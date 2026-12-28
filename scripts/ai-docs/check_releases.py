@@ -17,13 +17,16 @@ def resolve(folder, version, project_version):
   coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
   modules = ["<groupId>com.github.binarywang</groupId><artifactId>weixin-java-" + name + "</artifactId>"
              for name in ("miniapp", "pay")]
-  managed = "".join("<dependency>" + entry + "<version>${wx.version}</version></dependency>" for entry in modules)
+  # Exercise a named property and the child module's project.version in the same managed model.
+  managed = "".join(f"<dependency>{entry}<version>{source}</version></dependency>"
+                    for entry, source in zip(modules, ("${wx.version}", "${project.version}")))
   direct = "".join("<dependency>" + entry + "</dependency>" for entry in modules)
   (folder / "pom.xml").write_text(f"""<project><modelVersion>4.0.0</modelVersion>{coords}<packaging>pom</packaging>
     <properties><revision>1.2.3</revision><sha1/><changelist>-SNAPSHOT</changelist><wx.version>{version}</wx.version></properties>
     <dependencyManagement><dependencies>{managed}</dependencies></dependencyManagement></project>""")
   (app / "pom.xml").write_text(f"""<project><modelVersion>4.0.0</modelVersion>
-    <parent>{coords}</parent><artifactId>app</artifactId><dependencies>{direct}</dependencies></project>""")
+    <parent>{coords}</parent><artifactId>app</artifactId><version>{version}</version>
+    <dependencies>{direct}</dependencies></project>""")
   cp = folder / "classpath.txt"
   subprocess.run([os.getenv("MVN", "./mvnw"), "-B", "-ntp", "-f", app / "pom.xml",
                   "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",

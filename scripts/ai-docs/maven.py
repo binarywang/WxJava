@@ -53,6 +53,9 @@ def local_parents(path, poms):
 def declarations(poms, exercise=False):
   """Merge literal declarations from parent to child, then apply dependency management."""
   props = {node.tag: (node.text or "").strip() for pom in poms for node in pom.findall("properties/*")}
+  # Even inherited dependency management is interpolated against the consuming module.
+  module = poms[-1]
+  props["project.version"] = module.findtext("version", module.findtext("parent/version", "")).strip()
 
   def resolve(value):
     value = value.strip()
@@ -61,7 +64,9 @@ def declarations(poms, exercise=False):
       if not match:
         return value
       replacement = props.get(match[1])
-      if not replacement or len(value) + len(replacement) > 512:
+      if replacement is None or (not replacement and match[1] not in ("sha1", "changelist")):
+        return ""
+      if len(value) + len(replacement) > 512:
         return ""
       value = value[:match.start()] + replacement + value[match.end():]
     return ""

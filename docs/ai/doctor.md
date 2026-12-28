@@ -32,7 +32,8 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 传入同时包含父 POM 和业务模块的项目根目录。只传子目录时，工具不会向上读取目录外的父项目。先在 `projects` 中找到业务模块，再看以下字段。
 
 - `mavenParents` 按从近到远列出已核对的本地父 POM 相对路径。省略 `relativePath` 时使用 `../pom.xml`，空的 `<relativePath/>` 禁用本地查找。只采用扫描范围内、父项目坐标逐项匹配的 POM，最多追溯 16 层。
-- 支持 [Maven CI 版本占位符](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html)。父项目的版本与子模块 `parent.version` 必须写成相同的表达式，如 `${revision}` 或 `${revision}${sha1}${changelist}`。工具据此追溯父 POM 中的 Java 和依赖声明，不把项目版本当作 WxJava 版本。若两边写法不同，或需要构建参数才能确定 SDK 版本，请使用实际 classpath。
+- 支持 [Maven CI 版本占位符](https://maven.apache.org/guides/mini/guide-maven-ci-friendly.html)。父项目的版本与子模块 `parent.version` 必须写成相同的表达式，如 `${revision}` 或 `${revision}${sha1}${changelist}`。若两边写法不同，或需要构建参数才能确定 SDK 版本，请使用实际 classpath。
+- SDK 版本显式引用 `${project.version}` 时，按当前模块的项目版本解析。当前模块未写 `version` 时使用其 `parent.version`，例如[小程序 Starter](../../spring-boot-starters/wx-java-miniapp-spring-boot-starter/pom.xml)。缺少 SDK 版本和管理声明时，工具不会自动套用业务项目版本。
 - `java`、`frameworks` 和 `dependencies` 会参考父子 POM 的简单属性、Spring Boot 父项目、直接依赖及 `dependencyManagement`。子项目可以覆盖同名属性和依赖声明。仅将没有分类器的普通 JAR 作为 SDK 依赖，避免误用源码包和测试包。
 - 仅管理某个 SDK 的版本不会让它出现在 `modules` 中。导入的 BOM 只显示声明，工具不会下载或展开它。遇到无法解析的属性、外部父项目或 profile 时，请核实实际依赖树。
 
