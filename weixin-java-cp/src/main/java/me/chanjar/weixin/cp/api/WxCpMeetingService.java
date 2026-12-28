@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1220,5 +1221,20 @@ public interface WxCpMeetingService {
     String meetingId, String operatorUserId, int instanceId, String themeId, WxCpMeetingPollTheme theme)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改会议投票主题");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98836">获取会议投票列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @param operatorUserId 操作者标识，按文档传操作者的openid
+   * @param instanceId 操作者入会使用的设备类型
+   * @return 投票主题及各实例的状态
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingPolls listPolls(String meetingId, String operatorUserId, int instanceId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议投票列表");
   }
 }

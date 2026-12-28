@@ -37,6 +37,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhoneMembers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1241,5 +1242,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     addThemeId(body, themeId);
     addPollTheme(body, theme);
     sendMeeting(MEETING_UPDATE_POLL_THEME, body);
+  }
+
+  @Override
+  public WxCpMeetingPolls listPolls(String meetingId, String operatorUserId, int instanceId)
+    throws WxErrorException {
+    JsonObject body = pollRequest(meetingId, operatorUserId, instanceId);
+    return postMeeting(MEETING_LIST_POLLS, body, WxCpMeetingPolls.class);
   }
 }

@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollTheme;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPollThemeResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPolls;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -58,5 +59,24 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void updatePollThemeRejectsInvalidInput() throws Exception {
     service.updatePollTheme("m", "u", 1, " ", theme());
+  }
+
+  @Test
+  public void listPolls() throws Exception {
+    expect("/cgi-bin/meeting/poll/get_poll_list",
+      "{\"polls_theme_info\":[{\"poll_theme_id\":\"001\",\"polls_info\":[{\"poll_id\":\"002\","
+      + "\"poll_topic\":\"主题\",\"status\":1,\"is_anony\":0,\"is_shared\":1}]}]}");
+    WxCpMeetingPolls result = service.listPolls("m", "u", 1);
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1}");
+    WxCpMeetingPolls.Theme theme = result.getPollsThemeInfo().get(0);
+    assertEquals(theme.getPollThemeId(), "001");
+    assertEquals(theme.getPollsInfo().get(0).getPollId(), "002");
+    assertEquals(theme.getPollsInfo().get(0).getStatus().intValue(), 1);
+    assertEquals(theme.getPollsInfo().get(0).getIsShared().intValue(), 1);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listPollsRejectsInvalidInput() throws Exception {
+    service.listPolls("m", " ", 1);
   }
 }
