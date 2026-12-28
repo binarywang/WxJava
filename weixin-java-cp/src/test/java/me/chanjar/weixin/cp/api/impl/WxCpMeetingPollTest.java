@@ -99,4 +99,32 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   public void getPollThemeRejectsInvalidInput() throws Exception {
     service.getPollTheme("m", "u", 1, null);
   }
+
+  @Test
+  public void getPollDetail() throws Exception {
+    expect("/cgi-bin/meeting/poll/get_poll_detail",
+      "{\"poll_topic\":\"决定\",\"poll_desc\":\"说明\",\"is_anony\":0,\"poll_theme_id\":\"001\","
+      + "\"status\":2,\"is_shared\":1,\"vote_total_num\":4,"
+      + "\"poll_question_data\":[{\"question_id\":\"003\",\"question_desc\":\"选项\","
+      + "\"question_type\":1,\"option_info\":[{\"option_id\":1,\"option_desc\":\"甲\","
+      + "\"option_num\":3,\"rate\":75,\"option_user\":[{\"userid\":\"v\",\"tmp_openid\":\"t\"},"
+      + "{\"tmp_openid\":\"t2\"}]}]}]}");
+    WxCpMeetingPollDetail result = service.getPollDetail("m", "u", 1, "002");
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_id\":\"002\"}");
+    assertEquals(result.getVoteTotalNum().intValue(), 4);
+    assertEquals(result.getPollThemeId(), "001");
+    WxCpMeetingPollDetail.Question question = result.getPollQuestionData().get(0);
+    assertEquals(question.getQuestionId(), "003");
+    WxCpMeetingPollDetail.Option option = question.getOptionInfo().get(0);
+    assertEquals(option.getOptionNum().intValue(), 3);
+    assertEquals(option.getRate().intValue(), 75);
+    assertEquals(option.getOptionUser().get(0).getUserId(), "v");
+    assertNull(option.getOptionUser().get(1).getUserId());
+    assertEquals(option.getOptionUser().get(1).getTmpOpenId(), "t2");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getPollDetailRejectsInvalidInput() throws Exception {
+    service.getPollDetail("m", "u", 1, "");
+  }
 }

@@ -1254,4 +1254,20 @@ public interface WxCpMeetingService {
     String meetingId, String operatorUserId, int instanceId, String themeId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议投票主题信息");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98838">获取会议投票详情</a>。
+   *
+   * @param meetingId 会议ID
+   * @param operatorUserId 操作者标识，按文档传操作者的openid
+   * @param instanceId 操作者入会使用的设备类型
+   * @param pollId 投票实例ID
+   * @return 问题、选项和投票统计，匿名投票不返回成员身份
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingPollDetail getPollDetail(
+    String meetingId, String operatorUserId, int instanceId, String pollId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议投票详情");
+  }
 }

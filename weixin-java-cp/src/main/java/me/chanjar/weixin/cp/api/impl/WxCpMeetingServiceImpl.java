@@ -1260,4 +1260,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     addThemeId(body, themeId);
     return postMeeting(MEETING_GET_POLL_THEME, body, WxCpMeetingPollDetail.class);
   }
+
+  private void addPollId(JsonObject body, String pollId) {
+    if (StringUtils.isBlank(pollId)) {
+      throw new IllegalArgumentException("投票实例ID不能为空");
+    }
+    body.addProperty("poll_id", pollId);
+  }
+
+  @Override
+  public WxCpMeetingPollDetail getPollDetail(
+    String meetingId, String operatorUserId, int instanceId, String pollId) throws WxErrorException {
+    JsonObject body = pollRequest(meetingId, operatorUserId, instanceId);
+    addPollId(body, pollId);
+    return postMeeting(MEETING_GET_POLL_DETAIL, body, WxCpMeetingPollDetail.class);
+  }
 }
