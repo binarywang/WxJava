@@ -142,4 +142,23 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
     layout.getPageList().get(0).setEnablePolling(null);
     service.updateAdvancedLayout("m", "02", layout);
   }
+
+  @Test
+  public void setDefaultLayout() throws Exception {
+    expect("/cgi-bin/meeting/layout/set_default", "{\"errcode\":0}");
+    service.setDefaultLayout("m", "");
+    assertBody("{\"meetingid\":\"m\",\"selected_layout_id\":\"\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setDefaultLayoutRejectsInvalidInput() throws Exception {
+    service.setDefaultLayout("m", null);
+  }
+
+  @Test
+  public void setDefaultLayoutById() throws Exception {
+    expect("/cgi-bin/meeting/layout/set_default", "{\"errcode\":0}");
+    service.setDefaultLayout("m", "01");
+    assertBody("{\"meetingid\":\"m\",\"selected_layout_id\":\"01\"}");
+  }
 }

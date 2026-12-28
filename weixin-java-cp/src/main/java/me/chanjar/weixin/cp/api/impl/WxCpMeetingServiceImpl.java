@@ -1609,4 +1609,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.add("page_list", WxCpGsonBuilder.create().toJsonTree(layout.getPageList()));
     sendMeeting(MEETING_UPDATE_ADVANCED_LAYOUT, body);
   }
+
+  @Override
+  public void setDefaultLayout(String meetingId, String layoutId) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutId(layoutId, true);
+    body.addProperty("selected_layout_id", layoutId);
+    sendMeeting(MEETING_SET_DEFAULT_LAYOUT, body);
+  }
 }

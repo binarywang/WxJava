@@ -1494,4 +1494,16 @@ public interface WxCpMeetingService {
     String meetingId, String layoutId, WxCpMeetingAdvancedLayout layout) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改会议高级布局");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98847">设置会议默认布局</a>。
+   *
+   * @param meetingId 会议ID
+   * @param layoutId 布局ID，传空字符串恢复会议默认布局，不接受null
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setDefaultLayout(String meetingId, String layoutId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现设置会议默认布局");
+  }
 }

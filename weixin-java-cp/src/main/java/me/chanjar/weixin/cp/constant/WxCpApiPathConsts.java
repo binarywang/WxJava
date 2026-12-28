@@ -723,6 +723,9 @@ public interface WxCpApiPathConsts {
     /** 修改会议高级布局。 */
     String MEETING_UPDATE_ADVANCED_LAYOUT = "/cgi-bin/meeting/advanced_layout/update";
 
+    /** 设置会议默认布局。 */
+    String MEETING_SET_DEFAULT_LAYOUT = "/cgi-bin/meeting/layout/set_default";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
