@@ -2,6 +2,14 @@
 
 按[场景表](business.md)和[配置](configuration.md)装配服务。下列流程共用同一业务系统中的账号、订单和权限记录。各阶段通过持久化业务 ID 关联，避免在浏览器或队列中传递微信凭据。
 
+## 小程序登录后绑定手机号
+
+已有登录态时直接复用当前会话和账号绑定。若两步都要接入，用[组合方案](onboarding.md#小程序登录与手机号授权)按顺序处理，两步共用同一个小程序的 `WxMaService`。
+
+1. 客户端将 `wx.login` 返回的 `code` 交给[登录接口](templates/miniapp-login/MiniappLoginController.java)。服务端用 `getSessionInfo` 兑换一次，按 AppID 和 OpenID 签发业务会话。由项目原有认证机制把会话解析为当前业务用户。
+2. 用户主动同意获取手机号后，再将按钮事件中的 `detail.code` 作为 `phoneCode` 提交到[手机号接口](templates/miniapp-phone/MiniappPhoneController.java)。取消授权时不提交。服务端从当前用户和 AppID 读取绑定的 OpenID，调用 `getPhoneNumber(phoneCode, openId)`。不要传登录时用过的 code，也不要信任前端指定的 OpenID。
+3. 在事务内复核绑定和号码归属，冲突时保留原账号和登录态。测试无会话、跨应用、过期授权码和号码已占用四种情况。用[离线业务示例](examples/miniapp-login/MiniappFlowTest.java)核对流程，再在实际项目中验证会话和鉴权组件。
+
 ## 小程序登录后支付
 
 使用 Spring MVC 单账号 Starter 的项目可[一次导出登录、下单、通知和退款模板](templates/README.md#组合导出)。先核实哪些业务组件已经存在，再迁移需要的部分。

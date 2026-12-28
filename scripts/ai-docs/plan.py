@@ -289,6 +289,8 @@ def route(root, topic, catalog):
   if topic in topics or topic in catalog:
     return topic
   intent = search(topic, root)
+  if "answers" in intent:
+    return {"topic": intent["topic"], "answers": intent["answers"]}
   candidates = intent.get("candidates", [item["id"] for item in intent.get("matches", [])])
   if intent.get("topic") == "payment":
     return "payment"
@@ -325,7 +327,11 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   catalog = {r["id"]: r for r in json.loads((docs / "capabilities.json").read_text(encoding="utf-8"))["capabilities"]}
   topic = route(root, topic, catalog)
   if isinstance(topic, dict):
-    return topic
+    if "answers" not in topic:
+      return topic
+    if answers and answers != topic["answers"]:
+      raise ValueError("需求与向导答案冲突，请核对登录入口和手机号绑定范围")
+    topic, answers = topic["topic"], topic["answers"]
   if topic in catalog:
     if answers:
       raise ValueError("直接指定场景时无需决策答案")

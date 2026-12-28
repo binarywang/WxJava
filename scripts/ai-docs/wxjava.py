@@ -84,13 +84,30 @@ def message_terms(text):
   return text
 
 
+def identity_terms(text):
+  """Keep an existing login distinct from a request to implement login and phone binding."""
+  if not any(word in text for word in ("小程序", "wx.login", "code2session")):
+    return text
+  text = re.sub(r"小程序(?:一键|静默|授权)?登录|小程序用code换(?:取)?openid", "小程序登录", text)
+  text = re.sub(r"(?:获取|绑定)(?:用户)?(?:电话号码|手机号(?:码)?)|手机号授权", "获取手机号", text)
+  text = re.sub(r"(?:不需要|不要|无需|不用)(?:再)?(?:小程序)?获取手机号", "", text)
+  if "获取手机号" in text or "getphonenumber" in text:
+    text = re.sub(r"(?:已经?有|已接入|无需|不用|不需要)(?:微信)?小程序登录"
+                  r"|小程序登录已经?(?:接好|完成|实现|接入)", "", text)
+  return text
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
   if "公众号" in original and ("一次性订阅" in original or "sendonce" in original):
     return {"question": "请核对公众号授权流程。需要返回布尔值的 sendOnce，还是返回消息 ID 的订阅通知 send？仅后者适用 mp-subscribe。",
             "candidates": ["mp-subscribe"]}
-  original = message_terms(original)
+  if re.search(r"小程序(?:用)?手机号(?:码)?(?:一键)?登录", original):
+    return {"question": "已有小程序登录态只需绑定手机号吗？若还需实现登录，用 login 向导的 miniapp-phone 选项。"
+                        "手机号授权码不能替代 wx.login 的 code。",
+            "candidates": ["miniapp-login", "miniapp-phone"]}
+  original = identity_terms(message_terms(original))
   if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
@@ -160,7 +177,13 @@ def search(query, root=ROOT):
           return {"question": "涉及多个场景，请确认订阅产品和要先处理的操作。",
                   "candidates": sorted(keys.union(group["candidates"]))}
         return {"question": group["question"], "candidates": group["candidates"]}
-  return {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
+    if keys == {"miniapp-login", "miniapp-phone"}:
+      result.update(topic="login", answers={"entry": "miniapp-phone"})
+    elif root != ROOT and search(query).get("topic") == "login":
+      raise ValueError("所选版本未匹配完整的小程序登录和手机号指南，请分别核对两个场景和实际 JAR")
+  return result
 
 
 def content(directory):

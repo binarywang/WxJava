@@ -10,6 +10,17 @@
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
+### 小程序登录与手机号授权
+
+“小程序一键登录并获取手机号”会生成 `miniapp-login` 和 `miniapp-phone` 两个步骤，共用一份依赖和配置。已有登录态时只选 `miniapp-phone`。只说“手机号一键登录”时先确认是否已有登录态。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '小程序登录并绑定手机号' --project /absolute/shop
+python3 -B scripts/ai-docs/wxjava.py template miniapp-login miniapp-phone --dest target/identity-example
+```
+
+MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 `{"topic":"login","answers":{"entry":"miniapp-phone"}}`。用 `get_example` 组合读取时传 `{"scenario":"miniapp-login","include_scenarios":["miniapp-phone"],"template":"all"}`。按[组合流程](workflows.md#小程序登录后绑定手机号)对接会话和手机号绑定。分别预检两个步骤，登录编译通过并不能证明实际 SDK 支持带 OpenID 的手机号接口。
+
 ### 用户只查支付状态时
 
 “小程序支付订单查询”或“按商户订单号查单”可直接交给 `plan_integration`，选取 [pay-order-query](scenarios/pay-order-query.md)。先检查登录用户对本地订单的读权限，再按商户订单号调用 `queryOrderV3(null, orderNo)`。只要求“查单”时，先确认要查支付、退款还是小店履约。

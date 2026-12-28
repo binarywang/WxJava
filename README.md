@@ -36,7 +36,7 @@
 
 [首次接入与独立安装](docs/ai/onboarding.md) · [生成接入方案](docs/ai/onboarding.md#生成接入方案) · [用本地依赖预检示例](docs/ai/onboarding.md#场景编译预检) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
 
-[更多 28 个场景](docs/ai/business.md)覆盖小程序码、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
+[更多 28 个场景](docs/ai/business.md)覆盖小程序码、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。需要接入多个功能时，参照[登录后绑定手机号等 6 个组合流程](docs/ai/workflows.md)。
 
 [运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [核对 getter 和 setter](docs/ai/reference/README.md#查询实际编译的访问方法) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 

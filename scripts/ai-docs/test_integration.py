@@ -403,6 +403,50 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_miniapp_login_and_phone_share_one_module(self):
+    answers = {"entry": "miniapp-phone"}
+    for phrase in ("微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",
+                   "小程序登录后获取用户手机号", "先 wx.login 再 getPhoneNumber", "小程序静默登录后绑定手机号码"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase + " private-text", {})
+        self.assertEqual(result["topic"], "login")
+        self.assertEqual([s["scenario"] for s in result["steps"]], ["miniapp-login", "miniapp-phone"])
+        self.assertEqual([d["artifact"] for d in result["dependencies"]], ["weixin-java-miniapp"])
+        self.assertNotIn("private-text", json.dumps(result))
+        self.assertIn("detail.code", " ".join(result["notes"]))
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      def review(topic, selected):
+        return plan(ROOT, root, None, topic, selected, review=True, with_snapshot=True)
+
+      combined = review("小程序登录并获取手机号", {})
+      self.assertEqual(combined, review("login", answers))
+      self.assertEqual(set(combined["snapshot"]["scenarios"]), {"miniapp-login", "miniapp-phone"})
+      self.assertIn("detail.code", handoff(combined)["markdown"])
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "小程序登录并绑定手机号", {"entry": "wechat"})
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "docs/ai").mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [r for r in data["capabilities"] if r["id"] != "miniapp-phone"]
+      (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "未匹配完整"):
+        plan(root, None, None, "小程序登录并绑定手机号", {})
+
+  def test_miniapp_identity_requests_respect_existing_login(self):
+    for phrase in ("小程序登录已接好，只需要绑定手机号", "小程序用户已登录，获取手机号", "小程序获取用户手机号",
+                   "小程序获取电话号码", "已有小程序登录，只接手机号授权"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "miniapp-phone")
+    for phrase in ("小程序一键登录", "小程序静默登录", "小程序用 code 换 OpenID", "小程序登录，不需要获取手机号"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "miniapp-login")
+    for phrase in ("小程序登录还是获取手机号", "小程序登录和获取手机号再发订阅消息", "小程序手机号一键登录"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
   def test_local(self):
     self.assertEqual(types("[[ILjava/lang/String;[B"), ["int[][]", "java.lang.String", "byte[]"])
     with tempfile.TemporaryDirectory() as tmp:

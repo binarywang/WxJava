@@ -5,6 +5,7 @@
       "question": "用户从哪里登录？",
       "options": {
         "miniapp": ["小程序", "miniapp-login"],
+        "miniapp-phone": ["小程序登录并绑定手机号", "miniapp-login", "miniapp-phone", "!先用 wx.login 的 code 建立业务会话。用户同意后，再用手机号按钮的 detail.code 和当前会话在同一 AppID 下绑定的 OpenID 获取号码。两个 code 不能混用，拒绝授权不影响原登录态。"],
         "wechat": ["微信内公众号网页", "mp-oauth"],
         "enterprise": ["企业微信应用", "cp-oauth"],
         "website": ["网站扫码", "!核对微信开放平台网站应用授权，不能套用公众号网页授权或第三方平台代授权。"],
