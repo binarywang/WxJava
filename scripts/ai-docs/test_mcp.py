@@ -208,8 +208,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     mobile = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={})
     step, = mobile["steps"]
     self.assertEqual(step["template"]["path"], "templates/pay-app")
-    checkout = await self.call(session, "get_example", scenario=step["scenario"], template="all",
-                               include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
+    mobile = await self.call(session, "plan_integration", topic="微信 APP 支付，下单、查单和通知", answers={})
+    selection = mobile["steps"][0]["template"]["scenarios"]
+    self.assertEqual(selection, ["pay-app", "pay-order-query", "pay-notify"])
+    checkout = await self.call(session, "get_example", scenario=selection[0], template="all",
+                               include_scenarios=selection[1:], maven_sdk="4.8.7.B")
     files = {Path(row["path"]).name: row["content"] for row in checkout["files"]}
     self.assertIn("TradeTypeEnum.APP", files["PayAppService.java"])
     self.assertIn("PayAppController.class", files["WxJavaStarterTest.java"])

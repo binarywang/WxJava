@@ -65,6 +65,7 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 | 需求 | 支付向导 channel | 接入前核对 |
 |---|---|---|
+| 微信 APP 支付，下单、查单和通知 | `app-query` | 核对[原生 APP 支付](templates/README.md#原生-app-支付)的移动应用 AppID 和商户号，客户端调起结果不能作为入账依据 |
 | 微信外 H5 支付，下单、查单和通知 | `h5-query` | [Wap 收银台](templates/README.md#微信外-h5-支付)使用可信终端 IP，浏览器回跳后只查单 |
 | 微信内 H5 支付，下单、查单和通知 | `jsapi-query` | 复用已有 OpenID 绑定，若尚未建立，先完成[公众号网页授权](scenarios/mp-oauth.md) |
 | 已有微信外 H5 下单，只接查单和回调 | `existing` | 只返回查单与通知两个场景，核对原下单请求中的通知地址 |

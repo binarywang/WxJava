@@ -67,12 +67,14 @@ STATUS_JOIN = r"(?:和|并|及|与|[、，,+]|或(?:者)?|还是)"
 STATUS_PAIR = (rf"(?:接入|接|做|补充)?(?:{STATUS_LOOKUP}{STATUS_JOIN}{STATUS_NOTICE}"
                rf"|{STATUS_NOTICE}{STATUS_JOIN}{STATUS_LOOKUP})")
 STATUS_ONLY = re.compile(FOLLOWUP + STATUS_PAIR)
+APP_CHANNEL = r"(?:(?<![a-z])(?:原生)?app|移动应用|原生应用)"
 CHECKOUT_STATUS = re.compile(
-  rf"(?P<before>{SKIP_CREATE})?(?P<channel>(?P<scan>native|(?:微信)?扫码)|h5|jsapi|公众号|小程序)"
+  rf"(?P<before>{SKIP_CREATE})?(?P<channel>(?P<scan>native|(?:微信)?扫码)|h5|jsapi|公众号|小程序|{APP_CHANNEL})"
   rf"支付(?:apiv3|v3)?[，,：:]?(?P<after>{SKIP_CREATE})?(?:接入|新增|实现)?"
   rf"(?(scan){CHECKOUT}|下单){STATUS_JOIN}(?:{ONLY})?{STATUS_PAIR}")
 STATUS_STEPS = ("pay-order-query", "pay-notify")
-STATUS_FLOWS = {"existing": STATUS_STEPS, "native-query": ("pay-native", *STATUS_STEPS),
+STATUS_FLOWS = {"existing": STATUS_STEPS, "app-query": ("pay-app", *STATUS_STEPS),
+                "native-query": ("pay-native", *STATUS_STEPS),
                 "h5-query": ("pay-h5", *STATUS_STEPS), "jsapi-query": ("pay-jsapi", *STATUS_STEPS)}
 RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
@@ -123,7 +125,7 @@ def web_payment_terms(text):
       conflict = True
     return "h5支付"
 
-  text = re.sub(rf"(?:{WECHAT_PAY})?(h5|jsapi)(?=下单)", r"\1支付", text)
+  text = re.sub(rf"(?:{WECHAT_PAY})?(h5|jsapi|{APP_CHANNEL})(?=下单)", r"\1支付", text)
   text = WEB_PAY.sub(channel, text)
   return text, conflict
 
@@ -140,6 +142,8 @@ def payment_status_terms(text):
     trade = "native" if checkout["scan"] else checkout["channel"]
     if trade in ("公众号", "小程序"):
       trade = "jsapi"
+    elif re.fullmatch(APP_CHANNEL, trade):
+      trade = "app"
     flow = trade + "-query"
     operations = trade + "支付和" + operations
   return text[:match.start()] + operations + text[match.end():], flow

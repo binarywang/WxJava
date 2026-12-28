@@ -141,8 +141,10 @@ class IntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "所选版本缺少"):
           plan(root, None, None, topic, selected)
 
-  def test_checkout_query_and_notice_use_the_actual_browser(self):
+  def test_checkout_query_and_notice_use_the_actual_channel(self):
     for scenario, phrases in (
+        ("pay-app", ("微信 APP 支付，下单、查单和通知", "APP 下单、查单和支付回调",
+                     "移动应用支付下单、查单和通知", "原生应用支付下单、查单和通知", "微信支付 V3 APP 下单、查单和通知")),
         ("pay-h5", ("微信外 H5 支付，下单、查单和通知", "微信外手机浏览器支付下单、查单和通知",
                     "微信外 H5 下单、查单和回调", "外部浏览器支付下单并处理支付回调和查单", "微信支付 V3 H5 下单、查单和通知")),
         ("pay-jsapi", ("微信内 H5 支付，下单、查单和通知", "微信内 H5 下单、查单和回调",
@@ -167,12 +169,13 @@ class IntegrationTests(unittest.TestCase):
         for topic, selected in ((phrases[0], {}), ("payment", answers)):
           with self.assertRaisesRegex(ValueError, "所选版本缺少"):
             plan(root, None, None, topic, selected)
-    for phrase in ("已完成微信内 H5 下单，查单和通知", "已有微信外 H5 支付下单，只查单和回调",
+    for phrase in ("已有 APP 下单，只接查单和通知", "已完成微信内 H5 下单，查单和通知", "已有微信外 H5 支付下单，只查单和回调",
                    "微信外 H5 支付不要重新下单，查单和回调", "无需再发起 JSAPI 下单，查单和通知"):
       with self.subTest(phrase=phrase):
         steps = plan(ROOT, None, None, phrase, {})["steps"]
         self.assertEqual([s["scenario"] for s in steps], ["pay-order-query", "pay-notify"])
-    for phrase in ("微信内外 H5 支付下单、查单和通知", "微信外 JSAPI 下单、查单和通知",
+    for phrase in ("服务商 APP 下单、查单和回调", "APP 支付 V2 下单、查单和通知",
+                   "微信内外 H5 支付下单、查单和通知", "微信外 JSAPI 下单、查单和通知",
                    "微信外 H5 下单、查单和通知，别重新下单", "微信内 H5 下单、查单或通知",
                    "服务商 H5 下单、查单和回调", "微信内 H5 支付下单、查单和通知用户"):
       with self.subTest(phrase=phrase):
