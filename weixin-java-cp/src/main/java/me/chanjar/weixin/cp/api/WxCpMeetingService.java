@@ -22,6 +22,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
@@ -548,5 +549,21 @@ public interface WxCpMeetingService {
   default WxCpMeetingStartRecords getStartRecords(
     int type, long beginTime, long endTime, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议发起记录");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98163">获取实时等候室成员列表</a>。
+   * 仅会议进行中且开启等候室时可获取当前成员。
+   *
+   * @param meetingId 会议ID
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认10，最多50
+   * @return 等候室成员及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingWaitingRoomUsers getWaitingRoomUsers(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取实时等候室成员列表");
   }
 }

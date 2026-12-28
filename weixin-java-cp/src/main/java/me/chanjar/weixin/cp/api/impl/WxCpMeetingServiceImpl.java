@@ -31,6 +31,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -607,5 +608,13 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("end_time", endTime);
     page(body, cursor, limit, 1000);
     return postMeeting(MEETING_GET_START_RECORDS, body, WxCpMeetingStartRecords.class);
+  }
+
+  @Override
+  public WxCpMeetingWaitingRoomUsers getWaitingRoomUsers(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    page(body, cursor, limit, 50);
+    return postMeeting(MEETING_GET_WAITING_ROOM_USERS, body, WxCpMeetingWaitingRoomUsers.class);
   }
 }

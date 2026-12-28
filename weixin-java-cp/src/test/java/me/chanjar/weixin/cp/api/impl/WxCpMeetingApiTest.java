@@ -1,13 +1,10 @@
 package me.chanjar.weixin.cp.api.impl;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collections;
-import me.chanjar.weixin.cp.api.WxCpMeetingService;
-import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
@@ -30,37 +27,11 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
-import me.chanjar.weixin.cp.config.WxCpConfigStorage;
-import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
-import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
-public class WxCpMeetingApiTest {
-  private static final Gson GSON = new Gson();
-  private WxCpMeetingService service;
-  private WxCpService cp;
-  private JsonObject body;
-
-  @BeforeMethod
-  public void setUp() {
-    cp = mock(WxCpService.class);
-    WxCpConfigStorage config = mock(WxCpConfigStorage.class);
-    when(cp.getWxCpConfigStorage()).thenReturn(config);
-    when(config.getApiUrl(anyString())).thenAnswer(call -> "https://api.test/custom" + call.getArgument(0));
-    service = new WxCpMeetingServiceImpl(cp);
-    body = null;
-  }
-
-  private void expect(String path, String result) throws Exception {
-    doAnswer(call -> {
-      assertEquals(call.getArgument(0, String.class), "https://api.test/custom" + path);
-      body = GSON.fromJson(call.getArgument(1, String.class), JsonObject.class);
-      return result;
-    }).when(cp).post(anyString(), anyString());
-  }
-
+public class WxCpMeetingApiTest extends WxCpMeetingTestBase {
   @Test
   public void exposesMeetingService() {
     assertNotNull(new WxCpServiceImpl().getMeetingService());

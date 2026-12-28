@@ -1,0 +1,31 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
+
+  @Test
+  public void getWaitingRoomUsers() throws Exception {
+    expect("/cgi-bin/meeting/waitingroom/get_current_user_list",
+      "{\"has_more\":true,\"next_cursor\":\"next\",\"user_list\":[{\"userid\":\"u1\","
+      + "\"tmp_openid\":\"t\",\"instance_id\":2,\"customer_data\":\"001\"}]}");
+    WxCpMeetingWaitingRoomUsers result = service.getWaitingRoomUsers("01", "page", 50);
+    assertBody("{\"meetingid\":\"01\",\"cursor\":\"page\",\"limit\":50}");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingWaitingRoomUsers.User user = result.getUserList().get(0);
+    assertEquals(user.getUserId(), "u1");
+    assertEquals(user.getTmpOpenId(), "t");
+    assertEquals(user.getInstanceId().intValue(), 2);
+    assertEquals(user.getCustomerData(), "001");
+    assertNull(user.getJoinTime());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getWaitingRoomUsersRejectsInvalidInput() throws Exception {
+    service.getWaitingRoomUsers("01", null, 51);
+  }
+}
