@@ -6,7 +6,9 @@ import com.github.binarywang.wxpay.service.DeliveryPlanService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import java.util.StringJoiner;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /** 服务商商品券投放计划。 */
@@ -46,5 +48,41 @@ public class DeliveryPlanServiceImpl implements DeliveryPlanService {
     }
     String url = payService.getPayBaseUrl() + "/v3/marketing/partner/delivery-plan/delivery-plans";
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), DeliveryPlanResult.class);
+  }
+
+  private String pathId(String id) throws WxPayException {
+    if (StringUtils.isBlank(id) || ".".equals(id) || "..".equals(id)) {
+      throw new WxPayException("路径中的标识不能为空或相对路径");
+    }
+    return SensitiveRequestUtils.encodeQueryValue(id).replace("+", "%20");
+  }
+
+  @Override
+  public DeliveryPlanPage list(String brandId, DeliveryPlanQuery query) throws WxPayException {
+    String path = String.format("/v3/marketing/partner/delivery-plan/delivery-plans/%s/delivery-plans", pathId(brandId));
+    StringJoiner params = new StringJoiner("&", "?", "").setEmptyValue("");
+    if (query != null) {
+      Integer size = query.getPageSize();
+      Integer offset = query.getOffset();
+      if ((size != null && (size < 1 || size > 50)) || (offset != null && offset < 0)) {
+        throw new WxPayException("每页数量须为1到50，偏移量不能为负");
+      }
+      if (size != null) {
+        params.add("page_size=" + size);
+      }
+      if (offset != null) {
+        params.add("offset=" + offset);
+      }
+      if (query.getPlanState() != null) {
+        params.add("plan_state=" + SensitiveRequestUtils.encodeQueryValue(query.getPlanState()));
+      }
+      if (query.getAuditState() != null) {
+        params.add("audit_state=" + SensitiveRequestUtils.encodeQueryValue(query.getAuditState()));
+      }
+      if (query.getPlanId() != null) {
+        params.add("plan_id=" + SensitiveRequestUtils.encodeQueryValue(query.getPlanId()));
+      }
+    }
+    return GSON.fromJson(payService.getV3(payService.getPayBaseUrl() + path + params), DeliveryPlanPage.class);
   }
 }

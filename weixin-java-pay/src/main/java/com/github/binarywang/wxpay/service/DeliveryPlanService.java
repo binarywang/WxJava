@@ -15,4 +15,14 @@ public interface DeliveryPlanService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   DeliveryPlanResult create(CreateDeliveryPlanRequest request) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016184563">分页查询营销投放计划</a>。
+   *
+   * @param brandId 品牌ID
+   * @param query 分页和过滤条件，可为空
+   * @return 总数及本页投放计划
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  DeliveryPlanPage list(String brandId, DeliveryPlanQuery query) throws WxPayException;
 }

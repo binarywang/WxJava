@@ -87,4 +87,22 @@ public class DeliveryPlanServiceTest {
   public void requiresValidRequestNo() throws Exception {
     service.create(request().setOutRequestNo("x"));
   }
+
+  @Test
+  public void listsByBrandAndOptionalFilters() throws Exception {
+    String path = "/v3/marketing/partner/delivery-plan/delivery-plans/b%2F1/delivery-plans";
+    client.expect("GET", path, "{\"total_count\":0}");
+    assertNull(service.list("b/1", null).getPlanList());
+    client.expect("GET", path + "?page_size=50&offset=0&plan_state=DELIVERING&audit_state=AUDIT_PASSED&plan_id=p%2B1",
+      "{\"total_count\":1,\"plan_list\":[{\"plan_id\":\"p+1\",\"daily_limit\":5}]}");
+    DeliveryPlanPage page = service.list("b/1", new DeliveryPlanQuery().setPageSize(50).setOffset(0)
+      .setPlanState("DELIVERING").setAuditState("AUDIT_PASSED").setPlanId("p+1"));
+    assertEquals(page.getTotalCount().longValue(), 1L);
+    assertEquals(page.getPlanList().get(0).getDailyLimit().longValue(), 5L);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsOversizedPage() throws Exception {
+    service.list("brand", new DeliveryPlanQuery().setPageSize(51));
+  }
 }
