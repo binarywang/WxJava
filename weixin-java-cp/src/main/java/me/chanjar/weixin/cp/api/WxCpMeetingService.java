@@ -747,4 +747,18 @@ public interface WxCpMeetingService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现移出成员");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98187">结束会议</a>。
+   * 周期性会议有后续场次时请勿回收会议号。快速会议会强制回收会议号。
+   *
+   * @param meetingId 会议ID
+   * @param forceDismiss 有人参会时是否强制结束，null使用服务端默认值（强制）
+   * @param retrieveCode 是否回收会议号，null使用服务端默认值（不回收）
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void dismiss(String meetingId, Boolean forceDismiss, Boolean retrieveCode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现结束会议");
+  }
 }

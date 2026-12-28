@@ -141,4 +141,19 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
   public void kickOutUsersRejectsInvalidInput() throws Exception {
     service.kickOutUsers("01", Collections.emptyList(), true);
   }
+
+  @Test
+  public void dismiss() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/dismiss", "{\"errcode\":0}");
+    service.dismiss("01", false, true);
+    assertBody("{\"meetingid\":\"01\",\"force_dismiss\":0,\"retrieve_code\":1}");
+    assertTrue(body.get("force_dismiss").getAsJsonPrimitive().isNumber());
+    service.dismiss("01", null, null);
+    assertBody("{\"meetingid\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void dismissRejectsInvalidInput() throws Exception {
+    service.dismiss("", true, false);
+  }
 }

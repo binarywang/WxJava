@@ -576,6 +576,9 @@ public interface WxCpApiPathConsts {
     /** 移出成员。 */
     String MEETING_KICK_OUT_USERS = "/cgi-bin/meeting/realcontrol/kickout_users";
 
+    /** 结束会议。 */
+    String MEETING_DISMISS = "/cgi-bin/meeting/realcontrol/dismiss";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

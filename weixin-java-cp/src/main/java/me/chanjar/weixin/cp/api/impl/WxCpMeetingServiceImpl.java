@@ -794,4 +794,16 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("allow_rejoin", allowRejoin);
     sendMeeting(MEETING_KICK_OUT_USERS, body);
   }
+
+  @Override
+  public void dismiss(String meetingId, Boolean forceDismiss, Boolean retrieveCode) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (forceDismiss != null) {
+      body.addProperty("force_dismiss", forceDismiss ? 1 : 0);
+    }
+    if (retrieveCode != null) {
+      body.addProperty("retrieve_code", retrieveCode ? 1 : 0);
+    }
+    sendMeeting(MEETING_DISMISS, body);
+  }
 }
