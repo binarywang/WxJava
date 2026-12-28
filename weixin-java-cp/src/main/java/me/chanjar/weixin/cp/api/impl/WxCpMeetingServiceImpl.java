@@ -349,4 +349,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentConfig getEnrollmentConfig(String meetingId) throws WxErrorException {
     return postMeeting(MEETING_GET_ENROLLMENT_CONFIG, meetingRequest(meetingId), WxCpMeetingEnrollmentConfig.class);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentConfig getWebinarEnrollmentConfig(String meetingId) throws WxErrorException {
+    return postMeeting(MEETING_GET_WEBINAR_ENROLLMENT_CONFIG, meetingRequest(meetingId), WxCpMeetingEnrollmentConfig.class);
+  }
 }

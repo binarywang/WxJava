@@ -352,4 +352,17 @@ public interface WxCpMeetingService {
   default WxCpMeetingEnrollmentConfig getEnrollmentConfig(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议报名配置");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98874">获取网络研讨会报名配置</a>。
+   * 仅适用于已开启报名的会议。
+   *
+   * @param meetingId 网络研讨会ID
+   * @return 审批方式、免报名设置及报名问题
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentConfig getWebinarEnrollmentConfig(String meetingId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会报名配置");
+  }
 }

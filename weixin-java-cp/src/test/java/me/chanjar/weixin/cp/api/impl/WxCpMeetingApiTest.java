@@ -372,4 +372,19 @@ public class WxCpMeetingApiTest {
     assertEquals(question.getQuestionTitle(), "title");
     assertEquals(question.getOptionList().get(0).getContent(), "选项");
   }
+
+  @Test
+  public void getWebinarEnrollmentConfigWithOptions() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/get_config", "{\"approve_type\":2,\"is_collect_question\":2,\"no_registration_needed_for_staff\":false,"
+      + "\"question_list\":[{\"is_required\":1,\"question_type\":2,\"question_title\":\"title\","
+      + "\"special_type\":1,\"option_list\":[{\"content\":\"选项\"}]}]}");
+    WxCpMeetingEnrollmentConfig config = service.getWebinarEnrollmentConfig("01");
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
+    assertEquals(config.getApproveType().intValue(), 2);
+    assertEquals(config.getIsCollectQuestion().intValue(), 2);
+    assertFalse(config.getNoRegistrationNeededForStaff());
+    WxCpMeetingEnrollmentConfig.Question question = config.getQuestionList().get(0);
+    assertEquals(question.getQuestionTitle(), "title");
+    assertEquals(question.getOptionList().get(0).getContent(), "选项");
+  }
 }
