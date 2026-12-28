@@ -477,6 +477,16 @@ def summarize(step, dependency, evidence, resolved):
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []),
                                          evidence["graph"], evidence["targets"][scenario])
+    if scenario == "multi-account":
+      sites = review["business"]["sites"]
+      ignored = sum(bool(site.get("switchResultIgnored")) for site in sites)
+      if ignored:
+        review["mpSwitchIgnoredWarnings"] = ignored
+        pending.append("检查 switchover 返回值，切换失败时停止后续公众号操作")
+      missing = sum("cleanupInFinally" not in site["observed"] for site in sites)
+      if missing:
+        review["mpCleanupWarnings"] = missing
+        pending.append("核对公众号切换所在的 try 是否在 finally 中清理线程选择或恢复外层账号")
     if scenario == "multi-tenant":
       sites = review["business"]["sites"]
       if review["business"]["anchor"] == "getSessionInfo":

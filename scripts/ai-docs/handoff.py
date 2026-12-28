@@ -186,6 +186,12 @@ def handoff(result, *, env_checklist=False):
       if review.get("notificationClaimWarnings"):
         lines.append(f"- {review['notificationClaimWarnings']} 处通知发送前未确认原子领取事件。"
                      "沿调用链核对授权和唯一约束，用重复事件及写回失败验证不会重发。")
+      if review.get("mpSwitchIgnoredWarnings"):
+        lines.append(f"- {review['mpSwitchIgnoredWarnings']} 处公众号切换忽略了 `switchover` 返回值。"
+                     "切换失败时立即停止，验证未知账号不会读取上一个账号的数据。")
+      if review.get("mpCleanupWarnings"):
+        lines.append(f"- {review['mpCleanupWarnings']} 处公众号切换未确认对应的 finally 清理。"
+                     "顶层任务调用 `WxMpConfigStorageHolder.remove()`，嵌套调用恢复外层选择。")
       if review.get("tenantLookupWarnings"):
         lines.append(f"- {review['tenantLookupWarnings']} 处登录未确认租户映射。核实服务端选取的租户，测试未知租户不兑换登录码。")
       if review.get("tenantCleanupWarnings"):

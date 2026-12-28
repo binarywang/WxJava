@@ -360,8 +360,8 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def tenant_cleanup(source, bounds, offset):
-  """Only count a finally attached to a try enclosing this tenant call."""
+def account_cleanup(source, bounds, offset, holder):
+  """Only count a finally attached to a try enclosing this account selection."""
   stack = []
   ends = {}
   blocks = []
@@ -380,7 +380,7 @@ def tenant_cleanup(source, bounds, offset):
       end = ends[handler.end()]
     cleanup = final.match(source, end, bounds.end)
     if cleanup and cleanup.end() in ends:
-      match = re.compile(expression("WxMaConfigHolder.remove")).search(source, cleanup.end(), ends[cleanup.end()])
+      match = re.compile(expression(holder)).search(source, cleanup.end(), ends[cleanup.end()])
       if match:
         return source.count("\n", 0, match.start()) + 1
 
@@ -437,7 +437,7 @@ MESSAGE_ASSIGNMENT = re.compile(
     r"(?:final\s+)?(?:(?:java\.lang\.String|String|var)\s+)?[\w$]+(?:\s*\.\s*[\w$]+)*\s*=")
 
 
-def message_id_use(source, offset, bounds):
+def call_result_use(source, offset, bounds):
   """Classify a direct statement only. Masked arguments can contain nested builder calls."""
   start = max(bounds.body, offset - 512)
   boundary = max(source.rfind(token, start, offset) for token in ";{}")
@@ -573,11 +573,14 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     rule = rule_for(name, scenarios[name])
     observed.update(observations(source, bounds, rule[1]))
-    if name == "multi-tenant":
+    if name in ("multi-tenant", "multi-account"):
       observed.pop("cleanupInFinally", None)
-      cleanup = tenant_cleanup(source, bounds, offset)
+      holder = "WxMaConfigHolder.remove" if name == "multi-tenant" else "WxMpConfigStorageHolder.remove"
+      cleanup = account_cleanup(source, bounds, offset, holder)
       if cleanup:
         observed["cleanupInFinally"] = cleanup
+    if name == "multi-account" and call_result_use(source, offset, bounds) == "standalone":
+      site["switchResultIgnored"] = True
     if rule is NATIVE_TENANT and chain == "getUserService.getSessionInfo":
       line = service_map_lookup(source, bounds, offset)
       if line:
@@ -590,7 +593,7 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
     if name in MESSAGE_ID_SCENARIOS:
-      site["messageIdUse"] = message_id_use(source, offset, bounds)
+      site["messageIdUse"] = call_result_use(source, offset, bounds)
     if name in NOTIFICATION_SCENARIOS:
       if bounds not in reservations:
         reservations[bounds] = deque(

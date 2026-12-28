@@ -495,6 +495,8 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道按每次 `createOrderV3` 的首参区分。工具能识别 `TradeTypeEnum.NATIVE` 和从 SDK 枚举静态导入的 `NATIVE`，也会检查 Mockito 的 `eq(NATIVE)`。遇到动态参数或同名变量时，需人工核对参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
+审查[公众号多账号](scenarios/multi-account.md)时，单独成句的 `mp.switchover(account);` 会标记 `switchResultIgnored`。交付清单和快照按已列出的调用统计忽略返回值（`gaps.mpSwitchIgnored`）和未在对应的普通 `try/finally` 中发现 `WxMpConfigStorageHolder.remove()`（`gaps.mpCleanup`）的次数。赋值、返回或条件表达式仍需核对失败分支，封装清理和嵌套恢复需人工确认。旧版多账号快照请用同版工具重建。
+
 审查[多租户登录](scenarios/multi-tenant.md)时，Spring Boot 和 Solon 多账号组件以 `getWxMaService` 定位服务选择。原生 SDK 以 `getSessionInfo` 定位登录调用，另查 `serviceMapLookup`。普通登录也可能命中该调用，需核对租户来源与未知租户处理。
 
 交付清单和验收快照分别统计原生登录缺少直接映射线索的调用数（`gaps.tenantLookup`）和多租户调用缺少对应清理线索的调用数（`gaps.tenantCleanup`）。只统计 `business.sites` 列出的调用。多租户场景的 `cleanupInFinally` 要求调用位于普通 `try` 块中，且对应 `finally` 中出现 `WxMaConfigHolder.remove()`。外层过滤器、带资源的 try 或封装方法需要人工核对，仍要验证异常和嵌套路径。旧版多租户快照缺少这些指标时，请用同版工具重建基线。

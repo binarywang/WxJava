@@ -885,6 +885,45 @@ class App {
     self.assertIn("WxMpConfigStorageHolder.remove", observed)
     self.assertNotIn("cleanupInFinally", observed)
 
+  def test_mp_switch_result_and_cleanup_are_checked_per_call(self):
+    source = plan(ROOT, self.root, None, "multi-account", {})["steps"][0]["examples"][0]
+
+    def run(code, baseline=None):
+      self.java.write_text(code)
+      return plan(ROOT, self.root, None, "multi-account", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    clean = run(source)
+    unsafe = source.replace("try {", 'mp.switchover("private-account"); try {')
+    result = run(unsafe, clean["snapshot"])
+    review = result["steps"][0]["review"]
+    first, second = review["business"]["sites"]
+    self.assertTrue(first["switchResultIgnored"])
+    self.assertNotIn("cleanupInFinally", first["observed"])
+    self.assertNotIn("switchResultIgnored", second)
+    self.assertIn("cleanupInFinally", second["observed"])
+    metrics = {"mpSwitchIgnored", "mpCleanup"}
+    self.assertEqual({r["metric"] for r in result["incremental"]["regressions"]}, metrics)
+    text = handoff(result)["markdown"]
+    self.assertIn("忽略了", text)
+    self.assertIn("WxMpConfigStorageHolder", text)
+    self.assertNotIn("private-account", text + json.dumps(review))
+    fixed = run(source, result["snapshot"])
+    self.assertEqual({r["metric"] for r in fixed["incremental"]["improvements"]}, metrics)
+
+  def test_mp_switch_assignment_and_wrong_cleanup_holder(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  boolean select(WxMpService mp) {
+    try {
+      boolean ok = mp.switchover(account);
+      return ok && mp.switchover(other);
+    } finally { WxMaConfigHolder.remove(); }
+  }
+}""")
+    review = self.review("multi-account")
+    self.assertNotIn("mpSwitchIgnoredWarnings", review)
+    self.assertEqual(review["mpCleanupWarnings"], 2)
+
   def test_static_trade_import_scopes_payment_calls_and_assertions(self):
     tests = self.root / "src/test/java"
     tests.mkdir(parents=True)

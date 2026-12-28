@@ -22,8 +22,13 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.api.WxMpMenuService;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpSubscribeMsgServiceImpl;
+import me.chanjar.weixin.mp.bean.menu.WxMpMenu;
+import me.chanjar.weixin.mp.config.WxMpConfigStorage;
+import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import me.chanjar.weixin.open.api.WxOpenService;
 import org.mockito.ArgumentCaptor;
@@ -167,6 +172,44 @@ public class BusinessScenariosTest {
     assertEquals(south.appId, "app-south");
     assertEquals(south.openId, north.openId);
     assertEquals(WxMaConfigHolder.get(), "default");
+  }
+
+  @Test
+  public void failedSwitchMustNotReadThePreviousMenu() throws Exception {
+    WxMpServiceImpl mp = spy(new WxMpServiceImpl());
+    doNothing().when(mp).initHttp();
+    WxMpMenuService menus = mock(WxMpMenuService.class);
+    doReturn(menus).when(mp).getMenuService();
+    Map<String, WxMpConfigStorage> accounts = new HashMap<>();
+    accounts.put("north", new WxMpDefaultConfigImpl());
+    accounts.put("south", new WxMpDefaultConfigImpl());
+    WxMpMenu north = new WxMpMenu();
+    WxMpMenu south = new WxMpMenu();
+    WxErrorException failure = new WxErrorException("offline");
+    when(menus.menuGet()).thenAnswer(call -> {
+      assertSame(mp.getWxMpConfigStorage(), accounts.get("north"));
+      return north;
+    }).thenThrow(failure).thenAnswer(call -> {
+      assertSame(mp.getWxMpConfigStorage(), accounts.get("south"));
+      return south;
+    });
+    try {
+      mp.setMultiConfigStorages(accounts, "north");
+      assertFalse(mp.switchover("missing"));
+      assertSame(mp.getWxMpConfigStorage(), accounts.get("north"));
+      expectThrows(IllegalArgumentException.class, () -> MultiAccount.read(mp, "missing"));
+      verifyNoInteractions(menus);
+      assertEquals(WxMpConfigStorageHolder.get(), "default");
+      assertSame(MultiAccount.read(mp, "north"), north);
+      assertEquals(WxMpConfigStorageHolder.get(), "default");
+      assertSame(expectThrows(WxErrorException.class, () -> MultiAccount.read(mp, "north")), failure);
+      assertEquals(WxMpConfigStorageHolder.get(), "default");
+      assertSame(MultiAccount.read(mp, "south"), south);
+      assertEquals(WxMpConfigStorageHolder.get(), "default");
+      verify(menus, times(3)).menuGet();
+    } finally {
+      WxMpConfigStorageHolder.remove();
+    }
   }
 
   @Test
