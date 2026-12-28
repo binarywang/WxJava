@@ -29,6 +29,7 @@ public class WxCpMeetingChangeTest {
       {"meeting_mute_all", WxCpConsts.MeetingChangeType.MEETING_MUTE_ALL},
       {"meeting_unmute_all", WxCpConsts.MeetingChangeType.MEETING_UNMUTE_ALL},
       {"join_meeting", WxCpConsts.MeetingChangeType.JOIN_MEETING},
+      {"quit_meeting", WxCpConsts.MeetingChangeType.QUIT_MEETING},
     };
   }
 
