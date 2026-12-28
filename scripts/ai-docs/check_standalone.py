@@ -166,8 +166,9 @@ if __name__ == "__main__":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["cp-oauth", "cp-message"], version="4.8.0")
     check_exported_context(False, options.offline, "testng", selection=["multi-tenant"], version="4.8.0")
-    check_exported_context(False, options.offline, "testng", selection=["pay-native", "pay-order-query", "pay-notify"])
-    check_exported_context(False, options.offline, "testng", selection=["pay-h5", "pay-order-query", "pay-notify"])
+    check_exported_context(False, options.offline, "testng", selection=["pay-app"], version="4.8.0")
+    for channel in ("pay-native", "pay-h5", "pay-app"):
+      check_exported_context(False, options.offline, "testng", selection=[channel, "pay-order-query", "pay-notify"])
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)

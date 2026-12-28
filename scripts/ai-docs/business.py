@@ -249,6 +249,10 @@ for scenario, channel in CHANNELS.items():
     checks.append(Check("h5_scene", ("setSceneInfo", "setPayerClientIp", "setH5Info"),
                         "核对终端 IP 来自受信代理链，并按实际浏览器设置 H5 场景。",
                         "伪造请求参数或转发头不能覆盖服务端取得的终端 IP，缺失地址时不下单。"))
+  if channel == "APP":
+    checks.append(Check("app_launch", ("getPartnerId", "getPrepayId", "getPackageValue", "getSign"),
+                        "核对移动应用 AppID、商户号和 APP 调起字段，保留 SDK 的签名和原始参数。",
+                        "校验 HTTP 响应键名与类型，错配应用或商户、缺少签名时不返回调起参数。"))
   RULES[scenario] = ("createOrderV3", tuple(checks))
 
 # Only fixed labels and locations leave this module. A match is not proof of a comparison or write.

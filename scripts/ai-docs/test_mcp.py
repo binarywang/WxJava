@@ -205,6 +205,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     app = await self.call(session, "plan_integration", topic="Android 微信登录", answers={})
     self.assertFalse(app["scenarios"])
     self.assertIn("移动应用", " ".join(app["notes"]))
+    mobile = await self.call(session, "plan_integration", topic="微信 APP 支付", answers={})
+    step, = mobile["steps"]
+    self.assertEqual(step["template"]["path"], "templates/pay-app")
+    checkout = await self.call(session, "get_example", scenario=step["scenario"], template="all",
+                               include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
+    files = {Path(row["path"]).name: row["content"] for row in checkout["files"]}
+    self.assertIn("TradeTypeEnum.APP", files["PayAppService.java"])
+    self.assertIn("PayAppController.class", files["WxJavaStarterTest.java"])
+    self.assertNotIn("PayJsapiService.java", files)
+    self.assertEqual(checkout["starters"], ["wx-java-pay-spring-boot-starter"])
     cp_login = await self.call(session, "get_example", scenario="cp-oauth", template="all")
     self.assertEqual(cp_login["starter"], "wx-java-cp-spring-boot-starter")
     self.assertIn("CpOauthService.java", {Path(row["path"]).name for row in cp_login["files"]})

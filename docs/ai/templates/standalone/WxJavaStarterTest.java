@@ -112,6 +112,12 @@ public class WxJavaStarterTest {
       return mock(PayH5Service.Orders.class);
     }
     // </pay-h5>
+    // <pay-app>
+    @Bean
+    public PayAppService.Orders appOrders() {
+      return mock(PayAppService.Orders.class);
+    }
+    // </pay-app>
     // <pay-order-query>
     @Bean
     public PayOrderQueryService.Orders queryOrders() {
@@ -265,6 +271,9 @@ public class WxJavaStarterTest {
       // <pay-h5>
       assertNotNull(context.getBean(PayH5Controller.class));
       // </pay-h5>
+      // <pay-app>
+      assertNotNull(context.getBean(PayAppController.class));
+      // </pay-app>
       // <pay-order-query>
       assertNotNull(context.getBean(PayOrderQueryController.class));
       // </pay-order-query>

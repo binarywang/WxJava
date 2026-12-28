@@ -16,6 +16,7 @@
 | [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
 | [pay-native](../scenarios/pay-native.md) | [POST /wechat/pay/orders/{orderNo}/native](pay-native/PayNativeController.java) | [PayNativeService.Orders](pay-native/PayNativeService.java) 跨渠道锁定本人待支付订单，只记录出码 |
 | [pay-h5](../scenarios/pay-h5.md) | [POST /wechat/pay/orders/{orderNo}/h5](pay-h5/PayH5Controller.java) | 设置可信请求属性 `verifiedPayerIp`，[PayH5Service.Orders](pay-h5/PayH5Service.java) 锁定订单并记录跳转链接已签发 |
+| [pay-app](../scenarios/pay-app.md) | [POST /wechat/pay/orders/{orderNo}/app](pay-app/PayAppController.java) | [PayAppService.Orders](pay-app/PayAppService.java) 复核移动应用与订单归属，跨渠道锁定订单并记录预支付标识 |
 | [pay-order-query](../scenarios/pay-order-query.md) | [GET /wechat/pay/orders/{orderNo}/status](pay-order-query/PayOrderQueryController.java) | [PayOrderQueryService.Orders](pay-order-query/PayOrderQueryService.java) 按用户、商户和应用读取已授权订单，提供原单总额和已知交易号 |
 | [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
 | [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
@@ -104,6 +105,18 @@ mvn -f target/h5-checkout/pom.xml test
 
 MCP 的 `get_example` 可传 `{"scenario":"pay-h5","include_scenarios":["pay-order-query","pay-notify"],"template":"all","maven_sdk":"4.8.7.B"}`。合并前落实可信终端 IP、跨渠道订单锁和 `WX_PAY_NOTIFY_URL`。前端使用 `h5Url` 跳转，回到商户页面后按原订单查单。
 
+### 原生 APP 支付
+
+已注册的移动应用可组合导出 [APP 下单](../scenarios/pay-app.md)、查单与支付通知。设置移动应用对应的 AppID 和商户配置，将 `WX_PAY_NOTIFY_URL` 指向对外可访问的 HTTPS 支付通知地址。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-app pay-order-query pay-notify \
+  --maven-sdk 4.8.7.B --dest target/app-checkout
+mvn -f target/app-checkout/pom.xml test
+```
+
+MCP 的 `get_example` 可传 `{"scenario":"pay-app","include_scenarios":["pay-order-query","pay-notify"],"template":"all","maven_sdk":"4.8.7.B"}`。移动端按[响应字段表](../scenarios/pay-app.md#移动端响应)接收调起参数。用户回到应用后只查原单，最终按已核实的支付结果更新订单。
+
 ## 独立运行 MockMvc 测试
 
 在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用所选 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
@@ -125,7 +138,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 16 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 17 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -230,7 +243,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 15 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 16 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

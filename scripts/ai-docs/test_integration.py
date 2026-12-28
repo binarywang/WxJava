@@ -1960,7 +1960,7 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif scenario in ("pay-native", "pay-h5") and method is candidate["methods"][1]:
+          elif scenario in ("pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -1974,7 +1974,9 @@ class SendTest {
           self.assertTrue({"pay_channel", "order_amount", "jsapi_payer"} <= checks)
         if scenario == "pay-h5":
           self.assertTrue({"pay_channel", "order_amount", "h5_scene"} <= checks)
-        if scenario in ("pay-native", "pay-h5"):
+        if scenario == "pay-app":
+          self.assertIn("app_launch", checks)
+        if scenario in ("pay-native", "pay-h5", "pay-app"):
           self.assertTrue({"pay_channel", "order_amount"} <= checks)
           self.assertNotIn("jsapi_payer", checks)
         if scenario == "pay-order-query":
@@ -1985,8 +1987,11 @@ class SendTest {
           self.assertIn("refund_snapshot", checks)
         if scenario == "pay-refund-notify":
           self.assertTrue({"refund_headers", "refund_event_once"} <= checks)
-      row = plan(ROOT, project, None, "pay-app", {}, review=True)["steps"][0]["review"]
-      self.assertFalse(row["testCandidates"])
+
+  def test_app_checkout_uses_mobile_launch_fields_and_shared_payment_configuration(self):
+    review = self.check_checkout("微信 APP 支付", "pay-app")
+    observed = review["business"]["sites"][0]["observed"]
+    self.assertTrue({"getPartnerId", "getPrepayId", "getPackageValue", "getSign"} <= set(observed))
 
   def test_h5_checkout_uses_server_scene_and_shared_payment_configuration(self):
     review = self.check_checkout("微信外手机浏览器支付", "pay-h5")
@@ -2193,7 +2198,7 @@ class SendTest {
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
-             "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders",
+             "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
@@ -2209,7 +2214,7 @@ class SendTest {
         self.assertNotIn("SessionBridge", source)
         self.assertNotIn("// <", source)
         self.assertEqual("WX_MP_TOKEN" in source, "mp-message" in selection)
-        checkout = {"pay-jsapi", "pay-native", "pay-h5"}.intersection(selection)
+        checkout = {"pay-jsapi", "pay-native", "pay-h5", "pay-app"}.intersection(selection)
         self.assertEqual(source.count("WX_PAY_NOTIFY_URL"), int(bool(checkout)))
         self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in source, "pay-refund" in selection)
         for name, port in ports.items():

@@ -2,13 +2,13 @@
 
 [首次接入与独立安装](onboarding.md) · [连接本地 MCP Server](mcp.md) · [本地项目诊断](doctor.md) · [Agent 接入评测](evaluation.md) · [业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
-[扩展场景表](business.md)列出小程序、公众号、网站扫码登录、企业微信、支付、开放平台、小店和通用配置的 25 个示例。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
+[扩展场景表](business.md)列出小程序、公众号、网站扫码登录、企业微信、支付、开放平台、小店和通用配置的 24 个示例。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 
 在业务项目中可[按实际 SDK 版本适配](onboarding.md#按实际版本适配)、[检查跨模块调用](onboarding.md#跨模块检查)、[比较接入前后变化](onboarding.md#增量验收)并[生成交付清单](onboarding.md#生成交付清单)。
 
 ## 登录、消息与支付基础场景
 
-下表 16 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
+下表 17 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
 
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 
@@ -25,6 +25,7 @@
 | [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
 | [普通商户 V3 Native 扫码支付](scenarios/pay-native.md) | pay | `WxPayService` | `createOrderV3(NATIVE)` |
 | [微信外移动浏览器 H5 支付](scenarios/pay-h5.md) | pay | `WxPayService` | `createOrderV3(H5)` |
+| [原生移动应用 APP 支付](scenarios/pay-app.md) | pay | `WxPayService` | `createOrderV3(APP)` |
 | [微信支付 V3 只读查单](scenarios/pay-order-query.md) | pay | `WxPayService` | `queryOrderV3` |
 | [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |
 | [微信支付 V3 申请退款与确认](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
