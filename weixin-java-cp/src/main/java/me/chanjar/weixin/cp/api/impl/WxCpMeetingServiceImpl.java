@@ -32,6 +32,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -830,5 +831,25 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     timeRange(body, query.getStartTime(), query.getEndTime(), 31);
     page(body, query.getCursor(), query.getLimit(), 20);
     return postMeeting(MEETING_LIST_RECORDINGS, body, WxCpMeetingRecordings.class);
+  }
+
+  private JsonObject recordingRequest(String recordId) {
+    if (StringUtils.isBlank(recordId)) {
+      throw new IllegalArgumentException("会议录制ID不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("meeting_record_id", recordId);
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingRecordStatistics getRecordStatistics(
+    String recordId, String meetingId, Long startTime, Long endTime) throws WxErrorException {
+    JsonObject body = recordingRequest(recordId);
+    if (StringUtils.isNotBlank(meetingId)) {
+      body.addProperty("meetingid", meetingId);
+    }
+    timeRange(body, startTime, endTime, 31);
+    return postMeeting(MEETING_GET_RECORD_STATISTICS, body, WxCpMeetingRecordStatistics.class);
   }
 }

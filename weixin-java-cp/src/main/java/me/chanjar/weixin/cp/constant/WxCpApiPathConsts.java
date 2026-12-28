@@ -582,6 +582,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议录制列表。 */
     String MEETING_LIST_RECORDINGS = "/cgi-bin/meeting/record/list";
 
+    /** 获取录制文件访问统计。 */
+    String MEETING_GET_RECORD_STATISTICS = "/cgi-bin/meeting/record/get_statistics";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

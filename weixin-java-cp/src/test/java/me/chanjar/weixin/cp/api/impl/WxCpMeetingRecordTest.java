@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import org.testng.annotations.Test;
 
@@ -63,5 +64,29 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
   public void rejectsRecordLargePage() throws Exception {
     service.listRecordings(new WxCpMeetingRecordQuery().setStartTime(1L).setEndTime(2L)
       .setMeetingId("01").setLimit(21));
+  }
+
+  @Test
+  public void getRecordStatistics() throws Exception {
+    expect("/cgi-bin/meeting/record/get_statistics",
+      "{\"summaries\":[{\"date\":\"2026-02-01\",\"view_count\":3,\"download_count\":0}]}");
+    WxCpMeetingRecordStatistics result = service.getRecordStatistics("02", "01", 1L, 2L);
+    assertBody("{\"meetingid\":\"01\",\"meeting_record_id\":\"02\",\"start_time\":1,\"end_time\":2}");
+    assertEquals(result.getSummaries().get(0).getDate(), "2026-02-01");
+    assertEquals(result.getSummaries().get(0).getDownloadCount().intValue(), 0);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRecordStatisticsRejectsInvalidInput() throws Exception {
+    service.getRecordStatistics(" ", null, null, null);
+  }
+
+  @Test
+  public void getRecordStatisticsWithDefaultPeriod() throws Exception {
+    expect("/cgi-bin/meeting/record/get_statistics",
+      "{\"summaries\":{\"date\":\"2026-02-01\",\"view_count\":3,\"download_count\":0}}");
+    WxCpMeetingRecordStatistics result = service.getRecordStatistics("02", null, null, null);
+    assertBody("{\"meeting_record_id\":\"02\"}");
+    assertEquals(result.getSummaries().get(0).getViewCount().intValue(), 3);
   }
 }

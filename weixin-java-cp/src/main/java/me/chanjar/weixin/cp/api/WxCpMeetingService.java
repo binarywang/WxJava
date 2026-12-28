@@ -23,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -775,5 +776,22 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRecordings listRecordings(WxCpMeetingRecordQuery query) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议录制列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98209">获取录制文件访问统计</a>。
+   * 不指定起止时间时返回最近31天的数据。
+   *
+   * @param recordId 会议录制ID
+   * @param meetingId 会议ID，仅请求示例包含，传null时省略
+   * @param startTime 开始Unix秒，可选
+   * @param endTime 结束Unix秒，可选，区间不超过31天
+   * @return 每天观看与下载次数
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRecordStatistics getRecordStatistics(
+    String recordId, String meetingId, Long startTime, Long endTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取录制文件访问统计");
   }
 }
