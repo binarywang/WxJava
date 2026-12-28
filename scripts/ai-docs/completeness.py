@@ -489,7 +489,10 @@ def summarize(step, dependency, evidence, resolved):
       ignored = sum(bool(site.get("switchResultIgnored")) for site in sites)
       if ignored:
         review["mpSwitchIgnoredWarnings"] = ignored
-        pending.append("检查 switchover 返回值，切换失败时停止后续公众号操作")
+        if review["business"]["anchor"] == "getWxMpService":
+          pending.append("使用 getWxMpService 返回的服务，返回 null 时停止后续公众号操作")
+        else:
+          pending.append("检查 switchover 返回值，切换失败时停止后续公众号操作")
       missing = sum("cleanupInFinally" not in site["observed"] for site in sites)
       if missing:
         review["mpCleanupWarnings"] = missing

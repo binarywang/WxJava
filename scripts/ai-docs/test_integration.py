@@ -910,6 +910,32 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(set(plan(ROOT, None, None, "多个小程序登录还是获取手机号", {})["choices"]),
                      {"multi-tenant", "miniapp-phone"})
 
+  def test_mp_registry_ignored_result_is_reported_for_each_wrapper(self):
+    for suffix in ("spring-boot-starter", "solon-plugin"):
+      with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as tmp:
+        project = Path(tmp)
+        (project / "build.gradle").write_text(
+          f"implementation 'com.github.binarywang:wx-java-mp-multi-{suffix}:4.8.7.B'")
+        source = project / "MultiAccount.java"
+        example = plan(ROOT, project, None, "multi-account", {})["steps"][0]["examples"][0]
+
+        def review(code, baseline=None):
+          source.write_text(code)
+          return plan(ROOT, project, None, "multi-account", {}, review=True, with_snapshot=True, baseline=baseline)
+
+        clean = review(example)
+        bad = review(example.replace("try {", 'try { services.getWxMpService("private-account");'), clean["snapshot"])
+        step = bad["steps"][0]["review"]
+        first, second = step["business"]["sites"]
+        self.assertTrue(first.get("switchResultIgnored"))
+        self.assertNotIn("switchResultIgnored", second)
+        self.assertEqual([r["metric"] for r in bad["incremental"]["regressions"]], ["mpSwitchIgnored"])
+        text = handoff(bad)["markdown"]
+        self.assertIn("忽略了 `getWxMpService`", text)
+        self.assertNotIn("private-account", text + json.dumps(step))
+        fixed = review(example, bad["snapshot"])
+        self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["mpSwitchIgnored"])
+
   def test_mp_account_registries_keep_their_service_type_and_reject_unknown_accounts(self):
     version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
     for parent, artifact, package in [

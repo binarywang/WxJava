@@ -588,7 +588,7 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       cleanup = account_cleanup(source, bounds, offset, holder)
       if cleanup:
         observed["cleanupInFinally"] = cleanup
-    if name == "multi-account" and chain == "switchover" and call_result_use(source, offset, bounds) == "standalone":
+    if name == "multi-account" and chain == rule[0] and call_result_use(source, offset, bounds) == "standalone":
       site["switchResultIgnored"] = True
     if rule is NATIVE_TENANT and chain == "getUserService.getSessionInfo":
       line = service_map_lookup(source, bounds, offset)
