@@ -107,4 +107,9 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportStatus getResidentCorpStatus(String gridId) throws WxErrorException {
     return post(RESIDENT_GET_CORP_STATUS, optionalId("grid_id", gridId), WxCpGridReportStatus.class);
   }
+
+  @Override
+  public WxCpGridReportStatus getResidentUserStatus(String userId) throws WxErrorException {
+    return post(RESIDENT_GET_USER_STATUS, requiredId("userid", userId), WxCpGridReportStatus.class);
+  }
 }
