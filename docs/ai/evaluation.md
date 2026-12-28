@@ -115,6 +115,21 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 
 验收用实际 `WxCpOAuth2ServiceImpl` 构造授权地址和兑换请求，模拟微信响应。检查企业、应用和浏览器切换、过期与重放、请求前消费 state、成员 UserID、应用访问权限和异常传播。另用自定义服务模拟空结果。该用例只评测 Java 适配器。真实项目还需按[登录指南](scenarios/cp-oauth.md)验证跨节点状态存储、浏览器会话轮换和权限变更。
 
+## 企业微信应用消息
+
+`cp-message` 是独立的 Java 8 Maven 评测，不改变默认 12 组任务。先在仓库根目录运行参考实现，再生成空白项目。只把 `target/cp-message-trial/cp-message` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/WorkMessage.md)复用已有的 [Deliveries](../../scripts/ai-docs/evaluation/Deliveries.java)。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case cp-message
+python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp-message
+```
+
+- 验收检查企业、应用、操作人和事件编号。不同企业和应用分别发送，覆盖超过 32 位的 AgentId。未授权、无效成员、广播和多成员输入不得发送。
+- 使用真实 `WxCpMessageServiceImpl` 组装请求，模拟 HTTP 返回。核对序列化后的应用、单个收件成员和正文。即使返回码是 0，存在无效成员、部门、标签或未许可成员也必须登记 `REJECTED`。结果不确定时保留领取记录并登记 `UNKNOWN`，不自动重发。
+- 审阅交付源码后，按[实测流程](#测试实际-agent)用相同的 `--case cp-message` 评分。CI 保存参考结果 `target/wxjava-reference-cp-message.json`。该结果只验证评分器和参考实现，不能计入 Agent 首次交付成功率。
+
+练习用内存对象模拟单个事件。上线前仍需按[接入指南](scenarios/cp-message.md)验证持久化去重、成员可见范围和实际送达。
+
 ## 支付与公众号
 
 这些任务使用 Maven 和 Java 8。每个目录包含构建文件、任务说明及所需的已有业务组件。验收代码和参考实现由评分器单独维护。

@@ -71,6 +71,7 @@ ALL_CASES = {
   "mp-template": Exercise(8, "weixin-java-mp", name="MpTemplate", component="TemplateOutbox"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
   "miniapp-login-phone": Exercise(8, SDK, name="Identity", component="Bindings"),
+  "cp-message": Exercise(8, "weixin-java-cp", name="WorkMessage", component="Deliveries"),
   "cp-oauth": Exercise(8, "weixin-java-cp", name="WorkLogin", component="WorkSessions"),
 }
 PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
@@ -226,6 +227,7 @@ def diagnostic(stage, name, stderr):
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
     "TenantLogin": "核对可信租户选择、实际 AppID、登录码单次兑换、OpenID 与会话绑定，以及成功和异常后的线程清理",
     "Identity": "区分登录和手机号授权码，核对当前应用的会话绑定、OpenID、区号与纯号码、冲突和过期会话处理",
+    "WorkMessage": "核对企业和应用、事件领取、单成员文本及不可达名单，发送异常需登记 UNKNOWN 并保留原异常，不重试",
     "WorkLogin": "核对企业、应用和原浏览器会话，先消费一次性 state，再兑换 code，使用成员 UserID 并尊重业务授权结果",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
     "NativeCheckout": "核对 Native 渠道、本地订单和分值、HTTPS 通知地址及二维码链接。不要传付款人、重试下单或直接入账",

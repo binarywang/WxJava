@@ -899,6 +899,27 @@ dependencies {
         self.assertEqual(detail["file"], name + "Acceptance.java")
         self.assertGreater(detail["line"], 0)
 
+  def test_cp_message_requires_authorized_single_recipient_and_delivery_checks(self):
+    self.assert_optional_exercise("cp-message", "WorkMessage", "Deliveries", "企业", [
+      ("agentId <= 0", "agentId < 0"),
+      ("claim(operator, corpId", 'claim("operator", corpId'),
+      ("claim(operator, corpId", 'claim(operator, "corp"'),
+      ("agentId, eventId);", 'agentId, "event");'),
+      ('event.userId.contains("|")', "false"),
+      ('"@all".equalsIgnoreCase(event.userId)', '"@all".equals(event.userId)'),
+      ("agentId(agentId)", "agentId(agentId.intValue())"),
+      ("toUser(event.userId)", "toUser(operator)"),
+      ("content(event.text)", "content(event.text.trim())"),
+      ("WxCpMessageSendResult result;", 'message.setToParty("1"); WxCpMessageSendResult result;'),
+      ("result.getErrCode() == 0", "true"),
+      ("blank(result.getInvalidUser())", "true"),
+      ("blank(result.getInvalidParty())", "true"),
+      ("blank(result.getInvalidTag())", "true"),
+      ("blank(result.getUnlicensedUser())", "true"),
+      ("Outcome.UNKNOWN", "Outcome.REJECTED"),
+      ("throw e;", "return false;"),
+      ("throw e;", "wx.getMessageService().send(message); throw e;")])
+
   def test_multi_tenant_login_requires_account_selection_and_cleanup(self):
     self.assert_optional_exercise("multi-tenant", "TenantLogin", "TenantSessions", "租户", [
       ("blank(tenant) || blank(code)", "blank(tenant)"),
