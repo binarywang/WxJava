@@ -8,6 +8,7 @@ import unittest
 from bundle import ROOT
 from business import RULES
 from completeness import summarize_injections
+from handoff import handoff
 from plan import plan
 
 
@@ -111,6 +112,49 @@ class Entry {
     self.assertFalse(self.review("miniapp-phone")["business"]["sites"])
     self.java.write_text(self.java.read_text().replace("cn.binarywang.wx.miniapp.api", "example"))
     self.assertFalse(self.review("miniapp-login")["business"]["sites"])
+
+  def test_phone_openid_argument_is_local_to_each_sdk_call(self):
+    self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.WxMaUserService;
+class Entry {
+  void bind(WxMaService wx, WxMaUserService users) {
+    String openId = account.lookup(user, app);
+    wx.getUserService().getPhoneNumber(select(first, second) /* , openId */);
+    users.getPhoneNumber(code, null);
+    users.getPhoneNumber(
+        select(first, second), account.lookup(user, app));
+    users.getPhoneNumber("hidden,argument");
+    users.getPhoneNumber(code, "private-value");
+    other.getPhoneNumber(code);
+  }
+}""")
+    review = self.review("miniapp-phone")
+    sites = review["business"]["sites"]
+    self.assertEqual([site["phoneOpenId"] for site in sites], ["omitted", "null", "argument", "omitted", "unknown"])
+    self.assertTrue(all(site["observed"]["openId"] == 5 for site in sites))
+    self.assertFalse(review["business"]["truncated"])
+    self.assertNotIn("private-value", json.dumps(review))
+    self.assertNotIn("hidden,argument", json.dumps(review))
+
+  def test_phone_openid_review_tracks_fixes_and_regressions(self):
+    def run(arguments, baseline=None):
+      self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaService;
+class Entry {
+  void bind(WxMaService wx) { wx.getUserService().getPhoneNumber(%s); }
+}""" % arguments)
+      return plan(ROOT, self.root, None, "miniapp-phone", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    before = run("code")
+    self.assertEqual(before["snapshot"]["scenarios"]["miniapp-phone"]["gaps"]["phoneOpenId"], 1)
+    self.assertIn("getPhoneNumber", handoff(before)["markdown"])
+    self.assertTrue(any("getPhoneNumber" in hint for hint in before["steps"][0]["review"]["pending"]))
+    fixed = run("code, openId", before["snapshot"])
+    self.assertEqual([item["metric"] for item in fixed["incremental"]["improvements"]], ["phoneOpenId"])
+    self.assertNotIn("getPhoneNumber", handoff(fixed)["markdown"])
+    for arguments in ("code, null", 'code, ""', "code, " + "x" * 2050):
+      with self.subTest(arguments=arguments[:20]):
+        report = run(arguments, fixed["snapshot"])
+        self.assertEqual([item["metric"] for item in report["incremental"]["regressions"]], ["phoneOpenId"])
 
   def test_reuse_binds_same_named_parameters_to_their_methods(self):
     self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;

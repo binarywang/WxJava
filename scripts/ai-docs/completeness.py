@@ -426,5 +426,10 @@ def summarize(step, dependency, evidence, resolved):
       pending.append("按 injection 行号核对 SDK 注入点、限定条件及实际使用的微信账号")
     if not review["business"]["sites"]:
       pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
+    if scenario == "miniapp-phone":
+      warnings = sum(site["phoneOpenId"] != "argument" for site in review["business"]["sites"])
+      if warnings:
+        review["phoneOpenIdWarnings"] = warnings
+        pending.append("按 business.sites 的 phoneOpenId 核对 getPhoneNumber 第二个参数和当前应用的登录绑定")
     pending.append("核对 business.checks 中的业务约束与回归用例，字段出现不代表已校验")
   return review

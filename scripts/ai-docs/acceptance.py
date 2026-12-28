@@ -39,6 +39,8 @@ def metrics(step):
     "injectionWarnings": sum(row["reason"] not in ("singleMatch", "noCandidates")
                              for row in review.get("injectionChecks", [])),
   }
+  if step["scenario"] == "miniapp-phone":
+    gaps["phoneOpenId"] = review.get("phoneOpenIdWarnings", 0)
   evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"],
               "starterTestPassed": int(starter == "passed")}
   for check in RULES.get(step["scenario"], (None, ()))[1]:

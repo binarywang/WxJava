@@ -101,6 +101,9 @@ def handoff(result, *, env_checklist=False):
       review = step["review"]
       for check in review.get("configurationChecks", []):
         lines.append(f"- `{check['key']}` {check['next']}。")
+      if review.get("phoneOpenIdWarnings"):
+        lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
+                     "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")
       if "starterTest" in review:
         startup = review["starterTest"]["execution"]["status"]
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")

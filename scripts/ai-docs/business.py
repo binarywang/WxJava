@@ -3,9 +3,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .reuse import CHANNELS, declarations, typed_calls
+  from .reuse import CALL, CHANNELS, declarations, typed_calls
 else:
-  from reuse import CHANNELS, declarations, typed_calls
+  from reuse import CALL, CHANNELS, declarations, typed_calls
 
 
 class Check(NamedTuple):
@@ -309,6 +309,31 @@ def sdk_calls(source, scenarios, ranges):
         yield name, sdk, chain, offset, channel, bounds
 
 
+def phone_openid(source, offset, end):
+  """Inspect the masked getPhoneNumber call only. Never infer identity from nearby variables."""
+  start = CALL.match(source, offset).end()
+  depth = 0
+  second = None
+  for token in re.compile(r"[(),;{}<>]").finditer(source, start, min(end, start + 2048)):
+    if token[0] == "(":
+      depth += 1
+    elif token[0] == ")" and depth:
+      depth -= 1
+    elif not depth:
+      if token[0] == "," and second is None:
+        second = token.end()
+      elif token[0] == ")":
+        if second is None:
+          return "omitted"
+        argument = source[second:token.start()].strip()
+        if not argument:
+          return "unknown"  # Literals have already been masked.
+        return "null" if argument == "null" else "argument"
+      else:
+        break  # Avoid guessing about generics, inline blocks or unsupported overloads.
+  return "unknown"
+
+
 def sites(source, relative, scenarios, ranges, injected=None):
   for name, sdk, _, offset, channel, bounds in sdk_calls(source, scenarios, ranges):
     observed = {}
@@ -316,6 +341,8 @@ def sites(source, relative, scenarios, ranges, injected=None):
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     observed.update(observations(source, bounds, RULES[name][1]))
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
+    if name == "miniapp-phone":
+      site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
     if injected and (offset, sdk) in injected:
       site["sdk"] = sdk
       site["injection"] = injected[(offset, sdk)]

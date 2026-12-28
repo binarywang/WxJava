@@ -319,6 +319,16 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道显式使用 TradeTypeEnum 时按该次调用区分，动态渠道需读参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
+审查[小程序手机号绑定](scenarios/miniapp-phone.md)时，即使同一方法出现 `openId`，也要逐处看 `business.sites[].phoneOpenId`。例如先查出绑定，再调用 `getPhoneNumber(code)` 仍会标为 `omitted`。
+
+| phoneOpenId | 处理方式 |
+|---|---|
+| omitted、null | 省略第二个参数或直接传入 `null`。核对 SDK 版本，使用能传递当前绑定 OpenID 的实现 |
+| unknown | 字面量被遮蔽、表达式复杂或参数超过扫描范围，回到对应行检查 |
+| argument | 看到第二个参数表达式，仍要确认它非空、来自当前应用的登录绑定，且实际请求携带 `openid` |
+
+`omitted`、`null` 和 `unknown` 会计入交付清单和增量验收的 `gaps.phoneOpenId`。只统计已列出的调用，遇到截断需继续检查。含 `miniapp-phone` 的旧快照缺少该项时，用同版工具重建基线。
+
 | 组合标记 | 代码线索 | 仍需核对 |
 |---|---|---|
 | totalComparison | getTotal 附近出现比较运算或 equals 等调用 | 比较的是本地订单金额还是其他数值，是否使用正确的数值比较 |
