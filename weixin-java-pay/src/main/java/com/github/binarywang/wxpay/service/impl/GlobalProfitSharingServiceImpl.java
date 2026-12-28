@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -29,5 +30,14 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     body.addProperty("currency", "CNY");
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/transactions/mark";
     payService.postV3WithWechatpaySerial(url, body.toString());
+  }
+
+  @Override
+  public GlobalProfitSharingAmount queryRemainingAmount(String transactionId, String subMchId)
+    throws WxPayException {
+    String path = String.format("/v3/global/profit-sharing/transactions/%s/amounts",
+      GlobalPayUtils.encode(transactionId));
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(merchant(subMchId));
+    return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingAmount.class);
   }
 }

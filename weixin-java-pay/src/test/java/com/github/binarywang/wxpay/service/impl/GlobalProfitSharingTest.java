@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -20,5 +21,18 @@ public class GlobalProfitSharingTest {
   @Test(expectedExceptions = UnsupportedOperationException.class)
   public void rejectsUnsupportedJoddClient() {
     new WxPayServiceJoddHttpImpl().getGlobalProfitSharingService();
+  }
+
+  @Test
+  public void readsUnsplitAmountAndEncodesIdentities() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"transaction_id\":\"tx/1\","
+      + "\"currency\":\"CNY\",\"unsplit_amount\":3200000000}");
+    GlobalProfitSharingAmount result = client.getGlobalProfitSharingService().queryRemainingAmount("tx/1", "a+b");
+    client.check("GET", "/v3/global/profit-sharing/transactions/tx%2F1/amounts?sub_mchid=a%2Bb", null);
+    assertEquals(result.getCurrency(), "CNY");
+    assertEquals(result.getTransactionId(), "tx/1");
+    assertEquals(result.getUnsplitAmount().longValue(), 3200000000L);
+    client.getGlobalProfitSharingService().queryRemainingAmount("0001", null);
+    client.check("GET", "/v3/global/profit-sharing/transactions/0001/amounts", null);
   }
 }
