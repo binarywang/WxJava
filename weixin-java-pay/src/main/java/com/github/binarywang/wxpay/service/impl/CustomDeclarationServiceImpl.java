@@ -1,13 +1,16 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.customs.*;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.CustomDeclarationService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.crypto.BadPaddingException;
 import javax.crypto.Cipher;
@@ -32,9 +35,25 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
   private static final Gson GSON = new GsonBuilder().create();
   private final WxPayService payService;
 
+  private String url(String path) {
+    return GlobalPayUtils.baseUrl(payService.getConfig()) + path;
+  }
+
+  private JsonObject parameters(Object request) {
+    JsonObject params = GSON.toJsonTree(request).getAsJsonObject();
+    WxPayConfig config = payService.getConfig();
+    if (!params.has("appid") && StringUtils.isNotBlank(config.getAppId())) {
+      params.addProperty("appid", config.getAppId());
+    }
+    if (!params.has("mchid") && StringUtils.isNotBlank(config.getMchId())) {
+      params.addProperty("mchid", config.getMchId());
+    }
+    return params;
+  }
+
   @Override
   public DeclarationResult declare(DeclarationRequest request) throws WxPayException {
-    String response = this.payService.postV3(DECLARATION_BASE_URL.concat("/orders"), GSON.toJson(request));
+    String response = payService.postV3(url("/v3/global/customs/orders"), parameters(request).toString());
     return GSON.fromJson(response, DeclarationResult.class);
   }
 

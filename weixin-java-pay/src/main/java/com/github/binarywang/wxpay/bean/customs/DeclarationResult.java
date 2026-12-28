@@ -59,7 +59,7 @@ public class DeclarationResult implements Serializable {
    *  示例值：wxd678efh567hg6787
    * </pre>
    */
-  @SerializedName(value = "20150806125346")
+  @SerializedName(value = "out_trade_no", alternate = {"20150806125346"})
   private String outTradeNo;
 
   /**

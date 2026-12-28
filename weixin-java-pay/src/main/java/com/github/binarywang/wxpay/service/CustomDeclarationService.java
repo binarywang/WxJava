@@ -14,19 +14,17 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 public interface CustomDeclarationService {
 
   /**
-   * The constant DECLARATION_BASE_URL.
+   * 境外报关默认地址。自定义网关请通过支付配置指定。
    */
-  String DECLARATION_BASE_URL = "https://apihk.mch.weixin.qq.com/global/v3/customs";
+  String DECLARATION_BASE_URL = "https://apihk.mch.weixin.qq.com/v3/global/customs";
 
   /**
-   * <pre>
-   * 报关API
-   * 文档地址: <a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_1.shtml">...</a>
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025127">报关</a>。
+   * 拆单时须按子订单申报费用，金额单位为分。未传应用 ID、商户号时使用支付配置。
    *
-   * @param request the request
-   * @return 返回数据 declaration result
-   * @throws WxPayException the wx pay exception
+   * @param request 原支付订单号、海关编码、商户备案号及拆单信息
+   * @return 申报状态及核验机构信息
+   * @throws WxPayException 请求失败或参数处理异常
    */
   DeclarationResult declare(DeclarationRequest request) throws WxPayException;
 

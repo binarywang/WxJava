@@ -1935,4 +1935,12 @@ public interface WxPayService {
   default GlobalProfitSharingService getGlobalProfitSharingService() {
     return new com.github.binarywang.wxpay.service.impl.GlobalProfitSharingServiceImpl(this);
   }
+
+  /**
+   * @return 境外报关
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default CustomDeclarationService getCustomDeclarationService() {
+    return new com.github.binarywang.wxpay.service.impl.CustomDeclarationServiceImpl(this);
+  }
 }
