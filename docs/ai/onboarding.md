@@ -67,6 +67,8 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 ### 已经下单，只补查单和支付通知
 
+“已完成 Native 下单，查单和通知”和“已有 JSAPI 下单，只接查单和通知”都复用原订单，只导出查单与支付通知。只需要其中一项时，可以说“已有 Native 下单，只查单”或“已有 JSAPI 下单，只接支付回调”。
+
 “已有扫码支付，只接查单和通知”会选择 [pay-order-query](scenarios/pay-order-query.md) 和 [pay-notify](scenarios/pay-notify.md)。“已有扫码支付，查单还是回调”则会让用户选择其中一项。组合方案按境内普通商户 V3 生成，先核对商户模式和协议。服务商、跨境和 V2 场景需另选对应接口。
 
 ```sh

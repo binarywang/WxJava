@@ -44,24 +44,24 @@ ORDER_QUERY = re.compile(
 # A previous, timed-out or declined checkout qualifies only the adjacent follow-up.
 # Keep explicit combinations like “JSAPI 下单和查询支付状态” as two independent operations.
 ONLY = r"(?:只|仅)(?:需要?|想|要)?"
+SKIP_CREATE = (r"(?:已经?(?:有|完成|接入|实现)|不需要|不要|不用|无需|不再|禁止|不能|不|别|勿)"
+               r"(?:再次?|重新|重复)?(?:发起|新增|接入|实现|做)?")
+CHECKOUT = r"(?:出码|下单|生成二维码)"
 PRIOR_ORDER = (rf"(?:{PAY_CONTEXT}(?:订单已经?创建|已经?(?:下单|生成|接入)|下单(?:已经?接好|后|超时)|(?=[，,]?{ONLY}))"
-               rf"|已经?(?:有|接入){PAY_CONTEXT}"
-               rf"|{PAY_CHANNEL}下单(?:已经?接好|后|超时)"
-               rf"|(?:不要|不用|无需)(?:重新|重复|再次?)?(?:发起)?(?:{PAY_CONTEXT}|{PAY_CHANNEL}下单))")
+               rf"|{SKIP_CREATE}(?:{PAY_CONTEXT}{CHECKOUT}?|{PAY_CHANNEL}下单)"
+               rf"|{PAY_CONTEXT}[，,]?{SKIP_CREATE}{CHECKOUT}"
+               rf"|{PAY_CHANNEL}下单(?:已经?接好|后|超时))")
 FOLLOWUP = rf"{PRIOR_ORDER}[，,]?(?:想知道|如何|怎么|需要|{ONLY})?"
 ORDER_FOLLOWUP = re.compile(
   rf"{FOLLOWUP}(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
 NOTICE_FOLLOWUP = re.compile(
-  rf"{FOLLOWUP}(?:接入|接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:回调(?:通知)?|通知)")
+  rf"{FOLLOWUP}(?:接入|接收|接|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:回调(?:通知)?|通知)")
 STATUS_LOOKUP = rf"(?:(?:支付)?查单|{READ}(?:支付|订单|交易)(?:状态|结果))"
 STATUS_NOTICE = r"(?:接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:通知|回调)"
 STATUS_JOIN = r"(?:和|并|及|与|[、，,+]|或(?:者)?|还是)"
 STATUS_PAIR = (rf"(?:接入|接|做|补充)?(?:{STATUS_LOOKUP}{STATUS_JOIN}{STATUS_NOTICE}"
                rf"|{STATUS_NOTICE}{STATUS_JOIN}{STATUS_LOOKUP})")
 STATUS_ONLY = re.compile(FOLLOWUP + STATUS_PAIR)
-SKIP_CREATE = (r"(?:已经?有|已接入|不需要|不要|不用|无需|不再|禁止|不能|不|别|勿)"
-               r"(?:再次?|重新|重复)?(?:发起|新增|接入|实现|做)?")
-CHECKOUT = r"(?:出码|下单|生成二维码)"
 NATIVE_STATUS = re.compile(
   rf"(?P<before>{SKIP_CREATE})?(?:native|(?:微信)?扫码)支付(?:apiv3|v3)?[，,：:]?(?P<after>{SKIP_CREATE})?"
   rf"(?:接入|新增|实现)?{CHECKOUT}{STATUS_JOIN}(?:{ONLY})?{STATUS_PAIR}")

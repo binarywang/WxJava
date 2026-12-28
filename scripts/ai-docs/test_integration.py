@@ -145,6 +145,8 @@ class IntegrationTests(unittest.TestCase):
     answers = dict(merchant="direct", channel="existing", refund="no", sharing="no")
     scenarios = ["pay-order-query", "pay-notify"]
     for phrase in ("已有扫码支付，只接查单和通知", "扫码支付已下单，只做查单+回调",
+                   "已完成 Native 下单，查单和通知", "已有 JSAPI 下单，只接查单和通知",
+                   "已有小程序支付下单，只接查单和回调", "小程序支付不要重新下单，只接查单和通知",
                    "Native 扫码支付已接入，只接收支付通知和查询订单状态",
                    "已有小程序支付，只需查单并接收支付成功通知", "微信外 H5 支付只查单和支付回调"):
       with self.subTest(phrase=phrase):
@@ -184,10 +186,14 @@ class IntegrationTests(unittest.TestCase):
   def test_existing_scan_checkout_followups_do_not_create_a_new_order(self):
     for operation, phrases in {
         "pay-order-query": ("已有 Native 扫码支付，只查订单状态", "扫码支付已经下单，只需要查单",
+                            "已有 Native 下单，只查单", "不要重新 Native 下单，只查单",
+                            "已有扫码支付，不要出码，只查单",
                             "PC 网站扫码支付，只需要查询支付状态", "支付二维码已生成，只查询订单状态",
                             "Native 扫码支付下单超时，仅需查单", "JSAPI 下单已接好，只需要查单",
                             "微信扫码收款，只查订单状态", "Native 下单已接好，只查单"),
         "pay-notify": ("Native 扫码支付回调", "PC 网站扫码支付已经下单，只需要回调通知",
+                       "已有 Native 下单，只接支付回调", "已有 JSAPI 下单，只接支付回调",
+                       "已有扫码支付，不需要下单，只接支付通知", "已有扫码支付，只接支付回调，不要重新下单",
                        "已接入扫码支付，只接收回调", "扫码支付只需要接入支付结果通知",
                        "微信外 H5 支付已下单，仅处理支付通知", "扫码支付已下单，需要接收异步通知"),
         "pay-refund-notify": ("Native 扫码支付退款通知", "扫码支付已下单，只接收退款通知"),
