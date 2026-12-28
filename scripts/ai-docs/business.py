@@ -276,6 +276,38 @@ for scenario, channel in CHANNELS.items():
                         "校验 HTTP 响应键名与类型，错配应用或商户、缺少签名时不返回调起参数。"))
   RULES[scenario] = ("createOrderV3", tuple(checks))
 
+NATIVE_TENANT = ("getSessionInfo", (
+  Check("tenant_selection", ("serviceMapLookup", "null", "finally", "WxMaConfigHolder.remove", "cleanupInFinally"),
+        "核对服务端按可信租户选择独立的 WxMaService，未知租户不得回退到默认服务。",
+        "同线程交替提交两个租户和未知租户，确认异常清理且未知租户不兑换登录码。"),
+  BINDING,
+))
+
+
+def rule_for(name, target):
+  if name == "multi-tenant" and "getUserService.getSessionInfo" in target.get(
+      "cn.binarywang.wx.miniapp.api.WxMaService", ()):
+    if not any("getWxMaService" in methods for methods in target.values()):
+      return NATIVE_TENANT
+  return RULES[name]
+
+
+def service_map_lookup(source, bounds, offset):
+  """Only signal a direct lookup into a typed service map for this call's receiver."""
+  call = CALL.match(source, offset)
+  if call.start(1) != offset:
+    return None
+  receiver = re.escape(call[1])
+  before = source[bounds.header:offset]
+  lookup = re.search(r"\bWxMaService\s+" + receiver + r"\s*=\s*([\w$]+)\s*\.\s*get\s*"
+                     r"\(\s*(?!null\b)[a-zA-Z_$][\w$]*\s*\)\s*;", before)
+  if not lookup or re.search(r"\b" + receiver + r"\s*=(?!=)", before[lookup.end():]):
+    return None
+  typed = r"\bMap\s*<\s*String\s*,\s*(?:cn\.binarywang\.wx\.miniapp\.api\.)?WxMaService\s*>\s*"
+  if re.search(typed + re.escape(lookup[1]) + r"\b", before[:lookup.start()]):
+    return source.count("\n", 0, bounds.header + lookup.start(1)) + 1
+
+
 # Only fixed labels and locations leave this module. A match is not proof of a comparison or write.
 SPECIAL = {
   "scene": r"\b(?:scene|setScene|getScene)\b",
@@ -340,7 +372,7 @@ def sdk_calls(source, scenarios, ranges, *, review=False):
       continue
     method = chain.split(".")[-1]
     for name, target in active.items():
-      anchor, _ = RULES[name]
+      anchor, _ = rule_for(name, target)
       if method != anchor and not (review and method == AUTHORIZATION_METHODS.get(name)):
         continue
       if chain not in target.get(sdk, ()):
@@ -514,7 +546,12 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       site["paymentChannel"] = CHANNELS[name] if channel else "unknown"
     if channel:
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
-    observed.update(observations(source, bounds, RULES[name][1]))
+    rule = rule_for(name, scenarios[name])
+    observed.update(observations(source, bounds, rule[1]))
+    if rule is NATIVE_TENANT and chain == "getUserService.getSessionInfo":
+      line = service_map_lookup(source, bounds, offset)
+      if line:
+        observed["serviceMapLookup"] = line
     site["observed"] = observed
     if name in LAUNCH_PREFIX and channel and keyed:
       issues = launch_issues(name, keyed, bounds, offset)
@@ -544,7 +581,7 @@ def observations(source, bounds, checks):
   observed = {}
   for check in checks:
     for signal in check.signals:
-      if signal.startswith("TradeTypeEnum."):
+      if signal == "serviceMapLookup" or signal.startswith("TradeTypeEnum."):
         continue
       if signal == "cleanupInFinally":
         holder = next(label for label in check.signals if label.endswith(".remove"))
@@ -558,8 +595,8 @@ def observations(source, bounds, checks):
   return observed
 
 
-def business_review(name, locations, graph):
-  anchor, checks = RULES[name]
+def business_review(name, locations, graph, target):
+  anchor, checks = rule_for(name, target)
   selected = locations[:5]
   # Factory files can follow the caller in the module scan.
   for site, _ in selected:

@@ -495,6 +495,8 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 2. 逐项读取 checks 的 verify 和 regression。signals 是建议查找的标记。每处调用的 observed 给出同一方法体内匹配到的标记及其首次出现行号。支付渠道按每次 `createOrderV3` 的首参区分。工具能识别 `TradeTypeEnum.NATIVE` 和从 SDK 枚举静态导入的 `NATIVE`，也会检查 Mockito 的 `eq(NATIVE)`。遇到动态参数或同名变量时，需人工核对参数来源。
 3. 以 notify_amount 为例，即使看到 getTotal 和 getCurrency，也要确认数值确实与本地订单比较，并验证不一致时没有写入。对 notify_once，沿调用链查看条件更新、唯一约束和事务提交，模拟通知与查单同时到达，确认只入账一次。
 
+审查[多租户登录](scenarios/multi-tenant.md)时，Spring Boot 和 Solon 多账号组件以 `getWxMaService` 定位服务选择。原生 SDK 以 `getSessionInfo` 定位登录调用，另查 `serviceMapLookup`。普通登录也可能命中该调用，需核对租户来源与未知租户处理。
+
 审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，分两处核对。
 
 1. `business.authorization` 列出授权入口的方法名和最多 5 处生产代码位置。网站使用 `buildQrConnectUrl`，公众号和企业微信各自的授权服务使用 `buildAuthorizationUrl`。找不到对应调用时，交付清单提示复核，快照的 `gaps.missingAuthorizationUrl` 为 1。若由网关或其他模块生成地址，沿实际调用链核对。
@@ -548,6 +550,7 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | totalComparison | getTotal 附近出现比较运算或 equals 等调用 | 比较的是本地订单金额还是其他数值，是否使用正确的数值比较 |
 | conditionalWrite | 出现 putIfAbsent 等常见方法名 | 数据库事务、唯一约束和失败重试 |
 | identityPair | AppID 和 OpenID 按此顺序相邻传递 | 两者来源、持久化键和唯一约束 |
+| serviceMapLookup | 同一方法中局部 `WxMaService` 直接取自声明为 `Map<String, WxMaService>` 的映射，再用该服务登录 | 租户键是否可信、未知租户是否被拒绝。字段、工厂或跨方法选取服务时需手动追踪 |
 | cleanupInFinally | 对应的配置持有类在 finally 块内调用 remove | 该块是否覆盖目标调用及嵌套恢复路径 |
 
 工具扫描 Java 文本，忽略注释和字符串，不跟踪跨方法数据流、对象归属或事务。未发现标记时，先查看[跨方法调用路径](#跨方法调用路径)，再查找其他层的实现。测试类报告不能证明某一条回归用例已运行。

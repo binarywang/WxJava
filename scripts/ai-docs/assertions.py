@@ -3,10 +3,10 @@ from collections import Counter
 import re
 
 if __package__:
-  from .business import RULES, expression, sdk_calls
+  from .business import expression, rule_for, sdk_calls
   from .reuse import CHANNELS, method_ranges
 else:
-  from business import RULES, expression, sdk_calls
+  from business import expression, rule_for, sdk_calls
   from reuse import CHANNELS, method_ranges
 
 
@@ -32,7 +32,7 @@ def mentions(fragment, signal):
     return re.search(r"\bTradeTypeEnum\s*\.\s*" + signal.split(".")[1] + r"\b", fragment)
   if signal.startswith("set") and re.search(expression("get" + signal[3:]), fragment):
     return True
-  return signal != "cleanupInFinally" and re.search(expression(signal), fragment)
+  return signal not in ("cleanupInFinally", "serviceMapLookup") and re.search(expression(signal), fragment)
 
 
 def assertion_rows(source, bounds, checks):
@@ -115,7 +115,7 @@ def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
       row = {"line": source.count("\n", 0, bounds.declaration) + 1, "calls": [], "assertions": []}
       methods[key] = row
       hit["methods"].append(row)
-      for assertion in assertion_rows(source, bounds, RULES[name][1]):
+      for assertion in assertion_rows(source, bounds, rule_for(name, scenarios[name])[1]):
         if len(row["assertions"]) >= 16:
           hit["truncated"] = True
           break

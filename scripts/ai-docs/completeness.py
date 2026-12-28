@@ -475,7 +475,11 @@ def summarize(step, dependency, evidence, resolved):
       pending.append("核对单账号 Starter 的 HTTP 客户端配置及运行时类路径")
   scenario = step["scenario"]
   if scenario in RULES:
-    review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
+    review["business"] = business_review(scenario, evidence["business"].get(scenario, []),
+                                         evidence["graph"], evidence["targets"][scenario])
+    if scenario == "multi-tenant" and review["business"]["anchor"] == "getSessionInfo":
+      if any("serviceMapLookup" not in site["observed"] for site in review["business"]["sites"]):
+        pending.append("未定位部分登录调用的租户映射，请追踪服务来源并确认未知租户不会使用默认账号")
     checks = review_injections(review["business"], evidence, pending)
     if checks:
       review["injectionChecks"] = checks

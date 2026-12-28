@@ -67,7 +67,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
-  evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
+  evidence = {"targets": scenarios, "tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
               "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
               "agentIdType": agent_id_type, "authorizations": {},
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}

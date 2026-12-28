@@ -770,6 +770,56 @@ class PaymentConfig {
     self.assertIn("getTotal", observed)
     self.assertNotIn("totalComparison", observed)
 
+  def test_native_tenant_login_review_tracks_the_selected_service(self):
+    (self.root / "pom.xml").write_text("""<project><dependencies><dependency>
+      <groupId>com.github.binarywang</groupId><artifactId>weixin-java-miniapp</artifactId>
+      <version>4.8.7.B</version></dependency></dependencies></project>""")
+    example = plan(ROOT, self.root, None, "multi-tenant", {})["steps"][0]["examples"][0]
+    self.java.write_text(example)
+    review = self.review("multi-tenant")
+    business = review["business"]
+    self.assertEqual(business["anchor"], "getSessionInfo")
+    site, = business["sites"]
+    self.assertIn("getSessionInfo", example.splitlines()[site["line"] - 1])
+    signals = site["observed"]
+    self.assertIn("services.get(tenant)", example.splitlines()[signals["serviceMapLookup"] - 1])
+    self.assertIn("cleanupInFinally", signals)
+    self.assertIn("identityPair", signals)
+    self.assertNotIn("getWxMaService", business["checks"][0]["signals"])
+    self.assertFalse(any("未定位专项调用" in note for note in review["pending"]))
+    self.assertNotIn("serviceMapLookup", self.review("miniapp-login")["business"]["sites"][0]["observed"])
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "TenantTest.java").write_text("""import cn.binarywang.wx.miniapp.api.WxMaUserService;
+class TenantTest {
+  @Test void login(WxMaUserService users) throws Exception { verify(users).getSessionInfo(anyString()); }
+}""")
+    test, = self.review("multi-tenant")["testCandidates"]
+    self.assertEqual(test["method"], "getSessionInfo")
+
+    for replacement in ("defaultService", "services.get(tenant); ma = defaultService",
+                        "services.getOrDefault(tenant, defaultService)",
+                        'services.get("private-tenant")', "other.get(tenant)"):
+      with self.subTest(replacement=replacement):
+        self.java.write_text(example.replace("services.get(tenant)", replacement)
+                             .replace("try {", "try { WxMaService otherService = services.get(tenant);"))
+        review = self.review("multi-tenant")
+        site, = review["business"]["sites"]
+        self.assertNotIn("serviceMapLookup", site["observed"])
+        self.assertTrue(any("租户映射" in note for note in review["pending"]))
+        self.assertNotIn("private-tenant", json.dumps(review))
+
+  def test_solon_tenant_review_keeps_plugin_anchor(self):
+    (self.root / "pom.xml").write_text("""<project><dependencies><dependency>
+      <groupId>com.github.binarywang</groupId><artifactId>wx-java-miniapp-multi-solon-plugin</artifactId>
+      <version>4.8.7.B</version></dependency></dependencies></project>""")
+    example = plan(ROOT, self.root, None, "multi-tenant", {})["steps"][0]["examples"][0]
+    self.java.write_text(example)
+    business = self.review("multi-tenant")["business"]
+    self.assertEqual(business["anchor"], "getWxMaService")
+    site, = business["sites"]
+    self.assertIn("cleanupInFinally", site["observed"])
+
   def test_identity_pair_and_cleanup(self):
     self.java.write_text("""import cn.binarywang.wx.miniapp.api.WxMaService;
 class App {
