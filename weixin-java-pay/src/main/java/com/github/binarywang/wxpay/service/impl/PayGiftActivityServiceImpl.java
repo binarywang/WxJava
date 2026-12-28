@@ -50,4 +50,11 @@ public class PayGiftActivityServiceImpl implements PayGiftActivityService {
     String url = payService.getPayBaseUrl() + path + pagination(offset, limit);
     return GSON.fromJson(payService.getV3(url), PayGiftMerchantPage.class);
   }
+
+  @Override
+  public PayGiftGoodsPage listGoods(String activityId, Integer offset, Integer limit) throws WxPayException {
+    String path = String.format("/v3/marketing/paygiftactivity/activities/%s/goods", pathId(activityId));
+    String url = payService.getPayBaseUrl() + path + pagination(offset, limit);
+    return GSON.fromJson(payService.getV3(url), PayGiftGoodsPage.class);
+  }
 }
