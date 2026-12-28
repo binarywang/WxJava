@@ -67,17 +67,6 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMP
 public class WxCpOMailServiceImpl implements WxCpOaMailService {
   private final WxCpService cpService;
 
-  /**
-   * 发送普通邮件
-   * 应用可以通过该接口发送普通邮件，支持附件能力。
-   * <p>
-   * 请求方式：POST（HTTPS）
-   * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/exmail/app/compose_send?access_token=ACCESS_TOKEN">...</a>
-   *
-   * @param request 发送普通邮件请求参数
-   * @return wx cp base resp
-   * @throws WxErrorException the wx error exception
-   */
   @Override
   public WxCpBaseResp mailCommonSend(@NonNull WxCpMailCommonSendRequest request) throws WxErrorException {
     return this.mailSend(request.toJson());

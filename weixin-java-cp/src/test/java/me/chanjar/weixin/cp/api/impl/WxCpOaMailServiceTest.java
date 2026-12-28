@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailAliases;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
@@ -383,5 +384,27 @@ public class WxCpOaMailServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectNonBinaryOptionValue() throws Exception {
     service.updateMailUserOptions("member", singletonList(new WxCpMailUserOption().setType(1).setValue("2")));
+  }
+
+  @Test
+  public void mailCommonSend() throws Exception {
+    WxCpMailCommonSendRequest.TO to = new WxCpMailCommonSendRequest.TO();
+    to.setEmails(singletonList("user@example.org"));
+    WxCpMailCommonSendRequest.CC cc = new WxCpMailCommonSendRequest.CC();
+    cc.setUserIds(singletonList("member"));
+    WxCpMailCommonSendRequest.BCC bcc = new WxCpMailCommonSendRequest.BCC();
+    bcc.setUserIds(singletonList("other"));
+    WxCpMailCommonSendRequest.Attachment attachment = new WxCpMailCommonSendRequest.Attachment();
+    attachment.setFileName("example.txt");
+    attachment.setContent("YWJj");
+    WxCpMailCommonSendRequest request = WxCpMailCommonSendRequest.builder()
+      .to(to).cc(cc).bcc(bcc).subject("主题").content("正文").attachmentList(singletonList(attachment))
+      .contentType("text").enableIdTrans(0).build();
+    when(cp.post("https://api.test/cgi-bin/exmail/app/compose_send",
+      "{\"to\":{\"emails\":[\"user@example.org\"]},\"cc\":{\"userids\":[\"member\"]},"
+        + "\"bcc\":{\"userids\":[\"other\"]},\"subject\":\"主题\",\"content\":\"正文\","
+        + "\"attachment_list\":[{\"file_name\":\"example.txt\",\"content\":\"YWJj\"}],"
+        + "\"content_type\":\"text\",\"enable_id_trans\":0}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.mailCommonSend(request).success());
   }
 }

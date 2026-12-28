@@ -31,15 +31,12 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 public interface WxCpOaMailService {
 
   /**
-   * 发送普通邮件
-   * 应用可以通过该接口发送普通邮件，支持附件能力。
-   * <p>
-   * 请求方式：POST（HTTPS）
-   * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/exmail/app/compose_send?access_token=ACCESS_TOKEN">...</a>
+   * <a href="https://developer.work.weixin.qq.com/document/path/97445">发送普通邮件</a>。
+   * 收件人的邮箱和用户ID至少填写一种。正文及附件总计不超过50M，附件最多200个。
    *
    * @param request 发送普通邮件请求参数
-   * @return wx cp base resp
-   * @throws WxErrorException the wx error exception
+   * @return 发送结果
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpBaseResp mailCommonSend(@NonNull WxCpMailCommonSendRequest request) throws WxErrorException;
 
