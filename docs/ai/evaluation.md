@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 企业微信群机器人
+
+`cp-robot` 使用 Java 8 和 Maven。把生成的 `target/robot-trial/cp-robot` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/GroupNotice.md)复用 [GroupOutbox](../../scripts/ai-docs/evaluation/GroupOutbox.java) 发送纯文本通知。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case cp-robot
+python3 -B scripts/ai-docs/evaluate.py prepare target/robot-trial --case cp-robot
+```
+
+验收用真实 `WxCpGroupRobotServiceImpl` 生成消息，在 `postWithoutToken` 处模拟响应。检查群地址、UTF-8 字节限制、提醒列表、事件去重和失败登记，并在标准输出和标准错误中检查测试地址标记与示例正文。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-cp-robot.json`。生产日志、持久化和实际送达仍需按[群机器人指南](scenarios/cp-robot.md)单独核查。
+
 ## 企业微信客户联系
 
 `cp-customers` 使用 Java 8 和 Maven。把生成的 `target/customer-trial/cp-customers` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/CustomerLinks.md)复用 [Relations](../../scripts/ai-docs/evaluation/Relations.java) 合并客户列表并处理已确认的本地关系解除事件。

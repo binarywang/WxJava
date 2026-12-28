@@ -941,6 +941,29 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_cp_robot_requires_authorized_route_and_single_attempt(self):
+    self.assert_optional_exercise("cp-robot", "GroupNotice", "GroupOutbox", "群机器人", [
+      ("blank(groupId)", "false"),
+      ("claim(operator, corpId", 'claim("admin", corpId'),
+      ("claim(operator, corpId", 'claim(operator, "north"'),
+      ("corpId, groupId, eventId);", 'corpId, "ops", eventId);'),
+      ("groupId, eventId);", 'groupId, "event");'),
+      ("blank(notice.webhook)", "false"),
+      ("blank(notice.text)", "false"),
+      ("notice.text.getBytes(StandardCharsets.UTF_8).length", "notice.text.length()"),
+      ("> notice.maxBytes", ">= notice.maxBytes"),
+      ("sendText(notice.webhook, notice.text", "sendText(notice.text"),
+      ("sendText(notice.webhook,", "sendText(groupId,"),
+      ("notice.text, null, null", "notice.text.trim(), null, null"),
+      ("notice.text, null, null", 'notice.text, java.util.Collections.singletonList("@all"), null'),
+      ("notice.text, null, null", 'notice.text, null, java.util.Collections.singletonList("@all")'),
+      ("WxErrorException | RuntimeException", "WxErrorException"),
+      ("Outcome.UNKNOWN", "Outcome.INVALID"),
+      ("throw e;", "return false;"),
+      ("throw e;", "wx.getGroupRobotService().sendText(notice.webhook, notice.text, null, null); throw e;"),
+      ("    try {", "    System.out.println(notice.webhook); try {"),
+      ("    try {", "    System.err.println(notice.text); try {")])
+
   def test_cp_customers_keeps_shared_and_invisible_relationships(self):
     self.assert_optional_exercise("cp-customers", "CustomerLinks", "Relations", "客户联系", [
       ("blank(userId)", "false"),
