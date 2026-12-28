@@ -532,6 +532,48 @@ class IntegrationTests(unittest.TestCase):
       (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
       self.assertEqual(set(plan(root, None, None, "snsapi_base", {})["choices"]), {"mp-oauth", "cp-oauth"})
 
+  def test_account_routing_respects_the_product_and_credential_owner(self):
+    for phrase in ("帮我接入多个小程序登录", "不同租户使用不同小程序登录", "小程序多账号切换",
+                   "两个微信小程序共用后端", "多租户小程序登录", "WxMaMultiServices", "多租户 wx.login"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result["topic"], "multi-tenant")
+        self.assertEqual(result["dependencies"][0]["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
+        self.assertNotIn("template", result["steps"][0])
+    for phrase in ("公众号多租户", "公众号多账号切换", "支持多个公众号", "两个公众号切换"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "multi-account")
+    for phrase in ("多租户", "多账号切换", "公众号和小程序多账号", "第三方平台代多个小程序生成小程序码"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {}), guide(ROOT, "account-mode", {}))
+    delegated = plan(ROOT, None, None, "多租户", {"mode": "delegated"})
+    self.assertEqual(delegated["steps"][0]["scenario"], "open-authorize")
+    accounts = plan(ROOT, None, None, "多账号切换", {"mode": "multi", "product": "mp"})
+    self.assertEqual(accounts["steps"][0]["scenario"], "multi-account")
+    self.assertEqual(plan(ROOT, None, None, "多租户支付", {})["topic"], "payment")
+    for phrase, scenario in (("小程序登录，无需多账号", "miniapp-login"), ("生成多个小程序码", "miniapp-code"),
+                             ("多租户支付通知", "pay-notify"), ("多租户退款查询", "pay-refund-query")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
+    compound = plan(ROOT, None, None, "多个小程序登录并绑定手机号", {})
+    self.assertEqual(set(compound["choices"]), {"multi-tenant", "miniapp-phone"})
+
+  def test_account_routing_with_older_catalogs(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      target = root / "docs/ai/capabilities.json"
+      target.parent.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["clarifications"] = [group for group in data["clarifications"] if "多租户" not in group["aliases"]]
+      for row in data["capabilities"]:
+        if row["id"] == "multi-tenant":
+          row["aliases"] = ["多租户"]
+      target.write_text(json.dumps(data))
+      self.assertEqual(plan(root, None, None, "多租户", {}), guide(ROOT, "account-mode", {}))
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "multi-tenant"]
+      target.write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "多账号指南"):
+        plan(root, None, None, "多个小程序登录", {})
+
   def test_miniapp_login_and_phone_share_one_module(self):
     answers = {"entry": "miniapp-phone"}
     for phrase in ("微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",

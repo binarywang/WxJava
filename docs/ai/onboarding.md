@@ -10,6 +10,12 @@
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
+### 多账号先确认产品和凭据归属
+
+“多个小程序登录”会选择[小程序多租户](scenarios/multi-tenant.md)，核对现有的 `wx.ma.apps` 和 `WxMaMultiServices`。“公众号多租户”会选择[公众号多账号](scenarios/multi-account.md)，先查看已有的公众号配置和切换逻辑。
+
+只说“多租户”或“多账号切换”时，`plan` 和 MCP 的 `plan_integration` 会进入 `account-mode` 向导。确认是自有多个小程序后，传 `{"topic":"account-mode","answers":{"mode":"multi","product":"miniapp"}}`。如果由客户授权给第三方平台，使用 `{"topic":"account-mode","answers":{"mode":"delegated"}}` 核对[平台授权](scenarios/open-authorize.md)，不要要求客户提供小程序密钥。
+
 ### 小程序登录与手机号授权
 
 “小程序一键登录并获取手机号”会生成 `miniapp-login` 和 `miniapp-phone` 两个步骤，共用一份依赖和配置。已有登录态时只选 `miniapp-phone`。只说“手机号一键登录”时先确认是否已有登录态。

@@ -1,6 +1,11 @@
 {
   "clarifications": [
     {
+      "aliases": ["多租户", "多账号", "多账号切换"],
+      "candidates": ["multi-account", "multi-tenant", "open-authorize"],
+      "question": "谁持有应用凭据？"
+    },
+    {
       "aliases": ["订阅消息", "订阅通知"],
       "candidates": ["miniapp-subscribe", "mp-subscribe"],
       "question": "用户在哪个产品订阅了模板，小程序还是公众号？请使用该产品下的 OpenID 和模板 ID。"
@@ -623,7 +628,9 @@
       "module": "mp",
       "aliases": [
         "多公众号",
-        "多账号切换"
+        "多个公众号切换",
+        "公众号多账号",
+        "公众号多租户"
       ],
       "requires": "公众号服务已注册多个配置",
       "guide": "scenarios/multi-account.md"
@@ -633,7 +640,8 @@
       "title": "小程序多租户",
       "module": "ma",
       "aliases": [
-        "多租户",
+        "多个小程序登录",
+        "WxMaMultiServices",
         "小程序多账号",
         "多小程序"
       ],

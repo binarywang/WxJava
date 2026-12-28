@@ -349,7 +349,7 @@ def route(root, topic, catalog):
   if "answers" in intent:
     return {"topic": intent["topic"], "answers": intent["answers"]}
   candidates = intent.get("candidates", [item["id"] for item in intent.get("matches", [])])
-  if intent.get("topic") in ("payment", "login"):
+  if intent.get("topic") in ("payment", "login", "account-mode"):
     return intent["topic"]
   if len(candidates) == 1 and "question" not in intent:
     return candidates[0]

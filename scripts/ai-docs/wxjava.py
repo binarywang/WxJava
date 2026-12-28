@@ -150,9 +150,24 @@ def login_entry(text):
   return "website" if website else "app"
 
 
+def account_intent(text):
+  """An account count alone says nothing about the product or ownership of the credentials."""
+  if not re.search(r"(?:多|多个|两个|两套|不同)(?:微信)?(?:小程序(?!码|二维码)|公众号(?!模板消息|订阅通知))"
+                   r"|(?:多|多个|不同|各)租户|多(?:个)?账号", text):
+    return None
+  if re.search(r"支付|退款|商户", text):
+    return "payment"
+  miniapp = any(term in text for term in ("小程序", "wx.login", "code2session", "wxmamultiservices"))
+  if (miniapp == ("公众号" in text) or
+      re.search(r"第三方平台|代开发|代运营|授权方|企业微信|企微|微信小店", text)):
+    return "account-mode"
+  return "multi-tenant" if miniapp else "multi-account"
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
+  original = re.sub(r"(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)(?:切换)?", "", original)
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):
     return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",
@@ -244,9 +259,27 @@ def search(query, root=ROOT):
   if wrong_refund_id and keys == {"pay-refund-query"}:
     return {"question": "能从已授权的本地退款记录取得商户退款单号 out_refund_no 吗？支付订单号、交易号和 refund_id 不能直接代入。",
             "candidates": ["pay-refund-query"]}
+  account = account_intent(original)
+  if account == "account-mode":
+    return {"topic": account, "question": "谁持有应用凭据？",
+            "candidates": ["multi-account", "multi-tenant", "open-authorize"]}
+  if account:
+    # Older catalogs used unqualified aliases for both products.
+    keys.difference_update({"multi-account", "multi-tenant"})
+  if account == "payment":
+    if not any(key.startswith("pay-") for key in keys):
+      return {"topic": account, "question": "支付或退款使用哪种商户模式和协议？", "candidates": []}
+  elif account:
+    if not any(row["id"] == account for row in data["capabilities"]):
+      raise ValueError("所选版本缺少对应多账号指南，请核实产品和装配方式，勿套用单账号示例")
+    if account == "multi-tenant":
+      keys.discard("miniapp-login")
+    keys.add(account)
   for group in data["clarifications"]:
     for term in group["aliases"]:
       word = normalized(term)
+      if account and word in ("多租户", "多账号", "多账号切换"):
+        continue
       if refunds and word in ("微信支付", "退款"):
         continue
       if "pay-order-query" in keys and word == "微信支付":
