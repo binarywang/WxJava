@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -109,5 +110,32 @@ public class BusinessCircleApiTest {
   @Test(expectedExceptions = WxPayException.class)
   public void requiresPointsBrandId() throws Exception {
     service.queryPointsCommitStatus("open", "app", null, "002");
+  }
+
+  private ParkingStatusRequest parking() {
+    return new ParkingStatusRequest().setBrandId(3000000000L).setAppId("app").setOpenId("user")
+      .setPlateNumber("粤A00000").setState("IN").setTime(TIME);
+  }
+
+  @Test
+  public void syncsEntryAndExitWithoutResponseBody() throws Exception {
+    client.expect("POST_SERIAL", "/v3/businesscircle/parkings", "");
+    ParkingStatusRequest request = parking();
+    service.syncParking(request);
+    assertEquals(client.body.toString(), "{\"brandid\":3000000000,\"appid\":\"app\",\"openid\":\"user\","
+      + "\"plate_number\":\"粤A00000\",\"state\":\"IN\",\"time\":\"" + TIME + "\"}");
+    service.syncParking(request.setSubMchId("002").setState("OUT"));
+    assertEquals(client.body.get("state").getAsString(), "OUT");
+    assertEquals(client.body.get("sub_mchid").getAsString(), "002");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsUnknownParkingState() throws Exception {
+    service.syncParking(parking().setState("UNKNOWN"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresPlateNumber() throws Exception {
+    service.syncParking(parking().setPlateNumber(null));
   }
 }

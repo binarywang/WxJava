@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
+import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
@@ -63,5 +64,17 @@ public interface BusinessCircleService {
   default PointsCommitResult queryPointsCommitStatus(
     String openId, String appId, Long brandId, String subMchId) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持商圈会员待积分状态查询");
+  }
+
+  /**
+   * 商圈会员停车状态同步（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012535502">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012474127">服务商</a>）。
+   * 入场和离场分别同步，成功时微信支付返回 HTTP 204。
+   *
+   * @param request 停车状态，服务商须指定子商户号
+   * @throws WxPayException 参数无效或请求失败
+   * @throws UnsupportedOperationException 当前实现不支持此操作
+   */
+  default void syncParking(ParkingStatusRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持商圈会员停车状态同步");
   }
 }

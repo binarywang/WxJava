@@ -2,6 +2,7 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
+import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
@@ -127,5 +128,20 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
     String path = String.format("/v3/businesscircle/users/%s/points/commit_status", id);
     String url = payService.getPayBaseUrl() + path + memberQuery(appId, subMchId) + "&brandid=" + brandId;
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), PointsCommitResult.class);
+  }
+
+  @Override
+  public void syncParking(ParkingStatusRequest request) throws WxPayException {
+    requireV3();
+    if (request == null || request.getBrandId() == null || StringUtils.isAnyBlank(request.getAppId(),
+      request.getOpenId(), request.getPlateNumber(), request.getTime())
+      || (request.getSubMchId() != null && StringUtils.isBlank(request.getSubMchId()))) {
+      throw new WxPayException("停车状态须提供品牌ID、AppID、OpenID、车牌号和更新时间");
+    }
+    if (!"IN".equals(request.getState()) && !"OUT".equals(request.getState())) {
+      throw new WxPayException("停车状态仅支持 IN 或 OUT");
+    }
+    String url = payService.getPayBaseUrl() + "/v3/businesscircle/parkings";
+    payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
   }
 }
