@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
@@ -46,6 +47,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBL
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_DEL;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -363,5 +365,20 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     body.addProperty("id", id);
     body.addProperty("auth_code_id", authCodeId);
     return post(EXMAIL_PUBLICMAIL_DELETE_AUTH_CODE, body, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpMailVipPage listMailVipMembers(String cursor, Integer limit) throws WxErrorException {
+    if (limit != null && (limit < 1 || limit > 200)) {
+      throw new IllegalArgumentException("高级功能账号每页数量须为1到200");
+    }
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotEmpty(cursor)) {
+      body.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      body.addProperty("limit", limit);
+    }
+    return post(EXMAIL_VIP_LIST, body, WxCpMailVipPage.class);
   }
 }

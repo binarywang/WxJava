@@ -12,6 +12,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
@@ -276,5 +277,18 @@ public interface WxCpOaMailService {
    */
   default WxCpBaseResp deletePublicMailboxAuthCode(long id, long authCodeId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持删除公共邮箱客户端专用密码");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99318">分页查询邮箱高级功能账号</a>。
+   * 请根据 has_more 判断是否继续翻页，每页可能少于指定条数。
+   *
+   * @param cursor 上一页返回的游标，首页可为空
+   * @param limit 单页上限，默认100，最大200
+   * @return 应用可见的高级功能成员及翻页信息
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailVipPage listMailVipMembers(String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持分页查询邮箱高级功能账号");
   }
 }

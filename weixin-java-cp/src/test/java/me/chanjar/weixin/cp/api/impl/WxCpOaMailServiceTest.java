@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailAuthCodeList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
@@ -315,5 +316,22 @@ public class WxCpOaMailServiceTest {
     when(cp.post("https://api.test/cgi-bin/exmail/publicmail/delete_auth_code",
       "{\"id\":1,\"auth_code_id\":3000000000}")).thenReturn("{\"errcode\":0}");
     assertTrue(service.deletePublicMailboxAuthCode(1L, 3000000000L).success());
+  }
+
+  @Test
+  public void listMailVipMembers() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/vip/list";
+    when(cp.post(url, "{}")).thenReturn("{\"errcode\":0,\"has_more\":true,"
+      + "\"next_cursor\":\"next\",\"userid_list\":[\"member\"]}");
+    WxCpMailVipPage page = service.listMailVipMembers(null, null);
+    assertTrue(page.getHasMore());
+    assertEquals(page.getUserIdList(), singletonList("member"));
+    when(cp.post(url, "{\"cursor\":\"next\",\"limit\":200}")).thenReturn("{\"errcode\":0,\"has_more\":false}");
+    assertFalse(service.listMailVipMembers(page.getNextCursor(), 200).getHasMore());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectLargeVipPage() throws Exception {
+    service.listMailVipMembers(null, 201);
   }
 }
