@@ -115,4 +115,16 @@ public interface BrandMemberCardService {
   UserMembershipCard invalidateUserCard(
     String brandId, String cardId, String openId, String userCardCode, String invalidReason)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336986">品牌会员入会组件预授权</a>。
+   * 令牌用于小程序或H5拉起入会组件，开通结果请以查询用户会员卡为准。
+   *
+   * @param brandId 品牌ID
+   * @param cardId 模板ID
+   * @param openId 模板AppID下的用户OpenID
+   * @return 入会组件预授权令牌及过期时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  MembershipPreAuth preAuthorize(String brandId, String cardId, String openId) throws WxPayException;
 }

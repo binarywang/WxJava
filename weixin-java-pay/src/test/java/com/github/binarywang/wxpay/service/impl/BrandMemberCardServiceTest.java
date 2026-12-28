@@ -321,4 +321,18 @@ public class BrandMemberCardServiceTest {
   public void requiresUserCardNumberForInvalidation() throws Exception {
     service.invalidateUserCard("b", "c", "u", "", null);
   }
+
+  @Test
+  public void preAuthorizesMembershipComponent() throws Exception {
+    client.expect("POST", "/v3/brand/partner/card-member/pre-auth-tokens", "{\"token\":\"test-token\",\"expire_time\":\"2027-01-01T00:00:00Z\"}");
+    MembershipPreAuth result = service.preAuthorize("01", "02", "user");
+    assertEquals(client.body.toString(), "{\"brand_id\":\"01\",\"card_id\":\"02\",\"openid\":\"user\"}");
+    assertEquals(result.getToken(), "test-token");
+    assertEquals(result.getExpireTime(), "2027-01-01T00:00:00Z");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresTemplateForPreAuthorization() throws Exception {
+    service.preAuthorize("b", null, "user");
+  }
 }

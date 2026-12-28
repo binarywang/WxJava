@@ -318,4 +318,11 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String json = payService.postV3(payService.getPayBaseUrl() + path, body.toString());
     return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
   }
+
+  @Override
+  public MembershipPreAuth preAuthorize(String brandId, String cardId, String openId) throws WxPayException {
+    JsonObject body = memberIdentity(brandId, cardId, openId);
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/pre-auth-tokens";
+    return GSON.fromJson(payService.postV3(url, body.toString()), MembershipPreAuth.class);
+  }
 }
