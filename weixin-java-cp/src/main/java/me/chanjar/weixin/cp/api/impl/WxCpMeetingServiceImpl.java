@@ -570,4 +570,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingVipJobResult getVipAssignmentResult(String jobId) throws WxErrorException {
     return vipJobResult(MEETING_GET_VIP_ASSIGNMENT_RESULT, jobId);
   }
+
+  @Override
+  public WxCpMeetingVipJob submitVipRevocation(List<String> userIds) throws WxErrorException {
+    return submitVipJob(MEETING_SUBMIT_VIP_REVOCATION, userIds);
+  }
 }

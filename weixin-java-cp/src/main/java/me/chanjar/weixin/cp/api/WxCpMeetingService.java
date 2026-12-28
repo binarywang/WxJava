@@ -489,4 +489,17 @@ public interface WxCpMeetingService {
   default WxCpMeetingVipJobResult getVipAssignmentResult(String jobId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现查询分配高级功能账号结果");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99509">取消高级功能账号</a>。
+   * 仅限已配置会议调用权限的自建应用。提交后通过 getVipRevocationResult 查询执行结果。
+   *
+   * @param userIds 应用可见范围内的成员ID，一次最多100名
+   * @return 异步任务ID和无效成员ID列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingVipJob submitVipRevocation(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现取消高级功能账号");
+  }
 }
