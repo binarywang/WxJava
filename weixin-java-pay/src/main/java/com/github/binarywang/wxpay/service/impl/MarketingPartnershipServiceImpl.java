@@ -8,6 +8,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.ContentType;
@@ -49,5 +50,27 @@ public class MarketingPartnershipServiceImpl implements MarketingPartnershipServ
     post.setHeader("Idempotency-Key", idempotencyKey);
     post.setEntity(new StringEntity(body.toString(), ContentType.APPLICATION_JSON));
     return GSON.fromJson(payService.postV3(url, post), MarketingPartnership.class);
+  }
+
+  @Override
+  public PartnershipPage list(
+    AuthorizedStock stock, MarketingPartner partner, Integer offset, Integer limit) throws WxPayException {
+    checkStock(stock);
+    if ((offset != null && offset < 0) || (limit != null && (limit < 1 || limit > 50))) {
+      throw new WxPayException("页码不能为负，每页数量须为1到50");
+    }
+    StringBuilder url = new StringBuilder(payService.getPayBaseUrl()).append("/v3/marketing/partnerships");
+    url.append("?authorized_data=").append(SensitiveRequestUtils.encodeQueryValue(GSON.toJson(stock)));
+    if (partner != null) {
+      checkPartner(partner);
+      url.append("&partner=").append(SensitiveRequestUtils.encodeQueryValue(GSON.toJson(partner)));
+    }
+    if (offset != null) {
+      url.append("&offset=").append(offset);
+    }
+    if (limit != null) {
+      url.append("&limit=").append(limit);
+    }
+    return GSON.fromJson(payService.getV3(url.toString()), PartnershipPage.class);
   }
 }

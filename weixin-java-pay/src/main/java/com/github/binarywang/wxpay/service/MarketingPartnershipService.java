@@ -18,4 +18,17 @@ public interface MarketingPartnershipService {
    */
   MarketingPartnership build(
     String idempotencyKey, MarketingPartner partner, AuthorizedStock stock) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012381479">查询委托营销合作关系列表</a>（另见<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012380536">普通商户文档</a>）。
+   *
+   * @param stock 被授权的券批次
+   * @param partner 可选的合作方筛选条件
+   * @param offset 页码，从0开始
+   * @param limit 分页大小，默认20，最大50
+   * @return 合作关系和分页数据
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  PartnershipPage list(
+    AuthorizedStock stock, MarketingPartner partner, Integer offset, Integer limit) throws WxPayException;
 }
