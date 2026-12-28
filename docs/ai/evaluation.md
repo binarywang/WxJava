@@ -13,6 +13,10 @@ python3 -B scripts/ai-docs/wxjava.py exercises --scenario mp-oauth --scenario mp
 
 第一条命令将两个场景匹配到同一个 `pay-refund-followup` 项目。离线包的每条用例额外返回 `task`，指向包内的任务文件。若返回 `clarify`，先向用户确认 `question`，再用明确的需求重新查询。
 
+在 `--query` 中直接写明项目条件，例如 `Spring Boot 3 Java 17 小程序登录` 会选中 `boot3`。返回的 `constraints` 列出识别出的 Java 目标版本、Maven 或 Gradle、Spring Boot 或 Solon 及其主版本、单账号或多账号。筛选按练习项目声明精确匹配，不推断跨版本兼容性。请核对识别结果，每次描述一组目标环境。
+
+若 `Gradle Spring Boot 3 小程序登录` 返回 `no_exercise`，表示当前没有满足全部条件的练习。SDK 能力请按场景指南核对。可用 `--scenario miniapp-login` 查看全部相关项目，再单独验证目标环境。
+
 使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。
 
 评分时使用与包内 `manifest.json` 对应的完整源码，向 `score` 传入用例目录的父目录。练习与该源码的 `prepare --all` 输出一致，使用 `sourcePom` 版本，即使正式标签省略了 `.B` 也请保留任务指定版本。ZIP 不包含评分器、参考答案或构建依赖。

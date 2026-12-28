@@ -115,16 +115,28 @@ def catalog(scenarios=None, query=None):
   result = {"sdkVersion": version(), "cases": [], "scenarios": []}
   combined = {"pay-refund-followup": ["pay-refund-query", "pay-refund-notify"],
               "miniapp-login-phone": ["miniapp-login", "miniapp-phone"]}
-  covered = set()
   for case, exercise in ALL_CASES.items():
     guides = ["miniapp-login"] if exercise.name in ("Login", "WebLogin") else combined.get(case, [case])
-    covered.update(guides)
+    framework = exercise.framework
+    if case == WEB:
+      pom = ET.parse(TEMPLATES.parent / "standalone-pom.xml")
+      release = pom.findtext("./{*}properties/{*}spring-boot.version")
+      framework = f"org.springframework.boot:spring-boot-starter:{release}"
+    stack = {}
+    if framework:
+      group, _, release = framework.split(":")
+      stack["framework"] = "spring-boot" if group == "org.springframework.boot" else "solon"
+      stack["frameworkMajor"] = int(release.split(".")[0])
+    if exercise.artifact == MULTI or case == "multi-account":
+      stack["accounts"] = "multi"
+    elif exercise.name in ("Login", "WebLogin"):
+      stack["accounts"] = "single"
     result["cases"].append({
-      "case": case, "scenarios": guides, "default": case in CASES,
+      **stack, "case": case, "scenarios": guides, "default": case in CASES,
       "java": exercise.level, "build": "gradle" if case == "gradle" else "maven",
       "artifact": exercise.artifact, "configuration": case in PROPERTIES, "candidateTests": case == WEB,
     })
-  result["scenarios"] = [{"id": key, "title": titles[key], "hasExercise": key in covered} for key in titles]
+  result["scenarios"] = [{"id": key, "title": titles[key]} for key in titles]
   from wxjava import select_exercises
   return select_exercises(result, scenarios, query)
 

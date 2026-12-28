@@ -227,10 +227,31 @@ def add_exercise_listing(actions, command):
   selection.add_argument("--query", help="自然语言接入需求")
 
 
+def exercise_constraints(query):
+  """Match project declarations only, independently of the WeChat product search."""
+  text = query.casefold()
+  if re.search(r"(?:不|不要|无需|排除|非|避免)\s*(?:再|需要)?(?:使用|用|是|支持|采用)?\s*"
+               r"(?:java\s*\d|jdk|maven|gradle|(?:spring[ -]*)?boot|solon|[单多]账号)", text):
+    return None
+  versions = re.findall(r"(?<![a-z])(?:java|jdk)[ -]*(?:1\.)?(\d+)", text)
+  frameworks = re.findall(r"(?<![a-z])((?:spring[ -]*)?boot|solon)[ -]*(\d*)", text)
+  values = {
+    "java": {int(v) for v in versions},
+    "build": set(re.findall(r"maven|gradle", text)),
+    "framework": {"solon" if name == "solon" else "spring-boot" for name, _ in frameworks},
+    "frameworkMajor": {int(v) for _, v in frameworks if v},
+    "accounts": {"single" if mode == "单" else "multi" for mode in re.findall(r"([单多])账号", text)},
+  }
+  if any(len(items) > 1 for items in values.values()):
+    return None
+  return {key: next(iter(items)) for key, items in values.items() if items}
+
+
 def select_exercises(data, scenarios=None, query=None):
   """Filter either the source catalog or its offline snapshot."""
   result = {"sdkVersion": data["sdkVersion"], "cases": [], "scenarios": []}
   guides = {row["id"]: row for row in data["scenarios"]}
+  constraints = {}
   if query is not None:
     match = search(query)
     if "question" in match:
@@ -238,13 +259,20 @@ def select_exercises(data, scenarios=None, query=None):
     scenarios = [row["id"] for row in match["matches"]]
     if not scenarios:
       return {**result, "status": "no_match"}
+    constraints = exercise_constraints(query)
+    if constraints is None:
+      return {**result, "status": "clarify", "question": "请直接说明需要使用的一组技术栈和账号模式。"}
+    if constraints:
+      result["constraints"] = constraints
   selected = list(dict.fromkeys(scenarios if scenarios is not None else guides))
   unknown = set(selected) - guides.keys()
   if unknown:
     raise ValueError("未知场景 " + ", ".join(sorted(unknown)))
 
-  result["scenarios"] = [guides[key] for key in selected]
-  result["cases"] = [row for row in data["cases"] if set(row["scenarios"]).intersection(selected)]
+  result["cases"] = [row for row in data["cases"] if set(row["scenarios"]).intersection(selected)
+                     and all(row.get(key) == value for key, value in constraints.items())]
+  covered = {key for row in result["cases"] for key in row["scenarios"]}
+  result["scenarios"] = [{**guides[key], "hasExercise": key in covered} for key in selected]
   if scenarios is None:
     result["status"] = "catalog"
   elif not result["cases"]:

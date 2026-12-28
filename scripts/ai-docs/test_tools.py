@@ -588,7 +588,8 @@ class LoginTest {
         archive.extractall(tmp)
         root = Path(tmp)
         self.assertTrue(search("获取手机号", root)["matches"])
-        for options in (["--query", "查退款和退款通知"], ["--query", "微信登录"], ["--query", "xyz"],
+        for options in (["--query", "公众号多账号"], ["--query", "Spring Boot 3 小程序登录"],
+                        ["--query", "查退款和退款通知"], ["--query", "微信登录"], ["--query", "xyz"],
                         ["--scenario", "mp-oauth", "--scenario", "mp-js-sdk"], []):
           command = [sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"), "exercises"]
           result = json.loads(subprocess.check_output(command + options, cwd=tmp))

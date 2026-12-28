@@ -536,6 +536,25 @@ class EvaluationCatalogTest(unittest.TestCase):
     with self.assertRaises(ValueError):
       catalog(["mp-oauth", "unknown"])
 
+  def test_exercises_respect_explicit_project_constraints(self):
+    for stack, expected in [
+        ("Spring Boot 3.2", ["boot3"]), ("JDK 17", ["boot3"]),
+        ("Java 1.8 Gradle", ["gradle"]), ("Solon", ["solon"]),
+        ("Spring Boot 2 单账号", ["boot2", "boot2-web"]),
+        ("Spring Boot 2 多账号", ["multi-tenant"]),
+        ("Java 8 Boot 3", []), ("Gradle Spring Boot 3", []),
+        ("Spring Boot 4", []), ("Spring Boot 3 多账号", [])]:
+      with self.subTest(stack=stack):
+        result = catalog(query=stack + " 小程序登录")
+        self.assertEqual([row["case"] for row in result["cases"]], expected)
+        self.assertEqual(result["status"], "matched" if expected else "no_exercise")
+        self.assertEqual(result["scenarios"][0]["hasExercise"], bool(expected))
+    self.assertEqual([row["case"] for row in catalog(query="公众号多账号")["cases"]], ["multi-account"])
+    self.assertEqual(catalog(query="Spring Boot 2 或 Spring Boot 3 小程序登录")["status"], "clarify")
+    self.assertEqual(catalog(query="不用 Gradle 的小程序登录")["status"], "clarify")
+    self.assertEqual(catalog(query="Spring Boot 3 微信登录")["status"], "clarify")
+    self.assertEqual(catalog(query="Java 8 微信支付 V3 单笔退款查询")["status"], "matched")
+
   def test_catalog_never_falls_back_to_default_exercises(self):
     for query, status in [("微信登录", "clarify"), ("xyz", "no_match")]:
       result = catalog(query=query)
