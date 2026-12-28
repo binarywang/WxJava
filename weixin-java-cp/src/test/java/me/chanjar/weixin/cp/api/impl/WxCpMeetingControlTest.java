@@ -1,5 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Arrays;
+import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import org.testng.annotations.Test;
@@ -105,5 +107,23 @@ public class WxCpMeetingControlTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void closeScreenShareRejectsInvalidInput() throws Exception {
     service.closeScreenShare(" ", new WxCpMeetingParticipant().setTmpOpenId("t").setInstanceId(1));
+  }
+
+  @Test
+  public void manageWaitingRoomUsers() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/manage_waiting_room_users", "{\"errcode\":0}");
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t1").setInstanceId(1);
+    service.manageWaitingRoomUsers("01", Collections.singletonList(user), 3, false);
+    assertBody("{\"meetingid\":\"01\",\"operated_users\":[{\"tmp_openid\":\"t1\",\"instance_id\":1}],"
+      + "\"operate_type\":3,\"allow_rejoin\":false}");
+    service.manageWaitingRoomUsers("01", Collections.singletonList(user), 1, null);
+    assertFalse(body.has("allow_rejoin"));
+    assertEquals(body.get("operate_type").getAsInt(), 1);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void disallowsRejoinSettingWhenMovingToWaitingRoom() throws Exception {
+    WxCpMeetingParticipant user = new WxCpMeetingParticipant().setTmpOpenId("t").setInstanceId(1);
+    service.manageWaitingRoomUsers("01", Collections.singletonList(user), 2, false);
   }
 }

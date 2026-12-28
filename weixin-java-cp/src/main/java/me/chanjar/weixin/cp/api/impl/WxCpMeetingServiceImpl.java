@@ -754,4 +754,35 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public void closeScreenShare(String meetingId, WxCpMeetingParticipant user) throws WxErrorException {
     sendMeeting(MEETING_CLOSE_SCREEN_SHARE, userControl(meetingId, user));
   }
+
+  private JsonObject userControls(String meetingId, List<WxCpMeetingParticipant> users) {
+    JsonObject body = meetingRequest(meetingId);
+    if (users == null || users.isEmpty()) {
+      throw new IllegalArgumentException("请指定被操作的成员列表");
+    }
+    JsonArray targets = new JsonArray();
+    for (WxCpMeetingParticipant user : users) {
+      targets.add(participant(user));
+    }
+    body.add("operated_users", targets);
+    return body;
+  }
+
+  @Override
+  public void manageWaitingRoomUsers(
+    String meetingId, List<WxCpMeetingParticipant> users, int operateType, Boolean allowRejoin)
+    throws WxErrorException {
+    JsonObject body = userControls(meetingId, users);
+    if (operateType < 1 || operateType > 3) {
+      throw new IllegalArgumentException("等候室操作类型应为1到3");
+    }
+    body.addProperty("operate_type", operateType);
+    if (allowRejoin != null) {
+      if (operateType != 3) {
+        throw new IllegalArgumentException("仅移出等候室时可设置是否允许再次入会");
+      }
+      body.addProperty("allow_rejoin", allowRejoin);
+    }
+    sendMeeting(MEETING_MANAGE_WAITING_ROOM_USERS, body);
+  }
 }

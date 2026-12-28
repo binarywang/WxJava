@@ -715,4 +715,21 @@ public interface WxCpMeetingService {
   default void closeScreenShare(String meetingId, WxCpMeetingParticipant user) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现关闭成员屏幕共享");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98186">管理等候室成员</a>。
+   * allow_rejoin 对 MRA 设备不生效。
+   *
+   * @param meetingId 会议ID
+   * @param users 目标成员列表，每个成员均须指定会中临时ID及终端类型
+   * @param operateType 1从等候室移入会议，2从会议移入等候室，3移出等候室
+   * @param allowRejoin 移出后是否允许再次入会，仅操作3可设置，其他操作传null
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void manageWaitingRoomUsers(
+    String meetingId, List<WxCpMeetingParticipant> users, int operateType, Boolean allowRejoin)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现管理等候室成员");
+  }
 }
