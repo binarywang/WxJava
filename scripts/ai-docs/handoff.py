@@ -3,9 +3,9 @@ from collections import Counter
 import re
 
 if __package__:
-  from .doctor import configuration_keys
+  from .doctor import configuration_keys, guide_placeholders
 else:
-  from doctor import configuration_keys
+  from doctor import configuration_keys, guide_placeholders
 
 
 PREFLIGHT = {"compiled": "指南示例编译通过", "blocked": "编译预检受阻", "failed": "指南示例编译失败",
@@ -32,13 +32,9 @@ def environment_table(dependencies):
   """Read only the selected guide's simple WX placeholders, never project or process values."""
   rows = []
   for dependency in dependencies:
-    example = dependency.get("configurationExample", "").splitlines()
-    for key, number in configuration_keys(example):
-      value = example[number - 1].partition(":")[2].strip()
-      match = re.fullmatch(r"\$\{(WX_[A-Z0-9_]+)(:)?\}", value)
-      if match:
-        usage = "可省略" if match[2] else "需提供"
-        rows.append(f"| `{display_key(key)}` | `{match[1]}` | {usage} |")
+    for key, name, optional in guide_placeholders(dependency.get("configurationExample", "")):
+      usage = "可省略" if optional else "需提供"
+      rows.append(f"| `{display_key(key)}` | `{name}` | {usage} |")
   lines = ["", "## 示例环境变量", ""]
   if not rows:
     return lines + ["未找到可列出的 Starter 示例占位符，请按项目实际装配方式核对配置来源。"]

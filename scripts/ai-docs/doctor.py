@@ -165,6 +165,16 @@ def configuration_keys(lines):
     yield ".".join(item[1] for item in stack), number
 
 
+def guide_placeholders(example):
+  """Yield only simple WX placeholders and empty-default flags from guide YAML."""
+  lines = example.splitlines()
+  for key, number in configuration_keys(lines):
+    value = lines[number - 1].partition(":")[2].strip()
+    match = re.fullmatch(r"\$\{(WX_[A-Z0-9_]+)(:)?\}", value)
+    if match:
+      yield key, match[1], bool(match[2])
+
+
 def configuration_entries(path):
   """Read simple local scalar candidates. Never return the values in a report."""
   lines = path.read_text(encoding="utf-8").splitlines()

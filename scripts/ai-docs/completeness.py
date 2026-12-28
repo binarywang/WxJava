@@ -22,11 +22,12 @@ CONFIGURATION_ADVICE = {
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
   "invalidAgentId": "应用 AgentId 应绑定为 Long。核对数字范围与实际生效的配置",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
+  "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
 }
 OPPOSITE_CALLBACK = {"wx.pay.notifyurl": "WX_PAY_REFUND_NOTIFY_URL", "wx.pay.refundnotifyurl": "WX_PAY_NOTIFY_URL"}
 
 
-def configuration_issue(key, value):
+def configuration_issue(key, value, bindings):
   if key == "wx.cp.agentid":
     # Leave placeholders, custom conversion and complex YAML to the application's binder.
     if re.fullmatch(r"[+-]?[0-9]+", value):
@@ -36,8 +37,15 @@ def configuration_issue(key, value):
         return "invalidAgentId"
     elif re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]*", value):
       return "invalidAgentId"
-  if key in OPPOSITE_CALLBACK and re.fullmatch(r"\$\{" + OPPOSITE_CALLBACK[key] + r"(?::[^{}]*)?\}", value):
+  match = re.fullmatch(r"\$\{(WX_[A-Z0-9_]+)(?::[^{}]*)?\}", value)
+  if not match:
+    return None
+  if match[1] == OPPOSITE_CALLBACK.get(key):
     return "callbackPlaceholderMismatch"
+  if key in bindings and bindings[key] != match[1]:
+    prefix = key.rpartition(".")[0] + "."
+    if any(other.startswith(prefix) and name == match[1] for other, name in bindings.items()):
+      return "placeholderMismatch"
   return None
 
 
@@ -56,7 +64,7 @@ def collect(path, relative, scenarios, evidence, startup):
           if not startup and key in evidence["keys"]:
             continue
           evidence["keys"].setdefault(key, location)
-          code = configuration_issue(key, value) if startup else "includedOnly"
+          code = configuration_issue(key, value, evidence["guideBindings"]) if startup else "includedOnly"
           if code:
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
@@ -383,7 +391,8 @@ def summarize(step, dependency, evidence, resolved):
   checks = []
   relevant = [entry["key"] for entry in keys]
   if (step["scenario"] == "pay-refund" and artifact == "wx-java-pay-spring-boot-starter"
-      and evidence["configurationChecks"].get("wx.pay.refundnotifyurl", {}).get("code") == "callbackPlaceholderMismatch"):
+      and evidence["configurationChecks"].get("wx.pay.refundnotifyurl", {}).get("code")
+      in ("callbackPlaceholderMismatch", "placeholderMismatch")):
     relevant.append("wx.pay.refund-notify-url")
   for name in relevant:
     check = evidence["configurationChecks"].get(name.replace("-", ""))

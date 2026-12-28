@@ -221,7 +221,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 |---|---|
 | dependency | resolved 表示在导出清单发现建议依赖，declared 仅发现声明，unconfirmed 需核实装配方式。版本差异另见 notes |
 | configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
-| configurationChecks | 按[配置核对项](#核对配置来源与绑定)检查附加模块、数字类型和通知地址变量 |
+| configurationChecks | 按[配置核对项](#核对配置来源与绑定)检查附加模块、数字类型和示例变量映射 |
 | starterTest | 在独立的 Maven 示例工程中，单独[核对真实 Starter 启动结果](#核对测试执行记录) |
 | calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
 | business | 在适用场景按[微信业务专项审查](#微信业务专项审查)定位调用和回归用例 |
@@ -239,7 +239,10 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 |---|---|
 | includedOnly | 只在附加模块找到该键。检查启动模块是否导入这份配置、使用外部配置中心或由部署环境注入，避免重复配置 |
 | invalidAgentId | 企业微信单账号 Starter 的 `wx.cp.agent-id` 需要绑定为 `Long`。排查普通文本和超出范围的十进制整数。环境占位符需在启动时验证 |
+| placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
+
+变量名比对只检查单账号 Starter 的简单占位符，按当前场景列出相关配置键。支付复用小程序或公众号 AppID 等跨产品映射、自定义变量、嵌套占位符和动态多账号绑定需另行核对。
 
 `scope` 为 `project` 表示在启动模块发现候选，`profile` 表示它可能只在特定环境生效，`included` 表示仅见于附加模块。工具不执行 Spring 配置解析，无法判断运行时覆盖顺序。修正后重跑启动测试、更新依赖清单并在相同范围复查。`gaps.configurationChecks` 记录待核对项数，缺少新指标的旧快照需要用同版工具重建。
 

@@ -855,6 +855,36 @@ class IntegrationTests(unittest.TestCase):
         config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
         self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
 
+  def test_review_flags_another_setting_of_the_same_starter_without_values(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "app"
+      export_template(compose(ROOT, ["mp-message", "pay-jsapi"], maven_sdk="4.8.7.B"), project)
+      config = project / "src/main/resources/application-wxjava.yaml"
+      sample = config.read_text()
+
+      def review(name, baseline=None):
+        result = plan(ROOT, project, None, name, {}, review=True, with_snapshot=True, baseline=baseline)
+        for hidden in ("private-value", "WX_CUSTOM_APP"):
+          self.assertNotIn(hidden, json.dumps(result) + handoff(result, env_checklist=True)["markdown"])
+        return result
+
+      config.write_text(sample.replace("${WX_MP_SECRET}", "'${WX_MP_TOKEN:private-value}'")
+                        .replace("${WX_MP_TOKEN}", "${WX_MP_SECRET}")
+                        .replace("${WX_PAY_PRIVATE_KEY_PATH}", "${WX_PAY_PUBLIC_KEY_PATH}")
+                        .replace("${WX_PAY_APP_ID}", "${WX_MP_APP_ID}"))
+      broken = review("mp-message")
+      checks = broken["steps"][0]["review"]["configurationChecks"]
+      self.assertEqual([c["key"] for c in checks], ["wx.mp.secret", "wx.mp.token"])
+      self.assertTrue(all(c["code"] == "placeholderMismatch" and c["scope"] == "profile" for c in checks))
+      issue, = review("mp-oauth")["steps"][0]["review"]["configurationChecks"]
+      self.assertEqual(issue["key"], "wx.mp.secret")
+      issue, = review("pay-jsapi")["steps"][0]["review"]["configurationChecks"]
+      self.assertEqual(issue["key"], "wx.pay.private-key-path")
+      config.write_text(sample.replace("${WX_MP_APP_ID}", "${WX_CUSTOM_APP:private-value}"))
+      fixed = review("mp-message", broken["snapshot"])
+      self.assertNotIn("configurationChecks", fixed["steps"][0]["review"])
+      self.assertIn("configurationChecks", [item["metric"] for item in fixed["incremental"]["improvements"]])
+
   def test_payment_callback_checks_are_scoped_to_each_operation(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "app"
@@ -876,6 +906,10 @@ class IntegrationTests(unittest.TestCase):
       config.write_text(sample.replace("${WX_PAY_NOTIFY_URL}", "${private-value}"))
       self.assertFalse(checks("pay-jsapi"))
       self.assertFalse(checks("pay-refund"))
+      config.with_suffix(".properties").write_text("wx.pay.refundNotifyUrl=${WX_PAY_MCH_ID:private-value}")
+      issue, = checks("pay-refund")
+      self.assertEqual((issue["key"], issue["code"]), ("wx.pay.refund-notify-url", "placeholderMismatch"))
+      self.assertFalse(checks("pay-refund-query"))
 
   def test_only_included_module_declares_sdk(self):
     with tempfile.TemporaryDirectory() as tmp:

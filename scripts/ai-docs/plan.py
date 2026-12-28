@@ -6,7 +6,7 @@ import re
 if __package__:
   from .acceptance import compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
-  from .doctor import diagnose, files
+  from .doctor import diagnose, files, guide_placeholders
   from .http_clients import check_client
   from .business import RULES
   from .call_paths import CallGraph
@@ -20,7 +20,7 @@ if __package__:
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
-  from doctor import diagnose, files
+  from doctor import diagnose, files, guide_placeholders
   from http_clients import check_client
   from business import RULES
   from call_paths import CallGraph
@@ -41,12 +41,12 @@ ROLES = {
 }
 
 
-def candidates(project, builds, selected, steps, review):
+def candidates(project, builds, selected, steps, review, guide_bindings):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
-              "startupConfigs": [], "configurationChecks": {}, "reportInputs": set(),
+              "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
@@ -367,6 +367,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       notes.append("构建声明与导出的依赖不符，请确认启动模块、版本和 profile")
   config = (docs / "configuration.md").read_text(encoding="utf-8")
   dependencies = {}
+  guide_bindings = {}
   steps = []
   for name in dict.fromkeys(decision["scenarios"]):
     if not re.fullmatch(r"[a-z0-9-]+", name) or name not in catalog:
@@ -377,6 +378,11 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     module = row["module"]
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
+      if review:
+        # Keep the product's full mapping before narrowing the example to the requested operations.
+        for key, variable, _ in guide_placeholders(dependencies[module].get("configurationExample", "")):
+          if key.count(".") == 2:
+            guide_bindings[key.replace("-", "")] = variable
       check_configuration(dependencies[module], local, notes, decision["scenarios"])
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
@@ -394,7 +400,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": examples,
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse, evidence = candidates(project, builds, selected, steps, review)
+  reuse, evidence = candidates(project, builds, selected, steps, review, guide_bindings)
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   for step in steps:

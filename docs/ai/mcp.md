@@ -10,7 +10,7 @@
 
 要单独验证示例装配，可调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all","maven_sdk":"4.8.7.B"}`。将全部文件写入新的测试目录，运行返回的 Maven 命令，按 `maven.starterTest` [核对启动测试](templates/README.md#验证真实-starter-装配)。
 
-若企业微信或支付示例编译通过但启动测试失败，给 `plan_integration` 传入 `review=true`，按 [configurationChecks](onboarding.md#核对配置来源与绑定) 核对配置来源、AgentId 类型和通知地址变量。
+若示例编译通过但启动或联调失败，给 `plan_integration` 传入 `review=true`，按 [configurationChecks](onboarding.md#核对配置来源与绑定) 核对配置来源、AgentId 类型、同一产品的示例变量映射及通知地址。
 
 准备交付时用 `handoff=true` 获取 [Markdown 核对单](onboarding.md#生成交付清单)。其中包含配置键、预检和测试报告摘要、待联调项和上线回退建议。再传 `env_checklist=true` 可列出所选指南的示例变量名、对应配置键和是否可省略。实际部署值须另行核对。
 
