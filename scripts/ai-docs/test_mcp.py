@@ -155,6 +155,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(messaging["steps"][0]["template"]["path"], "templates/miniapp-subscribe")
     notice = await self.call(session, "get_example", scenario="miniapp-subscribe", template="service")
     self.assertIn("getSubscribeService().sendSubscribeMsg", notice["files"][0]["content"])
+    template = await self.call(session, "get_example", scenario="mp-template", template="service")
+    self.assertIn("getTemplateMsgService().sendTemplateMsg", template["files"][0]["content"])
     standalone = await self.call(session, "get_example", scenario="pay-jsapi", template="all",
                                  include_scenarios=["pay-notify"], maven_sdk="4.8.7.B", test_framework="junit5")
     self.assertEqual(standalone["testFramework"], "junit5")

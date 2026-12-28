@@ -10,6 +10,7 @@
 | [miniapp-phone 多账号](#多租户登录后绑定手机号) | [POST /wechat/miniapp/phone](multi-tenant-phone/MultiTenantPhoneController.java) | [MultiTenantPhoneService.Bindings](multi-tenant-phone/MultiTenantPhoneService.java) 按租户、应用和用户复核绑定与号码归属 |
 | [miniapp-subscribe](../scenarios/miniapp-subscribe.md) | [POST /wechat/miniapp/events/{eventId}/send](miniapp-subscribe/MiniappSubscribeController.java) | [MiniappSubscribeService.Notifications](miniapp-subscribe/MiniappSubscribeService.java) 校验发送权限与订阅授权，原子领取通知并记录结果 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
+| [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
 | [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
 | [cp-message](../scenarios/cp-message.md) | [POST /wechat/cp/events/{eventId}/send](cp-message/CpMessageController.java) | [CpMessageService.Deliveries](cp-message/CpMessageService.java) 校验发送权限、领取单人成员通知并记录结果 |
@@ -138,7 +139,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 17 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表 18 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -227,6 +228,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [手机号测试](miniapp-phone/MiniappPhoneTest.java) 从当前业务会话取得用户。JSON 只需 `phoneCode`。从相同小程序的服务端绑定取得 OpenID，确认实际 SDK 实现会传递它。绑定前核对换绑权限，在事务中规范化号码、检查归属并拒绝冲突。响应不带号码。
 - [订阅消息测试](miniapp-subscribe/MiniappSubscribeTest.java) 核对收件人、模板和字段只取自已授权事件。按实际模板替换 `thing1`，为同一应用、事件、收件人和模板实现并发去重。发送超时或受理后写回失败时，先核查原记录。
 - [网页授权测试](mp-oauth/MpOauthTest.java) 使用固定 HTTPS 回调，示例的 state 有效期为 300 秒。实现跨节点共享的一次性状态存储，校验浏览器与 AppID 后原子消费。登录时轮换会话标识，把站内目标 `/account` 换成本项目的固定页面。网关和应用日志要过滤回调查询参数。单独导出时只需提供公众号 AppID 和 Secret，组合导出 `mp-message` 时才会额外生成 `WX_MP_TOKEN` 占位符。
+- [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [企业微信登录测试](cp-oauth/CpOauthTest.java) 只使用服务端配置的 HTTPS 回调。按企业、应用和浏览器会话保存 state，300 秒内原子消费一次。登录前检查成员 UserID 和业务访问权限。将 `/account` 替换成固定站内页面，过滤网关和应用日志中的回调查询参数。
 - [企业微信应用消息测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
@@ -243,7 +245,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 16 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 17 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 
