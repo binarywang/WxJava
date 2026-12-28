@@ -21,6 +21,7 @@ public class WxCpMeetingChangeTest {
     return new Object[][]{
       {"stop_recording", WxCpConsts.MeetingChangeType.STOP_RECORDING},
       {"recording_complete", WxCpConsts.MeetingChangeType.RECORDING_COMPLETE},
+      {"meeting_room_response", WxCpConsts.MeetingChangeType.MEETING_ROOM_RESPONSE},
     };
   }
 
@@ -31,5 +32,21 @@ public class WxCpMeetingChangeTest {
     assertEquals(event.getChangeType(), expectedType);
     assertEquals(event.getMeetingId(), "0007");
     assertEquals(event.getFromUserTmpOpenId(), "tmp");
+  }
+
+  @Test
+  public void readsRoomAndMraResponses() {
+    WxCpXmlMessage room = parse("meeting_room_response",
+      "<MeetingRoomId>room</MeetingRoomId><RoomResponseStatus>0</RoomResponseStatus>");
+    assertEquals(room.getMeetingRoomId(), "room");
+    assertEquals(room.getRoomResponseStatus().intValue(), 0);
+    assertNull(room.getMraAddress());
+
+    WxCpXmlMessage mra = parse("meeting_room_response", "<MraAddress><Protocol>2</Protocol>"
+      + "<DialString><![CDATA[00123]]></DialString></MraAddress><RoomResponseStatus>3</RoomResponseStatus>");
+    assertNull(mra.getMeetingRoomId());
+    assertEquals(mra.getRoomResponseStatus().intValue(), 3);
+    assertEquals(mra.getMraAddress().getProtocol().intValue(), 2);
+    assertEquals(mra.getMraAddress().getDialString(), "00123");
   }
 }

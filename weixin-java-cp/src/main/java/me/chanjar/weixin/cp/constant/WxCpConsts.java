@@ -803,5 +803,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98402">云录制已完成事件</a>。 */
     public static final String RECORDING_COMPLETE = "recording_complete";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98783">会议室应答事件</a>。 */
+    public static final String MEETING_ROOM_RESPONSE = "meeting_room_response";
   }
 }

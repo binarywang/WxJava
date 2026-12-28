@@ -74,6 +74,14 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String enrollId;
 
+  /** 会议室应答事件中的 MRA 设备，与 MeetingRoomId 二选一。 */
+  @WxXmlAlias("MraAddress")
+  private MraAddress mraAddress;
+
+  /** 会议室应答结果。0 无应答，2 入会中，3 被拒绝，5 取消呼叫。 */
+  @WxXmlAlias("RoomResponseStatus")
+  private Integer roomResponseStatus;
+
   @WxXmlAlias("CreateTime")
   private Long createTime;
 
@@ -833,4 +841,17 @@ public class WxCpXmlMessage implements Serializable {
     private List<String> optionIds;
   }
 
+  /** 会议室连接器设备的信令地址。 */
+  @Data
+  public static class MraAddress implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 1 为 SIP，2 为 H.323。 */
+    @WxXmlAlias("Protocol")
+    private Integer protocol;
+
+    @WxXmlAlias("DialString")
+    @WxXmlCData
+    private String dialString;
+  }
 }
