@@ -4,6 +4,11 @@ import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiver;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverId;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingReceiverRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
+import org.apache.http.client.methods.HttpRequestBase;
+import org.apache.http.util.EntityUtils;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -76,5 +81,27 @@ public class GlobalProfitSharingReceiverTest {
     GlobalProfitSharingReceiverId id = new GlobalProfitSharingReceiverId().setType("PERSONAL_SUB_OPENID")
       .setAppId("wrongApp").setAccount("recipient");
     new RecordingV3PayService().getGlobalProfitSharingService().queryReceiver(id);
+  }
+
+  @Test
+  public void sendsDeleteWithJsonBodyAndNoQuery() throws Exception {
+    final HttpRequestBase[] sent = new HttpRequestBase[1];
+    RecordingV3PayService client = new RecordingV3PayService() {
+      @Override
+      public String requestV3(String url, HttpRequestBase request) {
+        assertEquals(url, request.getURI().toString());
+        sent[0] = request;
+        return null;
+      }
+    };
+    GlobalProfitSharingReceiverId id = new GlobalProfitSharingReceiverId().setType("PERSONAL_OPENID")
+      .setAppId("app").setAccount("recipient").setSubMchId("sub");
+    client.getGlobalProfitSharingService().deleteReceiver(id);
+    assertEquals(sent[0].getMethod(), "DELETE");
+    assertEquals(sent[0].getURI().toString(), "https://apihk.mch.weixin.qq.com/v3/global/profit-sharing/receivers");
+    String body = EntityUtils.toString(((HttpEntityEnclosingRequestBase) sent[0]).getEntity());
+    assertEquals(new Gson().fromJson(body, JsonObject.class), new Gson().toJsonTree(id));
+    assertTrue(body.contains("\"sub_mchid\":\"sub\""));
+    assertTrue(body.contains("\"appid\":\"app\""));
   }
 }

@@ -16,6 +16,11 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
+import org.apache.http.entity.ContentType;
+import org.apache.http.entity.StringEntity;
+
+import java.net.URI;
 
 /** 境外分账。 */
 @RequiredArgsConstructor
@@ -205,5 +210,20 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     String path = String.format("/v3/global/profit-sharing/receivers/%s", GlobalPayUtils.encode(receiver.getAccount()));
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(query);
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingReceiver.class);
+  }
+
+  @Override
+  public void deleteReceiver(GlobalProfitSharingReceiverId receiver) throws WxPayException {
+    JsonObject body = receiverParams(receiver);
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/receivers";
+    HttpEntityEnclosingRequestBase request = new HttpEntityEnclosingRequestBase() {
+      @Override
+      public String getMethod() {
+        return "DELETE";
+      }
+    };
+    request.setURI(URI.create(url));
+    request.setEntity(new StringEntity(body.toString(), ContentType.APPLICATION_JSON));
+    payService.requestV3(url, request);
   }
 }

@@ -138,4 +138,13 @@ public interface GlobalProfitSharingService {
    */
   GlobalProfitSharingReceiver queryReceiver(GlobalProfitSharingReceiverId receiver)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013027316">删除分账接收方</a>。
+   * 删除后不可继续分给该接收方。接收方身份按接口要求放入 DELETE 请求体，成功无响应体。
+   *
+   * @param receiver 待删除接收方的身份信息
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  void deleteReceiver(GlobalProfitSharingReceiverId receiver) throws WxPayException;
 }
