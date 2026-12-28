@@ -510,6 +510,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议受邀成员列表。 */
     String MEETING_GET_INVITEES = "/cgi-bin/meeting/get_invitees";
 
+    /** 更新会议受邀成员列表。 */
+    String MEETING_SET_INVITEES = "/cgi-bin/meeting/set_invitees";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

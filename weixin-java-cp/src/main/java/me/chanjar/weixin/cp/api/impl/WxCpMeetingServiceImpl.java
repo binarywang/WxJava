@@ -455,4 +455,16 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     return postMeeting(MEETING_GET_INVITEES, body, WxCpMeetingInvitees.class);
   }
+
+  @Override
+  public void setInvitees(String meetingId, List<String> userIds) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (userIds != null) {
+      if (userIds.size() > 2000 || userIds.stream().anyMatch(StringUtils::isBlank)) {
+        throw new IllegalArgumentException("受邀成员最多2000人，成员ID不能为空");
+      }
+      body.add("invitees", idObjects("userid", userIds));
+    }
+    cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_INVITEES), body.toString());
+  }
 }

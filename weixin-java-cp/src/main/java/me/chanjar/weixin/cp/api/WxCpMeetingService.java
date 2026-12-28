@@ -425,4 +425,17 @@ public interface WxCpMeetingService {
   default WxCpMeetingInvitees getInvitees(String meetingId, String cursor) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议受邀成员列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98162">更新会议受邀成员列表</a>。
+   * 成员须在应用可见范围内，实际人数上限与购买的会议室容量有关。
+   *
+   * @param meetingId 会议ID
+   * @param userIds 受邀成员ID，最多2000人，须包含会议管理员
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setInvitees(String meetingId, List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现更新会议受邀成员列表");
+  }
 }

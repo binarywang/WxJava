@@ -485,4 +485,17 @@ public class WxCpMeetingApiTest {
     service.getInvitees("01", null);
     assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
   }
+
+  @Test
+  public void sendsInvitedMembers() throws Exception {
+    expect("/cgi-bin/meeting/set_invitees", "{\"errcode\":0}");
+    service.setInvitees("01", Arrays.asList("u1", "u2"));
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("invitees").toString(), "[{\"userid\":\"u1\"},{\"userid\":\"u2\"}]");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksInviteeCount() throws Exception {
+    service.setInvitees("01", Collections.nCopies(2001, "u"));
+  }
 }
