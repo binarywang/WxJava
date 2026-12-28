@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
@@ -514,5 +515,19 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingVipJobResult getVipRevocationResult(String jobId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现查询取消高级功能账号结果");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99510">获取高级功能账号列表</a>。
+   * 仅限已配置会议调用权限的自建应用。请按 has_more 判断是否继续拉取，单页返回数量可能小于 limit。
+   *
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，默认100，最多200
+   * @return 高级功能成员列表和下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingVipUsers listVipUsers(String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取高级功能账号列表");
   }
 }

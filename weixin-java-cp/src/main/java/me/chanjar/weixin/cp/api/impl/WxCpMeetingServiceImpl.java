@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -579,5 +580,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingVipJobResult getVipRevocationResult(String jobId) throws WxErrorException {
     return vipJobResult(MEETING_GET_VIP_REVOCATION_RESULT, jobId);
+  }
+
+  @Override
+  public WxCpMeetingVipUsers listVipUsers(String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    page(body, cursor, limit, 200);
+    return postMeeting(MEETING_LIST_VIP_USERS, body, WxCpMeetingVipUsers.class);
   }
 }

@@ -26,6 +26,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipUsers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -695,5 +696,23 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getVipRevocationResultRejectsBlankJobId() throws Exception {
     service.getVipRevocationResult(" ");
+  }
+
+  @Test
+  public void usesVipCursorEvenWhenFirstPageIsShort() throws Exception {
+    expect("/cgi-bin/meeting/vip/list", "{\"has_more\":true,\"next_cursor\":\"next\",\"userid_list\":[\"u1\"]}");
+    WxCpMeetingVipUsers first = service.listVipUsers(null, null);
+    assertEquals(body.toString(), "{}");
+    assertTrue(first.getHasMore());
+    assertEquals(first.getUserIdList(), Collections.singletonList("u1"));
+    expect("/cgi-bin/meeting/vip/list", "{\"has_more\":false,\"userid_list\":[]}");
+    assertFalse(service.listVipUsers(first.getNextCursor(), 200).getHasMore());
+    assertEquals(body.get("cursor").getAsString(), "next");
+    assertEquals(body.get("limit").getAsInt(), 200);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksMeetingVipPageSize() throws Exception {
+    service.listVipUsers(null, 201);
   }
 }
