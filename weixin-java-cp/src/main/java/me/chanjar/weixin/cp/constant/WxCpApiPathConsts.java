@@ -513,6 +513,9 @@ public interface WxCpApiPathConsts {
     /** 更新会议受邀成员列表。 */
     String MEETING_SET_INVITEES = "/cgi-bin/meeting/set_invitees";
 
+    /** 分配高级功能账号。 */
+    String MEETING_SUBMIT_VIP_ASSIGNMENT = "/cgi-bin/meeting/vip/submit_batch_add_job";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

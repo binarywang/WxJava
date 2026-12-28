@@ -24,6 +24,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -633,5 +634,19 @@ public class WxCpMeetingApiTest {
     assertEquals(body.get("end_time").getAsLong(), 4000000001L);
     assertNull(last.getNextCursor());
     assertEquals(last.getMeetingIdList().length, 0);
+  }
+
+  @Test
+  public void submitVipAssignmentWithInvalidUser() throws Exception {
+    expect("/cgi-bin/meeting/vip/submit_batch_add_job", "{\"jobid\":\"0001\",\"invalid_userid_list\":[\"u2\"]}");
+    WxCpMeetingVipJob job = service.submitVipAssignment(Arrays.asList("u1", "u2"));
+    assertEquals(body.get("userid_list").toString(), "[\"u1\",\"u2\"]");
+    assertEquals(job.getJobId(), "0001");
+    assertEquals(job.getInvalidUserIdList(), Collections.singletonList("u2"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void submitVipAssignmentChecksBatchSize() throws Exception {
+    service.submitVipAssignment(Collections.nCopies(101, "u"));
   }
 }

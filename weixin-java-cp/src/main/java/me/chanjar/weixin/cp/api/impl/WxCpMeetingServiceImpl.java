@@ -27,6 +27,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -538,5 +539,20 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.addProperty("sub_meetingid", subMeetingId);
     }
     return postMeeting(MEETING_DETAIL, body, WxCpMeeting.class);
+  }
+
+  private WxCpMeetingVipJob submitVipJob(String path, List<String> userIds) throws WxErrorException {
+    checkIds(userIds);
+    if (userIds.size() > 100) {
+      throw new IllegalArgumentException("单次最多操作100名成员");
+    }
+    JsonObject body = new JsonObject();
+    body.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    return postMeeting(path, body, WxCpMeetingVipJob.class);
+  }
+
+  @Override
+  public WxCpMeetingVipJob submitVipAssignment(List<String> userIds) throws WxErrorException {
+    return submitVipJob(MEETING_SUBMIT_VIP_ASSIGNMENT, userIds);
   }
 }

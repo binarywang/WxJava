@@ -18,6 +18,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
@@ -460,5 +461,18 @@ public interface WxCpMeetingService {
   default WxCpMeeting getDetail(String meetingId, String meetingCode, String subMeetingId)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99508">分配高级功能账号</a>。
+   * 仅限已配置会议调用权限的自建应用。提交后通过 getVipAssignmentResult 查询执行结果。
+   *
+   * @param userIds 应用可见范围内的成员ID，一次最多100名
+   * @return 异步任务ID和无效成员ID列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingVipJob submitVipAssignment(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现分配高级功能账号");
   }
 }
