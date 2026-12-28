@@ -38,6 +38,18 @@ public class WxCpGridReportOrder implements Serializable {
   @SerializedName("create_time")
   private Long createTime;
 
+  /** 居民上报人名称。 */
+  @SerializedName("reporter_name")
+  private String reporterName;
+
+  /** 居民上报人手机，请勿记录。 */
+  @SerializedName("reporter_mobile")
+  private String reporterMobile;
+
+  /** 居民上报人 unionid，企业绑定微信开发者 ID 时返回。 */
+  @SerializedName("unionid")
+  private String unionId;
+
   @SerializedName("image_urls")
   private List<String> imageUrls;
 

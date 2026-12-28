@@ -99,4 +99,18 @@ public interface WxCpGridReportService {
    * @throws IllegalArgumentException 必填标识为空
    */
   WxCpGridReportStatus getResidentUserStatus(String userId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93518">查询居民上报事件列表</a>。
+   *
+   * @param beginCreateTime 筛选之后创建的工单，时间戳，可选
+   * @param beginModifyTime 筛选之后修改的工单，时间戳，可选
+   * @param cursor 上一页返回的游标，首次请求或变更查询条件时留空
+   * @param limit 每页条数，不填默认 20，最多 50
+   * @return 工单和下一页游标，游标为空表示最后一页
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 每页条数越界
+   */
+  WxCpGridReportPage listResidentOrders(
+    Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException;
 }

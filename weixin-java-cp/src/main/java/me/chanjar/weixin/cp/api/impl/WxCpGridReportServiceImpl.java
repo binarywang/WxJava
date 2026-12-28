@@ -112,4 +112,11 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportStatus getResidentUserStatus(String userId) throws WxErrorException {
     return post(RESIDENT_GET_USER_STATUS, requiredId("userid", userId), WxCpGridReportStatus.class);
   }
+
+  @Override
+  public WxCpGridReportPage listResidentOrders(
+    Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException {
+    return post(RESIDENT_GET_ORDER_LIST, filters(beginCreateTime, beginModifyTime, cursor, limit),
+      WxCpGridReportPage.class);
+  }
 }
