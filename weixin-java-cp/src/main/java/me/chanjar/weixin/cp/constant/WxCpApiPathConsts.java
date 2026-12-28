@@ -747,6 +747,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议背景列表。 */
     String MEETING_LIST_BACKGROUNDS = "/cgi-bin/meeting/layout/list_background";
 
+    /** 删除会议背景。 */
+    String MEETING_DELETE_BACKGROUND = "/cgi-bin/meeting/layout/delete_background";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

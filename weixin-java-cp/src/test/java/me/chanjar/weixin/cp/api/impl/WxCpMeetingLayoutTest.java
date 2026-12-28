@@ -293,4 +293,28 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   public void listBackgroundsRejectsInvalidInput() throws Exception {
     service.listBackgrounds("");
   }
+
+  @Test
+  public void deleteBackground() throws Exception {
+    expect("/cgi-bin/meeting/layout/delete_background", "{\"errcode\":0}");
+    service.deleteBackground("m", "01");
+    assertBody("{\"meetingid\":\"m\",\"background_id\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deleteBackgroundRejectsInvalidInput() throws Exception {
+    service.deleteBackground("m", "");
+  }
+
+  @Test
+  public void restoreBeforeDeletingSelectedBackground() throws Exception {
+    expect("/cgi-bin/meeting/layout/list_background", "{\"selected_background_id\":\"01\"}");
+    String selected = service.listBackgrounds("m").getSelectedBackgroundId();
+    expect("/cgi-bin/meeting/layout/set_default_background", "{\"errcode\":0}");
+    service.setDefaultBackground("m", "");
+    assertEquals(body.get("selected_background_id").getAsString(), "");
+    expect("/cgi-bin/meeting/layout/delete_background", "{\"errcode\":0}");
+    service.deleteBackground("m", selected);
+    assertEquals(body.get("background_id").getAsString(), "01");
+  }
 }

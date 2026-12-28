@@ -1605,4 +1605,16 @@ public interface WxCpMeetingService {
   default WxCpMeetingBackgrounds listBackgrounds(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议背景列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98853">删除会议背景</a>。
+   *
+   * @param meetingId 会议ID
+   * @param backgroundId 待删除的背景ID，使用中需先切换或恢复默认黑色背景
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deleteBackground(String meetingId, String backgroundId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现删除会议背景");
+  }
 }
