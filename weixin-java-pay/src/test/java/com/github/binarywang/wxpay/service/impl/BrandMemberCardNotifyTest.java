@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.brandmembercard.MemberCardNotifyResult;
+import com.github.binarywang.wxpay.bean.brandmembercard.PointsExchangeEvent;
+import com.github.binarywang.wxpay.bean.brandmembercard.PointsExchangeNotifyResult;
 import com.github.binarywang.wxpay.bean.brandmembercard.UserMembershipCard;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -106,5 +108,43 @@ public class BrandMemberCardNotifyTest {
   public void rejectsMissingMemberIdentity() throws Exception {
     String data = body(DELETE, CARD, null, "{\"user_card_state\":\"INVALID\"}");
     service.parseCardNotification(data, sign(data));
+  }
+
+  private static final String EXCHANGE = "BRAND_MEMBER_CARD_SP.POINT_EXCHANGE_COUPON";
+
+  private String exchangeBody(String points) {
+    return body(EXCHANGE, "point_coupon", null, IDENTITY
+      + "\"user_card_code\":\"0003\",\"appid\":\"app\",\"record_id\":\"record\","
+      + "\"exchange_coupon_template_id\":\"template\",\"product_coupon_id\":\"product\","
+      + "\"product_coupon_stock_type\":\"PRODUCT_COUPON_STOCK_TYPE_BRAND_FAVOR\",\"stock_id\":\"stock\","
+      + "\"deduct_points\":" + points + "}");
+  }
+
+  @Test
+  public void readsFullUnsignedExchangePoints() throws Exception {
+    String data = exchangeBody("18446744073709551615");
+    PointsExchangeNotifyResult result = service.parsePointsExchangeNotification(data, sign(data));
+    assertEquals(result.getRawData().getEventType(), EXCHANGE);
+    PointsExchangeEvent event = result.getResult();
+    assertEquals(event.getDeductPoints().toString(), "18446744073709551615");
+    assertEquals(event.getStockId(), "stock");
+    assertEquals(event.getRecordId(), "record");
+    assertEquals(event.getAppid(), "app");
+    assertEquals(event.getUserCardCode(), "0003");
+    assertEquals(event.getExchangeCouponTemplateId(), "template");
+    assertEquals(event.getProductCouponId(), "product");
+    assertEquals(event.getProductCouponStockType(), "PRODUCT_COUPON_STOCK_TYPE_BRAND_FAVOR");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsExchangePointsOverflow() throws Exception {
+    String data = exchangeBody("18446744073709551616");
+    service.parsePointsExchangeNotification(data, sign(data));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsInvalidExchangeSignature() throws Exception {
+    String data = exchangeBody("42");
+    service.parsePointsExchangeNotification(data + " ", sign(data));
   }
 }

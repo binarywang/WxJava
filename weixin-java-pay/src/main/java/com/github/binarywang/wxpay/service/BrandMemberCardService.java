@@ -164,4 +164,16 @@ public interface BrandMemberCardService {
    */
   MemberCardNotifyResult parseCardNotification(String notifyData, SignatureHeader header)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015878622">用户积分兑券事件通知</a>。
+   * 按兑券记录ID幂等处理，核对用户和券批次后及时同步积分兑券结果。
+   *
+   * @param notifyData 原始通知正文
+   * @param header 通知请求签名头
+   * @return 原始通知和解密后的兑券记录、消耗积分与商品券批次
+   * @throws WxPayException 验签、解密失败或通知内容不符合预期
+   */
+  PointsExchangeNotifyResult parsePointsExchangeNotification(
+    String notifyData, SignatureHeader header) throws WxPayException;
 }

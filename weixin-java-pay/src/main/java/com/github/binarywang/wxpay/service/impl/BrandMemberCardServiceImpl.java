@@ -367,22 +367,54 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
   @Override
   public MemberCardNotifyResult parseCardNotification(String notifyData, SignatureHeader header)
     throws WxPayException {
+    checkNotificationHeader(notifyData, header);
+    MemberCardNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, MemberCardNotifyResult.class, UserMembershipCard.class);
+    checkResource(notify.getRawData(), "user_card", "BRAND_MEMBER_CARD_SP.USER_CARD.CREATE",
+      "BRAND_MEMBER_CARD_SP.USER_CARD.DELETE");
+    UserMembershipCard card = notify.getResult();
+    if (card == null || StringUtils.isAnyBlank(card.getBrandId(), card.getCardId(), card.getOpenId(),
+      card.getUserCardState())) {
+      throw new WxPayException("会员卡事件通知类型或内容不符合预期");
+    }
+    return notify;
+  }
+
+  private void checkNotificationHeader(String notifyData, SignatureHeader header) throws WxPayException {
     if (header == null || StringUtils.isAnyBlank(header.getSerial(), header.getSignature(),
       header.getNonce(), header.getTimeStamp(), notifyData)) {
       throw new WxPayException("会员卡事件通知正文和签名头不能为空");
     }
-    MemberCardNotifyResult notify = payService.baseParseOrderNotifyV3Result(
-      notifyData, header, MemberCardNotifyResult.class, UserMembershipCard.class);
-    OriginNotifyResponse raw = notify.getRawData();
-    UserMembershipCard card = notify.getResult();
-    boolean isCardEvent = "BRAND_MEMBER_CARD_SP.USER_CARD.CREATE".equals(raw.getEventType())
-      || "BRAND_MEMBER_CARD_SP.USER_CARD.DELETE".equals(raw.getEventType());
-    if (!isCardEvent || !"encrypt-resource".equals(raw.getResourceType())
-      || !"user_card".equals(raw.getResource().getOriginalType())
-      || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm()) || card == null
-      || StringUtils.isAnyBlank(raw.getId(), card.getBrandId(), card.getCardId(), card.getOpenId(),
-        card.getUserCardState())) {
-      throw new WxPayException("会员卡事件通知类型或内容不符合预期");
+  }
+
+  private void checkResource(OriginNotifyResponse raw, String type, String... events) throws WxPayException {
+    if (StringUtils.isBlank(raw.getId()) || !StringUtils.equalsAny(raw.getEventType(), events)
+      || !"encrypt-resource".equals(raw.getResourceType()) || !type.equals(raw.getResource().getOriginalType())
+      || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm())) {
+      throw new WxPayException("会员卡通知类型或资源不符合预期");
+    }
+  }
+
+  private void checkIdentity(MemberCardIdentity card) throws WxPayException {
+    if (card == null || StringUtils.isAnyBlank(card.getCardId(), card.getBrandId(), card.getOpenId(),
+      card.getUserCardCode())) {
+      throw new WxPayException("缺少会员卡身份信息");
+    }
+  }
+
+  @Override
+  public PointsExchangeNotifyResult parsePointsExchangeNotification(
+    String notifyData, SignatureHeader header) throws WxPayException {
+    checkNotificationHeader(notifyData, header);
+    PointsExchangeNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, PointsExchangeNotifyResult.class, PointsExchangeEvent.class);
+    checkResource(notify.getRawData(), "point_coupon", "BRAND_MEMBER_CARD_SP.POINT_EXCHANGE_COUPON");
+    PointsExchangeEvent event = notify.getResult();
+    checkIdentity(event);
+    if (StringUtils.isAnyBlank(event.getRecordId(), event.getAppid(), event.getExchangeCouponTemplateId(),
+      event.getProductCouponId(), event.getProductCouponStockType(), event.getStockId())
+      || event.getDeductPoints() == null || event.getDeductPoints().signum() < 0 || event.getDeductPoints().bitLength() > 64) {
+      throw new WxPayException("积分兑券通知缺少兑券信息或积分值越界");
     }
     return notify;
   }
