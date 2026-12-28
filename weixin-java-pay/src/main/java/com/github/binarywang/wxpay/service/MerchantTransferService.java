@@ -104,16 +104,12 @@ public interface MerchantTransferService {
   ElectronicBillResult applyElectronicBill(ElectronicBillApplyRequest request) throws WxPayException;
 
   /**
-   * 查询转账电子回单API
-   * <p>
-   * 适用对象：直连商户
-   * 文档详见: https://pay.weixin.qq.com/doc/v3/merchant/4012716436
-   * 请求URL：https://api.mch.weixin.qq.com/v3/fund-app/mch-transfer/elecsign/out-bill-no/{out_bill_no}
-   * 请求方式：GET
+   * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012716436">商户单号查询电子回单</a>。
+   * 生成中建议间隔至少两分钟再查询。完成后下载链接有效期为十分钟，过期请重新查询。
    *
-   * @param outBillNo 商户转账单号
-   * @return electronic bill result
-   * @throws WxPayException the wx pay exception
+   * @param outBillNo 商户转账单号，传入未经编码的原文
+   * @return 生成状态、时间及完成后的文件摘要和临时下载地址
+   * @throws WxPayException 调用微信支付失败或单号无效
    */
   ElectronicBillResult queryElectronicBill(String outBillNo) throws WxPayException;
 

@@ -61,4 +61,13 @@ public class MerchantElectronicBillTest {
   public void rejectMissingMerchantOrder() throws Exception {
     service.applyElectronicBill(null);
   }
+
+  @Test
+  public void queryByMerchantNumber() throws Exception {
+    pay.expectedUrl = BASE + "/v3/fund-app/mch-transfer/elecsign/out-bill-no/abc%2F%2B%3F";
+    pay.response = "{\"state\":\"FAILED\",\"update_time\":\"" + CREATED + "\"}";
+    ElectronicBillResult result = service.queryElectronicBill("abc/+?");
+    assertEquals(result.getSignatureStatus(), "FAILED");
+    assertEquals(result.getUpdateTime(), CREATED);
+  }
 }

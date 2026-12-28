@@ -15,6 +15,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -106,8 +107,9 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
 
   @Override
   public ElectronicBillResult queryElectronicBill(String outBillNo) throws WxPayException {
+    checkBillNo(outBillNo, 32);
     String url = String.format("%s/v3/fund-app/mch-transfer/elecsign/out-bill-no/%s",
-      this.wxPayService.getPayBaseUrl(), outBillNo);
+      this.wxPayService.getPayBaseUrl(), encodeBillNo(outBillNo));
     String response = wxPayService.getV3(url);
     return GSON.fromJson(response, ElectronicBillResult.class);
   }
@@ -179,5 +181,9 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
     if (wxPayService instanceof WxPayServiceJoddHttpImpl) {
       throw new UnsupportedOperationException("Jodd 不支持微信支付 APIv3 电子回单");
     }
+  }
+
+  private String encodeBillNo(String number) {
+    return SensitiveRequestUtils.encodeQueryValue(number).replace("+", "%20");
   }
 }
