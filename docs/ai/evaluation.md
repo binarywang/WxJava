@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 企业微信客户联系
+
+`cp-customers` 使用 Java 8 和 Maven。把生成的 `target/customer-trial/cp-customers` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/CustomerLinks.md)复用 [Relations](../../scripts/ai-docs/evaluation/Relations.java) 合并客户列表并处理已确认的本地关系解除事件。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case cp-customers
+python3 -B scripts/ai-docs/evaluate.py prepare target/customer-trial --case cp-customers
+```
+
+验收使用真实 `WxCpExternalContactServiceImpl` 处理模拟响应及错误码，检查企业与成员隔离、共享客户、空列表、权限异常和事件去重。审阅后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-cp-customers.json`。练习假设解除事件已经核准，实际项目需按[客户联系指南](scenarios/cp-customers.md)核对事件来源、授权和持久化。
+
 ## 企业微信通讯录同步
 
 `cp-directory` 使用 Java 8 和 Maven。把生成的 `target/directory-trial/cp-directory` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Directory.md)复用 [Departments](../../scripts/ai-docs/evaluation/Departments.java) 合并可见部门。

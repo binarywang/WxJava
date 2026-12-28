@@ -941,6 +941,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_cp_customers_keeps_shared_and_invisible_relationships(self):
+    self.assert_optional_exercise("cp-customers", "CustomerLinks", "Relations", "客户联系", [
+      ("blank(userId)", "false"),
+      ("authorize(operator, corpId", 'authorize("admin", corpId'),
+      ("authorize(operator, corpId", 'authorize(operator, "north"'),
+      ("corpId, userId);", 'corpId, "alice");'),
+      ("listExternalContacts(userId)", "listExternalContacts(operator)"),
+      ("customers == null", "false"),
+      ("blank(externalUserId)", "false"),
+      ("Set<String> ids = new HashSet<>()", "List<String> ids = new java.util.ArrayList<>()"),
+      ("ids.add(externalUserId)", "ids.add(externalUserId.toLowerCase())"),
+      ("ids.isEmpty() || ", ""),
+      ("store.merge(grant, ids)", "(store.merge(grant, ids) || true)"),
+      ("blank(eventId)", "false"),
+      ("confirmed(operator, corpId", 'confirmed("admin", corpId'),
+      ("confirmed(operator, corpId", 'confirmed(operator, "north"'),
+      ("!blank(event.userId)", "true"),
+      ("!blank(event.externalUserId)", "true"),
+      ("event.userId, event.externalUserId", "event.externalUserId, event.userId"),
+      ("store.remove(event, corpId, event.userId, event.externalUserId)",
+       "(store.remove(event, corpId, event.userId, event.externalUserId) || true)")])
+
   def test_cp_directory_validates_scoped_trees_before_merge(self):
     self.assert_optional_exercise("cp-directory", "Directory", "Departments", "部门", [
       ("blank(operator)", "false"),
