@@ -83,7 +83,9 @@ def examples(work, cp):
     for line in matches[0].splitlines():
       if ": " in line:
         optional_refund_url = module == "pay" and line == "    refund-notify-url: ${WX_PAY_REFUND_NOTIFY_URL:}"
-        require(optional_refund_url or re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
+        client = module in ("miniapp", "mp") and line == "      http-client-type: HttpClient"
+        require(optional_refund_url or client or
+                re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
                 f"{module}: use environment placeholders")
     source = work / (module + ".yaml")
     source.write_text(matches[0].replace("${WX_CP_AGENT_ID}", "123"))
@@ -92,6 +94,12 @@ def examples(work, cp):
     if module in template_modules:
       require(matches[0].removeprefix("wx:\n") in combined, f"{module}: template configuration drift")
       subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, shared], check=True)
+    if module == "pay":
+      for scenario, expected in (("pay-jsapi", "payment"), ("pay-refund-notify", "refund"),
+                                 ("pay-refund-query", "none")):
+        config = work / (scenario + ".yaml")
+        config.write_text(compose(Path("."), [scenario], "config")["files"][0]["content"], encoding="utf-8")
+        subprocess.run(["java", "-cp", cp, "Bind", properties, "wx.pay", config, expected], check=True)
 
 
 def publish_index(source, dest):
@@ -108,12 +116,64 @@ def publish_index(source, dest):
     raise
 
 
+def compiled_accessors(data, binary_name):
+  """Read actual public instance accessor signatures, including Lombok output and overloads."""
+  from compiled_injection import Reader, class_header
+  from local_sdk import types
+
+  reader = Reader(data)
+  strings, _, flags, owner = class_header(reader)
+  require(owner == binary_name.replace(".", "/").encode(), "Unexpected SDK class " + binary_name)
+  if not flags & 0x0001:
+    return None
+  reader.take(2 * reader.number())  # interfaces
+  methods = []
+  for section in ("fields", "methods"):
+    for _ in range(reader.number()):
+      access = reader.number()
+      name, descriptor = strings[reader.number()], strings[reader.number()]
+      for _ in reader.attributes(strings):
+        pass
+      # ACC_PUBLIC, excluding static, bridge and synthetic members.
+      if section != "methods" or not access & 0x0001 or access & (0x0008 | 0x0040 | 0x1000):
+        continue
+      if not re.fullmatch(rb"(get|is|set)[A-Z_$][\w$]*", name):
+        continue
+      params, result = descriptor.decode()[1:].split(")")
+      arguments = types(params)
+      if name.startswith(b"set"):
+        if len(arguments) != 1:
+          continue
+      elif arguments or result == "V" or (name.startswith(b"is") and result not in ("Z", "Ljava/lang/Boolean;")):
+        continue
+      methods.append({"name": name.decode(), "parameters": arguments, "returnType": types(result)[0]})
+  return sorted(methods, key=lambda row: (row["name"], row["parameters"]))
+
+
+def index_accessors(folder, module, beans):
+  count = 0
+  for file in sorted((folder / "fields").glob("*.json")):
+    classes = json.loads(file.read_text(encoding="utf-8"))
+    source = Path(beans[file.stem])
+    for name, row in classes.items():
+      binary = file.stem + name[len(file.stem):].replace(".", "$")
+      path = Path(module, "target/classes", binary.replace(".", "/") + ".class")
+      if not path.is_file() or path.stat().st_mtime_ns < source.stat().st_mtime_ns:
+        continue
+      accessors = compiled_accessors(path.read_bytes(), binary)
+      if accessors is not None:
+        row["accessors"] = accessors
+        count += len(accessors)
+    file.write_text(json.dumps(classes, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+  return count
+
+
 def index(work, cp, update, catalog_only=False):
   pom = ET.parse("pom.xml")
   modules = [m.text for m in pom.findall("./{*}modules/{*}module") if m.text.startswith("weixin-java-")]
   inputs = sorted(p for module in modules for p in Path(module, "src/main/java").rglob("*.java")
                   if p.name.endswith("Service.java") or
-                  (not catalog_only and "bean" in p.parts and p.stem != "package-info"))
+                  (not catalog_only and {"bean", "config"}.intersection(p.parts) and p.stem != "package-info"))
   manifest = work / "sources.txt"
   manifest.write_text("".join(f"{p}\n" for p in inputs))
   output = work / "reference"
@@ -146,16 +206,18 @@ def index(work, cp, update, catalog_only=False):
   if catalog_only:
     print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services in {tracked}")
     return
+  accessors = 0
   for module in catalog:
     root = Path(module, "src/main/java")
     beans = {".".join(p.relative_to(root).with_suffix("").parts): str(p)
-             for p in sorted(root.rglob("*.java")) if "bean" in p.parts and p.stem != "package-info"}
+             for p in sorted(root.rglob("*.java")) if {"bean", "config"}.intersection(p.parts) and p.stem != "package-info"}
+    accessors += index_accessors(output / module, module, beans)
     (output / module / "beans.json").write_text(json.dumps(beans, indent=2) + "\n")
   (output / "modules.json").write_text(text)
   (output / "version.txt").write_text(pom.findtext("./{*}version") + "\n")
   dest = Path("target/ai-reference")
   publish_index(output, dest)
-  print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services, {count} methods in {dest}")
+  print(f"{len(catalog)} modules, {sum(map(len, catalog.values()))} services, {count} methods, {accessors} accessors in {dest}")
 
 
 def service_catalog(update):

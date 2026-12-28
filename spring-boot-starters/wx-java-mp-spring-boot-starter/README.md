@@ -28,7 +28,9 @@
 	#wx.mp.config-storage.redis.sentinel-ips=127.0.0.1:16379,127.0.0.1:26379
 	#wx.mp.config-storage.redis.sentinel-name=mymaster
     # http客户端配置
-    wx.mp.config-storage.http-client-type=HttpComponents  # http客户端类型: HttpComponents(Apache HttpClient 5.x，推荐), HttpClient(Apache HttpClient 4.x), OkHttp, JoddHttp
+    # 默认 HttpComponents 需要 Apache HttpClient 5.x 和兼容的 HttpCore 5.x。
+    # 下例选用已有的 Apache HttpClient 4.x。另可配置 OkHttp 或 JoddHttp 并提供相应依赖。
+    wx.mp.config-storage.http-client-type=HttpClient
     wx.mp.config-storage.http-proxy-host=
     wx.mp.config-storage.http-proxy-port=
     wx.mp.config-storage.http-proxy-username=

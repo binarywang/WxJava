@@ -23,6 +23,7 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 | miniapp_prefix_mismatch | 小程序单账号通常用 wx.miniapp，多账号用 wx.ma；按[配置样例](configuration.md)核对激活的 profile |
 | manual_service_with_starter | 同时发现框架集成和手动创建服务。检查是否有意覆盖、是否在不同条件生效 |
 | deprecated_in_index | 在索引中该服务的同名方法均已弃用。确认实际调用的类型和版本后再迁移 |
+| unresolved_gradle_catalog | 查看下方[Gradle 版本目录](#gradle-版本目录)，检查读取环境、目录位置、别名与版本引用。缺少信息时先导出启动模块的实际 classpath |
 | unreadable_build / unreadable_source | 检查 XML 语法及 UTF-8 编码，报告不完整 |
 
 ## Maven 多模块项目
@@ -35,10 +36,40 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 
 例如 [litemall 的父 POM](https://github.com/linlinjava/litemall/blob/a1ef964a718b7277925b19ea26afe78ea3a1d325/pom.xml) 管理小程序和支付模块的版本，[微信业务模块](https://github.com/linlinjava/litemall/blob/a1ef964a718b7277925b19ea26afe78ea3a1d325/litemall-wx-api/pom.xml) 直接声明这两个依赖。对该版本的项目根目录运行诊断，`litemall-wx-api/pom.xml` 应显示 Java 1.8、Spring Boot 2.1.5.RELEASE 和两个 4.1.0 依赖。启动模块 `litemall-all` 只引用业务模块时，继续按[跨模块检查](onboarding.md#跨模块检查)确认哪些依赖实际参与运行。
 
+## Gradle 版本目录
+
+从包含 `settings.gradle` 或 `settings.gradle.kts` 的构建根目录诊断。工具只读取扫描范围内最近的构建根目录下的 `gradle/libs.versions.toml`。遇到嵌套构建会停止向上查找。Python 3.11+ 使用内置 TOML 解析器，Python 3.9 和 3.10 的 CLI 可在工具虚拟环境安装 `python3 -m pip install 'tomli>=2,<3'`。MCP 安装时会按 Python 版本引入所需依赖。
+
+例如，项目的 `gradle/libs.versions.toml` 有如下声明。
+
+```toml
+[versions]
+wx = "4.8.7.B"
+
+[libraries]
+wx-mini = { module = "com.github.binarywang:wx-java-miniapp-spring-boot-starter", version.ref = "wx" }
+wx-open = "com.github.binarywang:weixin-java-open:4.1.0"
+```
+
+业务模块 `shop/build.gradle` 只在主代码里使用小程序 Starter。
+
+```groovy
+dependencies {
+  implementation libs.wx.mini
+  testImplementation(libs.wx.open)
+}
+```
+
+运行 `python3 scripts/ai-docs/wxjava.py doctor /absolute/shop-project`。该模块的 `gradleCatalog` 指向目录文件，`modules.miniapp` 为 `["single"]`。`dependencies` 只包含小程序 Starter 及其声明版本 4.8.7.B。Agent 可以据此复用已有 Starter，无需再添加一条字符串坐标。
+
+- 支持 Groovy、Kotlin DSL 中直接引用的 `libs.*`、`libs.bundles.*` 和启用的 Spring Boot 插件别名。支持字符串坐标、`module`、`group` 与 `name`、简单版本和 `version.ref`。未引用的库不计入结果。
+- 出现 `unresolved_gradle_catalog` 时，`detail` 为 `reader` 表示缺少解析器，`missing` 表示未找到可用的普通文件，`invalid` 表示格式或读取错误，`alias` 或 `version` 表示别名或版本未能解析。已识别的坐标保留，未核实的版本显示为 null。仅凭这类声明无法使用 `--sdk-version auto`，可传入[实际依赖清单](onboarding.md#核对实际版本)。
+- 自定义目录名、动态脚本、复杂版本约束、BOM 最终选定的版本和传递依赖需要核对 Gradle 的实际解析结果。
+
 ## 检查边界
 
 Gradle 支持常见字符串坐标、Spring Boot 插件声明、`implementation`、`api`、`compileOnly` 等写法，以及 `platform` 和 `enforcedPlatform` 引入的 WxJava、Spring Boot BOM。注释、示例字符串、测试依赖和仅供运行时使用的声明不会作为主代码可复用的依赖。使用 `provided` 或 `compileOnly` 时还要确认部署环境如何提供 SDK。
 
-诊断不会生成完整的 effective POM，也不解析动态脚本、版本目录或传递依赖。扫描 application 或 app 开头的常规 properties、分层 YAML 配置，不解析配置中心、运行参数或 YAML 合并。Java 调用检查基于文本，不能替代编译器类型分析。跳过隐藏目录、构建输出、符号链接和 test 目录下的源码。结果仅供定位，不能据此自动删除 Bean 或升级依赖。
+诊断不会生成完整的 effective POM，也不解析动态脚本或传递依赖。扫描 application 或 app 开头的常规 properties、分层 YAML 配置，不解析配置中心、运行参数或 YAML 合并。Java 调用检查基于文本，不能替代编译器类型分析。跳过隐藏目录、构建输出、符号链接和 test 目录下的源码。结果仅供定位，不能据此自动删除 Bean 或升级依赖。
 
 确定现象后可转到[排障知识库](troubleshooting/README.md)或[业务接入检查 Skill](../../skills/wxjava-integration-review/SKILL.md)。

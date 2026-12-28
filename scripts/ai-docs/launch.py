@@ -19,8 +19,10 @@ def sdk_version(requested, local, project, build=""):
   if local:
     versions = {item["version"] for item in local.artifacts}
   elif project:
-    versions = {d["version"] for row in diagnose(project)["projects"] if not build or row["build"] == build
-                for d in row["dependencies"]}
+    rows = [row for row in diagnose(project)["projects"] if not build or row["build"] == build]
+    if any(f["code"] == "unresolved_gradle_catalog" for row in rows for f in row["findings"]):
+      raise ValueError("无法完整读取 Gradle 版本目录，请提供已解析 classpath 或显式指定 --sdk-version")
+    versions = {d["version"] for row in rows for d in row["dependencies"]}
   else:
     versions = set()
   if len(versions) != 1 or None in versions:

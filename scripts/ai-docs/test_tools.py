@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from bundle import bundle, render, version_for
@@ -13,6 +14,58 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_bean_command_uses_real_public_accessors(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "bean"]
+    for name, getter in (("WxPayConfig", "getMchId"), ("WxPayNotifyV3Result$DecryptNotifyResult", "getMchid"),
+                         ("WxPayRefundNotifyV3Result.DecryptNotifyResult", "getMchid"),
+                         ("WxMaJscode2SessionResult", "getOpenid")):
+      result = json.loads(subprocess.check_output([*command, name, "--accessor", getter]))
+      self.assertEqual(result["accessors"], [{"name": getter, "parameters": [], "returnType": "java.lang.String"}])
+    rejected = subprocess.run([*command, "WxPayConfig", "--accessor", "getMchid"], capture_output=True)
+    self.assertEqual(rejected.returncode, 2)
+    self.assertNotIn(b"Traceback", rejected.stderr)
+
+  def test_accessor_index_skips_private_static_and_bridge_methods(self):
+    from check import compiled_accessors
+    with tempfile.TemporaryDirectory() as tmp:
+      source = Path(tmp) / "Demo.java"
+      source.write_text("""interface Item<T> { T getId(); }
+public class Demo implements Item<String> {
+  public String getId() { return null; }
+  public boolean isReady() { return false; }
+  public Demo setFlags(int[] value) { return this; }
+  public void setFlags(boolean value) {}
+  private void setInternal(String value) {}
+  public static String getConstant() { return null; }
+  public String getByKey(int key) { return null; }
+  public int size() { return 0; }
+}""")
+      subprocess.run(["javac", "-proc:none", str(source)], check=True)
+      data = source.with_suffix(".class").read_bytes()
+      methods = compiled_accessors(data, "Demo")
+      self.assertCountEqual(methods, [
+        {"name": "getId", "parameters": [], "returnType": "java.lang.String"},
+        {"name": "isReady", "parameters": [], "returnType": "boolean"},
+        {"name": "setFlags", "parameters": ["int[]"], "returnType": "Demo"},
+        {"name": "setFlags", "parameters": ["boolean"], "returnType": "void"}])
+      with self.assertRaises(ValueError):
+        compiled_accessors(data, "other.Demo")
+
+  def test_legacy_field_index_does_not_infer_accessors(self):
+    from api_index import Index
+    with tempfile.TemporaryDirectory() as tmp:
+      api = Path(tmp)
+      folder = api / "module"
+      (folder / "fields").mkdir(parents=True)
+      (api / "version.txt").write_text("1.2.3")
+      (api / "modules.json").write_text("{}")
+      (folder / "beans.json").write_text('{"example.Order": "Order.java"}')
+      (folder / "fields/example.Order.json").write_text('{"example.Order": {"fields": [{"name": "appid"}]}}')
+      index = Index(api)
+      self.assertNotIn("accessors", index.bean("Order"))
+      with self.assertRaisesRegex(ValueError, "未收录"):
+        index.bean("Order", "getAppid")
+
   def test_index_replacement_keeps_the_previous_tree_intact(self):
     with tempfile.TemporaryDirectory() as tmp:
       dest = Path(tmp) / "ai-reference"
@@ -176,6 +229,57 @@ class LoginTest {
       self.assertEqual(len(combined["files"]), 1)
       self.assertEqual(combined["files"][0]["content"], config)
 
+  def test_template_test_framework(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
+    options = ["pay-jsapi", "--part", "test"]
+    default = json.loads(subprocess.check_output([*command, *options]))
+    self.assertEqual(default["testFramework"], "testng")
+    junit = json.loads(subprocess.check_output([*command, *options, "--test-framework", "junit5"]))
+    self.assertEqual(junit["testFramework"], "junit5")
+    self.assertIn("org.junit.jupiter.api.Test", junit["files"][0]["content"])
+    with tempfile.TemporaryDirectory() as tmp:
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      cp = Path(tmp) / "test.txt"
+      cp.write_text(str(ROOT / f"weixin-java-miniapp/target/weixin-java-miniapp-{version}.jar"))
+      args = [*command, "miniapp-login", "--classpath-file", str(cp), "--sdk-version", "auto"]
+      self.assertEqual(json.loads(subprocess.check_output(args))["scenario"], "miniapp-login")
+      selected = json.loads(subprocess.check_output([*args, "--test-framework", "junit5"]))
+      self.assertEqual(selected["testFramework"], "junit5")
+      cp.write_text(cp.read_text() + "\nmissing.jar")
+      self.assertEqual(subprocess.run(args, capture_output=True).returncode, 2)
+    for args in (["--test-framework", "junit5"], [*options, "--test-framework", "auto"], [*options, "--sdk-version", "auto"],
+                 ["pay-jsapi", "--part", "config", "--test-framework", "junit5"]):
+      result = subprocess.run([*command, *args], capture_output=True)
+      self.assertEqual(result.returncode, 2)
+      self.assertNotIn(b"Traceback", result.stderr)
+
+  def test_maven_template_export(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      dest = folder / "standalone"
+      for args in ([], ["pay-notify", "--part", "config"], ["pay-notify", "--maven-sdk", "auto"],
+                   ["pay-notify", "--maven-sdk", "4.8.7</version>"], ["pay-notify", "--maven-sdk", "LATEST"]):
+        options = args if "--maven-sdk" in args else [*args, "--maven-sdk", "4.8.7.B"]
+        result = subprocess.run([*command, *options], capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn(b"Traceback", result.stderr)
+      options = ["miniapp-login", "pay-refund-query", "pay-refund-notify", "--maven-sdk", "4.8.7.B"]
+      result = json.loads(subprocess.check_output([*command, *options, "--dest", str(dest)]))
+      self.assertEqual(result["maven"]["sdkVersion"], "4.8.7.B")
+      self.assertEqual(result["paths"].count("pom.xml"), 1)
+      pom = ET.parse(dest / "pom.xml")
+      self.assertEqual(pom.findtext("./{*}properties/{*}wxjava.version"), "4.8.7.B")
+      direct = pom.findall("./{*}dependencies/{*}dependency")
+      actual = [(dep.findtext("{*}artifactId"), dep.findtext("{*}version")) for dep in direct
+                if dep.findtext("{*}groupId") == "com.github.binarywang"]
+      self.assertEqual(actual, [(name, "${wxjava.version}") for name in result["starters"]])
+      self.assertEqual(len(actual), 2)
+      (dest / "pom.xml").write_text("existing")
+      failed = subprocess.run([*command, *options, "--dest", str(dest)], capture_output=True)
+      self.assertEqual(failed.returncode, 2)
+      self.assertEqual((dest / "pom.xml").read_text(), "existing")
+
   def test_lifecycle(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -240,6 +344,8 @@ class LoginTest {
       self.assertIn("api/weixin-java-pay/beans.json", archive.namelist())
       self.assertIn("scripts/ai-docs/wxjava.py", archive.namelist())
       self.assertIn("scripts/ai-docs/doctor.py", archive.namelist())
+      self.assertIn("scripts/ai-docs/api_index.py", archive.namelist())
+      self.assertIn("scripts/ai-docs/gradle_catalog.py", archive.namelist())
       with tempfile.TemporaryDirectory() as tmp:
         archive.extractall(tmp)
         root = Path(tmp)
@@ -247,6 +353,14 @@ class LoginTest {
         result = json.loads(subprocess.check_output([sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"),
                                                      "template", "mp-message", "--part", "test"]))
         self.assertIn("MockMvc", result["files"][0]["content"])
+        standalone = json.loads(subprocess.check_output([sys.executable, "-B", str(root / "scripts/ai-docs/wxjava.py"),
+                                                         "template", "mp-message", "--maven-sdk", "4.8.7.B"]))
+        self.assertIn("wx-java-mp-spring-boot-starter", standalone["files"][-1]["content"])
+        self.assertEqual(standalone["files"][-1]["path"], "pom.xml")
+        self.assertEqual(standalone["maven"]["starterTest"], "example.starter.WxJavaStarterTest")
+        startup, = [row for row in standalone["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
+        self.assertIn("WxMpServiceHttpClientImpl", startup["content"])
+        self.assertNotIn("WxMaService", startup["content"])
         manage("install", root / "installed", root)
         skill = (root / "installed/wxjava/SKILL.md").read_text(encoding="utf-8")
         self.assertNotIn("/blob/develop/", skill)

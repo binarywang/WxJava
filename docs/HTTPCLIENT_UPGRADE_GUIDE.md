@@ -38,13 +38,11 @@
 ## 对现有项目的影响
 
 ### 对新项目
-- **无需任何修改**，直接使用最新版本即可
-- 支持 HttpClient 5.x 的模块会自动使用 HttpComponents (5.x)
+- 先核对对应 Starter 的默认实现和业务应用运行时依赖。选择 `HttpComponents` 时需要兼容的 Apache HttpClient 5.x 和 HttpCore 5.x。
+- 4.8.7.B 的小程序、公众号单账号 Starter 默认选择 `HttpComponents`。SDK 将 `httpclient5` 声明为 `provided`，使用方需要确认运行时已提供相关依赖。详见[启动排查](ai/troubleshooting/spring-boot.md)。
 
 ### 对现有项目
-- **向后兼容**：不需要修改任何代码
-- 如果希望继续使用 HttpClient 4.x，只需在配置中显式指定，pay 模块会自动包含 httpclient4 依赖（因为某些接口必须使用 httpclient4）
-  其他模块（mp、miniapp、cp、open、channel、qidian）如果需要使用 httpclient4，必须显式在项目中添加 httpclient4 依赖
+- 保留已验证的客户端和版本管理。使用 4.x 时确认运行时已有 `httpclient` 等所需依赖。4.8.7.B 的 mp、miniapp 模块已声明 4.x，未排除时可[显式选择 HttpClient](ai/configuration.md#小程序和公众号的-http-客户端)，无需重复引入。
 
 ## 迁移步骤
 

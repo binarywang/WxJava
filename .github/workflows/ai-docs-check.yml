@@ -41,13 +41,17 @@ jobs:
         run: scripts/ai-docs/check.sh
       - name: Check guides against released SDKs
         run: python3 -B scripts/ai-docs/check_releases.py
+      - name: Run exported MockMvc projects on Spring Boot 2 and 3
+        run: python3 -B scripts/ai-docs/check_standalone.py
       - name: Run reference integrations
         run: python3 -B scripts/ai-docs/evaluate.py baseline --report target/wxjava-reference.json
+      - name: Verify Spring MVC login wiring and submitted tests
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case boot2-web --report target/wxjava-reference-web.json
       - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('target/wxjava-reference.json') != ''
+        if: always() && hashFiles('target/wxjava-reference*.json') != ''
         with:
           name: wxjava-reference-evaluation
-          path: target/wxjava-reference.json
+          path: target/wxjava-reference*.json
           if-no-files-found: error
       - name: Test local MCP tools over stdio
         run: |

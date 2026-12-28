@@ -1,6 +1,5 @@
 """Local stdio MCP tools for a WxJava checkout or extracted AI documentation bundle."""
 import argparse
-import json
 from pathlib import Path
 import re
 import sys
@@ -11,6 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 if __package__:
+  from .api_index import Index, resolve
   from .doctor import diagnose
   from .guide import guide
   from .handoff import handoff as render_handoff
@@ -21,6 +21,7 @@ if __package__:
   from .templates import compose
   from .wxjava import ROOT, search
 else:
+  from api_index import Index, resolve
   from doctor import diagnose
   from guide import guide
   from handoff import handoff as render_handoff
@@ -32,74 +33,10 @@ else:
   from wxjava import ROOT, search
 
 
-def read(path):
-  return json.loads(path.read_text(encoding="utf-8"))
-
-
-def resolve(names, query):
-  if query in names:
-    return query
-  matches = [name for name in names if name.endswith("." + query)]
-  if not matches:
-    raise ValueError("未找到该类型，请核对版本和类名")
-  if len(matches) > 1:
-    raise ValueError("请使用全限定类名 " + ", ".join(sorted(matches)))
-  return matches[0]
-
-
 def window(items, offset, limit):
   if offset < 0 or not 1 <= limit <= 50:
     raise ValueError("offset 不能为负，limit 应在 1 到 50 之间")
   return {"total": len(items), "offset": offset, "items": items[offset:offset + limit]}
-
-
-class Index:
-  def __init__(self, path):
-    if (path / "api/version.txt").is_file():
-      path = path / "api"
-    elif (path / "target/ai-reference/version.txt").is_file():
-      path = path / "target/ai-reference"
-    if not (path / "version.txt").is_file():
-      raise ValueError("缺少索引，请先运行 scripts/ai-docs/check.sh 或解压同版 AI 文档包")
-    self.path = path
-    self.version = (path / "version.txt").read_text(encoding="utf-8").strip()
-    self.services = {name: module for module, names in read(path / "modules.json").items() for name in names}
-    self.beans = {}
-    for file in sorted(path.glob("*/beans.json")):
-      for name, source in read(file).items():
-        self.beans[name] = (file.parent, source)
-    self.cache = {}
-
-  def service(self, name):
-    name = resolve(self.services, name)
-    if name not in self.cache:
-      self.cache[name] = read(self.path / self.services[name] / (name + ".json"))
-    return self.cache[name]
-
-  def bean(self, query):
-    parts = query.replace("$", ".").split(".")
-    for end in range(len(parts), 0, -1):
-      top = ".".join(parts[:end])
-      if top not in self.beans and not any(name.endswith("." + top) for name in self.beans):
-        continue
-      name = resolve(self.beans, top)
-      folder, source = self.beans[name]
-      path = folder / "fields" / (name + ".json")
-      if not path.is_file():
-        raise ValueError("此索引没有该类型的字段信息，请重新生成或查阅 " + source)
-      types = read(path)
-      key = ".".join([name, *parts[end:]])
-      if key not in types:
-        raise ValueError("未找到该嵌套类型")
-      nested = [t for t in types if t.startswith(key + ".")]
-      return {"version": self.version, "bean": key, "source": source, "nested": nested, **types[key]}
-    raise ValueError("未找到 Bean，请使用完整包名或外部类.内部类")
-
-  def declarations(self, service, method):
-    if service not in self.services:
-      return {}
-    return {(m["name"], tuple(m["parameters"])): {k: v for k, v in m.items() if k not in ("line", "description")}
-            for m in self.service(service)["methods"] if not method or m["name"] == method}
 
 
 def create_server(project=None, previous=None, local=None, root=ROOT):
@@ -151,19 +88,29 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return {"version": index.version, **data, "methods": matches, "imports": imports}
 
   @server.tool(annotations=hints)
-  def get_bean(name: str) -> dict:
-    """查询 Bean 声明字段和显式序列化注解，支持全限定名及外部类.内部类。"""
-    return index.bean(name)
+  def get_bean(name: str, accessor: str = "") -> dict:
+    """查询 Bean 或配置类的字段、序列化注解和已编译的公开 getter/setter。支持全限定名及外部类.内部类。
+    accessor 可按精确方法名筛选重载，如 getMchId。仅含本类直接声明，接入前按业务项目的实际 JAR 核对。"""
+    return index.bean(name, accessor)
 
   @server.tool(annotations=hints)
-  def get_example(scenario: str, template: str = "", include_scenarios: Optional[list[str]] = None) -> dict:
+  def get_example(scenario: str, template: str = "", include_scenarios: Optional[list[str]] = None,
+                  maven_sdk: Optional[str] = None, test_framework: Optional[str] = None) -> dict:
     """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取 Spring MVC 模板，
     取 all、controller、service、test 或 config。include_scenarios 可追加共用同一产品账号的模板。
-    组合模板按产品合并配置，按 integration 对接现有业务组件。"""
+    组合模板按产品合并配置，按 integration 对接现有业务组件。all 或 test 可指定 test_framework 为
+    junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架），请与预检保持一致。
+    template=all 时可用 maven_sdk 指定 WxJava 版本或 auto，附带独立测试 POM。
+    若含 maven.starterTest，运行测试还会验证示例 Starter 的真实装配。只返回文件，不执行 Maven。"""
     if scenario not in guides:
       raise ValueError("未知场景，请先调用 search_capability")
     if template:
-      return {"version": index.version, **compose(root, [scenario, *(include_scenarios or [])], template)}
+      return {"version": index.version, **compose(root, [scenario, *(include_scenarios or [])], template,
+                                                 maven_sdk=maven_sdk, local=local, test_framework=test_framework)}
+    if test_framework is not None:
+      raise ValueError("选择测试框架需要 template=all 或 test")
+    if maven_sdk is not None:
+      raise ValueError("独立 Maven 测试工程需要 template=all")
     if include_scenarios:
       raise ValueError("include_scenarios 只适用于模板")
     return {"version": index.version, "scenario": scenario, "guide": guides[scenario].read_text(encoding="utf-8")}
@@ -244,9 +191,10 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     return sdk().keys(keys)
 
   @server.tool(annotations=hints)
-  def preflight_scenario(scenario: str, template: str = "") -> dict:
-    """用实际 JAR 编译指南或模板。template=main 编译 Controller 和 Service，all 包含测试。仅编译，不执行。"""
-    return preflight(root, sdk(), scenario, template)
+  def preflight_scenario(scenario: str, template: str = "", test_framework: Optional[str] = None) -> dict:
+    """用实际 JAR 编译指南或模板。template=main 编译 Controller 和 Service，all 包含测试。
+    all 可指定 test_framework 为 junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架）。仅编译，不执行。"""
+    return preflight(root, sdk(), scenario, template, test_framework=test_framework)
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,
@@ -259,6 +207,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     完整 review 时用 with_snapshot 获取验收快照，之后将 snapshot 对象传给 baseline 比较同范围的指标变化。
     handoff=true 仅返回 Markdown 交付清单，包含依赖、配置键、验收及联调建议。需完整方案时关闭此选项。
     verify 启用逐项编译，review 只读检查接入线索、业务约束、调用路径、Spring 注入、Lombok 编译产物及已有测试报告。
+    支付或退款通知预检失败时，若 compatibility.adaptation.status 为 compiled，可参考其中的 examples，并在项目中验证。
     review 时可选 compare_qualifiers，在本地比对注入点与接口实现、候选工厂的限定注解和名称，不输出原值。
     两者均启用时可用 injection_summary 汇总跨场景 injectionChecks、候选位置和 coverage。
     单项回查时关闭 injection_summary，将该项的 detailRef 传给 injection_detail。摘要的 at 从完整方案根节点回查，

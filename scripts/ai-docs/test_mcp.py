@@ -40,14 +40,32 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
               'import cn.binarywang.wx.miniapp.api.WxMaService; class OtherLogin {'
               'void lookup(WxMaService ma) { ma.getUserService().getSessionInfo(null); }}')
             extra = lib.name + "/pom.xml"
+            (lib / "application.properties").write_text("wx.miniapp.config-storage.http-client-type=OkHttp\n"
+                                                        "wx.miniapp.appid=do-not-return")
             merged = await self.call(session, "plan_integration", topic="miniapp-login", answers={},
                                      build="build.gradle", include_builds=[extra], review=True)
             self.assertEqual(merged["includedProjects"][0]["build"], extra)
             self.assertEqual(merged["includedProjects"][0]["dependencies"][0]["version"], "4.1.0")
             self.assertEqual(merged["includedProjects"][0]["mavenParents"], [lib.name + "/base/pom.xml"])
             self.assertNotEqual(merged["dependencies"][0]["resolvedVersion"], "4.1.0")
+            self.assertEqual(merged["dependencies"][0]["httpClient"]["source"], "starterDefault")
+            check, = merged["steps"][0]["review"]["configurationChecks"]
+            self.assertEqual((check["code"], check["key"], check["line"]), ("includedOnly", "wx.miniapp.appid", 2))
+            self.assertNotIn("do-not-return", json.dumps(merged))
             sites = merged["steps"][0]["review"]["business"]["sites"]
             self.assertIn(lib.name + "/OtherLogin.java", [site["file"] for site in sites])
+          with tempfile.TemporaryDirectory(dir=project) as tmp:
+            shop = Path(tmp)
+            (shop / "settings.gradle").touch()
+            (shop / "gradle").mkdir()
+            (shop / "gradle/libs.versions.toml").write_text(
+              '[libraries]\nwx-pay = "com.github.binarywang:weixin-java-pay:4.8.0"\n'
+              'unrelated = "example:do-not-return:1.2.3"')
+            (shop / "build.gradle").write_text("dependencies { implementation(libs.wx.pay) }")
+            catalog = await self.call(session, "diagnose_project")
+            module, = [p for p in catalog["projects"] if p["build"] == shop.name + "/build.gradle"]
+            self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-pay", "version": "4.8.0"}])
+            self.assertNotIn("do-not-return", json.dumps(catalog))
         else:
           await self.check_defaults(session)
 
@@ -69,15 +87,39 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                        ("get_bean", {"name": "../beans"}), ("search_api", {"query": "list", "limit": 51})]:
       self.assertTrue((await session.call_tool(tool, args)).isError)
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
+    standalone = await self.call(session, "get_example", scenario="pay-jsapi", template="all",
+                                 include_scenarios=["pay-notify"], maven_sdk="4.8.7.B", test_framework="junit5")
+    self.assertEqual(standalone["testFramework"], "junit5")
+    self.assertIn("junit-jupiter", standalone["files"][-1]["content"])
+    self.assertEqual(sum("org.junit.jupiter.api.Test" in row["content"] for row in standalone["files"]), 3)
+    self.assertEqual(standalone["maven"]["starterTest"], "example.starter.WxJavaStarterTest")
+    startup, = [row for row in standalone["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
+    self.assertIn("WxPayService.class", startup["content"])
+    self.assertIn("pay.getNotifyUrl()", startup["content"])
+    self.assertNotIn("WX_PAY_REFUND_NOTIFY_URL", startup["content"])
+    self.assertEqual(standalone["files"][-1]["content"].count("wx-java-pay-spring-boot-starter"), 1)
+    self.assertEqual(standalone["maven"]["java17"], "mvn -Pboot3 test")
+    self.assertTrue((await session.call_tool("get_example", {
+      "scenario": "pay-jsapi", "template": "all", "maven_sdk": "auto"})).isError)
+    self.assertTrue((await session.call_tool("get_example", {
+      "scenario": "pay-jsapi", "template": "test", "test_framework": "auto"})).isError)
     natural = await self.call(session, "plan_integration", topic="小程序手机号授权", answers={})
     self.assertEqual(natural["topic"], "miniapp-phone")
-    for phrase, scenario, method in (("微信退款回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
-                                     ("微信支付退款查询", "pay-refund-query", "refundQueryV3")):
+    for phrase in ("微信退款", "微信小店退款回调", "跨境支付退款查询"):
+      question = await self.call(session, "plan_integration", topic=phrase, answers={})
+      self.assertEqual(question["status"], "question")
+      self.assertNotIn("steps", question)
+    for phrase, scenario, method in (("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
+                                     ("微信支付退款单查询", "pay-refund-query", "refundQueryV3")):
       result = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual(result["topic"], scenario)
       service = await self.call(session, "get_example", scenario=scenario, template="service")
       self.assertIn("." + method + "(", service["files"][0]["content"])
       self.assertNotIn(".refundV3(", service["files"][0]["content"])
+      config = await self.call(session, "get_example", scenario=scenario, template="config")
+      yaml = config["files"][0]["content"]
+      self.assertNotIn("WX_PAY_NOTIFY_URL", yaml)
+      self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in yaml, scenario == "pay-refund-notify")
 
   async def check_tools(self, session):
     result = await self.call(session, "search_capability", query="小程序登录")
@@ -86,6 +128,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     template = await self.call(session, "get_example", scenario="miniapp-login", template="all")
     self.assertEqual({row["role"] for row in template["files"]}, {"controller", "service", "test", "config"})
     self.assertEqual(template["starter"], "wx-java-miniapp-spring-boot-starter")
+    standalone = await self.call(session, "get_example", scenario="miniapp-login", template="all", maven_sdk="auto")
+    self.assertEqual(standalone["files"][-1]["path"], "pom.xml")
+    self.assertEqual(standalone["maven"]["starterTest"], "example.starter.WxJavaStarterTest")
+    startup, = [row for row in standalone["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
+    self.assertIn("WxMaServiceHttpClientImpl", startup["content"])
+    self.assertNotIn("WxMpService", startup["content"])
+    self.assertEqual(standalone["maven"]["sdkVersion"], (ROOT / "target/ai-reference/version.txt").read_text().strip())
+    self.assertIn("wx-java-miniapp-spring-boot-starter", standalone["files"][-1]["content"])
     single = await self.call(session, "get_example", scenario="mp-message", template="controller")
     self.assertEqual(len(single["files"]), 1)
     self.assertIn("@RestController", single["files"][0]["content"])
@@ -100,6 +150,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(sorted(len(m["parameters"]) for m in method["methods"]), [1, 2])
     bean = await self.call(session, "get_bean", name="WxMaJscode2SessionResult")
     self.assertTrue(any("session_key" in field.get("SerializedName", "") for field in bean["fields"]))
+    self.assertIn("getSessionKey", [m["name"] for m in bean["accessors"]])
+    merchant = await self.call(session, "get_bean", name="WxPayConfig", accessor="getMchId")
+    self.assertEqual(merchant["accessors"], [{"name": "getMchId", "parameters": [], "returnType": "java.lang.String"}])
+    self.assertNotIn("fields", merchant)
+    self.assertTrue((await session.call_tool("get_bean", {"name": "WxPayConfig", "accessor": "getMchid"})).isError)
     amount = await self.call(session, "get_bean", name="WxPayUnifiedOrderV3Request.Amount")
     self.assertIn("total", [field["name"] for field in amount["fields"]])
     comparison = await self.call(session, "compare_versions", service="WxMaUserService", method="getPhoneNumber")
@@ -108,6 +163,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIsNone(comparison["items"][0]["before"])
     plan = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
     self.assertEqual(plan["project"]["build"], "build.gradle")
+    client = plan["dependencies"][0]["httpClient"]
+    self.assertEqual(client["status"], "missingClasses")
+    self.assertIn("org.apache.hc.core5.http.HttpEntity", client["missingClasses"])
     self.assertIn("getSessionInfo", plan["steps"][0]["examples"][0])
     self.assertEqual(plan["steps"][0]["preflight"]["status"], "unchecked")
     self.assertEqual(plan["steps"][0]["reuseEvidence"][0]["kind"], "call")
@@ -120,6 +178,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertFalse(repeat["incremental"]["improvements"])
     delivery = await self.call(session, "plan_integration", topic="miniapp-login", answers={}, handoff=True)
     self.assertIn("miniapp-login", delivery["markdown"])
+    self.assertIn("wx.miniapp.config-storage.http-client-type", delivery["markdown"])
     self.assertNotIn("steps", delivery)
     self.assertNotIn("do-not-return", json.dumps(delivery))
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")
@@ -229,6 +288,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     application = await self.call(session, "preflight_scenario", scenario="miniapp-login", template="main")
     self.assertEqual(application["status"], "failed")
     self.assertIn("file", application["diagnostics"][0])
+    tests = await self.call(session, "preflight_scenario", scenario="miniapp-login", template="all",
+                            test_framework="junit5")
+    self.assertEqual(tests["testFramework"], "junit5")
+    self.assertIn("JUnit 5", tests["next"])
     refund = await self.call(session, "get_example", scenario="pay-refund", template="service")
     self.assertIn("refundQueryV3", refund["files"][0]["content"])
     payment = await self.call(session, "get_example", scenario="pay-jsapi", template="config",

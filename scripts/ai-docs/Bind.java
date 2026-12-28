@@ -17,7 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 
 class Bind {
-  private static void verifyPayUrls(FileSystemResource resource, String refundUrl) throws Exception {
+  private static void verifyPayUrls(FileSystemResource resource, boolean payment, boolean refund, String refundUrl)
+      throws Exception {
     String paymentUrl = "https://example.invalid/payment";
     Map<String, Object> values = new HashMap<>();
     values.put("WX_PAY_NOTIFY_URL", paymentUrl);
@@ -30,7 +31,8 @@ class Bind {
     Binder binder = new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(sources));
     WxPayProperties properties = binder.bind("wx.pay", Bindable.of(WxPayProperties.class)).get();
     WxPayConfig config = new WxPayAutoConfiguration(properties).wxPayService().getConfig();
-    if (!paymentUrl.equals(config.getNotifyUrl()) || !Objects.equals(refundUrl, config.getRefundNotifyUrl())) {
+    if (!Objects.equals(payment ? paymentUrl : null, config.getNotifyUrl())
+        || !Objects.equals(refund ? refundUrl : null, config.getRefundNotifyUrl())) {
       throw new IllegalStateException("Payment and refund callback URLs must bind independently");
     }
   }
@@ -48,8 +50,10 @@ class Bind {
     new Binder(ConfigurationPropertySources.from(new YamlPropertySourceLoader().load("wx", resource)))
       .bind(prefix, Bindable.of(type), new NoUnboundElementsBindHandler(BindHandler.DEFAULT)).get();
     if (type == WxPayProperties.class) {
-      verifyPayUrls(resource, null);
-      verifyPayUrls(resource, "https://example.invalid/refund");
+      boolean payment = args.length == 3 || "payment".equals(args[3]);
+      boolean refund = args.length == 3 || "refund".equals(args[3]);
+      verifyPayUrls(resource, payment, refund, null);
+      verifyPayUrls(resource, payment, refund, "https://example.invalid/refund");
     }
     System.out.println(type.getSimpleName() + " OK");
   }

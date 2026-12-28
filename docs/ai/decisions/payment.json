@@ -2,9 +2,10 @@
   "start": "merchant",
   "steps": {
     "merchant": {
-      "question": "收款使用哪种商户模式？",
+      "question": "支付或退款使用哪种商户模式和协议？",
       "options": {
-        "direct": ["普通商户 V3", "@channel"],
+        "direct": ["境内普通商户 V3", "@channel"],
+        "global": ["境外交易", "!先确认境外直连或机构模式、子商户和币种。退款请在实际版本中核对 WxPayService.getGlobalRefundService() 与 GlobalRefundService 的查询和通知方法，勿套用境内人民币示例。"],
         "partner": ["服务商及子商户", "!查询 WxPayService 的服务商下单与回调声明，核对子商户及子应用信息。现有普通商户示例不适用。"],
         "legacy": ["现有 V2 集成", "!先核对现有 V2 协议与迁移目标，不混用 V3 的请求和通知类型。"]
       }

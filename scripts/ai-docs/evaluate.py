@@ -1,5 +1,7 @@
 """Generate and score trusted WxJava coding exercises without executing candidate build scripts."""
 import argparse
+from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,7 @@ import subprocess
 import tempfile
 from typing import NamedTuple, Optional
 import xml.etree.ElementTree as ET
+from zipfile import BadZipFile, ZipFile
 
 from doctor import ROOT, dependencies
 
@@ -48,6 +51,12 @@ CASES = {
   "mp-message": Exercise(8, "weixin-java-mp", name="Message", component="Inbox"),
   "multi-account": Exercise(8, "weixin-java-mp", name="Account", component=None),
 }
+# Preserve the original default set for repeated trials. Web exercises also execute candidate tests.
+WEB = "boot2-web"
+ALL_CASES = {**CASES, WEB: Exercise(8, STARTER, name="WebLogin")}
+PROPERTIES[WEB] = PROPERTIES["boot2"] + "wx.miniapp.config-storage.http-client-type=HttpClient\n"
+BRIDGE = JAVA / "wxjava/SessionBridge.java"
+WEB_TEST = Path("src/test/java/example/wxjava/MiniappLoginTest.java")
 
 
 def version():
@@ -71,7 +80,44 @@ def task(case, level, name):
 """
 
 
+def web_fixture(solved):
+  from templates import add_maven, compose
+  files = {Path("TASK.md"): (TEMPLATES / "WebLogin.md").read_text(encoding="utf-8"),
+           JAVA / "ShopApplication.java": (TEMPLATES / "ShopApplication.java").read_text(encoding="utf-8"),
+           JAVA / "Sessions.java": (TEMPLATES / "Sessions.java").read_text(encoding="utf-8")}
+  if solved:
+    # WebLogin.md targets ShopApplication with application.properties. Its test scope
+    # must stay independent of the standalone project's YAML and mock business beans.
+    result = compose(ROOT, ["miniapp-login"])
+    files[BRIDGE] = (TEMPLATES / BRIDGE.name).read_text(encoding="utf-8")
+    files[CONFIG] = PROPERTIES[WEB]
+  else:
+    result = {"starters": [], "testFramework": "testng", "files": []}
+  add_maven(result, ["miniapp-login"] if solved else [], version(), None)
+  for item in result["files"]:
+    if item["role"] in ("build", "controller", "service") or Path(item["path"]) == WEB_TEST:
+      files[Path(item["path"])] = item["content"]
+  return files
+
+
+def web_build_matches(path):
+  # Check the supplied BOM, test dependencies and plugins without running the candidate POM.
+  root = ET.parse(path).getroot()
+  deps = root.find("./{*}dependencies")
+  if deps is None:
+    return False
+  starters = [node for node in deps if node.findtext("{*}artifactId", "").strip() == STARTER]
+  if len(starters) != 1:
+    return False
+  deps.remove(starters[0])
+  original = web_fixture(False)[Path("pom.xml")]
+  return ET.canonicalize(ET.tostring(root), strip_text=True, rewrite_prefixes=True) == ET.canonicalize(
+    original, strip_text=True, rewrite_prefixes=True)
+
+
 def fixture(case, solved=False):
+  if case == WEB:
+    return web_fixture(solved)
   level, artifact, framework, name, component = CASES[case]
   files = {Path("TASK.md"): task(case, level, name)}
   if case in PROPERTIES:
@@ -138,12 +184,20 @@ def diagnostic(stage, name, stderr):
   if stage == "compile":
     result = {"stage": stage, "next": "核对适配器签名、导入类、实际 SDK 重载和 Java 目标版本，再运行该用例"}
     match = re.search(r"(?m)^([A-Za-z]+\.java):(\d{1,7}):(\d{1,7}): (compiler\.err\.[a-z.]+)", stderr)
-    if match and match[1] in (name + "Adapter.java", name + "Acceptance.java", "ConfigurationAcceptance.java"):
+    allowed = (name + "Adapter.java", name + "Acceptance.java", "ConfigurationAcceptance.java")
+    if name == "WebLogin":
+      allowed += ("MiniappLoginController.java", "MiniappLoginService.java", BRIDGE.name)
+    if match and match[1] in allowed:
       result.update(file=match[1], line=int(match[2]), column=int(match[3]), code=match[4])
     return result
   if stage == "configuration":
+    if name == "WebLogin":
+      return {"stage": stage, "next": "核对单账号前缀、两个环境变量占位符和实际依赖支持的 HTTP 客户端"}
     return {"stage": stage, "next": "核对 application.properties 的账号模式、属性前缀和各账号的环境变量占位符"}
+  if stage == "candidateTests":
+    return {"stage": stage, "next": "检查 MiniappLoginTest 的编译、TestNG 测试发现与 MockMvc 断言"}
   hints = {
+    "WebLogin": "检查 Spring 组件装配、POST 路由、身份与已有会话绑定、响应字段和异常状态码",
     "Login": "检查 code 兑换次数、AppID 与 OpenID 组合、空身份拒绝和业务会话",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
     "Notify": "核对原文、四个请求头、商户、分值和重复入账行为",
@@ -161,40 +215,60 @@ def diagnostic(stage, name, stderr):
 
 
 def grade(folder, case, java_home):
-  level, artifact, framework, name, component = CASES[case]
+  level, artifact, framework, name, component = ALL_CASES[case]
   project = folder / case
   expected = fixture(case, True)
   build = Path("build.gradle" if case == "gradle" else "pom.xml")
-  adapter = JAVA / (name + "Adapter.java")
+  sources = [JAVA / (name + "Adapter.java")]
   result = dict(case=case, dependencies=False, scope=False, compile="not_run", behavior="not_run",
                 configuration="not_run" if case in PROPERTIES else "not_required")
+  if case == WEB:
+    result["candidateTests"] = "not_run"
+    sources = [JAVA / "wxjava" / f"MiniappLogin{part}.java" for part in ("Controller", "Service")]
   if not project.is_dir() or project.is_symlink() or any(p.is_symlink() for p in project.rglob("*")):
+    result["diagnostics"] = [{"stage": "scope", "next": "请提供完整的评测用例目录并移除符号链接"}]
     return result
   files = {p.relative_to(project) for p in project.rglob("*") if p.is_file()
            and not {"target", "build", ".gradle", ".git"}.intersection(p.relative_to(project).parts)}
-  result["scope"] = files == set(expected) and all(
-    (project / path).read_bytes() == text.encode() for path, text in expected.items()
-    if path not in (build, adapter, CONFIG))
-  if build not in files or adapter not in files:
+  if case == WEB:
+    if BRIDGE in files:
+      sources.append(BRIDGE)
+    else:
+      del expected[BRIDGE]
+  # Only report names from the public task. Additional files may contain private identifiers.
+  missing = sorted(path.as_posix() for path in expected.keys() - files)
+  modified = sorted(path.as_posix() for path, text in expected.items()
+                    if path in files and path not in (build, *sources, CONFIG, WEB_TEST)
+                    and (project / path).read_bytes() != text.encode("utf-8"))
+  extra = len(files - expected.keys())
+  result["scope"] = not (missing or modified or extra)
+  if not result["scope"]:
+    result["diagnostics"] = [{"stage": "scope", "missing": missing, "modified": modified, "extraCount": extra,
+                              "next": "按 TASK.md 补齐约定文件，保留原有组件，只交付任务允许的文件"}]
+  if build not in files or not set(sources) <= files:
     return result
   try:
     declared, deps = dependencies(project / build, exercise=True)
+    preserved = case != WEB or web_build_matches(project / build)
   except (ET.ParseError, UnicodeError):
     return result
   required = [("com.github.binarywang", artifact, version())]
+  if case == WEB:
+    required.append(("org.springframework.boot", "spring-boot-starter-web", ""))
   if framework:
     required.append(tuple(framework.split(":")))
-  result["dependencies"] = sorted(deps) == sorted(required) and declared in (str(level), f"1.{level}")
+  result["dependencies"] = preserved and sorted(deps) == sorted(required) and declared in (str(level), f"1.{level}")
   if not result["dependencies"]:
     scope = "Gradle implementation" if case == "gradle" else "Maven 直接依赖的默认或 compile 范围"
-    result["diagnostics"] = [{"stage": "dependencies", "next": f"核对 Java 目标、原有依赖、SDK 坐标和版本，检查{scope}"}]
+    result.setdefault("diagnostics", []).append(
+      {"stage": "dependencies", "next": f"核对 Java 目标、原有依赖、SDK 坐标和版本，检查{scope}"})
   if not java_home:
     result["reason"] = f"missing JDK {level}"
     return result
   with tempfile.TemporaryDirectory() as tmp:
     work = Path(tmp)
-    candidate = work / adapter.name
-    candidate.write_bytes((project / adapter).read_bytes())
+    for source in sources:
+      (work / source.name).write_bytes((project / source).read_bytes())
     java = Path(java_home) / "bin"
     cp = classpath(artifact)
     support = [TEMPLATES / (component + ".java")] if component else []
@@ -204,14 +278,31 @@ def grade(folder, case, java_home):
                             str(ROOT / "spring-boot-starters" / MULTI / "target/classes"),
                             (starter / "ai-classpath.txt").read_text().strip()])
       support.append(TEMPLATES / "ConfigurationAcceptance.java")
+    if case == WEB:
+      support.append(TEMPLATES / "ShopApplication.java")
+      web = ROOT / "target/ai-web-classpath.txt"
+      if not web.is_file():
+        result["reason"] = "缺少 Spring MVC 类路径，请先运行 scripts/ai-docs/check.sh"
+        return result
+      tests = (ROOT / "weixin-java-mp/target/ai-classpath.txt").read_text().split(os.pathsep)
+      cp = os.pathsep.join([web.read_text().strip(), cp, *(p for p in tests if Path(p).name.startswith(
+        ("testng-", "jcommander-")))])
     options = ["--release", "17"] if level == 17 else ["-source", "8", "-target", "8"]
-    compile_cmd = [java / "javac", *options, "-proc:none", "-XDrawDiagnostics", "-encoding", "UTF-8", "-d", work, "-cp", cp,
-                   *support, candidate, TEMPLATES / (name + "Acceptance.java")]
+    javac = [java / "javac", *options, "-proc:none", "-XDrawDiagnostics", "-encoding", "UTF-8"]
+    compile_cmd = [*javac, "-d", work, "-cp", cp, *support, *(work / p.name for p in sources),
+                   TEMPLATES / (name + "Acceptance.java")]
     execute = [java / "java", "-cp", str(work) + os.pathsep + cp]
     commands = [("compile", compile_cmd)]
     if case in PROPERTIES:
       commands.append(("configuration", [*execute, "example.ConfigurationAcceptance", case, (project / CONFIG).absolute()]))
     commands.append(("behavior", [*execute, "example." + name + "Acceptance"]))
+    if case == WEB and WEB_TEST in files:
+      test = work / WEB_TEST.name
+      test.write_bytes((project / WEB_TEST).read_bytes())
+      commands.extend([
+        ("candidateTests", [*javac, "-d", work, "-cp", execute[-1], test]),
+        ("candidateTests", [*execute, "org.testng.TestNG", "-usedefaultlisteners", "false",
+                            "-testclass", "example.wxjava.MiniappLoginTest"])])
     for step, cmd in commands:
       try:
         with tempfile.TemporaryFile(dir=work) as errors:
@@ -225,7 +316,7 @@ def grade(folder, case, java_home):
         result.setdefault("diagnostics", []).append({"stage": step, "next": "检查 JDK 与类路径，核对运行超时后重试"})
       else:
         result[step] = "pass" if status.returncode == 0 else "fail"
-      if step == "compile" and result[step] != "pass":
+      if step in ("compile", "candidateTests") and result[step] != "pass":
         break
   return result
 
@@ -235,7 +326,7 @@ def report(rows, kind):
   for row in rows:
     expected = "pass" if row["case"] in PROPERTIES else "not_required"
     passed = (row["dependencies"] and row["scope"] and row["compile"] == row["behavior"] == "pass"
-              and row["configuration"] == expected)
+              and row["configuration"] == expected and (row["case"] != WEB or row.get("candidateTests") == "pass"))
     results.append({**row, "pass": passed})
   passed = sum(row["pass"] for row in results)
   return {"format": 1, "rubricVersion": RUBRIC_VERSION, "kind": kind, "sdkVersion": version(),
@@ -243,7 +334,7 @@ def report(rows, kind):
 
 
 def valid_result(row):
-  if (not isinstance(row, dict) or not isinstance(row.get("case"), str) or row["case"] not in CASES
+  if (not isinstance(row, dict) or not isinstance(row.get("case"), str) or row["case"] not in ALL_CASES
       or any(type(row.get(key)) is not bool for key in ("dependencies", "scope", "pass"))):
     return False
   outcomes = ("pass", "fail", "error")
@@ -251,31 +342,120 @@ def valid_result(row):
     return False
   expected = outcomes if row["compile"] == "pass" else ("not_run",)
   configuration = expected if row["case"] in PROPERTIES else ("not_required",)
+  if row["case"] == WEB:
+    if row.get("candidateTests") not in (expected if row["scope"] else (*expected, "not_run")):
+      return False
+  elif "candidateTests" in row:
+    return False
   return row.get("behavior") in expected and row.get("configuration") in configuration
 
 
+def task_digest(cases):
+  # Include the initial build and components as well as the instructions. Never read candidate sources here.
+  tasks = {case: {path.as_posix(): text for path, text in fixture(case).items()} for case in cases}
+  return hashlib.sha256(json.dumps(tasks, sort_keys=True).encode()).hexdigest()
+
+
+def validate_trial(info, cases):
+  if (not isinstance(info, dict) or set(info) != {"id", "agent", "network", "attempt", "bundleSha256", "taskSha256"}
+      or info["attempt"] not in ("first", "repair") or info["network"] not in ("offline", "online")
+      or not all(isinstance(info[k], str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}", info[k])
+                 for k in ("id", "agent"))
+      or not isinstance(info["bundleSha256"], str) or not re.fullmatch("[0-9a-f]{64}", info["bundleSha256"])
+      or info["taskSha256"] != task_digest(cases)):
+    raise ValueError("请核对实测编号、Agent 标签、网络条件、交付轮次、文档包和任务版本")
+  return info
+
+
+def trial_info(identifier, agent, network, attempt, bundle, cases):
+  if not bundle or not bundle.is_file():
+    raise ValueError("实测需要 --bundle 指定使用的离线文档包")
+  try:
+    with ZipFile(bundle) as archive:
+      if not {"manifest.json", "api/version.txt", "llms.txt"}.issubset(archive.namelist()):
+        raise ValueError("文档 ZIP 缺少 manifest.json、api/version.txt 或 llms.txt")
+  except BadZipFile as error:
+    raise ValueError("请用 --bundle 指定 Agent 使用的文档 ZIP") from error
+  digest = hashlib.sha256()
+  with bundle.open("rb") as stream:
+    for chunk in iter(lambda: stream.read(65536), b""):
+      digest.update(chunk)
+  return validate_trial({"id": identifier, "agent": agent, "network": network, "attempt": attempt,
+                         "bundleSha256": digest.hexdigest(), "taskSha256": task_digest(cases)}, cases)
+
+
+def validated_cases(data):
+  if not isinstance(data, dict) or not isinstance(data.get("results"), list) or not data["results"]:
+    raise ValueError("缺少评测结果")
+  rows = data["results"]
+  if not all(valid_result(row) for row in rows):
+    raise ValueError("用例或评测阶段状态无效")
+  expected = report(rows, data.get("kind"))
+  if "trial" in data:
+    if data.get("kind") != "candidate" or "rubricVersion" not in data:
+      raise ValueError("只有带评分规则版本的候选报告可以标注实测条件")
+    expected["trial"] = validate_trial(data["trial"], [r["case"] for r in rows])
+  if "rubricVersion" not in data:
+    # The first version had no rubric marker. Keep comparisons between two legacy reports working.
+    expected.pop("rubricVersion")
+  elif type(data["rubricVersion"]) is not int or data["rubricVersion"] != RUBRIC_VERSION:
+    raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
+  if (data.get("kind") not in ("reference", "candidate")
+      or any(type(data.get(key)) is not int for key in ("format", "passed", "total"))
+      or type(data.get("passRate")) not in (int, float) or expected != data):
+    raise ValueError("评测格式、SDK 版本或计数不匹配")
+  cases = {row["case"]: row["pass"] for row in rows}
+  if len(cases) != len(rows):
+    raise ValueError("用例重复")
+  return cases
+
+
+def summarize(reports):
+  """Aggregate comparable candidate runs only. A repair never replaces the original result."""
+  conditions = None
+  attempts = {"first": {}, "repair": {}}
+  for data in reports:
+    validated_cases(data)
+    if "trial" not in data:
+      raise ValueError("汇总只接受带实测条件的候选报告")
+    info = data["trial"]
+    shared = {k: v for k, v in info.items() if k not in ("id", "attempt")}
+    if conditions is not None and shared != conditions:
+      raise ValueError("Agent、网络条件、文档包或任务集合不同，请分组统计")
+    conditions = shared
+    group = attempts[info["attempt"]]
+    if info["id"] in group:
+      raise ValueError("同一实测编号、同一轮次只能统计一次")
+    group[info["id"]] = data
+  first, repair = attempts["first"], attempts["repair"]
+  if not first or not repair.keys() <= first.keys():
+    raise ValueError("每个修复报告都需要相同实测编号的首轮报告")
+  successes, failures = Counter(), Counter()
+  for data in first.values():
+    for row in data["results"]:
+      successes[row["case"]] += int(row["pass"])
+      if not row["pass"]:
+        stages = [key for key in ("scope", "dependencies") if not row[key]]
+        stages.extend(key for key in ("compile", "configuration", "behavior", "candidateTests")
+                      if row.get(key) in ("fail", "error"))
+        failures.update(stages or ["not_run"])
+  changes = dict.fromkeys(("improvements", "regressions", "stillFailing"), 0)
+  for identifier, data in repair.items():
+    delta = compare_reports(first[identifier], data)
+    for key in changes:
+      changes[key] += len(delta[key])
+
+  def counts(passed, total):
+    return {"passed": passed, "total": total, "passRate": round(passed / total, 6)}
+
+  return {"kind": "first-delivery", "sdkVersion": version(), "rubricVersion": RUBRIC_VERSION,
+          **conditions, "trials": len(first), **counts(sum(successes.values()), len(first) * len(successes)),
+          "byCase": {case: counts(n, len(first)) for case, n in sorted(successes.items())},
+          "failures": dict(sorted(failures.items())), "repairs": {"trials": len(repair), **changes}}
+
+
 def compare_reports(before, after):
-  groups = []
-  for data in (before, after):
-    if not isinstance(data, dict) or not isinstance(data.get("results"), list) or not data["results"]:
-      raise ValueError("缺少评测结果")
-    rows = data["results"]
-    if not all(valid_result(row) for row in rows):
-      raise ValueError("用例或评测阶段状态无效")
-    expected = report(rows, data.get("kind"))
-    if "rubricVersion" not in data:
-      # The first version had no rubric marker. Keep comparisons between two legacy reports working.
-      expected.pop("rubricVersion")
-    elif type(data["rubricVersion"]) is not int or data["rubricVersion"] != RUBRIC_VERSION:
-      raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
-    if (data.get("kind") not in ("reference", "candidate")
-        or any(type(data.get(key)) is not int for key in ("format", "passed", "total"))
-        or type(data.get("passRate")) not in (int, float) or expected != data):
-      raise ValueError("评测格式、SDK 版本或计数不匹配")
-    groups.append({row["case"]: row["pass"] for row in rows})
-    if len(groups[-1]) != len(rows):
-      raise ValueError("用例重复")
-  old, new = groups
+  old, new = validated_cases(before), validated_cases(after)
   if before.get("rubricVersion") != after.get("rubricVersion"):
     raise ValueError("评分规则版本不同，请用相同版本的工具重新评测两份候选实现")
   if before["kind"] != after["kind"] or old.keys() != new.keys():
@@ -286,17 +466,23 @@ def compare_reports(before, after):
           "stillFailing": sorted(case for case in old if not old[case] and not new[case])}
 
 
-def score(folder, cases, kind, destination):
-  results = []
-  for case in cases:
-    home = os.getenv("JAVA17_HOME") if CASES[case].level == 17 else os.getenv("JAVA_HOME")
-    results.append(grade(folder, case, home))
-  data = report(results, kind)
+def write_report(data, destination):
   output = json.dumps(data, ensure_ascii=False, indent=2)
   if destination:
     with destination.open("x", encoding="utf-8") as stream:
       stream.write(output + "\n")
   print(output)
+
+
+def score(folder, cases, kind, destination, trial=None):
+  results = []
+  for case in cases:
+    home = os.getenv("JAVA17_HOME") if ALL_CASES[case].level == 17 else os.getenv("JAVA_HOME")
+    results.append(grade(folder, case, home))
+  data = report(results, kind)
+  if trial:
+    data["trial"] = trial
+  write_report(data, destination)
   return data["passed"] == data["total"]
 
 
@@ -309,14 +495,22 @@ if __name__ == "__main__":
   grade_args.add_argument("directory", type=Path)
   grade_args.add_argument("--trusted", required=True, action="store_true",
                           help="Run only reviewed, trusted Java code. This is not a sandbox.")
+  trial_args = grade_args.add_argument_group("记录实测条件，五项一起提供")
+  trial_args.add_argument("--trial-id")
+  trial_args.add_argument("--agent", help="不含路径的 Agent 和提示词版本标签")
+  trial_args.add_argument("--attempt", choices=("first", "repair"))
+  trial_args.add_argument("--bundle", type=Path, help="Agent 使用的文档包 ZIP")
+  trial_args.add_argument("--network", choices=("offline", "online"))
+  aggregate = actions.add_parser("summarize", help="按用例汇总首轮结果，单独统计修复")
+  aggregate.add_argument("reports", type=Path, nargs="+")
   reference_args = actions.add_parser("baseline")
   compare = actions.add_parser("compare")
   compare.add_argument("before", type=Path)
   compare.add_argument("after", type=Path)
-  for action in (grade_args, reference_args):
+  for action in (grade_args, reference_args, aggregate):
     action.add_argument("--report", type=Path)
   for action in (create, grade_args, reference_args):
-    action.add_argument("--case", choices=CASES, action="append")
+    action.add_argument("--case", choices=ALL_CASES, action="append")
   args = parser.parse_args()
   if args.action == "compare":
     try:
@@ -325,14 +519,27 @@ if __name__ == "__main__":
       parser.error(str(error))
     print(json.dumps(delta, indent=2))
     raise SystemExit(1 if delta["regressions"] else 0)
-  if args.case and len(set(args.case)) != len(args.case):
-    parser.error("请勿重复指定同一用例")
   if getattr(args, "report", None) and (args.report.exists() or not args.report.parent.is_dir()):
     parser.error("请指定已有目录中的新报告文件")
+  if args.action == "summarize":
+    try:
+      summary = summarize(json.loads(path.read_text(encoding="utf-8")) for path in args.reports)
+      write_report(summary, args.report)
+    except (ValueError, OSError) as error:
+      parser.error(str(error))
+    raise SystemExit(0)
+  if args.case and len(set(args.case)) != len(args.case):
+    parser.error("请勿重复指定同一用例")
   if args.action == "prepare":
     prepare(args.directory, cases=args.case or CASES)
   elif args.action == "score":
-    raise SystemExit(not score(args.directory, args.case or CASES, "candidate", args.report))
+    trial = None
+    if any(value is not None for value in (args.trial_id, args.agent, args.network, args.attempt, args.bundle)):
+      try:
+        trial = trial_info(args.trial_id, args.agent, args.network, args.attempt, args.bundle, args.case or CASES)
+      except (ValueError, OSError) as error:
+        parser.error(str(error))
+    raise SystemExit(not score(args.directory, args.case or CASES, "candidate", args.report, trial))
   else:
     with tempfile.TemporaryDirectory() as tmp:
       reference = Path(tmp) / "reference"

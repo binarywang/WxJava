@@ -83,6 +83,9 @@ def check(scenarios):
                         "-Dmdep.outputFile=" + str(output)], check=True)
         web[version] = output.read_text().strip()
       run_tests(folder, [web[version], *starter, *tests])
+      if scenario == "miniapp-login":
+        # Reuse this verified Spring MVC classpath for offline grading, never a candidate build.
+        (ROOT / "target/ai-web-classpath.txt").write_text(web[version], encoding="utf-8")
       print(scenario, "MockMvc OK", flush=True)
     if len(scenarios) > 1:
       classpath, = web.values()

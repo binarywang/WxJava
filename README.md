@@ -32,11 +32,13 @@
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [申请退款](docs/ai/scenarios/pay-refund.md) · [退款查询](docs/ai/scenarios/pay-refund-query.md) · [退款通知](docs/ai/scenarios/pay-refund-notify.md)
 - **企业微信** · [应用消息](docs/ai/scenarios/cp-message.md)
 
+这 10 个场景均可[导出独立 Maven 测试工程](docs/ai/templates/README.md#独立运行-mockmvc-测试)。可选 TestNG 或 JUnit 5，用 MockMvc 验证业务行为，并[启动真实 Starter](docs/ai/templates/README.md#验证真实-starter-装配)核对配置和组件装配，无需配置真实微信账号。
+
 [首次接入与独立安装](docs/ai/onboarding.md) · [生成接入方案](docs/ai/onboarding.md#生成接入方案) · [用本地依赖预检示例](docs/ai/onboarding.md#场景编译预检) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
 
 [更多 28 个场景](docs/ai/business.md)覆盖订阅消息、物流、公众号菜单、企业微信客户联系、支付渠道、第三方平台、微信小店和多租户。涉及多个模块时，参照[登录与支付等 5 个组合流程](docs/ai/workflows.md)。
 
-[运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
+[运行三个业务示例](docs/ai/examples/README.md) · [按现象排查](docs/ai/troubleshooting/README.md) · [依赖与配置](docs/ai/configuration.md) · [版本核对](docs/ai/compatibility.md) · [API 索引](docs/ai/reference/README.md) · [核对 getter 和 setter](docs/ai/reference/README.md#查询实际编译的访问方法) · [Agent 文档索引](llms.txt) · [安装 Skill](#ai-编程-skill)
 
 ## 特别赞助
 
@@ -193,7 +195,11 @@ wx:
   mp:
     app-id: your-app-id
     secret: your-secret
+    config-storage:
+      http-client-type: HttpClient
 ```
+
+这里显式使用 Apache HttpClient 4.x。已有兼容的 HttpClient 5 和 HttpCore 5 时可保留单账号 Starter 的默认选项 `HttpComponents`。参见[客户端配置](docs/ai/configuration.md#小程序和公众号的-http-客户端)。
 
 2. 直接注入 `WxMpService` 调用 API：
 

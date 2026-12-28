@@ -1,1 +1,2 @@
 mcp>=1.9,<2
+tomli>=2,<3; python_version < "3.11"

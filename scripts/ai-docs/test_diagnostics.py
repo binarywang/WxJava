@@ -3,10 +3,13 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 
 from doctor import dependencies, diagnose
-from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report
+from evaluate import CASES, CONFIG, JAVA, compare_reports, grade, prepare, report, summarize, trial_info
 from launch import sdk_version
+from plan import ROOT, plan
 
 
 class MavenProjectTest(unittest.TestCase):
@@ -129,6 +132,117 @@ class MavenProjectTest(unittest.TestCase):
     self.assertEqual(diagnose(self.root)["projects"][-1]["findings"][0]["code"], "unreadable_build")
 
 
+class GradleCatalogTest(unittest.TestCase):
+  def setUp(self):
+    temp = tempfile.TemporaryDirectory()
+    self.addCleanup(temp.cleanup)
+    self.root = Path(temp.name).resolve()
+    (self.root / "settings.gradle").write_text("include 'shop'")
+    self.build = self.root / "shop/build.gradle"
+    self.build.parent.mkdir()
+    self.build.write_text("""plugins { id 'java-library' }
+dependencies {
+  implementation libs.wx.mini
+  api(libs.bundles.client)
+  testImplementation(libs.wx.open)
+  // implementation(libs.wx.open)
+  def example = "implementation(libs.wx.open)"
+}""")
+    self.catalog = self.root / "gradle/libs.versions.toml"
+    self.catalog.parent.mkdir()
+    self.catalog.write_text("""[versions]
+wx = "4.8.7.B"
+[libraries]
+wx-mini = { module = "com.github.binarywang:wx-java-miniapp-spring-boot-starter", version.ref = "wx" }
+wx-pay = { group = "com.github.binarywang", name = "weixin-java-pay", version.ref = "wx" }
+wx-mp = "com.github.binarywang:weixin-java-mp:4.8.7.B"
+wx-open = "com.github.binarywang:weixin-java-open:4.1.0"
+[bundles]
+client = ["wx-pay","wx-mp"]
+""")
+
+  def reader(self):
+    from gradle_catalog import toml
+    if not toml:
+      self.skipTest("Python 3.11+ or tomli needed for TOML parsing")
+
+  def module(self):
+    return diagnose(self.root)["projects"][0]
+
+  def test_catalog_matches_main_dependencies_and_reuses_starter(self):
+    self.reader()
+    module = self.module()
+    self.assertEqual(module["gradleCatalog"], "gradle/libs.versions.toml")
+    self.assertEqual(module["findings"], [])
+    self.assertEqual(module["modules"], {"miniapp": ["single"], "mp": ["sdk"], "pay": ["sdk"]})
+    self.assertEqual(sdk_version("auto", None, self.root, "shop/build.gradle"), "4.8.7.B")
+    result = plan(ROOT, self.root, None, "miniapp-login", {})
+    self.assertEqual(result["dependencies"][0]["action"], "reuse")
+    self.assertEqual(result["dependencies"][0]["artifact"], "wx-java-miniapp-spring-boot-starter")
+    self.assertEqual(dependencies(self.build, exercise=True)[1], [])
+
+  def test_kotlin_aliases_plugin_bom_and_runtime_only(self):
+    self.reader()
+    self.catalog.write_text(self.catalog.read_text().replace("[libraries]", """[plugins]
+spring-boot = { id = "org.springframework.boot", version = "3.2.5" }
+[libraries]
+wx-bom = "com.github.binarywang:wx-java-bom:4.8.7.B" """))
+    self.build = self.build.rename(self.build.with_name("build.gradle.kts"))
+    script = """plugins { alias(libs.plugins.spring.boot) }
+dependencies {
+  implementation(platform(libs.wx.bom))
+  add("implementation", libs.wx.mp)
+  runtimeOnly(libs.wx.pay)
+  testImplementation(libs.wx.nonexistent)
+}"""
+    self.build.write_text(script)
+    module = self.module()
+    self.assertEqual(module["frameworks"], {"spring-boot": "3.2.5"})
+    self.assertEqual([d["artifact"] for d in module["dependencies"]], ["wx-java-bom", "weixin-java-mp"])
+    self.assertEqual([f["code"] for f in module["findings"]], ["runtime_only_dependency"])
+    self.build.write_text(script.replace("boot)", "boot) apply false"))
+    self.assertEqual(self.module()["frameworks"], {})
+
+  def test_missing_reader_never_hides_explicit_coordinates(self):
+    self.build.write_text(self.build.read_text() + "\nimplementation 'com.github.binarywang:weixin-java-mp:4.8.0'")
+    with patch("gradle_catalog.toml", None):
+      module = self.module()
+      self.assertEqual(module["modules"], {"mp": ["sdk"]})
+      self.assertEqual(module["findings"][0]["detail"], "reader")
+      with self.assertRaises(ValueError):
+        sdk_version("auto", None, self.root)
+      result = plan(ROOT, self.root, None, "miniapp-login", {})
+      self.assertEqual(result["dependencies"][0]["action"], "review")
+
+  def test_invalid_or_out_of_scope_catalog(self):
+    self.reader()
+    original = self.catalog.read_text()
+    for malformed in ("[invalid private-value", "[libraries]\nwx-mini = 1", "libraries = 123",
+                      original.replace('wx = "4.8.7.B"', 'secret = "private-value"')):
+      self.catalog.write_text(malformed)
+      module = self.module()
+      self.assertNotIn("private-value", json.dumps(module))
+      self.assertIn("unresolved_gradle_catalog", [f["code"] for f in module["findings"]])
+      with self.assertRaises(ValueError):
+        sdk_version("auto", None, self.root)
+    self.catalog.write_text(original)
+    self.assertEqual(diagnose(self.build.parent)["projects"][0]["dependencies"], [])
+    settings = self.build.parent / "settings.gradle.kts"
+    settings.touch()
+    self.assertEqual(self.module()["dependencies"], [])
+    settings.unlink()
+    real = self.catalog.rename(self.root / "other.toml")
+    self.catalog.symlink_to(real)
+    self.assertEqual(self.module()["dependencies"], [])
+    self.catalog.unlink()
+    self.catalog.parent.rmdir()
+    folder = self.root / "catalog"
+    folder.mkdir()
+    real.rename(folder / self.catalog.name)
+    self.catalog.parent.symlink_to(folder, target_is_directory=True)
+    self.assertEqual(self.module()["dependencies"], [])
+
+
 class DiagnosticsTest(unittest.TestCase):
   def setUp(self):
     temp = tempfile.TemporaryDirectory()
@@ -148,6 +262,71 @@ class DiagnosticsTest(unittest.TestCase):
     self.assertEqual(modules["pay-jsapi"]["modules"], {"pay": ["sdk"]})
     self.assertEqual(modules["multi-account"]["modules"], {"mp": ["sdk"]})
     self.assertFalse(any(p["findings"] for p in modules.values()))
+
+  def test_web_login_requires_real_wiring_and_passing_candidate_tests(self):
+    folder = self.root.parent / "web"
+    prepare(folder, True, ["boot2-web"])
+    project = folder / "boot2-web"
+    bridge = project / JAVA / "wxjava/SessionBridge.java"
+    bridge.unlink()
+    broken = grade(folder, "boot2-web", os.environ["JAVA_HOME"])
+    self.assertTrue(broken["scope"])
+    self.assertEqual(broken["configuration"], "pass")
+    self.assertEqual(broken["candidateTests"], "pass")
+    self.assertEqual(broken["behavior"], "fail")
+    self.assertFalse(report([broken], "candidate")["passed"])
+
+    fixed = self.root.parent / "fixed"
+    prepare(fixed, True, ["boot2-web"])
+    test = fixed / "boot2-web/src/test/java/example/wxjava/MiniappLoginTest.java"
+    test.write_text(test.read_text().replace("isBadGateway()", "isForbidden()"))
+    bad_test = grade(fixed, "boot2-web", os.environ["JAVA_HOME"])
+    self.assertEqual(bad_test["behavior"], "pass")
+    self.assertEqual(bad_test["candidateTests"], "fail")
+    self.assertEqual(bad_test["diagnostics"][0]["stage"], "candidateTests")
+    candidate = report([bad_test], "candidate")
+    self.assertFalse(candidate["passed"])
+    candidate["trial"] = trial_info("web", "tool", "offline", "first", self.trial_bundle(), ["boot2-web"])
+    self.assertEqual(summarize([candidate])["failures"], {"candidateTests": 1})
+    del candidate["results"][0]["candidateTests"]
+    with self.assertRaises(ValueError):
+      summarize([candidate])
+
+  def test_web_task_starts_without_solution_and_checks_project_dependencies(self):
+    folder = self.root.parent / "web"
+    prepare(folder, cases=["boot2-web"])
+    project = folder / "boot2-web"
+    self.assertEqual({p.relative_to(project) for p in project.rglob("*") if p.is_file()},
+                     {Path("TASK.md"), Path("pom.xml"), JAVA / "Sessions.java", JAVA / "ShopApplication.java"})
+    self.assertNotIn("wx-java-miniapp", (project / "pom.xml").read_text())
+    solved = self.root.parent / "solved"
+    prepare(solved, True, ["boot2-web"])
+    pom = solved / "boot2-web/pom.xml"
+    required = {Path("TASK.md"), Path("pom.xml"), JAVA / "ShopApplication.java", JAVA / "Sessions.java", CONFIG,
+                JAVA / "wxjava/MiniappLoginController.java", JAVA / "wxjava/MiniappLoginService.java",
+                JAVA / "wxjava/SessionBridge.java", Path("src/test/java/example/wxjava/MiniappLoginTest.java")}
+    self.assertEqual({p.relative_to(pom.parent) for p in pom.parent.rglob("*") if p.is_file()}, required)
+    self.assertTrue(grade(solved, "boot2-web", None)["scope"])
+    extra = pom.parent / "src/test/java/example/starter/WxJavaStarterTest.java"
+    extra.parent.mkdir(parents=True, exist_ok=True)
+    extra.write_text("package example.starter; class WxJavaStarterTest {}")
+    extended = grade(solved, "boot2-web", None)
+    self.assertFalse(extended["scope"])
+    self.assertEqual(extended["diagnostics"][0]["extraCount"], 1)
+    self.assertTrue(grade(solved, "boot2-web", None)["dependencies"])
+    pom.write_text(pom.read_text().replace("spring-test", "missing-test"))
+    self.assertFalse(grade(solved, "boot2-web", None)["dependencies"])
+
+  def test_web_configuration_rejects_an_unavailable_client(self):
+    folder = self.root.parent / "client"
+    prepare(folder, True, ["boot2-web"])
+    config = folder / "boot2-web" / CONFIG
+    config.write_text(config.read_text().replace("=HttpClient", "=HttpComponents"))
+    result = grade(folder, "boot2-web", os.environ["JAVA_HOME"])
+    self.assertEqual(result["configuration"], "fail")
+    self.assertEqual(result["behavior"], "pass")
+    self.assertEqual(result["candidateTests"], "pass")
+    self.assertFalse(report([result], "candidate")["passed"])
 
   def test_diagnose_without_printing_values_or_writing(self):
     module = self.root / "boot2"
@@ -183,6 +362,22 @@ implementation("com.github.binarywang:wx-java-miniapp-spring-boot-starter:$versi
     self.assertFalse(result["scope"])
     self.assertFalse(result["dependencies"])
     self.assertEqual(result["compile"], "not_run")
+    scope, dependency = result["diagnostics"]
+    self.assertEqual(scope["stage"], "scope")
+    self.assertEqual(scope["modified"], [(JAVA / "Sessions.java").as_posix()])
+    self.assertEqual(dependency["stage"], "dependencies")
+
+  def test_missing_sources_are_actionable_without_disclosing_extra_paths(self):
+    project = self.root / "java"
+    (project / JAVA / "LoginAdapter.java").rename(project / "private-value.java")
+    (project / "target").mkdir()
+    (project / "target/report.txt").write_text("private-value")
+    result = grade(self.root, "java", None)
+    self.assertFalse(result["scope"])
+    issue, = result["diagnostics"]
+    self.assertEqual(issue["missing"], [(JAVA / "LoginAdapter.java").as_posix()])
+    self.assertEqual(issue["extraCount"], 1)
+    self.assertNotIn("private-value", json.dumps(result))
 
   def test_login_preserves_the_existing_account_key(self):
     adapter = self.root / "java" / JAVA / "LoginAdapter.java"
@@ -289,6 +484,51 @@ dependencies {
                     dict(original, sdkVersion="0.0.0"), dict(original, passed=2)]:
       with self.assertRaises(ValueError):
         compare_reports(original, invalid)
+
+  def trial_bundle(self):
+    path = self.root / "preview.zip"
+    with ZipFile(path, "w") as archive:
+      archive.writestr("manifest.json", "{}")
+      archive.writestr("llms.txt", "test")
+      archive.writestr("api/version.txt", "4.8.7.B")
+    return path
+
+  def test_summarize_keeps_first_delivery_and_repair_separate(self):
+    first = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required",
+                 behavior="fail", diagnostics=[{"stage": "behavior", "next": "do-not-emit"}])
+    second = dict(first, case="pay-notify", behavior="pass")
+    group = trial_info("run-1", "codex-default", "offline", "first", self.trial_bundle(), ["java", "pay-notify"])
+    a = {**report([first, second], "candidate"), "trial": group}
+    b = {**report([second, dict(first, compile="not_run", behavior="not_run")], "candidate"),
+         "trial": dict(group, id="run-2")}
+    fixed = {**report([dict(first, behavior="pass"), dict(second, behavior="fail")], "candidate"),
+             "trial": dict(group, attempt="repair")}
+    result = summarize([fixed, a, b])
+    self.assertEqual((result["passed"], result["total"], result["passRate"]), (2, 4, 0.5))
+    self.assertEqual(result["byCase"]["java"], {"passed": 0, "total": 2, "passRate": 0})
+    self.assertEqual(result["failures"], {"behavior": 1, "not_run": 1})
+    self.assertEqual(result["repairs"], {"trials": 1, "improvements": 1, "regressions": 1, "stillFailing": 0})
+    self.assertNotIn("do-not-emit", json.dumps(result))
+    self.assertNotIn(str(self.root), json.dumps(result))
+    self.assertEqual(compare_reports(a, fixed)["regressions"], ["pay-notify"])
+
+  def test_summarize_rejects_duplicates_incompatible_trials_and_references(self):
+    row = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required",
+               behavior="pass")
+    with self.assertRaises(ValueError):
+      trial_info("first-1", "tool", "offline", "first", self.root / "java/pom.xml", ["java"])
+    info = trial_info("first-1", "tool", "offline", "first", self.trial_bundle(), ["java"])
+    plain = report([row], "candidate")
+    first = dict(plain, trial=info)
+    repair = dict(plain, trial=dict(info, attempt="repair"))
+    for invalid in ([plain], [dict(first, kind="reference")], [first, first], [repair], [first, repair, repair],
+                    [dict(first, passed=0)], [dict(first, total=True)], [dict(first, trial=dict(info, attempt="later"))],
+                    [dict(first, trial=dict(info, id="../private"))], [dict(first, trial=dict(info, taskSha256="0" * 64))]):
+      with self.assertRaises(ValueError):
+        summarize(invalid)
+    for change in ({"agent": "other"}, {"network": "online"}, {"bundleSha256": "a" * 64}):
+      with self.assertRaises(ValueError):
+        summarize([first, dict(first, trial=dict(info, id="two", **change))])
 
   def test_reports_must_use_the_same_grading_rules(self):
     current = report([dict(case="java", dependencies=True, scope=True, compile="pass", behavior="pass",

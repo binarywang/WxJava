@@ -10,6 +10,20 @@
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
+### 用户提到退款时
+
+先看要处理的单据和动作。搜索和接入方案使用关键词匹配，合并代码前仍须核对用户的原始要求，尤其是已执行或明确禁止的操作。
+
+| 需求示例 | 下一步 |
+|---|---|
+| 微信退款、部分退款 | 先确认是申请、查单还是接收通知，不直接生成申请代码 |
+| 已申请退款，想查下进度 | 使用 [pay-refund-query](scenarios/pay-refund-query.md)，不重复提交 |
+| 收到微信退款的回调 | 使用 [pay-refund-notify](scenarios/pay-refund-notify.md)，保留原始报文和四个通知头 |
+| 微信小店退款回调 | 确认是[小店售后单](scenarios/store-after-sale.md)还是支付商户退款单。小店指南仅覆盖售后查询 |
+| 跨境支付退款查询 | 选择 `merchant=global`，核对实际 SDK 的 `GlobalRefundService`、商户模式和币种。此分支只给核对提示 |
+
+所选旧版指南缺少退款查询或退款通知时，先检查项目实际依赖和服务方法。不要借用申请退款代码来处理已有退款。
+
 ## 生成接入方案
 
 可以直接传入简短业务需求，如 `python3 scripts/ai-docs/wxjava.py plan "请接入小程序绑定手机号"`。MCP 的 `plan_integration` 同样支持 `{"topic":"小程序手机号授权","answers":{}}`。工具按本地场景索引匹配，唯一命中时返回标准场景 ID。多渠道付款、服务商或 V2 支付先进入支付向导核实商户模式。含有多个独立需求时逐项确认并生成方案。没有匹配时先用 search 查关键词，不猜测相近接口。
@@ -37,9 +51,22 @@ python3 scripts/ai-docs/wxjava.py plan payment \
 
 报告含项目相对路径和依赖信息。发给远程模型前请核对数据范围。
 
+### 核对单账号 Starter 的 HTTP 客户端
+
+小程序和公众号示例即使通过编译，启动时仍可能缺少 HTTP 客户端类。请提供[启动模块的运行时清单](#核对实际版本)，在 `dependencies[].httpClient` 查看配置键 `key`、来源 `source` 和检查结果 `status`。只检查对应的单账号 Spring Boot Starter。
+
+- `starterDefault` 表示未发现显式设置。工具用 JDK 的 `javap` 读取实际 Starter 无参构造器中的直接枚举赋值，能确认时才返回同名字段 `starterDefault`。不会加载业务类。
+- `project` 表示在启动模块找到一个候选设置，`profile` 表示它可能受环境或多文档配置影响。请确认部署时的覆盖顺序。工具只识别常见 YAML 和 properties 写法，不回显项目配置值，不解析外部配置中心、环境变量或自定义 Bean。
+- `missingClasses` 会列出清单缺少的关键类。结合 `configurationReview` 和[启动排障](troubleshooting/spring-boot.md)修正依赖或配置。`review` 表示仍需核对，例如有多个候选、占位符或重复类。
+- `classesFound` 只表示清单包含所需的关键类。若清单中有测试框架，换用运行时清单复查。仍应实际启动验证版本兼容性、配置绑定及 Bean 装配。
+
+缺类或无法确认客户端时，即使示例通过编译，`steps[].template.status` 仍保持 `review`。可先在独立目录[验证真实 Starter 装配](templates/README.md#验证真实-starter-装配)，再核对实际项目。
+
+使用 `--review` 时，步骤的 `review.httpClient` 同步记录检查结果。[增量验收](#增量验收)的 `gaps.httpClient` 在适用且缺类或无法判断时为 1，其余为 0。两次使用同版工具，依赖变化后重新导出清单。旧快照缺少该指标时，请在改动前的版本重建基线。
+
 ### 按实际版本适配
 
-优先使用启动模块的[实际依赖清单](#核对实际版本)。有同版索引时，在 `plan` 后加 `--sdk-version auto`。CLI 只读取当前索引或 `--cache` 指定的本地目录，默认与 MCP 共用 `~/.cache/wxjava-mcp`。未提供 classpath 时，CLI 仅参考选中启动模块的声明，含[本地父 POM](doctor.md#maven-多模块项目)提供的版本。若有 WxJava 坐标版本未知或多个版本并存，auto 会停止，请导出实际依赖。没有同版索引时，可省略该选项并用实际 JAR 编译当前指南。
+优先使用启动模块的[实际依赖清单](#核对实际版本)。有同版索引时，在 `plan` 后加 `--sdk-version auto`。CLI 只读取当前索引或 `--cache` 指定的本地目录，默认与 MCP 共用 `~/.cache/wxjava-mcp`。未提供 classpath 时，CLI 仅参考选中启动模块的声明，含[本地父 POM](doctor.md#maven-多模块项目)和[Gradle 版本目录](doctor.md#gradle-版本目录)提供的版本。若有 WxJava 坐标版本未知或多个版本并存，auto 会停止，请导出实际依赖。没有同版索引时，可省略该选项并用实际 JAR 编译当前指南。
 
 ```sh
 python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
@@ -54,10 +81,25 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
 | compiledFallback | 跨版本编译通过，保留实际依赖版本，复核返回值和行为差异 |
 | verify / resolveClasspath | 启用预检，或补齐依赖、排除重复类后重新导出 |
 | missingModule / alignVersions | 核查启动模块的传递依赖、版本冲突和 BOM |
-| adapt | 按诊断行号核实真实方法、重载和返回类型，修改后重新编译 |
+| adapt | 先看是否有已编译的 `adaptation.examples`，再按诊断行号核实实际类型和业务校验 |
 | bindingRequired | 手机号接口只有单参数重载，不能直接去掉 OpenID 来适配 |
 
 预检失败或受阻时，方案保留指南路径与诊断，清空对应的 `examples`。单账号 Starter 的 `resolvedVersion` 来自实际依赖，`unconfirmedKeys` 列出未在对应 Starter 元数据确认的固定键。存在未确认键时先核对属性类，再做配置绑定测试。动态账号 Map 需要另行验证。编译检查不会执行示例或业务项目。
+
+#### 旧版支付和退款通知
+
+例如项目使用 WxJava 4.1.0，只有当前版本的指南时，可以用实际 JAR 试编译通知代码。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan pay-refund-notify \
+  --classpath-file /absolute/shop/app/target/wxjava-classpath.txt --verify
+```
+
+MCP 使用 `plan_integration` 并传入 `{"topic":"pay-refund-notify","answers":{},"verify":true}`。服务启动时须指定实际 classpath。
+
+1. 先看 `steps[].preflight`。原指南不兼容时仍显示 `failed`，方案保留 `review`。
+2. 当实际方法返回旧版支付通知类型，或退款通知的 `getRefund()` 返回 String 时，工具会用同一份依赖重新编译调整后的指南。只有 `steps[].compatibility.adaptation.status` 为 `compiled` 时才提供同级的 `examples`。其余情况按 `compatibility.next` 核查。
+3. 适配范围仅限指南中的 Java 片段。仍需在业务模块验证原始正文、签名头、订单归属、金额和幂等处理。模板须单独预检。不要将这种类型适配套用于缺少 OpenID 校验的手机号接口。
 
 ### 跨模块检查
 
@@ -72,7 +114,7 @@ MCP 的 `plan_integration` 传入 `{"topic":"pay-refund","answers":{},"build":"w
 
 - `project`、依赖建议与导出的 classpath 均面向启动模块。核对 `includedProjects` 中其他模块的声明、版本及诊断提示。只选择实际参与该业务的模块，工具不会执行构建脚本或推断运行时模块依赖。
 - 如果只有附加模块声明了相关依赖，`dependencies[].action` 为 `review`，`includedDeclarations` 列出待核对的坐标。先确认启动模块能否使用已有服务实例，再决定是否补依赖。此时工具不会建议新建单账号 Starter 配置。
-- 调用路径、装配候选和配置位置来自所选模块，配置键优先展示启动模块的首个命中。核对最终打包内容和生效的 profile。未选的子模块、符号链接与重复目录不会纳入扫描。
+- 调用路径、装配候选和配置位置来自所选模块，配置键优先展示启动模块的首个命中。仅在附加模块找到的必需示例键会列入[配置核对项](#核对配置来源与绑定)。核对最终打包内容和生效的 profile。未选的子模块、符号链接与重复目录不会纳入扫描。
 - 工厂类、实现类和测试报告按源码所在模块定位。用 `testCandidates[].build` 区分同名测试类。所选构建文件或已识别的本地父 POM 晚于报告时，报告会标记为过期。各模块共享扫描及读取上限，遇到截断时缩小范围重查。
 
 ### 增量验收
@@ -146,6 +188,8 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 |---|---|
 | dependency | resolved 表示在导出清单发现建议依赖，declared 仅发现声明，unconfirmed 需核实装配方式。版本差异另见 notes |
 | configuration | 列出单账号 Starter 示例键及首次出现位置。缺少键时核实是否选用该功能、激活的 profile 和外部配置。动态多账号及原生初始化需人工检查 |
+| configurationChecks | 按[配置核对项](#核对配置来源与绑定)检查附加模块、数字类型和通知地址变量 |
+| starterTest | 在独立的 Maven 示例工程中，单独[核对真实 Starter 启动结果](#核对测试执行记录) |
 | calls | 来自复用候选的直接调用。未匹配时继续追踪封装 |
 | business | 在适用场景按[微信业务专项审查](#微信业务专项审查)定位调用和回归用例 |
 | injectionChecks | 启用限定值比对后，按[注入核对清单](#注入核对清单)优先检查字段与参数不一致、匹配多个候选及证据不足的情况 |
@@ -153,6 +197,18 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | testCandidates | test 目录中有测试方法调用目标接口的 Java 文件，最多五个。按 [methods](#核对测试方法和业务断言) 定位断言并单独运行测试 |
 | unreadableFiles | 无法读取的 Java 或配置文件数量 |
 | pending | 结合场景 acceptance 逐项核实。静态线索不能证明异常处理正确或测试覆盖充分 |
+
+### 核对配置来源与绑定
+
+即使 `missingKeys` 为 0，也要核对配置是否在启动模块生效。对照 `review.configurationChecks[]` 的 `key`、`file`、`line` 和 `next` 处理。每个键只列第一个可疑位置，报告不展示配置值。没有发现时省略此列表。
+
+| code | 如何核对 |
+|---|---|
+| includedOnly | 只在附加模块找到该键。检查启动模块是否导入这份配置、使用外部配置中心或由部署环境注入，避免重复配置 |
+| invalidAgentId | 企业微信单账号 Starter 的 `wx.cp.agent-id` 需要绑定为 `Long`。排查普通文本和超出范围的十进制整数。环境占位符需在启动时验证 |
+| callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
+
+`scope` 为 `project` 表示在启动模块发现候选，`profile` 表示它可能只在特定环境生效，`included` 表示仅见于附加模块。工具不执行 Spring 配置解析，无法判断运行时覆盖顺序。修正后重跑启动测试、更新依赖清单并在相同范围复查。`gaps.configurationChecks` 记录待核对项数，缺少新指标的旧快照需要用同版工具重建。
 
 ### 微信业务专项审查
 
@@ -564,6 +620,10 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 | unknown | 没有可确认的执行记录，不能据此断言测试未运行 |
 
 有多份报告时选修改时间最新的一份，matchedReports 表示匹配份数。counts 为该类的历史计数。时间戳无法证明依赖、配置、分支或间接调用未改变。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
+
+对[独立工程的启动测试](templates/README.md#验证真实-starter-装配)，另看 `review.starterTest.execution`。工具按导出路径、类、方法和 Controller 断言识别所选启动模块的 `WxJavaStarterTest`，只读取该方法的报告。附加模块的同名报告不算。导出的 YAML、Controller 或 Service 更新后需重跑。移动、重命名或改写测试后可能无法识别，请直接核对构建结果。
+
+快照中 `gaps.starterTest` 为 1 表示识别了启动测试但无法确认通过，`evidence.starterTestPassed` 为 1 表示有通过记录。移除已通过的启动测试会使后者下降。启动结果不计入业务测试方法和业务断言数。
 
 不返回测试名称、参数、输出或异常原文。单个 XML 上限 8 MiB，每次检查读取的报告总量上限 32 MiB。超限、格式不支持、含 DTD、符号链接或无法读取的报告会跳过，检查 ignoredReports 了解跳过情况。不识别自定义输出目录及嵌套测试类时，请检查实际构建结果。
 

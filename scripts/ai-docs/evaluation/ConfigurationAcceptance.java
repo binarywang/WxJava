@@ -47,8 +47,12 @@ public final class ConfigurationAcceptance {
       account(multi.getApps().get("south"), "SOUTH");
     } else {
       WxMaProperties single = binder.bind(WxMaProperties.PREFIX, Bindable.of(WxMaProperties.class), handler).get();
-      check(properties.size() == 2 && "${WX_MA_APP_ID}".equals(single.getAppid())
+      boolean web = "boot2-web".equals(args[0]);
+      check(properties.size() == (web ? 3 : 2) && "${WX_MA_APP_ID}".equals(single.getAppid())
         && "${WX_MA_SECRET}".equals(single.getSecret()));
+      if (web) {
+        check("HttpClient".equals(single.getConfigStorage().getHttpClientType().name()));
+      }
     }
   }
 }

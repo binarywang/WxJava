@@ -116,8 +116,11 @@ public class ApiIndex {
       for (CompilationUnitTree unit : task.parse()) {
         Path source = Paths.get("").toAbsolutePath().relativize(Paths.get(unit.getSourceFile().toUri()));
         for (Tree tree : unit.getTypeDecls()) {
-          if (tree.getKind() == Tree.Kind.CLASS && unit.getPackageName() != null
-              && (unit.getPackageName() + ".").contains(".bean.")
+          String pkg = unit.getPackageName() + ".";
+          boolean bean = tree.getKind() == Tree.Kind.CLASS && pkg.contains(".bean.");
+          boolean config = (tree.getKind() == Tree.Kind.CLASS || tree.getKind() == Tree.Kind.INTERFACE)
+            && pkg.contains(".config.");
+          if ((bean || config)
               && source.getFileName().toString().equals(((ClassTree) tree).getSimpleName() + ".java")) {
             Map<String, Object> beans = new TreeMap<>();
             collectBeans((ClassTree) tree, unit.getPackageName().toString(), beans);

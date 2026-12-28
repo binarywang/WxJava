@@ -9,6 +9,10 @@ import subprocess
 from zipfile import ZipFile
 
 PRIMITIVES = dict(zip("BCDFIJSZV", ("byte", "char", "double", "float", "int", "long", "short", "boolean", "void")))
+TEST_APIS = {
+  "junit-jupiter-api": ("junit5", "org/junit/jupiter/api/Test.class"),
+  "testng": ("testng", "org/testng/annotations/Test.class"),
+}
 
 
 def types(descriptor):
@@ -25,6 +29,7 @@ class LocalSdk:
     self.jars = []
     self.classes = {}
     self.properties = {}
+    self.test_frameworks = set()
     self.duplicates = set()
     self.missing = 0
     self.javap = shutil.which("javap")
@@ -40,6 +45,11 @@ class LocalSdk:
         continue
       self.jars.append(str(path.absolute()))
       if not path.name.startswith(("weixin-java-", "wx-java-")):
+        for artifact, (framework, annotation) in TEST_APIS.items():
+          if path.stem == artifact or path.name.startswith(artifact + "-"):
+            with ZipFile(path) as jar:
+              if annotation in jar.namelist():
+                self.test_frameworks.add(framework)
         continue
       with ZipFile(path) as jar:
         coordinates = [p for p in jar.namelist() if re.fullmatch(
@@ -65,7 +75,8 @@ class LocalSdk:
 
   def report(self):
     return {"source": "classpath", "dependencies": self.artifacts, "missingJars": self.missing,
-            "duplicateClasses": len(self.duplicates), "configurationKeys": len(self.properties)}
+            "duplicateClasses": len(self.duplicates), "configurationKeys": len(self.properties),
+            "testFrameworks": sorted(self.test_frameworks)}
 
   def resolve(self, name):
     matches = [key for key in self.classes if key == name or key.endswith("." + name)]

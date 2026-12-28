@@ -7,12 +7,12 @@ import subprocess
 import tempfile
 
 if __package__:
-  from .templates import template as read_template
+  from .templates import compose, select_test_framework
 else:
-  from templates import template as read_template
+  from templates import compose, select_test_framework
 
 
-def preflight(root, sdk, scenario, template=""):
+def preflight(root, sdk, scenario, template="", test_framework=None):
   if not re.fullmatch(r"[a-z0-9-]+", scenario):
     raise ValueError("请输入场景 ID")
   page = root / "docs/ai/scenarios" / (scenario + ".md")
@@ -20,11 +20,14 @@ def preflight(root, sdk, scenario, template=""):
     raise ValueError("当前版本无此场景，请先查询场景 ID")
   if template not in ("", "main", "all"):
     raise ValueError("模板预检应选择 main 或 all")
+  if test_framework is not None and template != "all":
+    raise ValueError("选择测试框架需要预检完整模板 all")
   sources = {}
   if template:
+    framework = select_test_framework(test_framework, sdk)
     roles = ("controller", "service", "test") if template == "all" else ("controller", "service")
     for role in roles:
-      row, = read_template(root, scenario, role)["files"]
+      row, = compose(root, [scenario], role, test_framework=framework if role == "test" else None)["files"]
       sources[Path(row["path"]).name] = (row["content"], 0)
   else:
     guide = page.read_text(encoding="utf-8")
@@ -40,6 +43,37 @@ def preflight(root, sdk, scenario, template=""):
             "status": "blocked", "diagnostics": []}
   if template:
     report["template"] = template
+    if template == "all":
+      report["testFramework"] = framework
+  return _compile(sdk, sources, report, template)
+
+
+def adapt_notification(sdk, scenario, examples):
+  """Recompile only known changes to a single notification guide, never an application source."""
+  if len(examples) != 1:
+    return None
+  code, = examples
+  if scenario == "pay-notify":
+    old = "WxPayNotifyV3Result"
+    if code.count(old) != 2 or ("import com.github.binarywang.wxpay.bean.notify." + old + ";") not in code:
+      return None
+    code = code.replace(old, "WxPayOrderNotifyV3Result")
+  elif scenario == "pay-refund-notify":
+    old = "Integer refund = notice.getResult().getAmount().getRefund();"
+    if code.count(old) != 1 or "if (refund == null || refund <= 0)" not in code:
+      return None
+    code = code.replace(old, '''String rawRefund = notice.getResult().getAmount().getRefund();
+    long cents = rawRefund != null && rawRefund.matches("[0-9]{1,10}") ? Long.parseLong(rawRefund) : 0;
+    Integer refund = cents > 0 && cents <= Integer.MAX_VALUE ? Integer.valueOf((int) cents) : null;''')
+  else:
+    return None
+  result = _compile(sdk, {"Adapted.java": (code, 0)}, {"status": "blocked", "diagnostics": []})
+  if result["status"] == "compiled":
+    return {"status": "compiled", "examples": [code]}
+  return {"status": result["status"]}
+
+
+def _compile(sdk, sources, report, template=""):
   if sdk.missing or sdk.duplicates:
     return {**report, "next": "重新导出完整依赖并排除重复 SDK 类后重试"}
   compiler = shutil.which("javac")
@@ -73,5 +107,9 @@ def preflight(root, sdk, scenario, template=""):
     if template:
       action = "按模板文件及行号核对 SDK 和 Spring MVC 依赖"
       if template == "all":
-        action += "，并检查 Spring Test、Mockito 和 TestNG 测试依赖"
+        framework = report["testFramework"]
+        action += "，并检查 Spring Test、Mockito 和 " + ("JUnit 5" if framework == "junit5" else "TestNG") + " 测试依赖"
+        if framework not in sdk.test_frameworks and len(sdk.test_frameworks) == 1:
+          other = next(iter(sdk.test_frameworks))
+          action += f"。当前清单识别到 {other}，确认后用 --test-framework {other} 或 MCP 的 test_framework 重新预检和导出"
     return {**report, "status": "failed", "next": action}

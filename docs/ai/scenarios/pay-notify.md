@@ -32,6 +32,8 @@ class PayNotify {
 
 旧版先核对返回类型。例如 4.1.0 的 `parseOrderNotifyV3Result` 接受相同参数，返回 `WxPayOrderNotifyV3Result`。使用该版本时，将示例中的导入和方法返回类型分别改为 `com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyV3Result` 和 `WxPayOrderNotifyV3Result.DecryptNotifyResult`，保留原始正文和全部签名头，再在业务模块编译、测试。
 
+商户号在配置对象上读 `WxPayConfig.getMchId()`，在解密结果上读 `getMchid()`，注意大小写。可[查阅编译后的方法](../reference/README.md#查询实际编译的访问方法)。
+
 不要传 null 签名头。解析后检查 tradeState 为 SUCCESS，按 mchid 和 outTradeNo 查本地订单，核对 appid、transactionId、金额 total 和币种。事务内用条件更新及交易号唯一约束保证只入账一次，可靠记录后续发货任务。
 
 提交成功或确认同一通知已处理后返回 HTTP 204。缺头、验签失败、金额不符或事务失败时不入账，返回适当的 4xx 或 5xx，记录脱敏原因。漏单通过主动查单补偿。参见[微信支付回调说明](https://pay.wechatpay.cn/doc/v3/merchant/4012791861)。

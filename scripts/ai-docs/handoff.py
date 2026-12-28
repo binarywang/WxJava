@@ -52,6 +52,13 @@ def handoff(result):
       lines.append("  - 核对 " + "、".join("`" + key + "`" for key in keys))
     if item.get("configurationReview"):
       lines.append("  - " + item["configurationReview"])
+  cp = result.get("classpath") or {}
+  if cp.get("testFrameworks") and any(step.get("template") for step in result["steps"]):
+    if len(cp["testFrameworks"]) == 1 and not cp["missingJars"]:
+      framework = cp["testFrameworks"][0]
+      lines.append(f"- 测试依赖识别到 {framework}，完整模板的预检和导出可同时使用 `--test-framework auto`。")
+    else:
+      lines.append("- 请核对测试依赖，预检和导出时明确选择 `--test-framework junit5` 或 `--test-framework testng`。")
   lines.extend(["", "## 分场景接入与验收", ""])
   for step in result["steps"]:
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
@@ -62,8 +69,18 @@ def handoff(result):
       else:
         lines.append("- 模板待核对。" + template["next"])
     lines.append("- " + PREFLIGHT[step["preflight"]["status"]] + "。" + step["compatibility"]["next"])
+    retry = step["compatibility"].get("adaptation")
+    if retry and retry["status"] == "compiled":
+      lines.append("- 适配示例已编译，见方案中的 compatibility.adaptation.examples。合并前仍须验证业务校验和异常路径。")
+    elif retry:
+      lines.append("- 适配示例未通过编译预检，需在项目中核查依赖和调用方式。")
     if "review" in step:
       review = step["review"]
+      for check in review.get("configurationChecks", []):
+        lines.append(f"- `{check['key']}` {check['next']}。")
+      if "starterTest" in review:
+        startup = review["starterTest"]["execution"]["status"]
+        lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")
       methods = [m for test in review["testCandidates"] for m in test["methods"]]
       status = Counter(m["execution"]["status"] for m in methods)
       lines.append(f"- 静态定位 {len(review['calls'])} 个调用文件、{len(methods)} 个测试方法。"

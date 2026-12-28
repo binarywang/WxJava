@@ -6,7 +6,7 @@
 scripts/ai-docs/check.sh
 ```
 
-已有本机 Maven 时也可运行 `MVN=mvn scripts/ai-docs/check.sh`。成功时 TestNG 输出 11 个测试通过，随后显示索引统计。只修改示例且已经完成过构建时，可以直接运行 `python3 scripts/ai-docs/check.py`。
+已有本机 Maven 时也可运行 `MVN=mvn scripts/ai-docs/check.sh`。成功时 TestNG 输出 12 个测试通过，随后显示索引统计。只修改示例且已经完成过构建时，可以直接运行 `python3 scripts/ai-docs/check.py`。
 
 脚本提取[场景指南](../README.md)中的 Java 类，再编译下面的业务代码和 TestNG 用例。每个用例都是一个入口，按实际调用顺序展示输入、SDK 返回值和应满足的业务条件。复制到自己的项目时需要同时带上对应指南的类。
 

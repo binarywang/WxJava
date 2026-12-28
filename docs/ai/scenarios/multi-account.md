@@ -13,7 +13,7 @@ import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 class MultiAccount {
   static WxMpMenu read(WxMpService mp, String account) throws WxErrorException {
     try {
-      if (account == null || !mp.switchover(account)) {
+      if (account == null || account.chars().allMatch(Character::isWhitespace) || !mp.switchover(account)) {
         throw new IllegalArgumentException("未知公众号");
       }
       return mp.getMenuService().menuGet();
@@ -28,4 +28,4 @@ class MultiAccount {
 
 ## 验收
 
-在同一线程按 A、未知账号、B 调用，未知账号不得读取 A 的菜单。模拟异常并确认上下文清理。
+在同一线程按 A、空白账号、未知账号、B 调用。空白账号不能触发账号切换，未知账号不得读取 A 的菜单。模拟异常并确认上下文清理。

@@ -15,10 +15,14 @@ def metrics(step):
   candidates = review["testCandidates"]
   methods = [method for test in candidates for method in test["methods"]]
   executions = Counter(method["execution"]["status"] for method in methods)
+  starter = review.get("starterTest", {}).get("execution", {}).get("status")
   gaps = {
     "unresolvedDependency": int(review["dependency"] != "resolved"),
     "missingKeys": sum(not row["location"] for row in review["configuration"]),
+    "configurationChecks": len(review.get("configurationChecks", [])),
     "unconfirmedKeys": len(review.get("unconfirmedKeys", [])),
+    "httpClient": int("httpClient" in review and review["httpClient"]["status"] != "classesFound"),
+    "starterTest": int(starter is not None and starter != "passed"),
     "noSdkSite": int(not business.get("sites")),
     "emptyCatch": sum(item["kind"] == "emptyCatch" for item in review["exceptionMarkers"]),
     "unreadableFiles": review["unreadableFiles"],
@@ -35,7 +39,8 @@ def metrics(step):
     "injectionWarnings": sum(row["reason"] not in ("singleMatch", "noCandidates")
                              for row in review.get("injectionChecks", [])),
   }
-  evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"]}
+  evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"],
+              "starterTestPassed": int(starter == "passed")}
   for check in RULES.get(step["scenario"], (None, ()))[1]:
     evidence["assertion." + check.id] = sum(any(check.id in assertion["checks"] for assertion in method["assertions"])
                                            for method in methods)

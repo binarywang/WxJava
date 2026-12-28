@@ -10,6 +10,10 @@
 
 用 `python3 scripts/ai-docs/wxjava.py template` 列出可迁移的 [Spring MVC 模板](templates/README.md)。选择场景后可按层读取，或导出完整模板到新目录。
 
+## 查询字段和访问方法
+
+通过 [bean 命令](reference/README.md#查询实际编译的访问方法)核对 SDK 字段名、序列化映射和实际方法。只查一个方法时可以运行 `python3 scripts/ai-docs/wxjava.py bean WxPayConfig --accessor getMchId`。省略 `--accessor` 查看完整列表。
+
 ## 查找接口
 
 ```shell

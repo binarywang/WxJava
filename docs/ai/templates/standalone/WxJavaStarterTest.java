@@ -1,0 +1,193 @@
+package example.starter;
+
+// <miniapp>
+import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.impl.WxMaServiceHttpClientImpl;
+// </miniapp>
+// <pay>
+import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.service.WxPayService;
+// </pay>
+import example.wxjava.*;
+// <cp>
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+// </cp>
+// <mp>
+import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.api.impl.WxMpServiceHttpClientImpl;
+// </mp>
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.StandardEnvironment;
+import org.testng.annotations.Test;
+
+import static org.mockito.Mockito.mock;
+import static org.testng.Assert.*;
+
+/** Standalone test project only. Keep business mocks out of the application. */
+public class WxJavaStarterTest {
+  @Configuration
+  @EnableAutoConfiguration
+  @ComponentScan("example.wxjava")
+  public static class OfflineApplication {
+    // <miniapp-login>
+    @Bean
+    public MiniappLoginService.Sessions loginSessions() {
+      return mock(MiniappLoginService.Sessions.class);
+    }
+    // </miniapp-login>
+    // <miniapp-phone>
+    @Bean
+    public MiniappPhoneService.Phones phones() {
+      return mock(MiniappPhoneService.Phones.class);
+    }
+    // </miniapp-phone>
+    // <mp-oauth>
+    @Bean
+    public MpOauthService.Sessions oauthSessions() {
+      return mock(MpOauthService.Sessions.class);
+    }
+    // </mp-oauth>
+    // <mp-message>
+    @Bean
+    public MpMessageService.Inbox inbox() {
+      return mock(MpMessageService.Inbox.class);
+    }
+    // </mp-message>
+    // <cp-message>
+    @Bean
+    public CpMessageService.Deliveries deliveries() {
+      return mock(CpMessageService.Deliveries.class);
+    }
+    // </cp-message>
+    // <pay-jsapi>
+    @Bean
+    public PayJsapiService.Orders orders() {
+      return mock(PayJsapiService.Orders.class);
+    }
+    // </pay-jsapi>
+    // <pay-notify>
+    @Bean
+    public PayNotifyService.Ledger ledger() {
+      return mock(PayNotifyService.Ledger.class);
+    }
+    // </pay-notify>
+    // <pay-refund>
+    @Bean
+    public PayRefundService.Refunds refunds() {
+      return mock(PayRefundService.Refunds.class);
+    }
+    // </pay-refund>
+    // <pay-refund-query>
+    @Bean
+    public PayRefundQueryService.Records records() {
+      return mock(PayRefundQueryService.Records.class);
+    }
+    // </pay-refund-query>
+    // <pay-refund-notify>
+    @Bean
+    public PayRefundNotifyService.Inbox refundInbox() {
+      return mock(PayRefundNotifyService.Inbox.class);
+    }
+    // </pay-refund-notify>
+  }
+
+  @Test
+  public void bindExportedYamlAndWireControllers() {
+    SpringApplication app = new SpringApplication(OfflineApplication.class);
+    app.setWebApplicationType(WebApplicationType.NONE);
+    StandardEnvironment env = new StandardEnvironment();
+    env.getPropertySources().remove(StandardEnvironment.SYSTEM_PROPERTIES_PROPERTY_SOURCE_NAME);
+    env.getPropertySources().remove(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME);
+    app.setEnvironment(env);
+    try (ConfigurableApplicationContext context = app.run(
+        // <miniapp>
+        "--WX_MA_APP_ID=mock-miniapp", "--WX_MA_SECRET=mock-only",
+        // </miniapp>
+        // <mp>
+        "--WX_MP_APP_ID=mock-mp", "--WX_MP_SECRET=mock-only", "--WX_MP_TOKEN=mock-only",
+        // </mp>
+        // <cp>
+        "--WX_CP_CORP_ID=mock-corp", "--WX_CP_CORP_SECRET=mock-only", "--WX_CP_AGENT_ID=123",
+        // </cp>
+        // <pay>
+        "--WX_PAY_APP_ID=mock-pay", "--WX_PAY_MCH_ID=mock-merchant", "--WX_PAY_API_V3_KEY=mock-only",
+        "--WX_PAY_CERT_SERIAL_NO=mock-serial", "--WX_PAY_PRIVATE_KEY_PATH=/offline/mock-private.pem",
+        "--WX_PAY_PUBLIC_KEY_ID=mock-public", "--WX_PAY_PUBLIC_KEY_PATH=/offline/mock-public.pem",
+        // </pay>
+        // <pay-jsapi>
+        "--WX_PAY_NOTIFY_URL=https://example.invalid/pay/notify",
+        // </pay-jsapi>
+        // <pay-refund>
+        "--WX_PAY_REFUND_NOTIFY_URL=https://example.invalid/refund/notify",
+        // </pay-refund>
+        "--spring.config.location=classpath:/application-wxjava.yaml")) {
+      // <miniapp>
+      WxMaService ma = context.getBean(WxMaService.class);
+      assertTrue(ma instanceof WxMaServiceHttpClientImpl);
+      assertEquals(ma.getWxMaConfig().getAppid(), "mock-miniapp");
+      // </miniapp>
+      // <mp>
+      WxMpService mp = context.getBean(WxMpService.class);
+      assertTrue(mp instanceof WxMpServiceHttpClientImpl);
+      assertEquals(mp.getWxMpConfigStorage().getAppId(), "mock-mp");
+      // </mp>
+      // <cp>
+      WxCpConfigStorage cp = context.getBean(WxCpService.class).getWxCpConfigStorage();
+      assertEquals(cp.getCorpId(), "mock-corp");
+      assertEquals(cp.getAgentId(), Long.valueOf(123));
+      assertTrue("mock-only".equals(cp.getCorpSecret()));
+      // </cp>
+      // <pay>
+      // Only check the bound configuration. Do not open key files or initialize a payment client.
+      WxPayConfig pay = context.getBean(WxPayService.class).getConfig();
+      assertEquals(pay.getAppId(), "mock-pay");
+      assertEquals(pay.getMchId(), "mock-merchant");
+      assertTrue("mock-only".equals(pay.getApiV3Key()));
+      assertTrue(pay.isFullPublicKeyModel());
+      assertEquals(pay.getCertSerialNo(), "mock-serial");
+      assertEquals(pay.getPublicKeyId(), "mock-public");
+      assertTrue("/offline/mock-private.pem".equals(pay.getPrivateKeyPath()));
+      assertTrue("/offline/mock-public.pem".equals(pay.getPublicKeyPath()));
+      // </pay>
+      // <miniapp-login>
+      assertNotNull(context.getBean(MiniappLoginController.class));
+      // </miniapp-login>
+      // <miniapp-phone>
+      assertNotNull(context.getBean(MiniappPhoneController.class));
+      // </miniapp-phone>
+      // <mp-oauth>
+      assertNotNull(context.getBean(MpOauthController.class));
+      // </mp-oauth>
+      // <mp-message>
+      assertNotNull(context.getBean(MpMessageController.class));
+      // </mp-message>
+      // <cp-message>
+      assertNotNull(context.getBean(CpMessageController.class));
+      // </cp-message>
+      // <pay-jsapi>
+      assertEquals(pay.getNotifyUrl(), "https://example.invalid/pay/notify");
+      assertNotNull(context.getBean(PayJsapiController.class));
+      // </pay-jsapi>
+      // <pay-notify>
+      assertNotNull(context.getBean(PayNotifyController.class));
+      // </pay-notify>
+      // <pay-refund>
+      assertEquals(pay.getRefundNotifyUrl(), "https://example.invalid/refund/notify");
+      assertNotNull(context.getBean(PayRefundController.class));
+      // </pay-refund>
+      // <pay-refund-query>
+      assertNotNull(context.getBean(PayRefundQueryController.class));
+      // </pay-refund-query>
+      // <pay-refund-notify>
+      assertNotNull(context.getBean(PayRefundNotifyController.class));
+      // </pay-refund-notify>
+    }
+  }
+}

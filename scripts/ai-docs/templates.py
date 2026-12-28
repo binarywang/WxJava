@@ -16,6 +16,22 @@ TEMPLATES = {
   "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
 PARTS = ("controller", "service", "test", "config")
+STARTER_TEST = "example.starter.WxJavaStarterTest"
+STARTER_FILE = "src/test/java/" + STARTER_TEST.replace(".", "/") + ".java"
+STARTER_METHOD = "bindExportedYamlAndWireControllers"
+
+
+def scoped_configuration(module, content, scenarios, *, required_only=False):
+  """Select callback URLs and keep standalone client choices out of required settings."""
+  if required_only and module in ("miniapp", "mp"):
+    return re.sub(r"(?m)^    config-storage:\n      http-client-type: HttpClient$\n?", "", content)
+  if module != "pay":
+    return content
+  if not {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}.intersection(scenarios):
+    content = re.sub(r"(?m)^    notify-url: .*\n?", "", content)
+  if required_only or not {"pay-refund", "pay-refund-notify"}.intersection(scenarios):
+    content = re.sub(r"(?m)^    refund-notify-url: .*\n?", "", content)
+  return content
 
 
 def available(root, scenario):
@@ -34,7 +50,10 @@ def suggestion(scenario, dependency, strategy):
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
            and strategy in ("sameVersion", "compiledFallback"))
   artifact = dependency["artifact"] or ""
-  if ready:
+  if ready and "httpClient" in dependency and dependency["httpClient"]["status"] != "classesFound":
+    ready = False
+    action = "先核对 configurationReview 中的 HTTP 客户端和运行时依赖，验证 Starter 启动后再合并模板"
+  elif ready:
     action = "确认使用 Spring MVC，按实际依赖预检 main 和 all，再合并模板"
   elif dependency.get("includedDeclarations"):
     action = "先确认附加模块如何提供服务实例，核实启动模块实际装配后再选取业务逻辑和测试"
@@ -50,7 +69,7 @@ def suggestion(scenario, dependency, strategy):
           "path": "templates/" + scenario, "next": action}
 
 
-def template(root, scenario, part="all"):
+def template(root, scenario, part="all", *, selection=None):
   if scenario not in TEMPLATES:
     raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
   if part != "all" and part not in PARTS:
@@ -67,7 +86,7 @@ def template(root, scenario, part="all"):
       match = re.search(r"^```yaml\n(wx:\n  " + module + r":\n.*?)^```$", section, re.M | re.S)
       if not match:
         raise ValueError("缺少对应 Starter 配置，请检查文档版本")
-      content = match[1]
+      content = scoped_configuration(module, match[1], selection or [scenario])
       path = "src/main/resources/application-wxjava.yaml"
     else:
       name = stem + role.capitalize() + ".java"
@@ -82,7 +101,110 @@ def template(root, scenario, part="all"):
           "framework": "Spring MVC", "integration": integration, "files": files}
 
 
-def compose(root, scenarios, part="all"):
+def select_test_framework(requested, local):
+  if requested is None:
+    return "testng"
+  if requested == "auto":
+    if not local or local.missing or len(local.test_frameworks) != 1:
+      raise ValueError("无法确定唯一测试框架。请提供完整测试 classpath，或显式选择 junit5 或 testng")
+    return next(iter(local.test_frameworks))
+  if requested not in ("testng", "junit5"):
+    raise ValueError("测试框架仅支持 junit5、testng 或 auto")
+  return requested
+
+
+def junit_test(code):
+  """Adapt only the simple statements in our reviewed templates, never application code."""
+  if code.count("import org.testng.annotations.Test;") != 1 or re.search(r"@Test\s*\(", code):
+    raise ValueError("模板使用了未支持的测试注解，请用 TestNG 版本核对")
+  code = code.replace("import org.testng.annotations.Test;", "import org.junit.jupiter.api.Test;")
+  code = code.replace("import static org.testng.Assert.", "import static org.junit.jupiter.api.Assertions.")
+  # TestNG uses actual first. Keep the expected value first in Jupiter's failure reports.
+  calls = len(re.findall(r"\bassertEquals\s*\(", code))
+  code, swapped = re.subn(r"(?m)^([ \t]*)assertEquals\(([^,\n]+), ([^,\n]+)\);$", r"\1assertEquals(\3, \2);", code)
+  if swapped != calls or "org.testng." in code:
+    raise ValueError("模板包含未支持的 TestNG 调用，请先核对断言")
+  return code
+
+
+def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None):
+  """Optionally add a standalone Maven build without running it or reading a project's POM."""
+  if test_framework is not None and part not in ("all", "test"):
+    raise ValueError("选择测试框架需要 all 或 test 模板")
+  framework = select_test_framework(test_framework, local)
+  result = _compose(root, scenarios, part)
+  if part in ("all", "test"):
+    result["testFramework"] = framework
+    if framework == "junit5":
+      for row in result["files"]:
+        if row["role"] == "test":
+          row["content"] = junit_test(row["content"])
+  if maven_sdk is None:
+    return result
+  if part != "all":
+    raise ValueError("独立 Maven 测试工程仅支持完整模板 all")
+  result = add_maven(result, scenarios, maven_sdk, local)
+  add_starter_test(root, result, scenarios)
+  return result
+
+
+def add_starter_test(root, result, scenarios):
+  """Keep only the product and business mocks needed by this isolated project."""
+  source = root / "docs/ai/templates/standalone/WxJavaStarterTest.java"
+  if not source.is_file() or source.is_symlink():
+    return  # Older guide bundles have only MockMvc tests.
+  selected = set(scenarios) | {TEMPLATES[name][0] for name in scenarios}
+  code = source.read_text(encoding="utf-8")
+  pattern = r"(?ms)^ *// <([a-z-]+)>\n(.*?)^ *// </\1>\n"
+  if not selected <= {match[1] for match in re.finditer(pattern, code)}:
+    return  # A cached version may support only a subset of the requested Starters.
+  code = re.sub(pattern, lambda match: match[2] if match[1] in selected else "", code)
+  if result["testFramework"] == "junit5":
+    code = junit_test(code)
+  result["files"].insert(-1, {"role": "test", "path": STARTER_FILE, "content": code})
+  result["maven"]["starterTest"] = STARTER_TEST
+
+
+def add_maven(result, scenarios, maven_sdk, local):
+  if maven_sdk == "auto" and not local:
+    raise ValueError("自动选择 Maven 测试版本需要 --classpath-file")
+  if local:
+    versions = {row["version"] for row in local.artifacts}
+    if local.missing or local.duplicates or len(versions) != 1:
+      raise ValueError("请先补齐 classpath、排除重复类并统一 WxJava 版本")
+    if maven_sdk == "auto":
+      artifacts = {row["artifact"] for row in local.artifacts}
+      for module in sorted({TEMPLATES[name][0] for name in scenarios}):
+        if "weixin-java-" + module not in artifacts:
+          raise ValueError(f"classpath 缺少 weixin-java-{module}，无法自动确定该产品的实际版本")
+      maven_sdk = versions.pop()
+    elif maven_sdk not in versions:
+      raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
+  if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.B)?", maven_sdk):
+    raise ValueError("Maven 测试需要明确的 WxJava 版本 X.Y.Z、X.Y.Z.B 或 auto")
+  starters = result["starters"] if "starters" in result else [result["starter"]]
+  rows = "\n".join(f"""    <dependency>
+      <groupId>com.github.binarywang</groupId>
+      <artifactId>{starter}</artifactId>
+      <version>${{wxjava.version}}</version>
+    </dependency>""" for starter in starters)
+  # The build instructions always come from the installed tool, even with a different guide cache.
+  pom = Path(__file__).with_name("standalone-pom.xml").read_text(encoding="utf-8")
+  pom = pom.replace("@wxjava.version@", maven_sdk).replace("    <!-- wxjava-starters -->", rows)
+  if result["testFramework"] == "junit5":
+    test = """      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>"""
+  else:
+    test = """      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>7.5.1</version>"""
+  pom = pom.replace("      <!-- test-framework -->", test)
+  result["files"].append({"role": "build", "path": "pom.xml", "content": pom})
+  result["maven"] = {"sdkVersion": maven_sdk, "java8": "mvn test", "java17": "mvn -Pboot3 test"}
+  return result
+
+
+def _compose(root, scenarios, part):
   """Build the whole selection before any write, with one configuration per shared product."""
   if not scenarios or len(scenarios) != len(set(scenarios)):
     raise ValueError("请指定不重复的模板场景")
@@ -90,7 +212,7 @@ def compose(root, scenarios, part="all"):
     return template(root, scenarios[0], part)
   files, starters, settings, integration = {}, [], {}, {}
   for scenario in scenarios:
-    item = template(root, scenario, part)
+    item = template(root, scenario, part, selection=scenarios)
     integration[scenario] = item["integration"]
     if item["starter"] not in starters:
       starters.append(item["starter"])

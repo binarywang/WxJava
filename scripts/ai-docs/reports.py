@@ -4,8 +4,10 @@ import xml.etree.ElementTree as ET
 
 if __package__:
   from .doctor import owner_build
+  from .templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
 else:
   from doctor import owner_build
+  from templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
@@ -132,10 +134,37 @@ def business_sources(business):
         yield factory["implementation"]["file"]
 
 
-def attach_reports(project, builds, steps, classes, parents):
+def latest_result(project, matches, sources, method=None):
+  if not matches:
+    return {"status": "unknown"}, {}
+  timestamp, folder, (counts, methods) = max(matches, key=lambda row: row[0])
+  if sum(row[0] == timestamp for row in matches) > 1:
+    return {"status": "ambiguous"}, {}
+  if method:
+    if method not in methods:
+      return {"status": "unknown"}, {}
+    counts = methods[method]
+  status = outcome(counts)
+  try:
+    if any((project / file).stat().st_mtime_ns > timestamp for file in sources):
+      status = "stale"
+  except OSError:
+    status = "unknown"
+  return {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}, methods
+
+
+def attach_reports(project, builds, steps, classes, parents, starter=None):
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
+  if starter:
+    startup = owner_build(starter["file"], builds)
+    names[startup][STARTER_TEST] = {STARTER_METHOD}
+    module = Path(startup).parent
+    inputs = {starter["file"], module / "src/main/resources/application-wxjava.yaml"}
+    for scenario in starter["scenarios"]:
+      for role in ("Controller", "Service"):
+        inputs.add(module / "src/main/java/example/wxjava" / (TEMPLATES[scenario][1] + role + ".java"))
   reports = {}
   ignored, remaining = 0, MAX_TOTAL
   for build, methods in names.items():
@@ -148,35 +177,28 @@ def attach_reports(project, builds, steps, classes, parents):
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
     sources = {*builds.values(), *parents, *(call["file"] for call in review["calls"])}
     sources.update(business_sources(review.get("business", {})))
+    if starter and step["scenario"] in starter["scenarios"]:
+      matches = reports[startup].get(STARTER_TEST, [])
+      execution, _ = latest_result(project, matches, sources | inputs, STARTER_METHOD)
+      review["starterTest"] = {"file": starter["file"], "execution": execution}
+      if execution["status"] != "passed":
+        review["pending"].append("核对独立工程的 WxJavaStarterTest 报告并重新验证配置与装配")
     for test in review["testCandidates"]:
       name, lines = classes.get(test["file"], (None, {}))
       build = owner_build(test["file"], builds)
       if len(builds) > 1:
         test["build"] = build
       matches = reports[build].get(name, [])
+      test["execution"], methods = latest_result(project, matches, sources | {test["file"]})
+      status = test["execution"]["status"]
       for method in test["methods"]:
-        method["execution"] = {"status": "unknown"}
-      if not matches:
-        test["execution"] = {"status": "unknown"}
-        continue
-      timestamp, folder, (counts, methods) = max(matches, key=lambda row: row[0])
-      if sum(row[0] == timestamp for row in matches) > 1:
-        test["execution"] = {"status": "ambiguous"}
-        for method in test["methods"]:
-          method["execution"]["status"] = "ambiguous"
-        continue
-      status = outcome(counts)
-      try:
-        if any((project / file).stat().st_mtime_ns > timestamp for file in sources | {test["file"]}):
-          status = "stale"
-      except OSError:
-        status = "unknown"
-      test["execution"] = {"status": status, "directory": folder, "counts": counts, "matchedReports": len(matches)}
-      for method in test["methods"]:
+        method["execution"] = {"status": "ambiguous" if status == "ambiguous" else "unknown"}
         row = methods.get(lines.get(method["line"]))
         if row:
           result = status if status in ("unknown", "stale") else outcome(row)
           method["execution"] = {"status": result, "counts": row}
+      if not matches or status == "ambiguous":
+        continue
       if any(m["execution"]["status"] == "unknown" for m in test["methods"]):
         review["pending"].append(f"核对报告是否包含目标测试方法（{test['file']}）")
       if status != "passed":

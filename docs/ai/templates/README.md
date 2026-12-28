@@ -38,22 +38,99 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify pa
 
 MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 18 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
+## 独立运行 MockMvc 测试
+
+在合并模板前，可按选中的场景生成一份 Maven 测试工程。它使用单账号 Starter 和模拟服务，不启动业务应用，不访问微信，不需要真实凭据。下例使用回归测试覆盖的 WxJava 4.8.7.B。接入已有项目时请核对实际版本。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-notify \
+  --maven-sdk 4.8.7.B --dest target/checkout-tests
+cd target/checkout-tests
+mvn test
+```
+
+默认使用 JDK 8 和 Spring Boot 2.5.15 管理的依赖。若使用 JDK 17，在**新导出的目录**执行 `mvn -Pboot3 test`，对应 Spring Boot 3.2.5。切换环境时用新的导出目录，防止旧的编译产物或测试报告影响结果。查看 `target/surefire-reports/TEST-*.xml`，核对每个场景的测试类都已执行，失败、错误和跳过数均为零。
+
+首次运行需能解析指定版本、插件和依赖。缓存准备好后，沿用相同的 Maven、仓库设置与 profile，分别用 `mvn -o test` 或 `mvn -o -Pboot3 test` 离线复测。若出现 `present, but unavailable`，先核对 Maven Wrapper 与本机 Maven 使用的仓库 ID 和镜像，并用实际要离线运行的工具在线完成一次测试。
+
+小程序和公众号单账号模板显式使用示例工程已有的 Apache HttpClient 4。合并到业务项目时保留已验证的客户端，先[核对运行时依赖](../configuration.md#小程序和公众号的-http-客户端)。
+
+### 验证真实 Starter 装配
+
+从上表 10 个场景中选择一个或多个，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
+  --maven-sdk 4.8.7.B --test-framework junit5 --dest target/starter-tests
+cd target/starter-tests
+mvn test
+```
+
+测试在无 Web 监听的 Spring Boot 上下文中加载导出的 `application-wxjava.yaml`，使用模拟业务组件和假凭据，检查实际 SDK 服务及各 Controller。请只在独立测试目录运行，勿将模拟 Bean 带入业务应用。
+
+| 产品 | 启动时检查的内容 |
+|---|---|
+| 小程序、公众号 | HTTP 客户端实现和 AppID 绑定 |
+| 企业微信 | 企业 ID、应用 Secret 占位符和数字类型的 AgentId |
+| 微信支付 | AppID、商户号、API v3 配置、公钥模式、证书序列号与密钥路径。JSAPI 下单和退款申请分别检查各自的通知地址 |
+
+支付示例使用虚构的文件路径，只核对配置值传递到 `WxPayConfig`。启动测试不打开密钥文件、不发起支付请求，也无法证明商户权限、证书有效性或通知地址可达。仅接收通知或查询退款时不会增加下单、退款申请的地址配置。
+
+检查 Surefire XML 中是否有 `classname="example.starter.WxJavaStarterTest"` 的成功用例。TestNG 可能将它与 MockMvc 结果放在同一个 `TEST-TestSuite.xml` 中。若 MockMvc 成功但启动测试失败，先按[启动排障指南](../troubleshooting/spring-boot.md)核对缺类、配置和实际版本。已有系统仍需用自己的依赖、业务 Bean 与生效配置验证启动。
+
+回到 WxJava 或文档包根目录，运行 `python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project target/starter-tests --review`。在 [`review.starterTest.execution`](../onboarding.md#核对测试执行记录) 核对启动结果，在 `review.testCandidates` 单独核对业务测试。
+
+### 使用项目版本
+
+已有[编译类路径清单](../onboarding.md#核对实际版本)时，用 `auto` 提取 JAR 版本。下面的命令在文档包或 WxJava 仓库根目录执行。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-refund-query pay-refund-notify \
+  --maven-sdk auto --classpath-file /absolute/shop/target/wxjava-classpath.txt \
+  --dest target/refund-tests
+```
+
+- `--sdk-version` 选择本地指南，指定 `--sdk-version auto` 时从清单读取唯一版本，需已备好同版索引。`--maven-sdk` 写入测试工程的 WxJava 版本。只有完整模板支持生成 POM。未指定 `--maven-sdk` 时保持原来的文件清单。
+- `auto` 要求所选产品的 SDK 均在清单内，且版本一致、无缺失 JAR 和重复 SDK 类。工具只读取 JAR 元数据，不把用户的路径、配置或依赖代码放进工程。生成 POM 只确定版本，不保证该版本存在对应 Starter 或支持模板中的方法。
+- MCP 的 `get_example` 可传 `{"scenario":"pay-refund-query","include_scenarios":["pay-refund-notify"],"template":"all","maven_sdk":"auto"}`，启动时指定 classpath。工具返回包含 `pom.xml` 的 `files` 和 `maven` 测试命令。由 Agent 在新的测试目录写入并执行。
+
+测试通过后仍需在业务模块中执行预检和回归，核对实际框架、账号、配置加载、事务和真实签名。独立 POM 仅供测试，保留业务项目原有的依赖管理。旧版编译不通过时按[实际版本适配](../onboarding.md#按实际版本适配)，不能通过去掉业务校验来消除编译错误。
+
+### 选择测试框架
+
+默认导出 TestNG 测试。已有 JUnit 5 项目可加 `--test-framework junit5`。单独读取测试时也可以指定框架。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-jsapi --part test --test-framework junit5
+```
+
+如需沿用项目的测试框架，先在业务模块导出包含测试依赖的清单，按下方示例预检后再导出。编译和测试运行时应使用同一套依赖。
+
+- `--test-framework auto` 核对 `junit-jupiter-api` 和 `testng` JAR 内的测试注解。清单中有缺失 JAR、未识别出框架或两种框架并存时，请补齐清单或显式选择 `junit5` 或 `testng`。JUnit 4 不适用。
+- `plan` 的 `classpath.testFrameworks` 列出检测结果。预检和导出的 `testFramework` 显示实际选用的框架，缺省仍为 `testng`。识别到注解不能证明测试引擎已启用，请核对实际测试报告。
+- `--maven-sdk auto` 和 `--test-framework auto` 可共用同一份清单。生成的独立 POM 只为所选框架引入测试依赖。
+
 ## 用业务项目的依赖预检
 
 查看 `plan` 或 `plan_integration` 的 `steps[].template`。仅当当前版本包含完整模板时才有此项。匹配实际单账号 Starter、元数据包含示例固定键且场景指南编译通过时，状态为 `candidate`。其他情况为 `review`，先核对框架和账号模式。即使是候选模板也需确认业务项目使用 Spring MVC。
 
-先[导出可信的项目依赖](../onboarding.md#核对实际版本)。`main` 预检 Controller 和 Service，`all` 额外编译 MockMvc 测试。测试依赖需包含 Spring Test、Mockito、TestNG 等。Maven 可用 `mvn dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/wxjava-test.txt`，Gradle Java 项目可使用 testCompileClasspath。
+先[导出可信的项目依赖](../onboarding.md#核对实际版本)。`main` 预检 Controller 和 Service，`all` 额外编译 MockMvc 测试。测试依赖需包含 Spring Test、Mockito 及所选测试框架。Maven 可用 `mvn dependency:build-classpath -DincludeScope=test -Dmdep.outputFile=target/wxjava-test.txt`，Gradle Java 项目可使用 testCompileClasspath。
 
 ```sh
 python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template main --classpath-file /absolute/shop/target/wxjava-classpath.txt
-python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all --classpath-file /absolute/shop/target/wxjava-test.txt
+python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all \
+  --test-framework auto --classpath-file /absolute/shop/target/wxjava-test.txt
+python3 scripts/ai-docs/wxjava.py template pay-jsapi --dest target/payment-tests \
+  --test-framework auto --maven-sdk auto --classpath-file /absolute/shop/target/wxjava-test.txt
 ```
 
-也可向 MCP 的 `preflight_scenario` 传 `{"scenario":"pay-jsapi","template":"all"}`。预检只编译模板 Java 文件，失败时返回文件名、行列和诊断码。不会运行测试、启动框架或验证 YAML 绑定。若选择本地其他版本，预检和导出时使用相同的 `--sdk-version` 与 `--cache`。在业务模块中合并后重新编译并执行测试。
+MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example` 传入相同的 `{"scenario":"pay-jsapi","template":"all","test_framework":"auto"}`。如需独立 POM，调用 `get_example` 时再加 `"maven_sdk":"auto"`。
+
+预检只编译模板 Java 文件，失败时返回文件名、行列和诊断码。不会运行测试、启动框架或验证 YAML 绑定。若选择本地其他版本，预检和导出时使用相同的 `--sdk-version` 与 `--cache`。在业务模块中合并后重新编译并执行测试。
 
 ## 迁移到已有工程
 
-1. 根据 `starter` 核对[依赖坐标](../configuration.md)。项目应有 Spring Web MVC 及 JSON 转换器。测试需要 Spring Test、Mockito 与 TestNG，已有 JUnit 的项目可沿用现有测试框架。不要混用不同 Spring 版本。
+1. 根据 `starter` 核对[依赖坐标](../configuration.md)。项目应有 Spring Web MVC 及 JSON 转换器。按所选框架核对测试依赖和测试引擎。不要混用不同 Spring 版本。
 2. 将 `src/main/java/example/wxjava` 和 `src/test/java/example/wxjava` 下的包改为项目组件扫描和测试覆盖的包。将 `application-wxjava.yaml` 中需要的键合并到生效配置，或显式启用对应 profile。避免覆盖同名前缀和重复创建 SDK 服务。
 3. 按 `integration` 将上述接口交给已有业务服务实现，并注册为 Spring Bean。模板没有内置数据库、认证或订单实现，单独启动时需要先接好这些依赖。保持支付通知的 HTTP 状态码和消息回复的原始响应，检查全局响应包装、鉴权过滤器和网关重写规则。
 4. 在目标项目执行编译和测试。核查公开入口的限流、请求体大小上限、服务器时钟、敏感字段日志过滤及异常脱敏。模板在读取请求体后检查 1 MiB 上限，网关也应在读取前限制。两个回调的 300 秒窗口是示例业务策略，部署时结合重试策略确认。
@@ -68,15 +145,18 @@ python3 scripts/ai-docs/wxjava.py preflight pay-jsapi --template all --classpath
 - [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。响应显式使用 `package`，测试按 JSON 字段比较，避免序列化器的转义差异。
 - [支付测试](pay-notify/PayNotifyTest.java) 使用模拟验签结果。接口必须保留正文和四个请求头，核对普通商户号、AppID、订单、交易号、成功状态、币种及整数分金额。实现 Ledger 时在同一事务内复核订单归属和状态、条件更新、约束交易号唯一、记录后续履约任务。仅在事务提交或确认相同交易已入账后返回 true。冲突返回 false，数据库异常向上抛出并映射到 5xx。另测并发通知、回滚重试与主动查单。
 - [退款测试](pay-refund/PayRefundTest.java) 从已审批的退款单开始。提交及查询均需校验操作权限。事务内按商户及退款单号预留可退余额，重复提交不得再次占用。提交成功仅返回 202，网络异常时保留预留并通过 refresh 查询原单。核对原交易、订单、币种和金额后，只有 SUCCESS 能确认，重复确认必须幂等。409 需核查，禁止自动释放额度或改号重试。补测并发超额、末态冲突和存储回滚。
-
 - [退款查询测试](pay-refund-query/PayRefundQueryTest.java) 验证授权前不访问微信，金额或交易不符时不展示结果。线上按用户及退款单限流。查询端点不写账，后台确认使用退款模板的 refresh。
 - [退款通知测试](pay-refund-notify/PayRefundNotifyTest.java) 模拟 SDK 解析结果，验证四个请求头、商户、退款状态、退款单号及整数分金额。模板限境内人民币退款。按商户、退款单和状态去重，相同通知重投可应答成功。若通知早于本地微信退款单号落库，先返回 503，及时查单补全记录。异步消费者与主动查单共用事务和幂等确认，保留异常、关闭及后续成功事件。另测真实验签、回滚、乱序和并发。
 
-五个支付模板共用同一份 `wx.pay` 配置。合并时保留一份配置和一个相应账号的 WxPayService。给下单与退款路由接入已有的认证、授权和防重复提交机制，通知路由按 SDK 验签结果处理。
+五个支付模板共用同一份 `wx.pay` 配置。导出时按所选场景合并通知地址，选择下单时包含 `notify-url`，选择退款申请或退款通知时包含可选的 `refund-notify-url`。仅导出退款查询时两者都省略。已有项目应保留其他入口正在使用的配置。增量验收的 `missingKeys` 只统计当前步骤所需的键，退款通知地址另行核对。
+
+同一商户合并时保留一份配置和一个相应账号的 WxPayService。给下单与退款路由接入已有的认证、授权和防重复提交机制，通知路由按 SDK 验签结果处理。
 
 ## 维护者验证
 
 `scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再将 10 个模板组合到临时应用，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+
+[独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 
 已有构建类路径时可在源码根目录只验证一个模板。重复指定 `--case` 还会检查所选模板的组合，此时需要先生成方法索引并打包相应 Starter。
 

@@ -21,7 +21,7 @@ def build(tag=None, directory=ROOT / "target"):
     with ZipFile(bundle(tag, stage)) as archive:
       meta = json.loads(archive.read("manifest.json"))
       for item in archive.namelist():
-        if item.startswith("scripts/ai-docs/") and item.endswith(".py"):
+        if item == "scripts/ai-docs/standalone-pom.xml" or (item.startswith("scripts/ai-docs/") and item.endswith(".py")):
           (scripts / Path(item).name).write_bytes(archive.read(item))
         elif item.startswith(("api/", "docs/ai/")) or item == "manifest.json":
           archive.extract(item, package)
@@ -34,7 +34,8 @@ def build(tag=None, directory=ROOT / "target"):
                     description="Local WxJava API, configuration and integration guide MCP server",
                     url="https://github.com/binarywang/WxJava", install_requires=requirements,
                     packages=["wxjava_tools", "wxjava_tools.scripts", "wxjava_tools.scripts.ai_docs"],
-                    package_data={"wxjava_tools": ["api/**/*", "docs/ai/**/*", "manifest.json"]},
+                    package_data={"wxjava_tools": ["api/**/*", "docs/ai/**/*", "manifest.json"],
+                                  "wxjava_tools.scripts.ai_docs": ["standalone-pom.xml"]},
                     entry_points={"console_scripts": ["wxjava-mcp=wxjava_tools.scripts.ai_docs.wxjava_mcp:main"]})
     (stage / "setup.py").write_text("from setuptools import setup\nsetup(**" + repr(metadata) + ")\n")
     subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-index", "--no-build-isolation",

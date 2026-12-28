@@ -53,9 +53,10 @@ def bundle(tag=None, directory=ROOT / "target"):
   if tag and revision(f"refs/tags/{tag}^{{commit}}") != commit:
     raise ValueError("当前提交与标签不一致")
   ref = tag or commit
-  sources = ["llms.txt", "LICENSE", "docs/ai", "skills"]
+  sources = ["llms.txt", "LICENSE", "docs/ai", "skills", "scripts/ai-docs/standalone-pom.xml"]
   sources.extend("scripts/ai-docs/" + file for file in
-                 ("wxjava.py", "templates.py", "doctor.py", "maven.py", "guide.py", "launch.py", "local_sdk.py", "preflight.py",
+                 ("wxjava.py", "templates.py", "doctor.py", "maven.py", "gradle_catalog.py", "guide.py", "launch.py",
+                  "local_sdk.py", "preflight.py", "api_index.py", "http_clients.py",
                   "plan.py", "reuse.py", "completeness.py", "assertions.py", "acceptance.py", "reports.py",
                   "business.py", "call_paths.py", "handoff.py",
                   "spring_beans.py", "compiled_injection.py", "wxjava_mcp.py", "mcp-requirements.txt"))

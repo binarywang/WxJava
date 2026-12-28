@@ -8,7 +8,7 @@ import unittest
 from launch import sdk_version
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from preflight import preflight
+from handoff import handoff
 
 
 def resolve(folder, version):
@@ -36,6 +36,7 @@ class ReleasedSdkTest(unittest.TestCase):
     sdk = resolve(folder, version)
     self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
     self.assertEqual(sdk_version("auto", sdk, None), version)
+    adapted = {}
     for scenario in ("miniapp-login", "miniapp-phone", "pay-jsapi", "pay-refund", "pay-notify",
                      "pay-refund-query", "pay-refund-notify"):
       with self.subTest(version=version, scenario=scenario):
@@ -48,6 +49,7 @@ class ReleasedSdkTest(unittest.TestCase):
           self.assertEqual(step["preflight"]["status"], "compiled", step["preflight"])
           self.assertEqual(strategy["strategy"], "compiledFallback")
           self.assertTrue(step["examples"])
+          self.assertNotIn("adaptation", strategy)
           continue
         expected, hint = failures[scenario]
         self.assertEqual(step["preflight"]["status"], "failed", step["preflight"])
@@ -55,27 +57,34 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertFalse(step["examples"])
         self.assertEqual(strategy["strategy"], expected)
         self.assertIn(hint, strategy["next"])
-    return sdk
+        if scenario == "miniapp-phone":
+          self.assertNotIn("adaptation", strategy)
+          continue
+        self.assertEqual(result["status"], "review")
+        self.assertEqual(strategy["adaptation"]["status"], "compiled")
+        self.assertIn("适配示例已编译", handoff(result)["markdown"])
+        adapted[scenario], = strategy["adaptation"]["examples"]
+    return sdk, adapted
 
   def test_410(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)
-      sdk = self.check_release(folder, "4.1.0", {"miniapp-phone": ("adapt", "getPhoneNoInfo"),
-                                                 "pay-notify": ("adapt", "WxPayOrderNotifyV3Result"),
-                                                 "pay-refund-notify": ("adapt", "getRefund() 返回 String")})
-      # Recompile each documented change in the private fixture.
-      for scenario, old, new in (
-          ("pay-notify", "WxPayNotifyV3Result", "WxPayOrderNotifyV3Result"),
-          ("pay-refund-notify", "Integer refund = notice.getResult().getAmount().getRefund();",
-           'String rawRefund = notice.getResult().getAmount().getRefund();\n'
-           '    Integer refund = rawRefund != null && rawRefund.matches("[0-9]{1,10}") ? Integer.valueOf(rawRefund) : null;')):
-        guide = Path(f"docs/ai/scenarios/{scenario}.md")
-        (folder / guide).parent.mkdir(parents=True, exist_ok=True)
-        text = (ROOT / guide).read_text(encoding="utf-8")
-        self.assertIn(old, text)
-        (folder / guide).write_text(text.replace(old, new), encoding="utf-8")
-        result = preflight(folder, sdk, scenario)
-        self.assertEqual(result["status"], "compiled", result["diagnostics"])
+      sdk, adapted = self.check_release(folder, "4.1.0", {
+        "miniapp-phone": ("adapt", "getPhoneNoInfo"),
+        "pay-notify": ("adapt", "WxPayOrderNotifyV3Result"),
+        "pay-refund-notify": ("adapt", "getRefund() 返回 String")})
+      self.assertEqual(set(adapted), {"pay-notify", "pay-refund-notify"})
+      # Run only our two guides with pinned releases in this fixture, never a user project or classpath.
+      sources = [Path(__file__).parent / "evaluation/LegacyNotifyAcceptance.java"]
+      for name, code in adapted.items():
+        path = folder / (name + ".java")
+        path.write_text(code, encoding="utf-8")
+        sources.append(path)
+      cp = os.pathsep.join(sdk.jars)
+      subprocess.run(["javac", "-proc:none", "-encoding", "UTF-8", "-cp", cp, "-d", folder, *sources],
+                     check=True, timeout=30)
+      subprocess.run(["java", "-cp", str(folder) + os.pathsep + cp, "LegacyNotifyAcceptance"],
+                     check=True, timeout=30)
 
   def test_480(self):
     with tempfile.TemporaryDirectory() as tmp:

@@ -13,9 +13,10 @@ from guide import guide
 from handoff import handoff
 from launch import select_root
 from local_sdk import LocalSdk, types
-from preflight import preflight
+from preflight import adapt_notification, preflight
 from plan import plan
 from reuse import targets
+from templates import TEMPLATES, compose, export_template, junit_test
 
 
 def fixture_classpath(folder):
@@ -62,9 +63,13 @@ class IntegrationTests(unittest.TestCase):
   def test_refund_operations_do_not_submit_a_new_refund(self):
     for scenario, method, phrases in (
         ("pay-refund-notify", "parseRefundNotifyV3Result",
-         ("微信退款回调", "微信支付退款通知", "退款结果通知", "微信支付 V3 退款成功回调", "部分退款结果回调")),
+         ("微信退款回调", "微信支付退款通知", "退款结果通知", "微信支付 V3 退款成功回调", "部分退款结果回调",
+          "收到微信退款的回调", "退款异步回调", "微信支付退款的结果通知", "退款申请回调", "我们已经提交退款，接收异步通知",
+          "申请退款的结果回调", "不需要申请退款，只接收退款完成通知")),
         ("pay-refund-query", "refundQueryV3",
-         ("微信退款查询", "查询微信支付退款状态", "查退款进度", "微信支付 V3 查询单笔退款", "部分退款查询", "微信支付退款状态"))):
+         ("微信退款查询", "查询微信支付退款状态", "查退款进度", "微信支付 V3 查询单笔退款", "部分退款查询", "微信支付退款状态",
+          "微信支付退款单查询", "微信退款单号查单", "微信支付退款结果怎么查", "微信退款到账了吗", "查询微信支付V3部分退款",
+          "不要发起退款，只要查单", "已申请退款，想查下进度", "只查已申请退款的状态，不要发起退款", "查询微信支付 V3 已发起退款"))):
       for phrase in phrases:
         with self.subTest(phrase=phrase):
           result = plan(ROOT, None, None, phrase, {})
@@ -73,11 +78,82 @@ class IntegrationTests(unittest.TestCase):
           self.assertIn("." + method + "(", step["examples"][0])
           self.assertNotIn(".refundV3(", step["examples"][0])
           self.assertEqual(step["template"]["path"], "templates/" + scenario)
-    self.assertEqual(plan(ROOT, None, None, "发起部分退款", {})["topic"], "pay-refund")
+    for phrase in ("发起部分退款", "申请微信支付退款", "微信支付 V3 申请退款", "提交退款", "pay-refund"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund")
     self.assertEqual(plan(ROOT, None, None, "申请退款并接收退款通知", {})["id"], "topic")
     self.assertEqual(plan(ROOT, None, None, "退款查询与退款结果回调", {})["id"], "topic")
-    for phrase in ("服务商退款回调", "微信支付 V2 退款通知", "子商户查询退款"):
+    for phrase in ("已申请退款", "禁止重新提交微信支付退款", "不要发起退款", "无需再次申请部分退款"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
+  def test_unqualified_or_other_product_refunds_need_confirmation(self):
+    for phrase in ("微信退款", "微信支付 V3 退款", "部分退款", "微信支付退款一直没收到"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(result["id"], "topic")
+      self.assertEqual(set(result["choices"]), {"pay-refund", "pay-refund-query", "pay-refund-notify"})
+      self.assertNotIn("steps", result)
+    for phrase in ("服务商退款回调", "微信支付 V2 退款通知", "子商户查询退款", "境外交易退款查询", "跨境支付退款回调"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    global_pay = plan(ROOT, None, None, "境外交易退款查询", {"merchant": "global"})
+    self.assertEqual(global_pay["status"], "review")
+    self.assertFalse(global_pay["scenarios"])
+    self.assertIn("GlobalRefundService", global_pay["notes"][0])
+    for phrase, expected in (("微信小店退款回调", "pay-refund-notify"), ("小店售后退款单查询", "pay-refund-query")):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(result["id"], "topic")
+      self.assertEqual(set(result["choices"]), {"store-after-sale", expected})
+      self.assertNotIn("steps", result)
+    self.assertEqual(plan(ROOT, None, None, "微信小店售后查询", {})["topic"], "store-after-sale")
+
+  def test_payment_urls_match_selected_operations(self):
+    def config(*scenarios):
+      return compose(ROOT, list(scenarios), "config")["files"][0]["content"]
+
+    query = config("pay-refund-query")
+    self.assertNotIn("notify-url", query)
+    self.assertNotIn("notify-url", config("pay-notify"))
+    self.assertNotIn("refund-notify-url", config("pay-jsapi"))
+    self.assertIn("WX_PAY_NOTIFY_URL", config("pay-jsapi"))
+    for scenario in ("pay-refund", "pay-refund-notify"):
+      self.assertIn("WX_PAY_REFUND_NOTIFY_URL", config(scenario))
+      self.assertNotIn("WX_PAY_NOTIFY_URL", config(scenario))
+    self.assertEqual(config("pay-refund-query", "pay-jsapi", "pay-refund-notify"),
+                     config("pay-refund-notify", "pay-jsapi", "pay-refund-query"))
+
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      (folder / "pom.xml").write_text("<project/>")
+      (folder / "application.yaml").write_text(query)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      starter = "wx-java-pay-spring-boot-starter"
+      cp = folder / "classpath.txt"
+      cp.write_text("\n".join(str(ROOT / module / "target" / f"{Path(module).name}-{version}.jar")
+                              for module in ("weixin-java-pay", "spring-boot-starters/" + starter)))
+      sdk = LocalSdk(cp)
+
+      def review(topic, **answers):
+        return plan(ROOT, folder, sdk, topic, answers, review=True, with_snapshot=True)
+
+      def missing(result, name):
+        return result["snapshot"]["scenarios"][name]["gaps"]["missingKeys"]
+
+      result = review("payment", merchant="direct", channel="native", refund="full", sharing="no")
+      self.assertEqual(missing(result, "pay-native"), 1)
+      for scenario in ("pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"):
+        self.assertEqual(missing(result, scenario), 0)
+        standalone = review(scenario)
+        self.assertEqual(standalone["dependencies"][0]["configurationExample"], config(scenario).strip())
+        self.assertNotIn("核实生效配置、动态绑定及外部配置来源", standalone["steps"][0]["review"]["pending"])
+      self.assertIn("可选", handoff(result)["markdown"])
+      self.assertNotIn("notify-url", handoff(review("pay-refund-query"))["markdown"])
+      sdk.properties.pop("wx.pay.refund-notify-url")
+      item, = review("pay-refund-notify")["dependencies"]
+      self.assertNotIn("refund-notify-url", item["configurationExample"])
+      self.assertIn("商户平台", item["configurationReview"])
+      self.assertFalse(item["unconfirmedKeys"])
+      sdk.properties.pop("wx.pay.notify-url")
+      item, = review("pay-jsapi")["dependencies"]
+      self.assertNotIn("configurationExample", item)
+      self.assertEqual(item["unconfirmedKeys"], ["wx.pay.notify-url"])
 
   def test_older_guide_cannot_turn_a_refund_followup_into_submission(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -86,8 +162,10 @@ class IntegrationTests(unittest.TestCase):
       docs.mkdir(parents=True)
       data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
       data["capabilities"] = [row for row in data["capabilities"] if not row["id"].startswith("pay-refund-")]
+      next(row for row in data["capabilities"] if row["id"] == "pay-refund")["aliases"].append("微信退款")
+      data["clarifications"] = [row for row in data["clarifications"] if "退款" not in row["aliases"]]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for topic in ("微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query"):
+      for topic in ("微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query"):
         with self.assertRaisesRegex(ValueError, "所选版本"):
           plan(root, None, None, topic, {})
 
@@ -205,6 +283,105 @@ class IntegrationTests(unittest.TestCase):
           self.assertIn("模板待核对", text)
           self.assertNotIn("采用 Spring MVC 模板", text)
           self.assertNotIn("Refunds", text)
+
+  def test_standalone_client_is_not_a_required_project_setting(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      for scenario, module in (("miniapp-login", "miniapp"), ("mp-message", "mp")):
+        with self.subTest(scenario=scenario):
+          config = compose(ROOT, [scenario], "config")["files"][0]["content"]
+          self.assertIn("    config-storage:\n      http-client-type: HttpClient\n", config)
+          (project / "build.gradle").write_text(
+            f"implementation 'com.github.binarywang:wx-java-{module}-spring-boot-starter:4.8.7.B'")
+          (project / "application.properties").write_text(f"wx.{module}.config-storage.http-client-type=OkHttp")
+          dependency, = plan(ROOT, project, None, scenario, {})["dependencies"]
+          self.assertNotIn("config-storage", dependency["configurationExample"])
+          self.assertIn(f"wx.{module}.config-storage.http-client-type", dependency["configurationReview"])
+
+  def test_verified_login_checks_runtime_classes_and_repair(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      (root / "build.gradle").write_text(
+        f"implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:{version}'")
+      cp = fixture_classpath(root)
+      jars = (ROOT / "weixin-java-miniapp/target/ai-classpath.txt").read_text().strip().split(os.pathsep)
+      extra = [p for p in jars if Path(p).name.startswith(("httpclient-4.", "httpcore-4.", "httpmime-4."))]
+      extra.append(str(ROOT / f"weixin-java-common/target/weixin-java-common-{version}.jar"))
+      with cp.open("a") as out:
+        out.write("\n" + "\n".join(extra))
+      sdk = LocalSdk(cp)
+      def run(baseline=None):
+        return plan(ROOT, root, sdk, "miniapp-login", {}, verify=True, review=True, with_snapshot=True,
+                    baseline=baseline)
+
+      config = root / "application.yml"
+      config.write_text("wx:\n  miniapp:\n    appid: do-not-print\n    secret: do-not-print\n")
+      report = run()
+      self.assertEqual(report["steps"][0]["preflight"]["status"], "compiled")
+      self.assertEqual(report["steps"][0]["template"]["status"], "review")
+      self.assertIn("Starter 启动", report["steps"][0]["template"]["next"])
+      client = report["dependencies"][0]["httpClient"]
+      self.assertEqual((client["source"], client["status"]), ("starterDefault", "missingClasses"))
+      self.assertIn("org.apache.hc.core5.http.HttpEntity", client["missingClasses"])
+      self.assertIn("wx.miniapp.config-storage.http-client-type=HttpClient", handoff(report)["markdown"])
+      self.assertNotIn("do-not-print", json.dumps(report))
+      self.assertEqual(report["snapshot"]["scenarios"]["miniapp-login"]["gaps"]["httpClient"], 1)
+      config.write_text(config.read_text() + "    config-storage:\n      http-client-type: 'HttpClient' # 4.x\n")
+      fixed = run(report["snapshot"])
+      self.assertEqual(fixed["steps"][0]["template"]["status"], "candidate")
+      client = fixed["dependencies"][0]["httpClient"]
+      self.assertEqual((client["source"], client["status"]), ("project", "classesFound"))
+      self.assertIn("httpClient", [item["metric"] for item in fixed["incremental"]["improvements"]])
+      complete = sdk
+      cp.write_text("\n".join(path for path in sdk.jars if "spring-boot-starter" not in path))
+      sdk = LocalSdk(cp)
+      partial = run(fixed["snapshot"])
+      self.assertIn("httpClient", [item["metric"] for item in partial["incremental"]["regressions"]])
+      sdk = complete
+      config.unlink()
+      self.assertIn("httpClient", [item["metric"] for item in run(fixed["snapshot"])["incremental"]["regressions"]])
+
+  def test_http_client_ambiguous_overrides_and_classpath_evidence(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      cp = fixture_classpath(root)
+      jars = (ROOT / "weixin-java-miniapp/target/ai-classpath.txt").read_text().strip().split(os.pathsep)
+      five = [p for p in jars if Path(p).name.startswith(("httpclient5-", "httpcore5-"))]
+      cp.write_text(cp.read_text() + "\n" + "\n".join(five))
+      sdk = LocalSdk(cp)
+      def check():
+        result = plan(ROOT, root, sdk, "miniapp-login", {})
+        self.assertNotIn("private-value", json.dumps(result))
+        return result["dependencies"][0]["httpClient"]
+
+      (root / "src/test").mkdir(parents=True)
+      (root / "src/test/application.properties").write_text("wx.miniapp.config-storage.http-client-type=JoddHttp")
+      self.assertEqual(check()["status"], "classesFound")
+      config = root / "application.properties"
+      config.write_text("wx.miniapp.configStorage.httpClientType=${private-value}\n")
+      self.assertEqual(check()["status"], "review")
+      config.write_text("wx.miniapp.configStorage.httpClientType=OkHttp\n")
+      self.assertIn("okhttp3.OkHttpClient", check()["missingClasses"])
+      (root / "application-prod.yml").write_text("wx.miniapp.config-storage.http-client-type: HttpComponents\n")
+      self.assertEqual(check()["status"], "review")
+      config.unlink()
+      self.assertEqual(check()["source"], "profile")
+      (root / "application-prod.yml").unlink()
+      config.write_text("spring.config.activate.on-profile=private-value\n"
+                        "wx.miniapp.configStorage.httpClientType=HttpComponents\n")
+      self.assertEqual(check()["source"], "profile")
+      config.unlink()
+      duplicate = root / "duplicate.jar"
+      with ZipFile(duplicate, "w") as jar:
+        jar.writestr("org/apache/hc/core5/http/HttpEntity.class", b"")
+      cp.write_text(cp.read_text() + "\n" + str(duplicate))
+      sdk = LocalSdk(cp)
+      self.assertEqual(check()["status"], "review")
+      sdk = LocalSdk(fixture_classpath(root))
+      sdk.javap = None
+      self.assertEqual(check()["status"], "review")
 
   def test_plan_modules(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -347,6 +524,65 @@ class IntegrationTests(unittest.TestCase):
       future = report.stat().st_mtime + 10
       os.utime(parent, (future, future))
       self.assertEqual(run()["steps"][0]["review"]["testCandidates"][0]["execution"]["status"], "stale")
+
+  def test_configuration_checks_use_the_startup_module_and_hide_values(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      export_template(compose(ROOT, ["cp-message"], maven_sdk="4.8.7.B"), project / "app")
+      lib = project / "lib"
+      lib.mkdir()
+      (lib / "pom.xml").write_text("<project/>")
+      config = project / "app/src/main/resources/application-wxjava.yaml"
+      sample = config.read_text()
+      (lib / "application.yaml").write_text(sample)
+      (project / "app/src/test/application.yaml").write_text(sample)
+      def run(baseline=None):
+        result = plan(ROOT, project, None, "cp-message", {}, build="app/pom.xml", include_builds=["lib/pom.xml"],
+                      review=True, with_snapshot=True, baseline=baseline)
+        self.assertNotIn("private-value", json.dumps(result) + handoff(result)["markdown"])
+        return result
+
+      config.write_text(sample.replace("${WX_CP_AGENT_ID}", "'private-value' # ignored"))
+      bad = run()
+      issue, = bad["steps"][0]["review"]["configurationChecks"]
+      self.assertEqual((issue["code"], issue["key"], issue["line"]), ("invalidAgentId", "wx.cp.agent-id", 5))
+      self.assertEqual(issue["scope"], "profile")
+      self.assertIn("wx.cp.agent-id", handoff(bad)["markdown"])
+      config.write_text(sample)
+      fixed = run(bad["snapshot"])
+      self.assertIn("configurationChecks", [row["metric"] for row in fixed["incremental"]["improvements"]])
+      config.unlink()
+      moved = run(fixed["snapshot"])
+      review = moved["steps"][0]["review"]
+      self.assertEqual(len(review["configurationChecks"]), 3)
+      self.assertEqual({row["code"] for row in review["configurationChecks"]}, {"includedOnly"})
+      self.assertIn("configurationChecks", [row["metric"] for row in moved["incremental"]["regressions"]])
+      config = config.with_name("application.properties")
+      for value, bad in (("9223372036854775808", True), ("123", False), ("${private-value:123}", False)):
+        config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
+        self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
+
+  def test_payment_callback_checks_are_scoped_to_each_operation(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "app"
+      export_template(compose(ROOT, ["pay-jsapi", "pay-refund"], maven_sdk="4.8.7.B"), project)
+      config = project / "src/main/resources/application-wxjava.yaml"
+      def checks(name):
+        result = plan(ROOT, project, None, name, {}, review=True, with_snapshot=True)
+        self.assertNotIn("private-value", json.dumps(result))
+        return result["steps"][0]["review"].get("configurationChecks", [])
+
+      sample = config.read_text()
+      config.write_text(sample.replace("${WX_PAY_NOTIFY_URL}", "${WX_PAY_REFUND_NOTIFY_URL:private-value}")
+                        .replace("${WX_PAY_REFUND_NOTIFY_URL:}", "${WX_PAY_NOTIFY_URL}"))
+      for name, key in (("pay-jsapi", "notify-url"), ("pay-refund", "refund-notify-url")):
+        issue, = checks(name)
+        self.assertEqual((issue["key"], issue["code"]), ("wx.pay." + key, "callbackPlaceholderMismatch"))
+      for name in ("pay-refund-query", "pay-notify"):
+        self.assertFalse(checks(name))
+      config.write_text(sample.replace("${WX_PAY_NOTIFY_URL}", "${private-value}"))
+      self.assertFalse(checks("pay-jsapi"))
+      self.assertFalse(checks("pay-refund"))
 
   def test_only_included_module_declares_sdk(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -611,6 +847,224 @@ class DemoTest {
       self.assertEqual(plan(ROOT, None, None, "miniapp-login", {})["steps"][0]["template"]["status"], "review")
       self.assertNotIn("template", plan(ROOT, None, None, "miniapp-code", {})["steps"][0])
 
+  def test_maven_template_uses_project_classpath_only_for_matching_products(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      sdk = LocalSdk(fixture_classpath(folder))
+      result = compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
+      self.assertEqual(result["maven"]["sdkVersion"], sdk.artifacts[0]["version"])
+      self.assertEqual(result["starter"], "wx-java-miniapp-spring-boot-starter")
+      self.assertEqual(len(result["files"]), 6)
+      self.assertEqual(result["maven"]["starterTest"], "example.starter.WxJavaStarterTest")
+      with self.assertRaisesRegex(ValueError, "pay"):
+        compose(ROOT, ["miniapp-login", "pay-notify"], maven_sdk="auto", local=sdk)
+      with self.assertRaises(ValueError):
+        compose(ROOT, ["miniapp-login"], maven_sdk="0.0.1", local=sdk)
+      sdk.missing = 1
+      with self.assertRaises(ValueError):
+        compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
+      sdk.missing = 0
+      sdk.artifacts[-1]["version"] = "0.0.2"
+      with self.assertRaises(ValueError):
+        compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
+
+  def test_starter_report_is_separate_scoped_and_expires_with_yaml(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      export_template(compose(ROOT, ["miniapp-login", "mp-message"], maven_sdk="4.8.7.B"), project / "app")
+      app = project / "app"
+      reports = app / "target/surefire-reports"
+      reports.mkdir(parents=True)
+      xml = reports / "TEST-TestSuite.xml"
+      def run(baseline=None, scenario="miniapp-login"):
+        return plan(ROOT, project, None, scenario, {}, build="app/pom.xml", review=True, with_snapshot=True,
+                    baseline=baseline)
+
+      def check(status, result):
+        review = result["steps"][0]["review"]
+        self.assertEqual(review["starterTest"]["execution"]["status"], status)
+        self.assertTrue(all("StarterTest" not in entry["file"] for entry in review["testCandidates"]))
+        self.assertNotIn("private-value", json.dumps(result))
+
+      def write(method="bindExportedYamlAndWireControllers", detail=""):
+        xml.write_text('<testsuite><testcase classname="example.starter.WxJavaStarterTest" name="' +
+                       method + '">' + detail + '</testcase></testsuite>')
+
+      check("unknown", run())
+      export_template(compose(ROOT, ["miniapp-login"], maven_sdk="4.8.7.B"), project / "lib")
+      other_module = project / "lib/target/surefire-reports"
+      other_module.mkdir(parents=True)
+      (other_module / xml.name).write_text('<testsuite><testcase classname="example.starter.WxJavaStarterTest" '
+                                           'name="bindExportedYamlAndWireControllers"/></testsuite>')
+      check("unknown", plan(ROOT, project, None, "miniapp-login", {}, build="app/pom.xml",
+                            include_builds=["lib/pom.xml"], review=True))
+      write("unrelated")
+      check("unknown", run())
+      write(detail="<skipped/>")
+      check("skipped", run())
+      write()
+      initial = run()
+      check("passed", initial)
+      check("passed", run(scenario="mp-message"))
+      self.assertNotIn("starterTest", run(scenario="miniapp-phone")["steps"][0]["review"])
+      self.assertIn("WxJavaStarterTest", handoff(initial)["markdown"])
+      write(detail='<error message="private-value"/>')
+      bad = run(initial["snapshot"])
+      check("failed", bad)
+      self.assertIn("starterTest", [i["metric"] for i in bad["incremental"]["regressions"]])
+      write()
+      good = run(bad["snapshot"])
+      self.assertIn("starterTest", [i["metric"] for i in good["incremental"]["improvements"]])
+      other = reports / "TEST-other.xml"
+      other.write_bytes(xml.read_bytes())
+      os.utime(other, ns=(xml.stat().st_atime_ns, xml.stat().st_mtime_ns))
+      check("ambiguous", run())
+      other.unlink()
+      yaml = app / "src/main/resources/application-wxjava.yaml"
+      future = xml.stat().st_mtime_ns + 1000000000
+      os.utime(yaml, ns=(future, future))
+      check("stale", run())
+      (app / "src/test/java/example/starter/WxJavaStarterTest.java").unlink()
+      removed = run(initial["snapshot"])
+      self.assertNotIn("starterTest", removed["steps"][0]["review"])
+      self.assertIn("starterTestPassed", [i["metric"] for i in removed["incremental"]["regressions"]])
+
+  def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
+    ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
+             "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
+             "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
+             "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
+    self.assertEqual(set(ports), set(TEMPLATES))
+    for selection in [[name] for name in ports] + [list(ports), ["cp-message", "mp-message", "pay-refund-query"]]:
+      with self.subTest(selection=selection):
+        result = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
+        source, = [row["content"] for row in result["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
+        self.assertIn("WebApplicationType.NONE", source)
+        self.assertIn("org.junit.jupiter.api.Test", source)
+        self.assertNotIn("org.testng", source)
+        self.assertNotIn("SessionBridge", source)
+        self.assertNotIn("// <", source)
+        self.assertEqual("WX_PAY_NOTIFY_URL" in source, "pay-jsapi" in selection)
+        self.assertEqual("WX_PAY_REFUND_NOTIFY_URL" in source, "pay-refund" in selection)
+        for name, port in ports.items():
+          self.assertEqual(port in source, name in selection)
+        for prefix, sdk in (("miniapp", "WxMaService"), ("mp", "WxMpService"),
+                            ("cp", "WxCpService"), ("pay", "WxPayService")):
+          self.assertEqual(sdk in source, any(name.startswith(prefix + "-") for name in selection))
+    self.assertEqual(len(compose(ROOT, ["miniapp-login"])["files"]), 4)
+
+  def test_partial_starter_fixture_in_an_older_guide_does_not_claim_coverage(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      docs = folder / "docs/ai"
+      sample = docs / "templates/standalone/WxJavaStarterTest.java"
+      sample.parent.mkdir(parents=True)
+      (docs / "configuration.md").write_bytes((ROOT / "docs/ai/configuration.md").read_bytes())
+      for scenario in ("pay-notify", "miniapp-login"):
+        (docs / "templates" / scenario).symlink_to(ROOT / "docs/ai/templates" / scenario, target_is_directory=True)
+      def exported():
+        return compose(folder, ["miniapp-login", "pay-notify"], maven_sdk="4.8.7.B")
+
+      self.assertNotIn("starterTest", exported()["maven"])
+      sample.write_text("// <miniapp>\n// </miniapp>\n// <miniapp-login>\n// </miniapp-login>\n")
+      result = exported()
+      self.assertNotIn("starterTest", result["maven"])
+      self.assertEqual(sum(row["role"] == "test" for row in result["files"]), 2)
+
+  def test_junit5_export_preserves_scenarios_and_expected_values(self):
+    default = compose(ROOT, list(TEMPLATES), maven_sdk="4.8.7.B")
+    junit = compose(ROOT, list(TEMPLATES), maven_sdk="4.8.7.B", test_framework="junit5")
+    self.assertEqual(junit["testFramework"], "junit5")
+    self.assertEqual([f["path"] for f in default["files"]], [f["path"] for f in junit["files"]])
+    for old, new in zip(default["files"], junit["files"]):
+      text = new["content"]
+      self.assertNotIn("org.testng", text)
+      if new["role"] == "test":
+        self.assertIn("import org.junit.jupiter.api.Test;", text)
+        self.assertEqual(old["content"].count("@Test"), text.count("@Test"))
+        self.assertEqual(old["content"].count("assertEquals("), text.count("assertEquals("))
+      elif new["role"] == "build":
+        self.assertIn("<artifactId>junit-jupiter</artifactId>", text)
+      else:
+        self.assertEqual(old, new)
+    service = compose(ROOT, ["pay-jsapi"], "test", test_framework="junit5")["files"][0]
+    self.assertIn('assertEquals("prepay_id=mock", fields.get("package").getAsString());', service["content"])
+    self.assertIn("assertEquals(1259, request.getValue().getAmount().getTotal().intValue());", service["content"])
+    with self.assertRaises(ValueError):
+      compose(ROOT, ["pay-jsapi"], "service", test_framework="junit5")
+    with self.assertRaises(ValueError):
+      compose(ROOT, ["pay-jsapi"], test_framework="junit4")
+    header = "import org.testng.annotations.Test;\n"
+    for code in ("@Test(enabled = false)", 'assertEquals(actual, expected, "message");', "assertEquals(a,\n b);"):
+      with self.assertRaises(ValueError):
+        junit_test(header + code)
+
+  def test_auto_framework_checks_api_classes_and_rejects_ambiguity(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      cp = fixture_classpath(folder)
+      def add_jar(name, entry):
+        path = folder / name
+        with ZipFile(path, "w") as jar:
+          jar.writestr(entry, b"")
+        cp.write_text(cp.read_text() + "\n" + str(path))
+        return LocalSdk(cp)
+
+      fake = add_jar("junit-jupiter-api-0.jar", "other/Test.class")
+      with self.assertRaisesRegex(ValueError, "测试框架"):
+        compose(ROOT, ["miniapp-login"], test_framework="auto", local=fake)
+      junit = add_jar("junit-jupiter-api-5.jar", "org/junit/jupiter/api/Test.class")
+      self.assertEqual(junit.report()["testFrameworks"], ["junit5"])
+      self.assertEqual(compose(ROOT, ["miniapp-login"], test_framework="auto", local=junit)["testFramework"], "junit5")
+      self.assertIn("--test-framework auto", handoff(plan(ROOT, None, junit, "miniapp-login", {}))["markdown"])
+      with patch("preflight._compile", return_value={"status": "compiled"}) as compiler:
+        preflight(ROOT, junit, "miniapp-login", "all", test_framework="auto")
+        sources = compiler.call_args.args[1]
+        self.assertIn("org.junit.jupiter.api.Test", sources["MiniappLoginTest.java"][0])
+      both = add_jar("testng-7.jar", "org/testng/annotations/Test.class")
+      self.assertEqual(both.report()["testFrameworks"], ["junit5", "testng"])
+      self.assertIn("--test-framework testng", handoff(plan(ROOT, None, both, "miniapp-login", {}))["markdown"])
+      with self.assertRaisesRegex(ValueError, "测试框架"):
+        preflight(ROOT, both, "miniapp-login", "all", test_framework="auto")
+      with self.assertRaises(ValueError):
+        preflight(ROOT, both, "miniapp-login", "main", test_framework="junit5")
+      self.assertEqual(compose(ROOT, ["miniapp-login"], local=both, test_framework="testng")["testFramework"], "testng")
+      self.assertEqual(compose(ROOT, ["miniapp-login"], local=both)["testFramework"], "testng")
+      cp.write_text(cp.read_text().replace("testng-7.jar", "not-found.jar"))
+      with self.assertRaisesRegex(ValueError, "测试框架"):
+        compose(ROOT, ["miniapp-login"], test_framework="auto", local=LocalSdk(cp))
+
+  def test_adaptation_requires_matching_api_and_a_successful_recompile(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      cp = folder / "classpath.txt"
+      cp.write_text(str(ROOT / f"weixin-java-pay/target/weixin-java-pay-{version}.jar"))
+      sdk = LocalSdk(cp)
+      name = "pay-refund-notify"
+      with patch("preflight._compile") as compile_code:
+        self.assertIsNone(adapt_notification(sdk, name, ["class Unknown {}"]))
+        self.assertIsNone(adapt_notification(sdk, "pay-notify", ["one", "two"]))
+        self.assertIsNone(adapt_notification(sdk, "miniapp-phone", ["class Other {}"]))
+        unchecked = plan(ROOT, None, sdk, name, {})["steps"][0]
+        self.assertNotIn("adaptation", unchecked["compatibility"])
+        compile_code.assert_not_called()
+      with patch("plan.preflight", return_value={"status": "failed"}):
+        original = plan(ROOT, None, sdk, name, {}, verify=True)["steps"][0]
+        self.assertNotIn("adaptation", original["compatibility"])
+        with patch.object(sdk, "check", return_value={"matches": [{"returns": ["java.lang.String"]}]}):
+          for status in ("failed", "blocked"):
+            with patch("preflight._compile", return_value={"status": status, "next": "private-text"}) as compiler:
+              result = plan(ROOT, None, sdk, name, {}, verify=True)
+              compiler.assert_called_once()
+              step, = result["steps"]
+              self.assertEqual(step["preflight"]["status"], "failed")
+              self.assertFalse(step["examples"])
+              self.assertEqual(step["compatibility"]["adaptation"], {"status": status})
+              self.assertNotIn("private-text", json.dumps(result))
+              self.assertIn("适配示例未通过", handoff(result)["markdown"])
+
   def test_actual_sdk_compatibility(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)
@@ -618,6 +1072,8 @@ class DemoTest {
       version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
       with cp.open("a") as f:
         f.write("\n" + str(ROOT / f"weixin-java-common/target/weixin-java-common-{version}.jar"))
+        jars = (ROOT / "weixin-java-miniapp/target/ai-classpath.txt").read_text().strip().split(os.pathsep)
+        f.writelines("\n" + p for p in jars if Path(p).name.startswith(("httpclient5-", "httpcore5-")))
       sdk = LocalSdk(cp)
       # Simulate a different guide version while retaining real, locally built SDK jars.
       (folder / "api").mkdir()

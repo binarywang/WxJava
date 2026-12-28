@@ -57,6 +57,17 @@ public class BusinessScenariosTest {
   }
 
   @Test
+  public void rejectBlankAccountsBeforeSelection() {
+    WxMpService mp = mock(WxMpService.class);
+    for (String account : new String[]{null, "", " ", "\t", "\u3000"}) {
+      WxMpConfigStorageHolder.set("previous");
+      expectThrows(IllegalArgumentException.class, () -> MultiAccount.read(mp, account));
+      assertEquals(WxMpConfigStorageHolder.get(), "default");
+    }
+    verifyNoInteractions(mp);
+  }
+
+  @Test
   public void preserveEncodedQuery() throws Exception {
     WxMpService mp = mock(WxMpService.class);
     MpJsSdk.sign(mp, "https://example.org/view?b=%23&a=2#section");

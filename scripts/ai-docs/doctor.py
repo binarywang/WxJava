@@ -6,8 +6,10 @@ import re
 import xml.etree.ElementTree as ET
 
 if __package__:
+  from .gradle_catalog import GradleCatalog
   from .maven import declarations as maven_declarations, local_parents, read_pom
 else:
+  from gradle_catalog import GradleCatalog
   from maven import declarations as maven_declarations, local_parents, read_pom
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -36,28 +38,43 @@ def owner_build(file, builds):
 
 GRADLE_TOKEN = re.compile(
   r"""//[^\n]*|/\*.*?(?:\*/|\Z)|('{3}|"{3}).*?(?:\1|\Z)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'""", re.S)
+GRADLE_ARGUMENT = re.compile(GRADLE_TOKEN.pattern + r"|(?<![\w.$])libs(?:\.[a-zA-Z]\w*)+", re.S)
 GRADLE_CONFIGS = r"implementation|api|compile|compileOnly|compileOnlyApi|runtimeOnly|runtime"
 GRADLE_SCOPE = re.compile(
   rf"""\b(?:(?P<direct>{GRADLE_CONFIGS})\b\s*\(?|add\s*\(\s*["'](?P<add>{GRADLE_CONFIGS})["']\s*,)"""
   r"\s*(?:(?P<bom>enforcedPlatform|platform)\s*\(\s*)?$")
 
 
-def gradle_declarations(text):
+def gradle_declarations(text, catalog=None):
   """Keep quoted URLs intact and match coordinates only at direct dependency calls."""
   text = GRADLE_TOKEN.sub(lambda m: " " if m[0].startswith("/") or m[1] else m[0], text)
   declarations = []
-  for literal in GRADLE_TOKEN.finditer(text):
-    coordinate = re.fullmatch(r"([\w.]+):([\w.-]+)(?::([^'\"\n]*))?", literal[0][1:-1])
-    if not coordinate:
-      continue
+  for literal in GRADLE_ARGUMENT.finditer(text):
     prefix = text[max(0, literal.start() - 256):literal.start()]
     scope = GRADLE_SCOPE.search(prefix)
-    if scope and (not scope["bom"] or coordinate[2] in ("wx-java-bom", "spring-boot-dependencies")):
-      declarations.append((scope["direct"] or scope["add"], coordinate[1], coordinate[2], coordinate[3] or ""))
+    if literal[0].startswith("libs."):
+      if not catalog:
+        continue
+      if literal[0].startswith("libs.plugins."):
+        suffix = text[literal.end():literal.end() + 128]
+        if re.search(r"\balias\s*\(?\s*$", prefix) and not re.match(r"\s*\)?\s*apply\s*\(?\s*false\b", suffix):
+          declarations.extend(("plugin", *row) for row in catalog.resolve(literal[0]))
+        continue
+      if not scope:
+        continue
+      rows = catalog.resolve(literal[0])
+    else:
+      coordinate = re.fullmatch(r"([\w.]+):([\w.-]+)(?::([^'\"\n]*))?", literal[0][1:-1])
+      if not scope or not coordinate:
+        continue
+      rows = [coordinate.groups("")]
+    for group, artifact, version in rows:
+      if not scope["bom"] or artifact in ("wx-java-bom", "spring-boot-dependencies"):
+        declarations.append((scope["direct"] or scope["add"], group, artifact, version))
   return text, declarations
 
 
-def dependencies(path, *, exercise=False, runtime_only=None, poms=None):
+def dependencies(path, *, exercise=False, runtime_only=None, poms=None, catalog=None):
   dependencies = []
 
   def runtime(group, artifact):
@@ -72,7 +89,7 @@ def dependencies(path, *, exercise=False, runtime_only=None, poms=None):
       elif scope in ("compile", "provided", "system", "import"):
         dependencies.append((group, artifact, version))
   else:
-    text, declarations = gradle_declarations(path.read_text(encoding="utf-8"))
+    text, declarations = gradle_declarations(path.read_text(encoding="utf-8"), catalog)
     match = re.search(r'(?:sourceCompatibility|JavaLanguageVersion.of|jvmToolchain)\s*[=(]\s*["\x27]?(?:JavaVersion.VERSION_)?([\d_.]+)', text)
     java = match[1].replace("_", ".") if match else ""
     for scope, group, artifact, version in declarations:
@@ -105,6 +122,22 @@ def configuration_keys(lines):
     yield ".".join(item[1] for item in stack), number
 
 
+def configuration_entries(path):
+  """Read simple local scalar candidates. Never return the values in a report."""
+  lines = path.read_text(encoding="utf-8").splitlines()
+  properties = list(configuration_keys(lines))
+  conditional = ("-" in path.stem or any(row.strip() in ("---", "#---", "!---") for row in lines)
+                 or any(re.sub("[-_]", "", prop.lower()) in ("spring.profiles", "spring.config.activate.onprofile")
+                        for prop, _ in properties))
+  for prop, number in properties:
+    value = re.split("[:=]", lines[number - 1], maxsplit=1)[1].strip()
+    if path.suffix != ".properties":
+      value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
+      if len(value) >= 2 and value[0] in "\"'" and value[0] == value[-1]:
+        value = value[1:-1]
+    yield re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project"
+
+
 def deprecations(root=ROOT):
   api = root / "api"
   if not api.exists():
@@ -122,7 +155,7 @@ def deprecations(root=ROOT):
   return (api / "version.txt").read_text().strip(), result
 
 
-def inspect_module(build, sources, deprecated, root, poms):
+def inspect_module(build, sources, deprecated, root, poms, catalogs):
   findings = []
 
   def report(code, file=build, line=None, detail=None):
@@ -130,16 +163,19 @@ def inspect_module(build, sources, deprecated, root, poms):
 
   runtime_only = set()
   parents = local_parents(build, poms) if poms.get(build) is not None else []
+  catalog = GradleCatalog(build, root, catalogs) if build not in poms else None
   java, deps = "", []
   if build in poms and poms[build] is None:
     report("unreadable_build")
   else:
     chain = [poms[path] for path in reversed([build] + parents)] if build in poms else None
     try:
-      java, deps = dependencies(build, runtime_only=runtime_only, poms=chain)
+      java, deps = dependencies(build, runtime_only=runtime_only, poms=chain, catalog=catalog)
     except (UnicodeError, OSError):
       report("unreadable_build")
   frameworks = {}
+  if catalog and catalog.problem:
+    report("unresolved_gradle_catalog", detail=catalog.problem)
   artifacts = []
   versions = set()
   modes = {}
@@ -205,6 +241,7 @@ def inspect_module(build, sources, deprecated, root, poms):
           break
   return {"build": build.relative_to(root).as_posix(), "java": java if re.fullmatch(r"[0-9.]+", java) else None,
           **({"mavenParents": [p.relative_to(root).as_posix() for p in parents]} if parents else {}),
+          **({"gradleCatalog": catalog.path.relative_to(root).as_posix()} if catalog and catalog.path else {}),
           "frameworks": frameworks, "dependencies": artifacts,
           "modules": {m: sorted(v) for m, v in modes.items()}, "findings": findings}
 
@@ -239,5 +276,6 @@ def diagnose(root, index_root=ROOT):
         poms[build] = read_pom(build)
       except (ET.ParseError, UnicodeError, OSError):
         poms[build] = None
+  catalogs = {}
   return {"analysis": "declared-only", "indexVersion": version,
-          "projects": [inspect_module(p, sources.get(p.parent, []), deprecated, root, poms) for p in builds]}
+          "projects": [inspect_module(p, sources.get(p.parent, []), deprecated, root, poms, catalogs) for p in builds]}

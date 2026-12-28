@@ -7,27 +7,29 @@ if __package__:
   from .acceptance import compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
   from .doctor import diagnose, files
+  from .http_clients import check_client
   from .business import RULES
   from .call_paths import CallGraph
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
-  from .preflight import preflight
+  from .preflight import adapt_notification, preflight
   from .reuse import inspect_java, targets
   from .reports import attach_reports
-  from .templates import available, suggestion
+  from .templates import available, scoped_configuration, suggestion
   from .wxjava import search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
   from doctor import diagnose, files
+  from http_clients import check_client
   from business import RULES
   from call_paths import CallGraph
   from completeness import collect, summarize, summarize_injections
   from guide import guide
-  from preflight import preflight
+  from preflight import adapt_notification, preflight
   from reuse import inspect_java, targets
   from reports import attach_reports
-  from templates import available, suggestion
+  from templates import available, scoped_configuration, suggestion
   from wxjava import search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,21 +46,27 @@ def candidates(project, builds, selected, steps, review):
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
+              "startupConfigs": [], "configurationChecks": {},
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
     step["reuseEvidence"] = []
   if not selected:
     return result, evidence
+  evidence["startupModule"] = next(iter(selected))
   modules = {project / Path(b).parent for b in builds}
-  for path in (p for module in selected for p in files(project / module, modules)):
+  selected_files = ((module, path) for module in selected for path in files(project / module, modules))
+  for module, path in selected_files:
     relative = path.relative_to(project)
+    startup = module == evidence["startupModule"]
     if review:
-      collect(path, relative, scenarios, evidence)
+      collect(path, relative, scenarios, evidence, startup)
     if "test" in relative.parts:
       continue
     if re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       role = "配置"
+      if startup:
+        evidence["startupConfigs"].append(path)
     elif path.suffix == ".java":
       for scenario, rank, hit in inspect_java(path, relative.as_posix(), scenarios):
         rows = ranked[scenario]
@@ -101,7 +109,9 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   wrappers = [name for name in existing if name != sdk]
   frameworks = context.get("frameworks", {})
   artifact = None
-  if len(wrappers) > 1:
+  if not existing and any(f["code"] == "unresolved_gradle_catalog" for f in context.get("findings", [])):
+    notes.append("Gradle 版本目录未完整识别，先核对启动模块的实际依赖，避免重复引入 SDK")
+  elif len(wrappers) > 1:
     notes.append(f"{product} 有多种装配方式，请确认实际启用的依赖")
   elif wrappers:
     artifact = wrappers[0]
@@ -140,8 +150,19 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   return result
 
 
-def check_configuration(dependency, local, notes):
+def check_configuration(dependency, local, notes, scenarios):
   """Check only fixed starter keys. A dynamic account map needs binding tests."""
+  module = dependency["module"]
+  if "configurationExample" in dependency:
+    example = scoped_configuration(module, dependency["configurationExample"], scenarios).strip()
+    if module in ("miniapp", "mp") and "      http-client-type: HttpClient" in example:
+      example = scoped_configuration(module, example, scenarios, required_only=True).strip()
+      dependency["configurationReview"] = (
+        f"保留已验证的 HTTP 客户端。核对 wx.{module}.config-storage.http-client-type 和运行时依赖。"
+        "HttpComponents 需要兼容的 HttpClient 5 和 HttpCore 5，仅有 Apache HttpClient 4 时可显式选择 HttpClient。")
+    dependency["configurationExample"] = example
+    if module == "pay" and "    refund-notify-url: " in example:
+      dependency["configurationReview"] = "wx.pay.refund-notify-url 可选。使用请求指定地址或商户平台设置时可省略"
   if not local:
     return
   artifact = dependency["artifact"]
@@ -149,12 +170,15 @@ def check_configuration(dependency, local, notes):
   if len(versions) == 1:
     dependency["resolvedVersion"] = versions.pop()
   example = dependency.get("configurationExample", "")
-  module = dependency["module"]
   if not example.startswith(f"wx:\n  {module}:"):
     return
   keys = [f"wx.{module}.{prop}" for prop in re.findall(r"(?m)^    ([\w-]+):", example)]
   missing = [row["key"] for row in local.keys(keys)["keys"]
              if not any(item["artifact"] == artifact for item in row["sources"])]
+  if "wx.pay.refund-notify-url" in missing:
+    missing.remove("wx.pay.refund-notify-url")
+    dependency["configurationExample"] = scoped_configuration(module, example, scenarios, required_only=True).strip()
+    dependency["configurationReview"] = "未确认可选退款通知地址属性，已省略。请核对请求指定的地址或商户平台设置"
   dependency["unconfirmedKeys"] = missing
   if missing:
     dependency.pop("configurationExample")
@@ -177,7 +201,7 @@ def legacy_notify_result(local):
     return False
 
 
-def compatibility(local, version, dependency, name, test):
+def compatibility(local, version, dependency, name, test, examples):
   """Keep the compile result distinct from the version and business contract."""
   module = "weixin-java-" + dependency["module"]
   artifacts = local.artifacts if local else []
@@ -185,6 +209,13 @@ def compatibility(local, version, dependency, name, test):
 
   def result(strategy, action):
     return {"sdk": module, "sdkVersions": versions, "strategy": strategy, "next": action}
+
+  def notification(action):
+    recommendation = result("adapt", action)
+    retry = adapt_notification(local, name, examples)
+    if retry:
+      recommendation["adaptation"] = retry
+    return recommendation
 
   if not local:
     return result("resolveClasspath", "从启动模块导出实际 classpath，再用 verify 逐项编译")
@@ -202,12 +233,12 @@ def compatibility(local, version, dependency, name, test):
       except ValueError:
         amount = None
       if amount and any(row["returns"] == ["java.lang.String"] for row in amount["matches"]):
-        return result("adapt", "实际退款通知的 getRefund() 返回 String。严格校验十进制正整数和范围后按分解析，"
-                      "核对本地退款金额。不要改用 payerRefund 或退款手续费，修改后重新编译并测试")
+        return notification("实际退款通知的 getRefund() 返回 String。严格校验十进制正整数和范围后按分解析，"
+                            "核对本地退款金额。不要改用 payerRefund 或退款手续费，修改后重新编译并测试")
     if name == "pay-notify" and legacy_notify_result(local):
-      return result("adapt", "实际 parseOrderNotifyV3Result 返回 WxPayOrderNotifyV3Result。"
-                    "将示例的导入和嵌套类型改为 WxPayOrderNotifyV3Result 及其 DecryptNotifyResult，"
-                    "保留原始正文、签名头和业务校验，在项目中重新编译并测试")
+      return notification("实际 parseOrderNotifyV3Result 返回 WxPayOrderNotifyV3Result。"
+                          "将示例的导入和嵌套类型改为 WxPayOrderNotifyV3Result 及其 DecryptNotifyResult，"
+                          "保留原始正文、签名头和业务校验，在项目中重新编译并测试")
     if name == "miniapp-phone":
       try:
         method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
@@ -333,9 +364,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     module = row["module"]
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
-      check_configuration(dependencies[module], local, notes)
+      check_configuration(dependencies[module], local, notes, decision["scenarios"])
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
-    strategy = compatibility(local, version, dependencies[module], name, test)
+    examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
+    strategy = compatibility(local, version, dependencies[module], name, test, examples)
     if test["status"] != "compiled":
       notes.append(f"{name} 尚未通过示例编译预检")
     elif strategy["strategy"] != "sameVersion":
@@ -347,12 +379,16 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "guide": "scenarios/" + name + ".md", "compatibility": strategy,
                   "suggestedFiles": [stem + ".java", stem + "Test.java"],
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
-                  "examples": re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S),
+                  "examples": examples,
                   "acceptance": page.partition("## 验收")[2].strip()})
-    if available(root, name):
-      steps[-1]["template"] = suggestion(name, dependencies[module], strategy["strategy"])
   reuse, evidence = candidates(project, builds, selected, steps, review)
+  for item in dependencies.values():
+    check_client(local, item, evidence["startupConfigs"], notes)
   for step in steps:
+    name = step["scenario"]
+    if available(root, name):
+      item = dependencies[catalog[name]["module"]]
+      step["template"] = suggestion(name, item, step["compatibility"]["strategy"])
     if step["preflight"]["status"] in ("failed", "blocked"):
       step["examples"] = []
   if review:
@@ -360,6 +396,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     for step in steps:
       module = catalog[step["scenario"]]["module"]
       step["review"] = summarize(step, dependencies[module], evidence, resolved)
+      if step["review"].get("configurationChecks") and step.get("template", {}).get("status") == "candidate":
+        step["template"].update(status="review", next="按 configurationChecks 核实配置并验证启动后再合并模板")
     if injection_summary or injection_detail is not None:
       if injection_summary:
         notes.append("空清单不代表通过。用 detailRef 查询单项详情，或按 at 从完整方案根节点回查证据")
@@ -370,7 +408,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
               "unreadableFiles": evidence["unreadable"],
               **summarize_injections(steps, topic, identity, injection_detail), "notes": notes}
     parents = {path for item in selected.values() for path in builds[item].get("mavenParents", [])}
-    attach_reports(project, selected, steps, evidence["classes"], parents)
+    attach_reports(project, selected, steps, evidence["classes"], parents, evidence.get("starterTest"))
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
   file_checks = []
   if build:

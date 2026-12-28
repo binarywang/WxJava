@@ -147,8 +147,8 @@ def parameters(strings, descriptor, attributes, compare):
   return list(zip(types, names, markers))
 
 
-def metadata(data, compare):
-  reader = Reader(data)
+def class_header(reader):
+  """Read the constant pool and class identity without loading or resolving referenced classes."""
   if reader.take(4) != b"\xca\xfe\xba\xbe":
     raise ValueError("not a class")
   reader.take(4)
@@ -164,9 +164,15 @@ def metadata(data, compare):
     else:
       reader.take(SIZES[tag])
     index += 2 if tag in (5, 6) else 1
-  reader.take(2)
+  flags = reader.number()
   owner = strings[classes[reader.number()]]
   reader.take(2)
+  return strings, classes, flags, owner
+
+
+def metadata(data, compare):
+  reader = Reader(data)
+  strings, classes, _, owner = class_header(reader)
   count = reader.number()
   interfaces = set()
   if compare:

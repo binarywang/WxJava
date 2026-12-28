@@ -24,7 +24,9 @@
     wx.miniapp.config-storage.redis.host = 127.0.0.1
     wx.miniapp.config-storage.redis.port = 6379
     # http客户端配置
-    wx.miniapp.config-storage.http-client-type=HttpClient      # http客户端类型: HttpClient(默认), OkHttp, JoddHttp
+    # 默认 HttpComponents 需要 Apache HttpClient 5.x 和兼容的 HttpCore 5.x。
+    # 下例选用已有的 Apache HttpClient 4.x。另可配置 OkHttp 或 JoddHttp 并提供相应依赖。
+    wx.miniapp.config-storage.http-client-type=HttpClient
     wx.miniapp.config-storage.http-proxy-host=
     wx.miniapp.config-storage.http-proxy-port=
     wx.miniapp.config-storage.http-proxy-username=

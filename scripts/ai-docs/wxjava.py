@@ -13,47 +13,63 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
             "cursor": ".cursor/skills", "copilot": ".github/skills"}
 RECEIPT = ".wxjava-installed.json"
-REFUND_FOLLOWUPS = {"pay-refund-query", "pay-refund-notify"}
+REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
 
 
 def normalized(value):
   return re.sub(r"[\s_-]+", "", value.casefold())
 
 
+def refund_terms(text):
+  qualified = r"(?:微信(?:支付)?(?:api)?(?:v3)?的?)?(?:部分)?退款"
+  # A prior or expressly excluded submission is context, not an instruction to submit again.
+  text, contextual = re.subn(r"(?:已经?|不要|不用|不需要|无需|禁止|不能|不再|别|勿)(?:再次?|重复|重新)?"
+                             r"(?:申请|发起|提交)" + qualified, "退款", text)
+  text = re.sub(r"(查询|查|申请|发起|提交)" + qualified, r"\1退款", text).replace("退款的", "退款")
+  if contextual:
+    text = re.sub(r"查(?:询|下)?(?:单|进度|状态|结果|到账情况)", "查询退款", text)
+    text = re.sub(r"(?:接收|监听|处理)(?:异步)?(通知|回调)", r"退款\1", text)
+  return re.sub(r"(?:申请|提交|发起)退款(?=(?:结果|成功|完成|异步)?(?:回调|通知))", "退款", text)
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   text = normalized(query)
-  # Keep the operation when a refund is qualified by its payment product or protocol.
-  # In particular, a status lookup or callback must not degenerate into a refund application.
   if "退款" in text:
-    text = re.sub(r"(?:查询|查)微信(?:支付)?(?:api)?(?:v3)?(?:的)?(?:部分)?退款", "查询退款", text)
+    text = refund_terms(text)
   matches = []
   for item in data["capabilities"]:
     for term in [item["id"], item["title"], *item["aliases"]]:
       word = normalized(term)
       if word in text:
         matches.append((word, item["id"]))
-  if (any(term in text for term in ("服务商", "子商户", "v2")) and
-      ("微信支付" in text or "微信收款" in text or any(key.startswith("pay-") for _, key in matches))):
-    return {"topic": "payment", "question": "请确认商户模式和支付协议。普通商户 V3 示例不能直接用于服务商或 V2。",
+  if (any(term in text for term in ("服务商", "子商户", "v2", "境外", "跨境", "全球支付")) and
+      ("支付" in text or "微信收款" in text or "退款" in text or any(key.startswith("pay-") for _, key in matches))):
+    return {"topic": "payment", "question": "请确认境内外交易、商户模式和支付协议，避免误用境内普通商户 V3 示例。",
             "candidates": []}
   if root != ROOT and ("退款" in text or "refund" in text):
     current = search(query)
-    requested = {row["id"] for row in current.get("matches", [])} & REFUND_FOLLOWUPS
-    if requested - {key for _, key in matches}:
+    requested = set(current.get("candidates", [row["id"] for row in current.get("matches", [])]))
+    followups = requested.intersection(REFUND_OPERATIONS[1:])
+    if followups - {row["id"] for row in data["capabilities"]}:
       raise ValueError("所选版本缺少对应退款查询或通知指南。请核对实际 JAR，勿改用申请退款示例")
-  followup = any(key in REFUND_FOLLOWUPS for _, key in matches)
-  if followup:
-    matches = [(word, key) for word, key in matches if key != "pay-refund" or
-               word not in ("微信退款", "微信支付退款", "微信支付v3退款", "部分退款")]
+    if followups:
+      if "question" in current:
+        return current
+      # The selected version may have older aliases. Return only its own guide rows.
+      return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
+  keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  refunds = [key for key in REFUND_OPERATIONS if key in keys]
+  if "退款" in text and ("微信小店" in text or "小店售后" in text):
+    return {"question": "要核对微信小店售后单，还是处理微信支付商户退款单？小店售后查询不能接收支付通知。",
+            "candidates": ["store-after-sale", *(refunds or REFUND_OPERATIONS)]}
   for group in data["clarifications"]:
     for term in group["aliases"]:
       word = normalized(term)
-      if followup and word == "微信支付":
+      if refunds and word in ("微信支付", "退款"):
         continue
       if word in text and not any(word in other and other != word for other, _ in matches):
         return {"question": group["question"], "candidates": group["candidates"]}
-  keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
   return {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
 
 
@@ -160,12 +176,21 @@ def main():
   check.add_argument("--template", choices=("main", "all"), default="", help="编译业务模板，all 包含测试")
   actions.add_parser("doctor").add_argument("project", type=Path)
   actions.add_parser("search").add_argument("query")
+  bean_args = actions.add_parser("bean", help="查询 Bean 或配置类的字段和实际编译出的 getter/setter")
+  bean_args.add_argument("name", help="简单类名、全限定名或外部类.内部类")
+  bean_args.add_argument("--accessor", default="", help="按 getter/setter 的精确名称筛选")
+  bean_args.add_argument("--sdk-version", help="选择指定版本的本地索引")
+  bean_args.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   template_args = actions.add_parser("template", help="查看 Spring MVC 模板，或导出到新目录")
   template_args.add_argument("scenarios", nargs="*", help="一个或多个单账号场景 ID")
   template_args.add_argument("--part", default="all", help="all、controller、service、test 或 config")
   template_args.add_argument("--dest", type=Path, help="仅导出完整模板，目标目录必须不存在")
+  template_args.add_argument("--maven-sdk", help="附带独立 MockMvc 测试 POM，传 WxJava 版本或 auto")
+  template_args.add_argument("--classpath-file", type=Path, help="从已解析的 JAR 确认 WxJava 版本或测试框架")
   for action in (check, template_args):
-    action.add_argument("--sdk-version", help="选择本地同版模板或指南，preflight 支持 auto")
+    action.add_argument("--test-framework", choices=("auto", "testng", "junit5"),
+                        help="默认 testng，auto 从测试 classpath 确认唯一框架")
+    action.add_argument("--sdk-version", help="选择本地同版模板或指南，auto 按 classpath 确认版本")
     action.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
   for action in ("install", "update", "uninstall"):
     command = actions.add_parser(action)
@@ -175,21 +200,42 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "bean":
+    sys.dont_write_bytecode = True
+    from api_index import Index
+    from launch import select_root
+    try:
+      root = select_root(ROOT, args.sdk_version, args.cache.expanduser())
+      result = Index(root).bean(args.name, args.accessor)
+    except (ValueError, OSError, KeyError) as error:
+      parser.error(str(error))
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return
   if args.action == "template":
     sys.dont_write_bytecode = True
-    from launch import select_root
+    from zipfile import BadZipFile
+    from launch import sdk_version, select_root
+    from local_sdk import LocalSdk
     from templates import TEMPLATES, available, compose, export_template
-    if not args.scenarios and (args.dest or args.part != "all"):
+    if args.classpath_file and args.maven_sdk is None and not args.test_framework and args.sdk_version != "auto":
+      parser.error("--classpath-file 需配合 --maven-sdk、--test-framework 或 --sdk-version auto 使用")
+    if not args.scenarios and (args.dest or args.part != "all" or args.maven_sdk is not None or args.test_framework):
       parser.error("请指定模板场景")
     if args.dest and args.part != "all":
       parser.error("--dest 仅支持完整模板")
     try:
-      root = select_root(ROOT, args.sdk_version, args.cache.expanduser())
-      result = (compose(root, args.scenarios, args.part) if args.scenarios else
-                {"scenarios": sorted(name for name in TEMPLATES if available(root, name))})
+      local = LocalSdk(args.classpath_file.expanduser()) if args.classpath_file else None
+      if args.sdk_version == "auto" and (not local or local.missing or local.duplicates):
+        parser.error("--sdk-version auto 需要完整、无重复 SDK 类的 --classpath-file")
+      root = select_root(ROOT, sdk_version(args.sdk_version, local, None), args.cache.expanduser())
+      if args.scenarios:
+        result = compose(root, args.scenarios, args.part, maven_sdk=args.maven_sdk, local=local,
+                         test_framework=args.test_framework)
+      else:
+        result = {"scenarios": sorted(name for name in TEMPLATES if available(root, name))}
       if args.dest:
         result = export_template(result, args.dest)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return
@@ -239,7 +285,7 @@ def main():
       sdk = LocalSdk(args.classpath_file.expanduser())
       version = sdk_version(args.sdk_version, sdk, None)
       root = select_root(ROOT, version, args.cache.expanduser())
-      report = preflight(root, sdk, args.scenario, args.template)
+      report = preflight(root, sdk, args.scenario, args.template, test_framework=args.test_framework)
     except (ValueError, OSError, BadZipFile, KeyError) as error:
       parser.error(str(error))
     print(json.dumps(report, ensure_ascii=False, indent=2))

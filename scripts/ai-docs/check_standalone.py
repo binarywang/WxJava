@@ -1,0 +1,165 @@
+"""Exercise only this checkout's exported templates in fresh Maven projects with pinned releases."""
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+from acceptance import metrics
+from check import require
+from local_sdk import LocalSdk
+from plan import ROOT, plan
+from templates import TEMPLATES, compose, export_template
+
+SDK = "4.8.7.B"
+
+
+def maven(project, profile, offline):
+  env = os.environ.copy()
+  java = "JAVA17_HOME" if profile else "JAVA_HOME"
+  require(env.get(java), f"Set {java} before verifying the standalone project")
+  env["JAVA_HOME"] = env[java]
+  env["PATH"] = str(Path(env[java]) / "bin") + os.pathsep + env["PATH"]
+  args = [os.getenv("MVN", "./mvnw"), "-B", "-ntp", "-f", project / "pom.xml"]
+  if offline:
+    args.append("-o")
+  if profile:
+    args.append("-Pboot3")
+  return args, env
+
+
+def passed_tests(project):
+  """TestNG can group multiple classes in TEST-TestSuite.xml."""
+  passed = Counter()
+  for report in (project / "target/surefire-reports").glob("TEST-*.xml"):
+    for case in ET.parse(report).iter("testcase"):
+      require(not any(case.find(tag) is not None for tag in ("skipped", "failure", "error")), "Test did not pass")
+      passed[case.get("classname")] += 1
+  return passed
+
+
+def check_web_reference(offline):
+  """Run Maven only on our own WebLogin reference, never on an Agent submission."""
+  from evaluate import WEB, prepare
+
+  with tempfile.TemporaryDirectory() as tmp:
+    folder = Path(tmp) / "reference"
+    prepare(folder, solved=True, cases=[WEB])
+    project = folder / WEB
+    args, env = maven(project, False, offline)
+    subprocess.run([*args, f"-Dwxjava.version={SDK}", "test"], cwd=ROOT, check=True, env=env, timeout=300)
+    passed = passed_tests(project)
+    require(set(passed) == {"example.wxjava.MiniappLoginTest"} and sum(passed.values()) >= 2,
+            "WebLogin reference must run only the task's MockMvc tests")
+    print(f"WebLogin reference: {sum(passed.values())} tests OK", flush=True)
+
+
+def check_exported_context(profile, offline, framework):
+  """Run exactly the files available to users without adding any evaluation fixtures."""
+  selection = {
+    (False, "testng"): ["miniapp-login"],
+    (False, "junit5"): ["mp-oauth", "mp-message"],
+    (True, "testng"): ["pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
+    (True, "junit5"): ["cp-message"],
+  }[profile, framework]
+  with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "export"
+    export = compose(ROOT, selection, maven_sdk=SDK, test_framework=framework)
+    export_template(export, project)
+    args, env = maven(project, profile, offline)
+    env.update(WX_MP_APP_ID="ignored", WX_MA_APP_ID="ignored", WX_CP_AGENT_ID="ignored", WX_PAY_MCH_ID="ignored")
+    subprocess.run([*args, "test"], cwd=ROOT, check=True, env=env, timeout=300)
+    passed = passed_tests(project)
+    require(passed[export["maven"]["starterTest"]] == 1, "Exported Starter test did not run exactly once")
+    for name in selection:
+      require(passed[f"example.wxjava.{TEMPLATES[name][1]}Test"] >= 2, f"{name}: missing MockMvc tests")
+      step, = plan(ROOT, project, None, name, {}, review=True)["steps"]
+      require(step["review"]["starterTest"]["execution"]["status"] == "passed",
+              f"{name}: review missed the exported Starter test")
+    print(f"Exported Starter: {framework}, {', '.join(selection)}, {sum(passed.values())} tests OK", flush=True)
+
+
+def check_context(profile, offline):
+  """Start the exported application with only the two relevant Starters and no web listener."""
+  with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "starter"
+    export = compose(ROOT, ["miniapp-login", "mp-message"], maven_sdk=SDK, test_framework="testng")
+    export_template(export, project)
+    for name in ("ShopApplication", "Sessions", "wxjava/SessionBridge", "StarterContextTest"):
+      scope = "test" if name.endswith("Test") else "main"
+      source = Path(__file__).with_name("evaluation") / (Path(name).name + ".java")
+      (project / f"src/{scope}/java/example/{name}.java").write_bytes(source.read_bytes())
+    args, env = maven(project, profile, offline)
+    cp = project / "target/runtime.txt"
+    subprocess.run([*args, "-Dtest=StarterContextTest", "test",
+                    "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
+                    "-DincludeScope=runtime", f"-Dmdep.outputFile={cp}"], cwd=ROOT, check=True, env=env, timeout=300)
+    sdk = LocalSdk(cp)
+    require(not sdk.test_frameworks, "Expected the runtime classpath without test dependencies")
+    for name in ("miniapp-login", "mp-message"):
+      dependency, = plan(ROOT, project, sdk, name, {})["dependencies"]
+      client = dependency["httpClient"]
+      require(client["source"] == "profile" and client["status"] == "classesFound",
+              f"{name}: HTTP client check does not match the running Starter")
+    require(passed_tests(project)["example.StarterContextTest"] == 1, "Real Starter context test did not pass")
+
+
+def check(profile, offline, framework):
+  boot = "3.2.5" if profile else "2.5.15"
+  with tempfile.TemporaryDirectory() as tmp:
+    project = Path(tmp) / "mockmvc"
+    cli = [sys.executable, "-B", "scripts/ai-docs/wxjava.py"]
+    command = [*cli, "template", *TEMPLATES, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
+    export = json.loads(subprocess.check_output(command, cwd=ROOT))
+    cp = project / "target/classpath.txt"
+    args, env = maven(project, profile, offline)
+    subprocess.run([*args, "test", "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
+                    f"-Dmdep.outputFile={cp}"], cwd=ROOT, check=True, env=env, timeout=300)
+    sdk = LocalSdk(cp)
+    require(not sdk.duplicates and not sdk.missing, "Incomplete or ambiguous classpath")
+    require({item["version"] for item in sdk.artifacts} == {SDK}, "Wrong SDK version")
+    require(sdk.test_frameworks == {framework}, "Wrong test framework")
+    require(set(export["starters"]) <= {item["artifact"] for item in sdk.artifacts}, "Missing Starter")
+    require(f"spring-boot-{boot}.jar" in {Path(jar).name for jar in sdk.jars}, "Wrong Spring Boot version")
+    selection = ["--test-framework", "auto", "--classpath-file", cp]
+    preview = json.loads(subprocess.check_output([*cli, "template", *TEMPLATES, "--maven-sdk", "auto", *selection],
+                                                 cwd=ROOT, env=env))
+    for row in preview["files"]:
+      require(row["content"] == (project / row["path"]).read_text(encoding="utf-8"), "Automatic export differs")
+    report = json.loads(subprocess.check_output([*cli, "preflight", "pay-jsapi", "--template", "all", *selection],
+                                                cwd=ROOT, env=env))
+    require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
+    passed = passed_tests(project)
+    require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
+    for name, (_, stem, _) in TEMPLATES.items():
+      bytecode = project / f"target/classes/example/wxjava/{stem}Controller.class"
+      require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
+      source = ROOT / f"docs/ai/templates/{name}/{stem}Test.java"
+      expected = sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
+      require(passed[f"example.wxjava.{stem}Test"] == expected >= 2, f"{name}: incorrect MockMvc test count")
+      step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
+      require(step["review"]["starterTest"]["execution"]["status"] == "passed",
+              f"{name}: missing combined Starter execution evidence")
+      gaps = metrics(step)["gaps"]
+      require(not any(gaps.values()), f"{name}: standalone project review failed {gaps}")
+    print(f"Spring Boot {boot}, WxJava {SDK}, {framework}: {len(TEMPLATES)} templates, "
+          f"{sum(passed.values())} tests OK", flush=True)
+
+
+if __name__ == "__main__":
+  parser = argparse.ArgumentParser()
+  parser.add_argument("--offline", action="store_true", help="Use only the local Maven cache")
+  parser.add_argument("--test-framework", choices=("testng", "junit5"), help="Limit to one framework")
+  options = parser.parse_args()
+  if options.test_framework != "junit5":
+    check_web_reference(options.offline)
+  for boot3 in (False, True):
+    for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
+      check(boot3, options.offline, selected)
+      check_exported_context(boot3, options.offline, selected)
+    if options.test_framework != "junit5":
+      check_context(boot3, options.offline)

@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。另可指定 [boot2-web](#spring-mvc-登录接入) 验证完整 HTTP 入口和候选测试。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -16,6 +16,18 @@
 | [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
+
+4.1.0 的两个通知用例还会取出[接入方案提供的适配示例](onboarding.md#旧版支付和退款通知)，与仓库内的[模拟通知测试](../../scripts/ai-docs/evaluation/LegacyNotifyAcceptance.java)一起编译并运行。验证正文和四个请求头原样传递，拒绝空值、非整数、非正数和超出整数范围的退款额。用户项目的 `plan --verify` 只编译示例。
+
+## 独立 Maven 工程回归
+
+索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各导出一份 TestNG 工程和一份 JUnit 5 工程。每组运行 10 个模板的 23 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
+
+脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并预检 JSAPI 下单模板。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
+
+每组的 10 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 23 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+
+默认和 TestNG 模式还会分别用 Boot 2、Boot 3 加载小程序登录与公众号消息的组合模板，接入评测项目的会话组件。除验证实际 HTTP 客户端、AppID 和两个 Controller 的装配外，还从 Maven 单独导出运行时清单，检查接入规划对两个客户端的判断。测试不监听端口或请求微信。
 
 ## 小程序登录
 
@@ -45,6 +57,29 @@
 
 `multi` 的调用方已选好小程序服务。`multi-account` 要求适配器自行选择并清理公众号账号。
 
+## Spring MVC 登录接入
+
+`boot2-web` 使用 Java 8、Spring Boot 2.5.15 的依赖管理和已有的 `example.Sessions`。按[任务说明](../../scripts/ai-docs/evaluation/WebLogin.md)添加小程序 Starter、配置、Controller、Service 和 TestNG 测试。允许直接注入已有会话组件，也可增加一个适配类。为了与历次 12 组评测保持可比，只有显式传入 `--case boot2-web` 才运行该用例。
+
+该任务使用已有的 `ShopApplication` 和 `application.properties`，只提交任务指定的 `MiniappLoginTest`。独立 Maven 示例中的 `application-wxjava.yaml` 和 `WxJavaStarterTest` 不属于交付范围。默认和 TestNG 模式的 `check_standalone.py` 还会用固定版依赖直接运行仓库参考工程，核对测试文件与任务范围一致。评分器不会执行候选项目的 Maven 构建。
+
+先运行 `scripts/ai-docs/check.sh`，生成经模板验证的 Spring MVC 类路径。接着运行参考实现并创建一份空白项目。
+
+```sh
+python3 -B scripts/ai-docs/evaluate.py baseline --case boot2-web
+python3 -B scripts/ai-docs/evaluate.py prepare target/web-trial --case boot2-web
+```
+
+将 `target/web-trial/boot2-web` 交给 Agent。交付后审阅所有新增源码，包括测试代码。只对可信代码运行以下命令，评分器没有进程沙箱。
+
+```sh
+python3 -B scripts/ai-docs/evaluate.py score target/web-trial --case boot2-web --trusted --report target/web-first.json
+```
+
+- `dependencies` 检查 Starter 和原有 POM，`configuration` 用实际属性类绑定两个环境变量占位符，检查是否选用了练习项目已有的 Apache HttpClient 4。
+- `behavior` 在 Spring MVC 测试上下文扫描候选组件，提供 Mock 的 WxMaService 和真实的练习会话组件。通过 MockMvc 核对 POST 路由、只兑换一次 code、忽略客户端指定的身份、复用已有账号、响应字段、禁止缓存及错误路径。
+- `candidateTests` 单独编译并运行候选的 `MiniappLoginTest`。测试通过但组件没装配成功、业务通过但候选测试失败，都会判为未通过。仍需审阅测试断言是否覆盖任务要求。
+
 ## 运行参考实现
 
 在仓库根目录运行。首次构建需要 Maven 依赖，后续评测不调用微信或模型接口。
@@ -63,7 +98,7 @@ python3 -B scripts/ai-docs/evaluate.py baseline --case pay-notify --case pay-ref
 python3 -B scripts/ai-docs/evaluate.py prepare target/payment-trial --case pay-notify --case pay-refund
 ```
 
-完成并审阅候选实现后，使用相同的用例范围评分。省略 `--case` 会检查全部 12 组，缺失的目录也会计入结果。
+完成并审阅候选实现后，使用相同的用例范围评分。省略 `--case` 会检查默认 12 组，缺失的目录也会计入结果。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py score target/payment-trial --case pay-notify --case pay-refund --trusted
@@ -78,11 +113,32 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/wxjava-trial
 ```
 
 2. 每次只把一个子目录交给待测 Agent，给出同一指令“请按 TASK.md 完成当前项目的微信接入”。不要给它看参考答案。每个模型、提示词或 Skill 版本使用独立的新目录，记录模型版本、文档版本、是否允许联网和首轮结果。
-3. 审阅候选 Java 源码后再评分。评分器在临时目录中编译并执行候选代码，**没有进程沙箱**。只对可信代码使用 --trusted。可指定单个用例，省略 --case 时评测全部。
+3. 审阅候选 Java 源码后再评分。评分器在临时目录中编译并执行候选代码，**没有进程沙箱**。只对可信代码使用 --trusted。可指定单个用例，省略 --case 时评测默认 12 组。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py score target/wxjava-trial --case boot2 --trusted
 ```
+
+### 汇总首轮交付与修复结果
+
+重复测量同一组任务时，每组使用独立目录和唯一编号。保留 Agent 实际使用的文档 ZIP、首轮候选源码与初次评分。下面以两次独立的支付通知接入为例。先用 `prepare` 准备两份空白项目，分别交付并审阅后再执行命令。将文档包路径和 Agent 标签替换为实际值。
+
+```sh
+tool=scripts/ai-docs/evaluate.py
+bundle=target/wxjava-ai-4.8.7.B.zip
+for run in a b; do
+  python3 -B "$tool" score "target/notify-$run" --case pay-notify --trusted \
+    --trial-id "notify-$run" --agent assistant-v1 --network offline --bundle "$bundle" \
+    --attempt first --report "target/first-$run.json"
+done
+python3 -B "$tool" summarize target/first-a.json target/first-b.json --report target/first-summary.json
+```
+
+- 五个实测参数一起使用。`--agent` 是评测者记录的工具、模型和提示词组合标签，`--network` 记录 Agent 工作时的联网条件（`online` 或 `offline`）。编号和标签使用字母、数字、点、下划线或连字符，首字符为字母或数字，最长 80 个字符。不要写入凭据、用户标识或绝对路径。
+- 首轮得分为 0 的任务也要保留。某组未全通过时 `score` 写出报告并返回 1。缺失的项目、未运行的用例仍算在分母中。评分器按初始任务文件和文档包分别计算 SHA-256，无法自动证明模型身份、所读资料或是否首次交付。
+- 修复时从首轮源码复制新工作目录。审阅后用相同编号、相同用例集合和相同条件执行 `score`，改用 `--attempt repair` 和新报告名。把修复报告追加给 `summarize`。每组只统计一次首轮和至多一次修复。修复不改变首轮通过率。
+- `byCase` 给出各用例的首轮通过数、总数及比例。`failures` 按阶段计数，一个用例可能有多项失败。`repairs` 单列复测组数、改善、退步、持续失败数。汇总成功返回 0，结果优劣看报告。脚本只读取报告和本地任务定义，不执行候选代码。
+- 工具拒绝参考成绩、未标注实测条件的报告、重复编号与轮次、缺少首轮的修复、不同任务或文档包、不同 Agent 标签和网络条件。变更文档包或 Agent 后分别汇总，单组对比用下方的 `compare`。
 
 ## 比较两次评测
 
@@ -105,11 +161,12 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 3. 评分器仅解析每个失败阶段标准错误开头的 32 KiB，保留已知文件名、位置和固定提示。没有可定位行时检查本地受信任环境。不要将原始异常、测试参数和参考答案交给盲测中的 Agent。
 4. 保留首次报告。修复后单独评分失败用例，再以首次相同范围生成新的完整报告，核实其他用例是否退步。
 
-AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将 JSON 作为 `wxjava-reference-evaluation` 单独留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
+AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，将默认用例和 Web 用例的两份 JSON 作为 `wxjava-reference-evaluation` 留档。即使参考用例失败，只要生成了报告即可检查失败阶段。CI 不运行外部 Agent 生成的代码。只用独立候选报告衡量 Agent 的首次成功率。
 
 ## 指标与边界
 
 - dependencies 比较声明的坐标、版本、依赖范围和 Java 目标。评测项目没有外部容器提供 SDK，Maven 需要默认或 `compile` 范围的直接 JAR 依赖，Gradle 的 Java 项目使用 `implementation` 直接声明。scope 检查约定源文件集合、既有会话组件与任务说明是否保持不变。
+- `scope` 失败时，先按 `diagnostics` 中的 `missing` 和 `modified` 核对缺少的约定文件和改动过的固定文件。`extraCount` 只统计任务范围外的文件数量，评测者应在本地对照 `TASK.md` 查看具体路径。缺少用例目录或含符号链接时，先按提示核对目录。
 - compile 使用评分器提供的产品类路径编译适配器和验收代码，即使编译成功，dependencies 失败仍会判为未通过。behavior 按任务检查实际调用与业务结果。登录验收先建立一个已有账号，检查登录能否为同一 AppID 和 OpenID 找回该账号并签发新会话，防止参数顺序写反后误建账号。空 AppID、空 OpenID 或登录结果缺失时均不得签发会话。
 - `configuration` 为配置绑定结果，未要求配置的用例记录 `not_required`。所有适用项都满足才计入 passed。passRate 是通过数除以全部选中用例数。首次成功率使用未修订的第一次评分，修复后的报告另存。未执行和超时需要单独说明。
 - 工具不执行候选项目构建脚本，不检查所有构建脚本改动，也不启动 Spring Boot、Solon 或 Gradle。支付和公众号任务模拟 SDK 的验签结果。真实签名和证书、框架装配、数据库事务与并发、微信权限需另行验证。

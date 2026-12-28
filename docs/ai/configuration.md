@@ -23,6 +23,12 @@
 
 Starter 已引入对应 SDK，直接构造器注入场景表中的服务。原生 Java 参照[手动初始化](../../README.md#2-最小示例)。Solon 项目查看[对应插件](../../solon-plugins)，多账号项目查看[对应 multi Starter](../../spring-boot-starters) 的配置和账号选择方式，不套用下方单账号配置。多节点部署共享令牌存储，按应用隔离缓存。
 
+## 小程序和公众号的 HTTP 客户端
+
+4.8.7.B 的小程序和公众号单账号 Starter 默认选择 `HttpComponents`，需要运行时提供兼容的 Apache HttpClient 5 和 HttpCore 5。仅引入这两个 Starter 时，独立示例工程解析到了 HttpClient 4，未引入 5。因此下面的示例显式选择 `HttpClient`，复用已有的 4.x 依赖。
+
+合并至现有应用时先核对启动模块的运行时类路径。已有可用客户端时保留原配置。使用 5.x 的项目可省略示例中的 `config-storage.http-client-type`，确保客户端与核心库的版本兼容。遇到 `org/apache/hc/core5` 缺类时参见[启动排查](troubleshooting/spring-boot.md)。
+
 ## miniapp
 
 ```yaml
@@ -30,6 +36,8 @@ wx:
   miniapp:
     appid: ${WX_MA_APP_ID}
     secret: ${WX_MA_SECRET}
+    config-storage:
+      http-client-type: HttpClient
 ```
 
 ## mp
@@ -40,13 +48,17 @@ wx:
     app-id: ${WX_MP_APP_ID}
     secret: ${WX_MP_SECRET}
     token: ${WX_MP_TOKEN}
+    config-storage:
+      http-client-type: HttpClient
 ```
 
 仅网页授权可删除 token 行。明文消息回调的 token 必须与后台一致。
 
 ## pay
 
-普通商户 V3 完全公钥模式。cert-serial-no 是商户证书序列号，private-key-path 指向商户私钥。public-key-id 与 public-key-path 对应微信支付公钥 ID 及公钥文件。使用进程可读的外部绝对路径。notify-url 用于支付成功通知，refund-notify-url 用于[退款结果通知](scenarios/pay-refund-notify.md)。仅查单或在商户平台配置退款通知时可省略后者。
+境内普通商户 V3 完全公钥模式。cert-serial-no 是商户证书序列号，private-key-path 指向商户私钥。public-key-id 与 public-key-path 对应微信支付公钥 ID 及公钥文件。使用进程可读的外部绝对路径。
+
+下方列出两种通知地址。下单时用 `notify-url` 指定支付成功通知地址。申请退款时可用 `refund-notify-url` 指定[退款结果通知](scenarios/pay-refund-notify.md)地址，已在请求或商户平台指定时可省略。仅查询退款或接收支付成功通知时，无需为该入口增加这两个地址。
 
 ```yaml
 wx:

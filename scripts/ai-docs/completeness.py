@@ -6,26 +6,60 @@ import re
 
 if __package__:
   from .business import RULES, business_review, method_ranges, sites
-  from .doctor import config_keys
+  from .doctor import configuration_entries
   from .reuse import clean
   from .assertions import collect_tests
+  from .templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
 else:
   from business import RULES, business_review, method_ranges, sites
-  from doctor import config_keys
+  from doctor import configuration_entries
   from reuse import clean
   from assertions import collect_tests
+  from templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
 
 
-def collect(path, relative, scenarios, evidence):
+CONFIGURATION_ADVICE = {
+  "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
+  "invalidAgentId": "应用 AgentId 应绑定为 Long。核对数字范围与实际生效的配置",
+  "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
+}
+OPPOSITE_CALLBACK = {"wx.pay.notifyurl": "WX_PAY_REFUND_NOTIFY_URL", "wx.pay.refundnotifyurl": "WX_PAY_NOTIFY_URL"}
+
+
+def configuration_issue(key, value):
+  if key == "wx.cp.agentid":
+    # Leave placeholders, custom conversion and complex YAML to the application's binder.
+    if re.fullmatch(r"[+-]?[0-9]+", value):
+      digits = value.lstrip("+-").lstrip("0") or "0"
+      limit = "9223372036854775808" if value.startswith("-") else "9223372036854775807"
+      if (len(digits), digits) > (len(limit), limit):
+        return "invalidAgentId"
+    elif re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]*", value):
+      return "invalidAgentId"
+  if key in OPPOSITE_CALLBACK and re.fullmatch(r"\$\{" + OPPOSITE_CALLBACK[key] + r"(?::[^{}]*)?\}", value):
+    return "callbackPlaceholderMismatch"
+  return None
+
+
+def collect(path, relative, scenarios, evidence, startup):
   if path.suffix != ".java":
     if path.name == "lombok.config" and "test" not in relative.parts:
       evidence["lombok"][relative.parent] = relative.as_posix()
       return
     if "test" not in relative.parts and re.fullmatch(r"(application|app)(-[\w.-]+)?\.(properties|ya?ml)", path.name):
       try:
-        for key, line in config_keys(path):
-          if key.startswith("wx."):
-            evidence["keys"].setdefault(key.lower().replace("-", ""), {"file": relative.as_posix(), "line": line})
+        for key, line, value, scope in configuration_entries(path):
+          if not key.startswith("wx."):
+            continue
+          location = {"file": relative.as_posix(), "line": line}
+          # The startup module is visited before all included builds.
+          if not startup and key in evidence["keys"]:
+            continue
+          evidence["keys"].setdefault(key, location)
+          code = configuration_issue(key, value) if startup else "includedOnly"
+          if code:
+            evidence["configurationChecks"].setdefault(key, {**location, "code": code,
+                                                              "scope": scope if startup else "included"})
       except (OSError, UnicodeError):
         evidence["unreadable"] += 1
     return
@@ -35,6 +69,14 @@ def collect(path, relative, scenarios, evidence):
     evidence["unreadable"] += 1
     return
   if "test" in relative.parts:
+    if relative == evidence["startupModule"] / STARTER_FILE:
+      # A context check exercises wiring, not any specific SDK business method.
+      if (re.search(r"\bpackage\s+example\.starter\s*;", source)
+          and re.search(r"\bclass\s+WxJavaStarterTest\b", source)
+          and re.search(r"@Test\s+public\s+void\s+" + STARTER_METHOD + r"\s*\(\s*\)", source)):
+        selected = {name for name in TEMPLATES
+                    if f"assertNotNull(context.getBean({TEMPLATES[name][1]}Controller.class))" in source}
+        evidence["starterTest"] = {"file": relative.as_posix(), "scenarios": selected}
     collect_tests(source, relative, scenarios, evidence)
     return
   ranges = []
@@ -310,8 +352,8 @@ def summarize(step, dependency, evidence, resolved):
     for kind, line in evidence["exceptions"].get(call["file"], {}).items():
       markers.append({"file": call["file"], "line": line, "kind": kind})
   keys = []
-  sample = dependency.get("configurationExample", "")
   prefix = dependency["module"]
+  sample = scoped_configuration(prefix, dependency.get("configurationExample", ""), [step["scenario"]], required_only=True)
   # Dynamic account names are not fixed configuration keys.
   if sample.startswith(f"wx:\n  {prefix}:"):
     for prop in re.findall(r"(?m)^    ([\w-]+):", sample):
@@ -338,8 +380,24 @@ def summarize(step, dependency, evidence, resolved):
             "unreadableFiles": evidence["unreadable"], "pending": pending}
   if step["scenario"] in evidence["limitedTests"]:
     review["testFilesTruncated"] = True
+  checks = []
+  relevant = [entry["key"] for entry in keys]
+  if (step["scenario"] == "pay-refund" and artifact == "wx-java-pay-spring-boot-starter"
+      and evidence["configurationChecks"].get("wx.pay.refundnotifyurl", {}).get("code") == "callbackPlaceholderMismatch"):
+    relevant.append("wx.pay.refund-notify-url")
+  for name in relevant:
+    check = evidence["configurationChecks"].get(name.replace("-", ""))
+    if check:
+      checks.append({"key": name, **check, "next": CONFIGURATION_ADVICE[check["code"]]})
+  if checks:
+    review["configurationChecks"] = checks
+    pending.append("按 configurationChecks 核实配置来源与属性绑定，修正后重跑启动测试")
   if dependency.get("unconfirmedKeys"):
     review["unconfirmedKeys"] = dependency["unconfirmedKeys"]
+  if "httpClient" in dependency:
+    review["httpClient"] = dependency["httpClient"]
+    if review["httpClient"]["status"] != "classesFound":
+      pending.append("核对单账号 Starter 的 HTTP 客户端配置及运行时类路径")
   scenario = step["scenario"]
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []), evidence["graph"])
