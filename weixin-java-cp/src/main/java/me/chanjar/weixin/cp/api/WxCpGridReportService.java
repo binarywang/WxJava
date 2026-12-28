@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 
 /**
  * 巡查上报和居民上报查询。仅支持在相应上报应用中配置了调用权限的自建应用。
@@ -16,4 +17,13 @@ public interface WxCpGridReportService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpGridReportGrids listPatrolGrids() throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93532">查询巡查上报单位统计</a>。
+   *
+   * @param gridId 网格 ID，留空查询全单位
+   * @return 单位或网格上报概况
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridReportStatus getPatrolCorpStatus(String gridId) throws WxErrorException;
 }
