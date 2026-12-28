@@ -190,20 +190,7 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
       request.withConnectionProvider(provider);
     }
 
-    if (StringUtils.isNotBlank(this.getConfig().getHttpProxyHost()) && this.getConfig().getHttpProxyPort() > 0) {
-      if (StringUtils.isEmpty(this.getConfig().getHttpProxyUsername())) {
-        this.getConfig().setHttpProxyUsername("whatever");
-      }
-
-      ProxyInfo httpProxy = new ProxyInfo(ProxyType.HTTP, this.getConfig().getHttpProxyHost(), this.getConfig().getHttpProxyPort(),
-        this.getConfig().getHttpProxyUsername(), this.getConfig().getHttpProxyPassword());
-      HttpConnectionProvider provider = request.connectionProvider();
-      if (null == provider) {
-        provider = new SocketHttpConnectionProvider();
-      }
-      provider.useProxy(httpProxy);
-      request.withConnectionProvider(provider);
-    }
+    configureProxy(request);
     return request;
   }
 
@@ -224,20 +211,7 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
       request.withConnectionProvider(provider);
     }
 
-    if (StringUtils.isNotBlank(this.getConfig().getHttpProxyHost()) && this.getConfig().getHttpProxyPort() > 0) {
-      if (StringUtils.isEmpty(this.getConfig().getHttpProxyUsername())) {
-        this.getConfig().setHttpProxyUsername("whatever");
-      }
-
-      ProxyInfo httpProxy = new ProxyInfo(ProxyType.HTTP, this.getConfig().getHttpProxyHost(), this.getConfig().getHttpProxyPort(),
-        this.getConfig().getHttpProxyUsername(), this.getConfig().getHttpProxyPassword());
-      HttpConnectionProvider provider = request.connectionProvider();
-      if (null == provider) {
-        provider = new SocketHttpConnectionProvider();
-      }
-      provider.useProxy(httpProxy);
-      request.withConnectionProvider(provider);
-    }
+    configureProxy(request);
     return request;
   }
 
@@ -304,5 +278,48 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public GlobalMerchantService getGlobalMerchantService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 境外子商户管理，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  private void configureProxy(HttpRequest request) {
+    if (StringUtils.isNotBlank(this.getConfig().getHttpProxyHost()) && this.getConfig().getHttpProxyPort() > 0) {
+      if (StringUtils.isEmpty(this.getConfig().getHttpProxyUsername())) {
+        this.getConfig().setHttpProxyUsername("whatever");
+      }
+
+      ProxyInfo httpProxy = new ProxyInfo(ProxyType.HTTP, this.getConfig().getHttpProxyHost(), this.getConfig().getHttpProxyPort(),
+        this.getConfig().getHttpProxyUsername(), this.getConfig().getHttpProxyPassword());
+      HttpConnectionProvider provider = request.connectionProvider();
+      if (null == provider) {
+        provider = new SocketHttpConnectionProvider();
+      }
+      provider.useProxy(httpProxy);
+      request.withConnectionProvider(provider);
+    }
+  }
+
+  @Override
+  public String getV2(String url) throws WxPayException {
+    wxApiData.remove();
+    HttpResponse response = null;
+    try {
+      HttpRequest request = HttpRequest.get(url).followRedirects(false)
+        .timeout(getConfig().getHttpTimeout()).connectionTimeout(getConfig().getHttpConnectionTimeout());
+      configureProxy(request);
+      response = request.send();
+      if (response.statusCode() != 200) {
+        throw new WxPayException("微信支付 V2 GET 请求失败");
+      }
+      String result = new String(response.bodyBytes(), StandardCharsets.UTF_8);
+      if (StringUtils.isBlank(result)) {
+        throw new WxPayException("微信支付 V2 GET 应答为空");
+      }
+      return result;
+    } catch (RuntimeException e) {
+      throw new WxPayException("微信支付 V2 GET 请求失败", e);
+    } finally {
+      if (response != null) {
+        response.close();
+      }
+    }
   }
 }

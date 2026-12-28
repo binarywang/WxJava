@@ -119,4 +119,10 @@ public class WxPayServiceApacheHttpImpl extends AbstractWxPayApacheHttpServiceIm
       return httpClient;
     }
   }
+
+  @Override
+  public String getV2(String url) throws WxPayException {
+    wxApiData.remove();
+    return executeV2Get(url, createHttpClient(false));
+  }
 }

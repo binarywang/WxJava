@@ -542,4 +542,23 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       request.releaseConnection();
     }
   }
+
+  protected String executeV2Get(String url, CloseableHttpClient client) throws WxPayException {
+    HttpGet request = new HttpGet(url);
+    request.setConfig(RequestConfig.copy(createRequestConfig()).setRedirectsEnabled(false).build());
+    try (CloseableHttpResponse response = client.execute(request)) {
+      if (response.getStatusLine().getStatusCode() != HttpStatus.SC_OK || response.getEntity() == null) {
+        throw new WxPayException("微信支付 V2 GET 请求失败或应答为空");
+      }
+      String result = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+      if (StringUtils.isBlank(result)) {
+        throw new WxPayException("微信支付 V2 GET 应答为空");
+      }
+      return result;
+    } catch (IOException e) {
+      throw new WxPayException("微信支付 V2 GET 请求失败", e);
+    } finally {
+      request.releaseConnection();
+    }
+  }
 }

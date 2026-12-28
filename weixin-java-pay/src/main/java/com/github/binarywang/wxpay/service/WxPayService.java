@@ -1976,4 +1976,16 @@ public interface WxPayService {
     throws WxPayException, IOException {
     throw new UnsupportedOperationException("请使用 ApacheHttp 或 HttpComponents 客户端下载境外对账单");
   }
+
+  /**
+   * 发送已拼好并签名的微信支付 V2 GET 请求，不附加 APIv3 鉴权信息，不跟随跳转。
+   *
+   * @param url 完整的微信支付接口地址，含已编码的查询参数，请勿记录或接受非受信任地址
+   * @return UTF-8 编码的响应正文
+   * @throws WxPayException 请求失败或应答为空
+   * @throws UnsupportedOperationException 当前实现未提供 V2 GET
+   */
+  default String getV2(String url) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持微信支付 V2 GET");
+  }
 }

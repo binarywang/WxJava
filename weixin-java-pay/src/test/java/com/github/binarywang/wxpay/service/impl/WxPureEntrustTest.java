@@ -1,18 +1,26 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.request.WxH5EntrustRequest;
 import com.github.binarywang.wxpay.bean.request.WxMaEntrustRequest;
 import com.github.binarywang.wxpay.bean.request.WxMpEntrustRequest;
+import com.github.binarywang.wxpay.bean.result.WxH5EntrustResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
 import com.google.gson.JsonObject;
+import com.sun.net.httpserver.HttpServer;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.testng.annotations.Test;
 
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.*;
 
@@ -93,5 +101,70 @@ public class WxPureEntrustTest {
     raw.put("notify_url", URLDecoder.decode(raw.get("notify_url"), "UTF-8"));
     assertEquals(raw.get("notify_url"), NOTIFY);
     assertTrue(SignUtils.checkSign(raw, "MD5", KEY));
+  }
+
+  private WxH5EntrustRequest h5Request() {
+    return WxH5EntrustRequest.newBuilder().planId("1234").contractCode("order1")
+      .contractDisplayAccount(ACCOUNT).requestSerial(1000L).timestamp("1710000000").version("1.0")
+      .notifyUrl(NOTIFY).outerId(OUTER).clientIp("2001:db8::1").returnAppid("return-app").build();
+  }
+
+  @Test
+  public void usesV2GetWithoutApiV3CredentialsOnAllClients() throws Exception {
+    AtomicReference<URI> sent = new AtomicReference<>();
+    AtomicReference<String> response = new AtomicReference<>();
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/prefix/papay/h5entrustweb", exchange -> {
+      try {
+        sent.set(exchange.getRequestURI());
+        byte[] bytes = response.get().getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().add("Content-Type", "text/xml; charset=UTF-8");
+        boolean valid = "GET".equals(exchange.getRequestMethod()) && !exchange.getRequestHeaders().containsKey("Authorization");
+        exchange.sendResponseHeaders(valid ? 200 : 400, bytes.length);
+        exchange.getResponseBody().write(bytes);
+      } finally {
+        exchange.close();
+      }
+    });
+    server.start();
+    try {
+      for (WxPayService client : new WxPayService[]{new WxPayServiceApacheHttpImpl(),
+        new WxPayServiceHttpComponentsImpl(), new WxPayServiceJoddHttpImpl()}) {
+        WxPayConfig config = config();
+        config.setSignType(null);
+        config.setIfSaveApiData(true);
+        config.setApiHostUrl("http://127.0.0.1:" + server.getAddress().getPort());
+        config.setApiHostUrlPath("/prefix");
+        client.setConfig(config);
+        for (String type : new String[]{null, "MD5", "HMAC-SHA256"}) {
+          WxH5EntrustRequest request = h5Request();
+          request.setSignType(type);
+          response.set("<xml><return_code>SUCCESS</return_code><result_code>SUCCESS</result_code>"
+            + "<result_msg>受理</result_msg><redirect_url><![CDATA[https://example.com/?a=1&b=2]]></redirect_url></xml>");
+          WxH5EntrustResult result = client.getWxEntrustPapService().h5Sign(request);
+          Map<String, String> fields = query(sent.get());
+          assertEquals(fields.get("clientip"), "2001:db8::1");
+          assertEquals(fields.get("return_appid"), "return-app");
+          assertEquals(fields.get("contract_display_account"), ACCOUNT);
+          assertEquals(fields.get("outerid"), OUTER);
+          assertEquals(fields.get("notify_url"), NOTIFY);
+          assertEquals(fields.get("sign_type"), "MD5".equals(type) ? "MD5" : null);
+          assertTrue(SignUtils.checkSign(fields, type == null ? "HMAC-SHA256" : type, KEY));
+          assertEquals(result.getRedirectUrl(), "https://example.com/?a=1&b=2");
+          assertEquals(result.getResultMsg(), "受理");
+          assertNull(client.getWxApiData());
+        }
+        response.set("<xml><return_code>SUCCESS</return_code><result_code>FAIL</result_code>"
+          + "<result_msg>INVALID</result_msg></xml>");
+        try {
+          client.getWxEntrustPapService().h5Sign(h5Request());
+          fail("业务失败必须抛出异常");
+        } catch (WxPayException expected) {
+          assertNull(client.getWxApiData());
+        }
+      }
+    } finally {
+      server.stop(0);
+    }
   }
 }

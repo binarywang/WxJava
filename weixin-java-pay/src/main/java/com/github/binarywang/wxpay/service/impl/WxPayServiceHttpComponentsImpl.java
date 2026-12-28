@@ -9,6 +9,7 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.util.EntityUtils;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 
@@ -95,6 +96,16 @@ public class WxPayServiceHttpComponentsImpl extends AbstractWxPayApacheHttpServi
         wxApiData.set(new WxPayApiData(url, requestStr, null, e.getMessage()));
       }
       throw new WxPayException(e.getMessage(), e);
+    }
+  }
+
+  @Override
+  public String getV2(String url) throws WxPayException {
+    wxApiData.remove();
+    try (CloseableHttpClient client = createHttpClientBuilder(false).build()) {
+      return executeV2Get(url, client);
+    } catch (IOException e) {
+      throw new WxPayException("关闭微信支付 V2 HTTP 客户端失败", e);
     }
   }
 }

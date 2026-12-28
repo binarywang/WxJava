@@ -36,15 +36,12 @@ public interface WxEntrustPapService {
   String maSign(WxMaEntrustRequest wxMaEntrustRequest) throws WxPayException;
 
   /**
-   * <pre>
-   *   获取h5纯签约支付跳转链接
-   *   详见：<a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_4.shtml">https://pay.weixin.qq.com/wiki/doc/api/wxpay_v2/papay/chapter3_4.shtml</a>
-   *   返回一个签约链接  在浏览器请求链接拉起微信
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011987295">H5 纯签约</a>。
+   * 使用 V2 GET 获取跳转地址，未指定签名方式时默认 HMAC-SHA256，支持显式 MD5。
    *
-   * @param wxH5EntrustRequest the wx h 5 entrust request
-   * @return wx h 5 entrust result
-   * @throws WxPayException the wx pay exception
+   * @param wxH5EntrustRequest 直连商户签约参数，通知地址传原文，须提供用户 IP
+   * @return 签约跳转信息，redirect_url 有效期为十分钟
+   * @throws WxPayException 签名、请求或业务处理失败
    */
   WxH5EntrustResult h5Sign(WxH5EntrustRequest wxH5EntrustRequest) throws WxPayException;
 

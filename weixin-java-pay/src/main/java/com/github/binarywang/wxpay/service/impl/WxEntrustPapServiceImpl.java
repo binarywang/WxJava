@@ -10,13 +10,9 @@ import com.github.binarywang.wxpay.util.SignUtils;
 import com.google.common.net.UrlEscapers;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -24,7 +20,6 @@ import java.util.TreeMap;
  * @author chenliang
  * created on  2021-08-02 4:53 下午
  */
-@Slf4j
 @RequiredArgsConstructor
 public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
@@ -57,43 +52,20 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
     return extraData.toString();
   }
 
-  @SneakyThrows
   @Override
   public WxH5EntrustResult h5Sign(WxH5EntrustRequest wxH5EntrustRequest) throws WxPayException {
-    wxH5EntrustRequest.checkAndSign(payService.getConfig());
-    // 微信最新接口signType不能参与签名，否则报错：签约参数签名校验错误
-    wxH5EntrustRequest.setSignType(null);
-
-    String sign = SignUtils.createSign(wxH5EntrustRequest, WxPayConstants.SignType.HMAC_SHA256, payService.getConfig().getMchKey(), null);
-    /**
-     * https://api.mch.weixin.qq.com/papay/h5entrustweb?appid=wxxxxx&contract_code=001
-     * &contract_display_account=name1&mch_id=1223816102&notify_url=www.qq.com%2Ftest%2Fpapay&plan_id=106
-     * &request_serial=123&return_appid= wxcbda96de0b165542&clientip=12.1.1.12&timestamp=1414488825
-     * &version=1.0&sign= 130C7B07DD3B8074F7BF8BEF5C9A86487A1C57478F8C55587876B9C782F72036
-     */
-    String url = payService.getPayBaseUrl() + "/papay/h5entrustweb";
-
-    StringBuilder strBuilder = new StringBuilder(url);
-    strBuilder.append("?appid=").append(wxH5EntrustRequest.getAppid());
-    strBuilder.append("&contract_code=").append(wxH5EntrustRequest.getContractCode());
-    strBuilder.append("&contract_display_account=").append(URLEncoder.encode(wxH5EntrustRequest.getContractDisplayAccount(), StandardCharsets.UTF_8.name()));
-    strBuilder.append("&mch_id=").append(wxH5EntrustRequest.getMchId()).append("&notify_url=").append(URLEncoder.encode(wxH5EntrustRequest.getNotifyUrl(), StandardCharsets.UTF_8.name()));
-    strBuilder.append("&plan_id=").append(wxH5EntrustRequest.getPlanId());
-    if (StringUtils.isNotEmpty(wxH5EntrustRequest.getOuterId())) {
-      strBuilder.append("&outerid=").append(URLEncoder.encode(wxH5EntrustRequest.getOuterId(), StandardCharsets.UTF_8.name()));
+    Map<String, String> params = directParams(wxH5EntrustRequest);
+    String type = StringUtils.defaultIfBlank(wxH5EntrustRequest.getSignType(), WxPayConstants.SignType.HMAC_SHA256);
+    if (WxPayConstants.SignType.MD5.equals(type)) {
+      params.put("sign_type", type);
     }
-    if (StringUtils.isNotEmpty(wxH5EntrustRequest.getReturnAppid())) {
-      strBuilder.append("&return_appid=").append(wxH5EntrustRequest.getReturnAppid());
+    signParams(wxH5EntrustRequest, params, type);
+    String url = payService.getPayBaseUrl() + "/papay/h5entrustweb" + queryString(params);
+    WxH5EntrustResult result = BaseWxPayResult.fromXML(payService.getV2(url), WxH5EntrustResult.class);
+    result.checkResult(payService, type, true);
+    if (!"SUCCESS".equals(result.getReturnCode()) || !"SUCCESS".equals(result.getResultCode())) {
+      throw new WxPayException("H5 纯签约应答缺少成功状态");
     }
-    strBuilder.append("&clientip=").append(wxH5EntrustRequest.getClientIp());
-    strBuilder.append("&request_serial=").append(wxH5EntrustRequest.getRequestSerial()).append("&timestamp=").append(wxH5EntrustRequest.getTimestamp());
-    strBuilder.append("&version=").append(wxH5EntrustRequest.getVersion()).append("&sign=").append(sign);
-
-    log.debug("h5纯签约请求URL：{}", strBuilder.toString());
-
-    String responseContent = payService.getV3(strBuilder.toString());
-    WxH5EntrustResult result = BaseWxPayResult.fromXML(responseContent, WxH5EntrustResult.class);
-    result.checkResult(payService, wxH5EntrustRequest.getSignType(), true);
     return result;
   }
 
