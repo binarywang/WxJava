@@ -127,4 +127,28 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   public void getPollDetailRejectsInvalidInput() throws Exception {
     service.getPollDetail("m", "u", 1, "");
   }
+
+  @Test
+  public void deletePollByTheme() throws Exception {
+    expect("/cgi-bin/meeting/poll/delete", "{\"errcode\":0}");
+    service.deletePoll("m", "u", 1, "001", null);
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_theme_id\":\"001\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deletePollRejectsInvalidInput() throws Exception {
+    service.deletePoll("m", "u", 1, "001", "002");
+  }
+
+  @Test
+  public void deletePollByInstance() throws Exception {
+    expect("/cgi-bin/meeting/poll/delete", "{\"errcode\":0}");
+    service.deletePoll("m", "u", 1, null, "002");
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_id\":\"002\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deletePollRequiresTarget() throws Exception {
+    service.deletePoll("m", "u", 1, null, null);
+  }
 }

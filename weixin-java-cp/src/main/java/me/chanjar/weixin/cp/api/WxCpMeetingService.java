@@ -1270,4 +1270,22 @@ public interface WxCpMeetingService {
     String meetingId, String operatorUserId, int instanceId, String pollId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议投票详情");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98839">删除会议投票</a>。
+   * 仅进行中的会议可调用，操作者须为主持人或会议管理员。删除最后一个实例时会同时删除主题。
+   *
+   * @param meetingId 会议ID
+   * @param operatorUserId 操作者标识，按文档传操作者的openid
+   * @param instanceId 操作者入会使用的设备类型
+   * @param themeId 投票主题ID，与实例ID二选一
+   * @param pollId 投票实例ID，与主题ID二选一
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deletePoll(
+    String meetingId, String operatorUserId, int instanceId, String themeId, String pollId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现删除会议投票");
+  }
 }
