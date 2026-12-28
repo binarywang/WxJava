@@ -64,7 +64,11 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 | [小程序或公众号 JSAPI](scenarios/pay-jsapi.md#调起支付的-http-响应) | `jsapiLaunchIssues` | 用 `timeStamp` 接收 `getTimeStamp()`，用 `package` 接收含前缀的 `getPackageValue()` | `gaps.jsapiLaunch` |
 | [原生 APP](scenarios/pay-app.md) | `appLaunchIssues` | 用 `timestamp` 接收 `getTimestamp()`，用 `partnerid` 接收 `getPartnerId()` | `gaps.appLaunch` |
 
-`review.jsapiLaunchWarnings`、`review.appLaunchWarnings` 和对应快照指标按已列出的调用位置及字段计数。缺少相应指标的旧快照需用同版工具重建。审查只识别标准键和常见误写，跳过动态键、DTO 及跨方法转换，也无法确认字段齐全。无警告时仍需用 [MockMvc 测试](templates/README.md)核对实际 HTTP 响应。
+`review.jsapiLaunchWarnings`、`review.appLaunchWarnings` 和对应快照指标按已列出的调用位置及字段计数。缺少相应指标的旧快照需用同版工具重建。同一字段的键名或 getter 写错时，按提示修正原有映射，避免重复添加。
+
+如果从空的 `HashMap` 或 `LinkedHashMap` 开始，连续用 `put` 写入已知键和 SDK getter，然后直接返回这个 Map，还可以检查字段是否齐全。缺少字段时，`code=missing` 指向 `return` 所在行，按提示在返回前补上对应字段。发现其他渠道的独有字段时，`code=extra` 指向写入行。例如 JSAPI 响应中多出的 `prepayId` 应从调起参数中移除，服务端仍需记录预支付 ID。
+
+出现动态键、未知键、分支赋值、`putAll` 或委托其他方法填充时，工具不推断完整字段集合。DTO、自定义序列化和最终 HTTP 响应仍需用 [MockMvc 测试](templates/README.md)核实。
 
 境内普通商户 V3 要接入完整收款流程时，可直接说“PC 网站扫码支付，出码、查单和通知”。工具会按下单、只读查单、接收支付通知的顺序返回 `template.scenarios`，可按 [Native 组合示例](templates/README.md#native-扫码支付)一次导出。对应的向导参数是 `{"topic":"payment","answers":{"merchant":"direct","channel":"native-query","refund":"no","sharing":"no"}}`。已有下单系统时改用 `channel=existing`，保留原下单逻辑。
 

@@ -387,6 +387,30 @@ def oauth_state(source, offset, bounds):
   return {"oauthState": "unknown"}
 
 
+def direct_launch_map(body, target, writes):
+  """Infer the key set only for an empty local map followed solely by direct puts and return."""
+  creation = re.search(r'\b(?:var|(?:(?:Linked)?Hash)?Map\s*<\s*String\s*,\s*String\s*>)'
+                       rf'\s+{target}\s*=\s*new\s+(?:java\.util\.)?(?:Linked)?HashMap'
+                       r'\s*(?:<\s*(?:String\s*,\s*String\s*)?>\s*)?\(\s*\)\s*;\s*', body)
+  if not creation:
+    return None
+  pos = creation.end()
+  fields = {}
+  separator = re.compile(r'\s*;\s*')
+  while True:
+    write = writes.match(body, pos)
+    if not write:
+      break
+    end = separator.match(body, write.end())
+    if not end:
+      return None
+    fields[write[1]] = write
+    pos = end.end()
+  if re.fullmatch(rf'return\s+{target}\s*;\s*', body[pos:]):
+    return fields, pos
+  return None
+
+
 def launch_issues(name, keyed, bounds, offset):
   """Only inspect direct writes from a single checkout result to a returned local map."""
   assigned = re.search(r'\b([\w$]+)\s*=\s*$', keyed[bounds.body:offset])
@@ -400,12 +424,29 @@ def launch_issues(name, keyed, bounds, offset):
   result = re.escape(assigned[1])
   writes = re.compile(rf'(?<![\w$.]){target}\s*\.\s*put\s*\(\s*"([a-zA-Z]+)"\s*,\s*'
                       rf'{result}\s*\.\s*(get\w+)\s*\(\s*\)\s*\)')
+  direct = direct_launch_map(body, target, writes)
+  getters = LAUNCH_GETTERS[name]
+  seen = set()
   issues = {}
-  for match in writes.finditer(body):
+  matches = direct[0].values() if direct else writes.finditer(body)
+  for match in matches:
     key = LAUNCH_KEYS[name].get(match[1])
-    if key and (key != match[1] or LAUNCH_GETTERS[name][key] != match[2]):
-      issues.setdefault(key, {"field": key, "getter": LAUNCH_GETTERS[name][key],
-                              "line": keyed.count("\n", 0, offset + match.start()) + 1})
+    if direct and key != match[1] and key in direct[0]:
+      # The correct spelling is also present. Remove the alias instead of renaming it.
+      key = None
+    if key:
+      seen.add(key)
+      if key != match[1] or getters[key] != match[2]:
+        issues.setdefault(key, {"field": key, "getter": getters[key],
+                                "line": keyed.count("\n", 0, offset + match.start()) + 1})
+    elif direct and f'"{match[1]}"' in LAUNCH_LITERALS:
+      issues[match[1]] = {"field": match[1], "code": "extra",
+                          "line": keyed.count("\n", 0, offset + match.start()) + 1}
+  if direct:
+    line = keyed.count("\n", 0, offset + direct[1]) + 1
+    for key, getter in getters.items():
+      if key not in seen:
+        issues[key] = {"field": key, "getter": getter, "code": "missing", "line": line}
   return list(issues.values())
 
 

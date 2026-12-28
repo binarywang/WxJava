@@ -115,9 +115,16 @@ def handoff(result, *, env_checklist=False):
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
       prefix = LAUNCH_PREFIX.get(step["scenario"])
       if prefix and review.get(prefix + "Warnings"):
-        fields = sorted({f"`{issue['field']}` 对应 `{issue['getter']}()`"
-                         for site in review["business"]["sites"] for issue in site.get(prefix + "Issues", [])})
-        lines.append(f"- 请核对 {CHANNELS[step['scenario']]} 调起字段映射，" + "，".join(fields) + "。用 HTTP 测试确认键名与字符串值。")
+        fields = set()
+        for site in review["business"]["sites"]:
+          for issue in site.get(prefix + "Issues", []):
+            if issue.get("code") == "extra":
+              fields.add(f"核实并移除多余的 `{issue['field']}`")
+            else:
+              action = "补上" if issue.get("code") == "missing" else "核对"
+              fields.add(f"{action} `{issue['field']}` 对应的 `{issue['getter']}()`")
+        lines.append(f"- {CHANNELS[step['scenario']]} 调起字段映射需确认，" + "，".join(sorted(fields))
+                     + "。用 HTTP 测试确认键名与字符串值。")
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")

@@ -824,6 +824,59 @@ class Entry {
                  wrong.replace("return fields;", "pay.createOrderV3(TradeTypeEnum.APP, request); return fields;")):
       self.assertNotIn("jsapiLaunchWarnings", review(text)["steps"][0]["review"])
 
+  def test_launch_review_finds_omissions_only_in_fully_visible_maps(self):
+    for scenario, stem, prefix, key, getter in (
+        ("pay-jsapi", "PayJsapi", "jsapiLaunch", "paySign", "getPaySign"),
+        ("pay-app", "PayApp", "appLaunch", "prepayid", "getPrepayId")):
+      with self.subTest(scenario=scenario):
+        source = (ROOT / "docs/ai/templates" / scenario / (stem + "Service.java")).read_text()
+        write = f'fields.put("{key}", result.{getter}());'
+        missing = source.replace(write, "")
+        self.java.write_text(missing)
+        report = self.review(scenario)
+        self.assertEqual(report[prefix + "Warnings"], 1)
+        issue, = report["business"]["sites"][0][prefix + "Issues"]
+        self.assertEqual(issue, {"field": key, "getter": getter, "code": "missing",
+                                 "line": missing.splitlines().index("    return fields;") + 1})
+        for unknown in ('fields.put(dynamic, result.' + getter + '());', 'fill(fields, result);',
+                        'fields.putAll(extra);', 'fields.put("private-name", result.' + getter + '());'):
+          self.java.write_text(source.replace(write, unknown))
+          self.assertNotIn(prefix + "Warnings", self.review(scenario))
+        self.java.write_text(missing.replace("new LinkedHashMap<>()", "new HashMap<>(defaults)"))
+        self.assertNotIn(prefix + "Warnings", self.review(scenario))
+
+  def test_jsapi_launch_reports_extra_prepay_id_and_missing_signature_separately(self):
+    source = (ROOT / "docs/ai/templates/pay-jsapi/PayJsapiService.java").read_text()
+
+    def review(text, baseline=None):
+      self.java.write_text(text)
+      return plan(ROOT, self.root, None, "pay-jsapi", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    before = review(source)
+    bad = source.replace('fields.put("paySign", result.getPaySign());',
+                         'fields.put("prepayId", result.getPrepayId());')
+    changed = review(bad, before["snapshot"])
+    site, = changed["steps"][0]["review"]["business"]["sites"]
+    self.assertEqual({i["field"]: i["code"] for i in site["jsapiLaunchIssues"]},
+                     {"prepayId": "extra", "paySign": "missing"})
+    self.assertEqual(changed["snapshot"]["scenarios"]["pay-jsapi"]["gaps"]["jsapiLaunch"], 2)
+    text = handoff(changed)["markdown"]
+    self.assertIn("多余", text)
+    self.assertIn("getPaySign()", text)
+    self.assertNotIn("getPrepayId()", text)
+    fixed = review(source, changed["snapshot"])
+    self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["jsapiLaunch"])
+
+  def test_launch_review_keeps_last_value_and_flags_redundant_alias(self):
+    source = (ROOT / "docs/ai/templates/pay-jsapi/PayJsapiService.java").read_text()
+    self.java.write_text(source.replace('return fields;', '''
+    fields.put("timestamp", result.getTimeStamp());
+    fields.put("package", result.getPrepayId());
+    fields.put("package", result.getPackageValue());
+    return fields;'''))
+    issue, = self.review("pay-jsapi")["business"]["sites"][0]["jsapiLaunchIssues"]
+    self.assertEqual((issue["field"], issue["code"]), ("timestamp", "extra"))
+
   def test_payment_channels(self):
     self.java.write_text(PAY_IMPORT + '''class Entry {
   WxPayService pay;

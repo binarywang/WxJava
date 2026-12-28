@@ -39,6 +39,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
               issue, = review["business"]["sites"][0][prefix + "Issues"]
               self.assertEqual(issue["field"], field)
               self.assertEqual(issue["getter"], getter)
+              service.write_text(source.replace(f'fields.put("{field}", result.{getter}());', ''))
+              incomplete = await self.call(session, "plan_integration", topic=topic, answers={}, review=True)
+              site, = incomplete["steps"][0]["review"]["business"]["sites"]
+              missing, = site[prefix + "Issues"]
+              self.assertEqual((missing["code"], missing["field"], missing["getter"]), ("missing", field, getter))
               service.write_text(source)
               fixed = await self.call(session, "plan_integration", topic=topic, answers={}, review=True)
               self.assertNotIn(prefix + "Warnings", fixed["steps"][0]["review"])
