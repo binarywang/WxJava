@@ -90,4 +90,18 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardLinkApplication cancelLink(String brandId, String businessCode) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016366785">查询已生效交易连接名片规则</a>。
+   * 申请曾生效的规则可能已解除，请通过本接口确认当前配置。
+   *
+   * @param brandId 品牌ID
+   * @param paymentScene 可选交易场景，省略时查询所有场景
+   * @param pageIndex 页码，从1开始，可为空
+   * @param pageSize 每页数量，默认20，最大50，可为空
+   * @return 当前生效的规则及分页信息
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardLinkPage listActiveLinks(
+    String brandId, String paymentScene, Integer pageIndex, Integer pageSize) throws WxPayException;
 }

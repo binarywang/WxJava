@@ -232,4 +232,25 @@ public class BrandCardServiceImpl implements BrandCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-links/cancel-applyment";
     return GSON.fromJson(payService.postV3(url, body.toString()), BrandCardLinkApplication.class);
   }
+
+  @Override
+  public BrandCardLinkPage listActiveLinks(
+    String brandId, String paymentScene, Integer pageIndex, Integer pageSize) throws WxPayException {
+    checkBrand(brandId);
+    if ((pageIndex != null && pageIndex < 1) || (pageSize != null && (pageSize < 1 || pageSize > 50))) {
+      throw new WxPayException("生效规则页码从1开始，每页数量须为1到50");
+    }
+    StringBuilder url = new StringBuilder(payService.getPayBaseUrl()).append("/v3/brand/card/card-links");
+    url.append("?brand_id=").append(SensitiveRequestUtils.encodeQueryValue(brandId));
+    if (paymentScene != null) {
+      url.append("&payment_scene=").append(SensitiveRequestUtils.encodeQueryValue(paymentScene));
+    }
+    if (pageIndex != null) {
+      url.append("&page_index=").append(pageIndex);
+    }
+    if (pageSize != null) {
+      url.append("&page_size=").append(pageSize);
+    }
+    return GSON.fromJson(payService.getV3(url.toString()), BrandCardLinkPage.class);
+  }
 }

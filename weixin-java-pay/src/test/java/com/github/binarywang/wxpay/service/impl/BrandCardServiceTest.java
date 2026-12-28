@@ -241,4 +241,30 @@ public class BrandCardServiceTest {
   public void requiresPendingApplicationCode() throws Exception {
     service.cancelLink("01", null);
   }
+
+  @Test
+  public void listsCurrentLinksWithAppIdGroups() throws Exception {
+    String path = "/v3/brand/card/card-links?brand_id=01";
+    client.expect("GET", path, "{\"total_num\":0,\"brand_id\":\"01\"}");
+    assertNull(service.listActiveLinks("01", null, null, null).getActiveLinkList());
+    client.expect("GET", path + "&payment_scene=MINI_PROGRAM&page_index=1&page_size=50",
+      "{\"brand_id\":\"01\",\"total_num\":1,\"page_index\":1,\"page_size\":50,"
+        + "\"active_link_list\":[{\"payment_scene\":\"MINI_PROGRAM\",\"appid_list\":[\"a\",\"b\"],"
+        + "\"card_link_mchid\":\"0003\"}]}");
+    BrandCardLinkPage page = service.listActiveLinks("01", "MINI_PROGRAM", 1, 50);
+    assertEquals(page.getTotalNum().longValue(), 1L);
+    assertEquals(page.getPageSize().intValue(), 50);
+    assertEquals(page.getActiveLinkList().get(0).getAppidList(), Arrays.asList("a", "b"));
+    assertEquals(page.getActiveLinkList().get(0).getCardLinkMchid(), "0003");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsZeroPage() throws Exception {
+    service.listActiveLinks("01", null, 0, 20);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsLargePage() throws Exception {
+    service.listActiveLinks("01", null, 1, 51);
+  }
 }
