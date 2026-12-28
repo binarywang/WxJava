@@ -40,6 +40,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptSearch;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -945,5 +946,16 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.addProperty("limit", limit);
     }
     return postMeeting(MEETING_GET_TRANSCRIPT_DETAIL, body, WxCpMeetingTranscript.class);
+  }
+
+  @Override
+  public WxCpMeetingTranscriptSearch searchTranscript(
+    String meetingId, String fileId, String text) throws WxErrorException {
+    JsonObject body = recordingFile(meetingId, fileId);
+    if (StringUtils.isBlank(text)) {
+      throw new IllegalArgumentException("搜索文本不能为空");
+    }
+    body.addProperty("text", text);
+    return postMeeting(MEETING_SEARCH_TRANSCRIPT, body, WxCpMeetingTranscriptSearch.class);
   }
 }

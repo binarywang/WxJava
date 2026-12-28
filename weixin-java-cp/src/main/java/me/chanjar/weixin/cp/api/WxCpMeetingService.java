@@ -31,6 +31,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptSearch;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -898,5 +899,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingTranscript getTranscriptDetail(
     String meetingId, String fileId, String pid, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取录制转写详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98213">获取录制转写搜索结果</a>。
+   *
+   * @param meetingId 会议ID
+   * @param fileId 录制文件ID
+   * @param text 搜索文本
+   * @return 命中段落、句子、词的偏移和对应时间线
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingTranscriptSearch searchTranscript(
+    String meetingId, String fileId, String text) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取录制转写搜索结果");
   }
 }

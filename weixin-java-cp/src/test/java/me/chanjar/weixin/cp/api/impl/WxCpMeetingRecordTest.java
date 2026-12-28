@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptSearch;
 import org.testng.annotations.Test;
 
 import static org.mockito.Mockito.anyString;
@@ -293,5 +294,24 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getTranscriptDetailRejectsInvalidInput() throws Exception {
     service.getTranscriptDetail("01", "03", "001", 0);
+  }
+
+  @Test
+  public void searchTranscript() throws Exception {
+    expect("/cgi-bin/meeting/record/transcript/search",
+      "{\"hits\":[{\"pid\":\"001\",\"sid\":\"002\",\"offset\":0,\"length\":2}],"
+      + "\"timelines\":[{\"pid\":\"001\",\"sid\":\"002\",\"start_time\":456}]}");
+    WxCpMeetingTranscriptSearch result = service.searchTranscript("01", "03", "会议");
+    assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\",\"text\":\"会议\"}");
+    assertEquals(result.getHits().get(0).getPid(), "001");
+    assertEquals(result.getHits().get(0).getOffset().intValue(), 0);
+    assertEquals(result.getHits().get(0).getLength().intValue(), 2);
+    assertEquals(result.getTimelines().get(0).getSid(), "002");
+    assertEquals(result.getTimelines().get(0).getStartTime().longValue(), 456L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void searchTranscriptRejectsInvalidInput() throws Exception {
+    service.searchTranscript("01", "03", " ");
   }
 }
