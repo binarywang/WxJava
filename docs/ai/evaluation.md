@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 微信小店商品比价
+
+把生成的 Java 8 Maven 项目 `target/product-trial/store-product` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/ShopProduct.md)复用 [CatalogItems](../../scripts/ai-docs/evaluation/CatalogItems.java) 查询已授权的商品映射。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case store-product
+python3 -B scripts/ai-docs/evaluate.py prepare target/product-trial --case store-product
+```
+
+验收使用真实 `WxStoreProductServiceImpl` 和模拟响应，检查大编号传递、线上与草稿快照归属、SKU 乱序与重复、分单位价差及缺失数据。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-store-product.json`。业务示例见[商品管理指南](scenarios/store-product.md)。
+
 ## 微信小店售后查询
 
 `store-after-sale` 使用 Java 8 和 Maven。把生成的 `target/after-trial/store-after-sale` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/SaleReview.md)复用 [Cases](../../scripts/ai-docs/evaluation/Cases.java) 更新售后快照。

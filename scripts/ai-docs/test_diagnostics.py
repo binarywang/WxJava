@@ -941,6 +941,30 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_store_product_compares_sku_prices(self):
+    self.assert_optional_exercise("store-product", "ShopProduct", "CatalogItems", "商品", [
+      ("blank(appId)", "false"),
+      ("blank(operator)", "false"),
+      ("blank(localId)", "false"),
+      ("find(operator, appId", 'find("admin", appId'),
+      ("find(operator, appId", 'find(operator, "north"'),
+      ("appId, localId);", 'appId, "local");'),
+      ("[1-9][0-9]*", "[0-9]+"),
+      ("blank(item.skuId)", "false"),
+      ("item.productId, 3", "item.productId, 1"),
+      ("item.productId, 3", "String.valueOf(Long.parseLong(item.productId)), 3"),
+      ("!response.isSuccess()", "false"),
+      ("response.getEditProduct()", "response.getProduct()"),
+      ("!item.productId.equals(product.getProductId())", "false"),
+      ("sku.getSkuId()", "sku.getOutSkuId()"),
+      ("sku.getSalePrice()", "sku.getMarketPrice()"),
+      ("result != null || ", ""),
+      ("price < 1", "price < 0"),
+      ("price > 10000000", "price >= 10000000"),
+      ("draft - online", "online - draft"),
+      ("draft - online", "(draft - online) / 100"),
+    ])
+
   def test_store_after_sale_checks_identity_and_status(self):
     self.assert_optional_exercise("store-after-sale", "SaleReview", "Cases", "售后", [
       ("blank(localId)", "false"),

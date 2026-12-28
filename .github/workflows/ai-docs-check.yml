@@ -79,6 +79,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-tags --report target/wxjava-reference-mp-tags.json
       - name: Verify official account OAuth and browser-bound state
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-oauth --report target/wxjava-reference-mp-oauth.json
+      - name: Verify store product and draft SKU price comparison
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case store-product --report target/wxjava-reference-store-product.json
       - name: Verify store after-sale ownership and independent case updates
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case store-after-sale --report target/wxjava-reference-store-after-sale.json
       - name: Verify store parcel quantities and shipment reservations

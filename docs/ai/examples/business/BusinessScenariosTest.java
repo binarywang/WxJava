@@ -12,6 +12,9 @@ import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesImpl;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesSharedImpl;
 import com.binarywang.wxjava.store.api.WxStoreService;
+import com.binarywang.wxjava.store.bean.product.SkuInfo;
+import com.binarywang.wxjava.store.bean.product.SpuGetResponse;
+import com.binarywang.wxjava.store.bean.product.SpuInfo;
 import com.github.binarywang.wxpay.bean.request.WxPayUnifiedOrderV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3Result;
 import com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum;
@@ -201,9 +204,26 @@ public class BusinessScenariosTest {
   }
 
   @Test
-  public void readLiveProduct() throws Exception {
+  public void compareProductPrices() throws Exception {
     WxStoreService store = mock(WxStoreService.class, RETURNS_DEEP_STUBS);
-    StoreProduct.read(store, "0001");
-    verify(store.getProductService()).getProduct("0001", 1);
+    assertNull(StoreProduct.difference(store, "0001", "23"));
+    verify(store, never()).getProductService();
+    SpuGetResponse response = new SpuGetResponse();
+    response.setEditProduct(product(99));
+    when(store.getProductService().getProduct("1", 3)).thenReturn(response);
+    assertNull(StoreProduct.difference(store, "1", "23"));
+    response.setProduct(product(105));
+    assertEquals(StoreProduct.difference(store, "1", "23"), Integer.valueOf(-6));
+    assertNull(StoreProduct.difference(store, "1", "24"));
+  }
+
+  private static SpuInfo product(int cents) {
+    SkuInfo sku = new SkuInfo();
+    sku.setSkuId("23");
+    sku.setSalePrice(cents);
+    SpuInfo product = new SpuInfo();
+    product.setProductId("1");
+    product.setSkus(Collections.singletonList(sku));
+    return product;
   }
 }
