@@ -16,13 +16,19 @@
 
 已有项目只说“小程序登录”时，`plan` 会检查启动模块和提供的 classpath。若明确使用 `wx-java-miniapp-multi-spring-boot-starter`，自动选择 `multi-tenant`，包括登录向导和小程序支付流程中的登录步骤。附加模块单独声明、依赖冲突或 classpath 不完整时不会自动切换。显式指定 `miniapp-login` 仍保留原指南，遇到多账号装配时提示复核。
 
-登录后绑定手机号时，两个步骤共用一份多账号依赖。按会话中的租户和 AppID 选取服务，核对当前用户的 OpenID。不要把单账号手机号模板直接混入多租户工程。
+“多个小程序登录并绑定手机号”会依次选择 `multi-tenant` 和 `miniapp-phone`，共用一份多账号依赖和 `wx.ma.apps` 配置。MCP 可直接传这句话，也可用 `{"topic":"login","answers":{"entry":"multi-tenant-phone"}}`。已有单账号 Starter 时先核实装配，工具会标为 `review`。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '多个小程序登录并绑定手机号' --project /absolute/shop
+```
+
+多租户工程只导出 `multi-tenant` 登录模板。手机号模板依赖单账号装配，请参照[多租户绑定流程](workflows.md#小程序登录后绑定手机号)迁移校验和测试。即使手机号示例编译通过，也不能直接合并两个模板。
 
 只说“多租户”或“多账号切换”时，`plan` 和 MCP 的 `plan_integration` 会进入 `account-mode` 向导。确认是自有多个小程序后，传 `{"topic":"account-mode","answers":{"mode":"multi","product":"miniapp"}}`。如果由客户授权给第三方平台，使用 `{"topic":"account-mode","answers":{"mode":"delegated"}}` 核对[平台授权](scenarios/open-authorize.md)，不要要求客户提供小程序密钥。
 
 ### 小程序登录与手机号授权
 
-“小程序一键登录并获取手机号”会生成 `miniapp-login` 和 `miniapp-phone` 两个步骤，共用一份依赖和配置。已有登录态时只选 `miniapp-phone`。只说“手机号一键登录”时先确认是否已有登录态。
+单账号项目中，“小程序一键登录并获取手机号”会生成 `miniapp-login` 和 `miniapp-phone` 两个步骤，共用一份依赖和配置。已有登录态时只选 `miniapp-phone`。只说“手机号一键登录”时先确认是否已有登录态。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py plan '小程序登录并绑定手机号' --project /absolute/shop

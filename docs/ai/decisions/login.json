@@ -6,6 +6,7 @@
       "options": {
         "miniapp": ["小程序", "miniapp-login"],
         "miniapp-phone": ["小程序登录并绑定手机号", "miniapp-login", "miniapp-phone", "!先用 wx.login 的 code 建立业务会话。用户同意后，再用手机号按钮的 detail.code 和当前会话在同一 AppID 下绑定的 OpenID 获取号码。两个 code 不能混用，拒绝授权不影响原登录态。"],
+        "multi-tenant-phone": ["多个小程序登录并绑定手机号", "multi-tenant", "miniapp-phone", "!先用 wx.login 的 code 为所选租户建立会话。用户同意后再提交手机号按钮的 detail.code，取消授权时保留登录态。"],
         "wechat": ["微信内公众号网页", "mp-oauth"],
         "enterprise": ["企业微信应用", "cp-oauth"],
         "website": ["网站扫码", "website-login", "!网站应用使用独立凭据和 buildQrConnectUrl，核对授权回调域及原浏览器会话。"],

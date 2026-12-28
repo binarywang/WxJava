@@ -554,8 +554,42 @@ class IntegrationTests(unittest.TestCase):
     for phrase, scenario in (("小程序登录，无需多账号", "miniapp-login"), ("生成多个小程序码", "miniapp-code"),
                              ("多租户支付通知", "pay-notify"), ("多租户退款查询", "pay-refund-query")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
-    compound = plan(ROOT, None, None, "多个小程序登录并绑定手机号", {})
-    self.assertEqual(set(compound["choices"]), {"multi-tenant", "miniapp-phone"})
+    self.assertEqual(set(plan(ROOT, None, None, "多个小程序登录还是获取手机号", {})["choices"]),
+                     {"multi-tenant", "miniapp-phone"})
+
+  def test_multi_tenant_login_and_phone_share_one_account_mapping(self):
+    starter = "wx-java-miniapp-multi-spring-boot-starter"
+    for phrase in ("多个小程序登录并绑定手机号", "多租户 wx.login 后获取手机号", "多租户小程序一键登录并获取手机号"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result, plan(ROOT, None, None, "login", {"entry": "multi-tenant-phone"}))
+        self.assertEqual([s["scenario"] for s in result["steps"]], ["multi-tenant", "miniapp-phone"])
+        dep, = result["dependencies"]
+        self.assertEqual(dep["artifact"], starter)
+        self.assertIn("  ma:", dep["configurationExample"])
+        self.assertNotIn("  miniapp:", dep["configurationExample"])
+        self.assertEqual(result["steps"][1]["template"]["status"], "review")
+        checklist = handoff(result)["markdown"]
+        for hint in ("detail.code", "租户", "AppID", "OpenID", "WxMaConfigHolder.remove()"):
+          self.assertIn(hint, checklist)
+    self.assertEqual(plan(ROOT, None, None, "多个小程序登录，无需绑定手机号", {})["topic"], "multi-tenant")
+    self.assertEqual(plan(ROOT, None, None, "多租户小程序登录后绑定手机号再发订阅消息", {})["status"], "question")
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "多个小程序登录并绑定手机号", {"entry": "miniapp-phone"})
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      build = project / "build.gradle"
+      build.write_text(f"implementation 'com.github.binarywang:{starter}:4.8.7.B'")
+      result = plan(ROOT, project, None, "多个小程序登录并绑定手机号", {}, review=True, with_snapshot=True)
+      self.assertEqual(set(result["snapshot"]["scenarios"]), {"multi-tenant", "miniapp-phone"})
+      dep, = result["dependencies"]
+      self.assertEqual((dep["artifact"], dep["action"]), (starter, "reuse"))
+      build.write_text(build.read_text().replace("-multi-", "-"))
+      conflict = plan(ROOT, project, None, "多个小程序登录并绑定手机号", {})
+      dep, = conflict["dependencies"]
+      self.assertEqual(dep["action"], "review")
+      self.assertNotIn("configurationExample", dep)
+      self.assertTrue(all(step["template"]["status"] == "review" for step in conflict["steps"]))
 
   def test_multi_tenant_template_is_isolated_from_single_account(self):
     starter = "wx-java-miniapp-multi-spring-boot-starter"
@@ -622,6 +656,7 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual([d["artifact"] for d in combined["dependencies"]], [multi])
       self.assertEqual(combined["steps"][1]["template"]["status"], "review")
       self.assertIn("租户", handoff(combined)["markdown"])
+      self.assertIn("WxMaConfigHolder.remove()", handoff(combined)["markdown"])
       self.assertEqual(choose("login", {"entry": "miniapp"})["steps"][0]["scenario"], "multi-tenant")
       pay = choose("payment", {"merchant": "direct", "channel": "miniapp", "refund": "no", "sharing": "no"})
       self.assertEqual([item["scenario"] for item in pay["steps"]], ["multi-tenant", "pay-jsapi", "pay-notify"])
@@ -692,6 +727,8 @@ class IntegrationTests(unittest.TestCase):
       (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
       with self.assertRaisesRegex(ValueError, "未匹配完整"):
         plan(root, None, None, "小程序登录并绑定手机号", {})
+      with self.assertRaisesRegex(ValueError, "未匹配完整"):
+        plan(root, None, None, "多个小程序登录并绑定手机号", {})
 
   def test_miniapp_identity_requests_respect_existing_login(self):
     for phrase in ("小程序登录已接好，只需要绑定手机号", "小程序用户已登录，获取手机号", "小程序获取用户手机号",

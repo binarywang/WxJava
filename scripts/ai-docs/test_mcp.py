@@ -140,6 +140,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])
     self.assertEqual([s["scenario"] for s in combined["steps"]], ["miniapp-login", "miniapp-phone"])
     self.assertEqual(len(combined["dependencies"]), 1)
+    multiple = await self.call(session, "search_capability", query="多个小程序登录并绑定手机号")
+    self.assertEqual([item["id"] for item in multiple["matches"]], ["multi-tenant", "miniapp-phone"])
+    self.assertEqual(multiple["answers"], {"entry": "multi-tenant-phone"})
+    plan = await self.call(session, "plan_integration", topic=multiple["topic"], answers=multiple["answers"])
+    self.assertEqual([s["scenario"] for s in plan["steps"]], ["multi-tenant", "miniapp-phone"])
+    dependency, = plan["dependencies"]
+    self.assertEqual(dependency["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
+    self.assertEqual(plan["steps"][1]["template"]["status"], "review")
     scope = await self.call(session, "search_capability", query="snsapi_base")
     self.assertEqual(set(scope["candidates"]), {"mp-oauth", "cp-oauth"})
     for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):

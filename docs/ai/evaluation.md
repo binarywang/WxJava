@@ -8,7 +8,7 @@
 
 检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序、公众号和企业微信 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
-脚本按[能力索引](capabilities.json)验证全部 41 个场景，共 77 组场景与版本组合。每组都要选对场景、复用预期依赖并识别实际版本。新增模块未指定验证版本时，覆盖检查会失败。
+脚本按[能力索引](capabilities.json)验证全部 41 个场景，共 78 组场景与版本组合。每组都要选对场景、复用预期依赖并识别实际版本。新增模块未指定验证版本时，覆盖检查会失败。
 
 下表列出小程序、公众号、企业微信和支付四个 SDK 模块下的 33 个场景。
 
@@ -32,7 +32,7 @@
 | 直接依赖 | 验证版本 | 预期结果 |
 |---|---|---|
 | `weixin-java-open` | 4.1.0、4.8.0 | [平台授权](scenarios/open-authorize.md)和[代公众号读取菜单](scenarios/open-mp.md)均可编译。[代小程序生成码](scenarios/open-miniapp.md)在 4.1.0 缺少八参数重载，在 4.8.0 可编译 |
-| `wx-java-miniapp-multi-spring-boot-starter` | 4.8.0 | [多租户登录](scenarios/multi-tenant.md)使用 Starter 提供的服务接口和传递引入的小程序 SDK，可编译 |
+| `wx-java-miniapp-multi-spring-boot-starter` | 4.8.0、4.8.7.B | [多租户登录](scenarios/multi-tenant.md)均可编译。组合绑定手机号时，4.8.0 缺少带 OpenID 的重载，只保留登录示例。4.8.7.B 两步均可编译，手机号模板仍需适配多账号装配 |
 | `weixin-java-store` | 4.8.7.B | 商品、订单、发货和售后四个示例均可编译 |
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。

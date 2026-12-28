@@ -10,6 +10,10 @@
 2. 用户主动同意获取手机号后，再将按钮事件中的 `detail.code` 作为 `phoneCode` 提交到[手机号接口](templates/miniapp-phone/MiniappPhoneController.java)。取消授权时不提交。服务端从当前用户和 AppID 读取绑定的 OpenID，调用 `getPhoneNumber(phoneCode, openId)`。不要传登录时用过的 code，也不要信任前端指定的 OpenID。
 3. 在事务内复核绑定和号码归属，冲突时保留原账号和登录态。测试无会话、跨应用、过期授权码和号码已占用四种情况。用[离线业务示例](examples/miniapp-login/MiniappFlowTest.java)核对流程，再在实际项目中验证会话和鉴权组件。
 
+使用[多租户登录](scenarios/multi-tenant.md)时，登录会话绑定租户、AppID 和 OpenID。手机号请求从可信路由取得租户，核对会话后调用 `WxMaMultiServices.getWxMaService(tenant)` 重新选取服务。检查实际 AppID 和当前用户的绑定，全部匹配后再把所选服务、授权码和 OpenID 交给[手机号示例](scenarios/miniapp-phone.md)。顶层请求在 `finally` 中执行 `WxMaConfigHolder.remove()`，包括提前返回和异常分支。
+
+验收时让两个应用返回相同 OpenID。拿 north 的会话请求 south 时，应在兑换授权码前拒绝，两个租户的绑定都不变。随后在同一线程用 south 的合法会话请求，确认只对 south 生效。
+
 ## 小程序登录后支付
 
 使用 Spring MVC 单账号 Starter 的项目可[一次导出登录、下单、通知和退款模板](templates/README.md#组合导出)。先核实哪些业务组件已经存在，再迁移需要的部分。

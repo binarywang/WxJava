@@ -402,6 +402,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       return decision
   if not decision["scenarios"]:
     return decision
+  tenant_phone = answers.get("entry") == "multi-tenant-phone" and topic == "login"
+  if tenant_phone and not set(decision["scenarios"]) <= catalog.keys():
+    raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}
   builds = {row["build"]: row for row in diagnosis["projects"]}
   if build and build not in builds:
@@ -448,6 +451,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       notes.append(f"所选版本缺少场景 {name}，请先核实接口")
       continue
     module = catalog[name]["module"]
+    if tenant_phone and name == "miniapp-phone":
+      # The phone guide takes an already selected WxMaService. Reuse the login account map.
+      module = "ma"
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
       if review:
@@ -468,6 +474,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       else:
         notes.append("当前项目使用小程序多账号映射，合并单账号登录模板前请核对装配方式，按需选用 multi-tenant")
     step_dependencies[name] = item
+    if name == "miniapp-phone" and item["artifact"] == starter_for("ma"):
+      notes.append("手机号请求按可信租户重新选择 WxMaService。先核对当前会话的租户、AppID 和 OpenID，"
+                   "不匹配时不兑换授权码。顶层请求在 finally 中调用 WxMaConfigHolder.remove()。"
+                   "手机号模板仅复用业务校验和测试，勿引入单账号 Starter")
     row = catalog[name]
     page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}

@@ -15,7 +15,7 @@ MODULE_VERSIONS = {"miniapp": "${wx.version}", "mp": "${wx.version}", "cp": "${w
                    "pay": "${project.version}"}
 SEPARATE_RELEASES = {
   "open": {"4.1.0": {"open-miniapp": ("adapt", "checkPath")}, "4.8.0": {}},
-  "ma": {"4.8.0": {}},
+  "ma": {"4.8.0": {}, "4.8.7.B": {}},
   "store": {"4.8.7.B": {}},
 }
 
@@ -71,6 +71,20 @@ class ReleasedSdkTest(unittest.TestCase):
             self.assertEqual(login["preflight"]["status"], "compiled")
             self.assertEqual(login["template"]["status"], "candidate")
             self.assertEqual(login["template"]["starter"], artifact(module))
+            combined = plan(ROOT, folder, sdk, "多个小程序登录并绑定手机号", {}, build="app/pom.xml", verify=True)
+            dependency, = combined["dependencies"]
+            self.assertEqual(dependency["artifact"], artifact(module))
+            login, phone = combined["steps"]
+            self.assertEqual(login["preflight"]["status"], "compiled")
+            self.assertTrue(login["examples"])
+            self.assertEqual(phone["template"]["status"], "review")
+            if version == "4.8.0":
+              self.assertEqual(phone["preflight"]["status"], "failed")
+              self.assertEqual(phone["compatibility"]["strategy"], "bindingRequired")
+              self.assertFalse(phone["examples"])
+            else:
+              self.assertEqual(phone["preflight"]["status"], "compiled", phone["preflight"])
+              self.assertTrue(phone["examples"])
 
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)

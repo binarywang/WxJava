@@ -294,8 +294,10 @@ def search(query, root=ROOT):
         return result
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
   if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
-    if keys == {"miniapp-login", "miniapp-phone"}:
-      result.update(topic="login", answers={"entry": "miniapp-phone"})
+    if keys in ({"miniapp-login", "miniapp-phone"}, {"multi-tenant", "miniapp-phone"}):
+      result["matches"].sort(key=lambda row: row["id"] == "miniapp-phone")
+      entry = "multi-tenant-phone" if "multi-tenant" in keys else "miniapp-phone"
+      result.update(topic="login", answers={"entry": entry})
     elif root != ROOT and search(query).get("topic") == "login":
       raise ValueError("所选版本未匹配完整的小程序登录和手机号指南，请分别核对两个场景和实际 JAR")
   return result
