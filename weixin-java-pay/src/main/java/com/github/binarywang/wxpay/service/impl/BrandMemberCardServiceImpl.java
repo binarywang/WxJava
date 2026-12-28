@@ -4,9 +4,12 @@ import com.github.binarywang.wxpay.bean.brandmembercard.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandMemberCardService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import java.util.ListIterator;
+import javax.crypto.BadPaddingException;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -157,5 +160,63 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     JsonObject body = new JsonObject();
     body.addProperty("brand_id", brandId);
     return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, body.toString()), MembershipTemplate.class);
+  }
+
+  private void checkMember(String brandId, String cardId, String openId) throws WxPayException {
+    requireBrand(brandId);
+    if (StringUtils.isAnyBlank(cardId, openId)) {
+      throw new WxPayException("会员卡模板ID和用户OpenID不能为空");
+    }
+  }
+
+  private String decryptValue(String value) throws WxPayException {
+    if (value == null) {
+      return null;
+    }
+    try {
+      return RsaCryptoUtil.decryptOAEP(value, payService.getConfig().getPrivateKey());
+    } catch (BadPaddingException | IllegalArgumentException e) {
+      throw new WxPayException("会员卡敏感字段解密失败", e);
+    }
+  }
+
+  private UserMembershipCard decryptCard(UserMembershipCard card) throws WxPayException {
+    if (card == null) {
+      throw new WxPayException("用户会员卡应答为空");
+    }
+    card.setPhoneNumber(decryptValue(card.getPhoneNumber()));
+    MemberCardProfile.UserInformation info = card.getUserInformation();
+    if (info == null) {
+      return card;
+    }
+    if (info.getCommonFieldList() != null) {
+      for (MemberCardProfile.CommonField field : info.getCommonFieldList()) {
+        if (field != null) {
+          field.setValue(decryptValue(field.getValue()));
+        }
+      }
+    }
+    if (info.getCustomFieldList() != null) {
+      for (MemberCardProfile.CustomField field : info.getCustomFieldList()) {
+        if (field != null && field.getUserChosenValues() != null) {
+          ListIterator<String> values = field.getUserChosenValues().listIterator();
+          while (values.hasNext()) {
+            values.set(decryptValue(values.next()));
+          }
+        }
+      }
+    }
+    return card;
+  }
+
+  @Override
+  public UserMembershipCard getUserCard(
+    String brandId, String cardId, String openId, String userCardCode) throws WxPayException {
+    checkMember(brandId, cardId, openId);
+    String path = String.format("/v3/brand/partner/card-member/user-cards/%s", pathId(userCardCode));
+    String url = payService.getPayBaseUrl() + path + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId)
+      + "&card_id=" + SensitiveRequestUtils.encodeQueryValue(cardId)
+      + "&openid=" + SensitiveRequestUtils.encodeQueryValue(openId);
+    return decryptCard(GSON.fromJson(payService.getV3WithWechatPaySerial(url), UserMembershipCard.class));
   }
 }

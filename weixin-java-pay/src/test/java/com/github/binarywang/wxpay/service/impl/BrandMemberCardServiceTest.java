@@ -1,10 +1,16 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.brandmembercard.*;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BrandMemberCardService;
+import com.github.binarywang.wxpay.v3.auth.PublicCertificateVerifier;
+import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
 import java.util.Arrays;
 import java.util.Collections;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
@@ -174,5 +180,58 @@ public class BrandMemberCardServiceTest {
   @Test(expectedExceptions = WxPayException.class)
   public void requiresBrandForInvalidation() throws Exception {
     service.invalidateTemplate(null, "002");
+  }
+
+  private KeyPair merchant;
+
+  @BeforeClass
+  public void generateMerchantKey() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    merchant = generator.generateKeyPair();
+  }
+
+  private void configureMerchant() {
+    WxPayConfig config = new WxPayConfig();
+    config.setPrivateKey(merchant.getPrivate());
+    client.setConfig(config);
+  }
+
+  private String encrypted(String text) throws Exception {
+    return RsaCryptoUtil.encryptOAEP(text,
+      new PublicCertificateVerifier(merchant.getPublic(), "PUB_KEY_ID_TEST").getValidCertificate());
+  }
+
+  private String userCardResponse() throws Exception {
+    return "{\"user_card_code\":\"0001\",\"openid\":\"user\",\"brand_id\":\"b\",\"card_id\":\"c\","
+      + "\"phone_number\":\"" + encrypted("test-phone") + "\",\"user_card_state\":\"EFFECTIVE\","
+      + "\"user_information\":{\"common_field_list\":[{\"name\":\"USER_FORM_FLAG_NAME\",\"value\":\""
+      + encrypted("测试会员") + "\"}],\"custom_field_list\":[{\"name\":\"偏好\",\"user_chosen_values\":[\""
+      + encrypted("甲") + "\",\"" + encrypted("乙") + "\"]}]}}";
+  }
+
+  private void assertDecrypted(UserMembershipCard card) {
+    assertEquals(card.getPhoneNumber(), "test-phone");
+    assertEquals(card.getUserInformation().getCommonFieldList().get(0).getValue(), "测试会员");
+    assertEquals(card.getUserInformation().getCustomFieldList().get(0).getUserChosenValues(), Arrays.asList("甲", "乙"));
+  }
+
+  @Test
+  public void readsUserCardAndDecryptsEverySelectedValue() throws Exception {
+    configureMerchant();
+    client.expect("GET_SERIAL", "/v3/brand/partner/card-member/user-cards/00%2F1?brand_id=b&card_id=c%2B1&openid=u%26x",
+      userCardResponse());
+    UserMembershipCard card = service.getUserCard("b", "c+1", "u&x", "00/1");
+    assertEquals(card.getUserCardCode(), "0001");
+    assertEquals(card.getUserCardState(), "EFFECTIVE");
+    assertDecrypted(card);
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void failsOnUndecryptablePersonalInformation() throws Exception {
+    configureMerchant();
+    client.expect("GET_SERIAL", "/v3/brand/partner/card-member/user-cards/01?brand_id=b&card_id=c&openid=u",
+      "{\"user_information\":{\"common_field_list\":[{\"value\":\"invalid!\"}]}}");
+    service.getUserCard("b", "c", "u", "01");
   }
 }

@@ -60,4 +60,18 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   MembershipTemplate invalidateTemplate(String brandId, String cardId) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336980">查询用户会员卡信息</a>。
+   * 需配置商户私钥以解密敏感字段。
+   *
+   * @param brandId 品牌ID
+   * @param cardId 模板ID
+   * @param openId 模板AppID下的用户OpenID
+   * @param userCardCode 用户会员卡号
+   * @return 指定的会员卡，手机号和开卡表单值已解密
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCard getUserCard(
+    String brandId, String cardId, String openId, String userCardCode) throws WxPayException;
 }
