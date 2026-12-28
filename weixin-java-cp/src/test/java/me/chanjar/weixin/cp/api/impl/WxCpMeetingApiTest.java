@@ -7,6 +7,7 @@ import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -108,5 +109,34 @@ public class WxCpMeetingApiTest {
   public void rejectsLongNickname() throws Exception {
     service.setNicknames("01", Collections.singletonList(new WxCpMeetingNickname()
       .setTmpOpenId("guest").setInstanceId(1).setNickname("123456789012345678901")));
+  }
+
+  @Test
+  public void readsWebinarAnswers() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/list", "{\"has_more\":true,\"next_cursor\":\"next\",\"enroll_list\":["
+      + "{\"enroll_id\":\"0002\",\"tmp_openid\":\"tmp\",\"userid\":\"user\",\"nick_name\":\"guest\","
+      + "\"enroll_time\":\"2026-01-01 10:00:00\",\"status\":3,\"enroll_source_type\":2,"
+      + "\"enroll_code\":\"001\",\"answer_list\":[{\"answer_content\":[\"A\",\"B\"],\"is_required\":2,"
+      + "\"question_num\":3,\"question_title\":\"title\",\"question_type\":2,\"special_type\":1}]}]}");
+    WxCpMeetingEnrollments result = service.getWebinarEnrollments("01", 0, "page", 50);
+    assertEquals(body.get("status").getAsInt(), 0);
+    assertEquals(body.get("cursor").getAsString(), "page");
+    assertEquals(body.get("limit").getAsInt(), 50);
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingEnrollments.Enrollment member = result.getEnrollList().get(0);
+    assertEquals(member.getEnrollId(), "0002");
+    assertEquals(member.getTmpOpenId(), "tmp");
+    assertEquals(member.getEnrollTime(), "2026-01-01 10:00:00");
+    assertEquals(member.getEnrollCode(), "001");
+    WxCpMeetingEnrollments.Answer answer = member.getAnswerList().get(0);
+    assertEquals(answer.getAnswerContent(), Arrays.asList("A", "B"));
+    assertEquals(answer.getIsRequired().intValue(), 2);
+    assertEquals(answer.getQuestionNum().intValue(), 3);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksWebinarEnrollmentStatus() throws Exception {
+    service.getWebinarEnrollments("01", 4, null, null);
   }
 }

@@ -456,6 +456,9 @@ public interface WxCpApiPathConsts {
     /** 修改成员在会中显示的昵称。 */
     String MEETING_SET_NICKNAMES = "/cgi-bin/meeting/realcontrol/set_nicknames";
 
+    /** 获取网络研讨会报名信息。 */
+    String MEETING_GET_WEBINAR_ENROLLMENTS = "/cgi-bin/meeting/webinar/enroll/list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

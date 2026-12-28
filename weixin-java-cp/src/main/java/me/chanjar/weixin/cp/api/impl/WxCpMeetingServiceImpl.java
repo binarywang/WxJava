@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -141,5 +142,24 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     // 按官方请求示例发送 operated_users。
     body.add("operated_users", WxCpGsonBuilder.create().toJsonTree(users));
     cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_NICKNAMES), body.toString());
+  }
+
+  private WxCpMeetingEnrollments listEnrollments(String path, String meetingId, Integer status,
+                                                 String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (status != null) {
+      if (status < 0 || status > 3) {
+        throw new IllegalArgumentException("报名审批状态应为0到3");
+      }
+      body.addProperty("status", status);
+    }
+    page(body, cursor, limit, 50);
+    return postMeeting(path, body, WxCpMeetingEnrollments.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollments getWebinarEnrollments(
+    String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
+    return listEnrollments(MEETING_GET_WEBINAR_ENROLLMENTS, meetingId, status, cursor, limit);
   }
 }

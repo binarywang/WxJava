@@ -4,6 +4,7 @@ import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -136,5 +137,22 @@ public interface WxCpMeetingService {
    */
   default void setNicknames(String meetingId, List<WxCpMeetingNickname> users) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改成员在会中显示的昵称");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98876">获取网络研讨会报名信息</a>。
+   * 会议须开启报名。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param status 可选，0全部，1待审批，2已拒绝，3已批准
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，每页最多50条
+   * @return 报名成员、答案及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollments getWebinarEnrollments(
+    String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会报名信息");
   }
 }
