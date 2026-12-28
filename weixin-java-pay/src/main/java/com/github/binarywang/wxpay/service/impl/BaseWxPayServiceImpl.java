@@ -617,14 +617,13 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     if (Objects.nonNull(header) && !this.verifyNotifySign(header, notifyData)) {
       throw new WxPayException("非法请求，头部信息验证失败");
     }
-    OriginNotifyResponse response = GSON.fromJson(notifyData, OriginNotifyResponse.class);
-    OriginNotifyResponse.Resource resource = response.getResource();
-    String cipherText = resource.getCiphertext();
-    String associatedData = resource.getAssociatedData();
-    String nonce = resource.getNonce();
-    String apiV3Key = this.getConfig().getApiV3Key();
     try {
-      String result = AesUtils.decryptToString(associatedData, nonce, cipherText, apiV3Key);
+      OriginNotifyResponse response = GSON.fromJson(notifyData, OriginNotifyResponse.class);
+      OriginNotifyResponse.Resource resource = response.getResource();
+      // 投放计划等通知允许省略 associated_data，验签后按空附加数据解密。
+      String associatedData = StringUtils.defaultString(resource.getAssociatedData());
+      String result = AesUtils.decryptToString(associatedData, resource.getNonce(), resource.getCiphertext(),
+        this.getConfig().getApiV3Key());
       E decryptNotifyResult = GSON.fromJson(result, dataType);
       T notifyResult = ConstructorUtils.invokeConstructor(resultType);
       notifyResult.setRawData(response);

@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.deliveryplan.*;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 服务商商品券投放计划。 */
@@ -57,4 +58,16 @@ public interface DeliveryPlanService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   DeliveryPlanNotifyUrl setNotifyUrl(String spMchId, String notifyUrl) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016168699">解析营销投放计划状态变更通知</a>。
+   * 调用方须按通知ID幂等处理，并根据修改时间判断状态先后。
+   *
+   * @param notifyData 未经修改的原始通知正文
+   * @param header 微信支付签名头，四项均必填
+   * @return 原始通知及验签、解密后的计划状态
+   * @throws WxPayException 验签、解密失败或通知内容不符合预期
+   */
+  DeliveryPlanNotifyResult parseStatusNotification(
+    String notifyData, SignatureHeader header) throws WxPayException;
 }

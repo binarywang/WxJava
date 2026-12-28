@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.deliveryplan.*;
+import com.github.binarywang.wxpay.bean.notify.OriginNotifyResponse;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.DeliveryPlanService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -119,5 +121,26 @@ public class DeliveryPlanServiceImpl implements DeliveryPlanService {
     String path = String.format("/v3/marketing/partner/delivery-plan/%s/notify-url", pathId(spMchId));
     String data = GSON.toJson(new DeliveryPlanNotifyUrl().setNotifyUrl(notifyUrl));
     return GSON.fromJson(payService.postV3(payService.getPayBaseUrl() + path, data), DeliveryPlanNotifyUrl.class);
+  }
+
+  @Override
+  public DeliveryPlanNotifyResult parseStatusNotification(
+    String notifyData, SignatureHeader header) throws WxPayException {
+    if (header == null || StringUtils.isAnyBlank(header.getSerial(), header.getSignature(),
+      header.getNonce(), header.getTimeStamp(), notifyData)) {
+      throw new WxPayException("投放计划通知正文和签名头不能为空");
+    }
+    DeliveryPlanNotifyResult notify = payService.baseParseOrderNotifyV3Result(
+      notifyData, header, DeliveryPlanNotifyResult.class, DeliveryPlanEvent.class);
+    OriginNotifyResponse raw = notify.getRawData();
+    DeliveryPlanEvent event = notify.getResult();
+    if (!"DELIVERY_PLAN.CHANGE".equals(raw.getEventType()) || !"encrypt-resource".equals(raw.getResourceType())
+      || !"delivery_plan".equals(raw.getResource().getOriginalType())
+      || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm())
+      || event == null || StringUtils.isAnyBlank(raw.getId(), event.getPlanId(), event.getPlanState(),
+        event.getAuditState(), event.getModifyTime()) || event.getChangeReason() == null) {
+      throw new WxPayException("投放计划通知类型或内容不符合预期");
+    }
+    return notify;
   }
 }
