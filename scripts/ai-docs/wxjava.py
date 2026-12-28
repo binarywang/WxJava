@@ -16,10 +16,18 @@ RECEIPT = ".wxjava-installed.json"
 REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
 PAY_CHANNEL = r"(?:小程序|公众号|jsapi|native|app|h5|扫码|移动应用|原生应用)"
 WECHAT_PAY = r"微信支付(?:apiv3|v3)?"
-# Only consume a channel immediately qualifying the callback. Keep separate order requests intact.
+PAY_CONTEXT = rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHANNEL})?(?:微信)?支付(?:apiv3|v3)?)"
+# Only consume a channel immediately qualifying this operation. Keep separate order requests intact.
 PAY_NOTICE = re.compile(
-  rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHANNEL})?(?:微信)?支付(?:apiv3|v3)?)"
-  r"的?(?P<refund>(?:部分)?退款)?的?(?:成功后?|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
+  rf"{PAY_CONTEXT}的?(?P<refund>(?:部分)?退款)?的?(?:成功后?|状态|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
+LOOKUP = r"(?:查(?:询|看|一下|下)?|补查|确认|核对)"
+ORDER_DETAIL = r"(?:订单(?:支付)?(?:状态|结果)?|状态|结果|是否已?成功)"
+ORDER_QUERY = re.compile(
+  rf"{LOOKUP}(?:已有的?|现有的?)?{PAY_CONTEXT}的?{ORDER_DETAIL}"
+  rf"|{PAY_CONTEXT}的?(?:(?:主动)?查单|{LOOKUP}{ORDER_DETAIL}|订单状态|{ORDER_DETAIL}(?:查询|怎么查))"
+  rf"|{LOOKUP}(?:这笔)?订单的?(?:支付状态|是否(?:已经?)?支付)"
+  rf"|(?:{PAY_CONTEXT}按)?(?:商户订单号|微信支付订单号|outtradeno)(?:查单|查询)"
+  r"|(?:jsapi|native)查单")
 
 
 def normalized(value):
@@ -45,6 +53,9 @@ def search(query, root=ROOT):
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   if "退款" in text:
     text = refund_terms(text)
+  text = ORDER_QUERY.sub("支付查单", text)
+  if "支付查单" in text:
+    text = re.sub(PAY_CONTEXT + r"(?=已经?下单)", "", text)
   matches = []
   for item in data["capabilities"]:
     for term in [item["id"], item["title"], *item["aliases"]]:
@@ -67,9 +78,12 @@ def search(query, root=ROOT):
               "candidates": ["pay-notify", "miniapp-subscribe", "mp-template"]}
     if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):
       return {"topic": "payment", "question": "下单和支付通知使用哪种商户模式与支付协议？", "candidates": []}
-  if root != ROOT and ("退款" in text or "refund" in text):
+  if root != ROOT and ("退款" in text or "refund" in text or "支付查单" in text
+                       or "queryorderv3" in text or "payorderquery" in text):
     current = search(query)
     requested = set(current.get("candidates", [row["id"] for row in current.get("matches", [])]))
+    if "pay-order-query" in requested and not any(row["id"] == "pay-order-query" for row in data["capabilities"]):
+      raise ValueError("所选版本缺少支付查单指南，请核对实际 JAR，勿改用下单示例")
     followups = requested.intersection(REFUND_OPERATIONS[1:])
     if followups - {row["id"] for row in data["capabilities"]}:
       raise ValueError("所选版本缺少对应退款查询或通知指南。请核对实际 JAR，勿改用申请退款示例")
@@ -87,6 +101,8 @@ def search(query, root=ROOT):
     for term in group["aliases"]:
       word = normalized(term)
       if refunds and word in ("微信支付", "退款"):
+        continue
+      if "pay-order-query" in keys and word == "微信支付":
         continue
       if word in text and not any(word in other and other != word for other, _ in matches):
         return {"question": group["question"], "candidates": group["candidates"]}

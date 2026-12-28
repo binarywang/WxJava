@@ -25,6 +25,8 @@
 | [微信支付 V3 只读退款查询](scenarios/pay-refund-query.md) | pay | `WxPayService` | `refundQueryV3` |
 | [微信支付 V3 退款结果通知](scenarios/pay-refund-notify.md) | pay | `WxPayService` | `parseRefundNotifyV3Result` |
 
+已有支付订单只需查询状态时，使用[微信支付 V3 只读查单](scenarios/pay-order-query.md)，无需重新下单。
+
 其他产品见[完整模块表](../../README.md#模块选型)。公众号网页授权与小程序登录的 code 不互通。小程序支付也使用 pay 模块，需要登录身份时再组合 miniapp。
 
 ## Agent 执行顺序

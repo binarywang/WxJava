@@ -18,6 +18,11 @@
       "question": "需要申请一笔退款、查询已有退款的状态，还是处理退款结果通知？"
     },
     {
+      "aliases": ["查单", "订单查询", "查询订单", "查询订单状态"],
+      "candidates": ["pay-order-query", "pay-refund-query", "store-order"],
+      "question": "要查微信支付交易、退款进度，还是微信小店履约订单？"
+    },
+    {
       "aliases": [
         "微信收款",
         "微信支付"
@@ -159,6 +164,26 @@
       ],
       "requires": "商户绑定应用且已取得同应用 OpenID",
       "guide": "scenarios/pay-jsapi.md"
+    },
+    {
+      "id": "pay-order-query",
+      "title": "微信支付 V3 只读查单",
+      "module": "pay",
+      "aliases": [
+        "支付查单",
+        "支付订单查询",
+        "查询支付订单",
+        "支付状态查询",
+        "查询支付状态",
+        "查询支付结果",
+        "支付结果查询",
+        "查询订单支付状态",
+        "商户订单号查单",
+        "商户订单号查询",
+        "queryOrderV3"
+      ],
+      "requires": "普通商户 V3 已授权的本地订单、应用、商户和订单总额",
+      "guide": "scenarios/pay-order-query.md"
     },
     {
       "id": "pay-notify",
@@ -499,6 +524,7 @@
       "module": "store",
       "aliases": [
         "微信小店订单",
+        "微信小店查询订单",
         "小店查单"
       ],
       "requires": "已核对店铺和订单归属",

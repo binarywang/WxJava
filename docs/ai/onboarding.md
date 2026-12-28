@@ -6,9 +6,13 @@
 
 调用 guide_integration 时从 `{"topic":"payment","answers":{}}` 开始。每轮将返回的 id 和选中的 choices 键追加到 answers。上述需求对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
 
-要一起接入独立查单和通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
+要一起接入退款查询和退款通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
+
+### 用户只查支付状态时
+
+“小程序支付订单查询”或“按商户订单号查单”可直接交给 `plan_integration`，选取 [pay-order-query](scenarios/pay-order-query.md)。先检查登录用户对本地订单的读权限，再按商户订单号调用 `queryOrderV3(null, orderNo)`。只要求“查单”时，先确认要查支付、退款还是小店履约。
 
 ### 用户只要支付回调时
 
@@ -231,12 +235,13 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
 ```
 
-查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 38 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
+查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 39 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
 
 | 场景 ID | 核查重点 |
 |---|---|
 | pay-notify | 原始通知与请求头、交易归属、整数分金额与币种、通知和查单的入账幂等 |
 | pay-jsapi、pay-app、pay-native、pay-h5 | 本地订单金额、渠道、回调地址，JSAPI 还需核实付款人绑定 |
+| pay-order-query | 订单读权限、应用与商户、订单号、已知交易号、原单总额及只读状态 |
 | pay-refund | 原订单总额、可退余额、退款单号复用和成功状态 |
 | pay-refund-query | 操作人权限、退款单归属、交易号、金额及只读状态 |
 | pay-refund-notify | 退款通知验签、事件类型与状态对应、金额核对、持久化和去重 |

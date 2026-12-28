@@ -57,6 +57,7 @@
 - [公众号消息接收与回复](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/mp-message.md)
 - [企业微信应用消息](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/cp-message.md)
 - [微信支付 V3 JSAPI 下单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-jsapi.md)
+- [微信支付 V3 只读查单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-order-query.md)
 - [微信支付 V3 支付成功回调](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-notify.md)
 - [微信支付 V3 退款](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund.md)
 - [微信支付 V3 单笔退款查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund-query.md)

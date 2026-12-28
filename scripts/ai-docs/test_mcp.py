@@ -105,6 +105,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       "scenario": "pay-jsapi", "template": "test", "test_framework": "auto"})).isError)
     natural = await self.call(session, "plan_integration", topic="小程序手机号授权", answers={})
     self.assertEqual(natural["topic"], "miniapp-phone")
+    lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
+    self.assertEqual(lookup["topic"], "pay-order-query")
+    self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])
     for phrase in ("微信退款", "微信小店退款回调", "跨境支付退款查询"):
       question = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual(question["status"], "question")

@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.bean.result.WxPayRefundQueryV3Result;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundV3Result;
 import com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3Result;
 import com.github.binarywang.wxpay.bean.result.enums.TradeTypeEnum;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
@@ -17,6 +18,36 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public class PaymentFlowTest {
+  @Test
+  public void lookupDoesNotCreateOrdersOrRefunds() throws Exception {
+    WxPayService pay = mock(WxPayService.class);
+    expectThrows(IllegalArgumentException.class,
+        () -> PayOrderQuery.status(pay, "app", "merchant", "bad/path", 1000, null));
+    verifyNoInteractions(pay);
+
+    WxPayOrderQueryV3Result row = mock(WxPayOrderQueryV3Result.class);
+    when(pay.queryOrderV3(null, "order-1")).thenReturn(row);
+    when(row.getAppid()).thenReturn("app");
+    when(row.getMchid()).thenReturn("merchant");
+    when(row.getOutTradeNo()).thenReturn("order-1");
+    when(row.getTradeState()).thenReturn("NOTPAY");
+    assertEquals(PayOrderQuery.status(pay, "app", "merchant", "order-1", 1000, null), "NOTPAY");
+    when(row.getTradeState()).thenReturn("SUCCESS");
+    when(row.getTransactionId()).thenReturn("tx");
+    expectThrows(WxPayException.class, () -> PayOrderQuery.status(pay, "app", "merchant", "order-1", 1000, null));
+    WxPayOrderQueryV3Result.Amount amount = mock(WxPayOrderQueryV3Result.Amount.class);
+    when(row.getAmount()).thenReturn(amount);
+    when(amount.getTotal()).thenReturn(1000);
+    when(amount.getCurrency()).thenReturn("CNY");
+    assertEquals(PayOrderQuery.status(pay, "app", "merchant", "order-1", 1000, "tx"), "SUCCESS");
+    expectThrows(WxPayException.class, () -> PayOrderQuery.status(pay, "app", "merchant", "order-1", 999, "tx"));
+    expectThrows(WxPayException.class, () -> PayOrderQuery.status(pay, "app", "merchant", "order-1", 1000, "other"));
+    when(row.getTradeState()).thenReturn("UNKNOWN");
+    expectThrows(WxPayException.class, () -> PayOrderQuery.status(pay, "app", "merchant", "order-1", 1000, null));
+    verify(pay, never()).createOrderV3(any(TradeTypeEnum.class), any(WxPayUnifiedOrderV3Request.class));
+    verify(pay, never()).refundV3(any(WxPayRefundV3Request.class));
+  }
+
   @Test
   public void checkoutNotifyQueryAndRefund() throws Exception {
     WxPayService pay = mock(WxPayService.class);

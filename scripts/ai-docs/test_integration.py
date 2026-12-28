@@ -60,6 +60,48 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(guide(ROOT, "payment", dict(answers, refund="full"))["scenarios"][-3:],
                      ["pay-refund", "pay-refund-query", "pay-refund-notify"])
 
+  def test_payment_status_is_not_a_new_order(self):
+    for phrase in ("小程序支付订单查询", "查询微信支付订单", "微信支付 V3 查单", "微信支付查询订单状态",
+                   "只查 JSAPI 支付状态", "查询微信支付结果", "APP 支付结果查询", "公众号支付订单状态",
+                   "微信扫码支付状态查询", "查询订单支付状态", "查一下这笔订单是否已支付",
+                   "按商户订单号查单", "按 out_trade_no 查询是否已支付", "queryOrderV3", "JSAPI 查单",
+                   "按微信支付订单号查单", "查看订单是否已经支付", "小程序支付按商户订单号查询",
+                   "小程序支付已经下单，只查支付状态", "已下单，不要再下单，只查微信支付结果"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase + " private-text", {})
+        self.assertNotIn("private-text", json.dumps(result))
+        self.assertEqual(result["topic"], "pay-order-query")
+        step, = result["steps"]
+        self.assertIn("pay.queryOrderV3(null, orderNo)", step["examples"][0])
+        self.assertNotIn("createOrderV3", step["examples"][0])
+        self.assertNotIn("notify-url", result["dependencies"][0].get("configurationExample", ""))
+    for phrase in ("查单", "订单查询", "查询订单", "查询订单状态"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(set(result["choices"]), {"pay-order-query", "pay-refund-query", "store-order"})
+      self.assertNotIn("steps", result)
+    for phrase in ("服务商微信支付查单", "子商户支付订单查询", "微信支付 V2 查单", "跨境支付订单查询"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    for phrase, scenario in (("微信小店订单查询", "store-order"), ("小店查单", "store-order"),
+                             ("微信支付退款查询", "pay-refund-query"), ("退款单号查单", "pay-refund-query"),
+                             ("支付结果通知", "pay-notify"), ("小程序支付", "pay-jsapi")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
+    for phrase in ("JSAPI 下单和支付查单", "支付查单和退款查询", "支付成功回调和查询支付状态"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(result["id"], "topic")
+      self.assertIn("pay-order-query", result["choices"])
+
+  def test_legacy_guide_cannot_turn_payment_lookup_into_order_creation(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-order-query"]
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      for phrase in ("小程序支付订单查询", "查询微信支付结果", "queryOrderV3", "pay-order-query"):
+        with self.assertRaisesRegex(ValueError, "所选版本缺少支付查单"):
+          plan(root, None, None, phrase, {})
+
   def test_payment_callbacks_do_not_expand_into_order_creation(self):
     for phrase in ("支付成功回调", "请接入小程序支付回调", "小程序微信支付的结果通知", "公众号支付成功通知",
                    "接收微信支付 API v3 的异步通知", "微信支付 V3 回调", "微信支付 JSAPI 回调",

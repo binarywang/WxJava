@@ -37,7 +37,7 @@ class ReleasedSdkTest(unittest.TestCase):
     self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
     self.assertEqual(sdk_version("auto", sdk, None), version)
     adapted = {}
-    for scenario in ("miniapp-login", "miniapp-phone", "pay-jsapi", "pay-refund", "pay-notify",
+    for scenario in ("miniapp-login", "miniapp-phone", "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
                      "pay-refund-query", "pay-refund-notify"):
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)

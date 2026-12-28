@@ -28,6 +28,14 @@ ORDER = Check("order_amount", ("setOutTradeNo", "setTotal", "setNotifyUrl"),
 
 # The anchor must also be present in the selected version's guide and on a matching SDK type.
 RULES = {
+  "pay-order-query": ("queryOrderV3", (
+    Check("query_order", ("getMchid", "getAppid", "getOutTradeNo", "getTransactionId"),
+          "先按当前用户授权，用本地订单查询，核对商户、应用、订单号和已有交易号。",
+          "他人订单不调用微信，返回不同商户、应用、订单或交易号时拒绝展示。"),
+    Check("query_status", ("getTradeState", "getTotal", "getCurrency"),
+          "核对支付状态和原单总额（整数分）、币种。只返回状态，不下单或记账。",
+          "未支付可缺少交易号，成功但缺金额、总额不符或未知状态时不返回成功。"),
+  )),
   "pay-notify": ("parseOrderNotifyV3Result", (
     Check("notify_input", ("setTimeStamp", "setNonce", "setSignature", "setSerial"),
           "核对原始通知正文和四个请求头的传递路径，解析失败时中止业务处理。",
