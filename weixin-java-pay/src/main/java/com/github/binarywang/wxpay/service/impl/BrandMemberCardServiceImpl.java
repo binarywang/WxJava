@@ -296,4 +296,26 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
     String json = payService.patchV3(payService.getPayBaseUrl() + path, body.toString());
     return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
   }
+
+  private JsonObject memberIdentity(String brandId, String cardId, String openId) throws WxPayException {
+    checkMember(brandId, cardId, openId);
+    JsonObject body = new JsonObject();
+    body.addProperty("brand_id", brandId);
+    body.addProperty("card_id", cardId);
+    body.addProperty("openid", openId);
+    return body;
+  }
+
+  @Override
+  public UserMembershipCard invalidateUserCard(
+    String brandId, String cardId, String openId, String userCardCode, String invalidReason)
+    throws WxPayException {
+    String path = String.format("/v3/brand/partner/card-member/user-cards/%s/invalidate", pathId(userCardCode));
+    JsonObject body = memberIdentity(brandId, cardId, openId);
+    if (invalidReason != null) {
+      body.addProperty("invalid_reason", invalidReason);
+    }
+    String json = payService.postV3(payService.getPayBaseUrl() + path, body.toString());
+    return decryptCard(GSON.fromJson(json, UserMembershipCard.class));
+  }
 }

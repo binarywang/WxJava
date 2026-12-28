@@ -99,4 +99,20 @@ public interface BrandMemberCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   UserMembershipCard updateUserCard(String userCardCode, UserCardChanges changes) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336983">作废用户会员卡</a>。
+   * 作废后用户无法重新入会，客户端删除展示卡片需用户自行操作。
+   *
+   * @param brandId 品牌ID
+   * @param cardId 模板ID
+   * @param openId 模板AppID下的用户OpenID
+   * @param userCardCode 用户会员卡号
+   * @param invalidReason 可选作废原因
+   * @return 已解密的作废结果，包含状态和作废时间
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCard invalidateUserCard(
+    String brandId, String cardId, String openId, String userCardCode, String invalidReason)
+    throws WxPayException;
 }

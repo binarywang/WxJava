@@ -304,4 +304,21 @@ public class BrandMemberCardServiceTest {
     changes.setBrandId("b").setCardId("c").setOpenId("user");
     service.updateUserCard("001", changes);
   }
+
+  @Test
+  public void invalidatesUserCardWithOptionalReason() throws Exception {
+    String path = "/v3/brand/partner/card-member/user-cards/001/invalidate";
+    client.expect("POST", path, "{\"user_card_state\":\"INVALID\",\"invalid_time\":\"2027-01-01T00:00:00Z\"}");
+    UserMembershipCard result = service.invalidateUserCard("b", "c", "u", "001", "注销");
+    assertEquals(client.body.toString(), "{\"brand_id\":\"b\",\"card_id\":\"c\",\"openid\":\"u\",\"invalid_reason\":\"注销\"}");
+    assertEquals(result.getUserCardState(), "INVALID");
+    assertEquals(result.getInvalidTime(), "2027-01-01T00:00:00Z");
+    service.invalidateUserCard("b", "c", "u", "001", null);
+    assertFalse(client.body.has("invalid_reason"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresUserCardNumberForInvalidation() throws Exception {
+    service.invalidateUserCard("b", "c", "u", "", null);
+  }
 }
