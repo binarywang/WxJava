@@ -2,31 +2,64 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#ma) · `WxMaMultiServices`
 
-使用 multi Starter。以可信租户键选择服务，示例中的 north 和 south 是业务租户键，不是 AppID。
+使用 multi Starter。服务端根据已验证的业务上下文选择租户键（例如 `north` 和 `south`），再从所选服务读取实际 AppID。不要直接使用客户端提交的租户、AppID 或 OpenID 确定绑定。
 
 ```java
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
+import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 class MultiTenant {
-  static String login(WxMaMultiServices services, String tenant, String code) throws WxErrorException {
+  static final class Identity {
+    final String tenant;
+    final String appId;
+    final String openId;
+
+    Identity(String tenant, String appId, String openId) {
+      this.tenant = tenant;
+      this.appId = appId;
+      this.openId = openId;
+    }
+  }
+
+  static Identity login(WxMaMultiServices services, String tenant, String code) throws WxErrorException {
     try {
+      if (blank(tenant) || blank(code)) {
+        throw new IllegalArgumentException("缺少租户或登录码");
+      }
       WxMaService ma = services.getWxMaService(tenant);
       if (ma == null) {
         throw new IllegalArgumentException("未知租户");
       }
-      return ma.getUserService().getSessionInfo(code).getOpenid();
+      WxMaConfig config = ma.getWxMaConfig();
+      String appId = config == null ? null : config.getAppid();
+      if (blank(appId)) {
+        throw new IllegalStateException("未配置租户 AppID");
+      }
+      WxMaJscode2SessionResult session = ma.getUserService().getSessionInfo(code);
+      String openId = session == null ? null : session.getOpenid();
+      if (blank(openId)) {
+        throw new IllegalArgumentException("缺少登录身份");
+      }
+      return new Identity(tenant, appId, openId);
     } finally {
       WxMaConfigHolder.remove();
     }
   }
+
+  private static boolean blank(String value) {
+    return value == null || value.chars().allMatch(Character::isWhitespace);
+  }
 }
 ```
 
-示例在顶层请求内完成选择与调用。共享模式下切勿将已选择的服务跨线程保存。将非空 OpenID 与租户及实际 AppID 一起用于业务绑定。参见[多租户模式](../../../spring-boot-starters/MULTI_TENANT_MODE_IMPROVEMENT.md)。
+在服务端用返回的 `(tenant, appId, openId)` 查绑定，再由业务系统签发会话。不要返回原始登录结果或记录 session_key。
+
+示例在顶层请求内完成选择与清理。[共享模式](../../../spring-boot-starters/MULTI_TENANT_MODE_IMPROVEMENT.md)下，异步任务必须在执行线程重新选择租户。嵌套调用须保存并恢复外层选择。
 
 ## 验收
 
-用两个租户交替登录，再模拟未知租户和登录异常。验证后续请求不会使用前一租户的配置。
+在同一线程交替登录两个租户，令两个应用返回相同 OpenID，验证得到不同的绑定键。空白租户或登录码不能触发服务选择，未知租户或缺少 AppID 时不能兑换登录码。模拟空响应、空白 OpenID 和 SDK 异常，确认全部拒绝登录且清理线程选择。参见[离线用例](../examples/business/BusinessScenariosTest.java)。

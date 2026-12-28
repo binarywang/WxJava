@@ -1,6 +1,13 @@
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.api.WxMaUserService;
+import cn.binarywang.wx.miniapp.api.impl.WxMaServiceImpl;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
+import cn.binarywang.wx.miniapp.config.WxMaConfig;
+import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
+import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesImpl;
+import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServicesSharedImpl;
 import com.binarywang.wxjava.store.api.WxStoreService;
 import com.github.binarywang.wxpay.bean.request.WxPayUnifiedOrderV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3Result;
@@ -17,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.SubscribeMsg.SEND_SUBSCRIBE_MESSAGE_URL;
@@ -68,17 +76,82 @@ public class BusinessScenariosTest {
   }
 
   @Test
-  public void clearSelectionOnFailure() {
+  public void rejectBlankTenantAndCodeBeforeSelection() {
     WxMaMultiServices tenants = mock(WxMaMultiServices.class);
+    for (String blank : new String[]{null, "", " ", "\t", "\u3000"}) {
+      WxMaConfigHolder.set("previous");
+      expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, blank, "code"));
+      assertEquals(WxMaConfigHolder.get(), "default");
+      WxMaConfigHolder.set("previous");
+      expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, "north", blank));
+      assertEquals(WxMaConfigHolder.get(), "default");
+    }
+    verifyNoInteractions(tenants);
+  }
+
+  @Test
+  public void rejectMissingTenantIdentity() throws Exception {
+    WxMaMultiServicesImpl tenants = new WxMaMultiServicesImpl();
     WxMaService ma = mock(WxMaService.class);
-    when(tenants.getWxMaService("north")).thenAnswer(call -> {
-      WxMaConfigHolder.set("north");
-      return ma;
-    });
-    when(ma.getUserService()).thenThrow(new IllegalStateException("offline"));
+    tenants.addWxMaService("north", ma);
     expectThrows(IllegalStateException.class, () -> MultiTenant.login(tenants, "north", "code"));
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid(" ");
+    when(ma.getWxMaConfig()).thenReturn(config);
+    expectThrows(IllegalStateException.class, () -> MultiTenant.login(tenants, "north", "code"));
+    verify(ma, never()).getUserService();
+    config.setAppid("app-north");
+    WxMaUserService users = mock(WxMaUserService.class);
+    when(ma.getUserService()).thenReturn(users);
+    expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, "north", "null-result"));
+    WxMaJscode2SessionResult session = new WxMaJscode2SessionResult();
+    when(users.getSessionInfo("code")).thenReturn(session);
+    for (String blank : new String[]{null, "", " ", "\u3000"}) {
+      session.setOpenid(blank);
+      expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, "north", "code"));
+    }
+    session.setOpenid("member");
+    assertEquals(MultiTenant.login(tenants, "north", "code").openId, "member");
     assertEquals(WxMaConfigHolder.get(), "default");
-    expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, "missing", "code"));
+  }
+
+  @Test
+  public void sharedTenantsKeepAppIdentityAcrossRequests() throws Exception {
+    WxMaServiceImpl ma = spy(new WxMaServiceImpl());
+    doNothing().when(ma).initHttp();
+    Map<String, WxMaConfig> configs = new HashMap<>();
+    for (String tenant : new String[]{"north", "south"}) {
+      WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+      config.setAppid("app-" + tenant);
+      configs.put(tenant, config);
+    }
+    ma.setMultiConfigs(configs, "south");
+    WxMaMultiServices tenants = new WxMaMultiServicesSharedImpl(ma);
+    WxMaUserService users = mock(WxMaUserService.class);
+    doReturn(users).when(ma).getUserService();
+    WxMaJscode2SessionResult session = new WxMaJscode2SessionResult();
+    session.setOpenid("same-openid");
+    when(users.getSessionInfo("a")).thenReturn(session);
+    when(users.getSessionInfo("b")).thenReturn(session);
+    when(users.getSessionInfo("bad")).thenThrow(new WxErrorException("offline"));
+    MultiTenant.Identity north = MultiTenant.login(tenants, "north", "a");
+    assertEquals(north.tenant, "north");
+    assertEquals(north.appId, "app-north");
+    assertEquals(north.openId, "same-openid");
+    assertEquals(WxMaConfigHolder.get(), "default");
+    expectThrows(IllegalArgumentException.class, () -> MultiTenant.login(tenants, "missing", "unknown"));
+    verify(users, never()).getSessionInfo("unknown");
+    expectThrows(WxErrorException.class, () -> MultiTenant.login(tenants, "north", "bad"));
+    assertEquals(WxMaConfigHolder.get(), "default");
+    MultiTenant.Identity south = MultiTenant.login(tenants, "south", "b");
+    assertEquals(south.tenant, "south");
+    assertEquals(south.appId, "app-south");
+    assertEquals(south.openId, north.openId);
+    assertEquals(WxMaConfigHolder.get(), "default");
+  }
+
+  @Test
+  public void clearSelectionOnFailure() {
     WxMpService mp = mock(WxMpService.class);
     WxMpConfigStorageHolder.set("previous");
     expectThrows(IllegalArgumentException.class, () -> MultiAccount.read(mp, "missing"));
