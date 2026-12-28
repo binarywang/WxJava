@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.api;
 
+import java.util.List;
 import lombok.NonNull;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
@@ -11,6 +12,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 
@@ -202,5 +204,16 @@ public interface WxCpOaMailService {
    */
   default WxCpBaseResp deletePublicMailbox(long id) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持删除公共邮箱");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98002">批量查询公共邮箱详情</a>。
+   *
+   * @param ids 本应用创建的非空公共邮箱ID列表
+   * @return 公共邮箱详情，包含使用权限和别名
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpPublicMailList getPublicMailboxes(List<Long> ids) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持批量查询公共邮箱详情");
   }
 }

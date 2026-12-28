@@ -7,12 +7,14 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import static java.util.Arrays.asList;
 import static java.util.Collections.emptyList;
 import static java.util.Collections.nCopies;
 import static java.util.Collections.singletonList;
@@ -237,5 +239,19 @@ public class WxCpOaMailServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectOverflowingMailboxId() throws Exception {
     service.deletePublicMailbox(4294967296L);
+  }
+
+  @Test
+  public void getPublicMailboxes() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/publicmail/get", "{\"id_list\":[1,3000000000]}"))
+      .thenReturn("{\"errcode\":0,\"list\":[{\"id\":3000000000,\"email\":\"team@example.org\",\"name\":\"团队\","
+        + "\"userid_list\":{\"list\":[\"member\"]},\"department_list\":{\"list\":[1]},\"tag_list\":{\"list\":[2]},"
+        + "\"alias_list\":{\"list\":[\"a@example.org\"]}}]}");
+    WxCpPublicMailList.Mailbox box = service.getPublicMailboxes(asList(1L, 3000000000L)).getList().get(0);
+    assertEquals(box.getId().longValue(), 3000000000L);
+    assertEquals(box.getUserIdList().getList(), singletonList("member"));
+    assertEquals(box.getDepartmentList().getList(), singletonList(1L));
+    assertEquals(box.getTagList().getList(), singletonList(2L));
+    assertEquals(box.getAliasList().getList(), singletonList("a@example.org"));
   }
 }

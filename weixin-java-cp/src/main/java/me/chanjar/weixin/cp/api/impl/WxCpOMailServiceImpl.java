@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -35,6 +37,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
@@ -297,5 +300,16 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     JsonObject body = new JsonObject();
     body.addProperty("id", id);
     return post(EXMAIL_PUBLICMAIL_DELETE, body, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpPublicMailList getPublicMailboxes(List<Long> ids) throws WxErrorException {
+    if (ids == null || ids.isEmpty()) {
+      throw new IllegalArgumentException("公共邮箱ID列表不能为空");
+    }
+    ids.forEach(this::checkMailboxId);
+    JsonObject body = new JsonObject();
+    body.add("id_list", WxCpGsonBuilder.create().toJsonTree(ids));
+    return post(EXMAIL_PUBLICMAIL_GET, body, WxCpPublicMailList.class);
   }
 }
