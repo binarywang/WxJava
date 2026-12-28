@@ -28,4 +28,16 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   public void bookRoomsRejectsInvalidInput() throws Exception {
     service.bookRooms("m", Collections.emptyList(), null);
   }
+
+  @Test
+  public void releaseRooms() throws Exception {
+    expect("/cgi-bin/meeting/rooms/release", "{\"errcode\":0}");
+    service.releaseRooms("m", Arrays.asList("01", "02"));
+    assertBody("{\"meetingid\":\"m\",\"meeting_room_id_list\":[\"01\",\"02\"]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void releaseRoomsRejectsInvalidInput() throws Exception {
+    service.releaseRooms("m", Arrays.asList("01", " "));
+  }
 }

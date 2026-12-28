@@ -612,6 +612,9 @@ public interface WxCpApiPathConsts {
     /** 预定Rooms会议室。 */
     String MEETING_BOOK_ROOMS = "/cgi-bin/meeting/rooms/book";
 
+    /** 释放Rooms会议室。 */
+    String MEETING_RELEASE_ROOMS = "/cgi-bin/meeting/rooms/release";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

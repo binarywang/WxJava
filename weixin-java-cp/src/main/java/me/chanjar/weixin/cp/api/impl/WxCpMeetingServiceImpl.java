@@ -976,4 +976,9 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     return postMeeting(MEETING_BOOK_ROOMS, body, WxCpMeetingRooms.class);
   }
+
+  @Override
+  public void releaseRooms(String meetingId, List<String> roomIds) throws WxErrorException {
+    sendMeeting(MEETING_RELEASE_ROOMS, roomsRequest(meetingId, roomIds));
+  }
 }

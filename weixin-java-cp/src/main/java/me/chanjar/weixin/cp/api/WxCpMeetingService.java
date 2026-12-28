@@ -932,4 +932,17 @@ public interface WxCpMeetingService {
     String meetingId, List<String> roomIds, Boolean subjectVisible) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现预定Rooms会议室");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98792">释放Rooms会议室</a>。
+   * 可一次释放多个已预订的会议室。
+   *
+   * @param meetingId 会议ID
+   * @param roomIds Rooms会议室ID列表
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void releaseRooms(String meetingId, List<String> roomIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现释放Rooms会议室");
+  }
 }
