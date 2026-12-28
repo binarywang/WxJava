@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.api.WxCpOaMailService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
@@ -16,6 +17,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -110,5 +112,19 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
       body.addProperty("limit", limit);
     }
     return post(EXMAIL_APP_GET_MAIL_LIST, body, WxCpMailPage.class);
+  }
+
+  private JsonObject required(String name, String value) {
+    if (StringUtils.isBlank(value)) {
+      throw new IllegalArgumentException(name + " 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty(name, value);
+    return body;
+  }
+
+  @Override
+  public WxCpMailContent readAppMail(String mailId) throws WxErrorException {
+    return post(EXMAIL_APP_READ_MAIL, required("mail_id", mailId), WxCpMailContent.class);
   }
 }

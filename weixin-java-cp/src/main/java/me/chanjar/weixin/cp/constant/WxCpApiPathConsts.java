@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 读取应用邮箱邮件原文。 */
+    String EXMAIL_APP_READ_MAIL = "/cgi-bin/exmail/app/read_mail";
+
     /** 分页查询应用收件箱。 */
     String EXMAIL_APP_GET_MAIL_LIST = "/cgi-bin/exmail/app/get_mail_list";
 

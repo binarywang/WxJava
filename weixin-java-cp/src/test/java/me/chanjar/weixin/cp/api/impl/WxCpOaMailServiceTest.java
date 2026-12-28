@@ -54,4 +54,11 @@ public class WxCpOaMailServiceTest {
     assertTrue(client.getOaMailService() instanceof WxCpOMailServiceImpl);
     assertSame(client.getOaMailService(), client.getOaMailService());
   }
+
+  @Test
+  public void readAppMail() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/app/read_mail", "{\"mail_id\":\"001\"}"))
+      .thenReturn("{\"errcode\":0,\"mail_data\":\"Subject: hello\\r\\n\\r\\n内容\"}");
+    assertEquals(service.readAppMail("001").getMailData(), "Subject: hello\r\n\r\n内容");
+  }
 }

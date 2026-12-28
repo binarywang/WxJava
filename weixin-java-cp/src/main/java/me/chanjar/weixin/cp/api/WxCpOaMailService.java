@@ -4,6 +4,7 @@ import lombok.NonNull;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailContent;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
@@ -68,5 +69,16 @@ public interface WxCpOaMailService {
   default WxCpMailPage listAppMails(
     long beginTime, long endTime, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持分页查询应用收件箱");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97979">读取应用邮箱邮件原文</a>。
+   *
+   * @param mailId 收件箱列表中的邮件ID
+   * @return 未经转换的EML邮件内容
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailContent readAppMail(String mailId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持读取应用邮箱邮件原文");
   }
 }
