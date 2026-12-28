@@ -5,13 +5,13 @@ from pathlib import Path
 import re
 
 if __package__:
-  from .business import RULES, business_review, sites
+  from .business import AUTHORIZATION_METHODS, RULES, business_review, sites
   from .doctor import configuration_entries
   from .reuse import clean, method_ranges
   from .assertions import collect_tests
   from .templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
 else:
-  from business import RULES, business_review, sites
+  from business import AUTHORIZATION_METHODS, RULES, business_review, sites
   from doctor import configuration_entries
   from reuse import clean, method_ranges
   from assertions import collect_tests
@@ -101,7 +101,7 @@ def collect(path, relative, scenarios, evidence, startup):
     ranges = list(method_ranges(source))
     injected = evidence["graph"].add(relative.as_posix(), source, ranges)
   for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected):
-    entries = evidence["business"].setdefault(name, [])
+    entries = evidence["business" if method is not None else "authorizations"].setdefault(name, [])
     entries.append((site, method))
     entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
     del entries[6:]
@@ -436,7 +436,13 @@ def summarize(step, dependency, evidence, resolved):
       if warnings:
         review["phoneOpenIdWarnings"] = warnings
         pending.append("按 business.sites 的 phoneOpenId 核对 getPhoneNumber 第二个参数和当前应用的登录绑定")
-    if scenario in ("mp-oauth", "cp-oauth", "website-login"):
+    if scenario in AUTHORIZATION_METHODS:
+      entry = AUTHORIZATION_METHODS[scenario]
+      locations = evidence["authorizations"].get(scenario, [])
+      review["business"]["authorization"] = {"method": entry, "sites": [site for site, _ in locations[:5]],
+                                              "truncated": len(locations) > 5}
+      if not locations:
+        pending.append(f"未定位 {entry}，请核对授权入口、应用身份、回调地址及 state 的保存路径")
       warnings = sum(site["oauthState"] != "before" for site in review["business"]["sites"])
       if warnings:
         review["oauthStateWarnings"] = warnings

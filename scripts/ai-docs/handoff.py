@@ -104,6 +104,10 @@ def handoff(result, *, env_checklist=False):
       if review.get("phoneOpenIdWarnings"):
         lines.append(f"- {review['phoneOpenIdWarnings']} 处 `getPhoneNumber` 调用缺少或无法确认 OpenID 参数。"
                      "核对 SDK 版本和实际实现，传入当前用户在该小程序绑定的非空 OpenID。")
+      authorization = review.get("business", {}).get("authorization")
+      if authorization and not authorization["sites"]:
+        lines.append(f"- 未定位 `{authorization['method']}`。请核对授权入口和回调是否使用同一应用，"
+                     "检查授权范围和一次性状态的保存路径。")
       if review.get("oauthStateWarnings"):
         lines.append(f"- {review['oauthStateWarnings']} 处授权码兑换前未确认一次性消费 `state`。"
                      "核对原浏览器会话和应用，模拟过期、跨会话与重复回调，确认均不请求微信。")

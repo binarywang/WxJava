@@ -44,8 +44,13 @@ class BusinessTests(unittest.TestCase):
         if name in ("cp-oauth", "mp-oauth", "website-login"):
           self.assertEqual(site["oauthState"], "before")
           self.assertIn("states.consume(", source.splitlines()[site["oauthStateLine"] - 1])
+          authorization = business["authorization"]
+          self.assertEqual(authorization["method"], "buildQrConnectUrl" if name == "website-login" else "buildAuthorizationUrl")
+          start, = authorization["sites"]
+          self.assertIn(authorization["method"], source.splitlines()[start["line"] - 1])
         else:
           self.assertNotIn("oauthState", site)
+          self.assertNotIn("authorization", business)
         for check in business["checks"]:
           self.assertTrue(check["id"] and check["verify"] and check["regression"])
         if name in ("multi-tenant", "multi-account"):
@@ -126,6 +131,58 @@ class Entry {
     self.assertFalse(self.review("miniapp-phone")["business"]["sites"])
     self.java.write_text(self.java.read_text().replace("cn.binarywang.wx.miniapp.api", "example"))
     self.assertFalse(self.review("miniapp-login")["business"]["sites"])
+
+  def test_website_and_mp_share_exchange_but_need_their_own_authorization_entry(self):
+    def review(name, baseline=None):
+      return plan(ROOT, self.root, None, name, {}, review=True, with_snapshot=True, baseline=baseline)
+
+    self.java.write_text(plan(ROOT, None, None, "mp-oauth", {})["steps"][0]["examples"][0])
+    start = self.root / "Start.java"
+    start.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Start {
+  void start(WxMpService website) {
+    // website.buildQrConnectUrl(callback, scope, state);
+    other.buildQrConnectUrl(callback, scope, state);
+    String note = "website.buildQrConnectUrl(private, scope, state)";
+  }
+}""")
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "StartTest.java").write_text(start.read_text().replace("other.", "website."))
+    before = review("website-login")
+    gaps = before["snapshot"]["scenarios"]["website-login"]["gaps"]
+    self.assertEqual((gaps["noSdkSite"], gaps["oauthState"], gaps["missingAuthorizationUrl"]), (0, 0, 1))
+    self.assertIn("buildQrConnectUrl", handoff(before)["markdown"])
+    self.assertFalse(before["steps"][0]["review"]["business"]["authorization"]["sites"])
+    start.write_text(start.read_text().replace("other.", "website."))
+    fixed = review("website-login", before["snapshot"])
+    self.assertEqual([row["metric"] for row in fixed["incremental"]["improvements"]], ["missingAuthorizationUrl"])
+    self.assertEqual(fixed["steps"][0]["review"]["business"]["authorization"]["sites"],
+                     [{"file": "Start.java", "line": 5}])
+    self.java.write_text(plan(ROOT, None, None, "website-login", {})["steps"][0]["examples"][0])
+    self.assertEqual(review("mp-oauth")["snapshot"]["scenarios"]["mp-oauth"]["gaps"]["missingAuthorizationUrl"], 1)
+    start.unlink()
+    self.java.write_text("class Entry {}")
+    removed = review("website-login", fixed["snapshot"])
+    self.assertIn("missingAuthorizationUrl", [row["metric"] for row in removed["incremental"]["regressions"]])
+
+  def test_authorization_locations_are_typed_and_bounded_separately(self):
+    self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void start(WxCpService cp, WxMpService mp) {
+    cp.getOauth2Service().buildAuthorizationUrl(callback, state);
+""" + "    mp.getOAuth2Service().buildAuthorizationUrl(callback, scope, state);\n" * 6 + "  }\n}\n")
+    cp = self.review("cp-oauth")["business"]["authorization"]
+    self.assertEqual(cp["sites"], [{"file": "Entry.java", "line": 5}])
+    self.assertFalse(cp["truncated"])
+    result = plan(ROOT, self.root, None, "mp-oauth", {}, review=True, with_snapshot=True)
+    business = result["steps"][0]["review"]["business"]
+    self.assertEqual([entry["line"] for entry in business["authorization"]["sites"]], [6, 7, 8, 9, 10])
+    self.assertTrue(business["authorization"]["truncated"])
+    self.assertFalse(business["sites"])
+    gaps = result["snapshot"]["scenarios"]["mp-oauth"]["gaps"]
+    self.assertEqual((gaps["noSdkSite"], gaps["truncated"], gaps["missingAuthorizationUrl"]), (1, 1, 0))
 
   def test_state_consumption_is_relative_to_each_exchange(self):
     self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;

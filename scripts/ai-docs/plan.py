@@ -47,7 +47,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
               "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
-              "agentIdType": agent_id_type,
+              "agentIdType": agent_id_type, "authorizations": {},
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:

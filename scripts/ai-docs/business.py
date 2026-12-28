@@ -21,6 +21,8 @@ BINDING = Check("app_identity", ("appId", "openId", "identityPair"),
 STATE = Check("oauth_state", ("state",),
               "换取身份前校验 state 的会话归属、有效期和一次性消费。",
               "过期、跨会话及重复 state 均不触发换取身份。")
+AUTHORIZATION_METHODS = {"mp-oauth": "buildAuthorizationUrl", "cp-oauth": "buildAuthorizationUrl",
+                         "website-login": "buildQrConnectUrl"}
 ORDER = Check("order_amount", ("setOutTradeNo", "setTotal", "setNotifyUrl"),
               "核实订单归属和待支付状态，从本地订单读取整数分金额及订单号，使用服务端通知地址。",
               "客户端价格变化不影响下单金额，客户端回跳不会直接触发发货。")
@@ -297,7 +299,7 @@ def cleanup_in_finally(source, start, end, holder):
   return None
 
 
-def sdk_calls(source, scenarios, ranges):
+def sdk_calls(source, scenarios, ranges, *, include_authorization=False):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
   if not active or "Wx" not in source:
@@ -307,9 +309,12 @@ def sdk_calls(source, scenarios, ranges):
   for sdk, chain, offset, channel, bounds in typed_calls(source, declared, ranges):
     if not bounds or offset < bounds.body:
       continue
+    method = chain.split(".")[-1]
     for name, target in active.items():
       anchor, _ = RULES[name]
-      if chain.split(".")[-1] != anchor or chain not in target.get(sdk, ()):
+      if method != anchor and not (include_authorization and method == AUTHORIZATION_METHODS.get(name)):
+        continue
+      if chain not in target.get(sdk, ()):
         continue
       if not channel or channel["channel"] == CHANNELS.get(name):
         yield name, sdk, chain, offset, channel, bounds
@@ -354,15 +359,20 @@ def oauth_state(source, offset, bounds):
 
 
 def sites(source, relative, scenarios, ranges, injected=None):
-  for name, sdk, _, offset, channel, bounds in sdk_calls(source, scenarios, ranges):
+  for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, include_authorization=True):
+    site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
+    if chain.split(".")[-1] == AUTHORIZATION_METHODS.get(name):
+      # The entry can be in a different controller. Keep it out of callback traces and state counts.
+      yield name, site, None
+      continue
     observed = {}
     if channel:
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     observed.update(observations(source, bounds, RULES[name][1]))
-    site = {"file": relative, "line": source.count("\n", 0, offset) + 1, "observed": observed}
+    site["observed"] = observed
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
-    if name in ("mp-oauth", "cp-oauth", "website-login"):
+    if name in AUTHORIZATION_METHODS:
       site.update(oauth_state(source, offset, bounds))
     if injected and (offset, sdk) in injected:
       site["sdk"] = sdk
