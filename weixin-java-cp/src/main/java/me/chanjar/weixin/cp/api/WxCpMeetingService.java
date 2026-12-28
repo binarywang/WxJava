@@ -323,4 +323,19 @@ public interface WxCpMeetingService {
     String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现导入会议报名信息");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98880">导入网络研讨会报名信息</a>。
+   * 仅适用于已开启报名的会议。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param members 待导入的报名成员，手机号导入须提供国家或地区代码
+   * @return 成功导入的数量、报名ID和电话入会报名码
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentImport importWebinarEnrollments(
+    String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现导入网络研讨会报名信息");
+  }
 }

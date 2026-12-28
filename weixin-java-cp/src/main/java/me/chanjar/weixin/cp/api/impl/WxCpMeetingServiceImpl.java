@@ -337,4 +337,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
     return importMembers(MEETING_IMPORT_ENROLLMENTS, meetingId, members);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentImport importWebinarEnrollments(
+    String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
+    return importMembers(MEETING_IMPORT_WEBINAR_ENROLLMENTS, meetingId, members);
+  }
 }

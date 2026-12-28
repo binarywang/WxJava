@@ -489,6 +489,9 @@ public interface WxCpApiPathConsts {
     /** 导入会议报名信息。 */
     String MEETING_IMPORT_ENROLLMENTS = "/cgi-bin/meeting/enroll/import";
 
+    /** 导入网络研讨会报名信息。 */
+    String MEETING_IMPORT_WEBINAR_ENROLLMENTS = "/cgi-bin/meeting/webinar/enroll/import";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
