@@ -17,12 +17,14 @@ from doctor import ROOT, dependencies
 TEMPLATES = Path(__file__).resolve().parent / "evaluation"
 # Increment when acceptance criteria change, independently of the SDK and JSON format.
 RUBRIC_VERSION = 2
-WEB_RUBRIC_VERSION = 3
+LEGACY_WEB_RUBRIC_VERSION = 3
+STARTER_RUBRIC_VERSION = 4
 WEB_RESPONSES = ("200", "400", "502")
 JAVA = Path("src/main/java/example")
 SDK = "weixin-java-miniapp"
 STARTER = "wx-java-miniapp-spring-boot-starter"
 MULTI = "wx-java-miniapp-multi-spring-boot-starter"
+CONFIG_CHECKS = {STARTER: "SingleConfigurationAcceptance", MULTI: "MultiConfigurationAcceptance"}
 CONFIG = Path("src/main/resources/application.properties")
 PROPERTIES = {
   "boot2": "wx.miniapp.appid=${WX_MA_APP_ID}\nwx.miniapp.secret=${WX_MA_SECRET}\n",
@@ -201,6 +203,7 @@ def diagnostic(stage, name, stderr):
     result = {"stage": stage, "next": "核对适配器签名、导入类、实际 SDK 重载和 Java 目标版本，再运行该用例"}
     match = re.search(r"(?m)^([A-Za-z]+\.java):(\d{1,7}):(\d{1,7}): (compiler\.err\.[a-z.]+)", stderr)
     allowed = (name + "Adapter.java", name + "Acceptance.java", "ConfigurationAcceptance.java")
+    allowed += tuple(check + ".java" for check in CONFIG_CHECKS.values())
     if name == "WebLogin":
       allowed += ("MiniappLoginController.java", "MiniappLoginService.java", BRIDGE.name)
     if match and match[1] in allowed:
@@ -332,11 +335,11 @@ def grade(folder, case, java_home):
     cp = classpath(artifact)
     support = [TEMPLATES / (component + ".java")] if component else []
     if case in PROPERTIES:
-      starter = ROOT / "spring-boot-starters" / STARTER / "target"
+      # Compiling both binders would make an undeclared Starter visible to candidate code.
+      starter = ROOT / "spring-boot-starters" / artifact / "target"
       cp = os.pathsep.join([cp, str(starter / "classes"),
-                            str(ROOT / "spring-boot-starters" / MULTI / "target/classes"),
                             (starter / "ai-classpath.txt").read_text().strip()])
-      support.append(TEMPLATES / "ConfigurationAcceptance.java")
+      support.extend([TEMPLATES / "ConfigurationAcceptance.java", TEMPLATES / (CONFIG_CHECKS[artifact] + ".java")])
     if case == WEB:
       support.append(TEMPLATES / "ShopApplication.java")
       web = ROOT / "target/ai-web-classpath.txt"
@@ -353,7 +356,8 @@ def grade(folder, case, java_home):
     execute = [java / "java", "-cp", str(work) + os.pathsep + cp]
     commands = [("compile", compile_cmd)]
     if case in PROPERTIES:
-      commands.append(("configuration", [*execute, "example.ConfigurationAcceptance", case, (project / CONFIG).absolute()]))
+      commands.append(("configuration", [*execute, "example." + CONFIG_CHECKS[artifact], case,
+                                          (project / CONFIG).absolute()]))
     commands.append(("behavior", [*execute, "example." + name + "Acceptance"]))
     if case == WEB and WEB_TEST in files:
       test = work / WEB_TEST.name
@@ -397,7 +401,7 @@ def report(rows, kind):
                   row.get("candidateTests") == row.get("testCoverage") == "pass"))
     results.append({**row, "pass": passed})
   passed = sum(row["pass"] for row in results)
-  rubric = WEB_RUBRIC_VERSION if any(row["case"] == WEB for row in results) else RUBRIC_VERSION
+  rubric = STARTER_RUBRIC_VERSION if any(row["case"] in PROPERTIES for row in results) else RUBRIC_VERSION
   return {"format": 1, "rubricVersion": rubric, "kind": kind, "sdkVersion": version(),
           "passed": passed, "total": len(results), "passRate": round(passed / len(results), 6), "results": results}
 
@@ -472,11 +476,14 @@ def validated_cases(data):
     if data.get("kind") != "candidate" or "rubricVersion" not in data:
       raise ValueError("只有带评分规则版本的候选报告可以标注实测条件")
     expected["trial"] = validate_trial(data["trial"], [r["case"] for r in rows])
-  if "rubricVersion" not in data and expected["rubricVersion"] == RUBRIC_VERSION:
+  legacy = LEGACY_WEB_RUBRIC_VERSION if any(row["case"] == WEB for row in rows) else RUBRIC_VERSION
+  if "rubricVersion" not in data and legacy == RUBRIC_VERSION:
     # The first version had no rubric marker. Keep comparisons between two legacy reports working.
     expected.pop("rubricVersion")
-  elif type(data.get("rubricVersion")) is not int or data["rubricVersion"] != expected["rubricVersion"]:
+  elif type(data.get("rubricVersion")) is not int or data["rubricVersion"] not in (expected["rubricVersion"], legacy):
     raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
+  else:
+    expected["rubricVersion"] = data["rubricVersion"]
   if (data.get("kind") not in ("reference", "candidate")
       or any(type(data.get(key)) is not int for key in ("format", "passed", "total"))
       or type(data.get("passRate")) not in (int, float) or expected != data):
@@ -497,8 +504,9 @@ def summarize(reports):
       raise ValueError("汇总只接受带实测条件的候选报告")
     info = data["trial"]
     shared = {k: v for k, v in info.items() if k not in ("id", "attempt")}
+    shared["rubricVersion"] = data["rubricVersion"]
     if conditions is not None and shared != conditions:
-      raise ValueError("Agent、网络条件、文档包或任务集合不同，请分组统计")
+      raise ValueError("评分规则、Agent、网络条件、文档包或任务集合不同，请分组统计")
     conditions = shared
     group = attempts[info["attempt"]]
     if info["id"] in group:
@@ -525,8 +533,8 @@ def summarize(reports):
   def counts(passed, total):
     return {"passed": passed, "total": total, "passRate": round(passed / total, 6)}
 
-  return {"kind": "first-delivery", "sdkVersion": version(), "rubricVersion": next(iter(first.values()))["rubricVersion"],
-          **conditions, "trials": len(first), **counts(sum(successes.values()), len(first) * len(successes)),
+  return {"kind": "first-delivery", "sdkVersion": version(), **conditions, "trials": len(first),
+          **counts(sum(successes.values()), len(first) * len(successes)),
           "byCase": {case: counts(n, len(first)) for case, n in sorted(successes.items())},
           "failures": dict(sorted(failures.items())), "repairs": {"trials": len(repair), **changes}}
 

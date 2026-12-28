@@ -506,7 +506,7 @@ class DiagnosticsTest(unittest.TestCase):
         self.assertEqual(result["testCoverage"], "pass" if name == "complete" else "fail")
         scored = report([result], "candidate")
         self.assertEqual(scored["passed"], int(name == "complete"))
-        self.assertEqual(scored["rubricVersion"], 3)
+        self.assertEqual(scored["rubricVersion"], 4)
         self.assertNotIn("private-value", json.dumps(scored))
         self.assertFalse(compare_reports(scored, scored)["regressions"])
 
@@ -529,7 +529,11 @@ class DiagnosticsTest(unittest.TestCase):
     first["trial"] = trial_info("web", "tool", "offline", "first", self.trial_bundle(), ["boot2-web"])
     repair["trial"] = {**first["trial"], "attempt": "repair"}
     totals = summarize([first, repair])
-    self.assertEqual(totals["rubricVersion"], 3)
+    self.assertEqual(totals["rubricVersion"], 4)
+    old = dict(first, rubricVersion=3)
+    self.assertEqual(compare_reports(old, old)["passRateDelta"], 0)
+    with self.assertRaisesRegex(ValueError, "评分规则"):
+      compare_reports(old, first)
     self.assertEqual(totals["failures"], {"testCoverage": 1})
     self.assertEqual(totals["repairs"]["improvements"], 1)
     for invalid in (None, {"200": "detected"}, {**checks, "401": "detected"},
@@ -716,6 +720,28 @@ dependencies {
     self.assertNotIn("notAnApi", json.dumps(result))
     self.assertNotIn(str(self.root), json.dumps(result))
 
+  def test_only_the_declared_starter_is_available(self):
+    folder = self.root.parent / "isolated"
+    cases = {
+      "boot2": ("LoginAdapter.java", "WxMaMultiProperties"),
+      "boot2-web": ("wxjava/MiniappLoginService.java", "WxMaMultiProperties"),
+      "multi": ("LoginAdapter.java", "WxMaProperties"),
+      "multi-tenant": ("TenantLoginAdapter.java", "WxMaProperties"),
+    }
+    prepare(folder, True, cases)
+    for case, (path, missing_type) in cases.items():
+      with self.subTest(case=case):
+        source = folder / case / JAVA / path
+        statement = f"import com.binarywang.spring.starter.wxjava.miniapp.properties.{missing_type};"
+        source.write_text(source.read_text().replace("\n", f"\n{statement}\n", 1))
+        row = grade(folder, case, os.environ["JAVA_HOME"])
+        self.assertTrue(row["dependencies"] and row["scope"])
+        self.assertEqual(row["compile"], "fail")
+        self.assertEqual(row["configuration"], "not_run")
+        self.assertEqual(row["behavior"], "not_run")
+        error, = row["diagnostics"]
+        self.assertEqual((error["stage"], error["file"], error["line"]), ("compile", source.name, 2))
+
   def test_configuration_mistakes(self):
     for case, correct, broken in (("boot2", "wx.miniapp.", "wx.ma."),
                                   ("multi", "WX_NORTH_SECRET", "WX_SOUTH_SECRET")):
@@ -806,6 +832,21 @@ dependencies {
     for invalid in (True, "2", 99):
       with self.assertRaises(ValueError):
         compare_reports(current, dict(current, rubricVersion=invalid))
+
+  def test_starter_reports_keep_legacy_comparisons_but_do_not_mix_scores(self):
+    row = dict(case="multi", dependencies=True, scope=True, compile="pass", behavior="pass", configuration="pass")
+    current = report([row], "candidate")
+    self.assertEqual(current["rubricVersion"], 4)
+    previous = dict(current, rubricVersion=2)
+    self.assertEqual(compare_reports(previous, previous)["passRateDelta"], 0)
+    with self.assertRaisesRegex(ValueError, "评分规则"):
+      compare_reports(previous, current)
+    trial = trial_info("run-1", "tool", "offline", "first", self.trial_bundle(), ["multi"])
+    previous["trial"] = trial
+    current["trial"] = dict(trial, id="run-2")
+    self.assertEqual(summarize(iter([previous]))["rubricVersion"], 2)
+    with self.assertRaisesRegex(ValueError, "评分规则"):
+      summarize(iter([previous, current]))
 
   def test_comparison_rejects_malformed_results(self):
     row = dict(case="java", dependencies=True, scope=True, compile="pass", behavior="pass",

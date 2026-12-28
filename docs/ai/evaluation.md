@@ -76,6 +76,8 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 `boot2` 和 `multi` 还要求在 `src/main/resources/application.properties` 写入任务指定的环境变量占位符。验收使用实际 Starter 的属性类及 Spring Boot Binder。单账号检查 AppID 和 Secret，多账号检查 north 和 south 的映射、账号隔离与占位符。漏配、前缀错误、重复属性和串用密钥都会影响评分。
 
+编译和运行时，`boot2`、`boot2-web` 只加载单账号 Starter，`multi`、`multi-tenant` 只加载多账号 Starter。即便构建文件里的坐标正确，导入另一种 Starter 独有的类仍会导致 `compile` 失败。请根据诊断中的文件和行号修正导入及调用，保留任务要求的账号模式。评分器使用预先构建的类路径，实际项目仍需单独运行构建和测试。
+
 ## 小程序多租户登录
 
 默认用例 `multi` 已由调用方选好服务。要评测 Agent 能否根据可信租户选择服务、隔离业务会话并清理线程上下文，单独运行 `multi-tenant`。这是 [Java 8 适配器任务](../../scripts/ai-docs/evaluation/TenantLogin.md)，项目已包含 [TenantSessions](../../scripts/ai-docs/evaluation/TenantSessions.java) 和 Spring Boot 2 依赖。
@@ -254,7 +256,9 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 
 比较要求评测类型、SDK 版本和用例集合一致。使用同一版任务和评分器。查看 `passRateDelta`、退步用例 `regressions`、改善用例 `improvements` 和持续失败的 `stillFailing`。即使总通过率持平，任何用例由通过变为失败，compare 也会返回 1。报告不可比时返回 2。工具会复算结果，拒绝把字符串当成布尔值、把布尔值当成计数，以及编译未通过却有行为测试结果等矛盾记录。
 
-报告中的 `rubricVersion` 表示评分规则版本。默认 12 组沿用第 2 版，检查既有账号归属和依赖范围。包含 `boot2-web` 的报告使用第 3 版，增加了候选测试的响应码检查。仅不含 Web 用例且都缺少版本字段的两份旧报告仍可互相比较。不同版本不能混用。请保留旧报告和首轮源码，用同一版任务与评分器复测并另存新报告。
+报告中的 `rubricVersion` 表示评分规则版本。默认 12 组以及任何包含 `boot2`、`boot2-web`、`multi` 或 `multi-tenant` 的评测使用第 4 版，按账号模式隔离 Starter。`boot2-web` 保留第 3 版加入的候选测试响应码检查。其余用例单独评测时沿用第 2 版。
+
+旧报告仍可同版比较，包括两份都缺少版本字段且不含 Web 用例的报告。比较或汇总时不能混用不同版本。旧评分器可能误放行引用另一种 Starter 的代码，建议保留旧报告和首轮源码，用同一版任务与评分器复测并另存新报告。
 
 ### 定位失败并复测
 
