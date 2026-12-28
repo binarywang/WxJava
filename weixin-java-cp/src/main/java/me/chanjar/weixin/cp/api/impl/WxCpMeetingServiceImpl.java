@@ -1595,4 +1595,18 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.add("layout_list", WxCpGsonBuilder.create().toJsonTree(layouts));
     return postMeeting(MEETING_ADD_ADVANCED_LAYOUTS, body, WxCpMeetingLayouts.class);
   }
+
+  @Override
+  public void updateAdvancedLayout(
+    String meetingId, String layoutId, WxCpMeetingAdvancedLayout layout) throws WxErrorException {
+    checkLayoutId(layoutId, false);
+    checkAdvancedLayout(layout, true);
+    JsonObject body = meetingRequest(meetingId);
+    body.addProperty("layout_id", layoutId);
+    if (layout.getLayoutName() != null) {
+      body.addProperty("layout_name", layout.getLayoutName());
+    }
+    body.add("page_list", WxCpGsonBuilder.create().toJsonTree(layout.getPageList()));
+    sendMeeting(MEETING_UPDATE_ADVANCED_LAYOUT, body);
+  }
 }

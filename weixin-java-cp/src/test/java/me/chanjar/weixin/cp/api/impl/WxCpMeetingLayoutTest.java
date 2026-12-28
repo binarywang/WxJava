@@ -118,4 +118,28 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
     layout.getPageList().get(0).setEnablePolling(false);
     service.addAdvancedLayouts("m", Collections.singletonList(layout));
   }
+
+  @Test
+  public void updateAdvancedLayout() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/update", "{\"errcode\":0}");
+    service.updateAdvancedLayout("m", "02", advanced());
+    assertBody("{\"layout_name\":\"轮询\",\"page_list\":[{\"layout_template_id\":\"t\","
+      + "\"enable_polling\":true,\"polling_setting\":{\"polling_interval_unit\":1,"
+      + "\"polling_interval\":5,\"ignore_user_novideo\":false,\"ignore_user_absence\":true},"
+      + "\"user_seat_list\":[{\"grid_id\":\"02\",\"grid_type\":1,\"video_type\":3,"
+      + "\"user_list\":[{\"tmp_openid\":\"x\",\"nick_name\":\"QQ==\"},{\"userid\":\"u\","
+      + "\"nick_name\":\"Qg==\"}]}]}],\"meetingid\":\"m\",\"layout_id\":\"02\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updateAdvancedLayoutRejectsInvalidInput() throws Exception {
+    service.updateAdvancedLayout("m", "02", null);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void updateRequiresExplicitPollingFlag() throws Exception {
+    WxCpMeetingAdvancedLayout layout = advanced();
+    layout.getPageList().get(0).setEnablePolling(null);
+    service.updateAdvancedLayout("m", "02", layout);
+  }
 }

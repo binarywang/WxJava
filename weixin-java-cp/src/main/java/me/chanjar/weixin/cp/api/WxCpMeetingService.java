@@ -1479,4 +1479,19 @@ public interface WxCpMeetingService {
     String meetingId, List<WxCpMeetingAdvancedLayout> layouts) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现添加会议高级布局");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98868">修改会议高级布局</a>。
+   * 仅支持全量修改。会议正在使用的布局自动更新，成员个性布局需重新应用。
+   *
+   * @param meetingId 会议ID
+   * @param layoutId 布局ID
+   * @param layout 完整布局定义，各页须指定轮询开关
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void updateAdvancedLayout(
+    String meetingId, String layoutId, WxCpMeetingAdvancedLayout layout) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现修改会议高级布局");
+  }
 }
