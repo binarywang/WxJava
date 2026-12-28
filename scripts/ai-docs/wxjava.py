@@ -43,6 +43,16 @@ PRIOR_ORDER = (rf"(?:{PAY_CONTEXT}(?:订单已经?创建|已经?下单|下单(?:
 ORDER_FOLLOWUP = re.compile(
   rf"{PRIOR_ORDER}[，,]?(?:想知道|如何|怎么|只需|只要|只|仅)?"
   rf"(?:支付查单|查单|{READ}(?:订单|交易)(?:状态|结果)?|是否已?支付成功)")
+RECIPIENT = r"(?:用户|买家|客户|付款人)"
+SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
+PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
+# Consume only an event qualifying an outbound message. Explicit operations remain separate choices.
+MESSAGE_CONTEXT = re.compile(
+  rf"(?P<operation>申请|发起|提交|{READ})?{PAY_EVENT}"
+  rf"(?:(?:之?后|时)[，,]?(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)|后?通知给?{RECIPIENT}[，,]?(?:使用|通过|用))"
+  r"(?=(?:小程序)?订阅消息|(?:公众号)?模板消息)")
+USER_NOTICE = re.compile(
+  rf"{PAY_EVENT}(?:之?后|时)?[，,]?(?:通知给?{RECIPIENT}|{SEND_TO}通知)|{SEND_TO}{PAY_EVENT}通知")
 
 
 def normalized(value):
@@ -66,7 +76,8 @@ def refund_terms(text):
 
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
-  original = normalized(query)
+  original = re.sub(r"小程序(?:发送|推送|发)?订阅通知", "小程序订阅消息", normalized(query))
+  original = MESSAGE_CONTEXT.sub(lambda m: m[0] if m["operation"] else "", original)
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
@@ -90,12 +101,15 @@ def search(query, root=ROOT):
     if re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
       return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
               "candidates": ["pay-notify"]}
-    if (re.search(r"通知(?:给)?(?:用户|买家|客户|付款人)", original)
-        or re.search(r"(?:给|向)(?:用户|买家|客户|付款人)(?:发送|推送)?支付回调", text)):
-      return {"question": "要接收商户服务端支付通知，还是向用户发送小程序订阅消息或公众号模板消息？",
-              "candidates": ["pay-notify", "miniapp-subscribe", "mp-template"]}
     if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):
       return {"topic": "payment", "question": "下单和支付通知使用哪种商户模式与支付协议？", "candidates": []}
+  notice = USER_NOTICE.search(original)
+  if notice or ("支付回调" in text and (re.search(rf"通知给?{RECIPIENT}", original)
+                                     or re.search(rf"{SEND_TO}支付回调", text))):
+    refund = notice is not None and "退款" in notice[0]
+    kind = "退款" if refund else "支付"
+    return {"question": f"要接收商户服务端{kind}通知，还是向用户发送小程序订阅消息或公众号模板消息？",
+            "candidates": ["pay-refund-notify" if refund else "pay-notify", "miniapp-subscribe", "mp-template"]}
   if root != ROOT and ("退款" in text or "refund" in text or "支付查单" in text
                        or "queryorderv3" in text or "payorderquery" in text):
     current = search(query)

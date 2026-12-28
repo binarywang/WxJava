@@ -150,6 +150,32 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(question["id"], "topic")
       self.assertNotIn("steps", question)
 
+  def test_user_messages_after_payment_do_not_trigger_merchant_operations(self):
+    for scenario, method, phrases in (
+        ("miniapp-subscribe", "sendSubscribeMsg",
+         ("小程序发订阅通知", "小程序支付成功后给用户发订阅消息", "微信支付完成后，向客户推送小程序订阅消息",
+          "退款完成后给用户发小程序订阅通知", "小程序支付退款成功后发送订阅消息",
+          "支付成功通知用户，使用小程序订阅消息", "微信退款成功后给买家发订阅消息")),
+        ("mp-template", "sendTemplateMsg",
+         ("公众号支付完成后给用户发送模板消息", "退款成功后推送公众号模板消息"))):
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          result = plan(ROOT, None, None, phrase, {})
+          self.assertEqual(result.get("topic"), scenario, result.get("choices"))
+          step, = result["steps"]
+          self.assertIn("." + method + "(", step["examples"][0])
+    for phrase, callback in (("退款成功通知用户", "pay-refund-notify"), ("给买家发送退款结果通知", "pay-refund-notify"),
+                             ("微信支付退款完成后通知客户", "pay-refund-notify"), ("小程序支付后给用户发通知", "pay-notify"),
+                             ("微信支付异步通知给用户", "pay-notify")):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(set(result["choices"]), {callback, "miniapp-subscribe", "mp-template"})
+        self.assertNotIn("steps", result)
+    for phrase, other in (("小程序支付和订阅消息", "pay-jsapi"), ("处理支付回调后发送订阅消息", "pay-notify"),
+                          ("申请退款后给用户发订阅消息", "pay-refund"), ("退款回调和订阅消息", "pay-refund-notify")):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {other, "miniapp-subscribe"})
+
   def test_missing_payment_notification_guide_cannot_fall_back_to_order(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

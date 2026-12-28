@@ -137,6 +137,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for phrase, scenario, method in (("小程序支付订单查询", "pay-order-query", "queryOrderV3"),
                                      ("小程序支付下单超时，只查支付结果", "pay-order-query", "queryOrderV3"),
                                      ("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
+                                     ("微信支付完成后发小程序订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
+                                     ("退款成功后给用户发订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
                                      ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("小程序支付退款查询", "pay-refund-query", "refundQueryV3"),
