@@ -800,5 +800,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98401">停止云录制事件</a>。 */
     public static final String STOP_RECORDING = "stop_recording";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98402">云录制已完成事件</a>。 */
+    public static final String RECORDING_COMPLETE = "recording_complete";
   }
 }

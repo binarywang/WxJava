@@ -20,6 +20,7 @@ public class WxCpMeetingChangeTest {
   public Object[][] meetingChanges() {
     return new Object[][]{
       {"stop_recording", WxCpConsts.MeetingChangeType.STOP_RECORDING},
+      {"recording_complete", WxCpConsts.MeetingChangeType.RECORDING_COMPLETE},
     };
   }
 
