@@ -1,5 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.customs.DeclarationQueryRequest;
+import com.github.binarywang.wxpay.bean.customs.DeclarationQueryResult;
 import com.github.binarywang.wxpay.bean.customs.DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.DeclarationResult;
 import com.github.binarywang.wxpay.bean.customs.VerifyCertificateRequest;
@@ -86,5 +88,24 @@ public class GlobalCustomDeclarationTest {
       assertFalse(request.toString().contains("测试姓名"));
       assertFalse(request.toString().contains("test-id"));
     }
+  }
+
+  @Test
+  public void encodesCustomsQueryAndOmitsUnsetPagination() throws Exception {
+    RecordingV3PayService client = new RecordingV3PayService();
+    client.response = "{\"total_count\":1,\"data\":[{\"mch_customs_no\":\"no\","
+      + "\"state\":\"SUCCESS\",\"sub_order_id\":\"sub-1\"}]}";
+    DeclarationQueryRequest request = DeclarationQueryRequest.builder().appid("app").mchid("merchant")
+      .orderType("out_trade_no").orderNo("a|b+&").customs("NINGBO").offset("").build();
+    DeclarationQueryResult result = client.getCustomDeclarationService().query(request);
+    String url = "https://apihk.mch.weixin.qq.com/v3/global/customs/orders?appid=app&mchid=merchant"
+      + "&order_type=out_trade_no&order_no=a%7Cb%2B%26&customs=NINGBO";
+    assertEquals(client.method, "GET");
+    assertEquals(client.url, url);
+    assertEquals(result.getTotalCount().intValue(), 1);
+    assertEquals(result.getData().get(0).getMerchantCustomsNo(), "no");
+    assertEquals(result.getData().get(0).getState(), "SUCCESS");
+    client.getCustomDeclarationService().query(request.setOffset("0").setLimit("20"));
+    assertEquals(client.url, url + "&offset=0&limit=20");
   }
 }

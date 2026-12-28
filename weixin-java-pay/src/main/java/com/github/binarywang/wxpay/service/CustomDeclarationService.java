@@ -29,14 +29,12 @@ public interface CustomDeclarationService {
   DeclarationResult declare(DeclarationRequest request) throws WxPayException;
 
   /**
-   * <pre>
-   * 报关查询API
-   * 文档地址: <a href="https://pay.weixin.qq.com/wiki/doc/api/wxpay/ch/declarecustom_ch/chapter3_3.shtml">...</a>
-   * </pre>
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013025131">报关查询</a>。
+   * 按订单号类型传原始订单号。SDK 负责 URL 编码，分页参数不填时使用平台默认值。
    *
-   * @param request the request
-   * @return 返回数据 declaration query result
-   * @throws WxPayException the wx pay exception
+   * @param request 应用、商户、订单号类型、订单号、海关及可选分页参数
+   * @return 申报总数及本页各子订单的报关状态
+   * @throws WxPayException 请求失败或参数处理异常
    */
   DeclarationQueryResult query(DeclarationQueryRequest request) throws WxPayException;
 

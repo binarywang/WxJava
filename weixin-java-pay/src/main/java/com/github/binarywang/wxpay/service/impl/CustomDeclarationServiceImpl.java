@@ -59,17 +59,14 @@ public class CustomDeclarationServiceImpl implements CustomDeclarationService {
 
   @Override
   public DeclarationQueryResult query(DeclarationQueryRequest request) throws WxPayException {
-    String url = String.format("%s/orders?appid=%s&mchid=%s&order_type=%s&order_no=%s&customs=%s&offset=%s&limit=%s",
-      DECLARATION_BASE_URL,
-      request.getAppid(),
-      request.getMchid(),
-      request.getOrderType(),
-      request.getOrderNo(),
-      request.getCustoms(),
-      request.getOffset(),
-      request.getLimit()
-    );
-    String result = this.payService.getV3(url);
+    JsonObject query = parameters(request);
+    if (StringUtils.isBlank(request.getOffset())) {
+      query.remove("offset");
+    }
+    if (StringUtils.isBlank(request.getLimit())) {
+      query.remove("limit");
+    }
+    String result = payService.getV3(url("/v3/global/customs/orders") + GlobalPayUtils.query(query));
     return GSON.fromJson(result, DeclarationQueryResult.class);
   }
 
