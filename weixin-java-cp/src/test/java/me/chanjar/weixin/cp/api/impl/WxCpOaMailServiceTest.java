@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -266,5 +267,19 @@ public class WxCpOaMailServiceTest {
     assertNull(box.getAliasList());
     when(cp.get(url, "fuzzy=0")).thenReturn("{\"errcode\":0,\"list\":[]}");
     assertTrue(service.searchPublicMailboxes(false, null).getList().isEmpty());
+  }
+
+  @Test
+  public void batchAddMailVip() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/vip/batch_add", "{\"userid_list\":[\"a\",\"b\"]}"))
+      .thenReturn("{\"errcode\":0,\"succ_userid_list\":[\"a\"],\"fail_userid_list\":[\"b\"]}");
+    WxCpMailVipResult result = service.batchAddMailVip(asList("a", "b"));
+    assertEquals(result.getSuccUserIdList(), singletonList("a"));
+    assertEquals(result.getFailUserIdList(), singletonList("b"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectTooManyMailVipMembers() throws Exception {
+    service.batchAddMailVip(nCopies(101, "member"));
   }
 }

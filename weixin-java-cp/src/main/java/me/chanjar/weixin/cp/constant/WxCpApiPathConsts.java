@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 批量分配邮箱高级功能。 */
+    String EXMAIL_VIP_BATCH_ADD = "/cgi-bin/exmail/vip/batch_add";
+
     /** 搜索公共邮箱。 */
     String EXMAIL_PUBLICMAIL_SEARCH = "/cgi-bin/exmail/publicmail/search";
 

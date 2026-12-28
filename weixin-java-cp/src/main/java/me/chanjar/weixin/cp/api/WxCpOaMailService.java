@@ -12,6 +12,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -227,5 +228,17 @@ public interface WxCpOaMailService {
    */
   default WxCpPublicMailList searchPublicMailboxes(boolean fuzzy, String email) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持搜索公共邮箱");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99316">批量分配邮箱高级功能</a>。
+   * 仅已授权的自建应用可调用。接口成功时仍应检查失败列表。
+   *
+   * @param userIds 应用可见范围内的1至100个成员用户ID
+   * @return 成功和失败的成员列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMailVipResult batchAddMailVip(List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持批量分配邮箱高级功能");
   }
 }

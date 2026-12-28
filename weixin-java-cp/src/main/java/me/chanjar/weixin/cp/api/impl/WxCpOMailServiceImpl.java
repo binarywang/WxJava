@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpPublicMailResult;
@@ -40,6 +41,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBL
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -317,5 +319,20 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpPublicMailList searchPublicMailboxes(boolean fuzzy, String email) throws WxErrorException {
     return get(EXMAIL_PUBLICMAIL_SEARCH, searchQuery(fuzzy, "email", email), WxCpPublicMailList.class);
+  }
+
+  private JsonObject vipBody(List<String> userIds) {
+    if (userIds == null || userIds.isEmpty() || userIds.size() > 100
+      || userIds.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("请指定1到100个非空成员用户ID");
+    }
+    JsonObject body = new JsonObject();
+    body.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
+    return body;
+  }
+
+  @Override
+  public WxCpMailVipResult batchAddMailVip(List<String> userIds) throws WxErrorException {
+    return post(EXMAIL_VIP_BATCH_ADD, vipBody(userIds), WxCpMailVipResult.class);
   }
 }
