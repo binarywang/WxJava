@@ -29,4 +29,14 @@ public interface BrandCardService {
   BrandCardPublication publishConfig(
     BrandCardApplication application, String publishType, String scheduledPublishTime)
     throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016475172">撤销商家名片配置申请</a>。
+   * 仅可撤销未发布的申请，撤销后重新配置须更换业务申请编号。
+   *
+   * @param application 品牌ID必填，业务申请编号和微信支付申请单号二选一
+   * @return 被撤销的申请单和状态
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardConfigStatus cancelConfig(BrandCardApplication application) throws WxPayException;
 }

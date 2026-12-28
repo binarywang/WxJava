@@ -125,4 +125,19 @@ public class BrandCardServiceTest {
   public void rejectsAmbiguousApplication() throws Exception {
     service.publishConfig(byCode().setApplymentId("0002"), "IMMEDIATE_PUBLISH", null);
   }
+
+  @Test
+  public void cancelsUnpublishedConfig() throws Exception {
+    client.expect("POST", "/v3/brand/card/card-configs/cancel-applyment",
+      "{\"business_code\":\"code_1\",\"applyment_id\":\"0002\",\"brand_id\":\"01\",\"applyment_state\":\"CANCELED\"}");
+    BrandCardConfigStatus result = service.cancelConfig(byId());
+    assertEquals(client.body.toString(), "{\"applyment_id\":\"0002\",\"brand_id\":\"01\"}");
+    assertEquals(result.getBusinessCode(), "code_1");
+    assertEquals(result.getApplymentState(), "CANCELED");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMissingApplicationIdAndCode() throws Exception {
+    service.cancelConfig(new BrandCardApplication().setBrandId("01"));
+  }
 }
