@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -191,5 +192,25 @@ public interface WxCpMeetingService {
     String meetingRoomId, String roomsId, Long startTime, Long endTime, String cursor, Integer limit)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室下的会议列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98156">获取已参会成员列表</a>。
+   * 支持预约会议及网络研讨会。周期性会议的时间过滤不生效，请使用游标分页。
+   *
+   * @param meetingId 会议ID
+   * @param subMeetingId 周期性会议必填子会议ID，普通会议可传null
+   * @param startTime 可选，起始Unix秒
+   * @param endTime 可选，结束Unix秒，指定区间最多31天
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，每页最多100条
+   * @return 已参会成员及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingAttendees getAttendees(
+    String meetingId, String subMeetingId, Long startTime, Long endTime, String cursor, Integer limit)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取已参会成员列表");
   }
 }

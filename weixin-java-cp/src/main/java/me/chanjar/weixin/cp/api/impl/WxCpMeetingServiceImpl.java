@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -203,5 +204,18 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     timeRange(body, startTime, endTime, 90);
     page(body, cursor, limit, 20);
     return postMeeting(MEETING_GET_ROOM_MEETINGS, body, WxCpRoomMeetings.class);
+  }
+
+  @Override
+  public WxCpMeetingAttendees getAttendees(
+    String meetingId, String subMeetingId, Long startTime, Long endTime, String cursor, Integer limit)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (subMeetingId != null) {
+      body.addProperty("sub_meetingid", subMeetingId);
+    }
+    timeRange(body, startTime, endTime, 31);
+    page(body, cursor, limit, 100);
+    return postMeeting(MEETING_GET_ATTENDEES, body, WxCpMeetingAttendees.class);
   }
 }

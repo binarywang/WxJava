@@ -465,6 +465,9 @@ public interface WxCpApiPathConsts {
     /** 获取Rooms会议室下的会议列表。 */
     String MEETING_GET_ROOM_MEETINGS = "/cgi-bin/meeting/rooms/list_meetings";
 
+    /** 获取已参会成员列表。 */
+    String MEETING_GET_ATTENDEES = "/cgi-bin/meeting/get_attendee_list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

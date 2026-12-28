@@ -6,6 +6,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -190,5 +191,30 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksRoomMeetingLimit() throws Exception {
     service.getRoomMeetings(null, "device", null, null, null, 21);
+  }
+
+  @Test
+  public void readsAttendeeHistory() throws Exception {
+    expect("/cgi-bin/meeting/get_attendee_list", "{\"next_cursor\":\"next\",\"has_more\":true,\"attendees\":["
+      + "{\"tmp_openid\":\"tmp\",\"quit_time\":\"4000000001\",\"webinar_role\":4,"
+      + "\"net\":\"WIFI\",\"video_state\":false,\"customer_data\":\"data\"}]}");
+    WxCpMeetingAttendees result = service.getAttendees("01", "sub", 1L, 31 * 86400L + 1, "page", 100);
+    assertEquals(body.get("sub_meetingid").getAsString(), "sub");
+    assertEquals(body.get("start_time").getAsLong(), 1L);
+    assertEquals(body.get("end_time").getAsLong(), 31 * 86400L + 1);
+    assertEquals(body.get("limit").getAsInt(), 100);
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingAttendees.Attendee member = result.getAttendees().get(0);
+    assertEquals(member.getTmpOpenId(), "tmp");
+    assertEquals(member.getQuitTime(), "4000000001");
+    assertEquals(member.getWebinarRole().intValue(), 4);
+    assertEquals(member.getNet(), "WIFI");
+    assertFalse(member.getVideoState());
+    assertEquals(member.getCustomerData(), "data");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksAttendeeTimeRange() throws Exception {
+    service.getAttendees("01", null, 0L, 31 * 86400L + 1, null, 100);
   }
 }
