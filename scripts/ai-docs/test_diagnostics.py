@@ -941,6 +941,29 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_mp_menu_requires_approval_backup_and_readback(self):
+    self.assert_optional_exercise("mp-menu", "MenuRelease", "MenuChanges", "菜单", [
+      ("return wx.getMenuService().menuGet();", "wx.getMenuService().menuDelete(); return wx.getMenuService().menuGet();"),
+      ("blank(changeId)", "false"),
+      ("claim(operator, appId", 'claim("admin", appId'),
+      ("claim(operator, appId", 'claim(operator, "app"'),
+      ("appId, changeId);", 'appId, "change");'),
+      ("previous == null ? null : previous.toJson()", "null"),
+      ("previous == null ? null : previous.toJson()", "previous.toJson()"),
+      ("previous.toJson()", "previous.getMenu().toString()"),
+      ("WxMenu.fromJson(change.approvedJson)", "WxMenu.fromJson(previous.toJson())"),
+      ("menuCreate(approved)", "menuCreate(approved.toJson())"),
+      ("wx.getMenuService().menuCreate(approved);", "if (wx.getMenuService().menuCreate(approved) == null) return false;"),
+      ("WxMpMenu actual = preview(wx);", "WxMpMenu actual = previous;"),
+      ("actual != null && ", ""),
+      ("actual.getMenu() != null", "true"),
+      ("approved.getButtons().equals(actual.getMenu().getButtons())",
+       "approved.getButtons().size() == actual.getMenu().getButtons().size()"),
+      ("approved.getButtons().equals(actual.getMenu().getButtons())",
+       "approved.getButtons().containsAll(actual.getMenu().getButtons())"),
+      ("approved.getButtons().equals(actual.getMenu().getButtons())",
+       "approved.getButtons().get(0).equals(actual.getMenu().getButtons().get(0))")])
+
   def test_mp_tags_confirms_only_successful_batches(self):
     self.assert_optional_exercise("mp-tags", "Tagging", "TagJobs", "标签", [
       ("blank(operator)", "false"),

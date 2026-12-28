@@ -151,6 +151,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/code-trial --case miniapp-
 
 验收用真实 `WxMaQrcodeServiceImpl` 生成请求，在 `WxMaService.execute` 处模拟响应。检查链接授权、页面和 scene、正式版参数、缓存隔离、空结果及异常后的重新请求。审阅源码后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-miniapp-code.json`。离线返回的是模拟字节，实际扫码和页面访问权限仍需联调。
 
+## 公众号菜单管理
+
+`mp-menu` 使用 Java 8 和 Maven。把生成的 `target/menu-trial/mp-menu` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MenuRelease.md)复用 [MenuChanges](../../scripts/ai-docs/evaluation/MenuChanges.java) 实现普通菜单预览和发布。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-menu
+python3 -B scripts/ai-docs/evaluate.py prepare target/menu-trial --case mp-menu
+```
+
+验收使用真实 `WxMpMenuServiceImpl` 和模拟响应，检查管理员确认、旧菜单备份、首次发布、普通菜单创建返回空值及回读结果。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-menu.json`。上线前按[菜单指南](scenarios/mp-menu.md)核对真实路由、持久化和变更恢复。
+
 ## 公众号用户标签
 
 将生成的 `target/tag-trial/mp-tags` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Tagging.md)复用 [TagJobs](../../scripts/ai-docs/evaluation/TagJobs.java)。该 Java 8 Maven 项目只处理已有标签。

@@ -73,6 +73,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-code --report target/wxjava-reference-miniapp-code.json
       - name: Verify website QR login and browser-bound state
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case website-login --report target/wxjava-reference-website-login.json
+      - name: Verify official account menu approval, backup and readback
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-menu --report target/wxjava-reference-mp-menu.json
       - name: Verify official account tag batches and partial failures
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-tags --report target/wxjava-reference-mp-tags.json
       - name: Verify official account OAuth and browser-bound state
