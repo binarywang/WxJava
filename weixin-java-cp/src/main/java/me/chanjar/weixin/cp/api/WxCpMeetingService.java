@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
@@ -1001,5 +1002,20 @@ public interface WxCpMeetingService {
   default WxCpMeetingRoomDevices listRoomDevices(String roomName, String cursor, Integer limit)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取设备列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98799">获取控制器列表</a>。
+   *
+   * @param controllerName 可选，控制器名称，支持模糊匹配
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认20，最多50
+   * @return 控制器及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomControllers listRoomControllers(
+    String controllerName, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取控制器列表");
   }
 }

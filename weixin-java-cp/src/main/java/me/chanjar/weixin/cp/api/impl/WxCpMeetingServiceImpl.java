@@ -38,6 +38,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
@@ -1024,5 +1025,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     throws WxErrorException {
     JsonObject body = roomPage("meeting_room_name", roomName, cursor, limit);
     return postMeeting(MEETING_LIST_ROOM_DEVICES, body, WxCpMeetingRoomDevices.class);
+  }
+
+  @Override
+  public WxCpMeetingRoomControllers listRoomControllers(
+    String controllerName, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = roomPage("controller_name", controllerName, cursor, limit);
+    return postMeeting(MEETING_LIST_ROOM_CONTROLLERS, body, WxCpMeetingRoomControllers.class);
   }
 }

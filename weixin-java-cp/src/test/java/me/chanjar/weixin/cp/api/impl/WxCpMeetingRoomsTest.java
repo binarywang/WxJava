@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
@@ -133,5 +134,27 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listRoomDevicesRejectsInvalidInput() throws Exception {
     service.listRoomDevices(null, null, 0);
+  }
+
+  @Test
+  public void listRoomControllers() throws Exception {
+    expect("/cgi-bin/meeting/rooms/list_controllers", "{\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"controller_info_list\":[{\"rooms_id\":\"02\",\"controller_name\":\"panel\","
+      + "\"manufacture_name\":\"vendor\",\"framework_version\":\"1.0\",\"status\":\"0\","
+      + "\"mem_usage\":\"12%\"}]}");
+    WxCpMeetingRoomControllers result = service.listRoomControllers("pan", "page", 20);
+    assertBody("{\"controller_name\":\"pan\",\"cursor\":\"page\",\"limit\":20}");
+    WxCpMeetingRoomControllers.Controller item = result.getControllerInfoList().get(0);
+    assertEquals(item.getRoomsId(), "02");
+    assertEquals(item.getManufactureName(), "vendor");
+    assertEquals(item.getStatus(), "0");
+    assertEquals(item.getFrameworkVersion(), "1.0");
+    assertEquals(item.getMemUsage(), "12%");
+    assertEquals(result.getNextCursor(), "next");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listRoomControllersRejectsInvalidInput() throws Exception {
+    service.listRoomControllers(null, "page", 51);
   }
 }
