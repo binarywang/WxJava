@@ -104,6 +104,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/identity-trial --case mini
 
 验收在本地使用 `WxMaUserServiceImpl`，模拟登录兑换和手机号请求，核对发送给 SDK 的两种授权码以及手机号请求中的 `openid`。检查跨应用会话和失效会话不会发起请求，授权期间会话失效时写入失败。另测号码冲突、重复确认、前导零、区号区分和错误传播。真实项目仍需按[组合流程](workflows.md#小程序登录后绑定手机号)验证登录态、用户授权和持久化事务。
 
+## 公众号网页授权登录
+
+`mp-oauth` 是独立的 Java 8 Maven 评测，不改变默认 12 组任务。先运行参考实现，再将生成的 `target/mp-trial/mp-oauth` 目录交给 Agent。按[任务说明](../../scripts/ai-docs/evaluation/MpLogin.md)复用现有的 [BrowserSessions](../../scripts/ai-docs/evaluation/BrowserSessions.java)，审阅交付源码后按[实测流程](#测试实际-agent)使用同一用例名评分。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-oauth
+python3 -B scripts/ai-docs/evaluate.py prepare target/mp-trial --case mp-oauth
+```
+
+验收用真实 `WxMpOAuth2ServiceImpl` 生成带查询参数的回调授权地址，模拟令牌兑换。检查静默授权范围、同一浏览器多标签页、跨公众号和跨浏览器回调、过期与重放、兑换前消费 state、OpenID 绑定及业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-mp-oauth.json`。练习用内存模拟状态存储，真实项目仍需按[登录指南](scenarios/mp-oauth.md)验证授权域名、共享存储和会话轮换。
+
 ## 企业微信网页登录
 
 `cp-oauth` 使用 Java 8 和 Maven。将生成的 `target/cp-trial/cp-oauth` 目录交给 Agent，让它按[任务说明](../../scripts/ai-docs/evaluation/WorkLogin.md)接入企业微信自建应用，复用项目已有的 [WorkSessions](../../scripts/ai-docs/evaluation/WorkSessions.java)。审阅交付内容后按[实测流程](#测试实际-agent)使用相同用例名评分。

@@ -899,6 +899,26 @@ dependencies {
         self.assertEqual(detail["file"], name + "Acceptance.java")
         self.assertGreater(detail["line"], 0)
 
+  def test_mp_oauth_requires_bound_state_and_openid(self):
+    self.assert_optional_exercise("mp-oauth", "MpLogin", "BrowserSessions", "公众号", [
+      ('"snsapi_base"', '"snsapi_userinfo"'),
+      ("grant.callback", 'grant.callback + "&extra=1"'),
+      ("grant.state", '"fixed"'),
+      ("begin(appId, browser)", 'begin(appId, "browser")'),
+      ("blank(code)", "false"),
+      ("consume(appId, browser", 'consume("first", browser'),
+      ("consume(appId, browser", 'consume(appId, "browser"'),
+      ("!sessions.consume(appId, browser, state)", "false"),
+      ("!sessions.consume(appId, browser, state)",
+       "wx.getOAuth2Service().getAccessToken(code) == null || !sessions.consume(appId, browser, state)"),
+      ("getAccessToken(code)", "getAccessToken(state)"),
+      ("token != null && ", ""),
+      ("!blank(token.getOpenId())", "true"),
+      ("token.getOpenId()", "token.getUnionId()"),
+      ("signIn(browser, appId", "signIn(appId, browser"),
+      ("sessions.signIn(browser, appId, token.getOpenId())",
+       "(sessions.signIn(browser, appId, token.getOpenId()) || true)")])
+
   def test_cp_message_requires_authorized_single_recipient_and_delivery_checks(self):
     self.assert_optional_exercise("cp-message", "WorkMessage", "Deliveries", "企业", [
       ("agentId <= 0", "agentId < 0"),
