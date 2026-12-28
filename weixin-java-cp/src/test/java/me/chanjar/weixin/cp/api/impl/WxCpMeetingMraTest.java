@@ -1,0 +1,31 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
+import org.testng.annotations.Test;
+
+import static org.testng.Assert.*;
+
+public class WxCpMeetingMraTest extends WxCpMeetingTestBase {
+
+  @Test
+  public void getMraStatus() throws Exception {
+    expect("/cgi-bin/meeting/mra/query_status",
+      "{\"tmp_openid\":\"002\",\"instance_id\":9,\"user_role\":2,\"webinar_member_role\":1,"
+      + "\"audio_state\":true,\"video_state\":false,\"screen_shared_state\":false,"
+      + "\"default_layout\":3,\"raise_hands_state\":true}");
+    WxCpMeetingMraStatus result = service.getMraStatus("01", "002");
+    assertBody("{\"meetingid\":\"01\",\"tmp_openid\":\"002\"}");
+    assertEquals(result.getTmpOpenId(), "002");
+    assertEquals(result.getInstanceId().intValue(), 9);
+    assertEquals(result.getWebinarMemberRole().intValue(), 1);
+    assertTrue(result.getAudioState());
+    assertFalse(result.getVideoState());
+    assertEquals(result.getDefaultLayout().intValue(), 3);
+    assertTrue(result.getRaiseHandsState());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getMraStatusRejectsInvalidInput() throws Exception {
+    service.getMraStatus("01", "");
+  }
+}

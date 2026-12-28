@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
@@ -1082,5 +1083,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingRoomResponse getRoomResponse(
     String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
     return postMeeting(MEETING_GET_ROOM_RESPONSE, roomCall(meetingId, roomId, address), WxCpMeetingRoomResponse.class);
+  }
+
+  private void checkTmpOpenId(String tmpOpenId) {
+    if (StringUtils.isBlank(tmpOpenId)) {
+      throw new IllegalArgumentException("成员临时ID不能为空");
+    }
+  }
+
+  @Override
+  public WxCpMeetingMraStatus getMraStatus(String meetingId, String tmpOpenId) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkTmpOpenId(tmpOpenId);
+    body.addProperty("tmp_openid", tmpOpenId);
+    return postMeeting(MEETING_GET_MRA_STATUS, body, WxCpMeetingMraStatus.class);
   }
 }

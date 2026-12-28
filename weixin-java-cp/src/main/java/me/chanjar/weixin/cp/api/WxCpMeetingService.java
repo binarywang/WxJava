@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
@@ -1077,5 +1078,19 @@ public interface WxCpMeetingService {
   default WxCpMeetingRoomResponse getRoomResponse(
     String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室应答状态");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98786">获取 MRA 状态信息</a>。
+   * 适用于通过 API 创建的会议。
+   *
+   * @param meetingId 会议ID
+   * @param tmpOpenId 会议中MRA设备的临时成员ID
+   * @return 设备的角色、音视频状态、布局和举手状态
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingMraStatus getMraStatus(String meetingId, String tmpOpenId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取 MRA 状态信息");
   }
 }

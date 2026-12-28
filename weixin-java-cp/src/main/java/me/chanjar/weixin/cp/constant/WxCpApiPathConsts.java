@@ -642,6 +642,9 @@ public interface WxCpApiPathConsts {
     /** 获取Rooms会议室应答状态。 */
     String MEETING_GET_ROOM_RESPONSE = "/cgi-bin/meeting/rooms/get_response_status";
 
+    /** 获取 MRA 状态信息。 */
+    String MEETING_GET_MRA_STATUS = "/cgi-bin/meeting/mra/query_status";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
