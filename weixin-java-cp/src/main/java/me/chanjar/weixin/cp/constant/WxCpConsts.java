@@ -848,5 +848,8 @@ public class WxCpConsts {
 
     /** <a href="https://developer.work.weixin.qq.com/document/path/98395">共享屏幕开启事件</a>。 */
     public static final String OPEN_SCREEN_SHARE = "open_screen_share";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98396">共享屏幕结束事件</a>。 */
+    public static final String CLOSE_SCREEN_SHARE = "close_screen_share";
   }
 }
