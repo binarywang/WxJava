@@ -203,15 +203,13 @@ def gradle_inputs(project, builds):
         yield path.relative_to(project)
 
 
-def flow_result(project, flow, matches, steps, shared_timestamp):
+def flow_result(project, flow, matches, step_sources, shared_timestamp):
   """Require every reference method in the same current class report."""
   sources = {flow["file"]}
   folder = flow["module"] / "src/main/java" / flow["package"].replace(".", "/")
-  for step in steps:
-    review = step["review"]
-    sources.update(call["file"] for call in review["calls"])
-    sources.update(business_sources(review.get("business", {})))
-    stem = TEMPLATES[step["scenario"]][1]
+  for scenario, files in step_sources.items():
+    sources.update(files)
+    stem = TEMPLATES[scenario][1]
     for role in ("Controller", "Service"):
       sources.add(folder / (stem + role + ".java"))
   execution, methods = latest_result(project, matches, sources, shared_timestamp)
@@ -226,7 +224,15 @@ def flow_result(project, flow, matches, steps, shared_timestamp):
           "passedMethods": passed if execution["status"] not in ("unknown", "stale", "ambiguous") else 0}
 
 
-def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, flow=None, reports_after_ms=None):
+def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, flow=None, routes,
+                   reports_after_ms=None):
+  step_sources = {}
+  for step in steps:
+    review = step["review"]
+    sources = {call["file"] for call in review["calls"]}
+    sources.update(business_sources(review.get("business", {})))
+    sources.update(routes.report_inputs(step["scenario"], sources))
+    step_sources[step["scenario"]] = sources
   names = {build: {} for build in builds.values()}
   for file, (name, lines) in classes.items():
     names[owner_build(file, builds)][name] = set(lines.values())
@@ -236,9 +242,10 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     module = Path(startup).parent
     inputs = {starter["file"], module / "src/main/resources/application-wxjava.yaml"}
     folder = module / "src/main/java" / starter["package"].replace(".", "/")
-    for stem in starter["controllers"]:
+    for stem, scenario in starter["controllers"].items():
       for role in ("Controller", "Service"):
         inputs.add(folder / (stem + role + ".java"))
+      inputs.update(routes.report_inputs(scenario, [folder / (stem + "Controller.java")]))
   if flow:
     flow_build = owner_build(flow["file"], builds)
     names[flow_build].setdefault(flow["class"], set()).update(flow["methods"])
@@ -255,7 +262,7 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     shared_timestamp = max(shared_timestamp, (reports_after_ms + 1) * 1_000_000)
   if flow:
     matches = reports[flow_build].get(flow["class"], [])
-    result = flow_result(project, flow, matches, steps, shared_timestamp)
+    result = flow_result(project, flow, matches, step_sources, shared_timestamp)
     review = steps[0]["review"]
     review["flowTest"] = result
     if result["execution"]["status"] != "passed":
@@ -265,8 +272,7 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     review["ignoredReports"] = ignored
     if ignored:
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
-    sources = {call["file"] for call in review["calls"]}
-    sources.update(business_sources(review.get("business", {})))
+    sources = step_sources[step["scenario"]]
     if starter and step["scenario"] in starter["controllers"].values():
       matches = reports[startup].get(STARTER_TEST, [])
       execution, _ = latest_result(project, matches, sources | inputs, shared_timestamp, STARTER_METHOD)

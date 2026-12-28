@@ -1587,6 +1587,90 @@ class Webhook {
       self.assertEqual([(row["method"], row["count"], len(row["matches"])) for row in checks],
                        [("GET", 6, 5), ("POST", 6, 5)])
 
+  def test_route_changes_expire_related_reports_even_after_path_changes(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      app = root / "app"
+      export_template(compose(ROOT, ["pay-notify", "miniapp-subscribe"], maven_sdk="4.8.7.B"), app)
+      src = app / "src/main/java/example/wxjava"
+      controller = src / "PayNotifyController.java"
+      controller.write_text(controller.read_text().replace('"/wechat/pay/notify"', 'shared.Paths.PAY'))
+      paths = root / "lib/src/main/java/shared/Paths.java"
+      paths.parent.mkdir(parents=True)
+      (root / "lib/pom.xml").write_text("<project/>")
+      code = 'package shared; public class Paths { public static final String PAY = "/wechat/pay/notify"; }'
+      paths.write_text(code)
+      reports = app / "target/surefire-reports"
+      reports.mkdir(parents=True)
+      xml = reports / "TEST-Suite.xml"
+      rows = []
+      for test in (app / "src/test/java").rglob("*.java"):
+        package = re.search(r"package ([\w.]+);", test.read_text())[1]
+        for method in re.findall(r"@Test\s+public void (\w+)\(", test.read_text()):
+          rows.append(f'<testcase classname="{package}.{test.stem}" name="{method}"/>')
+      xml.write_text("<testsuite>" + "".join(rows) + "</testsuite>")
+      stamp = xml.stat().st_mtime_ns + 1000000000
+
+      def check(expected):
+        result = plan(ROOT, root, None, "处理支付回调后发送小程序订阅消息", {}, review=True,
+                      build="app/pom.xml", include_builds=["lib/pom.xml"], with_snapshot=True)
+        payment, delivery = result["steps"]
+        for step in (payment, delivery):
+          self.assertEqual(step["review"]["starterTest"]["execution"]["status"], expected)
+        self.assertEqual(payment["review"]["flowTest"]["execution"]["status"], expected)
+        for step, status, filename in ((payment, expected, "/PayNotifyTest.java"),
+                                       (delivery, "passed", "/MiniappSubscribeTest.java")):
+          test, = [t for t in step["review"]["testCandidates"] if t["file"].endswith(filename)]
+          self.assertEqual(test["execution"]["status"], status)
+          self.assertEqual({m["execution"]["status"] for m in test["methods"]}, {status})
+        self.assertEqual(result["snapshot"]["scenarios"]["pay-notify"]["evidence"]["flowMethodsPassed"],
+                         4 if expected == "passed" else 0)
+        return payment["template"]
+
+      self.assertIn("routeChecks", check("passed"))
+      other = src / "Unrelated.java"
+      other.write_text('import org.springframework.web.bind.annotation.*; @RestController class Unrelated {'
+                       '@GetMapping("/health") void health() {} }')
+      os.utime(other, ns=(stamp, stamp))
+      check("passed")
+      os.utime(paths, ns=(stamp, stamp))
+      self.assertIn("routeChecks", check("stale"))
+      paths.write_text(code.replace("/pay/", "/other/"))
+      os.utime(paths, ns=(stamp, stamp))
+      self.assertNotIn("routeChecks", check("stale"))
+      os.utime(xml, ns=(stamp, stamp))
+      check("passed")
+
+  def test_renamed_controller_keeps_report_dependency_after_route_change(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp) / "app"
+      export_template(compose(ROOT, ["pay-notify"], maven_sdk="4.8.7.B"), app)
+      src = app / "src/main/java/example/wxjava"
+      controller = (src / "PayNotifyController.java").rename(src / "BillingEvents.java")
+      code = controller.read_text().replace("PayNotifyController", "BillingEvents")
+      controller.write_text(code.replace('"/wechat/pay/notify"', 'Paths.PAY'))
+      paths = src / "Paths.java"
+      paths.write_text('package example.wxjava; class Paths { static final String PAY = "/wechat/pay/notify"; }')
+      folder = app / "target/surefire-reports"
+      folder.mkdir(parents=True)
+      xml = folder / "TEST-PayNotifyTest.xml"
+      xml.write_text('<testsuite><testcase classname="example.wxjava.PayNotifyTest" '
+                     'name="rejectBeforeCredit"/></testsuite>')
+
+      def status():
+        step, = plan(ROOT, app, None, "pay-notify", {}, review=True)["steps"]
+        test, = step["review"]["testCandidates"]
+        return test["execution"]["status"]
+
+      self.assertEqual(status(), "passed")
+      later = xml.stat().st_mtime_ns + 1000000000
+      paths.write_text(paths.read_text().replace("/pay/", "/other/"))
+      os.utime(paths, ns=(later, later))
+      self.assertEqual(status(), "stale")
+      controller.write_text(code.replace('@PostMapping("/wechat/pay/notify")', ''))
+      os.utime(controller, ns=(later, later))
+      self.assertEqual(status(), "stale")
+
   def test_route_constants_resolve_after_selected_modules_are_scanned(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

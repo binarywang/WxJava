@@ -597,7 +597,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       if "gradleCatalog" in builds[item]:
         inputs.add(builds[item]["gradleCatalog"])
     attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
-                   flow=evidence.get("flow"), reports_after_ms=reports_after_ms)
+                   flow=evidence.get("flow"), routes=routes, reports_after_ms=reports_after_ms)
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")

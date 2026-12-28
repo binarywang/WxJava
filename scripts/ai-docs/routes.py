@@ -2,9 +2,9 @@
 import re
 
 if __package__:
-  from .reuse import IGNORED
+  from .reuse import DECLARATION, IGNORED
 else:
-  from reuse import IGNORED
+  from reuse import DECLARATION, IGNORED
 
 
 SPRING = "org.springframework.web.bind.annotation."
@@ -48,7 +48,7 @@ def expression(value, literals, owner, imports, statics):
   return parts
 
 
-def resolve(parts, constants):
+def resolve(parts, constants, inputs):
   """Expand only bounded string concatenations. Cycles and missing or duplicate types stay unresolved."""
   pending = list(reversed(parts))
   result = []
@@ -65,6 +65,9 @@ def resolve(parts, constants):
       if not entry:
         return None
       value, location = entry
+      inputs.add(location[0])
+      if not value:
+        return None
       locations.add(location)
       pending.extend(reversed(value))
   return None
@@ -95,7 +98,7 @@ def mapping(kind, args, parse):
   return paths, verbs
 
 
-def collect_source(raw, file, constants):
+def collect_source(raw, file, constants, controller_types=None):
   """Index direct String fields and defer mapping resolution until all selected modules have been seen."""
   literals = {}
 
@@ -118,6 +121,12 @@ def collect_source(raw, file, constants):
   declaration = TYPE.search(source)
   if not declaration or declaration[1] not in ("class", "interface"):
     return
+  if controller_types is not None and declaration[1] == "class":
+    # A changed or removed mapping may no longer match, even when the controller still uses the same service.
+    before = source[:declaration.start()]
+    if re.search(r"@\s*(?:[\w.]+\.)?(?:Rest)?Controller\b", before):
+      controller_types.add(declaration[2])
+      controller_types.update(m[1].split(".")[-1] for m in DECLARATION.finditer(source))
   package = re.search(r"\bpackage\s+([\w.]+)\s*;", source)
   owner = (package[1] + "." if package else "") + declaration[2]
   statics = re.findall(r"\bimport\s+static\s+([\w.]+)\s*;", source)
@@ -146,7 +155,7 @@ def collect_source(raw, file, constants):
       for field in pattern.finditer(source, previous, match.start()):
         parts = parse(field[2])
         line = source.count("\n", 0, field.start()) + 1
-        fields[field[1]] = (parts, (file, line)) if parts and field[1] not in fields else None
+        fields[field[1]] = (parts, (file, line)) if field[1] not in fields else None
     if match[0] in ("{", "}"):
       previous = match.end()
       if match.start() > declaration.start():
@@ -182,9 +191,10 @@ def collect_source(raw, file, constants):
             yield verb, base, path, line
 
 
-def resolved_routes(pending, constants):
+def resolved_routes(pending, constants, dependencies):
   for file, (verb, base, path, line) in pending:
-    left, right = resolve(base, constants), resolve(path, constants)
+    inputs = dependencies.setdefault(file, set())
+    left, right = resolve(base, constants, inputs), resolve(path, constants, inputs)
     if left is None or right is None:
       continue
     full = "/" + "/".join(p.strip("/") for p in (left[0], right[0]) if p.strip("/"))
@@ -194,7 +204,7 @@ def resolved_routes(pending, constants):
 def routes(raw):
   constants = {}
   pending = [("", item) for item in collect_source(raw, "", constants)]
-  for verb, path, _, line, _ in resolved_routes(pending, constants):
+  for verb, path, _, line, _ in resolved_routes(pending, constants, {}):
     yield verb, path, line
 
 
@@ -203,6 +213,9 @@ class RouteChecks:
     self.constants = {}
     self.pending = []
     self.targets = {}
+    self.dependencies = {}
+    self.controllers = {name: set() for name in specs}
+    self.types = {spec.stem + role: name for name, spec in specs.items() for role in ("Controller", "Service")}
     self.checks = {}
     for scenario, spec in specs.items():
       path = root / "docs/ai/templates" / spec.folder / (spec.stem + "Controller.java")
@@ -211,22 +224,26 @@ class RouteChecks:
       for verb, route, _ in routes(path.read_text(encoding="utf-8")):
         row = {"method": verb, "path": route, "count": 0, "matches": []}
         self.checks.setdefault(scenario, []).append(row)
-        self.targets.setdefault((verb, VARIABLE.sub("{}", route)), []).append(row)
+        self.targets.setdefault((verb, VARIABLE.sub("{}", route)), []).append((scenario, row))
 
   def collect(self, raw, file):
     constant_candidate = "String" in raw and ("static" in raw or "interface" in raw)
-    if not self.targets or ("Mapping" not in raw and not constant_candidate):
+    if not self.targets or ("Controller" not in raw and not constant_candidate):
       return
-    self.pending.extend((file, item) for item in collect_source(raw, file, self.constants))
+    names = set()
+    self.pending.extend((file, item) for item in collect_source(raw, file, self.constants, names))
+    for name in names & self.types.keys():
+      self.controllers[self.types[name]].add(file)
 
   def finish(self):
     seen = set()
-    for verb, path, file, line, locations in resolved_routes(self.pending, self.constants):
+    for verb, path, file, line, locations in resolved_routes(self.pending, self.constants, self.dependencies):
       key = (verb, VARIABLE.sub("{}", path))
       if key not in self.targets or (key, file, line) in seen:
         continue
       seen.add((key, file, line))
-      for row in self.targets[key]:
+      for scenario, row in self.targets[key]:
+        self.controllers[scenario].add(file)
         row["count"] += 1
         if len(row["matches"]) < 5:
           hit = {"file": file, "line": line}
@@ -235,6 +252,14 @@ class RouteChecks:
           row["matches"].append(hit)
     self.pending.clear()
     self.constants.clear()
+
+  def report_inputs(self, scenario, files):
+    """Include all associated sources, independent of the display limits on routeChecks."""
+    controllers = self.controllers.get(scenario, set())
+    inputs = set(controllers)
+    for file in controllers | {str(path) for path in files}:
+      inputs.update(self.dependencies.get(file, ()))
+    return inputs
 
   def matches(self, scenario):
     return [row for row in self.checks.get(scenario, ()) if row["count"]]

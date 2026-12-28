@@ -945,6 +945,7 @@ MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。�
 - Gradle 项目还检查从所选模块到最近的 `settings.gradle` 或 `settings.gradle.kts` 所在目录，最远到传入的项目根目录。沿途已有的设置脚本、`build.gradle`、`build.gradle.kts`、`gradle.properties` 和 `gradle.lockfile` 更新后，旧报告标记为 `stale`。例如根项目修改了统一管理的 SDK 版本，要重新运行子模块测试。时效检查只比较文件时间，不读取属性值。遇到这些文件的符号链接时，报告标记为 `unknown`。
 - 这些模块中的 `application`、`app` 及其带 profile 的 properties、yml 和 yaml 文件。测试资源也参与时间比较，但不能补齐生产配置。因为无法静态确认激活的 profile，未启用的配置更新也可能触发重跑提示。
 - 测试源码、直接调用文件和返回的调用线索涉及的文件，包括接口、实现候选、工厂方法、Lombok 配置和已定位的编译类。
+- [匹配到的 Controller 和路径常量](#核对已有请求映射)，包括超过报告展示数量的命中项。即使改动后路径不再匹配，仍会通过 Controller 类名或声明的模板 Service 类型跟踪相关文件。修改支付回调路径后，支付测试、关联流程和共享装配的旧报告都可能标为 `stale`，请重新执行测试。只修改其他场景的独立路由不会让当前单场景测试过期。
 
 时间戳无法识别所有文件删除、外部配置、依赖或分支变化。如果通过命令行临时跳过测试，或从不同的聚合项目启动 Maven，请核对实际执行命令和报告生成时间。测试类可能只运行了部分方法，报告不能证明场景覆盖率。
 
