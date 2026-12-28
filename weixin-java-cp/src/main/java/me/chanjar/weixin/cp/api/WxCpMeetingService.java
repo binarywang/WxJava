@@ -22,6 +22,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
@@ -835,5 +836,19 @@ public interface WxCpMeetingService {
    */
   default void deleteRecordFile(String meetingId, String fileId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现删除单个录制文件");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98205">获取单个录制文件详情</a>。
+   * 返回临时地址，请在有效期内使用。
+   *
+   * @param meetingId 会议ID
+   * @param fileId 录制文件ID
+   * @return 播放、音视频下载、会议纪要和智能转写文档
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRecordFile getRecordFile(String meetingId, String fileId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取单个录制文件详情");
   }
 }

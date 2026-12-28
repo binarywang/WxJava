@@ -31,6 +31,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
@@ -909,5 +910,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public void deleteRecordFile(String meetingId, String fileId) throws WxErrorException {
     sendMeeting(MEETING_DELETE_RECORD_FILE, recordingFile(meetingId, fileId));
+  }
+
+  @Override
+  public WxCpMeetingRecordFile getRecordFile(String meetingId, String fileId) throws WxErrorException {
+    return postMeeting(MEETING_GET_RECORD_FILE, recordingFile(meetingId, fileId), WxCpMeetingRecordFile.class);
   }
 }

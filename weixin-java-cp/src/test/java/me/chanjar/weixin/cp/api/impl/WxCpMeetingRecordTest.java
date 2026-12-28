@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
@@ -179,5 +180,44 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void deleteRecordFileRejectsInvalidInput() throws Exception {
     service.deleteRecordFile("01", null);
+  }
+
+  @Test
+  public void getRecordFile() throws Exception {
+    expect("/cgi-bin/meeting/record/get_file",
+      "{\"record_file_id\":\"03\",\"view_address\":\"https://example.test/view\","
+      + "\"download_address\":\"https://example.test/video\","
+      + "\"download_address_file_type\":\"mp4\","
+      + "\"audio_address\":\"https://example.test/audio\",\"audio_address_file_type\":\"m4a\","
+      + "\"meetingid\":\"01\",\"meeting_code\":\"002\",\"record_name\":\"file\","
+      + "\"meeting_summary\":{\"download_address\":\"https://example.test/summary\","
+      + "\"file_type\":\"pdf\"},\"ai_meeting_transcripts\":[{\"file_type\":\"txt\","
+      + "\"download_address\":\"https://example.test/ai\"}],\"meeting_record_name\":\"record\","
+      + "\"start_time\":1700000000123,\"end_time\":1700000000999}");
+    WxCpMeetingRecordFile result = service.getRecordFile("01", "03");
+    assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\"}");
+    assertEquals(result.getRecordName(), "file");
+    assertEquals(result.getMeetingRecordName(), "record");
+    assertEquals(result.getStartTime().longValue(), 1700000000123L);
+    assertEquals(result.getMeetingSummary().get(0).getFileType(), "pdf");
+    assertEquals(result.getAiMeetingTranscripts().get(0).getDownloadAddress(), "https://example.test/ai");
+    assertEquals(result.getAudioAddressFileType(), "m4a");
+    assertEquals(result.getDownloadAddress(), "https://example.test/video");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRecordFileRejectsInvalidInput() throws Exception {
+    service.getRecordFile("01", "");
+  }
+
+  @Test
+  public void getRecordFileWithSummaryList() throws Exception {
+    expect("/cgi-bin/meeting/record/get_file",
+      "{\"meeting_summary\":[{\"download_address\":\"https://example.test/summary\","
+      + "\"file_type\":\"pdf\"},{\"download_address\":\"https://example.test/summary\","
+      + "\"file_type\":\"pdf\"}]}");
+    WxCpMeetingRecordFile result = service.getRecordFile("01", "03");
+    assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\"}");
+    assertEquals(result.getMeetingSummary().size(), 2);
   }
 }
