@@ -42,16 +42,13 @@ public interface WxCpMeetingService {
   String create(WxCpMeeting meeting) throws WxErrorException;
 
   /**
-   * 修改预约会议
-   * <p>
-   * 该接口用于修改一个指定的预约会议。。
-   * <p>
-   * 请求方式： POST（HTTPS）
-   * 请求地址： https://qyapi.weixin.qq.com/cgi-bin/meeting/update?access_token=ACCESS_TOKEN
+   * 修改预约会议（<a href="https://developer.work.weixin.qq.com/document/path/99047">基础功能</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/98154">高级功能</a>）。
+   * 仅可修改预约状态的会议。受邀人优先使用 invitees.userid，也接受旧版 attendees.userid。
    *
-   * @param meeting the meeting
-   * @return   wx cp meeting  update result
-   * @throws WxErrorException the wx error exception
+   * @param meeting 包含会议ID及待修改字段的预约信息
+   * @return 修改结果和无有效会议账号的受邀成员
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMeetingUpdateResult update(WxCpMeeting meeting) throws WxErrorException;
 

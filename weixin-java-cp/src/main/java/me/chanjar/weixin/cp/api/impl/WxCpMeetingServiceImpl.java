@@ -52,13 +52,13 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public String create(WxCpMeeting meeting) throws WxErrorException {
     return this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(MEETING_ADD),
-      reservationBody(meeting).toString());
+      reservationBody(meeting, false).toString());
   }
 
   @Override
   public WxCpMeetingUpdateResult update(WxCpMeeting meeting) throws WxErrorException {
     final String response = this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(MEETING_UPDATE),
-      WxCpGsonBuilder.create().toJson(meeting));
+      reservationBody(meeting, true).toString());
     return WxCpGsonBuilder.create().fromJson(response, WxCpMeetingUpdateResult.class);
   }
 
@@ -469,9 +469,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_INVITEES), body.toString());
   }
 
-  private JsonObject reservationBody(WxCpMeeting meeting) {
+  private JsonObject reservationBody(WxCpMeeting meeting, boolean update) {
     JsonObject body = WxCpGsonBuilder.create().toJsonTree(meeting).getAsJsonObject();
     // 详情中的参会记录不能用于邀请。旧调用方使用 attendees.userid 传递邀请名单。
+    if (update) {
+      body.remove("admin_userid");
+      body.remove("guests");
+      if (body.has("settings")) {
+        body.getAsJsonObject("settings").remove("enable_interpreter");
+      }
+    } else {
+      body.remove("meetingid");
+      body.remove("remind_time");
+    }
     body.remove("attendees");
     body.remove("invitees");
     WxCpMeeting.Attendees invitees = meeting.getInvitees() != null ? meeting.getInvitees() : meeting.getAttendees();

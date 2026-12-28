@@ -23,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -539,5 +540,22 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresMeetingOrganizer() throws Exception {
     service.createWithResult(new WxCpMeeting().setTitle("test"));
+  }
+
+  @Test
+  public void updatesOnlyRequestedMeetingInvitees() throws Exception {
+    expect("/cgi-bin/meeting/update", "{\"errcode\":0,\"excess_users\":[\"u3\"]}");
+    WxCpMeeting meeting = new WxCpMeeting().setMeetingId("01").setRemindTime(0).setAdminUserId("owner")
+      .setAttendees(new WxCpMeeting.Attendees().setUserId(Collections.singletonList("u1")))
+      .setInvitees(new WxCpMeeting.Attendees().setUserId(Arrays.asList("u2", "u3")));
+    WxCpMeetingUpdateResult result = service.update(meeting);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("remind_time").getAsInt(), 0);
+    assertEquals(body.get("invitees").toString(), "{\"userid\":[\"u2\",\"u3\"]}");
+    assertFalse(body.has("attendees"));
+    assertFalse(body.has("admin_userid"));
+    assertEquals(result.getExcessUsers()[0], "u3");
+    service.update(meeting.setInvitees(null));
+    assertEquals(body.get("invitees").toString(), "{\"userid\":[\"u1\"]}");
   }
 }

@@ -48,6 +48,10 @@ public class WxCpMeeting implements Serializable, ToJson {
   @SerializedName("meeting_duration")
   private Integer meetingDuration;
 
+  /** 修改基础会议时提前提醒的秒数，相对会议开始时间。 */
+  @SerializedName("remind_time")
+  private Integer remindTime;
+
   /**
    * 会议的描述，最多支持500个字节或者utf8字符
    */
