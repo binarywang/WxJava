@@ -1306,4 +1306,22 @@ public interface WxCpMeetingService {
     String meetingId, String operatorUserId, int instanceId, String themeId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现发起会议投票");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98841">结束会议投票</a>。
+   * 仅进行中的会议可调用，操作者须为主持人或会议管理员。
+   *
+   * @param meetingId 会议ID
+   * @param operatorUserId 操作者标识，按文档传操作者的openid
+   * @param instanceId 操作者入会使用的设备类型
+   * @param themeId 投票主题ID
+   * @param pollId 投票实例ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void finishPoll(
+    String meetingId, String operatorUserId, int instanceId, String themeId, String pollId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现结束会议投票");
+  }
 }

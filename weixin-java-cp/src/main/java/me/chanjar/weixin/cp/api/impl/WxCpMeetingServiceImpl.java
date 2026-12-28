@@ -1300,4 +1300,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     addThemeId(body, themeId);
     return postMeeting(MEETING_START_POLL, body, WxCpMeetingPollResult.class);
   }
+
+  @Override
+  public void finishPoll(
+    String meetingId, String operatorUserId, int instanceId, String themeId, String pollId)
+    throws WxErrorException {
+    JsonObject body = pollRequest(meetingId, operatorUserId, instanceId);
+    addThemeId(body, themeId);
+    addPollId(body, pollId);
+    sendMeeting(MEETING_FINISH_POLL, body);
+  }
 }

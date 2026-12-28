@@ -165,4 +165,30 @@ public class WxCpMeetingPollTest extends WxCpMeetingTestBase {
   public void startPollRejectsInvalidInput() throws Exception {
     service.startPoll("m", "u", 1, null);
   }
+
+  @Test
+  public void finishPoll() throws Exception {
+    expect("/cgi-bin/meeting/poll/finish", "{\"errcode\":0}");
+    service.finishPoll("m", "u", 1, "001", "002");
+    assertBody("{\"meetingid\":\"m\",\"operator_userid\":\"u\",\"instance_id\":1,\"poll_theme_id\":\"001\","
+      + "\"poll_id\":\"002\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void finishPollRejectsInvalidInput() throws Exception {
+    service.finishPoll("m", "u", 1, "001", "");
+  }
+
+  @Test
+  public void createsStartsAndFinishesPollUsingBothIds() throws Exception {
+    expect("/cgi-bin/meeting/poll/create_theme", "{\"poll_theme_id\":\"theme\"}");
+    String themeId = service.createPollTheme("m", "u", 1, theme()).getPollThemeId();
+    expect("/cgi-bin/meeting/poll/start", "{\"poll_id\":\"instance\"}");
+    String pollId = service.startPoll("m", "u", 1, themeId).getPollId();
+    assertEquals(body.get("poll_theme_id").getAsString(), "theme");
+    expect("/cgi-bin/meeting/poll/finish", "{\"errcode\":0}");
+    service.finishPoll("m", "u", 1, themeId, pollId);
+    assertEquals(body.get("poll_theme_id").getAsString(), "theme");
+    assertEquals(body.get("poll_id").getAsString(), "instance");
+  }
 }
