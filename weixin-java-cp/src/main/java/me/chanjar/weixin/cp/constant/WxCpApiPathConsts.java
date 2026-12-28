@@ -741,6 +741,9 @@ public interface WxCpApiPathConsts {
     /** 添加会议背景。 */
     String MEETING_ADD_BACKGROUNDS = "/cgi-bin/meeting/layout/add_background";
 
+    /** 设置会议默认背景。 */
+    String MEETING_SET_DEFAULT_BACKGROUND = "/cgi-bin/meeting/layout/set_default_background";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

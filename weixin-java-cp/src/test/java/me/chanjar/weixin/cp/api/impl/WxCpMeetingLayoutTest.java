@@ -259,4 +259,23 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   public void addBackgroundsRejectsInvalidInput() throws Exception {
     service.addBackgrounds("m", Collections.nCopies(8, new WxCpMeetingBackgroundImage()), null);
   }
+
+  @Test
+  public void setDefaultBackground() throws Exception {
+    expect("/cgi-bin/meeting/layout/set_default_background", "{\"errcode\":0}");
+    service.setDefaultBackground("m", "");
+    assertBody("{\"meetingid\":\"m\",\"selected_background_id\":\"\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setDefaultBackgroundRejectsInvalidInput() throws Exception {
+    service.setDefaultBackground("m", null);
+  }
+
+  @Test
+  public void setDefaultBackgroundById() throws Exception {
+    expect("/cgi-bin/meeting/layout/set_default_background", "{\"errcode\":0}");
+    service.setDefaultBackground("m", "01");
+    assertBody("{\"meetingid\":\"m\",\"selected_background_id\":\"01\"}");
+  }
 }

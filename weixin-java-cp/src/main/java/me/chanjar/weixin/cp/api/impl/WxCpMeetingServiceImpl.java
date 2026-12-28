@@ -1680,4 +1680,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     return postMeeting(MEETING_ADD_BACKGROUNDS, body, WxCpMeetingBackgrounds.class);
   }
+
+  @Override
+  public void setDefaultBackground(String meetingId, String backgroundId) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutId(backgroundId, true);
+    body.addProperty("selected_background_id", backgroundId);
+    sendMeeting(MEETING_SET_DEFAULT_BACKGROUND, body);
+  }
 }
