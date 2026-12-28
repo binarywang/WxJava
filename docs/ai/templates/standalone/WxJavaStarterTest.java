@@ -64,6 +64,12 @@ public class WxJavaStarterTest {
       return mock(MultiTenantPhoneService.Bindings.class);
     }
     // </multi-tenant-phone>
+    // <miniapp-content>
+    @Bean
+    public MiniappContentService.Drafts drafts() {
+      return mock(MiniappContentService.Drafts.class);
+    }
+    // </miniapp-content>
     // <miniapp-code>
     @Bean
     public MiniappCodeService.Store codeStore() {
@@ -268,6 +274,9 @@ public class WxJavaStarterTest {
       // <multi-tenant-phone>
       assertNotNull(context.getBean(MultiTenantPhoneController.class));
       // </multi-tenant-phone>
+      // <miniapp-content>
+      assertNotNull(context.getBean(MiniappContentController.class));
+      // </miniapp-content>
       // <miniapp-code>
       assertNotNull(context.getBean(MiniappCodeController.class));
       // </miniapp-code>

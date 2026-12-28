@@ -18,6 +18,7 @@ TEMPLATES = {
   "miniapp-login": ("miniapp", "MiniappLogin", "用现有账号绑定和会话服务实现 Sessions.issue，按应用隔离用户"),
   "multi-tenant": ("ma", "MultiTenant", "由可信路由设置请求属性 verifiedTenant，实现 Sessions.issue，按租户、AppID、OpenID 隔离业务会话"),
   "miniapp-phone": ("miniapp", "MiniappPhone", "用服务端绑定查 OpenID，实现 Phones 并在事务内检查号码冲突"),
+  "miniapp-content": ("miniapp", "MiniappContent", "实现 Drafts，按应用与用户读取草稿，在事务中复核版本、权限及待审状态后写入审核决定"),
   "miniapp-code": ("miniapp", "MiniappCode", "实现 Store，每次按用户和 AppID 校验链接权限，按应用、环境、页面和 scene 隔离图片缓存"),
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
   "mp-js-sdk": ("mp", "MpJsSdk", "实现 Hosts.hostFor，按当前公众号 AppID 从服务端配置读取允许签名的完整域名"),

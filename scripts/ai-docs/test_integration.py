@@ -2894,7 +2894,7 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif scenario in ("mp-js-sdk", "mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
+          elif scenario in ("miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -2904,6 +2904,8 @@ class SendTest {
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
         if scenario == "miniapp-subscribe":
           self.assertIn("subscribe_consent", checks)
+        if scenario == "miniapp-content":
+          self.assertIn("content_decision", checks)
         if scenario == "miniapp-code":
           self.assertIn("code_target", checks)
         if scenario == "mp-js-sdk":
@@ -3177,6 +3179,7 @@ class LoginTest {
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "multi-tenant": "MultiTenantService.Sessions",
+             "miniapp-content": "MiniappContentService.Drafts",
              "miniapp-code": "MiniappCodeService.Store",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-subscribe": "MpSubscribeService.Notifications",
