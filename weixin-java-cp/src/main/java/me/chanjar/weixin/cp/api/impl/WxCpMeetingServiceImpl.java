@@ -1,22 +1,25 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
 /**
- * 企业微信日程接口.
+ * 企业微信会议接口。
  * 企业和开发者通过会议接口可以便捷地预定及管理会议，用于小组周会、部门例会等场景。
  * 调用接口的应用自动成为会议创建者，也可指定成员作为会议管理员辅助管理。
  * 官方文档：https://developer.work.weixin.qq.com/document/path/93626
@@ -73,5 +76,24 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     final String response = this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(GET_USER_MEETING_ID),
       WxCpGsonBuilder.create().toJson(param));
     return WxCpGsonBuilder.create().fromJson(response, WxCpUserMeetingIdResult.class);
+  }
+
+  private JsonObject meetingRequest(String meetingId) {
+    if (StringUtils.isBlank(meetingId)) {
+      throw new IllegalArgumentException("会议ID不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("meetingid", meetingId);
+    return body;
+  }
+
+  private <T> T postMeeting(String path, JsonObject body, Class<T> resultType) throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, body.toString()), resultType);
+  }
+
+  @Override
+  public WxCpMeetingCustomerLinks getCustomerShortUrls(String meetingId) throws WxErrorException {
+    return postMeeting(MEETING_GET_CUSTOMER_SHORT_URLS, meetingRequest(meetingId), WxCpMeetingCustomerLinks.class);
   }
 }

@@ -447,6 +447,9 @@ public interface WxCpApiPathConsts {
      */
     String GET_USER_MEETING_ID = "/cgi-bin/meeting/get_user_meetingid";
 
+    /** 获取用户专属参会链接。 */
+    String MEETING_GET_CUSTOMER_SHORT_URLS = "/cgi-bin/meeting/get_customer_short_url";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

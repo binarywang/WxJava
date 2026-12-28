@@ -2,11 +2,12 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
 /**
- * 企业微信日程接口.
+ * 企业微信会议接口。
  * 企业和开发者通过会议接口可以便捷地预定及管理会议，用于小组周会、部门例会等场景。
  * 调用接口的应用自动成为会议创建者，也可指定成员作为会议管理员辅助管理。
  * 官方文档：https://developer.work.weixin.qq.com/document/path/93626
@@ -92,4 +93,17 @@ public interface WxCpMeetingService {
    */
   WxCpUserMeetingIdResult getUserMeetingIds(String userId, String cursor, Integer limit,
                                                    Long beginTime, Long endTime) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98819">获取用户专属参会链接</a>。
+   * 不支持个人会议号会议或网络研讨会。
+   *
+   * @param meetingId 会议ID
+   * @return 用户专属字段及相应参会链接
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingCustomerLinks getCustomerShortUrls(String meetingId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取用户专属参会链接");
+  }
 }

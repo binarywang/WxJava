@@ -101,4 +101,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideMailData() throws Exception {
     assertSensitiveLogs("exmail/app/read_mail", "exmail/publicmail/create");
   }
+
+  @Test
+  public void shouldHideMeetingLinksAndAttendees() throws Exception {
+    assertSensitiveLogs("meeting/get_customer_short_url", "meeting/create");
+  }
 }
