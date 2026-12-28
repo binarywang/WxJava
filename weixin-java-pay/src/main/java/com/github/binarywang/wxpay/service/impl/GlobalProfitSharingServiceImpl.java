@@ -57,4 +57,21 @@ public class GlobalProfitSharingServiceImpl implements GlobalProfitSharingServic
     String url = GlobalPayUtils.baseUrl(payService.getConfig()) + "/v3/global/profit-sharing/refunds/refundable-balance";
     return GSON.fromJson(payService.getV3WithWechatPaySerial(url), GlobalProfitSharingBalance.class);
   }
+
+  private String billUrl(String path, String billDate, String subMchId) throws WxPayException {
+    JsonObject params = merchant(subMchId);
+    params.addProperty("bill_date", billDate);
+    String url = GlobalPayUtils.baseUrl(payService.getConfig()) + path + GlobalPayUtils.query(params);
+    JsonObject result = GSON.fromJson(payService.getV3WithWechatPaySerial(url), JsonObject.class);
+    if (result == null || !result.has("download_url") || result.get("download_url").isJsonNull()
+      || StringUtils.isBlank(result.get("download_url").getAsString())) {
+      throw new WxPayException("未返回境外分账账单下载地址");
+    }
+    return result.get("download_url").getAsString();
+  }
+
+  @Override
+  public String getBillDownloadUrl(String billDate, String subMchId) throws WxPayException {
+    return billUrl("/v3/global/profit-sharing/bill-download-url", billDate, subMchId);
+  }
 }

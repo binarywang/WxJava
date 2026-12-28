@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingBalance;
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -57,5 +58,18 @@ public class GlobalProfitSharingTest {
     assertEquals(result.getSponsorMchId(), "001");
     assertEquals(result.getBalance().longValue(), 100L);
     assertEquals(result.getCurrency(), "CNY");
+  }
+
+  @Test
+  public void returnsSharingBillUrlIntact() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"download_url\":\"https://example.com/a?key=a%2Bb\"}");
+    String url = client.getGlobalProfitSharingService().getBillDownloadUrl("2026-01-02", "sub");
+    client.check("GET", "/v3/global/profit-sharing/bill-download-url?sub_mchid=sub&bill_date=2026-01-02", null);
+    assertEquals(url, "https://example.com/a?key=a%2Bb");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void failsWhenDownloadAddressIsMissing() throws Exception {
+    new GlobalPayTestClient("{}").getGlobalProfitSharingService().getBillDownloadUrl("2026-01-02", null);
   }
 }
