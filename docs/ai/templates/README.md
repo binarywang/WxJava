@@ -159,7 +159,7 @@ mvn test
 
 ### 验证真实 Starter 装配
 
-从上表 20 个场景中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
+从上表中选择一个或多个兼容场景，导出完整 Maven 工程时会附带一份 [WxJavaStarterTest](standalone/WxJavaStarterTest.java)。它只装配选中场景的业务组件。普通源码导出不附带启动测试。旧版指南可能只支持部分场景，请以返回的 `maven.starterTest` 为准。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py template miniapp-login cp-message pay-jsapi pay-refund \
@@ -266,7 +266,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 18 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合全部单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

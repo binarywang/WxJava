@@ -8,7 +8,7 @@
 
 ## 登录、消息与支付基础场景
 
-下表 20 个场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
+下表中的场景都可[读取或导出 Controller、Service、配置和 MockMvc 测试](templates/README.md)。支持 TestNG 和 JUnit 5。可以先[在独立 Maven 工程运行测试](templates/README.md#独立运行-mockmvc-测试)，再[用实际项目依赖预检模板](templates/README.md#用业务项目的依赖预检)。
 
 先选业务场景，再按[框架和账号选择依赖与配置](configuration.md)。下表列出注入的服务及调用入口。场景中的 Java 类放在业务项目的微信适配层，由现有服务传入 SDK 实例。示例演示 SDK 调用，认证、事务和 HTTP 响应由宿主项目负责。
 

@@ -28,11 +28,11 @@
 > 请阅读 https://github.com/binarywang/WxJava/blob/develop/docs/ai/README.md ，为当前项目接入小程序登录。先核对实际依赖版本，复用现有认证和用户绑定机制，完成配置、业务代码与 Mock 测试，运行编译和测试，列出待配置的环境变量及联调步骤。
 
 - **小程序** · [登录](docs/ai/scenarios/miniapp-login.md) · [多租户登录](docs/ai/scenarios/multi-tenant.md) · [获取手机号](docs/ai/scenarios/miniapp-phone.md) · [订阅消息](docs/ai/scenarios/miniapp-subscribe.md)
-- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [订阅通知](docs/ai/scenarios/mp-subscribe.md) · [模板消息](docs/ai/scenarios/mp-template.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
+- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [JS-SDK 签名](docs/ai/scenarios/mp-js-sdk.md) · [订阅通知](docs/ai/scenarios/mp-subscribe.md) · [模板消息](docs/ai/scenarios/mp-template.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [Native 扫码支付](docs/ai/scenarios/pay-native.md) · [H5 支付](docs/ai/scenarios/pay-h5.md) · [APP 支付](docs/ai/scenarios/pay-app.md) · [只读查单](docs/ai/scenarios/pay-order-query.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [申请退款](docs/ai/scenarios/pay-refund.md) · [退款查询](docs/ai/scenarios/pay-refund-query.md) · [退款通知](docs/ai/scenarios/pay-refund-notify.md)
 - **企业微信** · [网页授权](docs/ai/scenarios/cp-oauth.md) · [应用消息](docs/ai/scenarios/cp-message.md)
 
-这 19 个场景均可[导出独立 Maven 测试工程](docs/ai/templates/README.md#独立运行-mockmvc-测试)。可选 TestNG 或 JUnit 5，用 MockMvc 验证业务行为，并[启动真实 Starter](docs/ai/templates/README.md#验证真实-starter-装配)核对配置和组件装配，无需配置真实微信账号。
+以上场景均可[导出独立 Maven 测试工程](docs/ai/templates/README.md#独立运行-mockmvc-测试)。可选 TestNG 或 JUnit 5，用 MockMvc 验证业务行为，并[启动真实 Starter](docs/ai/templates/README.md#验证真实-starter-装配)核对配置和组件装配，无需配置真实微信账号。
 
 [首次接入与独立安装](docs/ai/onboarding.md) · [生成接入方案](docs/ai/onboarding.md#生成接入方案) · [用本地依赖预检示例](docs/ai/onboarding.md#场景编译预检) · [连接本地 MCP Server](docs/ai/mcp.md) · [本地项目诊断](docs/ai/doctor.md) · [Agent 接入评测](docs/ai/evaluation.md) · [按业务描述查找接口](docs/ai/tools.md) · [能力索引](docs/ai/capabilities.json) · [使用同版文档包](docs/ai/tools.md#版本化文档包)
 

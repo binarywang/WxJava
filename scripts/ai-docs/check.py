@@ -64,7 +64,14 @@ def examples(work, cp):
   sources = []
   pages = sorted((DOCS / "scenarios").glob("*.md"))
   require(pages, "No scenarios")
-  tables = (DOCS / "README.md").read_text() + (DOCS / "business.md").read_text()
+  basics = (DOCS / "README.md").read_text()
+  templates = (DOCS / "templates/README.md").read_text()
+  quickstart = Path("README.md").read_text()
+  for name in TEMPLATES:
+    guide = f"scenarios/{name}.md"
+    require(f"]({DOCS}/{guide})" in quickstart and f"]({guide})" in basics and f"](../{guide})" in templates,
+            f"Template missing from root, AI or template README: {name}")
+  tables = basics + (DOCS / "business.md").read_text()
   navigation = Path("llms.txt").read_text()
   for page in pages:
     require(f"]({page.relative_to(DOCS)})" in tables and f"]({BASE}{page})" in navigation,
