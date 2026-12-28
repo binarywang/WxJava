@@ -41,15 +41,12 @@ public interface WxCpOaMailService {
   WxCpBaseResp mailCommonSend(@NonNull WxCpMailCommonSendRequest request) throws WxErrorException;
 
   /**
-   * 发送日程邮件
-   * 应用可以通过该接口发送日程邮件。
-   * <p>
-   * 请求方式：POST（HTTPS）
-   * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/exmail/app/compose_send?access_token=ACCESS_TOKEN">...</a>
+   * <a href="https://developer.work.weixin.qq.com/document/path/97854">发送日程邮件</a>。
+   * 须具有日程权限。修改和取消日程时需指定日程ID。
    *
    * @param request 发送日程邮件请求参数
-   * @return wx cp base resp
-   * @throws WxErrorException the wx error exception
+   * @return 发送结果
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpBaseResp mailScheduleSend(@NonNull WxCpMailScheduleSendRequest request) throws WxErrorException;
 

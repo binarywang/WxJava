@@ -1,6 +1,12 @@
 package me.chanjar.weixin.cp.bean.oa.mail;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonSerializationContext;
+import com.google.gson.JsonSerializer;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
+import java.lang.reflect.Type;
 import lombok.*;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -85,7 +91,7 @@ public class WxCpMailScheduleSendRequest implements Serializable {
     /**
      * 日程ID (修改/取消日程必须带上schedule_id)
      */
-    @SerializedName("is_remind")
+    @SerializedName(value = "schedule_id", alternate = "is_remind")
     private String scheduleId;
 
     /**
@@ -230,6 +236,7 @@ public class WxCpMailScheduleSendRequest implements Serializable {
      * 取值范围：1 ~ 31，分别表示1~31号
      */
     @SerializedName("repeat_day_of_month")
+    @JsonAdapter(RepeatDateSerializer.class)
     private List<String> repeatDayOfMonth;
 
     /**
@@ -245,6 +252,7 @@ public class WxCpMailScheduleSendRequest implements Serializable {
      * 取值范围：1 ~ 12，分别表示 1月 - 12月（每年重复需要repeat_month_of_year和repeat_day_of_month来指定某一天）
      */
     @SerializedName("repeat_month_of_year")
+    @JsonAdapter(RepeatDateSerializer.class)
     private List<String> repeatMonthOfYear;
 
     /**
@@ -446,4 +454,15 @@ public class WxCpMailScheduleSendRequest implements Serializable {
     return WxCpGsonBuilder.create().toJson(this);
   }
 
+  /** 保留已有字符串列表的访问方法，按接口要求输出整数数组。 */
+  private static class RepeatDateSerializer implements JsonSerializer<List<String>> {
+    @Override
+    public JsonElement serialize(List<String> values, Type type, JsonSerializationContext context) {
+      JsonArray dates = new JsonArray();
+      for (String value : values) {
+        dates.add(Integer.valueOf(value));
+      }
+      return dates;
+    }
+  }
 }

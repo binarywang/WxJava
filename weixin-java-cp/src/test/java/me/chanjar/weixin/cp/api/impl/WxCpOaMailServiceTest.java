@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOption;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
@@ -406,5 +407,48 @@ public class WxCpOaMailServiceTest {
         + "\"attachment_list\":[{\"file_name\":\"example.txt\",\"content\":\"YWJj\"}],"
         + "\"content_type\":\"text\",\"enable_id_trans\":0}")).thenReturn("{\"errcode\":0}");
     assertTrue(service.mailCommonSend(request).success());
+  }
+
+  @Test
+  public void mailScheduleSend() throws Exception {
+    WxCpMailScheduleSendRequest.TO to = new WxCpMailScheduleSendRequest.TO();
+    to.setUserIds(singletonList("member"));
+    WxCpMailScheduleSendRequest.Schedule schedule = new WxCpMailScheduleSendRequest.Schedule();
+    schedule.setScheduleId("001");
+    schedule.setMethod("request");
+    schedule.setStartTime(1700000000);
+    schedule.setEndTime(1700000300);
+    WxCpMailScheduleSendRequest.Reminders reminders = new WxCpMailScheduleSendRequest.Reminders();
+    reminders.setIsRemind(1);
+    reminders.setIsRepeat(1);
+    reminders.setIsCustomRepeat(1);
+    reminders.setRepeatType(5);
+    reminders.setRepeatDayOfMonth(asList("1", "15"));
+    reminders.setRepeatMonthOfYear(singletonList("12"));
+    schedule.setReminders(reminders);
+    WxCpMailScheduleSendRequest request = WxCpMailScheduleSendRequest.builder().to(to)
+      .subject("日程").content("说明").schedule(schedule).build();
+    when(cp.post("https://api.test/cgi-bin/exmail/app/compose_send",
+      "{\"to\":{\"userids\":[\"member\"]},\"subject\":\"日程\",\"content\":\"说明\","
+        + "\"schedule\":{\"schedule_id\":\"001\",\"method\":\"request\",\"start_time\":1700000000,"
+        + "\"end_time\":1700000300,\"reminders\":{\"is_remind\":1,\"is_repeat\":1,\"is_custom_repeat\":1,"
+        + "\"repeat_type\":5,\"repeat_day_of_month\":[1,15],\"repeat_month_of_year\":[12]}}}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.mailScheduleSend(request).success());
+    WxCpMailScheduleSendRequest copy = WxCpMailScheduleSendRequest.fromJson(request.toJson());
+    assertEquals(copy.getSchedule().getReminders().getRepeatDayOfMonth(), asList("1", "15"));
+  }
+
+  @Test
+  public void readLegacyScheduleIdAndSendCancellation() throws Exception {
+    WxCpMailScheduleSendRequest request = WxCpMailScheduleSendRequest.fromJson(
+      "{\"to\":{\"userids\":[\"member\"]},\"subject\":\"日程\",\"content\":\"取消\","
+        + "\"schedule\":{\"is_remind\":\"001\",\"method\":\"cancel\",\"start_time\":1,\"end_time\":2}}");
+    assertEquals(request.getSchedule().getScheduleId(), "001");
+    when(cp.post("https://api.test/cgi-bin/exmail/app/compose_send",
+      "{\"to\":{\"userids\":[\"member\"]},\"subject\":\"日程\",\"content\":\"取消\","
+        + "\"schedule\":{\"schedule_id\":\"001\",\"method\":\"cancel\",\"start_time\":1,\"end_time\":2}}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.mailScheduleSend(request).success());
   }
 }
