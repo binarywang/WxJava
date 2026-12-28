@@ -564,6 +564,9 @@ public interface WxCpApiPathConsts {
     /** 静音成员。 */
     String MEETING_MUTE_USER = "/cgi-bin/meeting/realcontrol/mute_user";
 
+    /** 关闭或开启成员视频。 */
+    String MEETING_SWITCH_USER_VIDEO = "/cgi-bin/meeting/realcontrol/switch_user_video";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

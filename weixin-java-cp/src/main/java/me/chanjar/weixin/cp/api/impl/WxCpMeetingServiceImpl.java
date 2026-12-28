@@ -739,4 +739,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     body.addProperty("option", mute);
     sendMeeting(MEETING_MUTE_USER, body);
   }
+
+  @Override
+  public void switchUserVideo(String meetingId, WxCpMeetingParticipant user, Boolean video)
+    throws WxErrorException {
+    JsonObject body = userControl(meetingId, user);
+    if (video != null) {
+      body.addProperty("video", video);
+    }
+    sendMeeting(MEETING_SWITCH_USER_VIDEO, body);
+  }
 }

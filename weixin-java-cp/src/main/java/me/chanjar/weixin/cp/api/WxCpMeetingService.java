@@ -687,4 +687,19 @@ public interface WxCpMeetingService {
   default void muteUser(String meetingId, WxCpMeetingParticipant user, boolean mute) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现静音成员");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98189">关闭或开启成员视频</a>。
+   * 开启视频仅支持 MRA 设备，其他终端仅支持关闭。
+   *
+   * @param meetingId 会议ID
+   * @param user 目标成员的会中临时ID及终端类型
+   * @param video true开启，false关闭，null使用服务端默认值（关闭）
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void switchUserVideo(String meetingId, WxCpMeetingParticipant user, Boolean video)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现关闭或开启成员视频");
+  }
 }
