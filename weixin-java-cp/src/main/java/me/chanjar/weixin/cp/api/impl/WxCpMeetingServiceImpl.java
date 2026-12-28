@@ -11,9 +11,11 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
@@ -310,5 +312,29 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentDeletion deleteWebinarEnrollments(
     String meetingId, List<String> enrollIds) throws WxErrorException {
     return removeEnrollments(MEETING_DELETE_WEBINAR_ENROLLMENTS, meetingId, enrollIds);
+  }
+
+  private WxCpMeetingEnrollmentImport importMembers(String path, String meetingId, List<WxCpMeetingEnrollee> members)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (members == null || members.isEmpty()) {
+      throw new IllegalArgumentException("报名成员列表不能为空");
+    }
+    for (WxCpMeetingEnrollee member : members) {
+      if (member == null || (StringUtils.isBlank(member.getUserId()) && StringUtils.isBlank(member.getPhoneNumber()))) {
+        throw new IllegalArgumentException("请提供成员ID或手机号");
+      }
+      if (StringUtils.isNotBlank(member.getPhoneNumber()) && StringUtils.isBlank(member.getArea())) {
+        throw new IllegalArgumentException("使用手机号导入时须提供国家或地区代码");
+      }
+    }
+    body.add("enroll_list", WxCpGsonBuilder.create().toJsonTree(members));
+    return postMeeting(path, body, WxCpMeetingEnrollmentImport.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentImport importEnrollments(
+    String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
+    return importMembers(MEETING_IMPORT_ENROLLMENTS, meetingId, members);
   }
 }

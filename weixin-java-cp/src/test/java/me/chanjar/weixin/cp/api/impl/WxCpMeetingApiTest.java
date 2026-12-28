@@ -8,9 +8,11 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
@@ -309,5 +311,27 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsBlankWebinarEnrollmentId() throws Exception {
     service.deleteWebinarEnrollments("01", Arrays.asList("01", " "));
+  }
+
+  @Test
+  public void importEnrollmentsByUserOrPhone() throws Exception {
+    expect("/cgi-bin/meeting/enroll/import", "{\"total_count\":2,\"enroll_list\":[{\"enroll_id\":\"03\",\"enroll_code\":\"0001\","
+      + "\"userid\":\"u\"},{\"enroll_id\":\"04\",\"phone_number\":\"000000\",\"area\":\"86\",\"nick_name\":\"guest\"}]}");
+    WxCpMeetingEnrollmentImport result = service.importEnrollments("01", Arrays.asList(
+      new WxCpMeetingEnrollee().setUserId("u"),
+      new WxCpMeetingEnrollee().setPhoneNumber("000000").setArea("86").setNickName("guest")));
+    assertEquals(body.getAsJsonArray("enroll_list").get(0).toString(), "{\"userid\":\"u\"}");
+    JsonObject guest = body.getAsJsonArray("enroll_list").get(1).getAsJsonObject();
+    assertEquals(guest.get("phone_number").getAsString(), "000000");
+    assertEquals(guest.get("area").getAsString(), "86");
+    assertEquals(guest.get("nick_name").getAsString(), "guest");
+    assertEquals(result.getTotalCount().longValue(), 2L);
+    assertEquals(result.getEnrollList().get(0).getEnrollCode(), "0001");
+    assertEquals(result.getEnrollList().get(1).getEnrollId(), "04");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresAreaForMeetingPhone() throws Exception {
+    service.importEnrollments("01", Collections.singletonList(new WxCpMeetingEnrollee().setPhoneNumber("000000")));
   }
 }

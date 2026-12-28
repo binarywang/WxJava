@@ -486,6 +486,9 @@ public interface WxCpApiPathConsts {
     /** 删除网络研讨会报名信息。 */
     String MEETING_DELETE_WEBINAR_ENROLLMENTS = "/cgi-bin/meeting/webinar/enroll/delete";
 
+    /** 导入会议报名信息。 */
+    String MEETING_IMPORT_ENROLLMENTS = "/cgi-bin/meeting/enroll/import";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
