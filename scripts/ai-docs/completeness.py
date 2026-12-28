@@ -21,14 +21,14 @@ else:
 CONFIGURATION_ADVICE = {
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
   "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
-  "invalidAgentId": "应用 AgentId 应绑定为 Long。核对数字范围与实际生效的配置",
+  "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
 }
 OPPOSITE_CALLBACK = {"wx.pay.notifyurl": "WX_PAY_REFUND_NOTIFY_URL", "wx.pay.refundnotifyurl": "WX_PAY_NOTIFY_URL"}
 
 
-def configuration_issue(key, value, bindings):
+def configuration_issue(key, value, bindings, agent_id_type=None):
   if value is None:
     return None
   expected, optional = bindings.get(key, (None, False))
@@ -38,7 +38,8 @@ def configuration_issue(key, value, bindings):
     # Leave placeholders, custom conversion and complex YAML to the application's binder.
     if re.fullmatch(r"[+-]?[0-9]+", value):
       digits = value.lstrip("+-").lstrip("0") or "0"
-      limit = "9223372036854775808" if value.startswith("-") else "9223372036854775807"
+      bound = 2 ** 31 if agent_id_type == "Integer" else 2 ** 63
+      limit = str(bound if value.startswith("-") else bound - 1)
       if (len(digits), digits) > (len(limit), limit):
         return "invalidAgentId"
     elif re.fullmatch(r"[A-Za-z][A-Za-z0-9._-]*", value):
@@ -70,7 +71,8 @@ def collect(path, relative, scenarios, evidence, startup):
           if not startup and key in evidence["keys"]:
             continue
           evidence["keys"].setdefault(key, location)
-          code = configuration_issue(key, value, evidence["guideBindings"]) if startup else "includedOnly"
+          code = (configuration_issue(key, value, evidence["guideBindings"], evidence["agentIdType"])
+                  if startup else "includedOnly")
           if code:
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
@@ -403,7 +405,10 @@ def summarize(step, dependency, evidence, resolved):
   for name in relevant:
     check = evidence["configurationChecks"].get(name.replace("-", ""))
     if check:
-      checks.append({"key": name, **check, "next": CONFIGURATION_ADVICE[check["code"]]})
+      advice = CONFIGURATION_ADVICE[check["code"]]
+      if check["code"] == "invalidAgentId" and dependency.get("agentIdType"):
+        advice = f"实际 Starter 元数据类型为 {dependency['agentIdType']}，核对应用 AgentId 的十进制数值范围"
+      checks.append({"key": name, **check, "next": advice})
   if checks:
     review["configurationChecks"] = checks
     pending.append("按 configurationChecks 核实配置来源与属性绑定，修正后重跑启动测试")

@@ -69,7 +69,10 @@ class LocalSdk:
         metadata = "META-INF/spring-configuration-metadata.json"
         if metadata in jar.namelist():
           for item in json.loads(jar.read(metadata)).get("properties", []):
-            self.properties.setdefault(item["name"], []).append(artifact)
+            source = artifact
+            if item.get("type") in ("java.lang.Integer", "java.lang.Long"):
+              source = {**artifact, "type": item["type"]}
+            self.properties.setdefault(item["name"], []).append(source)
     if not self.artifacts:
       raise ValueError("classpath 中没有可识别的 WxJava JAR")
 

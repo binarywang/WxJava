@@ -85,7 +85,7 @@ wx:
     agent-id: ${WX_CP_AGENT_ID}
 ```
 
-agent-id 使用数字。corp-secret 使用该自建应用的 Secret。
+`agent-id` 填写自建应用的数字 ID，`corp-secret` 使用该应用的 Secret。单账号 Starter 的 `agent-id` 在 4.8.0 绑定为 `Integer`，在 4.8.7.B 绑定为 `Long`。大于 2147483647 的应用 ID 无法绑定到 `Integer`，请[核对实际依赖和配置类型](onboarding.md#核对配置来源与绑定)，不要截断 ID。
 
 ## open
 

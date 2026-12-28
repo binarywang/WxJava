@@ -41,12 +41,13 @@ ROLES = {
 }
 
 
-def candidates(root, version, project, builds, selected, steps, review, guide_bindings):
+def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, agent_id_type=None):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
               "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
+              "agentIdType": agent_id_type,
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
@@ -187,8 +188,15 @@ def check_configuration(dependency, local, notes, scenarios):
   if not example.startswith(f"wx:\n  {module}:"):
     return
   keys = [f"wx.{module}.{prop}" for prop in re.findall(r"(?m)^    ([\w-]+):", example)]
-  missing = [row["key"] for row in local.keys(keys)["keys"]
-             if not any(item["artifact"] == artifact for item in row["sources"])]
+  missing = []
+  for row in local.keys(keys)["keys"]:
+    sources = [item for item in row["sources"] if item["artifact"] == artifact]
+    if not sources:
+      missing.append(row["key"])
+    elif (row["key"] == "wx.cp.agent-id" and artifact == "wx-java-cp-spring-boot-starter"
+          and dependency.get("resolvedVersion") and not local.missing and not local.duplicates
+          and len(sources) == 1 and "type" in sources[0]):
+      dependency["agentIdType"] = sources[0]["type"].split(".")[-1]
   if "wx.pay.refund-notify-url" in missing:
     missing.remove("wx.pay.refund-notify-url")
     dependency["configurationExample"] = scoped_configuration(module, example, scenarios, required_only=True).strip()
@@ -415,7 +423,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": examples,
                   "acceptance": page.partition("## 验收")[2].strip()})
-  reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings)
+  reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings,
+                               agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   for step in steps:

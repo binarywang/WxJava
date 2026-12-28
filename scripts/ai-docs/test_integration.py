@@ -1085,6 +1085,46 @@ class IntegrationTests(unittest.TestCase):
         config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
         self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
 
+  def test_cp_agent_id_range_uses_the_actual_starter_metadata(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp)
+      app = folder / "app"
+      export_template(compose(ROOT, ["cp-oauth"], maven_sdk="4.8.7.B"), app)
+      config = app / "src/main/resources/application-wxjava.yaml"
+      example = config.read_text()
+      artifact = "wx-java-cp-spring-boot-starter"
+      path = folder / (artifact + "-fixture.jar")
+      cp = folder / "classpath.txt"
+      cp.write_text(str(path))
+
+      def sdk(*types):
+        metadata = [{"name": "wx.cp.corp-id"}, {"name": "wx.cp.corp-secret"}]
+        metadata.extend({"name": "wx.cp.agent-id", "type": name} for name in types)
+        with ZipFile(path, "w") as jar:
+          jar.writestr(f"META-INF/maven/com.github.binarywang/{artifact}/pom.properties",
+                       f"artifactId={artifact}\nversion=4.8.7.B")
+          jar.writestr("META-INF/spring-configuration-metadata.json", json.dumps({"properties": metadata}))
+        return LocalSdk(cp)
+
+      def review(local, value):
+        config.write_text(example.replace("${WX_CP_AGENT_ID}", value))
+        result = plan(ROOT, app, local, "cp-oauth", {}, review=True, with_snapshot=True)
+        self.assertNotIn(value, json.dumps(result) + handoff(result)["markdown"])
+        return result
+
+      integer = sdk("java.lang.Integer")
+      for value in ("2147483648", "-2147483649", "+002147483648"):
+        result = review(integer, value)
+        check, = result["steps"][0]["review"]["configurationChecks"]
+        self.assertEqual(check["code"], "invalidAgentId")
+        self.assertIn("Integer", handoff(result)["markdown"])
+        self.assertEqual(result["snapshot"]["scenarios"]["cp-oauth"]["gaps"]["configurationChecks"], 1)
+      for value in ("2147483647", "-2147483648", "${APP_AGENT:2147483648}"):
+        self.assertNotIn("configurationChecks", review(integer, value)["steps"][0]["review"])
+      for local in (sdk("java.lang.Long"), sdk("java.lang.Integer", "java.lang.Long"), sdk("unknown.Type"), None):
+        self.assertNotIn("configurationChecks", review(local, "2147483648")["steps"][0]["review"])
+        self.assertIn("configurationChecks", review(local, "9223372036854775808")["steps"][0]["review"])
+
   def test_review_separates_blank_settings_from_missing_keys_and_runtime_placeholders(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)
