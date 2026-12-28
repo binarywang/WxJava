@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -34,5 +35,16 @@ public class GlobalProfitSharingTest {
     assertEquals(result.getUnsplitAmount().longValue(), 3200000000L);
     client.getGlobalProfitSharingService().queryRemainingAmount("0001", null);
     client.check("GET", "/v3/global/profit-sharing/transactions/0001/amounts", null);
+  }
+
+  @Test
+  public void readsBothRefundSources() throws Exception {
+    GlobalPayTestClient client = new GlobalPayTestClient("{\"transaction_id\":\"tx\","
+      + "\"currency\":\"CNY\",\"refundable_amount\":999,\"funds_refundable_amount\":\"120\"}");
+    GlobalProfitSharingRefundableAmounts result = client.getGlobalProfitSharingService()
+      .queryRefundableAmounts("tx", "sub");
+    client.check("GET", "/v3/global/profit-sharing/transactions/tx/refundable-amounts?sub_mchid=sub", null);
+    assertEquals(result.getRefundableAmount().longValue(), 999L);
+    assertEquals(result.getFundsRefundableAmount().longValue(), 120L);
   }
 }

@@ -1,6 +1,7 @@
 package com.github.binarywang.wxpay.service;
 
 import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingAmount;
+import com.github.binarywang.wxpay.bean.global.GlobalProfitSharingRefundableAmounts;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /** 境外分账。默认使用境外域名，可通过 apiHostUrl 和 apiHostUrlPath 配置网关。 */
@@ -26,5 +27,17 @@ public interface GlobalProfitSharingService {
    * @throws WxPayException 微信支付请求或通知处理失败
    */
   GlobalProfitSharingAmount queryRemainingAmount(String transactionId, String subMchId)
+    throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/global/v3/zh/4013024982">查询订单剩余可退款金额</a>。
+   * 使用冻结金额退款会相应减少可分账金额。垫付额度还受实时余额限制。
+   *
+   * @param transactionId 原微信支付订单号
+   * @param subMchId 机构或服务商传二级商户号，直连传 null
+   * @return 订单金额信息和币种
+   * @throws WxPayException 微信支付请求或通知处理失败
+   */
+  GlobalProfitSharingRefundableAmounts queryRefundableAmounts(String transactionId, String subMchId)
     throws WxPayException;
 }
