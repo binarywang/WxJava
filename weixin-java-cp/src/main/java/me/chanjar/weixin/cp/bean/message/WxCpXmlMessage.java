@@ -59,6 +59,21 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String fromUserName;
 
+  /** 会议成员操作时返回的会中临时ID，系统触发时可缺省。 */
+  @WxXmlAlias("FromUserTmpOpenId")
+  @WxXmlCData
+  private String fromUserTmpOpenId;
+
+  /** 会议或网络研讨会ID。 */
+  @WxXmlAlias("MeetingId")
+  @WxXmlCData
+  private String meetingId;
+
+  /** <a href="https://developer.work.weixin.qq.com/document/path/98781">用户报名事件</a>的报名ID。 */
+  @WxXmlAlias("EnrollId")
+  @WxXmlCData
+  private String enrollId;
+
   @WxXmlAlias("CreateTime")
   private Long createTime;
 

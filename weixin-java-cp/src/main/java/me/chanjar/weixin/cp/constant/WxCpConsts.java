@@ -54,6 +54,9 @@ public class WxCpConsts {
     /** <a href="https://developer.work.weixin.qq.com/document/path/97495">应用邮箱收信事件</a>。 */
     public static final String APP_EMAIL_CHANGE = "app_email_change";
 
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98781">会议或网络研讨会变更</a>。 */
+    public static final String MEETING_CHANGE = "meeting_change";
+
     /**
      * 企业微信模板卡片事件推送
      */
@@ -787,5 +790,12 @@ public class WxCpConsts {
   public static class MailChangeType {
     /** 收到邮件。 */
     public static final String RECEIVE_EMAIL = "receive_email";
+  }
+
+  /** 会议或网络研讨会事件的 ChangeType。 */
+  @UtilityClass
+  public static class MeetingChangeType {
+    /** 用户报名。 */
+    public static final String ENROLL = "enroll";
   }
 }
