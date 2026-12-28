@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpGridReportService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportPage;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -61,5 +62,32 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportStatistics getPatrolCategoryStatistics(String categoryId) throws WxErrorException {
     return post(PATROL_CATEGORY_STATISTIC, optionalId("category_id", categoryId),
       WxCpGridReportStatistics.class);
+  }
+
+  private JsonObject filters(Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) {
+    if (limit != null && (limit < 1 || limit > 50)) {
+      throw new IllegalArgumentException("上报事件每页数量须为 1 至 50");
+    }
+    JsonObject body = new JsonObject();
+    if (beginCreateTime != null) {
+      body.addProperty("begin_create_time", beginCreateTime);
+    }
+    if (beginModifyTime != null) {
+      body.addProperty("begin_modify_time", beginModifyTime);
+    }
+    if (StringUtils.isNotEmpty(cursor)) {
+      body.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      body.addProperty("limit", limit);
+    }
+    return body;
+  }
+
+  @Override
+  public WxCpGridReportPage listPatrolOrders(
+    Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException {
+    return post(PATROL_GET_ORDER_LIST, filters(beginCreateTime, beginModifyTime, cursor, limit),
+      WxCpGridReportPage.class);
   }
 }

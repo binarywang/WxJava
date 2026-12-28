@@ -2,6 +2,8 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportOrder;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportPage;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -75,5 +77,35 @@ public class WxCpGridReportServiceTest {
       + "\"total_solved\":123,\"category_type\":1}]}");
     result = new WxCpGridReportServiceImpl(cp).getPatrolCategoryStatistics("001");
     assertEquals(result.getDashboardList().get(0).getTotalSolved().longValue(), 123L);
+  }
+
+  @Test
+  public void listPatrolOrders() throws Exception {
+    String url = "https://api.test/cgi-bin/report/patrol/get_order_list";
+    when(cp.post(url, "{\"begin_create_time\":3000000000,\"begin_modify_time\":3000000001,\"limit\":50}"))
+      .thenReturn("{\"errcode\":0,\"next_cursor\":\"next\",\"order_list\":[]}");
+    WxCpGridReportPage result = new WxCpGridReportServiceImpl(cp).listPatrolOrders(3000000000L, 3000000001L, null, 50);
+    assertEquals(result.getNextCursor(), "next");
+    when(cp.post(url, "{\"begin_create_time\":3000000000,\"begin_modify_time\":3000000001,\"cursor\":\"next\",\"limit\":50}"))
+      .thenReturn("{\"errcode\":0,\"next_cursor\":\"\",\"order_list\":[{\"order_id\":\"001\",\"desc\":\"待处理\",\"urge_type\":3,"
+      + "\"grid_id\":\"grid\",\"create_time\":3000000000,\"image_urls\":[\"image\"],\"video_media_ids\":[\"video\"],"
+      + "\"location\":{\"name\":\"地点\",\"address\":\"地址\",\"latitude\":12.345,\"longitude\":-21.5},"
+      + "\"processor_userids\":[\"member\"],\"process_list\":[{\"process_type\":5,\"solve_userid\":\"other\","
+      + "\"process_desc\":\"处理\",\"status\":1,\"solved_time\":3000000001,\"image_urls\":[\"pic\"],"
+      + "\"video_media_ids\":[\"vid\"]}]}]}");
+    result = new WxCpGridReportServiceImpl(cp).listPatrolOrders(3000000000L, 3000000001L, result.getNextCursor(), 50);
+    assertEquals(result.getNextCursor(), "");
+    WxCpGridReportOrder order = result.getOrderList().get(0);
+    assertEquals(order.getOrderId(), "001");
+    assertEquals(order.getLocation().getLatitude().doubleValue(), 12.345);
+    assertEquals(order.getProcessorUserIds().get(0), "member");
+    assertEquals(order.getProcessList().get(0).getSolveUserId(), "other");
+    assertEquals(order.getProcessList().get(0).getSolvedTime().longValue(), 3000000001L);
+    assertEquals(order.getProcessList().get(0).getVideoMediaIds().get(0), "vid");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listPatrolOrdersRejectsInvalidInput() throws Exception {
+    new WxCpGridReportServiceImpl(cp).listPatrolOrders(null, null, null, 51);
   }
 }
