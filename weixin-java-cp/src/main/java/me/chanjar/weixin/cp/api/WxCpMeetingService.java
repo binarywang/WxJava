@@ -23,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFiles;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
@@ -850,5 +851,19 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRecordFile getRecordFile(String meetingId, String fileId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取单个录制文件详情");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98196">获取会议录制地址</a>。
+   * 音视频下载地址默认6小时有效，纪要下载地址默认1小时有效。
+   *
+   * @param meetingId 会议ID
+   * @param recordId 会议录制ID
+   * @return 录制文件列表及音视频、纪要的临时访问地址
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRecordFiles getRecordFileList(String meetingId, String recordId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议录制地址");
   }
 }

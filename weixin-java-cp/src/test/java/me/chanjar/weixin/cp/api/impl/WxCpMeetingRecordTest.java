@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFiles;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
@@ -219,5 +220,32 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
     WxCpMeetingRecordFile result = service.getRecordFile("01", "03");
     assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\"}");
     assertEquals(result.getMeetingSummary().size(), 2);
+  }
+
+  @Test
+  public void getRecordFileList() throws Exception {
+    expect("/cgi-bin/meeting/record/get_file_list",
+      "{\"meetingid\":\"01\",\"meeting_record_id\":\"02\",\"meeting_code\":\"002\",\"title\":\"周会\","
+      + "\"record_files\":[{\"record_file_id\":\"03\","
+      + "\"view_address\":\"https://example.test/view\","
+      + "\"download_address\":\"https://example.test/video\","
+      + "\"download_address_file_type\":\"mp4\","
+      + "\"audio_address\":\"https://example.test/audio\",\"audio_address_file_type\":\"m4a\","
+      + "\"meeting_summary\":[{\"download_address\":\"https://example.test/summary\","
+      + "\"file_type\":\"pdf\"}]}]}");
+    WxCpMeetingRecordFiles result = service.getRecordFileList("01", "02");
+    assertBody("{\"meetingid\":\"01\",\"meeting_record_id\":\"02\"}");
+    assertEquals(result.getMeetingRecordId(), "02");
+    assertEquals(result.getMeetingCode(), "002");
+    WxCpMeetingRecordFiles.FileInfo file = result.getRecordFiles().get(0);
+    assertEquals(file.getRecordFileId(), "03");
+    assertEquals(file.getViewAddress(), "https://example.test/view");
+    assertEquals(file.getAudioAddress(), "https://example.test/audio");
+    assertEquals(file.getMeetingSummary().get(0).getDownloadAddress(), "https://example.test/summary");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRecordFileListRejectsInvalidInput() throws Exception {
+    service.getRecordFileList("", "02");
   }
 }
