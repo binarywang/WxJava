@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -167,5 +168,40 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollments getEnrollments(
     String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
     return listEnrollments(MEETING_GET_ENROLLMENTS, meetingId, status, cursor, limit);
+  }
+
+  private void timeRange(JsonObject body, Long startTime, Long endTime, int maxDays) {
+    if (startTime != null) {
+      checkTimestamp(startTime);
+      body.addProperty("start_time", startTime);
+    }
+    if (endTime != null) {
+      checkTimestamp(endTime);
+      body.addProperty("end_time", endTime);
+    }
+    if (startTime != null && endTime != null && (endTime < startTime || endTime - startTime > maxDays * 86400L)) {
+      throw new IllegalArgumentException("时间区间须按先后顺序且不超过" + maxDays + "天");
+    }
+  }
+
+  private void checkTimestamp(long time) {
+    if (time < 0 || time > 0xffffffffL) {
+      throw new IllegalArgumentException("时间戳须为非负的32位无符号秒数");
+    }
+  }
+
+  @Override
+  public WxCpRoomMeetings getRoomMeetings(
+    String meetingRoomId, String roomsId, Long startTime, Long endTime, String cursor, Integer limit)
+    throws WxErrorException {
+    boolean byRoom = StringUtils.isNotBlank(meetingRoomId);
+    if (byRoom == StringUtils.isNotBlank(roomsId)) {
+      throw new IllegalArgumentException("请指定会议室ID或设备ID中的一个");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty(byRoom ? "meeting_room_id" : "rooms_id", byRoom ? meetingRoomId : roomsId);
+    timeRange(body, startTime, endTime, 90);
+    page(body, cursor, limit, 20);
+    return postMeeting(MEETING_GET_ROOM_MEETINGS, body, WxCpRoomMeetings.class);
   }
 }

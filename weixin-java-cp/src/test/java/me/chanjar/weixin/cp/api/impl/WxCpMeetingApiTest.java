@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -154,5 +155,40 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksEnrollmentPageSize() throws Exception {
     service.getEnrollments("01", 1, null, 51);
+  }
+
+  @Test
+  public void readsRoomMeetingsByRoomOrDevice() throws Exception {
+    expect("/cgi-bin/meeting/rooms/list_meetings", "{\"has_more\":false,\"meeting_info_list\":[{\"meetingid\":\"01\","
+      + "\"meeting_code\":\"002\",\"status\":\"MEETING_STATE_INIT\",\"meeting_type\":6,"
+      + "\"subject\":\"test\",\"start_time\":4000000000,\"end_time\":4000000001}]}");
+    WxCpRoomMeetings result = service.getRoomMeetings("room", null, 4000000000L, 4000000001L, "cursor", 20);
+    assertEquals(body.get("meeting_room_id").getAsString(), "room");
+    assertFalse(body.has("rooms_id"));
+    assertEquals(body.get("start_time").getAsLong(), 4000000000L);
+    assertEquals(body.get("end_time").getAsLong(), 4000000001L);
+    assertEquals(body.get("limit").getAsInt(), 20);
+    WxCpRoomMeetings.MeetingInfo info = result.getMeetingInfoList().get(0);
+    assertEquals(info.getMeetingId(), "01");
+    assertEquals(info.getMeetingCode(), "002");
+    assertEquals(info.getStatus(), "MEETING_STATE_INIT");
+    assertEquals(info.getStartTime().longValue(), 4000000000L);
+    service.getRoomMeetings(null, "device", null, null, null, null);
+    assertEquals(body.toString(), "{\"rooms_id\":\"device\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresOneRoomIdentifier() throws Exception {
+    service.getRoomMeetings("room", "device", null, null, null, null);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsRoomMeetingRangeOverNinetyDays() throws Exception {
+    service.getRoomMeetings("room", null, 0L, 90 * 86400L + 1, null, 20);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksRoomMeetingLimit() throws Exception {
+    service.getRoomMeetings(null, "device", null, null, null, 21);
   }
 }

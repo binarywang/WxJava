@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpRoomMeetings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
 /**
@@ -171,5 +172,24 @@ public interface WxCpMeetingService {
   default WxCpMeetingEnrollments getEnrollments(
     String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议报名信息");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98796">获取Rooms会议室下的会议列表</a>。
+   *
+   * @param meetingRoomId Rooms会议室ID，与设备ID二选一
+   * @param roomsId Rooms设备ID，与会议室ID二选一
+   * @param startTime 起始Unix秒，可选
+   * @param endTime 结束Unix秒，可选，区间最多90天
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，每页最多20条
+   * @return 会议列表及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpRoomMeetings getRoomMeetings(
+    String meetingRoomId, String roomsId, Long startTime, Long endTime, String cursor, Integer limit)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室下的会议列表");
   }
 }
