@@ -55,10 +55,16 @@ NOTICE_FOLLOWUP = re.compile(
   rf"{FOLLOWUP}(?:接入|接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:回调(?:通知)?|通知)")
 STATUS_LOOKUP = rf"(?:(?:支付)?查单|{READ}(?:支付|订单|交易)(?:状态|结果))"
 STATUS_NOTICE = r"(?:接收|处理|监听)?(?:支付)?(?:成功|结果|异步)?(?:通知|回调)"
-STATUS_JOIN = r"(?:和|并|及|与|、|\+|或(?:者)?|还是)"
-STATUS_PAIR = re.compile(
-  rf"{FOLLOWUP}(?:接入|接|做|补充)?(?:{STATUS_LOOKUP}{STATUS_JOIN}{STATUS_NOTICE}"
-  rf"|{STATUS_NOTICE}{STATUS_JOIN}{STATUS_LOOKUP})")
+STATUS_JOIN = r"(?:和|并|及|与|[、，,+]|或(?:者)?|还是)"
+STATUS_PAIR = (rf"(?:接入|接|做|补充)?(?:{STATUS_LOOKUP}{STATUS_JOIN}{STATUS_NOTICE}"
+               rf"|{STATUS_NOTICE}{STATUS_JOIN}{STATUS_LOOKUP})")
+STATUS_ONLY = re.compile(FOLLOWUP + STATUS_PAIR)
+SKIP_CREATE = (r"(?:已经?有|已接入|不需要|不要|不用|无需|不再|禁止|不能|不|别|勿)"
+               r"(?:再次?|重新|重复)?(?:发起|新增|接入|实现|做)?")
+CHECKOUT = r"(?:出码|下单|生成二维码)"
+NATIVE_STATUS = re.compile(
+  rf"(?P<before>{SKIP_CREATE})?(?:native|(?:微信)?扫码)支付(?:apiv3|v3)?[，,：:]?(?P<after>{SKIP_CREATE})?"
+  rf"(?:接入|新增|实现)?{CHECKOUT}{STATUS_JOIN}(?:{ONLY})?{STATUS_PAIR}")
 RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
@@ -110,6 +116,17 @@ def web_payment_terms(text):
 
   text = WEB_PAY.sub(channel, text)
   return text, conflict
+
+
+def payment_status_terms(text):
+  """Require an explicit checkout before adding it to a query and notification request."""
+  native = NATIVE_STATUS.search(text)
+  match = native or STATUS_ONLY.search(text)
+  if not match:
+    return text, None
+  create = native and not (native["before"] or native["after"])
+  operations = ("native支付和" if create else "") + "支付查单和支付回调"
+  return text[:match.start()] + operations + text[match.end():], "native-query" if create else "existing"
 
 
 def message_terms(text):
@@ -217,7 +234,7 @@ def search(query, root=ROOT):
   if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
-  text, status_pair = STATUS_PAIR.subn("支付查单和支付回调", original)
+  text, status_channel = payment_status_terms(original)
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", text)
   text = NOTICE_FOLLOWUP.sub("支付回调", text)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
@@ -239,6 +256,11 @@ def search(query, root=ROOT):
             "candidates": []}
   client_callback = re.search(rf"{PAY_CONTEXT}的?(?:前端|客户端)(?:的)?(?:支付)?(?:成功|结果)?回调", original)
   if "支付回调" in text or client_callback:
+    if status_channel == "native-query" and re.search(SKIP_CREATE + CHECKOUT, text):
+      return {"topic": "payment", "question": "要新增 Native 出码，还是复用原下单系统，只接查单和支付通知？",
+              "candidates": ["pay-native", "pay-order-query", "pay-notify"]}
+    if status_channel == "native-query" and not any(row["id"] == "pay-native" for row in data["capabilities"]):
+      raise ValueError("所选版本缺少 Native 下单指南，请核对实际 JAR 和支付渠道")
     if not any(row["id"] == "pay-notify" for row in data["capabilities"]):
       raise ValueError("所选版本缺少支付通知指南，请核对实际 JAR，勿改用下单示例")
     if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
@@ -318,11 +340,15 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
-  if (status_pair and keys == {"pay-order-query", "pay-notify"}
-      and not re.search(r"或|还是|退款|分账|重新下单", original)):
-    result["matches"].sort(key=lambda row: row["id"] == "pay-notify")
-    result.update(topic="payment", answers={"merchant": "direct", "channel": "existing",
-                                            "refund": "no", "sharing": "no"})
+  if (status_channel and not re.search(r"或|还是|退款|分账", original)
+      and not re.search(CHECKOUT, re.sub(SKIP_CREATE + CHECKOUT, "", text))):
+    operations = ["pay-order-query", "pay-notify"]
+    if status_channel == "native-query":
+      operations.insert(0, "pay-native")
+    if keys == set(operations):
+      result["matches"].sort(key=lambda row: operations.index(row["id"]))
+      result.update(topic="payment", answers={"merchant": "direct", "channel": status_channel,
+                                              "refund": "no", "sharing": "no"})
   if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
     if keys in ({"miniapp-login", "miniapp-phone"}, {"multi-tenant", "miniapp-phone"}):
       result["matches"].sort(key=lambda row: row["id"] == "miniapp-phone")

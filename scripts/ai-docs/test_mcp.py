@@ -131,8 +131,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     native = await self.call(session, "plan_integration", topic="PC 网站扫码支付", answers={})
     checkout, = native["steps"]
     self.assertEqual(checkout["template"]["path"], "templates/pay-native")
-    native = await self.call(session, "get_example", scenario=checkout["scenario"], template="all",
-                             include_scenarios=["pay-order-query", "pay-notify"], maven_sdk="4.8.7.B")
+    flow = await self.call(session, "search_capability", query="PC 网站扫码支付，出码、查单和通知")
+    expected = ["pay-native", "pay-order-query", "pay-notify"]
+    self.assertEqual([row["id"] for row in flow["matches"]], expected)
+    planned = await self.call(session, "plan_integration", topic=flow["topic"], answers=flow["answers"])
+    selection = planned["steps"][0]["template"]["scenarios"]
+    self.assertEqual(selection, expected)
+    native = await self.call(session, "get_example", scenario=selection[0], template="all",
+                             include_scenarios=selection[1:], maven_sdk="4.8.7.B")
     files = {Path(item["path"]).name: item["content"] for item in native["files"]}
     self.assertIn("TradeTypeEnum.NATIVE", files["PayNativeService.java"])
     self.assertNotIn("PayJsapiController.java", files)

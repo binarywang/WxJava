@@ -109,6 +109,38 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付交易结果通知", "pay-notify")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
 
+  def test_native_checkout_with_explicit_query_and_notification(self):
+    scenarios = ["pay-native", "pay-order-query", "pay-notify"]
+    answers = dict(merchant="direct", channel="native-query", refund="no", sharing="no")
+    for phrase in ("PC 网站扫码支付，出码、查单和通知", "Native 下单、查单和支付回调",
+                   "扫码支付下单并接收支付成功通知和查询支付状态", "微信支付 Native 扫码下单+查单+回调"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual([s["scenario"] for s in result.get("steps", [])], scenarios)
+        self.assertEqual(result, plan(ROOT, None, None, "payment", answers))
+        for step in result["steps"]:
+          self.assertEqual(step["template"]["scenarios"], scenarios)
+    for phrase in ("不要重新 Native 下单，查单和支付回调", "扫码支付不要重新下单，只接查单和通知",
+                   "已有扫码支付，不再出码，只查单和通知", "无需再发起 Native 下单，查单和通知",
+                   "不要新增 Native 下单，查单和回调", "不用重新做扫码支付出码，查单和通知"):
+      with self.subTest(phrase=phrase):
+        steps = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual([s["scenario"] for s in steps], scenarios[1:])
+    for phrase in ("服务商 Native 下单、查单和回调", "跨境扫码支付，出码、查单和通知",
+                   "Native 下单、查单或回调", "扫码支付出码、查单和通知用户",
+                   "扫码支付出码、查单和通知，不要重新下单", "已有扫码支付，查单和通知还要重新下单"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-native"]
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      for topic, selected in (("Native 下单、查单和支付回调", {}), ("payment", answers)):
+        with self.assertRaisesRegex(ValueError, "所选版本缺少"):
+          plan(root, None, None, topic, selected)
+
   def test_existing_checkout_combines_query_and_callback_without_creation(self):
     answers = dict(merchant="direct", channel="existing", refund="no", sharing="no")
     scenarios = ["pay-order-query", "pay-notify"]

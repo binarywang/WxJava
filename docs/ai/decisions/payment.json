@@ -16,6 +16,7 @@
         "miniapp": ["小程序", "miniapp-login", "pay-jsapi"],
         "wechat": ["微信内网页", "mp-oauth", "pay-jsapi"],
         "native": ["扫描商户展示的二维码", "pay-native"],
+        "native-query": ["Native 出码、查单和支付通知", "pay-native", "pay-order-query", "!先确认境内普通商户 V3 的商户号、AppID 和通知地址。出码后展示二维码，查单只读，支付通知核实后幂等入账。"],
         "existing": ["已有下单系统，补查单和支付通知", "pay-order-query", "!先确认已有订单属于境内普通商户 V3，复用原订单号和支付配置。核对原下单系统的通知 URL。查单只读，通知核实后再幂等入账。"],
         "app": ["原生 APP", "pay-app"],
         "h5": ["微信外移动浏览器", "pay-h5"]
