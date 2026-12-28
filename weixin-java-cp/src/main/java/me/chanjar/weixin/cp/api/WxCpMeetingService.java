@@ -35,6 +35,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInventory;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomResponse;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
@@ -1061,5 +1062,20 @@ public interface WxCpMeetingService {
     String meetingId, String inviteId, String roomId, WxCpMeetingMraAddress address)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现取消呼叫Rooms会议室");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98806">获取Rooms会议室应答状态</a>。
+   *
+   * @param meetingId 会议ID
+   * @param roomId Rooms会议室ID，与MRA地址二选一
+   * @param address MRA呼叫地址，与会议室ID二选一
+   * @return 应答状态及最近一次应答时间
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomResponse getRoomResponse(
+    String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室应答状态");
   }
 }

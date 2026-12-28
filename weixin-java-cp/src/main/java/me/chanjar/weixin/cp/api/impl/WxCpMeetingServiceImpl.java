@@ -44,6 +44,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInventory;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomResponse;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
@@ -1075,5 +1076,11 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     body.addProperty("invite_id", inviteId);
     sendMeeting(MEETING_CANCEL_ROOM_CALL, body);
+  }
+
+  @Override
+  public WxCpMeetingRoomResponse getRoomResponse(
+    String meetingId, String roomId, WxCpMeetingMraAddress address) throws WxErrorException {
+    return postMeeting(MEETING_GET_ROOM_RESPONSE, roomCall(meetingId, roomId, address), WxCpMeetingRoomResponse.class);
   }
 }

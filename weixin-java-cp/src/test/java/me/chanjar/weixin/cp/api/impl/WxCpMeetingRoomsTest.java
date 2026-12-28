@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomControllers;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomDevices;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInventory;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomResponse;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import org.testng.annotations.Test;
 
@@ -217,5 +218,21 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
     service.cancelRoomCall("m", "i", null, address);
     assertBody("{\"meetingid\":\"m\",\"invite_id\":\"i\",\"mra_address\":{\"protocol\":1,"
       + "\"dial_string\":\"room@example.test\"}}");
+  }
+
+  @Test
+  public void getRoomResponse() throws Exception {
+    expect("/cgi-bin/meeting/rooms/get_response_status",
+      "{\"status\":0,\"response_time\":\"2026-01-01 10:00:00\"}");
+    WxCpMeetingMraAddress address = new WxCpMeetingMraAddress().setProtocol(1).setDialString("room@example.test");
+    WxCpMeetingRoomResponse result = service.getRoomResponse("m", null, address);
+    assertBody("{\"meetingid\":\"m\",\"mra_address\":{\"protocol\":1,\"dial_string\":\"room@example.test\"}}");
+    assertEquals(result.getStatus().intValue(), 0);
+    assertEquals(result.getResponseTime(), "2026-01-01 10:00:00");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRoomResponseRejectsInvalidInput() throws Exception {
+    service.getRoomResponse("m", null, null);
   }
 }
