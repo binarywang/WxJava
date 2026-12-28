@@ -67,6 +67,7 @@ ALL_CASES = {
   "pay-app": Exercise(8, "weixin-java-pay", name="AppCheckout", component="Order"),
   "pay-h5": Exercise(8, "weixin-java-pay", name="WapCheckout", component="Order"),
   "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
+  "mp-template": Exercise(8, "weixin-java-mp", name="MpTemplate", component="TemplateOutbox"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
   "miniapp-login-phone": Exercise(8, SDK, name="Identity", component="Bindings"),
   "cp-oauth": Exercise(8, "weixin-java-cp", name="WorkLogin", component="WorkSessions"),
@@ -234,6 +235,7 @@ def diagnostic(stage, name, stderr):
     "Refund": "核对原订单总额、退款额、固定退款单号和成功状态确认",
     "RefundFollowup": "核对查询只读、退款通知类型与状态、订单与退款金额和重复成功通知的处理",
     "Message": "核对签名失败分支、目标账号及回复收发方",
+    "MpTemplate": "核对公众号事件领取、模板字段和受理消息 ID。异常或空 ID 应登记 UNKNOWN，写回失败后不可重发",
     "Subscribe": "核对订阅授权和事件去重、应用归属、收件人、模板字段及发送异常时的登记结果",
     "Account": "核对账号选择失败的处理和异常路径上的上下文清理",
   }

@@ -129,6 +129,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
+| [mp-template](scenarios/mp-template.md)（单独指定） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
 | [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
@@ -169,6 +170,21 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/order-query-trial --case p
 ```
 
 将生成的 `target/order-query-trial/pay-order-query` 目录交给 Agent。交付后先审阅源码，再按[实测流程](#测试实际-agent)使用相同的 `--case pay-order-query` 评分。
+
+## 公众号模板消息
+
+`mp-template` 是单独运行的 Java 8 Maven 任务，不改变默认评测集合。将生成的 `target/mp-template-trial/mp-template` 目录交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MpTemplate.md)复用 [TemplateOutbox](../../scripts/ai-docs/evaluation/TemplateOutbox.java)。只向 Agent 提供该目录，参考实现和验收代码留在评分端。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case mp-template
+python3 -B scripts/ai-docs/evaluate.py prepare target/mp-template-trial --case mp-template
+```
+
+交付后先审阅源码，仅对可信项目按[实测流程](#测试实际-agent)使用 `--case mp-template` 评分。CI 将参考结果单独写入 `target/wxjava-reference-mp-template.json`。
+
+- 成功路径用 SDK 实现序列化请求并解析模拟响应。检查发送前已领取事件、OpenID 与模板归属、`thing1` 字段及 20 字符边界。长数字和带前导零的消息 ID 都要按字符串原样保存。
+- 未授权、跨公众号、字段无效时不得发送。返回空 ID 或发送异常时登记 UNKNOWN。写回失败时向调用方传播异常，重复提交同一事件不得再发。
+- 本任务按业务适配器约定对空 ID 返回 false。[HTTP 模板](scenarios/mp-template.md)则向调用方返回 502。两者均只将非空白 ID 记作受理。离线评测不验证实际送达或数据库的并发控制。
 
 ## 小程序订阅消息
 

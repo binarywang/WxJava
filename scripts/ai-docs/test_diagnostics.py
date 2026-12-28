@@ -1032,6 +1032,21 @@ dependencies {
         ("return sessions.signIn(browser, corp, agent, member.getUserId());",
          "sessions.signIn(browser, corp, agent, member.getUserId()); return true;")])
 
+  def test_mp_template_preserves_acceptance_id_and_unresolved_claims(self):
+    self.assert_optional_exercise("mp-template", "MpTemplate", "TemplateOutbox", "受理消息 ID", [
+        ("claim(operator,", 'claim("operator",'),
+        ("!appId.equals(event.appId)", "false"),
+        ("event.title.length() > 20", "event.title.length() >= 20"),
+        ('.toUser(event.openId)', '.toUser(operator)'),
+        ('"thing1"', '"thing2"'),
+        ("blank(messageId)", "messageId == null"),
+        ("Outcome.ACCEPTED, messageId", "Outcome.ACCEPTED, Long.toString(Long.parseLong(messageId))"),
+        ("Outcome.UNKNOWN, null", "Outcome.ACCEPTED, null"),
+        ("throw e;", "return false;"),
+        ("outbox.record(event, Outcome.ACCEPTED, messageId);",
+         "try { outbox.record(event, Outcome.ACCEPTED, messageId); }"
+         " catch (RuntimeException e) { wx.getTemplateMsgService().sendTemplateMsg(message); throw e; }")])
+
   def test_subscribe_requires_a_valid_claim_and_records_delivery_outcome(self):
     self.assert_optional_exercise("miniapp-subscribe", "Subscribe", "Notifications", "订阅", [
         ("claimIfPending(operator,", 'claimIfPending("operator",'),

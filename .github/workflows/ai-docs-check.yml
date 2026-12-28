@@ -55,6 +55,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case pay-h5 --report target/wxjava-reference-h5.json
       - name: Verify read-only payment order lookup
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case pay-order-query --report target/wxjava-reference-order-query.json
+      - name: Verify official account template message acceptance
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-template --report target/wxjava-reference-mp-template.json
       - name: Verify mini program subscription message delivery
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-subscribe --report target/wxjava-reference-subscribe.json
       - name: Verify mini program login and phone binding

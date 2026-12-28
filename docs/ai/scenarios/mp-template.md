@@ -42,3 +42,5 @@ mvn -f target/mp-template-tests/pom.xml test
 ```
 
 模板用 Mock 模拟领取和写回。上线前还要用实际存储验证并发领取、写回失败和回执乱序。
+
+要评测 Agent 能否在已有 Java 8 业务项目中复用通知存储并正确保存消息 ID，可运行[独立接入任务](../evaluation.md#公众号模板消息)。
