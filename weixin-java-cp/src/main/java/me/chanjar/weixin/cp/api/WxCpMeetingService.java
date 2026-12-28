@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 
@@ -105,5 +106,21 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingCustomerLinks getCustomerShortUrls(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取用户专属参会链接");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98157">获取实时会中成员列表</a>。
+   *
+   * @param meetingId 会议ID
+   * @param subMeetingId 周期性会议必填子会议ID，普通会议可传null
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，最多50名
+   * @return 当前仍在会中的成员及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRealtimeAttendees getRealtimeAttendees(
+    String meetingId, String subMeetingId, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取实时会中成员列表");
   }
 }

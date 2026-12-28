@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -55,5 +56,33 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresMeetingId() throws Exception {
     service.getCustomerShortUrls(" ");
+  }
+
+  @Test
+  public void readsRealtimeAttendees() throws Exception {
+    expect("/cgi-bin/meeting/get_realtime_attendee_list", "{\"status\":\"1\",\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"attendees\":[{\"userid\":\"u\",\"tmp_openid\":\"tmp\",\"join_time\":\"4000000000\","
+      + "\"instance_id\":20,\"role\":0,\"join_type\":1,\"audio_state\":false,"
+      + "\"video_state\":true,\"screen_shared_state\":false}]}");
+    WxCpMeetingRealtimeAttendees result = service.getRealtimeAttendees("01", "02", "page", 50);
+    assertEquals(body.entrySet().size(), 4);
+    assertEquals(body.get("sub_meetingid").getAsString(), "02");
+    assertEquals(body.get("cursor").getAsString(), "page");
+    assertEquals(body.get("limit").getAsInt(), 50);
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingRealtimeAttendees.Attendee member = result.getAttendees().get(0);
+    assertEquals(member.getUserId(), "u");
+    assertEquals(member.getTmpOpenId(), "tmp");
+    assertEquals(member.getJoinTime(), "4000000000");
+    assertEquals(member.getInstanceId().intValue(), 20);
+    assertFalse(member.getAudioState());
+    assertTrue(member.getVideoState());
+    assertFalse(member.getScreenSharedState());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksRealtimePageSize() throws Exception {
+    service.getRealtimeAttendees("01", null, null, 51);
   }
 }

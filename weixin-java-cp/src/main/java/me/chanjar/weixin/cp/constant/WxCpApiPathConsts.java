@@ -450,6 +450,9 @@ public interface WxCpApiPathConsts {
     /** 获取用户专属参会链接。 */
     String MEETING_GET_CUSTOMER_SHORT_URLS = "/cgi-bin/meeting/get_customer_short_url";
 
+    /** 获取实时会中成员列表。 */
+    String MEETING_GET_REALTIME_ATTENDEES = "/cgi-bin/meeting/get_realtime_attendee_list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

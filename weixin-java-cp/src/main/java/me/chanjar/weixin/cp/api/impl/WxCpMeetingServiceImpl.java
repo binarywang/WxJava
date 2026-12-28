@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -95,5 +96,28 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingCustomerLinks getCustomerShortUrls(String meetingId) throws WxErrorException {
     return postMeeting(MEETING_GET_CUSTOMER_SHORT_URLS, meetingRequest(meetingId), WxCpMeetingCustomerLinks.class);
+  }
+
+  private void page(JsonObject body, String cursor, Integer limit, int maximum) {
+    if (cursor != null) {
+      body.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      if (limit < 1 || limit > maximum) {
+        throw new IllegalArgumentException("每页数量须在1到" + maximum + "之间");
+      }
+      body.addProperty("limit", limit);
+    }
+  }
+
+  @Override
+  public WxCpMeetingRealtimeAttendees getRealtimeAttendees(
+    String meetingId, String subMeetingId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (subMeetingId != null) {
+      body.addProperty("sub_meetingid", subMeetingId);
+    }
+    page(body, cursor, limit, 50);
+    return postMeeting(MEETING_GET_REALTIME_ATTENDEES, body, WxCpMeetingRealtimeAttendees.class);
   }
 }
