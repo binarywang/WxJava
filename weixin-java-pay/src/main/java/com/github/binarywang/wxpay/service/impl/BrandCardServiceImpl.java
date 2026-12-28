@@ -213,4 +213,12 @@ public class BrandCardServiceImpl implements BrandCardService {
     String url = payService.getPayBaseUrl() + "/v3/brand/card/card-links";
     return GSON.fromJson(payService.postV3(url, body.toString()), BrandCardLinkApplication.class);
   }
+
+  @Override
+  public BrandCardLink unbindLink(BrandCardLink link) throws WxPayException {
+    checkLink(link);
+    String url = payService.getPayBaseUrl() + "/v3/brand/card/card-links/unbind-card-link";
+    String data = GSON.toJson(link, BrandCardLink.class);
+    return GSON.fromJson(payService.postV3(url, data), BrandCardLink.class);
+  }
 }

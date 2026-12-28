@@ -69,4 +69,14 @@ public interface BrandCardService {
    * @throws WxPayException 参数无效或微信支付调用失败
    */
   BrandCardLinkApplication applyLink(String businessCode, BrandCardLink link) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016366804">解除已生效交易连接名片场景</a>。
+   * 仅用于已生效的连接关系。交易链路存在缓存，解除后可能延迟生效。
+   *
+   * @param link 已生效的规则，须与原配置的场景及账号一致
+   * @return 解除的名片连接规则
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardLink unbindLink(BrandCardLink link) throws WxPayException;
 }

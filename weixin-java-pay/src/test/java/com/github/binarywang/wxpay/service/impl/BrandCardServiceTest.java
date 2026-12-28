@@ -211,4 +211,19 @@ public class BrandCardServiceTest {
   public void requiresPaymentCodeMerchant() throws Exception {
     service.applyLink("order_1", link("PAYMENT_CODE"));
   }
+
+  @Test
+  public void unbindsEffectiveLinkWithoutApplicationFields() throws Exception {
+    client.expect("POST", "/v3/brand/card/card-links/unbind-card-link",
+      "{\"brand_id\":\"01\",\"payment_scene\":\"APP\",\"appid\":\"app\"}");
+    BrandCardLink rule = new BrandCardLinkApplication().setBusinessCode("old_1")
+      .setBrandId("01").setPaymentScene("APP").setAppid("app");
+    assertEquals(service.unbindLink(rule).getAppid(), "app");
+    assertEquals(client.body.toString(), "{\"brand_id\":\"01\",\"payment_scene\":\"APP\",\"appid\":\"app\"}");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresMiniProgramIdToUnbind() throws Exception {
+    service.unbindLink(link("MINI_PROGRAM").setCardLinkMchid("002"));
+  }
 }
