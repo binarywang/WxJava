@@ -26,7 +26,16 @@ python3 -B scripts/ai-docs/wxjava.py exercises --project exercises --build boot3
 
 第一条将 Gradle 的 `1.8` 识别为 Java 8。第二条从多个项目中指定启动模块，选中 `boot3`。省略 `--build` 时如有多个模块，先从返回的 `builds` 中选择。源码的 `evaluate.py catalog` 也支持这两个参数。
 
-工具沿用 `doctor` 的静态分析，不运行构建脚本。只使用已识别的条件，小程序登录还会核对已有 Starter 的账号模式。声明与需求冲突时返回 `clarify`。请检查 `constraints` 是否完整，练习的 `sdkVersion` 仍是评测源码版本，实际业务依赖版本请另行核对。
+工具沿用 `doctor` 的静态分析，不运行构建脚本。请检查 `constraints` 是否完整。小程序登录还会核对已有 Starter 的账号模式。声明与需求冲突时返回 `clarify`。
+
+`sdkVersion` 是练习源码版本。使用 `--project` 时，`projectSdk` 单独记录项目的版本和依据。未发现声明（`not_declared`）时仍可为新项目选题。构建声明（`declared`）不等于最终解析结果，有依赖清单时优先读取原始 JAR 的 Maven 坐标（`classpath`）。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py exercises --project /absolute/app \
+  --classpath-file /absolute/app/target/wxjava-classpath.txt --query '小程序登录'
+```
+
+请提供所选模块的完整依赖清单。版本无法确定、与练习不一致（包括 `.B` 差异），或清单缺少已声明的 SDK、包含重复 SDK 类时，工具返回 `clarify` 和空用例列表。不要为运行练习修改业务项目版本。可改用同版练习，或按[接入方案](onboarding.md#生成接入方案)用实际 JAR 编译示例。选题本身不验证接口兼容性。
 
 使用离线 ZIP 时，打开 `exercises/README.md` 按场景选择任务，或读取 `exercises/catalog.json` 的 `cases`。复制整个用例目录（例如 `exercises/boot2-web`）到空的 `target/web-trial/` 下，让 Agent 从 `boot2-web/TASK.md` 开始。选择和复制任务无需 Python、JDK 或联网。盲测时只交付选中的项目，另行约定允许查阅的资料。
 

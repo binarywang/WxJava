@@ -568,6 +568,57 @@ class EvaluationCatalogTest(unittest.TestCase):
       (root / "multi/pom.xml").write_text("<broken>")
       self.assertEqual(json.loads(subprocess.check_output(cli))["status"], "clarify")
 
+  def test_exercises_distinguish_declared_resolved_and_training_versions(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "shop"
+      prepare(root, True, ["java"])
+      pom = root / "java/pom.xml"
+      original = pom.read_text()
+      current = catalog()["sdkVersion"]
+      previous = "4.1.0"
+      cli = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "exercises",
+             "--project", str(root), "--query", "小程序登录"]
+
+      def run(*args):
+        return json.loads(subprocess.check_output(cli + list(args)))
+
+      def paused(result):
+        self.assertEqual(result["status"], "clarify")
+        self.assertEqual(result["cases"], [])
+        self.assertEqual(result["sdkVersion"], current)
+
+      self.assertEqual(run()["projectSdk"], {"source": "declared", "version": current})
+      pom.write_text(original.replace(current, previous))
+      result = run()
+      paused(result)
+      self.assertEqual(result["projectSdk"]["version"], previous)
+      pom.write_text(original.replace(current, "${unresolved}"))
+      paused(run())
+      cp = root / "classpath.txt"
+      args = ["--classpath-file", str(cp)]
+      cp.write_text("missing.jar")
+      paused(run(*args))
+      for version in (previous, current):
+        jar = root / f"weixin-java-miniapp-{version}.jar"
+        with ZipFile(jar, "w") as archive:
+          archive.writestr("META-INF/maven/com.github.binarywang/weixin-java-miniapp/pom.properties",
+                           f"artifactId=weixin-java-miniapp\nversion={version}")
+          archive.writestr("example/Service.class", b"")
+        cp.write_text(jar.name)
+        result = run(*args)
+        self.assertEqual(result["projectSdk"], {"source": "classpath", "version": version})
+        if version == previous:
+          paused(result)
+        else:
+          self.assertEqual(result["status"], "matched")
+      pom.write_text(original.replace("weixin-java-miniapp", "weixin-java-mp"))
+      paused(run(*args))
+      pom.write_text(original)
+      cp.write_text(jar.name + "\nmissing.jar")
+      paused(run(*args))
+      cp.write_text(jar.name + f"\nweixin-java-miniapp-{previous}.jar")
+      paused(run(*args))
+
   def test_catalog_never_falls_back_to_default_exercises(self):
     for query, status in [("微信登录", "clarify"), ("xyz", "no_match")]:
       result = catalog(query=query)

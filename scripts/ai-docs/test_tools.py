@@ -609,6 +609,15 @@ class LoginTest {
           chosen = select_project("--build", build, "--query", "小程序登录")
           self.assertEqual([row["case"] for row in chosen["cases"]], [case])
           self.assertEqual(chosen["projectBuild"], build)
+          self.assertEqual(chosen["projectSdk"]["source"], "not_declared")
+        with ZipFile(root / "weixin-java-miniapp-old.jar", "w") as jar:
+          jar.writestr("META-INF/maven/com.github.binarywang/weixin-java-miniapp/pom.properties",
+                       "artifactId=weixin-java-miniapp\nversion=4.1.0")
+        (root / "classpath.txt").write_text("weixin-java-miniapp-old.jar")
+        old = select_project("--build", "boot3/pom.xml", "--query", "小程序登录", "--classpath-file", "classpath.txt")
+        self.assertEqual(old["status"], "clarify")
+        self.assertEqual(old["projectSdk"], {"source": "classpath", "version": "4.1.0"})
+        self.assertEqual(old["cases"], [])
         conflict = select_project("--build", "boot3/pom.xml", "--query", "Java 8 小程序登录")
         self.assertEqual(conflict["status"], "clarify")
         self.assertEqual(conflict["cases"], [])

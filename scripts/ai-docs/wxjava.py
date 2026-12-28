@@ -223,6 +223,7 @@ def account_intent(text):
 def add_exercise_listing(actions, command):
   listing = actions.add_parser(command, help="按场景或中文需求查找接入练习")
   listing.add_argument("--project", type=Path, help="从已有项目的构建声明筛选练习")
+  listing.add_argument("--classpath-file", type=Path, help="用所选模块已解析的 WxJava JAR 核对练习版本")
   listing.add_argument("--build", help="多模块项目中 doctor 返回的相对构建路径")
   selection = listing.add_mutually_exclusive_group()
   selection.add_argument("--scenario", action="append", help="指南场景 ID，可重复")
@@ -249,7 +250,37 @@ def exercise_constraints(query):
   return {key: next(iter(items)) for key, items in values.items() if items}
 
 
+def exercise_sdk(module, classpath):
+  """Compare only fixed SDK coordinates. Never infer a version from a JAR filename."""
+  from doctor import fixed_version
+  findings = {item["code"] for item in module["findings"]}
+  if classpath:
+    from local_sdk import LocalSdk
+    from zipfile import BadZipFile
+    try:
+      sdk = LocalSdk(classpath.expanduser())
+    except (BadZipFile, KeyError, ValueError):
+      return {"source": "classpath", "version": None}
+    required = {row["artifact"] for row in module["dependencies"]} - {"wx-java-bom"}
+    if sdk.missing or sdk.duplicates or required - {row["artifact"] for row in sdk.artifacts}:
+      return {"source": "classpath", "version": None}
+    rows = sdk.artifacts
+    source = "classpath"
+  else:
+    rows = module["dependencies"]
+    source = "declared"
+    if findings & {"runtime_version_mismatch", "runtime_only_dependency", "gradle_constraint_only"}:
+      return {"source": source, "version": None}
+    if not rows:
+      return {"source": "not_declared", "version": None}
+  versions = {row["version"] for row in rows}
+  version = versions.pop() if len(versions) == 1 else None
+  return {"source": source, "version": version if fixed_version(version) else None}
+
+
 def project_exercises(data, args):
+  if args.classpath_file and not args.project:
+    raise ValueError("--classpath-file 需要同时指定 --project")
   if args.build and not args.project:
     raise ValueError("--build 需要同时指定 --project")
   if not args.project:
@@ -267,6 +298,13 @@ def project_exercises(data, args):
   pending["projectBuild"] = path
   if any(f["code"] in ("unreadable_build", "unresolved_gradle_catalog") for f in module["findings"]):
     return {**pending, "question": "构建声明未能完整读取，请先用 doctor 核对项目。"}
+  sdk = exercise_sdk(module, args.classpath_file)
+  pending["projectSdk"] = sdk
+  if sdk["source"] != "not_declared":
+    if not sdk["version"]:
+      return {**pending, "question": "请核对模块的编译和运行时依赖，提供完整、版本唯一且无重复类的 --classpath-file。"}
+    if sdk["version"] != data["sdkVersion"]:
+      return {**pending, "question": "项目和练习的 WxJava 版本不同。请改用对应版本的练习，或用 plan --verify 核对实际 JAR。"}
   declared = {"build": "maven" if path.endswith("pom.xml") else "gradle"}
   java = re.fullmatch(r"(?:1\.)?(\d+)", module["java"] or "")
   if java:
@@ -281,7 +319,8 @@ def project_exercises(data, args):
     if major:
       declared["frameworkMajor"] = int(major[1])
   modes = set(module["modules"].get("miniapp", [])) & {"single", "multi"}
-  return select_exercises(data, args.scenario, args.query, declared, path, modes)
+  result = select_exercises(data, args.scenario, args.query, declared, path, modes)
+  return {**result, "projectSdk": sdk}
 
 
 def select_exercises(data, scenarios=None, query=None, declared=None, path=None, miniapp_modes=None):
