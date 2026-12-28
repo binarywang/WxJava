@@ -120,4 +120,14 @@ public class WxCpGridServiceImpl implements WxCpGridService {
     body.addProperty("grid_id", gridId);
     return WxCpGsonBuilder.create().fromJson(post(UPDATE_GRID, body), WxCpGridResult.class);
   }
+
+  @Override
+  public WxCpBaseResp deleteGrid(String gridId) throws WxErrorException {
+    if (gridId == null || (!gridId.isEmpty() && StringUtils.isBlank(gridId))) {
+      throw new IllegalArgumentException("请明确指定网格ID，删除根节点须传空字符串");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("grid_id", gridId);
+    return WxCpBaseResp.fromJson(post(DELETE_GRID, body));
+  }
 }

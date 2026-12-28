@@ -92,4 +92,15 @@ public interface WxCpGridService {
   default WxCpGridResult updateGrid(String gridId, WxCpGridRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持编辑网格");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/94480">删除网格和子网格</a>。
+   *
+   * @param gridId 网格ID，显式空字符串代表根节点。目标及其子网格均无网格员时才能删除整个子树
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp deleteGrid(String gridId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持删除网格和子网格");
+  }
 }

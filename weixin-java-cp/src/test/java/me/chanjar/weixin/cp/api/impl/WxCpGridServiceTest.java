@@ -143,4 +143,18 @@ public class WxCpGridServiceTest {
   public void requireGridIdForUpdate() throws Exception {
     new WxCpGridServiceImpl(cp).updateGrid("", grid());
   }
+
+  @Test
+  public void deleteGrid() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/delete";
+    when(cp.post(url, "{\"grid_id\":\"002\"}")).thenReturn("{\"errcode\":0}");
+    assertTrue(new WxCpGridServiceImpl(cp).deleteGrid("002").success());
+    when(cp.post(url, "{\"grid_id\":\"\"}")).thenReturn("{\"errcode\":0}");
+    assertTrue(new WxCpGridServiceImpl(cp).deleteGrid("").success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void neverDefaultDeletionToRoot() throws Exception {
+    new WxCpGridServiceImpl(cp).deleteGrid(null);
+  }
 }
