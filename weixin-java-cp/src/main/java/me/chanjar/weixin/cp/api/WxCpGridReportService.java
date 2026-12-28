@@ -1,0 +1,19 @@
+package me.chanjar.weixin.cp.api;
+
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+
+/**
+ * 巡查上报和居民上报查询。仅支持在相应上报应用中配置了调用权限的自建应用。
+ * 工单可能含有联系方式、地址和媒体信息，请勿记录原始报文。
+ */
+public interface WxCpGridReportService {
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93531">查询巡查上报网格及负责人</a>。
+   *
+   * @return 网格列表和各网格管理员的 userid
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridReportGrids listPatrolGrids() throws WxErrorException;
+}

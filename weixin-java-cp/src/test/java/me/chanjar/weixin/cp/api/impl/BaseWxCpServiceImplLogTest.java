@@ -86,4 +86,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideGridMembersAndNames() throws Exception {
     assertSensitiveLogs("report/grid/get_user_grid_info", "report/grid/list_cata");
   }
+
+  @Test
+  public void shouldHidePatrolData() throws Exception {
+    assertSensitiveLogs("report/patrol/get_grid_info", "report/patrol/get_order_info");
+  }
 }

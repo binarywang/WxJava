@@ -2154,4 +2154,11 @@ public interface WxCpApiPathConsts {
     String GET_USER_GRID_INFO = "/cgi-bin/report/grid/get_user_grid_info";
 
   }
+
+  /** 巡查上报与居民上报。 */
+  interface GridReport {
+    /** 巡查上报网格及负责人。 */
+    String PATROL_GET_GRID_INFO = "/cgi-bin/report/patrol/get_grid_info";
+
+  }
 }

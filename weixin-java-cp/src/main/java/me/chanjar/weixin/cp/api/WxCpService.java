@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
@@ -719,5 +720,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpGridService getGridService() {
     return new WxCpGridServiceImpl(this);
+  }
+
+  /**
+   * @return 巡查上报和居民上报查询服务
+   */
+  default WxCpGridReportService getGridReportService() {
+    return new WxCpGridReportServiceImpl(this);
   }
 }
