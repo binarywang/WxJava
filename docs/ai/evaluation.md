@@ -197,6 +197,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case websi
 
 验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
+## 微信小店订单发货
+
+`store-delivery` 使用 Java 8 和 Maven。把生成的 `target/dispatch-trial/store-delivery` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/Dispatch.md)复用 [Shipments](../../scripts/ai-docs/evaluation/Shipments.java) 提交自寄快递批次。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case store-delivery
+python3 -B scripts/ai-docs/evaluate.py prepare target/dispatch-trial --case store-delivery
+```
+
+验收用真实 `WxStoreOrderServiceImpl` 组装查单和发货请求，模拟微信响应。检查拆包累计数量、订单和售后状态、原子预留、运单与商品明细、业务拒绝和结果未知。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-store-delivery.json`。生产环境还需按[发货指南](scenarios/store-delivery.md)验证持久化和发货结果核对。
+
 ## 微信小店订单查询
 
 `store-order` 使用 Java 8 和 Maven。将生成的 `target/shop-trial/store-order` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/ShopOrder.md)复用 [Snapshots](../../scripts/ai-docs/evaluation/Snapshots.java) 更新订单状态。

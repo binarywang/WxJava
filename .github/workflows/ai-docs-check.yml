@@ -79,6 +79,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-tags --report target/wxjava-reference-mp-tags.json
       - name: Verify official account OAuth and browser-bound state
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-oauth --report target/wxjava-reference-mp-oauth.json
+      - name: Verify store parcel quantities and shipment reservations
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case store-delivery --report target/wxjava-reference-store-delivery.json
       - name: Verify store order ownership and snapshot freshness
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case store-order --report target/wxjava-reference-store-order.json
       - name: Verify WeCom group robot routing and delivery outcomes

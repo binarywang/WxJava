@@ -941,6 +941,35 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_store_delivery_checks_inventory_and_one_time_reservation(self):
+    self.assert_optional_exercise("store-delivery", "Dispatch", "Shipments", "发货", [
+      ("blank(batchId)", "false"),
+      ("load(operator, appId", 'load("staff", appId'),
+      ("load(operator, appId", 'load(operator, "shop"'),
+      ("appId, batchId);", 'appId, "batch");'),
+      ("!waybills.add(Arrays.asList(box.carrier, box.waybill))", "false"),
+      ("line.count <= 0", "line.count < 0"),
+      ("total > batch.remaining", "line.count > batch.remaining"),
+      ("total > batch.remaining", "(int) total > batch.remaining"),
+      ("total > batch.remaining", "total >= batch.remaining"),
+      ("getOrder(batch.storeOrderId, true)", "getOrder(batch.storeOrderId)"),
+      ("response.isSuccess()", "true"),
+      ("!batch.storeOrderId.equals(order.getOrderId())", "false"),
+      ("Integer.valueOf(21)", "Integer.valueOf(30)"),
+      ("!Integer.valueOf(0).equals(order.getAfterSaleDetail().getOnAfterSaleOrderCnt())", "false"),
+      ("!store.reserve(batch)", "false"),
+      ("setDeliverType(1)", "setDeliverType(3)"),
+      ("setDeliveryId(box.carrier)", "setDeliveryId(box.waybill)"),
+      ("setWaybillId(box.waybill)", "setWaybillId(box.carrier)"),
+      ("setSkuId(line.sku)", "setSkuId(line.product)"),
+      ("setProductCnt(line.count)", "setProductCnt(1)"),
+      ("deliveryOrder(batch.storeOrderId, packages)", "deliveryOrder(batchId, packages)"),
+      ("result == null || ", ""),
+      ("result.getErrCode() == WxStoreBaseResponse.INTERNAL_ERROR_CODE", "false"),
+      ("result.isSuccess()", "true"),
+      ("WxErrorException | RuntimeException", "WxErrorException"),
+      ("throw e;", "return false;")])
+
   def test_store_order_requires_authorized_fresh_snapshot(self):
     self.assert_optional_exercise("store-order", "ShopOrder", "Snapshots", "小店", [
       ("blank(operator)", "false"),
