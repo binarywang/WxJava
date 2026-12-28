@@ -155,4 +155,21 @@ public interface WxCpMeetingService {
     String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会报名信息");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98810">获取会议报名信息</a>。
+   * 会议须开启报名。
+   *
+   * @param meetingId 会议ID
+   * @param status 可选，0全部，1待审批，2已拒绝，3已批准
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，每页最多50条
+   * @return 报名成员、答案及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollments getEnrollments(
+    String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议报名信息");
+  }
 }

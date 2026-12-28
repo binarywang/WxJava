@@ -139,4 +139,20 @@ public class WxCpMeetingApiTest {
   public void checksWebinarEnrollmentStatus() throws Exception {
     service.getWebinarEnrollments("01", 4, null, null);
   }
+
+  @Test
+  public void readsMeetingEnrollmentsWithoutFilters() throws Exception {
+    expect("/cgi-bin/meeting/enroll/list", "{\"has_more\":false,\"enroll_list\":[{\"userid\":\"u\",\"nick_name\":\"name\",\"status\":2}]}");
+    WxCpMeetingEnrollments result = service.getEnrollments("01", null, null, null);
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
+    assertFalse(result.getHasMore());
+    assertEquals(result.getEnrollList().get(0).getUserId(), "u");
+    assertEquals(result.getEnrollList().get(0).getNickName(), "name");
+    assertEquals(result.getEnrollList().get(0).getStatus().intValue(), 2);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksEnrollmentPageSize() throws Exception {
+    service.getEnrollments("01", 1, null, 51);
+  }
 }

@@ -162,4 +162,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
     return listEnrollments(MEETING_GET_WEBINAR_ENROLLMENTS, meetingId, status, cursor, limit);
   }
+
+  @Override
+  public WxCpMeetingEnrollments getEnrollments(
+    String meetingId, Integer status, String cursor, Integer limit) throws WxErrorException {
+    return listEnrollments(MEETING_GET_ENROLLMENTS, meetingId, status, cursor, limit);
+  }
 }
