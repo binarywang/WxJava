@@ -375,6 +375,36 @@ def phone_openid(source, offset, end):
   return "unknown"
 
 
+MESSAGE_ID_SCENARIOS = frozenset(("mp-template", "mp-subscribe"))
+MESSAGE_ASSIGNMENT = re.compile(
+    r"(?:final\s+)?(?:(?:java\.lang\.String|String|var)\s+)?[\w$]+(?:\s*\.\s*[\w$]+)*\s*=")
+
+
+def message_id_use(source, offset, bounds):
+  """Classify a direct statement only. Masked arguments can contain nested builder calls."""
+  start = max(bounds.body, offset - 512)
+  boundary = max(source.rfind(token, start, offset) for token in ";{}")
+  if boundary < start and start != bounds.body:
+    return "unknown"
+  prefix = source[max(start, boundary + 1):offset].strip()
+  if prefix and prefix != "return" and not MESSAGE_ASSIGNMENT.fullmatch(prefix):
+    return "unknown"
+  opening = CALL.match(source, offset).end()
+  end = min(bounds.end, opening + 4096)
+  depth = 1
+  for token in re.compile(r"[();{}]").finditer(source, opening, end):
+    if token[0] in ";{}":
+      break
+    depth += 1 if token[0] == "(" else -1
+    if not depth:
+      if not re.compile(r"\s*;").match(source, token.end(), end):
+        break
+      if prefix == "return":
+        return "returned"
+      return "assigned" if prefix else "standalone"
+  return "unknown"
+
+
 NOTIFICATION_SCENARIOS = frozenset(("miniapp-subscribe", "mp-subscribe", "mp-template"))
 NOTIFICATION_CLAIM = re.compile(
     r"\b(?:claimIfPending|outbox\s*\.\s*claim|queue\s*\.\s*reserve)\s*\(([^(){};]{1,512})\)")
@@ -492,6 +522,8 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
         site[LAUNCH_PREFIX[name] + "Issues"] = issues
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
+    if name in MESSAGE_ID_SCENARIOS:
+      site["messageIdUse"] = message_id_use(source, offset, bounds)
     if name in NOTIFICATION_SCENARIOS:
       if bounds not in reservations:
         reservations[bounds] = deque(

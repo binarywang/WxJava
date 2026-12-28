@@ -157,6 +157,13 @@ def handoff(result, *, env_checklist=False):
               fields.add(f"{action} `{issue['field']}` 对应的 `{issue['getter']}()`")
         lines.append(f"- {CHANNELS[step['scenario']]} 调起字段映射需确认，" + "，".join(sorted(fields))
                      + "。用 HTTP 测试确认键名与字符串值。")
+      if review.get("messageIdUseWarnings"):
+        count = review["messageIdUseWarnings"]
+        if step["compatibility"].get("subscriptionSendReturn") == "void":
+          lines.append(f"- {count} 处订阅通知把 `void` 当作消息 ID 使用。按事件登记受理，修改后重新编译。")
+        else:
+          lines.append(f"- {count} 处公众号发送调用单独执行。"
+                       "先核对 SDK 返回类型，若返回消息 ID，请按字符串原样保存并关联业务事件，区分受理和送达。")
       if review.get("notificationClaimWarnings"):
         lines.append(f"- {review['notificationClaimWarnings']} 处通知发送前未确认原子领取事件。"
                      "沿调用链核对授权和唯一约束，用重复事件及写回失败验证不会重发。")

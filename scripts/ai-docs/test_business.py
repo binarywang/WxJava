@@ -80,6 +80,57 @@ class Entry {
     self.assertNotIn("conditionalWrite", site["observed"])
     self.assertNotIn("private-webhook", json.dumps(review))
 
+  def test_message_id_use_is_statement_local_and_does_not_expose_expressions(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpTemplateMsgService;
+class Entry {
+  String publish(WxMpTemplateMsgService api) {
+    api.sendTemplateMsg(build(secretValue, nested()));
+    final String privateId = api
+        .sendTemplateMsg(message);
+    this.last = /* comment */ api.sendTemplateMsg(message);
+    save(api.sendTemplateMsg(message));
+    return api.sendTemplateMsg(message);
+  }
+}""")
+    review = self.review("mp-template")
+    self.assertEqual([s["messageIdUse"] for s in review["business"]["sites"]],
+                     ["standalone", "assigned", "assigned", "unknown", "returned"])
+    self.assertEqual(review["messageIdUseWarnings"], 1)
+    for value in ("secretValue", "privateId"):
+      self.assertNotIn(value, json.dumps(review))
+
+  def test_message_id_use_does_not_guess_complex_or_incomplete_expressions(self):
+    self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void publish(WxMpService wx) {
+    String id = wx.getSubscribeMsgService().send(message).trim();
+    wx.getSubscribeMsgService().send(message).isEmpty();
+    if (wx.getSubscribeMsgService().send(message) == null) return;
+    wx.getSubscribeMsgService().send(build(message);
+  }
+}""")
+    review = self.review("mp-subscribe")
+    self.assertEqual([s["messageIdUse"] for s in review["business"]["sites"]], ["unknown"] * 4)
+    self.assertNotIn("messageIdUseWarnings", review)
+
+  def test_message_id_review_identifies_a_dropped_return_value(self):
+    def run(prefix, baseline=None):
+      self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+class Entry {
+  void publish(WxMpService wx) { %swx.getTemplateMsgService().sendTemplateMsg(message); }
+}""" % prefix)
+      return plan(ROOT, self.root, None, "mp-template", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    before = run("")
+    self.assertEqual(before["snapshot"]["scenarios"]["mp-template"]["gaps"]["messageIdUse"], 1)
+    self.assertIn("按字符串原样保存", handoff(before)["markdown"])
+    self.assertTrue(any("messageIdUse" in item for item in before["steps"][0]["review"]["pending"]))
+    fixed = run("String messageId = ", before["snapshot"])
+    self.assertEqual([i["metric"] for i in fixed["incremental"]["improvements"]], ["messageIdUse"])
+    self.assertNotIn("messageIdUseWarnings", fixed["steps"][0]["review"])
+    after = run("", fixed["snapshot"])
+    self.assertEqual([i["metric"] for i in after["incremental"]["regressions"]], ["messageIdUse"])
+
   def test_notification_claim_order_is_local_to_each_send(self):
     self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
 class Entry {
@@ -145,6 +196,11 @@ class Entry {
         self.assertEqual(site["notificationClaim"], "before")
         self.assertLess(site["notificationClaimLine"], site["line"])
         self.assertNotIn("notificationClaimWarnings", review)
+        if scenario == "miniapp-subscribe":
+          self.assertNotIn("messageIdUse", site)
+        else:
+          self.assertEqual(site["messageIdUse"], "assigned")
+        self.assertNotIn("messageIdUseWarnings", review)
 
   def test_typed_message_subservices_stay_separate(self):
     self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;

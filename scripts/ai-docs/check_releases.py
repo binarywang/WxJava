@@ -106,8 +106,37 @@ class ReleasedSdkTest(unittest.TestCase):
       compose(ROOT, [login, "miniapp-phone"], maven_sdk="auto", local=sdk)
     self.assertIn("maven", compose(ROOT, [login], maven_sdk="auto", local=sdk))
 
+  def check_subscription_results(self, folder, sdk, version):
+    legacy = version == "4.1.0"
+    source = folder / "app/Subscription.java"
+    try:
+      for prefix, usage in (("", "standalone"), ("String id = ", "assigned"), ("return ", "returned")):
+        result_type = "String" if usage == "returned" else "void"
+        source.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.bean.subscribe.WxMpSubscribeMessage;
+class Subscription {
+  %s publish(WxMpService sdk, WxMpSubscribeMessage message) throws Exception {
+    %ssdk.getSubscribeMsgService().send(message);
+  }
+}""" % (result_type, prefix))
+        compiled = subprocess.run(["javac", "-proc:none", "-cp", os.pathsep.join(sdk.jars), "-d", folder, source],
+                                  capture_output=True, timeout=30)
+        self.assertEqual(compiled.returncode == 0, not legacy or usage == "standalone", compiled.stderr)
+        result = plan(ROOT, folder, sdk, "mp-subscribe", {}, build="app/pom.xml", review=True, with_snapshot=True)
+        step, = result["steps"]
+        review = step["review"]
+        self.assertEqual(review["business"]["sites"][0]["messageIdUse"], usage)
+        self.assertEqual(step["compatibility"].get("subscriptionSendReturn") == "void", legacy)
+        warning = int((usage != "standalone") if legacy else (usage == "standalone"))
+        self.assertEqual(review.get("messageIdUseWarnings", 0), warning)
+        self.assertEqual(result["snapshot"]["scenarios"]["mp-subscribe"]["gaps"]["messageIdUse"], warning)
+        self.assertEqual("把 `void` 当作消息 ID" in handoff(result)["markdown"], legacy and bool(prefix))
+    finally:
+      source.unlink()
+
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)
+    self.check_subscription_results(folder, sdk, version)
     if version == "4.1.0":
       with self.assertRaisesRegex(ValueError, "send 返回 void"):
         compose(ROOT, ["mp-template", "mp-subscribe"], maven_sdk="auto", local=sdk)

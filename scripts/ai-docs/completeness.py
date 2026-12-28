@@ -6,14 +6,14 @@ import re
 
 if __package__:
   from .business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                         RULES, business_review, sites)
+                         MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
   from .doctor import configuration_entries
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                        RULES, business_review, sites)
+                        MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
   from doctor import configuration_entries
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
@@ -485,6 +485,17 @@ def summarize(step, dependency, evidence, resolved):
       if warnings:
         review["phoneOpenIdWarnings"] = warnings
         pending.append("按 business.sites 的 phoneOpenId 核对 getPhoneNumber 第二个参数和当前应用的登录绑定")
+    if scenario in MESSAGE_ID_SCENARIOS:
+      locations = review["business"]["sites"]
+      legacy = step["compatibility"].get("subscriptionSendReturn") == "void"
+      unexpected = ("assigned", "returned") if legacy else ("standalone",)
+      warnings = sum(site["messageIdUse"] in unexpected for site in locations)
+      if warnings:
+        review["messageIdUseWarnings"] = warnings
+        if legacy:
+          pending.append("按 business.sites 的 messageIdUse 核对旧版 send 调用，void 不能赋值或作为消息 ID 返回")
+        else:
+          pending.append("按 business.sites 的 messageIdUse 核对实际返回类型，若返回消息 ID 则关联事件保存，受理不等于送达")
     if scenario in NOTIFICATION_SCENARIOS:
       warnings = sum(site["notificationClaim"] != "before" for site in review["business"]["sites"])
       if warnings:

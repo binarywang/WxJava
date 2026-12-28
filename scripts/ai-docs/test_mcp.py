@@ -56,6 +56,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual([row["metric"] for row in fixed["incremental"]["improvements"]], ["notificationClaim"])
             site, = fixed["steps"][0]["review"]["business"]["sites"]
             self.assertEqual(site["notificationClaim"], "before")
+            self.assertEqual(site["messageIdUse"], "assigned")
+            service.write_text(source.replace("messageId = wx.", "messageId = null; wx."))
+            lost = await self.call(session, "plan_integration", baseline=fixed["snapshot"], **args)
+            self.assertEqual([row["metric"] for row in lost["incremental"]["regressions"]], ["messageIdUse"])
           for topic, scenario, stem, prefix, field, wrong, getter in (
               ("微信 APP 支付", "pay-app", "PayApp", "appLaunch", "prepayid", "prepayId", "getPrepayId"),
               ("公众号支付", "pay-jsapi", "PayJsapi", "jsapiLaunch", "timeStamp", "timestamp", "getTimeStamp")):

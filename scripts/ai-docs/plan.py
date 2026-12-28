@@ -303,7 +303,9 @@ def compatibility(local, version, dependency, name, test, examples):
     issue = mp_subscription_issue(local)
     if issue:
       action = issue + "。正常返回只登记受理，不能判定送达。业务必须关联消息 ID 时先核对支持返回 String 的版本，不要改用 sendOnce"
-      return notification(action) if test["status"] == "failed" else result("adapt", action)
+      strategy = notification(action) if test["status"] == "failed" else result("adapt", action)
+      strategy["subscriptionSendReturn"] = "void"
+      return strategy
   if test["status"] == "failed":
     if name == "pay-refund-notify":
       try:

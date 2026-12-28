@@ -453,6 +453,17 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 交付清单和增量验收的 `gaps.notificationClaim` 统计已列出的 `after` 和 `unknown`。包含这三个场景的旧快照缺少该指标时，使用同版工具重建基线。
 
+对公众号模板消息和公众号订阅通知，再查看 `business.sites[].messageIdUse`。小程序订阅消息不参与此项检查。
+
+| messageIdUse | 代码形态 | 如何复核 |
+|---|---|---|
+| standalone | 单独执行发送语句 | 先核对 SDK 签名。如果返回消息 ID，按字符串原样保存并关联业务事件，避免丢失前导零。不要据此判定送达 |
+| assigned | 直接赋给变量或字段 | 追踪非空校验和写回失败路径，验证消息 ID 与对应事件一起保存 |
+| returned | 直接返回给调用方 | 沿调用链检查调用方是否保存了结果 |
+| unknown | 传给其他函数、链式处理、表达式复杂或超过扫描范围 | 打开对应源码行人工核实，不能据此判断消息 ID 是否已保存 |
+
+普通情况下，交付清单和增量验收的 `gaps.messageIdUse` 统计已列出的单独发送语句。若实际 JAR 确认[旧版公众号订阅通知](#旧版公众号订阅通知)的 `send` 返回 `void`，`compatibility.subscriptionSendReturn` 为 `void`，此时只统计无法编译的直接赋值或直接返回。未提供有效 classpath 时请先核对签名。此项检查只识别语句写法，不能证明结果已落库。旧快照缺少该指标时请重建基线。
+
 审查[小程序手机号绑定](scenarios/miniapp-phone.md)时，即使同一方法出现 `openId`，也要逐处看 `business.sites[].phoneOpenId`。例如先查出绑定，再调用 `getPhoneNumber(code)` 仍会标为 `omitted`。
 
 | phoneOpenId | 处理方式 |
