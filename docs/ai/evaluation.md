@@ -1,6 +1,6 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[只读支付查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[Native 扫码下单和只读查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
 
 ## 已发布版本的兼容性回归
 
@@ -122,6 +122,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 | 用例 | 预期依赖 | 重点验收 |
 |---|---|---|
 | [pay-jsapi](scenarios/pay-jsapi.md) | weixin-java-pay | 使用本地订单和整数分，校验付款人、通知地址及 JSAPI 返回值 |
+| [pay-native](scenarios/pay-native.md)（单独指定） | weixin-java-pay | 从本地订单出码，校验通知地址和金额，不传付款人。链接缺失或 SDK 抛错时不重试，出码不入账 |
 | [pay-order-query](scenarios/pay-order-query.md)（单独指定） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
@@ -130,6 +131,15 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-trial --case cp-oauth
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
 `multi` 的调用方已选好小程序服务。`multi-account` 要求适配器自行选择并清理公众号账号。
+
+[Native 扫码任务](../../scripts/ai-docs/evaluation/NativeCheckout.md)使用已有的 `Order`。调用方已授权并占用订单。评分器用 SDK 的 `getPayInfo` 生成 Native 返回值，检查有无 OpenID 的订单、请求参数、调用次数及订单状态。CI 单独保存该用例的参考报告。可在仓库根目录运行以下命令。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case pay-native
+python3 -B scripts/ai-docs/evaluate.py prepare target/native-trial --case pay-native
+```
+
+只将 `target/native-trial/pay-native` 交给 Agent。审阅交付的源码后按[实测流程](#测试实际-agent)使用 `--case pay-native` 评分。要检查 HTTP 入口、订单占用和回调配置，另运行 [Native 组合示例](templates/README.md#native-扫码支付)。
 
 [只读查单任务](../../scripts/ai-docs/evaluation/OrderQuery.md)沿用已有的 `Order`。调用方已完成用户授权，评分器验证适配器行为。未支付时允许缺少交易号和金额，支付成功时还会用有优惠的订单区分订单总额和用户实付金额。为保留默认 12 组的历史可比性，CI 单独生成查单参考报告。可在仓库根目录运行以下命令。
 

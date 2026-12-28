@@ -927,6 +927,18 @@ dependencies {
     self.assertEqual(report([result], "candidate")["passed"], 0)
     self.assertNotIn("WX_NORTH_APP_ID", json.dumps(result))
 
+  def test_native_checkout_returns_only_the_qr_link_without_credit_or_retry(self):
+    self.assert_optional_exercise("pay-native", "NativeCheckout", "Order", "Native", [
+        ("TradeTypeEnum.NATIVE", "TradeTypeEnum.H5"),
+        ("amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
+        ("request.setMchid(order.merchant)", "request.setMchid(order.appId)"),
+        ("request.setAmount(amount);", "request.setAmount(amount); request.setPayer(new WxPayUnifiedOrderV3Request.Payer());"),
+        ('!"https".equalsIgnoreCase(callback.getScheme())', "false"),
+        ("if (blank(codeUrl))", "if (codeUrl == null)"),
+        ("return codeUrl;", "order.credit(codeUrl); return codeUrl;"),
+        ("return codeUrl;", "return order.notifyUrl;"),
+        ("String codeUrl =", "pay.createOrderV3(TradeTypeEnum.NATIVE, request); String codeUrl =")])
+
   def test_payment_order_query_is_read_only(self):
     self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [
         ("queryOrderV3(null, order.orderNo)", "queryOrderV3(order.orderNo, null)"),
