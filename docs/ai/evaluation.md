@@ -8,11 +8,11 @@
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py catalog --query '查退款和退款通知'
-python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario website-login
+python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario mp-js-sdk
 ```
 
 - 第一条返回一个 `pay-refund-followup`，同时验收退款查询和通知。将选中的 `cases[].case` 作为 `--case` 传给 `baseline`、`prepare` 和 `score`。多个用例分别传参，同一用例只传一次。
-- 第二条返回 `partial`。公众号网页授权有 `mp-oauth`，网站扫码登录的 `hasExercise` 为 false，仍需按[网站登录指南](scenarios/website-login.md)单独验收。
+- 第二条返回 `partial`。公众号网页授权有 `mp-oauth`，公众号 JS-SDK 签名的 `hasExercise` 为 false，仍需按[签名指南](scenarios/mp-js-sdk.md)单独验收。
 - `matched` 表示每个识别出的场景都有关联练习。按用例的 `scenarios` 核对实际任务范围，再按 Java 版本、构建工具和依赖选择。多个独立练习通过也不能证明跨场景流程已联通。`default` 标识默认集，`configuration` 和 `candidateTests` 分别表示评分器是否检查配置、运行交付的测试。
 - `clarify` 时先询问返回的 `question`。`no_match` 表示未识别需求，`no_exercise` 表示已识别场景但没有对应练习。三种情况下都不要自动调用不带 `--case` 的评测命令，否则会执行默认集。
 
@@ -128,6 +128,19 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/mp-trial --case mp-oauth
 ```
 
 验收用真实 `WxMpOAuth2ServiceImpl` 生成带查询参数的回调授权地址，模拟令牌兑换。检查静默授权范围、同一浏览器多标签页、跨公众号和跨浏览器回调、过期与重放、兑换前消费 state、OpenID 绑定及业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-mp-oauth.json`。练习用内存模拟状态存储，真实项目仍需按[登录指南](scenarios/mp-oauth.md)验证授权域名、共享存储和会话轮换。
+
+## 网站扫码登录
+
+电脑网站使用 `website-login`。微信内的公众号网页使用 `mp-oauth`。两者都依赖 `weixin-java-mp`，入口和应用身份不同。可以一起运行参考实现，确保评测能区分两种登录方式。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case website-login --case mp-oauth
+python3 -B scripts/ai-docs/evaluate.py prepare target/website-trial --case website-login
+```
+
+把 `target/website-trial/website-login` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/WebsiteLogin.md)复用 `BrowserSessions`。审阅交付源码后按[实测流程](#测试实际-agent)用 `--case website-login` 评分。
+
+验收调用 SDK 的 `buildQrConnectUrl` 生成扫码地址，核对网站应用、`snsapi_login` 和带查询参数的回调地址。模拟令牌兑换，检查跨应用、跨浏览器、过期与重复回调，以及空身份和业务拒绝登录。CI 保存参考报告 `target/wxjava-reference-website-login.json`。真实项目还需按[网站登录指南](scenarios/website-login.md)核对网站应用配置和实际扫码回跳。
 
 ## 企业微信网页登录
 

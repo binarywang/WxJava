@@ -71,6 +71,7 @@ ALL_CASES = {
   "mp-template": Exercise(8, "weixin-java-mp", name="MpTemplate", component="TemplateOutbox"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
   "miniapp-login-phone": Exercise(8, SDK, name="Identity", component="Bindings"),
+  "website-login": Exercise(8, "weixin-java-mp", name="WebsiteLogin", component="BrowserSessions"),
   "mp-oauth": Exercise(8, "weixin-java-mp", name="MpLogin", component="BrowserSessions"),
   "cp-message": Exercise(8, "weixin-java-cp", name="WorkMessage", component="Deliveries"),
   "cp-oauth": Exercise(8, "weixin-java-cp", name="WorkLogin", component="WorkSessions"),
@@ -270,6 +271,7 @@ def diagnostic(stage, name, stderr):
     "TenantLogin": "核对可信租户选择、实际 AppID、登录码单次兑换、OpenID 与会话绑定，以及成功和异常后的线程清理",
     "Identity": "区分登录和手机号授权码，核对当前应用的会话绑定、OpenID、区号与纯号码、冲突和过期会话处理",
     "WorkMessage": "核对企业和应用、事件领取、单成员文本及不可达名单，发送异常需登记 UNKNOWN 并保留原异常，不重试",
+    "WebsiteLogin": "核对网站应用 buildQrConnectUrl 和 snsapi_login，按 AppID 和浏览器消费 state 后兑换 code，用网站 OpenID 查绑定",
     "MpLogin": "核对公众号 snsapi_base 授权地址，先按 AppID 和浏览器消费 state，再兑换 code，用 OpenID 查询业务绑定",
     "WorkLogin": "核对企业、应用和原浏览器会话，先消费一次性 state，再兑换 code，使用成员 UserID 并尊重业务授权结果",
     "Checkout": "核对服务端订单、分值、通知地址、支付渠道和付款人",
@@ -294,6 +296,8 @@ def diagnostic(stage, name, stderr):
       key = field[1]
       result["next"] = f'核对 APP 调起字段 "{key}" 的小写键名，原样返回 AppResult.{APP_GETTERS[key]}() 的字符串值'
   source = name + "Acceptance.java"
+  if name in ("MpLogin", "WebsiteLogin") and "(BrowserLoginChecks.java:" in stderr:
+    source = "BrowserLoginChecks.java"
   match = re.search(r"\(" + re.escape(source) + r":(\d{1,7})\)", stderr)
   if match:
     result.update(file=source, line=int(match[1]))
@@ -396,6 +400,8 @@ def grade(folder, case, java_home):
     java = Path(java_home) / "bin"
     cp = classpath(artifact)
     support = [TEMPLATES / (component + ".java")] if component else []
+    if component == "BrowserSessions":
+      support.append(TEMPLATES / "BrowserLoginChecks.java")
     if case in PROPERTIES:
       # Compiling both binders would make an undeclared Starter visible to candidate code.
       starter = ROOT / "spring-boot-starters" / artifact / "target"

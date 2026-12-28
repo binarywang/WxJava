@@ -65,6 +65,8 @@ jobs:
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case miniapp-login-phone --report target/wxjava-reference-login-phone.json
       - name: Verify mini program tenant selection and cleanup
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case multi-tenant --report target/wxjava-reference-multi-tenant.json
+      - name: Verify website QR login and browser-bound state
+        run: python3 -B scripts/ai-docs/evaluate.py baseline --case website-login --report target/wxjava-reference-website-login.json
       - name: Verify official account OAuth and browser-bound state
         run: python3 -B scripts/ai-docs/evaluate.py baseline --case mp-oauth --report target/wxjava-reference-mp-oauth.json
       - name: Verify WeCom member login and one-time state

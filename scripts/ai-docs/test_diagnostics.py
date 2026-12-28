@@ -452,7 +452,8 @@ class EvaluationCatalogTest(unittest.TestCase):
     self.assertEqual(result["status"], "matched")
     self.assertEqual([row["case"] for row in result["cases"]], ["pay-refund-followup"])
     self.assertEqual(result, catalog(["pay-refund-query", "pay-refund-notify", "pay-refund-query"]))
-    partial = catalog(["mp-oauth", "website-login"])
+    self.assertEqual([row["case"] for row in catalog(query="网站扫码登录")["cases"]], ["website-login"])
+    partial = catalog(["mp-oauth", "mp-js-sdk"])
     self.assertEqual(partial["status"], "partial")
     self.assertEqual([row["hasExercise"] for row in partial["scenarios"]], [True, False])
     self.assertEqual([row["case"] for row in partial["cases"]], ["mp-oauth"])
@@ -460,7 +461,7 @@ class EvaluationCatalogTest(unittest.TestCase):
       catalog(["mp-oauth", "unknown"])
 
   def test_catalog_never_falls_back_to_default_exercises(self):
-    for query, status in [("微信登录", "clarify"), ("网站扫码登录", "no_exercise"), ("xyz", "no_match")]:
+    for query, status in [("微信登录", "clarify"), ("mp-js-sdk", "no_exercise"), ("xyz", "no_match")]:
       result = catalog(query=query)
       self.assertEqual(result["status"], status)
       self.assertEqual(result["cases"], [])
@@ -936,8 +937,27 @@ dependencies {
         detail, = result["diagnostics"]
         self.assertEqual(detail["stage"], "behavior")
         self.assertIn(hint, detail["next"])
-        self.assertEqual(detail["file"], name + "Acceptance.java")
+        expected = "BrowserLoginChecks.java" if component == "BrowserSessions" else name + "Acceptance.java"
+        self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
+
+  def test_website_requires_qr_connect_and_bound_state(self):
+    self.assert_optional_exercise("website-login", "WebsiteLogin", "BrowserSessions", "网站", [
+      ("wx.buildQrConnectUrl", "wx.getOAuth2Service().buildAuthorizationUrl"),
+      ('"snsapi_login"', '"snsapi_base"'),
+      ("grant.callback", 'grant.callback.replace("%", "%25")'),
+      ("grant.state", '"fixed"'),
+      ("return wx.buildQrConnectUrl", 'wx.switchover("mp"); return wx.buildQrConnectUrl'),
+      ("blank(code)", "false"),
+      ("consume(appId, browser", 'consume("first", browser'),
+      ("consume(appId, browser", 'consume(appId, "browser"'),
+      ("!sessions.consume(appId, browser, state)", "false"),
+      ("getAccessToken(code)", "getAccessToken(state)"),
+      ("token != null && ", ""),
+      ("!blank(token.getOpenId())", "true"),
+      ("token.getOpenId()", "token.getUnionId()"),
+      ("sessions.signIn(browser, appId, token.getOpenId())",
+       "(sessions.signIn(browser, appId, token.getOpenId()) || true)")])
 
   def test_mp_oauth_requires_bound_state_and_openid(self):
     self.assert_optional_exercise("mp-oauth", "MpLogin", "BrowserSessions", "公众号", [

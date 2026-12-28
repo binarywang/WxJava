@@ -81,4 +81,4 @@ class WebsiteLogin {
 
 ## 验收
 
-检查授权地址使用 `/connect/qrconnect`、网站 AppID 和 `snsapi_login`，解码一次还原回调地址。模拟跨应用、跨浏览器、过期及重复回调，确认均不兑换身份。模拟空 OpenID 和上游异常，确认不会签发登录态。联调时验证扫码用户登录到发起请求的原浏览器。
+可用[网站扫码登录离线评测](../evaluation.md#网站扫码登录)检查 Agent 交付。检查授权地址使用 `/connect/qrconnect`、网站 AppID 和 `snsapi_login`，解码一次还原回调地址。模拟跨应用、跨浏览器、过期及重复回调，确认均不兑换身份。模拟空 OpenID 和上游异常，确认不会签发登录态。联调时验证扫码用户登录到发起请求的原浏览器。
