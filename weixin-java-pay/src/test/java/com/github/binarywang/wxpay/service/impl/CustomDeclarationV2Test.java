@@ -2,6 +2,8 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryResult;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
@@ -110,5 +112,52 @@ public class CustomDeclarationV2Test {
   @Test(expectedExceptions = WxPayException.class)
   public void rejectsCostsWithoutSplit() throws Exception {
     new Client().getCustomDeclarationV2Service().declare(order().setOrderFee(100));
+  }
+
+  @Test
+  public void readsIndexedDetailsAndAllQueryKeys() throws Exception {
+    boolean previous = XmlConfig.fastMode;
+    try {
+      for (boolean fast : new boolean[]{false, true}) {
+        XmlConfig.fastMode = fast;
+        Client client = new Client();
+        client.path = "/cgi-bin/mch/customs/customdeclarequery";
+        client.response = "<count>2</count><transaction_id>tx</transaction_id>"
+          + "<state_0>SUCCESS</state_0><sub_order_id_0>0001</sub_order_id_0><order_fee_0>120</order_fee_0>"
+          + "<transport_fee_0>0</transport_fee_0><verify_department>NETSUNION</verify_department>"
+          + "<state_1>FAIL</state_1><explanation_1>失败</explanation_1><cert_check_result_1>DIFFERENT</cert_check_result_1>";
+        CustomsV2QueryRequest request = new CustomsV2QueryRequest().setCustoms("NINGBO")
+          .setSubOrderId("0001").setSubOrderNo("part").setTransactionId("tx").setOutTradeNo("order");
+        CustomsV2QueryResult result = client.getCustomDeclarationV2Service().query(request);
+        assertEquals(client.sent.get("sub_order_id"), "0001");
+        assertEquals(client.sent.get("out_trade_no"), "order");
+        assertEquals(result.getVerifyDepartment(), "NETSUNION");
+        assertEquals(result.getDetails().size(), 2);
+        assertEquals(result.getDetails().get(0).getSubOrderId(), "0001");
+        assertEquals(result.getDetails().get(0).getOrderFee().intValue(), 120);
+        assertEquals(result.getDetails().get(0).getTransportFee().intValue(), 0);
+        assertNull(result.getDetails().get(1).getOrderFee());
+        assertEquals(result.getDetails().get(1).getExplanation(), "失败");
+        assertEquals(result.getDetails().get(1).getCertCheckResult(), "DIFFERENT");
+        client.response = "<count>1</count><state_1>PROCESSING</state_1>";
+        assertEquals(client.getCustomDeclarationV2Service().query(request).getDetails().get(0).getState(), "PROCESSING");
+      }
+    } finally {
+      XmlConfig.fastMode = previous;
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void boundsIndexedRecordsBeforeAllocation() throws Exception {
+    Client client = new Client();
+    client.path = "/cgi-bin/mch/customs/customdeclarequery";
+    client.response = "<count>2147483647</count>";
+    client.getCustomDeclarationV2Service().query(new CustomsV2QueryRequest()
+      .setCustoms("NINGBO").setOutTradeNo("order")).getDetails();
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsMissingQueryKey() throws Exception {
+    new Client().getCustomDeclarationV2Service().query(new CustomsV2QueryRequest().setCustoms("NINGBO"));
   }
 }

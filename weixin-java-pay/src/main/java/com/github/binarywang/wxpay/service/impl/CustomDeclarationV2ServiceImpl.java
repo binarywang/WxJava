@@ -2,6 +2,8 @@ package com.github.binarywang.wxpay.service.impl;
 
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationRequest;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2DeclarationResult;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryRequest;
+import com.github.binarywang.wxpay.bean.customs.CustomsV2QueryResult;
 import com.github.binarywang.wxpay.bean.customs.CustomsV2Request;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
 import com.github.binarywang.wxpay.constant.WxPayConstants;
@@ -35,5 +37,10 @@ public class CustomDeclarationV2ServiceImpl implements CustomDeclarationV2Servic
   @Override
   public CustomsV2DeclarationResult declare(CustomsV2DeclarationRequest request) throws WxPayException {
     return execute("/cgi-bin/mch/customs/customdeclareorder", request, CustomsV2DeclarationResult.class);
+  }
+
+  @Override
+  public CustomsV2QueryResult query(CustomsV2QueryRequest request) throws WxPayException {
+    return execute("/cgi-bin/mch/customs/customdeclarequery", request, CustomsV2QueryResult.class);
   }
 }
