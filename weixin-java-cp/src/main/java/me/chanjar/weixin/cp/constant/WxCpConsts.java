@@ -797,5 +797,8 @@ public class WxCpConsts {
   public static class MeetingChangeType {
     /** 用户报名。 */
     public static final String ENROLL = "enroll";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/98401">停止云录制事件</a>。 */
+    public static final String STOP_RECORDING = "stop_recording";
   }
 }
