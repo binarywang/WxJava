@@ -1950,4 +1950,12 @@ public interface WxPayService {
   default CustomDeclarationV2Service getCustomDeclarationV2Service() {
     return new com.github.binarywang.wxpay.service.impl.CustomDeclarationV2ServiceImpl(this);
   }
+
+  /**
+   * @return 境外子商户管理
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default GlobalMerchantService getGlobalMerchantService() {
+    return new com.github.binarywang.wxpay.service.impl.GlobalMerchantServiceImpl(this);
+  }
 }

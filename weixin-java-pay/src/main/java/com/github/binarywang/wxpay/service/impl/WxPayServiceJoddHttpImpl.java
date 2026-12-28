@@ -8,6 +8,7 @@ import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandStoreService;
 import com.github.binarywang.wxpay.service.BrandProfitSharingService;
 import com.github.binarywang.wxpay.service.CustomDeclarationService;
+import com.github.binarywang.wxpay.service.GlobalMerchantService;
 import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.GlobalRefundService;
@@ -298,5 +299,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public CustomDeclarationService getCustomDeclarationService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 境外报关，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public GlobalMerchantService getGlobalMerchantService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 境外子商户管理，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }
