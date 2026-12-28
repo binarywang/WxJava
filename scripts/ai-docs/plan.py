@@ -6,7 +6,7 @@ import re
 if __package__:
   from .acceptance import compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
-  from .doctor import diagnose, files, guide_placeholders
+  from .doctor import diagnose, files, guide_placeholders, index_version
   from .http_clients import check_client
   from .business import RULES
   from .call_paths import CallGraph
@@ -20,7 +20,7 @@ if __package__:
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
-  from doctor import diagnose, files, guide_placeholders
+  from doctor import diagnose, files, guide_placeholders, index_version
   from http_clients import check_client
   from business import RULES
   from call_paths import CallGraph
@@ -351,10 +351,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if context.get("findings"):
     notes.append("请核查项目诊断提示")
   resolved = [d["artifact"] for d in local.artifacts] if local else []
-  marker = root / "api/version.txt"
-  if not marker.exists():
-    marker = root / "target/ai-reference/version.txt"
-  version = marker.read_text().strip() if marker.exists() else None
+  version = diagnosis["indexVersion"] if project else index_version(root)
   if not local:
     notes.append("未提供实际依赖，请导出启动模块 classpath")
   else:

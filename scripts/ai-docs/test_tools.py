@@ -5,11 +5,13 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
 from bundle import bundle, render, version_for
 from check import publish_index
+from doctor import deprecations, index_version
 from wxjava import ROOT, manage, search
 
 
@@ -66,6 +68,35 @@ public class Demo implements Item<String> {
       with self.assertRaisesRegex(ValueError, "未收录"):
         index.bean("Order", "getAppid")
 
+  def test_doctor_discards_partial_scan_during_index_replacement(self):
+    def write_service(folder, name):
+      (folder / "module").mkdir(parents=True)
+      (folder / "version.txt").write_text("same-version")
+      service = folder / "module" / (name + ".json")
+      service.write_text(json.dumps({"service": name, "methods": [{"name": "old", "deprecated": True}]}))
+      return service
+
+    for timing in ("before", "after"):
+      with self.subTest(timing=timing), tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        dest = root / "target/ai-reference"
+        first = write_service(dest, "OldService")
+        new = root / "stage/new"
+        write_service(new, "NewService")
+        read = Path.read_text
+        def replace(path, **kwargs):
+          if path == first and new.exists():
+            if timing == "after":
+              data = read(path, **kwargs)
+              publish_index(new, dest)
+              return data
+            publish_index(new, dest)
+          return read(path, **kwargs)
+
+        with patch.object(Path, "read_text", replace):
+          self.assertEqual(deprecations(root), ("same-version", {"NewService": {"old"}}))
+        self.assertFalse(new.exists())
+
   def test_index_replacement_keeps_the_previous_tree_intact(self):
     with tempfile.TemporaryDirectory() as tmp:
       dest = Path(tmp) / "ai-reference"
@@ -82,6 +113,32 @@ public class Demo implements Item<String> {
         self.assertEqual((dest / "version.txt").read_text(), "new")
         self.assertEqual((Path(stage) / "previous/version.txt").read_text(), "old")
       self.assertEqual(list(Path(tmp).iterdir()), [dest])
+
+  def test_doctor_is_explicit_when_an_index_cannot_be_read_consistently(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      self.assertEqual(deprecations(root), (None, {}))
+      api = root / "api"
+      api.mkdir()
+      (api / "version.txt").write_text("1.2.3")
+      with patch("doctor.deprecated_methods", side_effect=FileNotFoundError) as read:
+        with self.assertRaisesRegex(ValueError, "重试"):
+          deprecations(root)
+        self.assertEqual(read.call_count, 3)
+      with patch("doctor.deprecated_methods", side_effect=PermissionError):
+        with self.assertRaises(PermissionError):
+          deprecations(root)
+
+  def test_version_read_during_the_gap_between_directory_renames(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      target = root / "target"
+      target.mkdir()
+      stage = root / "stage"
+      stage.mkdir()
+      (stage / "version.txt").write_text("4.8.7.B")
+      with patch("doctor.time.sleep", side_effect=lambda _: stage.rename(target / "ai-reference")):
+        self.assertEqual(index_version(root), "4.8.7.B")
 
   def test_service_catalog_in_clean_checkout(self):
     with tempfile.TemporaryDirectory() as tmp:

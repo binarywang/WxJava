@@ -7,8 +7,10 @@ import subprocess
 import tempfile
 
 if __package__:
+  from .doctor import index_version
   from .templates import compose, select_test_framework
 else:
+  from doctor import index_version
   from templates import compose, select_test_framework
 
 
@@ -40,11 +42,7 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
       sources[f"Example{index}.java"] = (block.group(1), guide.count("\n", 0, block.start(1)))
     if not sources:
       raise ValueError("场景缺少 Java 示例")
-  marker = root / "api/version.txt"
-  if not marker.exists():
-    marker = root / "target/ai-reference/version.txt"
-  version = marker.read_text().strip() if marker.is_file() else None
-  report = {**sdk.report(), "scenario": scenario, "indexVersion": version,
+  report = {**sdk.report(), "scenario": scenario, "indexVersion": index_version(root),
             "status": "blocked", "diagnostics": []}
   if template:
     report["template"] = template

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import re
+import time
 import xml.etree.ElementTree as ET
 
 if __package__:
@@ -203,12 +204,7 @@ def configuration_entries(path):
     yield re.sub("[-_]", "", prop.lower()), number, value, "profile" if conditional else "project"
 
 
-def deprecations(root=ROOT):
-  api = root / "api"
-  if not api.exists():
-    api = root / "target/ai-reference"
-  if not (api / "version.txt").is_file():
-    return None, {}
+def deprecated_methods(api):
   result = {}
   for file in api.glob("*/*Service.json"):
     service = json.loads(file.read_text(encoding="utf-8"))
@@ -217,7 +213,41 @@ def deprecations(root=ROOT):
     names = {m["name"] for m in methods if m["deprecated"]} - live
     if names:
       result[service["service"].split(".")[-1]] = names
-  return (api / "version.txt").read_text().strip(), result
+  return result
+
+
+def _index_snapshot(root, include_methods):
+  """Read one published index, even when check.py replaces it with the same SDK version."""
+  packaged = root / "api/version.txt"
+  marker = packaged if packaged.is_file() else root / "target/ai-reference/version.txt"
+  if not marker.parent.parent.is_dir():
+    return None, {}
+  seen = False
+  for attempt in range(3):
+    if attempt:
+      # Give the publisher a chance to finish the two directory renames.
+      time.sleep(0.01)
+    try:
+      with marker.open(encoding="utf-8") as stream:
+        seen = True
+        version = stream.read().strip()
+        methods = deprecated_methods(marker.parent) if include_methods else {}
+        if os.path.samestat(os.fstat(stream.fileno()), marker.stat()):
+          return version, methods
+    except FileNotFoundError:
+      # The previous directory may have moved between glob and read_text.
+      continue
+  if not seen:
+    return None, {}
+  raise ValueError("读取期间 API 索引发生变化，请在索引生成完成后重试")
+
+
+def deprecations(root=ROOT):
+  return _index_snapshot(root, include_methods=True)
+
+
+def index_version(root):
+  return _index_snapshot(root, include_methods=False)[0]
 
 
 def inspect_module(build, sources, deprecated, root, poms, catalogs):
