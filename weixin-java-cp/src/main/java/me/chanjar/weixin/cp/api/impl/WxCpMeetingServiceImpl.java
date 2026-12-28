@@ -2,12 +2,14 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpUserMeetingIdResult;
@@ -119,5 +121,25 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     page(body, cursor, limit, 50);
     return postMeeting(MEETING_GET_REALTIME_ATTENDEES, body, WxCpMeetingRealtimeAttendees.class);
+  }
+
+  @Override
+  public void setNicknames(String meetingId, List<WxCpMeetingNickname> users) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (users == null || users.isEmpty()) {
+      throw new IllegalArgumentException("请指定被操作成员");
+    }
+    for (WxCpMeetingNickname user : users) {
+      if (user == null || StringUtils.isBlank(user.getTmpOpenId()) || user.getInstanceId() == null) {
+        throw new IllegalArgumentException("须指定成员临时ID和终端类型");
+      }
+      String nickname = user.getNickname();
+      if (nickname != null && nickname.codePointCount(0, nickname.length()) > 20) {
+        throw new IllegalArgumentException("成员昵称最多20个字符");
+      }
+    }
+    // 按官方请求示例发送 operated_users。
+    body.add("operated_users", WxCpGsonBuilder.create().toJsonTree(users));
+    cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_NICKNAMES), body.toString());
   }
 }

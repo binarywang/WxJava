@@ -2,9 +2,12 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import java.util.Arrays;
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -84,5 +87,26 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksRealtimePageSize() throws Exception {
     service.getRealtimeAttendees("01", null, null, 51);
+  }
+
+  @Test
+  public void updatesNicknamesForIndividualTerminals() throws Exception {
+    expect("/cgi-bin/meeting/realcontrol/set_nicknames", "{\"errcode\":0}");
+    service.setNicknames("01", Arrays.asList(
+      new WxCpMeetingNickname().setTmpOpenId("guest").setInstanceId(0).setNickname("嘉宾"),
+      new WxCpMeetingNickname().setTmpOpenId("member").setInstanceId(2)));
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.getAsJsonArray("operated_users").size(), 2);
+    JsonObject guest = body.getAsJsonArray("operated_users").get(0).getAsJsonObject();
+    assertEquals(guest.get("tmp_openid").getAsString(), "guest");
+    assertEquals(guest.get("instance_id").getAsInt(), 0);
+    assertEquals(guest.get("nickname").getAsString(), "嘉宾");
+    assertFalse(body.getAsJsonArray("operated_users").get(1).getAsJsonObject().has("nickname"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsLongNickname() throws Exception {
+    service.setNicknames("01", Collections.singletonList(new WxCpMeetingNickname()
+      .setTmpOpenId("guest").setInstanceId(1).setNickname("123456789012345678901")));
   }
 }

@@ -453,6 +453,9 @@ public interface WxCpApiPathConsts {
     /** 获取实时会中成员列表。 */
     String MEETING_GET_REALTIME_ATTENDEES = "/cgi-bin/meeting/get_realtime_attendee_list";
 
+    /** 修改成员在会中显示的昵称。 */
+    String MEETING_SET_NICKNAMES = "/cgi-bin/meeting/realcontrol/set_nicknames";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624
