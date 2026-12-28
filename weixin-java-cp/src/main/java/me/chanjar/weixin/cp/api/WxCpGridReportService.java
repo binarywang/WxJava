@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 
 /**
@@ -36,4 +37,13 @@ public interface WxCpGridReportService {
    * @throws IllegalArgumentException 必填标识为空
    */
   WxCpGridReportStatus getPatrolUserStatus(String userId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93534">查询巡查上报事件分类统计</a>。
+   *
+   * @param categoryId 留空查询所有一级分类，传一级分类 ID 则查询该分类下的二级分类
+   * @return 分类上报与办结统计
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridReportStatistics getPatrolCategoryStatistics(String categoryId) throws WxErrorException;
 }

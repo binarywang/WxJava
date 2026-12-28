@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -60,5 +61,19 @@ public class WxCpGridReportServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void getPatrolUserStatusRejectsInvalidInput() throws Exception {
     new WxCpGridReportServiceImpl(cp).getPatrolUserStatus(" ");
+  }
+
+  @Test
+  public void getPatrolCategoryStatistics() throws Exception {
+    String url = "https://api.test/cgi-bin/report/patrol/category_statistic";
+    when(cp.post(url, "{}"))
+      .thenReturn("{\"errcode\":0,\"dashboard_list\":[{\"category_id\":\"001\",\"category_level\":1}]}");
+    WxCpGridReportStatistics result = new WxCpGridReportServiceImpl(cp).getPatrolCategoryStatistics(null);
+    assertEquals(result.getDashboardList().get(0).getCategoryId(), "001");
+    when(cp.post(url, "{\"category_id\":\"001\"}"))
+      .thenReturn("{\"errcode\":0,\"dashboard_list\":[{\"category_name\":\"child\",\"category_level\":2,\"total_case\":200,"
+      + "\"total_solved\":123,\"category_type\":1}]}");
+    result = new WxCpGridReportServiceImpl(cp).getPatrolCategoryStatistics("001");
+    assertEquals(result.getDashboardList().get(0).getTotalSolved().longValue(), 123L);
   }
 }

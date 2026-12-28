@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpGridReportService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -54,5 +55,11 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   @Override
   public WxCpGridReportStatus getPatrolUserStatus(String userId) throws WxErrorException {
     return post(PATROL_GET_USER_STATUS, requiredId("userid", userId), WxCpGridReportStatus.class);
+  }
+
+  @Override
+  public WxCpGridReportStatistics getPatrolCategoryStatistics(String categoryId) throws WxErrorException {
+    return post(PATROL_CATEGORY_STATISTIC, optionalId("category_id", categoryId),
+      WxCpGridReportStatistics.class);
   }
 }

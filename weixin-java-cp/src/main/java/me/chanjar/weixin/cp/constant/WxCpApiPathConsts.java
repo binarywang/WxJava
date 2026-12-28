@@ -2157,6 +2157,9 @@ public interface WxCpApiPathConsts {
 
   /** 巡查上报与居民上报。 */
   interface GridReport {
+    /** 巡查上报事件分类统计。 */
+    String PATROL_CATEGORY_STATISTIC = "/cgi-bin/report/patrol/category_statistic";
+
     /** 巡查上报成员统计。 */
     String PATROL_GET_USER_STATUS = "/cgi-bin/report/patrol/get_user_status";
 
