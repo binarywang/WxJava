@@ -20,6 +20,8 @@ TEMPLATES = Path(__file__).resolve().parent / "evaluation"
 RUBRIC_VERSION = 2
 LEGACY_WEB_RUBRIC_VERSION = 3
 STARTER_RUBRIC_VERSION = 4
+WEB_RUBRIC_VERSION = 5
+WEB_CLASSPATH = ROOT / "target/ai-boot2-web-classpath.txt"
 WEB_RESPONSES = ("200", "400", "502")
 JAVA = Path("src/main/java/example")
 SDK = "weixin-java-miniapp"
@@ -450,13 +452,11 @@ def grade(folder, case, java_home):
       support.extend([TEMPLATES / "ConfigurationAcceptance.java", TEMPLATES / (CONFIG_CHECKS[artifact] + ".java")])
     if case == WEB:
       support.append(TEMPLATES / "ShopApplication.java")
-      web = ROOT / "target/ai-web-classpath.txt"
+      web = WEB_CLASSPATH
       if not web.is_file():
         result["reason"] = "缺少 Spring MVC 类路径，请先运行 scripts/ai-docs/check.sh"
         return result
-      tests = (ROOT / "weixin-java-mp/target/ai-classpath.txt").read_text().split(os.pathsep)
-      cp = os.pathsep.join([web.read_text().strip(), cp, *(p for p in tests if Path(p).name.startswith(
-        ("testng-", "jcommander-")))])
+      cp = os.pathsep.join([web.read_text().strip(), cp])
     options = ["--release", "17"] if level == 17 else ["-source", "8", "-target", "8"]
     javac = [java / "javac", *options, "-proc:none", "-XDrawDiagnostics", "-encoding", "UTF-8"]
     compile_cmd = [*javac, "-d", work, "-cp", cp, *support, *(work / p.name for p in sources),
@@ -510,6 +510,8 @@ def report(rows, kind):
     results.append({**row, "pass": passed})
   passed = sum(row["pass"] for row in results)
   rubric = STARTER_RUBRIC_VERSION if any(row["case"] in PROPERTIES for row in results) else RUBRIC_VERSION
+  if any(row["case"] == WEB for row in results):
+    rubric = WEB_RUBRIC_VERSION
   return {"format": 1, "rubricVersion": rubric, "kind": kind, "sdkVersion": version(),
           "passed": passed, "total": len(results), "passRate": round(passed / len(results), 6), "results": results}
 
@@ -585,10 +587,13 @@ def validated_cases(data):
       raise ValueError("只有带评分规则版本的候选报告可以标注实测条件")
     expected["trial"] = validate_trial(data["trial"], [r["case"] for r in rows])
   legacy = LEGACY_WEB_RUBRIC_VERSION if any(row["case"] == WEB for row in rows) else RUBRIC_VERSION
+  supported = {expected["rubricVersion"], legacy}
+  if legacy == LEGACY_WEB_RUBRIC_VERSION:
+    supported.add(STARTER_RUBRIC_VERSION)
   if "rubricVersion" not in data and legacy == RUBRIC_VERSION:
     # The first version had no rubric marker. Keep comparisons between two legacy reports working.
     expected.pop("rubricVersion")
-  elif type(data.get("rubricVersion")) is not int or data["rubricVersion"] not in (expected["rubricVersion"], legacy):
+  elif type(data.get("rubricVersion")) is not int or data["rubricVersion"] not in supported:
     raise ValueError("未知评分规则版本，请使用相同版本的工具重新评测")
   else:
     expected["rubricVersion"] = data["rubricVersion"]

@@ -492,7 +492,9 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/subscribe-trial --case min
 
 该任务使用已有的 `ShopApplication` 和 `application.properties`，只提交任务指定的 `MiniappLoginTest`。独立 Maven 示例中的 `application-wxjava.yaml` 和 `WxJavaStarterTest` 不属于交付范围。默认和 TestNG 模式的 `check_standalone.py` 还会用固定版依赖直接运行仓库参考工程，核对测试文件与任务范围一致。评分器不会执行候选项目的 Maven 构建。
 
-先运行 `scripts/ai-docs/check.sh`，生成经模板验证的 Spring MVC 类路径。接着运行参考实现并创建一份空白项目。
+先运行 `scripts/ai-docs/check.sh`。评分器使用仓库提供的空白项目 POM 解析 Spring Boot Web 和测试依赖，包括 Jackson，再加载本地小程序 Starter 和 SDK。生成的类路径位于 `target/ai-boot2-web-classpath.txt`。升级旧评分器后，如果已构建 SDK 和 Starter，可执行 `python3 -B scripts/ai-docs/check_templates.py --case miniapp-login` 重建该文件。评分时不执行候选项目的 POM。
+
+接着运行参考实现并创建一份空白项目。
 
 ```sh
 python3 -B scripts/ai-docs/evaluate.py baseline --case boot2-web
@@ -622,7 +624,11 @@ python3 -B scripts/ai-docs/evaluate.py compare target/first.json target/second.j
 
 比较要求评测类型、SDK 版本和用例集合一致。使用同一版任务和评分器。查看 `passRateDelta`、退步用例 `regressions`、改善用例 `improvements` 和持续失败的 `stillFailing`。即使总通过率持平，任何用例由通过变为失败，compare 也会返回 1。报告不可比时返回 2。工具会复算结果，拒绝把字符串当成布尔值、把布尔值当成计数，以及编译未通过却有行为测试结果等矛盾记录。
 
-报告中的 `rubricVersion` 表示评分规则版本。默认 12 组以及任何包含 `boot2`、`boot2-web`、`multi` 或 `multi-tenant` 的评测使用第 4 版，按账号模式隔离 Starter。`boot2-web` 保留第 3 版加入的候选测试响应码检查。其余用例单独评测时沿用第 2 版。
+报告中的 `rubricVersion` 表示评分规则版本。按以下顺序选择。
+
+- 包含 `boot2-web` 的报告（包括全量报告）使用第 5 版，补齐空白项目的 Web 和测试依赖，保留响应码断言检查与 Starter 隔离。旧版可能将合法的 `JsonNode.path()` 调用误判为编译失败。保留原报告，用同一版工具重新评分原始源码后再做比较。只更新评分器时仍标记原交付轮次，不能将重新评分当作 Agent 修复。
+- 其余包含 `boot2`、`multi` 或 `multi-tenant` 的报告（包括默认 12 组）使用第 4 版，按账号模式隔离 Starter。
+- 其他用例沿用第 2 版。
 
 旧报告仍可同版比较，包括两份都缺少版本字段且不含 Web 用例的报告。比较或汇总时不能混用不同版本。旧评分器可能误放行引用另一种 Starter 的代码，建议保留旧报告和首轮源码，用同一版任务与评分器复测并另存新报告。
 

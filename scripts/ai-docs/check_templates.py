@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from acceptance import metrics
+from evaluate import WEB_CLASSPATH, web_fixture
 from local_sdk import LocalSdk
 from plan import plan
 from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template, template
@@ -84,8 +85,14 @@ def check(scenarios):
         web[version] = output.read_text().strip()
       run_tests(folder, [web[version], *starter, *tests])
       if scenario == "miniapp-login":
-        # Reuse this verified Spring MVC classpath for offline grading, never a candidate build.
-        (ROOT / "target/ai-web-classpath.txt").write_text(web[version], encoding="utf-8")
+        # Resolve the trusted blank application's Web and test dependencies, never a candidate POM.
+        host = stage / "pom.xml"
+        host.write_text(web_fixture(False)[Path("pom.xml")], encoding="utf-8")
+        output = stage / "boot2-web.txt"
+        subprocess.run([maven, "-B", "-ntp", "-f", host,
+                        "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
+                        "-Dmdep.outputFile=" + str(output)], check=True)
+        WEB_CLASSPATH.write_text(output.read_text().strip(), encoding="utf-8")
       print(scenario, "MockMvc OK", flush=True)
     if len(scenarios) > 1:
       classpath, = web.values()

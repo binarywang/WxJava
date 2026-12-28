@@ -597,6 +597,23 @@ class DiagnosticsTest(unittest.TestCase):
     with self.assertRaises(ValueError):
       summarize([candidate])
 
+  def test_web_login_can_use_starter_web_jackson(self):
+    folder = self.root.parent / "jackson"
+    prepare(folder, True, ["boot2-web"])
+    test = folder / "boot2-web/src/test/java/example/wxjava/MiniappLoginTest.java"
+    test.write_text(test.read_text().rstrip()[:-1] + """
+  @org.testng.annotations.Test
+  public void readJson() throws Exception {
+    com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+    com.fasterxml.jackson.databind.JsonNode node = mapper.readTree("{}");
+    org.testng.Assert.assertTrue(node.path("code").isMissingNode());
+  }
+}
+""")
+    result = grade(folder, "boot2-web", os.environ["JAVA_HOME"])
+    self.assertEqual(result["candidateTests"], "pass", result)
+    self.assertEqual(report([result], "candidate")["passed"], 1)
+
   def test_web_login_checks_real_response_assertions(self):
     folder = self.root.parent / "probes"
     prepare(folder, True, ["boot2-web"])
@@ -624,7 +641,7 @@ class DiagnosticsTest(unittest.TestCase):
         self.assertEqual(result["testCoverage"], "pass" if name == "complete" else "fail")
         scored = report([result], "candidate")
         self.assertEqual(scored["passed"], int(name == "complete"))
-        self.assertEqual(scored["rubricVersion"], 4)
+        self.assertEqual(scored["rubricVersion"], 5)
         self.assertNotIn("private-value", json.dumps(scored))
         self.assertFalse(compare_reports(scored, scored)["regressions"])
 
@@ -647,11 +664,14 @@ class DiagnosticsTest(unittest.TestCase):
     first["trial"] = trial_info("web", "tool", "offline", "first", self.trial_bundle(), ["boot2-web"])
     repair["trial"] = {**first["trial"], "attempt": "repair"}
     totals = summarize([first, repair])
-    self.assertEqual(totals["rubricVersion"], 4)
-    old = dict(first, rubricVersion=3)
-    self.assertEqual(compare_reports(old, old)["passRateDelta"], 0)
-    with self.assertRaisesRegex(ValueError, "评分规则"):
-      compare_reports(old, first)
+    self.assertEqual(totals["rubricVersion"], 5)
+    for version in (3, 4):
+      old = dict(first, rubricVersion=version)
+      self.assertEqual(compare_reports(old, old)["passRateDelta"], 0)
+      with self.assertRaisesRegex(ValueError, "评分规则"):
+        compare_reports(old, first)
+      with self.assertRaisesRegex(ValueError, "评分规则"):
+        summarize([old, repair])
     self.assertEqual(totals["failures"], {"testCoverage": 1})
     self.assertEqual(totals["repairs"]["improvements"], 1)
     for invalid in (None, {"200": "detected"}, {**checks, "401": "detected"},
