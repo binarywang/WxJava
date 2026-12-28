@@ -196,4 +196,18 @@ public interface WxEntrustPapService {
     parseSignNotifyResult(xmlData);
     return BaseWxPayResult.fromXML(xmlData, WxSignStatusNotifyResult.class);
   }
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011986804">APP 纯签约的服务端预签约</a>。
+   * 返回小程序参数后，移动端应立即按<a href="https://pay.weixin.qq.com/doc/v2/merchant/4015996790">调起签约指引</a>
+   * 调用 WXLaunchMiniProgram。仅有原权限的存量模板可继续使用 OpenBusinessWebview。
+   *
+   * @param request 直连商户的模板、协议号、唯一请求序列号、展示账号及回调地址等
+   * @return 已验签的预签约 ID 和可选的小程序调起参数，用户仍需完成签约
+   * @throws WxPayException 参数、请求、应答验签或业务处理失败
+   * @throws UnsupportedOperationException 当前实现未提供 APP 预签约
+   */
+  default WxAppEntrustResult appSign(WxAppEntrustRequest request) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持 APP 预签约");
+  }
 }

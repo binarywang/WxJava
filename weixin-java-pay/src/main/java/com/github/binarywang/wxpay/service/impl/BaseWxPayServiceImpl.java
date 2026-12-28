@@ -1753,8 +1753,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     return businessOperationTransferService;
   }
 
-  /** V2 报关 XML 可能含有证件信息，不记录请求、响应或原始异常内容。 */
-  static boolean isCustomsV2Url(String url) {
-    return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/"));
+  /** V2 报关和 APP 预签约可能含有证件或签约信息，不记录请求、响应或原始异常内容。 */
+  static boolean isSensitiveV2Url(String url) {
+    return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/")
+      || url.endsWith("/papay/preentrustweb"));
   }
 }

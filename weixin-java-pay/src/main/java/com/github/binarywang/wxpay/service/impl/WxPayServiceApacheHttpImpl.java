@@ -75,7 +75,7 @@ public class WxPayServiceApacheHttpImpl extends AbstractWxPayApacheHttpServiceIm
       // 使用连接池的客户端，不需要手动关闭
       try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
         String responseString = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
-        if (isCustomsV2Url(url)) {
+        if (isSensitiveV2Url(url)) {
           wxApiData.remove();
           return responseString;
         }
@@ -88,9 +88,9 @@ public class WxPayServiceApacheHttpImpl extends AbstractWxPayApacheHttpServiceIm
         httpPost.releaseConnection();
       }
     } catch (Exception e) {
-      if (isCustomsV2Url(url)) {
+      if (isSensitiveV2Url(url)) {
         wxApiData.remove();
-        throw new WxPayException("微信支付 V2 报关请求失败", e);
+        throw new WxPayException("微信支付 V2 请求失败", e);
       }
       this.logError(url, requestStr, e);
       if (this.getConfig().isIfSaveApiData()) {

@@ -187,4 +187,21 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
     result.checkResult(payService, WxPayConstants.SignType.MD5, true);
     return result;
   }
+
+  @Override
+  public WxAppEntrustResult appSign(WxAppEntrustRequest request) throws WxPayException {
+    request.checkAndSign(payService.getConfig());
+    String url = payService.getPayBaseUrl() + "/papay/preentrustweb";
+    String response = payService.post(url, request.toXML(), false, "text/xml");
+    WxAppEntrustResult result = BaseWxPayResult.fromXML(response, WxAppEntrustResult.class);
+    result.checkResult(payService, request.getSignType(), true);
+    if (!"SUCCESS".equals(result.getReturnCode()) || !"SUCCESS".equals(result.getResultCode())
+      || StringUtils.isAnyBlank(result.getSign(), result.getNonceStr(), result.getPreEntrustWebId())) {
+      throw new WxPayException("APP 预签约成功应答缺少状态、签名、随机串或预签约 ID");
+    }
+    if (!request.getAppid().equals(result.getAppid()) || !request.getMchId().equals(result.getMchId())) {
+      throw new WxPayException("APP 预签约应答的应用或商户与请求不一致");
+    }
+    return result;
+  }
 }
