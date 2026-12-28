@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -36,5 +37,23 @@ public class WxCpGridServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsBlankUser() throws Exception {
     new WxCpGridServiceImpl(cp).getUserGridInfo(" ");
+  }
+
+  @Test
+  public void createsBothCategoryLevels() throws Exception {
+    String url = "https://api.test/cgi-bin/report/grid/add_cata";
+    WxCpGridServiceImpl service = new WxCpGridServiceImpl(cp);
+    when(cp.post(url, "{\"category_name\":\"设备\",\"level\":1}"))
+      .thenReturn("{\"errcode\":0,\"category_id\":\"001\"}");
+    when(cp.post(url, "{\"category_name\":\"照明\",\"level\":2,\"parent_category_id\":\"001\"}"))
+      .thenReturn("{\"errcode\":0,\"category_id\":\"002\"}");
+    WxCpGridCategoryResult result = service.addCategory("设备", 1, "ignored");
+    assertEquals(result.getCategoryId(), "001");
+    assertEquals(service.addCategory("照明", 2, result.getCategoryId()).getCategoryId(), "002");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresParentForSecondLevel() throws Exception {
+    new WxCpGridServiceImpl(cp).addCategory("name", 2, null);
   }
 }

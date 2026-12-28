@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpGridService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.report.WxCpGridCategoryResult;
 import me.chanjar.weixin.cp.bean.report.WxCpGridMembership;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -29,5 +30,28 @@ public class WxCpGridServiceImpl implements WxCpGridService {
     JsonObject body = new JsonObject();
     body.addProperty("userid", userId);
     return WxCpGsonBuilder.create().fromJson(post(GET_USER_GRID_INFO, body), WxCpGridMembership.class);
+  }
+
+  private JsonObject category(String name, int level, String parentId) {
+    if (StringUtils.isBlank(name) || name.codePointCount(0, name.length()) > 30) {
+      throw new IllegalArgumentException("网格事件分类名称须为 1 至 30 个字");
+    }
+    if ((level != 1 && level != 2) || (level == 2 && StringUtils.isBlank(parentId))) {
+      throw new IllegalArgumentException("分类层级只能为 1 或 2，二级分类须填写所属一级分类 ID");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("category_name", name);
+    body.addProperty("level", level);
+    if (level == 2) {
+      body.addProperty("parent_category_id", parentId);
+    }
+    return body;
+  }
+
+  @Override
+  public WxCpGridCategoryResult addCategory(String categoryName, int level, String parentCategoryId)
+    throws WxErrorException {
+    JsonObject body = category(categoryName, level, parentCategoryId);
+    return WxCpGsonBuilder.create().fromJson(post(ADD_CATA, body), WxCpGridCategoryResult.class);
   }
 }
