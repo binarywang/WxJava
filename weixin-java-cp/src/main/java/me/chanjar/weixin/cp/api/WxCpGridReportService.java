@@ -72,4 +72,12 @@ public interface WxCpGridReportService {
    * @throws IllegalArgumentException 必填标识为空
    */
   WxCpGridReportDetail getPatrolOrder(String orderId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93514">查询居民上报网格及负责人</a>。
+   *
+   * @return 网格列表和各网格管理员的 userid
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpGridReportGrids listResidentGrids() throws WxErrorException;
 }

@@ -91,4 +91,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHidePatrolData() throws Exception {
     assertSensitiveLogs("report/patrol/get_grid_info", "report/patrol/get_order_info");
   }
+
+  @Test
+  public void shouldHideResidentData() throws Exception {
+    assertSensitiveLogs("report/resident/get_order_list", "report/resident/get_order_info");
+  }
 }

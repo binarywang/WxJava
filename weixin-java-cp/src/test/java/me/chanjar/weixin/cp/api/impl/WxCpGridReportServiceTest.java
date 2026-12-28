@@ -134,4 +134,15 @@ public class WxCpGridReportServiceTest {
   public void getPatrolOrderRejectsInvalidInput() throws Exception {
     new WxCpGridReportServiceImpl(cp).getPatrolOrder(" ");
   }
+
+  @Test
+  public void listResidentGrids() throws Exception {
+    String url = "https://api.test/cgi-bin/report/resident/get_grid_info";
+    when(cp.get(url, null))
+      .thenReturn("{\"errcode\":0,\"grid_list\":[{\"grid_id\":\"001\",\"grid_name\":\"名称\",\"grid_admin\":[\"a\",\"b\"]}]}");
+    WxCpGridReportGrids result = new WxCpGridReportServiceImpl(cp).listResidentGrids();
+    assertEquals(result.getGridList().get(0).getGridId(), "001");
+    assertEquals(result.getGridList().get(0).getGridAdmin().size(), 2);
+    assertEquals(result.getGridList().get(0).getGridName(), "名称");
+  }
 }

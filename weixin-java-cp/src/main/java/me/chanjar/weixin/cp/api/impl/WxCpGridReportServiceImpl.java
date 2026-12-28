@@ -96,4 +96,10 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
   public WxCpGridReportDetail getPatrolOrder(String orderId) throws WxErrorException {
     return post(PATROL_GET_ORDER_INFO, requiredId("order_id", orderId), WxCpGridReportDetail.class);
   }
+
+  @Override
+  public WxCpGridReportGrids listResidentGrids() throws WxErrorException {
+    String response = cpService.get(url(RESIDENT_GET_GRID_INFO), null);
+    return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
+  }
 }
