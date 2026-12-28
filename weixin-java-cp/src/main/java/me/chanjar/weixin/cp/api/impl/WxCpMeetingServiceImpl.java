@@ -2,7 +2,10 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -412,5 +415,34 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentConfigResult setWebinarEnrollmentConfig(
     String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
     return updateEnrollmentConfig(MEETING_SET_WEBINAR_ENROLLMENT_CONFIG, meetingId, config);
+  }
+
+  @Override
+  public WxCpMeetingCustomerLinks createCustomerShortUrl(String meetingId, String userData)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (userData == null) {
+      throw new IllegalArgumentException("用户专属字段不能为空");
+    }
+    JsonObject payload = new JsonObject();
+    payload.addProperty("ver", "1.0");
+    payload.addProperty("userData", userData);
+    String data = Base64.getEncoder().encodeToString(payload.toString().getBytes(StandardCharsets.UTF_8));
+    if (data.length() > 256) {
+      throw new IllegalArgumentException("用户专属字段编码后最多256字节");
+    }
+    body.addProperty("customer_data", data);
+    JsonObject response = postMeeting(MEETING_CREATE_CUSTOMER_SHORT_URL, body, JsonObject.class);
+    // 创建接口示例返回单个对象，字段表标注为数组，统一为查询接口的列表。
+    JsonElement links = response.remove("meeting_short_url_customer_data");
+    if (links != null && !links.isJsonNull()) {
+      if (links.isJsonObject()) {
+        JsonArray list = new JsonArray();
+        list.add(links);
+        links = list;
+      }
+      response.add("meeting_short_url_customer_data_list", links);
+    }
+    return WxCpGsonBuilder.create().fromJson(response, WxCpMeetingCustomerLinks.class);
   }
 }

@@ -2,7 +2,9 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -445,5 +447,29 @@ public class WxCpMeetingApiTest {
     service.setWebinarEnrollmentConfig("01", new WxCpMeetingEnrollmentConfig().setIsCollectQuestion(2)
       .setQuestionList(Collections.singletonList(new WxCpMeetingEnrollmentConfig.Question().setIsRequired(2)
         .setQuestionType(2).setOptionList(Collections.nCopies(9, new WxCpMeetingEnrollmentConfig.Option())))));
+  }
+
+  @Test
+  public void encodesCustomerDataAndAcceptsOneLink() throws Exception {
+    expect("/cgi-bin/meeting/create_customer_short_url", "{\"errcode\":0,\"meeting_short_url_customer_data\":"
+      + "{\"customer_data\":\"data\",\"meeting_short_url\":\"https://example.test/1\"}}");
+    WxCpMeetingCustomerLinks result = service.createCustomerShortUrl("01", "嘉宾\"A\"");
+    byte[] bytes = Base64.getDecoder().decode(body.get("customer_data").getAsString());
+    JsonObject payload = GSON.fromJson(new String(bytes, StandardCharsets.UTF_8), JsonObject.class);
+    assertEquals(payload.get("userData").getAsString(), "嘉宾\"A\"");
+    assertEquals(payload.get("ver").getAsString(), "1.0");
+    assertEquals(result.getMeetingShortUrlCustomerDataList().get(0).getMeetingShortUrl(), "https://example.test/1");
+    assertTrue(result.success());
+  }
+
+  @Test
+  public void acceptsCreatedLinksAsArray() throws Exception {
+    expect("/cgi-bin/meeting/create_customer_short_url", "{\"meeting_short_url_customer_data\":[{\"customer_data\":\"data\"}]}");
+    assertEquals(service.createCustomerShortUrl("01", "user").getMeetingShortUrlCustomerDataList().get(0).getCustomerData(), "data");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksEncodedCustomerDataLength() throws Exception {
+    service.createCustomerShortUrl("01", String.join("", Collections.nCopies(64, "汉")));
   }
 }

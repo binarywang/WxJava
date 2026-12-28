@@ -396,4 +396,19 @@ public interface WxCpMeetingService {
     String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改网络研讨会报名配置");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98818">创建用户专属参会链接</a>。
+   * 不支持网络研讨会。仅可操作当前应用创建的会议。
+   *
+   * @param meetingId 会议ID
+   * @param userData 原始自定义字段，SDK将其与版本号封装为JSON并进行Base64编码，编码后最多256字节
+   * @return 用户专属链接及对应的编码字段，使用与查询接口相同的列表结构
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingCustomerLinks createCustomerShortUrl(String meetingId, String userData)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现创建用户专属参会链接");
+  }
 }
