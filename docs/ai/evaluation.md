@@ -1,6 +1,20 @@
 # 评测 Agent 的微信接入实现
 
-默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。还可以单独验证[小程序多租户登录](#小程序多租户登录)、[登录后绑定手机号](#小程序登录后绑定手机号)、[企业微信网页登录](#企业微信网页登录)、[Native、H5、APP 下单和只读查单](#支付与公众号)、[订阅消息](#小程序订阅消息)和[完整 HTTP 入口及候选测试](#spring-mvc-登录接入)。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+默认 12 组离线用例使用本地 SDK 和 Mockito。前 6 组比较同一小程序登录任务在不同项目声明下的首次交付，后 6 组检查支付和公众号业务行为。需要完整 WxJava 源码、Python 3.9+、JAVA_HOME 指向 JDK 8。执行 boot3 时另需 JAVA17_HOME 指向 JDK 17。运行前让 PATH 使用 JDK 8。
+
+## 按需求选择用例
+
+在 WxJava 源码根目录运行 `catalog`。它只读取场景和评测定义，无需 JDK。省略筛选条件可列出全部用例和指南。已有接入计划时，直接传入计划中的场景 ID。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py catalog --query '查退款和退款通知'
+python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario website-login
+```
+
+- 第一条返回一个 `pay-refund-followup`，同时验收退款查询和通知。将选中的 `cases[].case` 作为 `--case` 传给 `baseline`、`prepare` 和 `score`。多个用例分别传参，同一用例只传一次。
+- 第二条返回 `partial`。公众号网页授权有 `mp-oauth`，网站扫码登录的 `hasExercise` 为 false，仍需按[网站登录指南](scenarios/website-login.md)单独验收。
+- `matched` 表示每个识别出的场景都有关联练习。按用例的 `scenarios` 核对实际任务范围，再按 Java 版本、构建工具和依赖选择。多个独立练习通过也不能证明跨场景流程已联通。`default` 标识默认集，`configuration` 和 `candidateTests` 分别表示评分器是否检查配置、运行交付的测试。
+- `clarify` 时先询问返回的 `question`。`no_match` 表示未识别需求，`no_exercise` 表示已识别场景但没有对应练习。三种情况下都不要自动调用不带 `--case` 的评测命令，否则会执行默认集。
 
 ## 已发布版本的兼容性回归
 

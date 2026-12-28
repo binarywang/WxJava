@@ -8,8 +8,8 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 from doctor import dependencies, diagnose
-from evaluate import (CASES, CONFIG, JAVA, compare_reports, diagnostic, grade, prepare, report, response_checks,
-                      summarize, trial_info)
+from evaluate import (ALL_CASES, CASES, CONFIG, JAVA, catalog, compare_reports, diagnostic, grade, prepare, report,
+                      response_checks, summarize, trial_info)
 from launch import sdk_version
 from maven import read_pom
 from plan import ROOT, plan
@@ -427,6 +427,46 @@ dependencies {
     real.rename(folder / self.catalog.name)
     self.catalog.parent.symlink_to(folder, target_is_directory=True)
     self.assertEqual(self.module()["dependencies"], [])
+
+
+class EvaluationCatalogTest(unittest.TestCase):
+  def test_catalog_covers_all_tasks_and_reports_unmapped_guides(self):
+    data = catalog()
+    self.assertEqual(data["status"], "catalog")
+    self.assertEqual([row["case"] for row in data["cases"]], list(ALL_CASES))
+    self.assertEqual([row["case"] for row in data["cases"] if row["default"]], list(CASES))
+    guides = {row["id"] for row in data["scenarios"]}
+    self.assertEqual(guides, {path.stem for path in (ROOT / "docs/ai/scenarios").glob("*.md")})
+    for row in data["cases"]:
+      self.assertTrue(set(row["scenarios"]) <= guides)
+    login = {row["case"]: row for row in catalog(["miniapp-login"])["cases"]}
+    self.assertEqual(login["boot3"]["java"], 17)
+    self.assertEqual(login["gradle"]["build"], "gradle")
+    self.assertTrue(login["boot2-web"]["candidateTests"])
+    self.assertTrue(login["multi"]["configuration"])
+    self.assertNotIn("multi-tenant", login)
+    self.assertIn("miniapp-phone", login["miniapp-login-phone"]["scenarios"])
+
+  def test_catalog_matches_combined_and_partial_requests_once(self):
+    result = catalog(query="查退款和退款通知")
+    self.assertEqual(result["status"], "matched")
+    self.assertEqual([row["case"] for row in result["cases"]], ["pay-refund-followup"])
+    self.assertEqual(result, catalog(["pay-refund-query", "pay-refund-notify", "pay-refund-query"]))
+    partial = catalog(["mp-oauth", "website-login"])
+    self.assertEqual(partial["status"], "partial")
+    self.assertEqual([row["hasExercise"] for row in partial["scenarios"]], [True, False])
+    self.assertEqual([row["case"] for row in partial["cases"]], ["mp-oauth"])
+    with self.assertRaises(ValueError):
+      catalog(["mp-oauth", "unknown"])
+
+  def test_catalog_never_falls_back_to_default_exercises(self):
+    for query, status in [("微信登录", "clarify"), ("网站扫码登录", "no_exercise"), ("xyz", "no_match")]:
+      result = catalog(query=query)
+      self.assertEqual(result["status"], status)
+      self.assertEqual(result["cases"], [])
+      if status == "clarify":
+        self.assertIn("mp-oauth", result["candidates"])
+        self.assertTrue(result["question"])
 
 
 class DiagnosticsTest(unittest.TestCase):

@@ -85,6 +85,47 @@ def version():
   return ET.parse(ROOT / "pom.xml").findtext("./{*}version")
 
 
+def catalog(scenarios=None, query=None):
+  """Map guide IDs to applicable exercises without preparing or executing a project."""
+  data = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
+  titles = {row["id"]: row["title"] for row in data["capabilities"]}
+  result = {"sdkVersion": version(), "cases": [], "scenarios": []}
+  if query is not None:
+    from wxjava import search
+    match = search(query)
+    if "question" in match:
+      return {**result, **match, "status": "clarify"}
+    scenarios = [row["id"] for row in match["matches"]]
+    if not scenarios:
+      return {**result, "status": "no_match"}
+  selected = list(dict.fromkeys(scenarios if scenarios is not None else titles))
+  unknown = set(selected) - titles.keys()
+  if unknown:
+    raise ValueError("未知场景 " + ", ".join(sorted(unknown)))
+
+  combined = {"pay-refund-followup": ["pay-refund-query", "pay-refund-notify"],
+              "miniapp-login-phone": ["miniapp-login", "miniapp-phone"]}
+  covered = set()
+  for case, exercise in ALL_CASES.items():
+    guides = ["miniapp-login"] if exercise.name in ("Login", "WebLogin") else combined.get(case, [case])
+    if not set(guides).intersection(selected):
+      continue
+    covered.update(guides)
+    result["cases"].append({
+      "case": case, "scenarios": guides, "default": case in CASES,
+      "java": exercise.level, "build": "gradle" if case == "gradle" else "maven",
+      "artifact": exercise.artifact, "configuration": case in PROPERTIES, "candidateTests": case == WEB,
+    })
+  result["scenarios"] = [{"id": key, "title": titles[key], "hasExercise": key in covered} for key in selected]
+  if scenarios is None:
+    result["status"] = "catalog"
+  elif not result["cases"]:
+    result["status"] = "no_exercise"
+  else:
+    result["status"] = "partial" if set(selected) - covered else "matched"
+  return result
+
+
 def task(case, level, name):
   if case == TENANT:
     return (f"为现有 Java {level} Spring Boot 项目接入多个小程序的登录。仅在 pom.xml 新增一个匹配的 "
@@ -595,6 +636,10 @@ def score(folder, cases, kind, destination, trial=None):
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(dest="action", required=True)
+  listing = actions.add_parser("catalog", help="按场景或中文需求查找评测用例")
+  selection = listing.add_mutually_exclusive_group()
+  selection.add_argument("--scenario", action="append", help="指南场景 ID，可重复")
+  selection.add_argument("--query", help="自然语言接入需求")
   create = actions.add_parser("prepare")
   create.add_argument("directory", type=Path)
   grade_args = actions.add_parser("score")
@@ -618,6 +663,12 @@ if __name__ == "__main__":
   for action in (create, grade_args, reference_args):
     action.add_argument("--case", choices=ALL_CASES, action="append")
   args = parser.parse_args()
+  if args.action == "catalog":
+    try:
+      write_report(catalog(args.scenario, args.query), None)
+    except ValueError as error:
+      parser.error(str(error))
+    raise SystemExit(0)
   if args.action == "compare":
     try:
       delta = compare_reports(json.loads(args.before.read_text()), json.loads(args.after.read_text()))
