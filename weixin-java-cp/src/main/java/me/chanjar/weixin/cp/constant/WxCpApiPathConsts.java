@@ -552,6 +552,9 @@ public interface WxCpApiPathConsts {
     /** 更新会议嘉宾列表。 */
     String MEETING_SET_GUESTS = "/cgi-bin/meeting/set_guests";
 
+    /** 获取会议健康度。 */
+    String MEETING_GET_QUALITY = "/cgi-bin/meeting/get_quality";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

@@ -27,6 +27,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -666,5 +667,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     body.add("guests", WxCpGsonBuilder.create().toJsonTree(guests));
     cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_SET_GUESTS), body.toString());
+  }
+
+  @Override
+  public WxCpMeetingQuality getMeetingQuality(
+    String meetingId, String subMeetingId, long startTime, String cursor, Integer limit)
+    throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (subMeetingId != null) {
+      body.addProperty("sub_meetingid", subMeetingId);
+    }
+    checkTimestamp(startTime);
+    body.addProperty("start_time", startTime);
+    page(body, cursor, limit, 50);
+    return postMeeting(MEETING_GET_QUALITY, body, WxCpMeetingQuality.class);
   }
 }

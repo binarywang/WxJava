@@ -5,6 +5,7 @@ import java.util.Collections;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingDeviceStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingWaitingRoomUsers;
 import org.testng.annotations.Test;
 
@@ -105,5 +106,32 @@ public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
   public void checksGuestNameLength() throws Exception {
     service.setGuests("01", Collections.singletonList(new WxCpMeeting.Guest()
       .setArea("86").setPhoneNumber("00000").setGuestName("12345678901234567")));
+  }
+
+  @Test
+  public void getMeetingQuality() throws Exception {
+    expect("/cgi-bin/meeting/get_quality",
+      "{\"quality\":2,\"audio_quality\":3,\"video_quality\":0,\"screen_share_quality\":1,"
+      + "\"network_quality\":4,\"problems\":[\"网络\"],\"attendees\":[{\"userid\":\"u\","
+      + "\"tmp_openid\":\"t\",\"instance_id\":1,\"quality\":2,\"network_quality\":4,"
+      + "\"problems\":[\"延迟\"]}],\"has_more\":true,\"next_cursor\":\"next\"}");
+    WxCpMeetingQuality result = service.getMeetingQuality("01", "02", 1700000000L, "page", 50);
+    assertBody("{\"meetingid\":\"01\",\"sub_meetingid\":\"02\",\"start_time\":1700000000,"
+      + "\"cursor\":\"page\",\"limit\":50}");
+    assertEquals(result.getQuality().intValue(), 2);
+    assertEquals(result.getVideoQuality().intValue(), 0);
+    assertEquals(result.getProblems(), Collections.singletonList("网络"));
+    assertEquals(result.getScreenShareQuality().intValue(), 1);
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingQuality.Attendee member = result.getAttendees().get(0);
+    assertEquals(member.getTmpOpenId(), "t");
+    assertEquals(member.getNetworkQuality().intValue(), 4);
+    assertEquals(member.getProblems(), Collections.singletonList("延迟"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getMeetingQualityRejectsInvalidInput() throws Exception {
+    service.getMeetingQuality("01", null, -1L, null, null);
   }
 }

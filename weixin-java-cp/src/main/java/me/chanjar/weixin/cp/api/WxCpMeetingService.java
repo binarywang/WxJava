@@ -18,6 +18,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingGuests;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
@@ -622,5 +623,24 @@ public interface WxCpMeetingService {
    */
   default void setGuests(String meetingId, List<WxCpMeeting.Guest> guests) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现更新会议嘉宾列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98821">获取会议健康度</a>。
+   * 仅支持已结束的会议，时间窗口由服务端按当前时间判断。
+   *
+   * @param meetingId 会议ID
+   * @param subMeetingId 周期性会议必传子会议ID，其他会议可传null
+   * @param startTime 过去7天内的起始Unix秒，返回不早于此时刻的最近一场会议
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认和最大值均为50
+   * @return 整场会议和各参会终端的健康度、告警及分页信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingQuality getMeetingQuality(
+    String meetingId, String subMeetingId, long startTime, String cursor, Integer limit)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议健康度");
   }
 }
