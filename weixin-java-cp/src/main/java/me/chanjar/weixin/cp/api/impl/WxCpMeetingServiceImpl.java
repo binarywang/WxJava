@@ -14,6 +14,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfigResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
@@ -353,5 +354,57 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingEnrollmentConfig getWebinarEnrollmentConfig(String meetingId) throws WxErrorException {
     return postMeeting(MEETING_GET_WEBINAR_ENROLLMENT_CONFIG, meetingRequest(meetingId), WxCpMeetingEnrollmentConfig.class);
+  }
+
+  private void validateQuestion(WxCpMeetingEnrollmentConfig.Question question) {
+    if (question == null || question.getIsRequired() == null
+      || (question.getIsRequired() != 1 && question.getIsRequired() != 2)) {
+      throw new IllegalArgumentException("每个问题须指定是否必填，1为否，2为是");
+    }
+    if (question.getSpecialType() != null && question.getSpecialType() > 1) {
+      return;
+    }
+    checkQuestionLength(question.getQuestionTitle());
+    if (question.getOptionList() == null || Integer.valueOf(3).equals(question.getQuestionType())) {
+      return;
+    }
+    if (question.getOptionList().size() > 8) {
+      throw new IllegalArgumentException("每个问题最多8个选项");
+    }
+    for (WxCpMeetingEnrollmentConfig.Option option : question.getOptionList()) {
+      if (option == null) {
+        throw new IllegalArgumentException("选项对象不能为空");
+      }
+      checkQuestionLength(option.getContent());
+    }
+  }
+
+  private void checkQuestionLength(String value) {
+    if (value != null && value.codePointCount(0, value.length()) > 40) {
+      throw new IllegalArgumentException("问题标题和选项均不能超过40个字符");
+    }
+  }
+
+  private WxCpMeetingEnrollmentConfigResult updateEnrollmentConfig(
+    String path, String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (config == null) {
+      throw new IllegalArgumentException("报名配置不能为空");
+    }
+    if (config.getQuestionList() != null) {
+      config.getQuestionList().forEach(this::validateQuestion);
+    }
+    JsonObject settings = WxCpGsonBuilder.create().toJsonTree(config).getAsJsonObject();
+    // 允许在查询结果上直接修改配置，不回传响应状态。
+    settings.remove("errcode");
+    settings.remove("errmsg");
+    settings.entrySet().forEach(entry -> body.add(entry.getKey(), entry.getValue()));
+    return postMeeting(path, body, WxCpMeetingEnrollmentConfigResult.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentConfigResult setEnrollmentConfig(
+    String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
+    return updateEnrollmentConfig(MEETING_SET_ENROLLMENT_CONFIG, meetingId, config);
   }
 }

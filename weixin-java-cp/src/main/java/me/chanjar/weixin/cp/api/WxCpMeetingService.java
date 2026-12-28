@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfigResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
@@ -364,5 +365,20 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingEnrollmentConfig getWebinarEnrollmentConfig(String meetingId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会报名配置");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98797">修改会议报名配置</a>。
+   * 仅适用于已开启报名的会议。收集问题时，单选和多选最多支持8个选项。
+   *
+   * @param meetingId 会议ID
+   * @param config 报名配置，可直接修改查询结果后传入
+   * @return 修改后的报名问题数量
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentConfigResult setEnrollmentConfig(
+    String meetingId, WxCpMeetingEnrollmentConfig config) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现修改会议报名配置");
   }
 }
