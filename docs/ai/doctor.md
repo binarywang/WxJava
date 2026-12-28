@@ -18,6 +18,7 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 | code | 核对方法 |
 |---|---|
 | mixed_declared_versions | 版本声明不一致，检查 BOM 管理与最终依赖树 |
+| runtime_version_mismatch | 同一组件的编译和运行时请求了不同固定版本。未提供实际类路径时，`--sdk-version auto` 会要求核对。见[对比运行时版本](#对比运行时版本) |
 | mixed_account_modes | 同产品引用两种账号模式，核对条件装配与启动模块 |
 | runtime_only_dependency | 此模块只在 Maven `runtime` 或 Gradle `runtimeOnly` 等运行时范围声明了该 WxJava 依赖。主代码直接使用 SDK 时先检查编译类路径，必要时调整原声明，避免重复添加 |
 | compile_only_dependency | 只发现 [Maven `provided`](https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html) 或 [Gradle `compileOnly`、`compileOnlyApi`](https://docs.gradle.org/current/userguide/java_library_plugin.html)。可复用编译依赖，上线前还要核对启动模块的运行时类路径和容器实际提供的 SDK 版本 |
@@ -69,6 +70,17 @@ dependencies {
 - 支持 Groovy、Kotlin DSL 中直接引用的 `libs.*`、`libs.bundles.*` 和启用的 Spring Boot 插件别名。支持字符串坐标、`module`、`group` 与 `name`、简单版本和 `version.ref`。未引用的库不计入结果。
 - 出现 `unresolved_gradle_catalog` 时，`detail` 为 `reader` 表示缺少解析器，`missing` 表示未找到可用的普通文件，`invalid` 表示格式或读取错误，`alias` 或 `version` 表示别名或版本未能解析。已识别的坐标保留，未核实的版本显示为 null。仅凭这类声明无法使用 `--sdk-version auto`，可传入[实际依赖清单](onboarding.md#核对实际版本)。
 - 自定义目录名、动态脚本、复杂版本约束、BOM 最终选定的版本和传递依赖需要核对 Gradle 的实际解析结果。
+
+## 对比运行时版本
+
+例如 Gradle 项目通过 `compileOnly` 引入支付 SDK 4.8.7.B，又通过 `runtimeOnly` 请求 4.1.0。仅编译成功无法确认部署时使用的 SDK。诊断只对同一组件的明确版本发出冲突提示，动态表达式和 Gradle 最终选择的版本需在项目中核实。
+
+将下列命令中的 `:app` 换成实际启动模块。对比同一组件在两份报告中的选定版本和依赖来源，必要时调整版本约束并重新导出类路径。
+
+```shell
+./gradlew :app:dependencyInsight --dependency weixin-java-pay --configuration compileClasspath
+./gradlew :app:dependencyInsight --dependency weixin-java-pay --configuration runtimeClasspath
+```
 
 ## 检查边界
 

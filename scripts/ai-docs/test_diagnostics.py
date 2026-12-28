@@ -376,6 +376,29 @@ dependencies {
         self.build.write_text("dependencies { " + "; ".join(k + "(libs.wx.mini)" for k in order) + " }")
         self.assertFalse(self.module()["findings"], order)
 
+  def test_distinct_runtime_version_prevents_guessing_the_guide(self):
+    self.reader()
+    self.build.write_text("""dependencies {
+      compileOnly(libs.wx.pay)
+      runtimeOnly("com.github.binarywang:weixin-java-pay:4.1.0")
+    }""")
+    module = self.module()
+    self.assertEqual(module["dependencies"], [{"artifact": "weixin-java-pay", "version": "4.8.7.B"}])
+    issue, = module["findings"]
+    self.assertEqual((issue["code"], issue["detail"]), ("runtime_version_mismatch", "weixin-java-pay"))
+    with self.assertRaisesRegex(ValueError, "运行时"):
+      sdk_version("auto", None, self.root)
+    self.assertEqual(sdk_version("4.8.0", None, self.root), "4.8.0")
+    self.build.write_text(self.build.read_text().replace("4.1.0", "$unresolvedVersion"))
+    self.assertFalse(self.module()["findings"])
+    self.assertNotIn("unresolvedVersion", json.dumps(self.module()))
+    self.build.write_text("""dependencies {
+      runtimeOnly("com.github.binarywang:weixin-java-pay:4.1.0")
+      api(libs.wx.mp)
+    }""")
+    self.assertEqual(sdk_version("auto", None, self.root), "4.8.7.B")
+    self.assertEqual([f["code"] for f in self.module()["findings"]], ["runtime_only_dependency"])
+
   def test_invalid_or_out_of_scope_catalog(self):
     self.reader()
     original = self.catalog.read_text()

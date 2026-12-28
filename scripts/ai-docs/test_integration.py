@@ -420,6 +420,22 @@ class IntegrationTests(unittest.TestCase):
           self.assertIn("运行时类路径", handoff(result)["markdown"])
           self.assertNotIn("运行时类路径", handoff(unrelated)["markdown"])
 
+  def test_handoff_reports_conflicting_runtime_request_with_a_compile_classpath(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      sdk = LocalSdk(fixture_classpath(project))
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      (project / "build.gradle").write_text(f"""dependencies {{
+        runtimeOnly 'com.github.binarywang:weixin-java-miniapp:4.1.0'
+        compileOnly 'com.github.binarywang:weixin-java-miniapp:{version}'
+      }}""")
+      result = plan(ROOT, project, sdk, "miniapp-login", {})
+      self.assertEqual(result["status"], "review")
+      text = handoff(result)["markdown"]
+      self.assertIn("compileClasspath", text)
+      self.assertIn("runtimeClasspath", text)
+      self.assertIn("weixin-java-miniapp", text)
+
   def test_handoff_distinguishes_host_and_template_wiring(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

@@ -105,7 +105,8 @@ def gradle_declarations(text, catalog=None):
   return text, declarations + plugins
 
 
-def dependencies(path, *, exercise=False, runtime_only=None, compile_only=None, constraints=None, poms=None, catalog=None):
+def dependencies(path, *, exercise=False, runtime_only=None, compile_only=None, constraints=None,
+                 runtime_versions=None, poms=None, catalog=None):
   dependencies = []
   regular = set()
 
@@ -125,6 +126,8 @@ def dependencies(path, *, exercise=False, runtime_only=None, compile_only=None, 
       target = constraints if scope == "constraint" else runtime_only
       if wxjava and target is not None:
         target.add(artifact)
+      if wxjava and scope != "constraint" and runtime_versions is not None and fixed_version(version):
+        runtime_versions.setdefault(artifact, set()).add(version)
       continue
     if not maven and exercise and scope not in ("implementation", "plugin"):
       continue
@@ -137,6 +140,10 @@ def dependencies(path, *, exercise=False, runtime_only=None, compile_only=None, 
   if compile_only is not None:
     compile_only.difference_update(regular)
   return java, dependencies
+
+
+def fixed_version(value):
+  return bool(value and re.fullmatch(r"\d+\.\d+\.\d+(?:\.B)?", value))
 
 
 def config_keys(path):
@@ -200,6 +207,7 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
   runtime_only = set()
   compile_only = set()
   constraints = set()
+  runtime_versions = {}
   parents = local_parents(build, poms) if poms.get(build) is not None else []
   catalog = GradleCatalog(build, root, catalogs) if build not in poms else None
   java, deps = "", []
@@ -209,7 +217,7 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
     chain = [poms[path] for path in reversed([build] + parents)] if build in poms else None
     try:
       java, deps = dependencies(build, runtime_only=runtime_only, compile_only=compile_only,
-                                constraints=constraints, poms=chain, catalog=catalog)
+                                constraints=constraints, runtime_versions=runtime_versions, poms=chain, catalog=catalog)
     except (UnicodeError, OSError):
       report("unreadable_build")
   frameworks = {}
@@ -245,6 +253,11 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
     report("compile_only_dependency", detail=artifact)
   for artifact in sorted(constraints - declared - runtime_only):
     report("gradle_constraint_only", detail=artifact)
+  for artifact in sorted(runtime_versions.keys() & declared):
+    # Compare explicit requests for the same coordinate. Gradle may still reconcile them during resolution.
+    compiled = {item["version"] for item in artifacts if item["artifact"] == artifact and fixed_version(item["version"])}
+    if compiled and len(compiled | runtime_versions[artifact]) > 1:
+      report("runtime_version_mismatch", detail=artifact)
   if len(versions) > 1:
     report("mixed_declared_versions")
   for module, kinds in modes.items():

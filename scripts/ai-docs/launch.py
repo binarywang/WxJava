@@ -22,6 +22,8 @@ def sdk_version(requested, local, project, build=""):
     rows = [row for row in diagnose(project)["projects"] if not build or row["build"] == build]
     if any(f["code"] == "unresolved_gradle_catalog" for row in rows for f in row["findings"]):
       raise ValueError("无法完整读取 Gradle 版本目录，请提供已解析 classpath 或显式指定 --sdk-version")
+    if any(f["code"] == "runtime_version_mismatch" for row in rows for f in row["findings"]):
+      raise ValueError("编译和运行时声明的 WxJava 版本不一致，请核对两份类路径后提供已解析 classpath 或显式指定 --sdk-version")
     versions = {d["version"] for row in rows for d in row["dependencies"]}
   else:
     versions = set()
