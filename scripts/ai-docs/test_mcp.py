@@ -629,11 +629,32 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
   async def test_checkout_defaults(self):
     await self.connect(ROOT / "scripts/ai-docs/wxjava_mcp.py")
 
+  async def check_tenant_guides(self, folder):
+    version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+    jars = [ROOT / name / "target" / f"{name}-{version}.jar" for name in ("weixin-java-common", "weixin-java-miniapp")]
+    cp = folder / "tenant-classpath.txt"
+    plugin = "wx-java-miniapp-multi-solon-plugin"
+    for solon in (False, True):
+      if solon:
+        jars.append(ROOT / "solon-plugins" / plugin / "target" / f"{plugin}-{version}.jar")
+      cp.write_text("\n".join(map(str, jars)))
+      args = ["-B", str(folder / "scripts/ai-docs/wxjava_mcp.py"), "--classpath-file", str(cp)]
+      async with stdio_client(StdioServerParameters(command=sys.executable, args=args)) as streams:
+        async with ClientSession(*streams) as session:
+          await session.initialize()
+          guide = await self.call(session, "get_example", scenario="multi-tenant")
+          plan = await self.call(session, "plan_integration", topic="multi-tenant", answers={})
+          self.assertIn(plan["steps"][0]["examples"][0], guide["guide"])
+          self.assertIn("下方示例使用 Solon" if solon else "下方示例使用原生 SDK", guide["guide"])
+          report = await self.call(session, "preflight_scenario", scenario="multi-tenant")
+          self.assertEqual(report["status"], "compiled")
+
   async def test_bundle(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)
       with ZipFile(bundle(directory=folder)) as archive:
         archive.extractall(folder)
+      await self.check_tenant_guides(folder)
       old = folder / "old"
       module = "weixin-java-miniapp"
       service = "cn.binarywang.wx.miniapp.api.WxMaUserService"

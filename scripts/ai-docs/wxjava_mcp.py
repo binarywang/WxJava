@@ -16,7 +16,7 @@ if __package__:
   from .handoff import handoff as render_handoff
   from .launch import sdk_version, select_root
   from .local_sdk import LocalSdk
-  from .preflight import preflight
+  from .preflight import preflight, tenant_guide
   from .plan import plan
   from .templates import compose
   from .wxjava import ROOT, search
@@ -27,7 +27,7 @@ else:
   from handoff import handoff as render_handoff
   from launch import sdk_version, select_root
   from local_sdk import LocalSdk
-  from preflight import preflight
+  from preflight import preflight, tenant_guide
   from plan import plan
   from templates import compose
   from wxjava import ROOT, search
@@ -122,7 +122,10 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
       raise ValueError("独立 Maven 测试工程需要 template=all")
     if include_scenarios:
       raise ValueError("include_scenarios 只适用于模板")
-    return {"version": index.version, "scenario": scenario, "guide": guides[scenario].read_text(encoding="utf-8")}
+    page = guides[scenario].read_text(encoding="utf-8")
+    if scenario == "multi-tenant":
+      page = tenant_guide(page, sdk=local)
+    return {"version": index.version, "scenario": scenario, "guide": page}
 
   @server.tool(annotations=hints)
   def get_configuration(module: str) -> dict:
