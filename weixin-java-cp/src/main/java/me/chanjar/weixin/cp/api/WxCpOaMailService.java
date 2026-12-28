@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOption;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
@@ -330,5 +331,18 @@ public interface WxCpOaMailService {
    */
   default WxCpMailUserOptions getMailUserOptions(String userId, List<Integer> types) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取成员邮箱功能属性");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98008">更新成员邮箱功能属性</a>。
+   *
+   * @param userId 成员用户ID
+   * @param options 要修改的功能列表，取值为字符串1或0
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp updateMailUserOptions(String userId, List<WxCpMailUserOption> options)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新成员邮箱功能属性");
   }
 }

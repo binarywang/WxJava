@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 更新成员邮箱功能属性。 */
+    String EXMAIL_USEROPTION_UPDATE = "/cgi-bin/exmail/useroption/update";
+
     /** 获取成员邮箱功能属性。 */
     String EXMAIL_USEROPTION_GET = "/cgi-bin/exmail/useroption/get";
 

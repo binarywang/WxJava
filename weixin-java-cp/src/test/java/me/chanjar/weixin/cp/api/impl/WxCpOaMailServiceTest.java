@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOption;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
@@ -369,5 +370,18 @@ public class WxCpOaMailServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectUnknownOptionType() throws Exception {
     service.getMailUserOptions("member", singletonList(5));
+  }
+
+  @Test
+  public void updateMailUserOptions() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/useroption/update",
+      "{\"userid\":\"member\",\"option\":{\"list\":[{\"type\":4,\"value\":\"1\"}]}}")).thenReturn("{\"errcode\":0}");
+    WxCpMailUserOption option = new WxCpMailUserOption().setType(4).setValue("1");
+    assertTrue(service.updateMailUserOptions("member", singletonList(option)).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectNonBinaryOptionValue() throws Exception {
+    service.updateMailUserOptions("member", singletonList(new WxCpMailUserOption().setType(1).setValue("2")));
   }
 }

@@ -20,6 +20,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUnreadCount;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOption;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOptions;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailVipResult;
@@ -50,6 +51,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBL
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_USEROPTION_GET;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_USEROPTION_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_ADD;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_BATCH_DEL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_VIP_LIST;
@@ -421,5 +423,22 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     types.forEach(this::checkOptionType);
     body.add("type", WxCpGsonBuilder.create().toJsonTree(types));
     return post(EXMAIL_USEROPTION_GET, body, WxCpMailUserOptions.class);
+  }
+
+  @Override
+  public WxCpBaseResp updateMailUserOptions(String userId, List<WxCpMailUserOption> options)
+    throws WxErrorException {
+    JsonObject body = required("userid", userId);
+    if (options == null || options.isEmpty()) {
+      throw new IllegalArgumentException("请指定邮箱功能属性");
+    }
+    for (WxCpMailUserOption option : options) {
+      if (option == null || !("1".equals(option.getValue()) || "0".equals(option.getValue()))) {
+        throw new IllegalArgumentException("邮箱功能开关须为字符串1或0");
+      }
+      checkOptionType(option.getType());
+    }
+    body.add("option", WxCpGsonBuilder.create().toJsonTree(new WxCpMailList<>(options)));
+    return post(EXMAIL_USEROPTION_UPDATE, body, WxCpBaseResp.class);
   }
 }
