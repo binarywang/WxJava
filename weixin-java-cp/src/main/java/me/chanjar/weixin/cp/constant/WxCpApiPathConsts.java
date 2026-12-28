@@ -591,6 +591,9 @@ public interface WxCpApiPathConsts {
     /** 删除会议录制。 */
     String MEETING_DELETE_RECORDING = "/cgi-bin/meeting/record/delete";
 
+    /** 删除单个录制文件。 */
+    String MEETING_DELETE_RECORD_FILE = "/cgi-bin/meeting/record/delete_file";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

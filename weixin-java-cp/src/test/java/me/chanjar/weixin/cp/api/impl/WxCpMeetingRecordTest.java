@@ -168,4 +168,16 @@ public class WxCpMeetingRecordTest extends WxCpMeetingTestBase {
       assertSame(actual, error);
     }
   }
+
+  @Test
+  public void deleteRecordFile() throws Exception {
+    expect("/cgi-bin/meeting/record/delete_file", "{\"errcode\":0}");
+    service.deleteRecordFile("01", "03");
+    assertBody("{\"meetingid\":\"01\",\"record_file_id\":\"03\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void deleteRecordFileRejectsInvalidInput() throws Exception {
+    service.deleteRecordFile("01", null);
+  }
 }

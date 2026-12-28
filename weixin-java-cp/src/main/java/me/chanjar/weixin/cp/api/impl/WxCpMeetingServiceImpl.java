@@ -896,4 +896,18 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public void deleteRecording(String meetingId, String recordId) throws WxErrorException {
     sendMeeting(MEETING_DELETE_RECORDING, meetingRecording(meetingId, recordId));
   }
+
+  private JsonObject recordingFile(String meetingId, String fileId) {
+    JsonObject body = meetingRequest(meetingId);
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("录制文件ID不能为空");
+    }
+    body.addProperty("record_file_id", fileId);
+    return body;
+  }
+
+  @Override
+  public void deleteRecordFile(String meetingId, String fileId) throws WxErrorException {
+    sendMeeting(MEETING_DELETE_RECORD_FILE, recordingFile(meetingId, fileId));
+  }
 }

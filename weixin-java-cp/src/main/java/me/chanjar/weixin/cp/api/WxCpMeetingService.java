@@ -823,4 +823,17 @@ public interface WxCpMeetingService {
   default void deleteRecording(String meetingId, String recordId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现删除会议录制");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98207">删除单个录制文件</a>。
+   * 仅删除单个文件，删除整条云录制请调用 {@link #deleteRecording(String, String)}。
+   *
+   * @param meetingId 会议ID
+   * @param fileId 录制文件ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void deleteRecordFile(String meetingId, String fileId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现删除单个录制文件");
+  }
 }
