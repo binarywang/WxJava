@@ -474,6 +474,9 @@ public interface WxCpApiPathConsts {
     /** 获取网络研讨会成员报名 ID。 */
     String MEETING_GET_WEBINAR_ENROLLMENT_IDS = "/cgi-bin/meeting/webinar/enroll/query_by_tmp_openid";
 
+    /** 审批会议报名信息。 */
+    String MEETING_APPROVE_ENROLLMENTS = "/cgi-bin/meeting/enroll/approve";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -249,5 +250,20 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsLargeWebinarEnrollmentQuery() throws Exception {
     service.getWebinarEnrollmentIds("01", Collections.nCopies(501, "t1"), null);
+  }
+
+  @Test
+  public void approveEnrollmentsById() throws Exception {
+    expect("/cgi-bin/meeting/enroll/approve", "{\"handled_count\":1}");
+    WxCpMeetingEnrollmentApproval result = service.approveEnrollments("01", Arrays.asList("01", "02"), 1);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("action").getAsInt(), 1);
+    assertEquals(body.get("enroll_id_list").toString(), "[\"01\",\"02\"]");
+    assertEquals(result.getHandledCount().longValue(), 1L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsUnknownMeetingApproval() throws Exception {
+    service.approveEnrollments("01", Collections.singletonList("01"), 0);
   }
 }

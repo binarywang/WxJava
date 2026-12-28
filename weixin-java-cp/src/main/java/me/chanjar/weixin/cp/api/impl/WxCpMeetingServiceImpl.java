@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
@@ -253,5 +254,23 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentIds getWebinarEnrollmentIds(
     String meetingId, List<String> tmpOpenIds, Integer sortingRules) throws WxErrorException {
     return queryEnrollmentIds(MEETING_GET_WEBINAR_ENROLLMENT_IDS, meetingId, tmpOpenIds, sortingRules);
+  }
+
+  private WxCpMeetingEnrollmentApproval approve(String path, String meetingId, List<String> enrollIds,
+                                                 int action) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkIds(enrollIds);
+    if (action < 1 || action > 3) {
+      throw new IllegalArgumentException("审批动作应为1到3");
+    }
+    body.addProperty("action", action);
+    body.add("enroll_id_list", WxCpGsonBuilder.create().toJsonTree(enrollIds));
+    return postMeeting(path, body, WxCpMeetingEnrollmentApproval.class);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentApproval approveEnrollments(
+    String meetingId, List<String> enrollIds, int action) throws WxErrorException {
+    return approve(MEETING_APPROVE_ENROLLMENTS, meetingId, enrollIds, action);
   }
 }
