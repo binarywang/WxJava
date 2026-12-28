@@ -27,6 +27,12 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 公众号示例只用 OpenID 建立业务会话。涉及头像、昵称等用户资料时另行确认授权需求。网站扫码与移动 APP 登录请用 `login` 向导的 `website` 或 `app` 入口确认接入前提。
 
+### 网页支付按实际浏览器选渠道
+
+“微信内 H5 支付”和“公众号网页支付”使用 [JSAPI 下单](scenarios/pay-jsapi.md)，需有支付 AppID 下的付款人 OpenID。“微信外手机浏览器支付”使用 [H5 下单](scenarios/pay-h5.md)，在浏览器跳转。只说“H5 支付”时工具会列出 H5 示例，接入前确认页面确实在微信外打开。
+
+同一页面同时支持两种浏览器时，分别按 `payment` 向导的 `wechat` 和 `h5` 渠道核对配置与返回值。已有下单系统时，“微信内 H5 支付回调”只选支付通知，“微信内 H5 支付只查支付状态”只选查单。
+
 ### 用户只查支付状态时
 
 “小程序支付订单查询”或“按商户订单号查单”可直接交给 `plan_integration`，选取 [pay-order-query](scenarios/pay-order-query.md)。先检查登录用户对本地订单的读权限，再按商户订单号调用 `queryOrderV3(null, orderNo)`。只要求“查单”时，先确认要查支付、退款还是小店履约。

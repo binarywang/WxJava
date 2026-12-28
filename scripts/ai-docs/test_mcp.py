@@ -133,6 +133,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):
       login = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
+    for phrase, expected in (("微信内 H5 支付", "pay-jsapi"), ("微信外浏览器支付", "pay-h5")):
+      payment = await self.call(session, "plan_integration", topic=phrase, answers={})
+      self.assertEqual([s["scenario"] for s in payment["steps"]], [expected])
     lookup = await self.call(session, "plan_integration", topic="只查小程序支付状态", answers={})
     self.assertEqual(lookup["topic"], "pay-order-query")
     self.assertIn("pay.queryOrderV3(null, orderNo)", lookup["steps"][0]["examples"][0])
@@ -145,6 +148,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       self.assertEqual(question["status"], "question")
       self.assertNotIn("steps", question)
     for phrase, scenario, method in (("小程序支付订单查询", "pay-order-query", "queryOrderV3"),
+                                     ("微信内 H5 支付回调", "pay-notify", "parseOrderNotifyV3Result"),
                                      ("小程序支付下单超时，只查支付结果", "pay-order-query", "queryOrderV3"),
                                      ("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
                                      ("微信支付完成后发小程序订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),

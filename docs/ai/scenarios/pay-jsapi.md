@@ -2,6 +2,8 @@
 
 [接入准备](../README.md) · [单账号配置](../configuration.md#pay) · [WxPayService](../../../weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/WxPayService.java)
 
+适用于小程序和微信内打开的公众号网页，包括微信内的 H5 页面。微信外移动浏览器请看 [H5 支付](pay-h5.md)。
+
 普通商户已绑定支付 AppID。核对支付授权目录，使用该 AppID 下登录用户的 OpenID。校验订单归属及待支付状态，从数据库读取唯一商户订单号和整数分金额，回调地址取服务端 HTTPS 配置。
 
 如果用户已经下单，只需要查询支付状态，请直接使用[只读查单](pay-order-query.md)。

@@ -15,6 +15,11 @@ PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
 RECEIPT = ".wxjava-installed.json"
 REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
 PAY_CHANNEL = r"(?:小程序|公众号|jsapi|native|app|h5|扫码|移动应用|原生应用)"
+WEB_PAY = re.compile(
+  r"(?:(?P<unclear>微信内(?:[和或与、]微信)?外|(?:企业微信|企微|小程序)内)"
+  r"|(?P<inside>公众号内?|(?<!企业)微信(?:内(?:置浏览器)?|浏览器内?))"
+  r"|微信外部?(?:(?:移动|手机)?浏览器)?|外部(?:移动|手机)?浏览器|手机(?=h5网页))"
+  r"(?:打开|中|里)?的?(?:手机)?(?P<channel>h5|jsapi)?(?:网页|页面)?(?:发起|调起|接入)?(?:微信)?支付")
 WECHAT_PAY = r"微信支付(?:apiv3|v3)?"
 PAY_CONTEXT = rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHANNEL})?(?:微信)?支付(?:apiv3|v3)?)"
 # Only consume a channel immediately qualifying this operation. Keep separate order requests intact.
@@ -31,7 +36,8 @@ ORDER_DETAIL = r"(?:(?:订单|交易)(?:支付)?(?:状态|结果)?|状态|结果
 PAY_LOOKUP = rf"(?:{PAY_CONTEXT}|jsapi|native)"
 ORDER_QUERY = re.compile(
   rf"{LOOKUP}(?:已有的?|现有的?)?{PAY_LOOKUP}的?{ORDER_DETAIL}"
-  rf"|{PAY_LOOKUP}的?(?:(?:主动|只需|只要|只)?查单|{LOOKUP}{ORDER_DETAIL}|订单状态|{ORDER_DETAIL}(?:查询|怎么查))"
+  rf"|{PAY_LOOKUP}的?(?:(?:主动|只需|只要|只)?查单|(?:只需|只要|只)?{LOOKUP}(?:支付)?{ORDER_DETAIL}"
+  rf"|订单状态|{ORDER_DETAIL}(?:查询|怎么查))"
   rf"|{PAY_CONTEXT}查询(?=$|[。？?])"
   rf"|{LOOKUP}(?:这笔)?订单的?(?:支付状态|是否(?:已经?)?支付)"
   rf"|{BY_NUMBER}(?:商户订单号|微信支付订单号|outtradeno)(?:查单|查询)")
@@ -49,7 +55,7 @@ PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成�
 # Consume only an event qualifying an outbound message. Explicit operations remain separate choices.
 MESSAGE_CONTEXT = re.compile(
   rf"(?P<operation>申请|发起|提交|{READ})?{PAY_EVENT}"
-  rf"(?:(?:之?后|时)[，,]?(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)|后?通知给?{RECIPIENT}[，,]?(?:使用|通过|用))"
+  rf"(?:(?:之?后|时|(?<=成功))[，,]?(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)|后?通知给?{RECIPIENT}[，,]?(?:使用|通过|用))"
   r"(?=(?:小程序|公众号)?订阅(?:消息|通知)|(?:公众号)?模板消息)")
 USER_NOTICE = re.compile(
   rf"{PAY_EVENT}(?:之?后|时)?[，,]?(?:通知给?{RECIPIENT}|{SEND_TO}通知)|{SEND_TO}{PAY_EVENT}通知")
@@ -72,6 +78,25 @@ def refund_terms(text):
     text = re.sub(r"查(?:询|下)?(?:单|进度|状态|结果|到账情况)", "查询退款", text)
     text = re.sub(r"(?:接收|监听|处理)(?:异步)?(通知|回调)", r"退款\1", text)
   return re.sub(r"(?:申请|提交|发起)退款(?=(?:结果|成功|完成|异步)?(?:回调|通知))", "退款", text)
+
+
+def web_payment_terms(text):
+  """Select the trade type by browser and preserve explicit conflicts for the payment guide."""
+  conflict = False
+
+  def channel(match):
+    nonlocal conflict
+    if match["inside"]:
+      # Keep the original product for subscription messages.
+      return "公众号支付" if match["inside"].startswith("公众号") else "jsapi支付"
+    if match["unclear"] == "小程序内" and match["channel"] != "h5":
+      return "小程序支付"
+    if match["unclear"] or match["channel"] == "jsapi":
+      conflict = True
+    return "h5支付"
+
+  text = WEB_PAY.sub(channel, text)
+  return text, conflict
 
 
 def message_terms(text):
@@ -123,7 +148,9 @@ def search(query, root=ROOT):
     return {"question": "已有小程序登录态只需绑定手机号吗？若还需实现登录，用 login 向导的 miniapp-phone 选项。"
                         "手机号授权码不能替代 wx.login 的 code。",
             "candidates": ["miniapp-login", "miniapp-phone"]}
+  original, web_conflict = web_payment_terms(original)
   original = identity_terms(web_login_terms(message_terms(original)))
+  original = re.sub(r"(公众号网页授权(?:后|并))(?=支付)", r"\1jsapi", original)
   if root != ROOT and "snsapibase" in original:
     # Older catalogs treated the shared scope as a unique MP alias.
     return search("snsapi_base")
@@ -182,6 +209,9 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if web_conflict and keys.intersection({"pay-jsapi", "pay-h5"}):
+    return {"topic": "payment", "question": "请先确认付款人实际打开页面的客户端和支付渠道。",
+            "candidates": ["pay-jsapi", "pay-h5"]}
   refunds = [key for key in REFUND_OPERATIONS if key in keys]
   if "退款" in text and ("微信小店" in text or "小店售后" in text):
     return {"question": "要核对微信小店售后单，还是处理微信支付商户退款单？小店售后查询不能接收支付通知。",

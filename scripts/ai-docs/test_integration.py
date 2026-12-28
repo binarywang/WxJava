@@ -121,6 +121,38 @@ class IntegrationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "所选版本缺少支付查单"):
           plan(root, None, None, phrase, {})
 
+  def test_checkout_channel_depends_on_the_browser(self):
+    cases = {
+      "pay-jsapi": ("微信内 H5 支付", "在微信内打开的 H5 页面发起微信支付", "公众号 H5 支付", "微信公众号网页支付",
+                    "微信内网页支付", "微信浏览器内 H5 支付", "微信内置浏览器支付", "小程序内 JSAPI 支付",
+                    "公众号里的 H5 支付", "微信内的 H5 支付", "微信内打开的手机 H5 网页支付"),
+      "pay-h5": ("微信外 H5 支付", "微信外浏览器支付", "微信外手机浏览器支付", "外部浏览器微信支付",
+                 "手机 H5 网页支付", "H5 支付"),
+    }
+    for scenario, phrases in cases.items():
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          step, = plan(ROOT, None, None, phrase, {})["steps"]
+          self.assertEqual(step["scenario"], scenario)
+          self.assertIn("TradeTypeEnum." + scenario[4:].upper(), step["examples"][0])
+    for phrase in ("微信内和微信外 H5 支付", "微信内 H5 支付和外部浏览器支付", "微信外 JSAPI 支付",
+                   "服务商微信内 H5 支付", "企业微信内 H5 支付", "小程序内 H5 支付", "微信内 H5 支付 V2",
+                   "微信内 H5 登录后支付", "外部手机浏览器 JSAPI 支付", "小程序内打开的 H5 支付"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+
+  def test_browser_context_does_not_turn_followups_into_checkout(self):
+    for phrase, scenario in (("微信内 H5 支付回调", "pay-notify"), ("公众号 H5 支付结果通知", "pay-notify"),
+                             ("微信内 H5 支付查询", "pay-order-query"), ("微信外浏览器支付查单", "pay-order-query"),
+                             ("微信内 H5 支付只查支付状态", "pay-order-query"),
+                             ("微信内 H5 支付退款通知", "pay-refund-notify"),
+                             ("微信内 H5 支付成功发公众号模板消息", "mp-template"),
+                             ("微信内 H5 支付成功后发公众号模板消息", "mp-template")):
+      with self.subTest(phrase=phrase):
+        step, = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual(step["scenario"], scenario)
+        self.assertNotIn("createOrderV3", step["examples"][0])
+
   def test_payment_callbacks_do_not_expand_into_order_creation(self):
     for phrase in ("支付成功回调", "请接入小程序支付回调", "小程序微信支付的结果通知", "公众号支付成功通知",
                    "接收微信支付 API v3 的异步通知", "微信支付 V3 回调", "微信支付 JSAPI 回调",
