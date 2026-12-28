@@ -7,6 +7,7 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailCommonSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroup;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailGroupSearch;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailList;
+import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailMeetingSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailPage;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailUserOption;
@@ -450,5 +451,36 @@ public class WxCpOaMailServiceTest {
         + "\"schedule\":{\"schedule_id\":\"001\",\"method\":\"cancel\",\"start_time\":1,\"end_time\":2}}"))
       .thenReturn("{\"errcode\":0}");
     assertTrue(service.mailScheduleSend(request).success());
+  }
+
+  @Test
+  public void mailMeetingSend() throws Exception {
+    WxCpMailMeetingSendRequest.TO to = new WxCpMailMeetingSendRequest.TO();
+    to.setUserIds(singletonList("member"));
+    WxCpMailScheduleSendRequest.Schedule schedule = new WxCpMailScheduleSendRequest.Schedule();
+    schedule.setStartTime(1700000000);
+    schedule.setEndTime(1700000300);
+    WxCpMailMeetingSendRequest.Meeting meeting = new WxCpMailMeetingSendRequest.Meeting();
+    WxCpMailMeetingSendRequest.MeetingAdmins admins = new WxCpMailMeetingSendRequest.MeetingAdmins();
+    admins.setUserIds(singletonList("member"));
+    meeting.setMeetingAdmins(admins);
+    WxCpMailMeetingSendRequest.Hosts hosts = new WxCpMailMeetingSendRequest.Hosts();
+    hosts.setUserIds(singletonList("member"));
+    meeting.setHosts(hosts);
+    WxCpMailMeetingSendRequest.Option option = new WxCpMailMeetingSendRequest.Option();
+    option.setEnableWaitingRoom(true);
+    meeting.setOption(option);
+    WxCpMailMeetingSendRequest request = WxCpMailMeetingSendRequest.builder().to(to).subject("会议")
+      .content("说明").meeting(meeting).schedule(schedule).build();
+    when(cp.post("https://api.test/cgi-bin/exmail/app/compose_send",
+      "{\"to\":{\"userids\":[\"member\"]},\"subject\":\"会议\",\"content\":\"说明\","
+        + "\"meeting\":{\"option\":{\"enable_waiting_room\":true},\"hosts\":{\"userids\":[\"member\"]},"
+        + "\"meeting_admins\":{\"userids\":[\"member\"]}},\"schedule\":{\"start_time\":1700000000,\"end_time\":1700000300}}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.mailMeetingSend(request).success());
+    WxCpMailMeetingSendRequest legacy = new WxCpMailMeetingSendRequest(to, null, null, "会议", "说明",
+      null, null, null, meeting);
+    legacy.setSchedule(schedule);
+    assertEquals(legacy.toJson(), request.toJson());
   }
 }

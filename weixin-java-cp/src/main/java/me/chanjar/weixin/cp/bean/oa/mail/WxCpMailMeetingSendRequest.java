@@ -78,6 +78,29 @@ public class WxCpMailMeetingSendRequest implements Serializable {
   @SerializedName("meeting")
   private Meeting meeting;
 
+  /** 会议基本信息，必填。修改和取消会议时需提供 schedule_id。 */
+  @SerializedName("schedule")
+  private WxCpMailScheduleSendRequest.Schedule schedule;
+
+  /**
+   * 保留原九参数构造方法。发送前请通过 setSchedule 补充会议基本信息。
+   *
+   * @param to 收件人
+   * @param cc 抄送人
+   * @param bcc 密送人
+   * @param subject 主题
+   * @param content 正文
+   * @param attachmentList 附件
+   * @param contentType 正文类型
+   * @param enableIdTrans 是否开启ID转译
+   * @param meeting 会议设置
+   */
+  public WxCpMailMeetingSendRequest(TO to, CC cc, BCC bcc, String subject, String content,
+                                    List<Attachment> attachmentList, String contentType, Integer enableIdTrans,
+                                    Meeting meeting) {
+    this(to, cc, bcc, subject, content, attachmentList, contentType, enableIdTrans, meeting, null);
+  }
+
 
   @Getter
   @Setter

@@ -77,17 +77,6 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     return this.mailSend(request.toJson());
   }
 
-  /**
-   * 发送会议邮件
-   * 应用可以通过该接口发送会议邮件。
-   * <p>
-   * 请求方式：POST（HTTPS）
-   * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/exmail/app/compose_send?access_token=ACCESS_TOKEN">...</a>
-   *
-   * @param request 发送会议邮件请求参数
-   * @return wx cp base resp
-   * @throws WxErrorException the wx error exception
-   */
   @Override
   public WxCpBaseResp mailMeetingSend(@NonNull WxCpMailMeetingSendRequest request) throws WxErrorException {
 
