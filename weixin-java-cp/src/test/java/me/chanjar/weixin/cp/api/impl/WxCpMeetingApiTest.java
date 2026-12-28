@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
@@ -355,5 +356,20 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresAreaForWebinarPhone() throws Exception {
     service.importWebinarEnrollments("01", Collections.singletonList(new WxCpMeetingEnrollee().setPhoneNumber("000000")));
+  }
+
+  @Test
+  public void getEnrollmentConfigWithOptions() throws Exception {
+    expect("/cgi-bin/meeting/enroll/get_config", "{\"approve_type\":2,\"is_collect_question\":2,\"no_registration_needed_for_staff\":false,"
+      + "\"question_list\":[{\"is_required\":1,\"question_type\":2,\"question_title\":\"title\","
+      + "\"special_type\":1,\"option_list\":[{\"content\":\"选项\"}]}]}");
+    WxCpMeetingEnrollmentConfig config = service.getEnrollmentConfig("01");
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
+    assertEquals(config.getApproveType().intValue(), 2);
+    assertEquals(config.getIsCollectQuestion().intValue(), 2);
+    assertFalse(config.getNoRegistrationNeededForStaff());
+    WxCpMeetingEnrollmentConfig.Question question = config.getQuestionList().get(0);
+    assertEquals(question.getQuestionTitle(), "title");
+    assertEquals(question.getOptionList().get(0).getContent(), "选项");
   }
 }

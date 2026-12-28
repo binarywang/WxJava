@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollee;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentApproval;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentConfig;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentDeletion;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentIds;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollmentImport;
@@ -342,5 +343,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingEnrollmentImport importWebinarEnrollments(
     String meetingId, List<WxCpMeetingEnrollee> members) throws WxErrorException {
     return importMembers(MEETING_IMPORT_WEBINAR_ENROLLMENTS, meetingId, members);
+  }
+
+  @Override
+  public WxCpMeetingEnrollmentConfig getEnrollmentConfig(String meetingId) throws WxErrorException {
+    return postMeeting(MEETING_GET_ENROLLMENT_CONFIG, meetingRequest(meetingId), WxCpMeetingEnrollmentConfig.class);
   }
 }
