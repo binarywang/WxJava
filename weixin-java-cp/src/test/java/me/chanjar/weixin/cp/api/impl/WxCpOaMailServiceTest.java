@@ -143,4 +143,15 @@ public class WxCpOaMailServiceTest {
     when(cp.post("https://api.test/cgi-bin/exmail/group/delete", "{\"groupid\":\"g@example.org\"}")).thenReturn("{\"errcode\":0}");
     assertTrue(service.deleteMailGroup("g@example.org").success());
   }
+
+  @Test
+  public void getMailGroup() throws Exception {
+    when(cp.get("https://api.test/cgi-bin/exmail/group/get", "groupid=g%2Bteam%40example.org"))
+      .thenReturn("{\"errcode\":0,\"groupid\":\"g+team@example.org\",\"tag_list\":{\"list\":[3000000000]},"
+        + "\"allow_type\":3,\"allow_emaillist\":{\"list\":[\"sender@example.org\"]}}");
+    WxCpMailGroup group = service.getMailGroup("g+team@example.org");
+    assertEquals(group.getGroupId(), "g+team@example.org");
+    assertEquals(group.getTagList().getList().get(0).longValue(), 3000000000L);
+    assertEquals(group.getAllowEmailList().getList(), singletonList("sender@example.org"));
+  }
 }

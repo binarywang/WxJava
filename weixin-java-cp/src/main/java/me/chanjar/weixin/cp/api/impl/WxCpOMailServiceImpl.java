@@ -20,12 +20,14 @@ import me.chanjar.weixin.cp.bean.oa.mail.WxCpMailScheduleSendRequest;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
+import static me.chanjar.weixin.common.util.http.SensitiveRequestUtils.encodeQueryValue;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_UPDATE_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_CREATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_DELETE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_GET;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
@@ -203,5 +205,17 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpBaseResp deleteMailGroup(String groupId) throws WxErrorException {
     return post(EXMAIL_GROUP_DELETE, required("groupid", groupId), WxCpBaseResp.class);
+  }
+
+  private <T> T get(String path, String query, Class<T> type) throws WxErrorException {
+    return WxCpGsonBuilder.create().fromJson(cpService.get(url(path), query), type);
+  }
+
+  @Override
+  public WxCpMailGroup getMailGroup(String groupId) throws WxErrorException {
+    if (StringUtils.isBlank(groupId)) {
+      throw new IllegalArgumentException("群组邮箱不能为空");
+    }
+    return get(EXMAIL_GROUP_GET, "groupid=" + encodeQueryValue(groupId), WxCpMailGroup.class);
   }
 }
