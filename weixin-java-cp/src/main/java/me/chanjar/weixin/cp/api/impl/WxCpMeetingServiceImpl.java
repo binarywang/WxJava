@@ -617,4 +617,12 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     page(body, cursor, limit, 50);
     return postMeeting(MEETING_GET_WAITING_ROOM_USERS, body, WxCpMeetingWaitingRoomUsers.class);
   }
+
+  @Override
+  public WxCpMeetingWaitingRoomUsers getWaitingRoomHistory(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    page(body, cursor, limit, 50);
+    return postMeeting(MEETING_GET_WAITING_ROOM_HISTORY, body, WxCpMeetingWaitingRoomUsers.class);
+  }
 }

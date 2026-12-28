@@ -28,4 +28,23 @@ public class WxCpMeetingMemberTest extends WxCpMeetingTestBase {
   public void getWaitingRoomUsersRejectsInvalidInput() throws Exception {
     service.getWaitingRoomUsers("01", null, 51);
   }
+
+  @Test
+  public void getWaitingRoomHistory() throws Exception {
+    expect("/cgi-bin/meeting/waitingroom/get_user_list",
+      "{\"has_more\":false,\"user_list\":[{\"tmp_openid\":\"t\",\"instance_id\":0,"
+      + "\"join_time\":1700000000123,\"quit_time\":1700000000999}]}");
+    WxCpMeetingWaitingRoomUsers result = service.getWaitingRoomHistory("02", null, null);
+    assertBody("{\"meetingid\":\"02\"}");
+    assertFalse(result.getHasMore());
+    WxCpMeetingWaitingRoomUsers.User user = result.getUserList().get(0);
+    assertEquals(user.getJoinTime().longValue(), 1700000000123L);
+    assertEquals(user.getQuitTime().longValue(), 1700000000999L);
+    assertNull(user.getCustomerData());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getWaitingRoomHistoryRejectsInvalidInput() throws Exception {
+    service.getWaitingRoomHistory("02", null, 0);
+  }
 }

@@ -540,6 +540,9 @@ public interface WxCpApiPathConsts {
     /** 获取实时等候室成员列表。 */
     String MEETING_GET_WAITING_ROOM_USERS = "/cgi-bin/meeting/waitingroom/get_current_user_list";
 
+    /** 获取等候室成员记录。 */
+    String MEETING_GET_WAITING_ROOM_HISTORY = "/cgi-bin/meeting/waitingroom/get_user_list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

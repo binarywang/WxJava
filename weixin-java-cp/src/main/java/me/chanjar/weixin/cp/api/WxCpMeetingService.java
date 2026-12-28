@@ -566,4 +566,20 @@ public interface WxCpMeetingService {
     String meetingId, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取实时等候室成员列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98164">获取等候室成员记录</a>。
+   * 包含曾进出等候室的成员，会前、会中和会后均可查询。
+   *
+   * @param meetingId 会议ID
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认20，最多50
+   * @return 等候室成员及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingWaitingRoomUsers getWaitingRoomHistory(
+    String meetingId, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取等候室成员记录");
+  }
 }
