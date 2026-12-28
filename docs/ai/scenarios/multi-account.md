@@ -26,6 +26,17 @@ class MultiAccount {
 
 `switchover` 返回 `false` 时，当前线程可能仍选中上一个公众号。此时必须停止处理，不调用菜单等业务接口。顶层任务负责清理线程选择。嵌套调用应先保存并恢复外层选择。异步任务必须在实际执行的线程中重新选择。
 
+## 已使用多账号组件的项目
+
+已有 [Spring Boot 多账号 Starter](../../../spring-boot-starters/wx-java-mp-multi-spring-boot-starter/README.md) 或 [Solon 多账号插件](../../../solon-plugins/wx-java-mp-multi-solon-plugin/README.md) 时，传入该组件提供的 `WxMpMultiServices`。服务端将业务账号映射到 `wx.mp.apps` 下的配置键，核对各自的 `app-id` 和 `app-secret`。
+
+调用 `services.getWxMpService(account)`，返回空值时立即中止。已选中的服务直接用于菜单查询，无需再次调用 `switchover`。Spring Boot 共享模式会在线程内切换账号，顶层任务在 `finally` 中调用 `WxMpConfigStorageHolder.remove()`。
+
+- Spring Boot 使用 `com.binarywang.spring.starter.wxjava.mp.service.WxMpMultiServices`。
+- Solon 使用 `com.binarywang.solon.wxjava.mp_multi.service.WxMpMultiServices`。
+
+运行 `python3 -B scripts/ai-docs/wxjava.py plan multi-account --project /absolute/app --classpath-file /absolute/app/target/wxjava-classpath.txt --verify`，按所选模块的实际依赖获取对应代码并编译预检。单账号组件无法直接提供上述多账号服务。
+
 ## 验收
 
 参见[离线用例](../examples/business/BusinessScenariosTest.java)。在同一线程按 A、空白账号、未知账号、B 调用。空白账号不能触发账号切换，未知账号不得读取 A 的菜单。模拟异常并确认上下文清理。

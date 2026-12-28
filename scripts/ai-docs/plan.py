@@ -13,7 +13,7 @@ if __package__:
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
   from .local_sdk import mp_subscription_issue, phone_api_issue
-  from .preflight import MULTI_SOLON, NATIVE_MA, adapt_notification, preflight, tenant_guide
+  from .preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
@@ -30,7 +30,7 @@ else:
   from completeness import collect, summarize, summarize_injections
   from guide import guide
   from local_sdk import mp_subscription_issue, phone_api_issue
-  from preflight import MULTI_SOLON, NATIVE_MA, adapt_notification, preflight, tenant_guide
+  from preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
@@ -188,7 +188,8 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   if module == "ma" and artifact not in (starter_for("ma"), MULTI_SOLON, NATIVE_MA):
     artifact = None
     notes.append("当前依赖与小程序多账号示例不匹配，请先核对账号模式")
-  if scenario in ("multi-account", "shared-redis", "http-proxy") and wrappers:
+  if wrappers and (scenario in ("shared-redis", "http-proxy")
+                   or (scenario == "multi-account" and artifact not in MP_SERVICES)):
     artifact = None
     notes.append("指南使用原生初始化，请核对现有自动配置，避免重复创建服务")
   if scenario == "website-login":
@@ -203,7 +204,10 @@ def dependency(module, scenario, context, resolved, config, notes, included):
     match = re.search(r"^## " + section + r"\s+(?:(?!^## ).)*?^```yaml\n(.*?)^```", config, re.M | re.S)
     if match:
       result["configurationExample"] = match[1].strip()
-  if artifact == MULTI_SOLON:
+  if artifact in MP_SERVICES:
+    result["configurationReview"] = ("按 wx.mp.apps 的可信配置键调用 WxMpMultiServices.getWxMpService，"
+                                     "核对各账号的 app-id 和 app-secret，未知账号停止操作")
+  elif artifact == MULTI_SOLON:
     result["configurationReview"] = "复用 Solon 的 WxMaMultiServices，核对 app.properties 中 wx.ma.apps 的租户键、app-id 和 app-secret"
   elif artifact == NATIVE_MA and module == "ma":
     result["configurationReview"] = "由服务端维护可信租户到独立 WxMaService 的映射，未知租户拒绝登录，不回退默认账号"
@@ -531,6 +535,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
     if name == "multi-tenant":
       page = tenant_guide(page, item["artifact"])
+    elif name == "multi-account":
+      page = account_guide(page, item["artifact"])
     test = (preflight(root, local, name, tenant_artifact=item["artifact"] or "")
             if verify and local else {"status": "unchecked"})
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)

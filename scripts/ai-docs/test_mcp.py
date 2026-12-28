@@ -637,7 +637,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     for solon in (False, True):
       if solon:
         jars.append(ROOT / "solon-plugins" / plugin / "target" / f"{plugin}-{version}.jar")
-      cp.write_text("\n".join(map(str, jars)))
+      mp = "wx-java-mp-multi-solon-plugin" if solon else "wx-java-mp-multi-spring-boot-starter"
+      parent = "solon-plugins" if solon else "spring-boot-starters"
+      extra = [ROOT / "weixin-java-mp/target" / f"weixin-java-mp-{version}.jar",
+               ROOT / parent / mp / "target" / f"{mp}-{version}.jar"]
+      cp.write_text("\n".join(map(str, jars + extra)))
       args = ["-B", str(folder / "scripts/ai-docs/wxjava_mcp.py"), "--classpath-file", str(cp)]
       async with stdio_client(StdioServerParameters(command=sys.executable, args=args)) as streams:
         async with ClientSession(*streams) as session:
@@ -647,6 +651,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           self.assertIn(plan["steps"][0]["examples"][0], guide["guide"])
           self.assertIn("下方示例使用 Solon" if solon else "下方示例使用原生 SDK", guide["guide"])
           report = await self.call(session, "preflight_scenario", scenario="multi-tenant")
+          self.assertEqual(report["status"], "compiled")
+          guide = await self.call(session, "get_example", scenario="multi-account")
+          plan = await self.call(session, "plan_integration", topic="公众号多账号", answers={})
+          self.assertEqual(plan["dependencies"][0]["artifact"], mp)
+          self.assertIn(plan["steps"][0]["examples"][0], guide["guide"])
+          self.assertIn("services.getWxMpService(account)", guide["guide"])
+          report = await self.call(session, "preflight_scenario", scenario="multi-account")
           self.assertEqual(report["status"], "compiled")
 
   async def test_bundle(self):

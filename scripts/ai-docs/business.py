@@ -284,7 +284,16 @@ NATIVE_TENANT = ("getSessionInfo", (
 ))
 
 
+MP_REGISTRY = ("getWxMpService", (
+  Check("mp_selection", ("getWxMpService", "null", "finally", "WxMpConfigStorageHolder.remove", "cleanupInFinally"),
+        "核对可信账号选择和空服务处理，禁止回退默认账号。共享模式还需清理线程选择。",
+        "交替请求两个公众号和未知账号，确认未知账号不查询菜单，异常后不沿用之前的选择。"),
+))
+
+
 def rule_for(name, target):
+  if name == "multi-account" and any("getWxMpService" in methods for methods in target.values()):
+    return MP_REGISTRY
   if name == "multi-tenant" and "getUserService.getSessionInfo" in target.get(
       "cn.binarywang.wx.miniapp.api.WxMaService", ()):
     if not any("getWxMaService" in methods for methods in target.values()):
@@ -579,7 +588,7 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
       cleanup = account_cleanup(source, bounds, offset, holder)
       if cleanup:
         observed["cleanupInFinally"] = cleanup
-    if name == "multi-account" and call_result_use(source, offset, bounds) == "standalone":
+    if name == "multi-account" and chain == "switchover" and call_result_use(source, offset, bounds) == "standalone":
       site["switchResultIgnored"] = True
     if rule is NATIVE_TENANT and chain == "getUserService.getSessionInfo":
       line = service_map_lookup(source, bounds, offset)

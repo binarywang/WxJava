@@ -910,6 +910,87 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(set(plan(ROOT, None, None, "多个小程序登录还是获取手机号", {})["choices"]),
                      {"multi-tenant", "miniapp-phone"})
 
+  def test_mp_account_registries_keep_their_service_type_and_reject_unknown_accounts(self):
+    version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+    for parent, artifact, package in [
+        ("spring-boot-starters", "wx-java-mp-multi-spring-boot-starter", "spring.starter.wxjava.mp"),
+        ("solon-plugins", "wx-java-mp-multi-solon-plugin", "solon.wxjava.mp_multi")]:
+      with self.subTest(artifact=artifact), tempfile.TemporaryDirectory() as tmp:
+        project = Path(tmp)
+        (project / "build.gradle").write_text(f"implementation 'com.github.binarywang:{artifact}:{version}'")
+        source = project / "MultiAccount.java"
+        initial = plan(ROOT, project, None, "公众号多账号", {})
+        for scenario in ("shared-redis", "http-proxy"):
+          self.assertEqual(plan(ROOT, project, None, scenario, {})["dependencies"][0]["action"], "review")
+        source.write_text(initial["steps"][0]["examples"][0], encoding="utf-8")
+        cp = project / "classpath.txt"
+        jars = [ROOT / name / "target" / f"{name}-{version}.jar" for name in ("weixin-java-common", "weixin-java-mp")]
+        jars.append(ROOT / parent / artifact / "target" / f"{artifact}-{version}.jar")
+        cp.write_text("\n".join(map(str, jars)))
+        result = plan(ROOT, project, LocalSdk(cp), "multi-account", {}, verify=True, review=True)
+        dep, = result["dependencies"]
+        self.assertEqual((dep["artifact"], dep["action"]), (artifact, "reuse"))
+        self.assertNotIn("configurationExample", dep)
+        self.assertIn("wx.mp.apps", dep["configurationReview"])
+        step, = result["steps"]
+        self.assertEqual(step["preflight"]["status"], "compiled")
+        self.assertEqual(step["examples"][0], source.read_text())
+        self.assertEqual(step["review"]["business"]["anchor"], "getWxMpService")
+        site, = step["review"]["business"]["sites"]
+        self.assertIn("cleanupInFinally", site["observed"])
+        runner = project / "AccountTrial.java"
+        shared = ""
+        if parent == "spring-boot-starters":
+          shared = """
+    com.binarywang.spring.starter.wxjava.mp.service.WxMpMultiServicesSharedImpl shared =
+        new com.binarywang.spring.starter.wxjava.mp.service.WxMpMultiServicesSharedImpl(mp);
+    when(mp.switchover("south")).thenAnswer(call -> {
+      WxMpConfigStorageHolder.set("south");
+      return true;
+    });
+    when(menus.menuGet()).thenAnswer(call -> {
+      assertEquals(WxMpConfigStorageHolder.get(), "south");
+      throw new me.chanjar.weixin.common.error.WxErrorException("offline");
+    });
+    WxMpConfigStorageHolder.set("north");
+    expectThrows(IllegalArgumentException.class, () -> MultiAccount.read(shared, "missing"));
+    assertEquals(WxMpConfigStorageHolder.get(), "default");
+    expectThrows(me.chanjar.weixin.common.error.WxErrorException.class, () -> MultiAccount.read(shared, "south"));
+    assertEquals(WxMpConfigStorageHolder.get(), "default");
+    verify(mp).switchover("south");
+    verify(menus, times(2)).menuGet();
+"""
+        runner.write_text(f"""import com.binarywang.{package}.service.WxMpMultiServicesImpl;
+import me.chanjar.weixin.mp.api.*;
+import me.chanjar.weixin.mp.bean.menu.WxMpMenu;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
+import static org.mockito.Mockito.*;
+import static org.testng.Assert.*;
+
+class AccountTrial {{
+  public static void main(String[] args) throws Exception {{
+    WxMpMultiServicesImpl services = new WxMpMultiServicesImpl();
+    WxMpService mp = mock(WxMpService.class);
+    WxMpMenuService menus = mock(WxMpMenuService.class);
+    when(mp.getMenuService()).thenReturn(menus);
+    WxMpMenu menu = new WxMpMenu();
+    when(menus.menuGet()).thenReturn(menu);
+    services.addWxMpService("north", mp);
+    WxMpConfigStorageHolder.set("north");
+    expectThrows(IllegalArgumentException.class, () -> MultiAccount.read(services, "missing"));
+    assertEquals(WxMpConfigStorageHolder.get(), "default");
+    verifyNoInteractions(mp);
+    assertSame(MultiAccount.read(services, "north"), menu);
+    verify(mp, never()).switchover(anyString());
+    verify(menus).menuGet();
+{shared}  }}
+}}
+""", encoding="utf-8")
+        deps = (ROOT / "weixin-java-mp/target/ai-classpath.txt").read_text().strip()
+        path = os.pathsep.join([str(project), *map(str, jars), deps])
+        subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-cp", path, source, runner], check=True)
+        subprocess.run(["java", "-cp", path, "AccountTrial"], check=True)
+
   def test_tenant_login_preserves_native_and_solon_services(self):
     version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
     plugin = "wx-java-miniapp-multi-solon-plugin"

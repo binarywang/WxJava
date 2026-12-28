@@ -20,6 +20,38 @@ MULTI_SOLON = "wx-java-miniapp-multi-solon-plugin"
 NATIVE_MA = "weixin-java-miniapp"
 
 
+MP_SERVICES = {
+  "wx-java-mp-multi-spring-boot-starter": "com.binarywang.spring.starter.wxjava.mp.service",
+  "wx-java-mp-multi-solon-plugin": "com.binarywang.solon.wxjava.mp_multi.service",
+}
+
+
+def account_guide(page, artifact=None, sdk=None):
+  """Use the configured account registry, including its null result for unknown accounts."""
+  if artifact is None and sdk and not sdk.missing and not sdk.duplicates:
+    wrappers = {row["artifact"] for row in sdk.artifacts if row["artifact"].startswith("wx-java-mp-")}
+    if len(wrappers) == 1:
+      artifact = next(iter(wrappers))
+  if artifact not in MP_SERVICES:
+    return page
+  signature = "read(WxMpService mp, String account)"
+  selection = " || !mp.switchover(account)"
+  read = "      return mp.getMenuService().menuGet();"
+  if any(page.count(marker) != 1 for marker in (signature, selection, read)):
+    raise ValueError("当前版本的公众号指南无法适配多账号组件，请核对 WxMpMultiServices 和实际 JAR")
+  return (page.replace("适用于原生 Java 已用 setMultiConfigStorages 注册多个公众号的顶层任务。",
+                       f"使用 `{artifact}` 的顶层任务按 `wx.mp.apps` 配置键选择服务。")
+          .replace("import me.chanjar.weixin.mp.api.WxMpService;",
+                   f"import {MP_SERVICES[artifact]}.WxMpMultiServices;\nimport me.chanjar.weixin.mp.api.WxMpService;")
+          .replace(signature, "read(WxMpMultiServices services, String account)")
+          .replace(selection, "")
+          .replace(read, """      WxMpService mp = services.getWxMpService(account);
+      if (mp == null) {
+        throw new IllegalArgumentException("未知公众号");
+      }
+""" + read))
+
+
 def tenant_guide(page, artifact=None, sdk=None):
   """Keep the tenant checks identical across Spring, Solon and native SDK examples."""
   if artifact is None and sdk and not sdk.missing and not sdk.duplicates:
@@ -75,6 +107,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
     guide = page.read_text(encoding="utf-8")
     if scenario == "multi-tenant":
       guide = tenant_guide(guide, tenant_artifact, sdk)
+    elif scenario == "multi-account":
+      guide = account_guide(guide, tenant_artifact, sdk)
     for index, block in enumerate(re.finditer(r"^```java\n(.*?)^```$", guide, re.M | re.S)):
       sources[f"Example{index}.java"] = (block.group(1), guide.count("\n", 0, block.start(1)))
     if not sources:

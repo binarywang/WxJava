@@ -85,6 +85,8 @@ python3 -m venv .venv-wxjava
 
 `get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
+读取 `multi-account` 指南时，若启动依赖清单中有唯一的公众号多账号 Starter 或 Solon 多账号插件，`get_example` 和 `preflight_scenario` 会使用相应包下的 `WxMpMultiServices`。未提供清单时返回原生 SDK 的切换示例。
+
 读取 `multi-tenant` 指南时，`get_example` 和 `preflight_scenario` 根据启动参数 `--classpath-file` 选择原生 SDK 或 Solon 多账号插件对应的登录代码。未提供依赖清单时返回默认的 Spring Boot 示例。显式选择 `template` 时仍为 Spring MVC 模板，仅适用于相应的 Spring Boot 项目。
 
 若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。
