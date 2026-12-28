@@ -9,22 +9,45 @@
 ## 服务端调用
 
 ```java
+import me.chanjar.weixin.common.bean.oauth2.WxOAuth2AccessToken;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
 
 class MpOauth {
+  interface States {
+    // 在共享存储中原子校验归属、有效期并消费，未匹配时返回 false。
+    boolean consume(String appId, String browser, String state);
+  }
+
   static String authorize(WxMpService service, String callback, String state) {
+    if (blank(state)) {
+      throw new IllegalArgumentException("缺少授权状态");
+    }
     return service.getOAuth2Service().buildAuthorizationUrl(callback, "snsapi_base", state);
   }
 
-  // 仅在回调端已校验并原子消费 state 后调用
-  static String exchange(WxMpService service, String code) throws WxErrorException {
-    return service.getOAuth2Service().getAccessToken(code).getOpenId();
+  static String exchange(WxMpService service, States states, String browser, String state, String code)
+      throws WxErrorException {
+    String appId = service.getWxMpConfigStorage().getAppId();
+    if (blank(appId) || blank(browser) || blank(state) || blank(code) || !states.consume(appId, browser, state)) {
+      throw new IllegalArgumentException("无效的授权回调");
+    }
+    WxOAuth2AccessToken token = service.getOAuth2Service().getAccessToken(code);
+    if (token == null || blank(token.getOpenId())) {
+      throw new IllegalArgumentException("缺少公众号身份");
+    }
+    return token.getOpenId();
+  }
+
+  private static boolean blank(String value) {
+    return value == null || value.trim().isEmpty();
   }
 }
 ```
 
-浏览器跳转到 authorize 返回的地址。回调缺 code、state 失效或会话不匹配时立即终止。用公众号 AppID 和非空 OpenID 查绑定，建立业务会话后跳转到允许的站内页面。不要把授权令牌放进跳转 URL。
+跳转前保存 AppID、原浏览器会话标识、随机 state 和过期时间。回调时从服务端会话取得 `browser`，通过 `States` 复用现有存储，不能从 URL 读取会话标识。缺 code、state 失效或会话不匹配时立即终止。兑换失败时重新发起授权。
+
+用公众号 AppID 和非空 OpenID 查绑定，建立业务会话后跳转到允许的站内页面。不要把授权令牌放进跳转 URL。完整的入口和回调见 [Spring MVC 模板](../templates/mp-oauth/MpOauthService.java)。
 
 ## 验收
 

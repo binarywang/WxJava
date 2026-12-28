@@ -12,17 +12,42 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpOauth2UserInfo;
 
 class CpOauth {
+  interface States {
+    // 在共享存储中原子校验归属、有效期并消费，未匹配时返回 false。
+    boolean consume(String corpId, Long agentId, String browser, String state);
+  }
+
   static String authorize(WxCpService cp, String callback, String state) {
+    if (blank(state)) {
+      throw new IllegalArgumentException("缺少授权状态");
+    }
     return cp.getOauth2Service().buildAuthorizationUrl(callback, state);
   }
 
-  static WxCpOauth2UserInfo exchange(WxCpService cp, String code) throws WxErrorException {
-    return cp.getOauth2Service().getUserInfo(code);
+  static String exchange(WxCpService cp, States states, String browser, String state, String code)
+      throws WxErrorException {
+    String corpId = cp.getWxCpConfigStorage().getCorpId();
+    Long agentId = cp.getWxCpConfigStorage().getAgentId();
+    if (blank(corpId) || agentId == null || blank(browser) || blank(state) || blank(code)
+        || !states.consume(corpId, agentId, browser, state)) {
+      throw new IllegalArgumentException("无效的授权回调");
+    }
+    WxCpOauth2UserInfo member = cp.getOauth2Service().getUserInfo(code);
+    if (member == null || blank(member.getUserId())) {
+      throw new IllegalArgumentException("缺少企业成员身份");
+    }
+    return member.getUserId();
+  }
+
+  private static boolean blank(String value) {
+    return value == null || value.trim().isEmpty();
   }
 }
 ```
 
-回调先校验并消费 state，再调用 exchange。按企业和成员身份匹配业务账号，无有效成员身份时不可签发内部会话。
+跳转前保存企业 ID、应用 ID、原浏览器会话标识、随机 state 和过期时间。回调时从服务端会话取得 `browser`，将原始 state 和 code 传给 `exchange`，由它调用业务系统实现的 `States.consume`。兑换失败时重新发起授权。
+
+按企业 ID 和返回的成员 UserID 查找业务账号，并核对其访问权限。仅返回 OpenID 或外部联系人身份时，不可签发内部会话。
 
 ## 验收
 
