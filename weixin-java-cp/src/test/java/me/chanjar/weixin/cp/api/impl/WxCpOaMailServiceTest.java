@@ -227,4 +227,15 @@ public class WxCpOaMailServiceTest {
     service.updatePublicMailbox(1L, new WxCpPublicMailRequest().setUserIdList(new WxCpMailList<>(emptyList()))
       .setTagList(new WxCpMailList<>(emptyList())).setDepartmentList(new WxCpMailList<>(emptyList())));
   }
+
+  @Test
+  public void deletePublicMailbox() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/publicmail/delete", "{\"id\":3000000000}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.deletePublicMailbox(3000000000L).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectOverflowingMailboxId() throws Exception {
+    service.deletePublicMailbox(4294967296L);
+  }
 }

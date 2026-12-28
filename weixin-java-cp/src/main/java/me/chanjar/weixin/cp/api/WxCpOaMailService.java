@@ -192,4 +192,15 @@ public interface WxCpOaMailService {
   default WxCpPublicMailResult updatePublicMailbox(long id, WxCpPublicMailRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持更新公共邮箱");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98001">删除公共邮箱</a>。
+   *
+   * @param id 本应用创建的公共邮箱ID
+   * @return 删除结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp deletePublicMailbox(long id) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持删除公共邮箱");
+  }
 }

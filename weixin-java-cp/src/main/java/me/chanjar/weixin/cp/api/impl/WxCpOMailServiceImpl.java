@@ -34,6 +34,7 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROU
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_SEARCH;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_GROUP_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_CREATE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_DELETE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_PUBLICMAIL_UPDATE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
@@ -288,5 +289,13 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
     JsonObject body = publicMailBody(request);
     body.addProperty("id", id);
     return post(EXMAIL_PUBLICMAIL_UPDATE, body, WxCpPublicMailResult.class);
+  }
+
+  @Override
+  public WxCpBaseResp deletePublicMailbox(long id) throws WxErrorException {
+    checkMailboxId(id);
+    JsonObject body = new JsonObject();
+    body.addProperty("id", id);
+    return post(EXMAIL_PUBLICMAIL_DELETE, body, WxCpBaseResp.class);
   }
 }

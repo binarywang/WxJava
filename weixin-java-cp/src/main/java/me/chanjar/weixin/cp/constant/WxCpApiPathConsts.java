@@ -2194,6 +2194,9 @@ public interface WxCpApiPathConsts {
 
   /** 企业邮箱。 */
   interface Exmail {
+    /** 删除公共邮箱。 */
+    String EXMAIL_PUBLICMAIL_DELETE = "/cgi-bin/exmail/publicmail/delete";
+
     /** 更新公共邮箱。 */
     String EXMAIL_PUBLICMAIL_UPDATE = "/cgi-bin/exmail/publicmail/update";
 
