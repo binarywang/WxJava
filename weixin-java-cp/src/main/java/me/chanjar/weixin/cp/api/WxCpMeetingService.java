@@ -1391,4 +1391,16 @@ public interface WxCpMeetingService {
   default WxCpWebinarGuests getWebinarGuests(String meetingId, String meetingCode) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取网络研讨会嘉宾列表");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98872">更新网络研讨会嘉宾列表</a>。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param guests 内部或外部嘉宾列表，不接受链接嘉宾
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void setWebinarGuests(String meetingId, List<WxCpWebinarGuests.Guest> guests) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现更新网络研讨会嘉宾列表");
+  }
 }

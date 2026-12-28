@@ -157,4 +157,27 @@ public class WxCpMeetingWebinarTest extends WxCpMeetingTestBase {
     assertBody("{\"meeting_code\":\"02\"}");
     assertEquals(result.getGuests().get(0).getGuestName(), "来宾");
   }
+
+  @Test
+  public void setWebinarGuests() throws Exception {
+    expect("/cgi-bin/meeting/webinar/update_guest_list", "{\"errcode\":0}");
+    WxCpWebinarGuests.Guest internal = new WxCpWebinarGuests.Guest().setGuestType(1).setUserId("u");
+    WxCpWebinarGuests.Guest external = new WxCpWebinarGuests.Guest().setGuestType(2).setGuestName("来宾")
+      .setArea("86").setPhoneNumber("00000").setEmail("guest@example.test");
+    service.setWebinarGuests("01", Arrays.asList(internal, external));
+    assertBody("{\"meetingid\":\"01\",\"guests\":[{\"guest_type\":1,\"userid\":\"u\"},{\"guest_type\":2,"
+      + "\"guest_name\":\"来宾\",\"phone_number\":\"00000\",\"area\":\"86\","
+      + "\"email\":\"guest@example.test\"}]}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void setWebinarGuestsRejectsInvalidInput() throws Exception {
+    service.setWebinarGuests("01", Collections.singletonList(new WxCpWebinarGuests.Guest().setGuestType(3)));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresExternalGuestPhone() throws Exception {
+    WxCpWebinarGuests.Guest guest = new WxCpWebinarGuests.Guest().setGuestType(2).setGuestName("来宾");
+    service.setWebinarGuests("01", Collections.singletonList(guest));
+  }
 }

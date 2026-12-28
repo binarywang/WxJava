@@ -1406,4 +1406,31 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpWebinarGuests getWebinarGuests(String meetingId, String meetingCode) throws WxErrorException {
     return postMeeting(MEETING_GET_WEBINAR_GUESTS, webinarLookup(meetingId, meetingCode), WxCpWebinarGuests.class);
   }
+
+  @Override
+  public void setWebinarGuests(String meetingId, List<WxCpWebinarGuests.Guest> guests) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (guests == null) {
+      throw new IllegalArgumentException("请提供嘉宾列表");
+    }
+    for (WxCpWebinarGuests.Guest guest : guests) {
+      if (guest == null || guest.getGuestType() == null) {
+        throw new IllegalArgumentException("须指定嘉宾类型");
+      }
+      if (guest.getGuestType() == 1) {
+        if (StringUtils.isBlank(guest.getUserId())) {
+          throw new IllegalArgumentException("内部嘉宾须指定成员ID");
+        }
+      } else if (guest.getGuestType() == 2) {
+        if (StringUtils.isBlank(guest.getArea()) || StringUtils.isBlank(guest.getPhoneNumber())) {
+          throw new IllegalArgumentException("外部嘉宾须指定国家或地区代码及手机号");
+        }
+        checkWebinarText(guest.getGuestName(), 16);
+      } else {
+        throw new IllegalArgumentException("仅支持更新内部或外部嘉宾");
+      }
+    }
+    body.add("guests", WxCpGsonBuilder.create().toJsonTree(guests));
+    sendMeeting(MEETING_SET_WEBINAR_GUESTS, body);
+  }
 }
