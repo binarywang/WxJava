@@ -130,6 +130,16 @@ public class GlobalCustomDeclarationTest {
     assertFalse(client.json().has("sub_order_no"));
   }
 
+  @Test
+  public void rejectsConflictingOrderNumbersBeforeSendingRedeclaration() throws Exception {
+    RecordingV3PayService client = new RecordingV3PayService();
+    RedeclareRequest request = RedeclareRequest.builder().appid("app").mchid("merchant")
+      .outTradeNo("order").transactionId("tx").customs("NINGBO").merchantCustomsNo("merchant-no").build();
+
+    assertThrows(WxPayException.class, () -> client.getCustomDeclarationService().redeclare(request));
+    assertNull(client.method);
+  }
+
   @Test(expectedExceptions = WxPayException.class)
   public void rejectsConflictingSubOrders() throws Exception {
     new RecordingV3PayService().getCustomDeclarationService().redeclare(RedeclareRequest.builder()

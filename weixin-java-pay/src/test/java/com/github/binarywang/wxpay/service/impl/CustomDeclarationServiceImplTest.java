@@ -65,8 +65,8 @@ public class CustomDeclarationServiceImplTest {
   @Test
   public void testRedeclare() throws WxPayException {
     CustomDeclarationService customDeclarationService = new CustomDeclarationServiceImpl(wxPayService);
-    String requestParamStr = "{\"appid\":\"wx4275b35dac8f1bde\",\"mchid\":\"1623887211\",\"out_trade_no\":\"schiff32205031811186126779176\",\"transaction_id\":\"4200001480202205035540107159\",\"customs\":\"NINGBO\",\"merchant_customs_no\":\"4401230148\"}";
-    RedeclareRequest request = GSON.fromJson(requestParamStr, RedeclareRequest.class);
+    RedeclareRequest request = RedeclareRequest.builder().appid("app").mchid("merchant")
+      .outTradeNo("order").customs("NINGBO").merchantCustomsNo("merchant-no").build();
 
     RedeclareResult result = customDeclarationService.redeclare(request);
     System.out.println("result = " + result);
