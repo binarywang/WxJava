@@ -1717,6 +1717,29 @@ class SendTest {
           self.assertEqual(step["compatibility"]["adaptation"], {"status": "failed"})
           self.assertIn("无法取得消息 ID", handoff(result)["markdown"])
 
+  def test_phone_signature_check_without_compilation(self):
+    with tempfile.TemporaryDirectory() as tmp, patch("plan.preflight") as compiler:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      query = "小程序登录并绑定手机号"
+      for overloads, expected in (([], "adapt"), ([{"parameters": ["java.lang.String"]}], "bindingRequired")):
+        with patch.object(sdk, "check", return_value={"available": False, "overloads": overloads}):
+          result = plan(ROOT, None, sdk, query, {})
+          login, phone = result["steps"]
+          self.assertEqual(login["compatibility"]["strategy"], "verify")
+          self.assertTrue(login["examples"])
+          self.assertEqual(phone["preflight"]["status"], "unchecked")
+          self.assertEqual(phone["compatibility"]["strategy"], expected)
+          self.assertFalse(phone["examples"])
+          self.assertIn("OpenID", phone["compatibility"]["next"])
+          self.assertIn("尚未预检", handoff(result)["markdown"])
+      for javap in (sdk.javap, None):
+        current = LocalSdk(fixture_classpath(Path(tmp)))
+        current.javap = javap
+        phone = plan(ROOT, None, current, query, {})["steps"][1]
+        self.assertEqual(phone["compatibility"]["strategy"], "verify")
+        self.assertTrue(phone["examples"])
+      compiler.assert_not_called()
+
   def test_actual_sdk_compatibility(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp)

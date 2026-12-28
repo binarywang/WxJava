@@ -239,6 +239,21 @@ def compatibility(local, version, dependency, name, test, examples):
     return result("alignVersions", "检查依赖树与 BOM，确认 SDK、公共模块和 Starter 的版本，再编译")
   if not versions:
     return result("missingModule", f"核实启动模块是否包含 {module}，检查装配方式和传递依赖")
+  # A missing overload can be established from the JAR without compiling or executing the example.
+  if (name == "miniapp-phone" and test["status"] in ("unchecked", "failed") and
+      any("getPhoneNumber(" in example for example in examples)):
+    try:
+      method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
+                           ["java.lang.String", "java.lang.String"])
+    except ValueError:
+      method = None
+    if method and not method["overloads"]:
+      return result("adapt", "实际 WxMaUserService 缺少 getPhoneNumber。请先核对手机号授权流程，"
+                    "不能把手机号 code 传给旧版三参数 getPhoneNoInfo。选用支持 code 和 OpenID 校验的实现后重新预检")
+    if method and not method["available"] and any(
+        row["parameters"] == ["java.lang.String"] for row in method["overloads"]):
+      return result("bindingRequired", "实际 JAR 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
+                    "请选用支持该重载并实际发送 openid 的实现，核实账号绑定后重新预检")
   if test["status"] == "failed":
     if name == "mp-subscribe":
       try:
@@ -262,19 +277,6 @@ def compatibility(local, version, dependency, name, test, examples):
       return notification("实际 parseOrderNotifyV3Result 返回 WxPayOrderNotifyV3Result。"
                           "将示例的导入和嵌套类型改为 WxPayOrderNotifyV3Result 及其 DecryptNotifyResult，"
                           "保留原始正文、签名头和业务校验，在项目中重新编译并测试")
-    if name == "miniapp-phone":
-      try:
-        method = local.check("cn.binarywang.wx.miniapp.api.WxMaUserService", "getPhoneNumber",
-                             ["java.lang.String", "java.lang.String"])
-      except ValueError:
-        method = None
-      if method and not method["overloads"]:
-        return result("adapt", "实际 WxMaUserService 缺少 getPhoneNumber。请先核对手机号授权流程，"
-                      "不能把手机号 code 传给旧版三参数 getPhoneNoInfo。选用支持 code 和 OpenID 校验的实现后重新预检")
-      if method and not method["available"] and any(
-          row["parameters"] == ["java.lang.String"] for row in method["overloads"]):
-        return result("bindingRequired", "实际 JAR 缺少 getPhoneNumber(String, String)。单参数调用无法传递 OpenID，"
-                      "请选用支持该重载并实际发送 openid 的实现，核实账号绑定后重新预检")
     return result("adapt", "按 preflight.diagnostics 定位行号，用实际 JAR 核对类型和重载，适配后重新编译")
   if test["status"] != "compiled":
     return result("verify", test.get("next", "启用 verify，用已解析依赖编译本场景示例"))
@@ -421,7 +423,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if available(root, name):
       item = dependencies[catalog[name]["module"]]
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"])
-    if step["preflight"]["status"] in ("failed", "blocked"):
+    incompatible_phone = name == "miniapp-phone" and step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
+    if incompatible_phone or step["preflight"]["status"] in ("failed", "blocked"):
       step["examples"] = []
   if review:
     evidence["compiled"] = CompiledInjections(project, selected, compare_qualifiers)

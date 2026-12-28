@@ -39,6 +39,19 @@ class ReleasedSdkTest(unittest.TestCase):
     sdk = resolve(folder, version, project_version)
     self.assertEqual(sdk_version("auto", None, folder, "app/pom.xml"), version)
     self.assertEqual(sdk_version("auto", sdk, None), version)
+    for verify in (False, True):
+      with self.subTest(version=version, verify=verify, scenario="miniapp-login-phone"):
+        combined = plan(ROOT, folder, sdk, "小程序登录并绑定手机号", {}, build="app/pom.xml", verify=verify)
+        dependency, = combined["dependencies"]
+        self.assertEqual(dependency["resolvedVersion"], version)
+        login, phone = combined["steps"]
+        self.assertEqual(login["preflight"]["status"], "compiled" if verify else "unchecked")
+        self.assertTrue(login["examples"])
+        self.assertEqual(phone["preflight"]["status"], "failed" if verify else "unchecked")
+        self.assertFalse(phone["examples"])
+        strategy, hint = failures["miniapp-phone"]
+        self.assertEqual(phone["compatibility"]["strategy"], strategy)
+        self.assertIn(hint, handoff(combined)["markdown"])
     adapted = {}
     for scenario in ("miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-subscribe", "mp-template",
                      "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify", "pay-refund-query", "pay-refund-notify"):

@@ -134,6 +134,12 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-phone --project /absolute/shop \
 
 预检失败或受阻时，方案保留指南路径与诊断，清空对应的 `examples`。单账号 Starter 的 `resolvedVersion` 来自实际依赖，`unconfirmedKeys` 列出未在对应 Starter 元数据确认的固定键。存在未确认键时先核对属性类，再做配置绑定测试。动态账号 Map 需要另行验证。编译检查不会执行示例或业务项目。
 
+#### 小程序登录与旧版手机号接口
+
+提供实际 classpath 后，即使未启用 `--verify`，工具也会用 JDK 的 `javap` 核对手机号接口。4.1.0 缺少 `getPhoneNumber`，4.8.0 只有单参数方法。在“小程序登录并绑定手机号”方案中，这两版都会保留登录示例，隐藏不兼容的手机号示例，并在该步骤的 `compatibility.next` 中说明原因。不要删除 OpenID 参数来绕过检查。
+
+此时 `preflight.status` 仍为 `unchecked`。若未提供实际依赖或无法读取方法签名，先补齐 JDK 和依赖，再用 `--verify` 编译两个步骤。签名存在时还要[检查实际实现](scenarios/miniapp-phone.md)是否发送了 `openid`。
+
 #### 旧版公众号订阅通知
 
 从启动模块导出实际依赖后，运行以下命令。MCP 使用 `plan_integration` 并传入 `{"topic":"mp-subscribe","answers":{},"verify":true}`。
