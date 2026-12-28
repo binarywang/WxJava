@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayoutTemplates;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingLayouts;
@@ -63,5 +64,58 @@ public class WxCpMeetingLayoutTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void updateBasicLayoutRejectsInvalidInput() throws Exception {
     service.updateBasicLayout("m", "", basic().getPageList(), null);
+  }
+
+  private WxCpMeetingAdvancedLayout advanced() {
+    WxCpMeetingAdvancedLayout.Polling polling = new WxCpMeetingAdvancedLayout.Polling()
+      .setPollingIntervalUnit(1).setPollingInterval(5).setIgnoreUserNovideo(false).setIgnoreUserAbsence(true);
+    WxCpMeetingAdvancedLayout.Seat seat = new WxCpMeetingAdvancedLayout.Seat().setGridId("02").setGridType(1)
+      .setVideoType(3).setUserList(Arrays.asList(
+        new WxCpMeetingAdvancedLayout.User().setTmpOpenId("x").setNickName("QQ=="),
+        new WxCpMeetingAdvancedLayout.User().setUserId("u").setNickName("Qg==")));
+    WxCpMeetingAdvancedLayout.Page page = new WxCpMeetingAdvancedLayout.Page().setLayoutTemplateId("t")
+      .setEnablePolling(true).setPollingSetting(polling).setUserSeatList(Collections.singletonList(seat));
+    return new WxCpMeetingAdvancedLayout().setLayoutName("轮询").setPageList(Collections.singletonList(page));
+  }
+
+  @Test
+  public void addAdvancedLayouts() throws Exception {
+    expect("/cgi-bin/meeting/advanced_layout/add",
+      "{\"layout_list\":[{\"layout_name\":\"轮询\",\"page_list\":[{\"layout_template_id\":\"t\","
+      + "\"enable_polling\":true,\"polling_setting\":{\"polling_interval_unit\":1,"
+      + "\"polling_interval\":5,\"ignore_user_novideo\":false,\"ignore_user_absence\":true},"
+      + "\"user_seat_list\":[{\"grid_id\":\"02\",\"grid_type\":1,\"video_type\":3,"
+      + "\"user_list\":[{\"tmp_openid\":\"x\",\"nick_name\":\"QQ==\"},{\"userid\":\"u\","
+      + "\"nick_name\":\"Qg==\"}]}]}],\"layout_id\":\"02\"}]}");
+    WxCpMeetingLayouts result = service.addAdvancedLayouts("m", Collections.singletonList(advanced()));
+    assertBody("{\"meetingid\":\"m\",\"layout_list\":[{\"layout_name\":\"轮询\","
+      + "\"page_list\":[{\"layout_template_id\":\"t\",\"enable_polling\":true,"
+      + "\"polling_setting\":{\"polling_interval_unit\":1,\"polling_interval\":5,"
+      + "\"ignore_user_novideo\":false,\"ignore_user_absence\":true},"
+      + "\"user_seat_list\":[{\"grid_id\":\"02\",\"grid_type\":1,\"video_type\":3,"
+      + "\"user_list\":[{\"tmp_openid\":\"x\",\"nick_name\":\"QQ==\"},{\"userid\":\"u\","
+      + "\"nick_name\":\"Qg==\"}]}]}]}]}");
+    WxCpMeetingLayouts.Page page = result.getLayoutList().get(0).getPageList().get(0);
+    assertFalse(page.getPollingSetting().getIgnoreUserNovideo());
+    assertEquals(page.getUserSeatList().get(0).getUserList().get(1).getUserId(), "u");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void addAdvancedLayoutsRejectsInvalidInput() throws Exception {
+    service.addAdvancedLayouts("m", Collections.nCopies(21, advanced()));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsZeroInterval() throws Exception {
+    WxCpMeetingAdvancedLayout layout = advanced();
+    layout.getPageList().get(0).getPollingSetting().setPollingInterval(0);
+    service.addAdvancedLayouts("m", Collections.singletonList(layout));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsSeveralUsersWithoutPolling() throws Exception {
+    WxCpMeetingAdvancedLayout layout = advanced();
+    layout.getPageList().get(0).setEnablePolling(false);
+    service.addAdvancedLayouts("m", Collections.singletonList(layout));
   }
 }

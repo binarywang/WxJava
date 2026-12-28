@@ -12,6 +12,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
@@ -1528,5 +1529,70 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
       body.addProperty("enable_set_default", setDefault);
     }
     sendMeeting(MEETING_UPDATE_BASIC_LAYOUT, body);
+  }
+
+  private void checkAdvancedLayout(WxCpMeetingAdvancedLayout layout, boolean update) {
+    if (layout == null || layout.getPageList() == null || layout.getPageList().isEmpty()) {
+      throw new IllegalArgumentException("高级布局至少需要一页");
+    }
+    for (WxCpMeetingAdvancedLayout.Page page : layout.getPageList()) {
+      if (page == null || StringUtils.isBlank(page.getLayoutTemplateId())
+        || (update && page.getEnablePolling() == null)) {
+        throw new IllegalArgumentException("须提供模板ID，修改时还须指定轮询开关");
+      }
+      boolean polling = Boolean.TRUE.equals(page.getEnablePolling());
+      if (polling) {
+        WxCpMeetingAdvancedLayout.Polling setting = page.getPollingSetting();
+        if (setting == null || setting.getPollingIntervalUnit() == null || setting.getPollingIntervalUnit() < 1
+          || setting.getPollingIntervalUnit() > 2 || setting.getPollingInterval() == null
+          || setting.getPollingInterval() < 1 || setting.getPollingInterval() > 999999
+          || setting.getIgnoreUserNovideo() == null || setting.getIgnoreUserAbsence() == null) {
+          throw new IllegalArgumentException("请指定有效的轮询间隔、单位及成员过滤选项");
+        }
+      }
+      if (!update && (page.getUserSeatList() == null || page.getUserSeatList().isEmpty())) {
+        throw new IllegalArgumentException("新增高级布局须提供座次");
+      }
+      if (page.getUserSeatList() != null) {
+        for (WxCpMeetingAdvancedLayout.Seat seat : page.getUserSeatList()) {
+          checkAdvancedSeat(seat, polling, update);
+        }
+      }
+    }
+  }
+
+  private void checkAdvancedSeat(WxCpMeetingAdvancedLayout.Seat seat, boolean polling, boolean update) {
+    if (seat == null || StringUtils.isBlank(seat.getGridId()) || seat.getGridType() == null
+      || seat.getGridType() < 1 || seat.getGridType() > 2
+      || (seat.getVideoType() != null && (seat.getVideoType() < 1 || seat.getVideoType() > 3))) {
+      throw new IllegalArgumentException("请检查高级布局宫格ID、宫格类型和视频来源");
+    }
+    boolean specified = Integer.valueOf(3).equals(seat.getVideoType());
+    List<WxCpMeetingAdvancedLayout.User> users = seat.getUserList();
+    if (users == null || users.isEmpty()) {
+      if (specified) {
+        throw new IllegalArgumentException("指定人员模式须提供成员");
+      }
+      return;
+    }
+    if (!polling && users.size() > 1) {
+      throw new IllegalArgumentException("关闭轮询时每个宫格最多指定一人");
+    }
+    for (WxCpMeetingAdvancedLayout.User user : users) {
+      if (user == null || (StringUtils.isBlank(user.getUserId()) && StringUtils.isBlank(user.getTmpOpenId()))
+        || (specified && !update && StringUtils.isBlank(user.getNickName()))) {
+        throw new IllegalArgumentException("须提供成员身份，新增指定人员时须提供Base64昵称");
+      }
+    }
+  }
+
+  @Override
+  public WxCpMeetingLayouts addAdvancedLayouts(
+    String meetingId, List<WxCpMeetingAdvancedLayout> layouts) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    checkLayoutItems(layouts, 20, null);
+    layouts.forEach(layout -> checkAdvancedLayout(layout, false));
+    body.add("layout_list", WxCpGsonBuilder.create().toJsonTree(layouts));
+    return postMeeting(MEETING_ADD_ADVANCED_LAYOUTS, body, WxCpMeetingLayouts.class);
   }
 }

@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAdvancedLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingBasicLayout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
@@ -1463,5 +1464,19 @@ public interface WxCpMeetingService {
     String meetingId, String layoutId, List<WxCpMeetingBasicLayout.Page> pages, Boolean setDefault)
     throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现修改会议基础布局");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98861">添加会议高级布局</a>。
+   *
+   * @param meetingId 会议ID
+   * @param layouts 高级布局列表，每场最多20个，仅支持H.323或SIP终端
+   * @return 新增高级布局及各布局ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingLayouts addAdvancedLayouts(
+    String meetingId, List<WxCpMeetingAdvancedLayout> layouts) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现添加会议高级布局");
   }
 }

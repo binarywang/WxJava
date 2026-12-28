@@ -31,6 +31,9 @@ public class WxCpMeetingLayouts extends WxCpBaseResp {
     @SerializedName("layout_id")
     private String layoutId;
 
+    @SerializedName("layout_name")
+    private String layoutName;
+
     @SerializedName("page_list")
     private List<Page> pageList;
   }
@@ -43,6 +46,12 @@ public class WxCpMeetingLayouts extends WxCpBaseResp {
 
     @SerializedName("layout_template_id")
     private String layoutTemplateId;
+
+    @SerializedName("enable_polling")
+    private Boolean enablePolling;
+
+    @SerializedName("polling_setting")
+    private WxCpMeetingAdvancedLayout.Polling pollingSetting;
 
     @SerializedName("user_seat_list")
     private List<Seat> userSeatList;
@@ -71,5 +80,11 @@ public class WxCpMeetingLayouts extends WxCpBaseResp {
 
     @SerializedName("tool_sdkid")
     private String toolSdkid;
+
+    @SerializedName("video_type")
+    private Integer videoType;
+
+    @SerializedName("user_list")
+    private List<WxCpMeetingAdvancedLayout.User> userList;
   }
 }
