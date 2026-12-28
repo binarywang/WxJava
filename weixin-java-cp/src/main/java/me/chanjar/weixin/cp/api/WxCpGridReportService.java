@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportDetail;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportPage;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
@@ -61,4 +62,14 @@ public interface WxCpGridReportService {
    */
   WxCpGridReportPage listPatrolOrders(
     Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93535">查询巡查上报事件详情</a>。
+   *
+   * @param orderId 工单 ID，必填
+   * @return 工单内容、当前处理人及历史流程
+   * @throws WxErrorException 企业微信接口调用失败
+   * @throws IllegalArgumentException 必填标识为空
+   */
+  WxCpGridReportDetail getPatrolOrder(String orderId) throws WxErrorException;
 }

@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportDetail;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportOrder;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportPage;
@@ -107,5 +108,30 @@ public class WxCpGridReportServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listPatrolOrdersRejectsInvalidInput() throws Exception {
     new WxCpGridReportServiceImpl(cp).listPatrolOrders(null, null, null, 51);
+  }
+
+  @Test
+  public void getPatrolOrder() throws Exception {
+    String url = "https://api.test/cgi-bin/report/patrol/get_order_info";
+    when(cp.post(url, "{\"order_id\":\"001\"}"))
+      .thenReturn("{\"errcode\":0,\"order_info\":{\"order_id\":\"001\",\"desc\":\"待处理\",\"urge_type\":3,\"grid_id\":\"grid\","
+      + "\"create_time\":3000000000,\"image_urls\":[\"image\"],\"video_media_ids\":[\"video\"],"
+      + "\"location\":{\"name\":\"地点\",\"address\":\"地址\",\"latitude\":12.345,\"longitude\":-21.5},"
+      + "\"processor_userids\":[\"member\"],\"process_list\":[{\"process_type\":5,\"solve_userid\":\"other\","
+      + "\"process_desc\":\"处理\",\"status\":1,\"solved_time\":3000000001,\"image_urls\":[\"pic\"],"
+      + "\"video_media_ids\":[\"vid\"]}]}}");
+    WxCpGridReportDetail result = new WxCpGridReportServiceImpl(cp).getPatrolOrder("001");
+    WxCpGridReportOrder order = result.getOrderInfo();
+    assertEquals(order.getOrderId(), "001");
+    assertEquals(order.getLocation().getLatitude().doubleValue(), 12.345);
+    assertEquals(order.getProcessorUserIds().get(0), "member");
+    assertEquals(order.getProcessList().get(0).getSolveUserId(), "other");
+    assertEquals(order.getProcessList().get(0).getSolvedTime().longValue(), 3000000001L);
+    assertEquals(order.getProcessList().get(0).getVideoMediaIds().get(0), "vid");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getPatrolOrderRejectsInvalidInput() throws Exception {
+    new WxCpGridReportServiceImpl(cp).getPatrolOrder(" ");
   }
 }

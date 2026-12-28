@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpGridReportService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.report.WxCpGridReportDetail;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportGrids;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportPage;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatistics;
@@ -89,5 +90,10 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
     Long beginCreateTime, Long beginModifyTime, String cursor, Integer limit) throws WxErrorException {
     return post(PATROL_GET_ORDER_LIST, filters(beginCreateTime, beginModifyTime, cursor, limit),
       WxCpGridReportPage.class);
+  }
+
+  @Override
+  public WxCpGridReportDetail getPatrolOrder(String orderId) throws WxErrorException {
+    return post(PATROL_GET_ORDER_INFO, requiredId("order_id", orderId), WxCpGridReportDetail.class);
   }
 }
