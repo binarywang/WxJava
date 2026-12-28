@@ -949,6 +949,25 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_delegated_menu_rechecks_access(self):
+    self.assert_optional_exercise("open-mp", "DelegatedMenu", "MenuAccess", "菜单", [
+      ("blank(component)", "false"),
+      ("blank(tenant)", "false"),
+      ("find(component, tenant)", 'find("platform", tenant)'),
+      ("find(component, tenant)", 'find(component, "north")'),
+      ("!grant.active", "false"),
+      ("!grant.canReadMenu", "false"),
+      ("blank(grant.appId)", "false"),
+      ("getWxMpServiceByAppid(grant.appId)", "getWxMpServiceByAppid(tenant)"),
+      ("getWxMpServiceByAppid(grant.appId)", 'getWxMpServiceByAppid("first")'),
+      ("!access.isCurrent(grant)", "false"),
+      ("!access.isCurrent(grant)", "menu != null && !access.isCurrent(grant)"),
+      ("!access.isCurrent(grant)", "!access.isCurrent(access.find(component, tenant))"),
+      ("return menu;", "return menu == null ? new WxMpMenu() : menu;"),
+      ("return menu;", "menu.setConditionalMenu(null); return menu;"),
+      ("throw new SecurityException();", "return null;"),
+    ])
+
   def test_page_sign_preserves_original_url(self):
     self.assert_optional_exercise("mp-js-sdk", "PageSign", "PageConfig", "签名", [
       ("PageConfig.hostFor(appId)", '"example.org"'),

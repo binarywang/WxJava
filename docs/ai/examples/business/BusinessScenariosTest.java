@@ -205,8 +205,15 @@ public class BusinessScenariosTest {
   @Test
   public void selectAuthorizer() throws Exception {
     WxOpenService open = mock(WxOpenService.class, RETURNS_DEEP_STUBS);
-    OpenMp.menu(open, "authorized");
-    verify(open.getWxOpenComponentService().getWxMpServiceByAppid("authorized").getMenuService()).menuGet();
+    when(open.getWxOpenConfigStorage().getComponentAppId()).thenReturn("platform");
+    OpenMp.Directory directory = mock(OpenMp.Directory.class);
+    OpenMp.Binding first = new OpenMp.Binding("authorized", 1);
+    when(directory.findAllowed("platform", "tenant")).thenReturn(first, first, first,
+        new OpenMp.Binding("authorized", 2), null);
+    OpenMp.menu(open, directory, "tenant");
+    expectThrows(SecurityException.class, () -> OpenMp.menu(open, directory, "tenant"));
+    expectThrows(SecurityException.class, () -> OpenMp.menu(open, directory, "tenant"));
+    verify(open.getWxOpenComponentService().getWxMpServiceByAppid("authorized").getMenuService(), times(2)).menuGet();
   }
 
   @Test

@@ -2,7 +2,9 @@
 
 [场景索引](../business.md) · [依赖与配置](../configuration.md#open) · `WxOpenService`
 
-从[平台授权记录](open-authorize.md)查已授权公众号 AppID，检查租户、授权状态和菜单权限。
+从登录上下文取租户，选择服务端配置的 `WxOpenService`。通过[平台授权记录](open-authorize.md)按平台 AppID 和租户查找有效公众号绑定。示例假设每个租户在该平台只绑定一个公众号，多账号系统还需按本地绑定编号筛选并核对归属。
+
+`Directory` 是业务接口。用数据库或授权服务实现 `findAllowed`，只返回当前有效且有菜单读取权限的公众号，其他情况返回 null。每次授权、撤销、权限或绑定变化都要更新版本，重新授权也不能复用旧版本。
 
 ```java
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -10,14 +12,42 @@ import me.chanjar.weixin.mp.bean.menu.WxMpMenu;
 import me.chanjar.weixin.open.api.WxOpenService;
 
 class OpenMp {
-  static WxMpMenu menu(WxOpenService open, String appid) throws WxErrorException {
-    return open.getWxOpenComponentService().getWxMpServiceByAppid(appid).getMenuService().menuGet();
+  static final class Binding {
+    final String appId;
+    final long version;
+
+    Binding(String appId, long version) {
+      this.appId = appId;
+      this.version = version;
+    }
+  }
+
+  interface Directory {
+    Binding findAllowed(String component, String tenant);
+  }
+
+  static WxMpMenu menu(WxOpenService open, Directory directory, String tenant) throws WxErrorException {
+    String component = open.getWxOpenConfigStorage().getComponentAppId();
+    if (component == null || component.trim().isEmpty() || tenant == null || tenant.trim().isEmpty()) {
+      throw new SecurityException();
+    }
+    Binding grant = directory.findAllowed(component, tenant);
+    if (grant == null || grant.appId == null || grant.appId.trim().isEmpty()) {
+      throw new SecurityException();
+    }
+    WxMpMenu menu = open.getWxOpenComponentService().getWxMpServiceByAppid(grant.appId)
+        .getMenuService().menuGet();
+    Binding latest = directory.findAllowed(component, tenant);
+    if (latest == null || grant.version != latest.version || !grant.appId.equals(latest.appId)) {
+      throw new SecurityException();
+    }
+    return menu;
   }
 }
 ```
 
-通过平台取得授权方服务，访问结果按平台、授权方和业务租户隔离。权限变更后重新核验，不回退到自有公众号。
+当前 [菜单实现](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/impl/WxMpMenuServiceImpl.java)将微信错误码 `46003` 转为 null，表示没有菜单。调用方应分别处理空菜单、拒绝访问和 SDK 异常，避免回退到其他公众号。若业务层缓存菜单，按平台、租户、授权方和授权版本隔离，读取前仍要查验权限。
 
 ## 验收
 
-用两个授权方模拟不同菜单，验证服务选择正确。撤销授权后禁止读取缓存和发起调用。
+为同一租户切换两个授权方，确认返回各自的菜单和个性化菜单。撤权后不得再请求，查询期间重新授权也应丢弃旧结果。见[代公众号菜单离线评测](../evaluation.md#代公众号读取菜单)。

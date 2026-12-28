@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 代公众号读取菜单
+
+将生成的 Java 8 Maven 项目 `target/menu-trial/open-mp` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/DelegatedMenu.md)复用 [MenuAccess](../../scripts/ai-docs/evaluation/MenuAccess.java) 核验租户绑定及菜单权限。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case open-mp
+python3 -B scripts/ai-docs/evaluate.py prepare target/menu-trial --case open-mp
+```
+
+验收使用真实 `WxMpMenuServiceImpl` 和模拟响应，检查授权方切换、查询期间撤权或重新授权、个性化菜单、空菜单和异常传播。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-open-mp.json`。实际授权记录的版本管理见[接入指南](scenarios/open-mp.md)。
+
 ## 公众号 JS-SDK 签名
 
 把生成的 Java 8 Maven 项目 `target/page-trial/mp-js-sdk` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/PageSign.md)复用 [PageConfig](../../scripts/ai-docs/evaluation/PageConfig.java) 中的账号域名映射和返回字段。
