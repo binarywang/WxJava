@@ -14,6 +14,12 @@ PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
             "cursor": ".cursor/skills", "copilot": ".github/skills"}
 RECEIPT = ".wxjava-installed.json"
 REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
+PAY_CHANNEL = r"(?:小程序|公众号|jsapi|native|app|h5|扫码|移动应用|原生应用)"
+WECHAT_PAY = r"微信支付(?:apiv3|v3)?"
+# Only consume a channel immediately qualifying the callback. Keep separate order requests intact.
+PAY_NOTICE = re.compile(
+  rf"(?:{WECHAT_PAY}(?:{PAY_CHANNEL}(?:支付)?|支付)?|(?:{PAY_CHANNEL})?(?:微信)?支付(?:apiv3|v3)?)"
+  r"的?(?P<refund>(?:部分)?退款)?的?(?:成功后?|结果|完成后?)?的?(?:异步)?(?:回调|通知)")
 
 
 def normalized(value):
@@ -34,7 +40,9 @@ def refund_terms(text):
 
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
-  text = normalized(query)
+  original = normalized(query)
+  text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", original)
+  text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
   if "退款" in text:
     text = refund_terms(text)
   matches = []
@@ -47,6 +55,18 @@ def search(query, root=ROOT):
       ("支付" in text or "微信收款" in text or "退款" in text or any(key.startswith("pay-") for _, key in matches))):
     return {"topic": "payment", "question": "请确认境内外交易、商户模式和支付协议，避免误用境内普通商户 V3 示例。",
             "candidates": []}
+  if "支付回调" in text:
+    if not any(row["id"] == "pay-notify" for row in data["capabilities"]):
+      raise ValueError("所选版本缺少支付通知指南，请核对实际 JAR，勿改用下单示例")
+    if re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
+      return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
+              "candidates": ["pay-notify"]}
+    if (re.search(r"通知(?:给)?(?:用户|买家|客户|付款人)", original)
+        or re.search(r"(?:给|向)(?:用户|买家|客户|付款人)(?:发送|推送)?支付回调", text)):
+      return {"question": "要接收商户服务端支付通知，还是向用户发送小程序订阅消息或公众号模板消息？",
+              "candidates": ["pay-notify", "miniapp-subscribe", "mp-template"]}
+    if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):
+      return {"topic": "payment", "question": "下单和支付通知使用哪种商户模式与支付协议？", "candidates": []}
   if root != ROOT and ("退款" in text or "refund" in text):
     current = search(query)
     requested = set(current.get("candidates", [row["id"] for row in current.get("matches", [])]))

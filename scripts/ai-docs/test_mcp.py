@@ -109,13 +109,18 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       question = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual(question["status"], "question")
       self.assertNotIn("steps", question)
-    for phrase, scenario, method in (("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
+    for phrase, scenario, method in (("小程序支付成功回调", "pay-notify", "parseOrderNotifyV3Result"),
+                                     ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
+                                     ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("微信支付退款单查询", "pay-refund-query", "refundQueryV3")):
+      matched = await self.call(session, "search_capability", query=phrase)
+      self.assertEqual([r["id"] for r in matched["matches"]], [scenario])
       result = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual(result["topic"], scenario)
       service = await self.call(session, "get_example", scenario=scenario, template="service")
       self.assertIn("." + method + "(", service["files"][0]["content"])
       self.assertNotIn(".refundV3(", service["files"][0]["content"])
+      self.assertNotIn(".createOrderV3(", service["files"][0]["content"])
       config = await self.call(session, "get_example", scenario=scenario, template="config")
       yaml = config["files"][0]["content"]
       self.assertNotIn("WX_PAY_NOTIFY_URL", yaml)

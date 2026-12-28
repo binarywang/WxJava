@@ -60,6 +60,46 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(guide(ROOT, "payment", dict(answers, refund="full"))["scenarios"][-3:],
                      ["pay-refund", "pay-refund-query", "pay-refund-notify"])
 
+  def test_payment_callbacks_do_not_expand_into_order_creation(self):
+    for phrase in ("支付成功回调", "请接入小程序支付回调", "小程序微信支付的结果通知", "公众号支付成功通知",
+                   "接收微信支付 API v3 的异步通知", "微信支付 V3 回调", "微信支付 JSAPI 回调",
+                   "JSAPI 支付结果回调", "Native 支付异步通知", "APP支付回调", "H5 支付通知",
+                   "微信扫码支付完成回调", "微信支付 V3，处理支付成功通知", "微信支付 V3，只接收支付成功通知",
+                   "已有下单接口，只处理小程序支付回调", "parseOrderNotifyV3Result"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase + " private-text", {})
+        self.assertNotIn("private-text", json.dumps(result))
+        self.assertEqual(result["topic"], "pay-notify")
+        step, = result["steps"]
+        self.assertEqual(step["template"]["path"], "templates/pay-notify")
+        self.assertIn(".parseOrderNotifyV3Result(", step["examples"][0])
+        self.assertNotIn(".createOrderV3(", step["examples"][0])
+
+    for phrase in ("服务商小程序支付回调", "子商户支付成功通知", "微信支付 V2 回调", "跨境 APP 支付通知"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    for phrase in ("小程序支付和支付成功回调", "微信支付 JSAPI 下单并接收支付异步通知",
+                   "下单并处理支付回调", "小程序支付回调和统一下单"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    callbacks = plan(ROOT, None, None, "小程序支付回调和退款回调", {})
+    self.assertEqual(set(callbacks["choices"]), {"pay-notify", "pay-refund-notify"})
+    for phrase in ("微信支付 V3 退款结果通知", "小程序支付退款通知", "公众号支付的部分退款回调"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund-notify")
+    for phrase in ("小程序支付成功通知用户", "支付成功后通知用户", "给买家发送支付结果通知", "前端支付成功回调"):
+      question = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(question["id"], "topic")
+      self.assertNotIn("steps", question)
+
+  def test_missing_payment_notification_guide_cannot_fall_back_to_order(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-notify"]
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少支付通知"):
+        plan(root, None, None, "小程序支付回调", {})
+
   def test_refund_operations_do_not_submit_a_new_refund(self):
     for scenario, method, phrases in (
         ("pay-refund-notify", "parseRefundNotifyV3Result",

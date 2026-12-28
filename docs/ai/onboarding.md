@@ -10,6 +10,19 @@
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
+### 用户只要支付回调时
+
+从原始需求确认通知的发送方和接收方。下列短语可直接传给 `plan` 或 MCP 的 `plan_integration`。
+
+| 需求 | 处理方式 |
+| --- | --- |
+| 小程序支付回调、微信支付 V3 结果通知、JSAPI 支付成功回调 | 用 [pay-notify](scenarios/pay-notify.md) 和 `parseOrderNotifyV3Result`。已有下单系统只需核对通知 URL 指向新入口，无需重复下单 |
+| 小程序支付退款通知 | 用 [pay-refund-notify](scenarios/pay-refund-notify.md) 和 `parseRefundNotifyV3Result` |
+| 接收支付回调和退款回调 | 分别选择两个通知场景，分别验证报文和业务处理 |
+| 前端支付成功回调、支付成功通知用户 | 先确认是客户端结果、商户服务端回调，还是发给用户的消息。客户端回调不能替代服务端支付确认 |
+
+明确要求下单并处理回调时，走 `payment` 向导。服务商、子商户、跨境交易和 V2 先核对商户模式及协议。所选版本缺少通知指南时，核对实际 JAR 中的方法与返回类型。
+
 ### 用户提到退款时
 
 先看要处理的单据和动作。搜索和接入方案使用关键词匹配，合并代码前仍须核对用户的原始要求，尤其是已执行或明确禁止的操作。
