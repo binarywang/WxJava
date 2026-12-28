@@ -596,6 +596,20 @@ python3 -B "$tool" summarize target/first-a.json target/first-b.json --report ta
 - `byCase` 给出各用例的首轮通过数、总数及比例。`failures` 按阶段计数，一个用例可能有多项失败。`repairs` 单列复测组数、改善、退步、持续失败数。汇总成功返回 0，结果优劣看报告。脚本只读取报告和本地任务定义，不执行候选代码。
 - 工具拒绝参考成绩、未标注实测条件的报告、重复编号与轮次、缺少首轮的修复、不同任务或文档包、不同 Agent 标签和网络条件。变更文档包或 Agent 后分别汇总，单组对比用下方的 `compare`。
 
+### 判断修复效果
+
+`repairs.trials` 是有配对修复报告的组数。下表按用例次数统计，同一组有几个用例就计几次。查看 `repairs.byCase` 可定位具体任务。
+
+| 字段 | 计算口径 |
+| --- | --- |
+| `pairedFailures` | 有修复报告且首轮失败的次数，等于 `improvements` 加 `stillFailing` |
+| `unpairedFailures` | 首轮失败且没有配对修复报告的次数 |
+| `recoveryRate` | `improvements` 除以 `pairedFailures` |
+| `pairedPasses` | 有修复报告且首轮通过的次数 |
+| `regressionRate` | `regressions` 除以 `pairedPasses` |
+
+例如首轮失败 4 次，其中 3 次有修复报告，1 次修复后通过，则修复率为 0.333333，另有 1 次未配对。若只复测容易修复的任务，修复率可能偏高，请同时查看未配对次数。比例分母为零时输出 `null`，有样本但没有改善时修复率为 0。配对依据是同一编号的两份报告，无法证明每个项目都做过修改。修复报告中的缺失项目或未运行用例仍按失败处理。
+
 ## 比较两次评测
 
 在已有目录中为每次评测指定新的报告文件。以下假设已分别准备、完成并审阅两组相同用例。某一项未通过时，score 先输出报告并返回 1。

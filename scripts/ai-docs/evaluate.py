@@ -632,19 +632,37 @@ def summarize(reports):
         stages.extend(key for key in ("compile", "configuration", "behavior", "candidateTests", "testCoverage")
                       if row.get(key) in ("fail", "error"))
         failures.update(stages or ["not_run"])
-  changes = dict.fromkeys(("improvements", "regressions", "stillFailing"), 0)
+  changes = {case: Counter() for case in successes}
   for identifier, data in repair.items():
     delta = compare_reports(first[identifier], data)
-    for key in changes:
-      changes[key] += len(delta[key])
+    for key in ("improvements", "regressions", "stillFailing"):
+      for case in delta[key]:
+        changes[case][key] += 1
+
+  def outcomes(transitions, paired, failed):
+    paired_failures = transitions["improvements"] + transitions["stillFailing"]
+    paired_passes = paired - paired_failures
+    return {
+      "improvements": transitions["improvements"], "regressions": transitions["regressions"],
+      "stillFailing": transitions["stillFailing"], "unpairedFailures": failed - paired_failures,
+      "pairedFailures": paired_failures, "pairedPasses": paired_passes,
+      "recoveryRate": round(transitions["improvements"] / paired_failures, 6) if paired_failures else None,
+      "regressionRate": round(transitions["regressions"] / paired_passes, 6) if paired_passes else None,
+    }
 
   def counts(passed, total):
     return {"passed": passed, "total": total, "passRate": round(passed / total, 6)}
 
+  total = len(first) * len(successes)
+  passed = sum(successes.values())
+  combined = sum(changes.values(), Counter())
+  repairs = {"trials": len(repair), **outcomes(combined, len(repair) * len(successes), total - passed),
+             "byCase": {case: outcomes(changes[case], len(repair), len(first) - n)
+                        for case, n in sorted(successes.items())}}
   return {"kind": "first-delivery", "sdkVersion": version(), **conditions, "trials": len(first),
-          **counts(sum(successes.values()), len(first) * len(successes)),
+          **counts(passed, total),
           "byCase": {case: counts(n, len(first)) for case, n in sorted(successes.items())},
-          "failures": dict(sorted(failures.items())), "repairs": {"trials": len(repair), **changes}}
+          "failures": dict(sorted(failures.items())), "repairs": repairs}
 
 
 def compare_reports(before, after):

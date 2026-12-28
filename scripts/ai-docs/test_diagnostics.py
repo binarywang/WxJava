@@ -916,10 +916,55 @@ dependencies {
     self.assertEqual((result["passed"], result["total"], result["passRate"]), (2, 4, 0.5))
     self.assertEqual(result["byCase"]["java"], {"passed": 0, "total": 2, "passRate": 0})
     self.assertEqual(result["failures"], {"behavior": 1, "not_run": 1})
-    self.assertEqual(result["repairs"], {"trials": 1, "improvements": 1, "regressions": 1, "stillFailing": 0})
+    repairs = result["repairs"]
+    self.assertEqual(repairs["trials"], 1)
+    self.assertEqual(repairs["improvements"], 1)
+    self.assertEqual(repairs["regressions"], 1)
+    self.assertEqual(repairs["stillFailing"], 0)
+    self.assertEqual(repairs["pairedFailures"], 1)
+    self.assertEqual(repairs["unpairedFailures"], 1)
+    self.assertEqual(repairs["recoveryRate"], 1)
+    self.assertEqual(repairs["regressionRate"], 1)
+    java = repairs["byCase"]["java"]
+    self.assertEqual(java["unpairedFailures"], 1)
+    self.assertEqual(java["recoveryRate"], 1)
+    self.assertIsNone(java["regressionRate"])
+    notify = repairs["byCase"]["pay-notify"]
+    self.assertIsNone(notify["recoveryRate"])
+    self.assertEqual(notify["regressionRate"], 1)
     self.assertNotIn("do-not-emit", json.dumps(result))
     self.assertNotIn(str(self.root), json.dumps(result))
     self.assertEqual(compare_reports(a, fixed)["regressions"], ["pay-notify"])
+
+  def test_summarize_repair_denominators_and_absent_pairs(self):
+    row = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required")
+    group = trial_info("one", "tool", "offline", "first", self.trial_bundle(), ["java"])
+
+    def attempt(identifier, phase, behavior):
+      return {**report([dict(row, behavior=behavior)], "candidate"),
+              "trial": dict(group, id=identifier, attempt=phase)}
+
+    first = [attempt(str(i), "first", status) for i, status in enumerate(
+        ["fail", "fail", "fail", "pass", "pass", "fail"])]
+    alone = summarize(first)["repairs"]
+    self.assertIsNone(alone["recoveryRate"])
+    self.assertIsNone(alone["regressionRate"])
+    self.assertEqual(alone["unpairedFailures"], 4)
+    self.assertEqual(alone["pairedFailures"], 0)
+    paired = [attempt(str(i), "repair", status) for i, status in enumerate(
+        ["pass", "fail", "fail", "pass", "fail"])]
+    result = summarize(first + paired)
+    self.assertEqual(result["passRate"], 0.333333)
+    repairs = result["repairs"]
+    self.assertEqual(repairs["pairedFailures"], 3)
+    self.assertEqual(repairs["unpairedFailures"], 1)
+    self.assertEqual(repairs["pairedPasses"], 2)
+    self.assertEqual(repairs["stillFailing"], 2)
+    self.assertEqual(repairs["recoveryRate"], 0.333333)
+    self.assertEqual(repairs["regressionRate"], 0.5)
+    self.assertEqual(repairs["byCase"]["java"]["stillFailing"], 2)
+    unchanged = summarize([first[0], attempt("0", "repair", "fail")])
+    self.assertEqual(unchanged["repairs"]["recoveryRate"], 0)
 
   def test_summarize_rejects_duplicates_incompatible_trials_and_references(self):
     row = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required",
