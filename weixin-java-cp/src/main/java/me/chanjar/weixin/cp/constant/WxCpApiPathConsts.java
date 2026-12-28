@@ -600,6 +600,9 @@ public interface WxCpApiPathConsts {
     /** 获取会议录制地址。 */
     String MEETING_GET_RECORD_FILE_LIST = "/cgi-bin/meeting/record/get_file_list";
 
+    /** 获取录制转写段落信息。 */
+    String MEETING_GET_TRANSCRIPT_PARAGRAPHS = "/cgi-bin/meeting/record/transcript/get_paragraph_list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

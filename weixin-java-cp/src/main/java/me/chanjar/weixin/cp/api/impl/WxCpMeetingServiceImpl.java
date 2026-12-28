@@ -38,6 +38,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -921,5 +922,11 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public WxCpMeetingRecordFiles getRecordFileList(String meetingId, String recordId) throws WxErrorException {
     return postMeeting(MEETING_GET_RECORD_FILE_LIST, meetingRecording(meetingId, recordId), WxCpMeetingRecordFiles.class);
+  }
+
+  @Override
+  public WxCpMeetingTranscriptParagraphs getTranscriptParagraphs(
+    String meetingId, String fileId) throws WxErrorException {
+    return postMeeting(MEETING_GET_TRANSCRIPT_PARAGRAPHS, recordingFile(meetingId, fileId), WxCpMeetingTranscriptParagraphs.class);
   }
 }

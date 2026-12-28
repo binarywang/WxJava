@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscriptParagraphs;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -865,5 +866,19 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRecordFiles getRecordFileList(String meetingId, String recordId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取会议录制地址");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98212">获取录制转写段落信息</a>。
+   *
+   * @param meetingId 会议ID
+   * @param fileId 录制文件ID
+   * @return 声纹识别状态、段落ID和时间范围
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingTranscriptParagraphs getTranscriptParagraphs(
+    String meetingId, String fileId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取录制转写段落信息");
   }
 }
