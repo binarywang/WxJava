@@ -104,4 +104,15 @@ public interface BrandCardService {
    */
   BrandCardLinkPage listActiveLinks(
     String brandId, String paymentScene, Integer pageIndex, Integer pageSize) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016366816">按业务申请编号查询交易连接名片申请状态</a>。
+   * IN_EFFECT 表示申请曾生效，实时配置请通过 listActiveLinks 查询。
+   *
+   * @param brandId 品牌ID
+   * @param businessCode 提交添加规则申请时使用的业务编号
+   * @return 申请状态、场景和驳回原因
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  BrandCardLinkApplication queryLinkApplication(String brandId, String businessCode) throws WxPayException;
 }

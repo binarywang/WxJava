@@ -14,4 +14,11 @@ public class BrandCardLinkApplication extends BrandCardLink {
 
   @SerializedName("business_code")
   private String businessCode;
+
+  /** 查询申请状态时返回，IN_EFFECT 表示申请流程已完成。 */
+  @SerializedName("configuration_state")
+  private String configurationState;
+
+  @SerializedName("reject_reason")
+  private String rejectReason;
 }

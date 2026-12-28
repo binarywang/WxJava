@@ -267,4 +267,20 @@ public class BrandCardServiceTest {
   public void rejectsLargePage() throws Exception {
     service.listActiveLinks("01", null, 1, 51);
   }
+
+  @Test
+  public void queriesLinkApplicationByBusinessCode() throws Exception {
+    client.expect("GET", "/v3/brand/card/card-links/business-code/code_1?brand_id=b%2B1",
+      "{\"configuration_state\":\"AUDIT_REJECT\",\"payment_scene\":\"APP\",\"appid\":\"app\","
+        + "\"brand_id\":\"b+1\",\"business_code\":\"code_1\",\"reject_reason\":\"不符合要求\"}");
+    BrandCardLinkApplication result = service.queryLinkApplication("b+1", "code_1");
+    assertEquals(result.getConfigurationState(), "AUDIT_REJECT");
+    assertEquals(result.getRejectReason(), "不符合要求");
+    assertEquals(result.getAppid(), "app");
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectsNonIdentifierPath() throws Exception {
+    service.queryLinkApplication("01", "a/b");
+  }
 }

@@ -253,4 +253,13 @@ public class BrandCardServiceImpl implements BrandCardService {
     }
     return GSON.fromJson(payService.getV3(url.toString()), BrandCardLinkPage.class);
   }
+
+  @Override
+  public BrandCardLinkApplication queryLinkApplication(String brandId, String businessCode) throws WxPayException {
+    checkBrand(brandId);
+    checkCode(businessCode);
+    String path = String.format("/v3/brand/card/card-links/business-code/%s", businessCode);
+    String url = payService.getPayBaseUrl() + path + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId);
+    return GSON.fromJson(payService.getV3(url), BrandCardLinkApplication.class);
+  }
 }
