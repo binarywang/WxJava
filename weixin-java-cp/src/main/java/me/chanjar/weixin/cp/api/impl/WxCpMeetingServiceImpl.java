@@ -26,6 +26,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -587,5 +588,24 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     JsonObject body = new JsonObject();
     page(body, cursor, limit, 200);
     return postMeeting(MEETING_LIST_VIP_USERS, body, WxCpMeetingVipUsers.class);
+  }
+
+  @Override
+  public WxCpMeetingStartRecords getStartRecords(
+    int type, long beginTime, long endTime, String cursor, Integer limit) throws WxErrorException {
+    if (type != 1 && type != 2) {
+      throw new IllegalArgumentException("查询类型应为1或2");
+    }
+    checkTimestamp(beginTime);
+    checkTimestamp(endTime);
+    if (endTime <= beginTime || endTime - beginTime > 30 * 86400L) {
+      throw new IllegalArgumentException("起始时间须早于结束时间且区间不超过30天");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("type", type);
+    body.addProperty("begin_time", beginTime);
+    body.addProperty("end_time", endTime);
+    page(body, cursor, limit, 1000);
+    return postMeeting(MEETING_GET_START_RECORDS, body, WxCpMeetingStartRecords.class);
   }
 }

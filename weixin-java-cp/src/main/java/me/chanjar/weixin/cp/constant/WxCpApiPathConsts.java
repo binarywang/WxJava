@@ -528,6 +528,9 @@ public interface WxCpApiPathConsts {
     /** 获取高级功能账号列表。 */
     String MEETING_LIST_VIP_USERS = "/cgi-bin/meeting/vip/list";
 
+    /** 获取会议发起记录。 */
+    String MEETING_GET_START_RECORDS = "/cgi-bin/meeting/statistics/get_start_list";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

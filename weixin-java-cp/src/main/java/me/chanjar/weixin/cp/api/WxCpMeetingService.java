@@ -17,6 +17,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -529,5 +530,23 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingVipUsers listVipUsers(String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取高级功能账号列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99651">获取会议发起记录</a>。
+   * 返回记录可能因可见范围过滤而少于请求条数。
+   *
+   * @param type 1发起成功，2因并发会议数达到上限而失败
+   * @param beginTime 起始Unix秒，包含该时刻
+   * @param endTime 结束Unix秒，不含该时刻，跨度最多30天
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 可选，默认200，最多1000
+   * @return 可见范围内的发起记录和下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingStartRecords getStartRecords(
+    int type, long beginTime, long endTime, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取会议发起记录");
   }
 }

@@ -23,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingEnrollments;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingInvitees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingUpdateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJob;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingVipJobResult;
@@ -714,5 +715,26 @@ public class WxCpMeetingApiTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void checksMeetingVipPageSize() throws Exception {
     service.listVipUsers(null, 201);
+  }
+
+  @Test
+  public void readsMeetingStartFailures() throws Exception {
+    expect("/cgi-bin/meeting/statistics/get_start_list", "{\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"meeting_list\":[{\"userid\":\"u1\",\"start_time\":4000000000}]}");
+    WxCpMeetingStartRecords result = service.getStartRecords(2, 4000000000L, 4000000000L + 30 * 86400L, "page", 1000);
+    assertEquals(body.get("type").getAsInt(), 2);
+    assertEquals(body.get("begin_time").getAsLong(), 4000000000L);
+    assertEquals(body.get("end_time").getAsLong(), 4000000000L + 30 * 86400L);
+    assertEquals(body.get("cursor").getAsString(), "page");
+    assertEquals(body.get("limit").getAsInt(), 1000);
+    assertEquals(result.getNextCursor(), "next");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getMeetingList().get(0).getUserId(), "u1");
+    assertEquals(result.getMeetingList().get(0).getStartTime().longValue(), 4000000000L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void checksMeetingStartInterval() throws Exception {
+    service.getStartRecords(1, 0, 30 * 86400L + 1, null, null);
   }
 }
