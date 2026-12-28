@@ -1,6 +1,6 @@
 # Spring MVC 接入模板
 
-适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
+适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 及与它组合的 `miniapp-phone` 使用小程序多账号 Starter，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
 | 场景 | 入口 | 需要业务系统提供的实现 |
 |---|---|---|
@@ -40,7 +40,21 @@ mvn -f target/tenant-tests/pom.xml test
 
 [多租户测试](multi-tenant/MultiTenantTest.java)模拟同一个 OpenID 在两个应用登录、未知租户、登录交换失败和线程复用。生产环境由服务端验证租户归属，将可信租户键放入请求属性 `verifiedTenant`。模板不从请求头、查询参数或 JSON 读取租户。未提供或无法识别租户时返回 403。登录成功只返回业务会话。
 
-`multi-tenant` 与 `miniapp-login` 使用相同路径。选择多租户后，不要再导出小程序单账号模板。为同一租户获取手机号或发送订阅消息时，复用 [账号选择与清理逻辑](../scenarios/multi-tenant.md)，同时核对业务会话的租户和 AppID。其他产品可按需组合，例如 `multi-tenant mp-message`。
+`multi-tenant` 与 `miniapp-login` 使用相同路径，不能一起导出。小程序订阅消息模板仍使用单账号装配，不能直接与多租户登录组合。其他产品可按需组合，例如 `multi-tenant mp-message`。
+
+### 多租户登录后绑定手机号
+
+同时选择 `multi-tenant` 和 `miniapp-phone`，顺序不限。导出结果共用一套 `wx.ma.apps` 配置。单独选择 `miniapp-phone` 会得到单账号模板。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template multi-tenant miniapp-phone \
+  --maven-sdk 4.8.7.B --dest target/tenant-phone
+mvn -f target/tenant-phone/pom.xml test
+```
+
+1. 登录成功时由 `Sessions.issue` 把当前用户、租户、AppID 和 OpenID 关联到业务会话。鉴权成功后，服务端将这四项还原为 `MultiTenantPhoneService.Identity`，设置请求属性 `verifiedIdentity`。路由独立设置 `verifiedTenant`。
+2. 客户端向[手机号接口](multi-tenant-phone/MultiTenantPhoneController.java)提交按钮授权的 `phoneCode`。[绑定服务](multi-tenant-phone/MultiTenantPhoneService.java)先核对会话、当前 OpenID 和实际选中的 AppID，再兑换一次。实现 `Bindings.bindIfCurrent` 时在事务内复核用户绑定与号码归属，禁止自动换绑。
+3. [MockMvc 测试](multi-tenant-phone/MultiTenantPhoneTest.java)覆盖缺少会话、跨租户、绑定变更、授权失败和号码冲突。成功返回 204，响应不带手机号。旧版 4.8.0 缺少传入 OpenID 的重载，先[核对实际 SDK](../scenarios/miniapp-phone.md)。
 
 ### 组合导出
 
@@ -175,7 +189,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 
 ## 维护者验证
 
-`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 13 个单账号模板，以及多租户登录与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
+`scripts/ai-docs/check.sh` 根据项目 Starter 所用的 Spring Test 版本，单独解析匹配的 Spring MVC 测试依赖，编译实际导出的 Java 8 源码并运行 MockMvc。默认先逐个验证，再分别组合 13 个单账号模板，以及多租户登录、手机号绑定与公众号消息模板，使用构建出的 Starter JAR 一起编译和运行。脚本将 TestNG 产生的 JUnit XML 放入临时应用的 Surefire 报告目录，逐场景检查依赖、配置、SDK 调用点、业务断言和测试执行记录。
 
 [独立 Maven 工程回归](../evaluation.md#独立-maven-工程回归)覆盖 TestNG、JUnit 5 和两个 Spring Boot 版本。
 

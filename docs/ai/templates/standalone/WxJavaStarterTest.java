@@ -58,6 +58,12 @@ public class WxJavaStarterTest {
       return mock(MiniappPhoneService.Phones.class);
     }
     // </miniapp-phone>
+    // <multi-tenant-phone>
+    @Bean
+    public MultiTenantPhoneService.Bindings tenantPhones() {
+      return mock(MultiTenantPhoneService.Bindings.class);
+    }
+    // </multi-tenant-phone>
     // <miniapp-subscribe>
     @Bean
     public MiniappSubscribeService.Notifications subscriptions() {
@@ -217,6 +223,9 @@ public class WxJavaStarterTest {
       // <miniapp-phone>
       assertNotNull(context.getBean(MiniappPhoneController.class));
       // </miniapp-phone>
+      // <multi-tenant-phone>
+      assertNotNull(context.getBean(MultiTenantPhoneController.class));
+      // </multi-tenant-phone>
       // <miniapp-subscribe>
       assertNotNull(context.getBean(MiniappSubscribeController.class));
       // </miniapp-subscribe>

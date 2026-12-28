@@ -1,6 +1,7 @@
 """Read the reviewed Spring MVC source templates without executing project code."""
 from pathlib import Path
 import re
+from typing import NamedTuple
 
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
@@ -26,6 +27,26 @@ STARTER_FILE = "src/test/java/" + STARTER_TEST.replace(".", "/") + ".java"
 STARTER_METHOD = "bindExportedYamlAndWireControllers"
 
 
+class TemplateSpec(NamedTuple):
+  folder: str
+  module: str
+  stem: str
+  integration: str
+
+
+TENANT_PHONE = TemplateSpec("multi-tenant-phone", "ma", "MultiTenantPhone",
+                            "从当前业务会话设置 verifiedIdentity，核对 verifiedTenant，实现 Bindings 并在事务内复核号码归属")
+CONTROLLER_SCENARIOS = {stem: name for name, (_, stem, _) in TEMPLATES.items()}
+CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
+
+
+def template_spec(scenario, selection=()):
+  """Resolve the source, Starter and business port together, independent of argument order."""
+  if scenario == "miniapp-phone" and "multi-tenant" in selection:
+    return TENANT_PHONE
+  return TemplateSpec(scenario, *TEMPLATES[scenario])
+
+
 def starter_for(module):
   product = "miniapp-multi" if module == "ma" else module
   return f"wx-java-{product}-spring-boot-starter"
@@ -46,17 +67,17 @@ def scoped_configuration(module, content, scenarios, *, required_only=False):
   return content
 
 
-def available(root, scenario):
+def available(root, scenario, selection=()):
   if scenario not in TEMPLATES:
     return False
-  folder = root / "docs/ai/templates" / scenario
-  stem = TEMPLATES[scenario][1]
-  sources = [folder / (stem + part.capitalize() + ".java") for part in ("controller", "service", "test")]
+  spec = template_spec(scenario, selection)
+  folder = root / "docs/ai/templates" / spec.folder
+  sources = [folder / (spec.stem + part.capitalize() + ".java") for part in ("controller", "service", "test")]
   return all(source.is_file() and not source.is_symlink() for source in sources)
 
 
-def suggestion(scenario, dependency, strategy):
-  module, _, integration = TEMPLATES[scenario]
+def suggestion(scenario, dependency, strategy, selection=()):
+  folder, module, _, integration = template_spec(scenario, selection)
   starter = starter_for(module)
   ready = (dependency["artifact"] == starter and dependency.get("resolvedVersion")
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
@@ -81,8 +102,12 @@ def suggestion(scenario, dependency, strategy):
     action = "复用原生 SDK 的初始化和服务实例，按现有框架迁移业务校验和测试，不额外引入单账号 Starter"
   else:
     action = "先核对框架、单账号 Starter、配置及指南预检结果，按已有装配方式选择可复用部分"
-  return {"status": "candidate" if ready else "review", "starter": starter, "integration": integration,
-          "path": "templates/" + scenario, "next": action}
+  result = {"status": "candidate" if ready else "review", "starter": starter, "integration": integration,
+            "path": "templates/" + folder, "next": action}
+  if folder == TENANT_PHONE.folder:
+    result["scenarios"] = ["multi-tenant", "miniapp-phone"]
+    result["next"] = "组合选择 multi-tenant 和 miniapp-phone，勿单独导出单账号手机号模板。" + action
+  return result
 
 
 def template(root, scenario, part="all", *, selection=None):
@@ -90,7 +115,7 @@ def template(root, scenario, part="all", *, selection=None):
     raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
   if part != "all" and part not in PARTS:
     raise ValueError("模板部分应为 all、controller、service、test 或 config")
-  module, stem, integration = TEMPLATES[scenario]
+  folder, module, stem, integration = template_spec(scenario, selection or ())
   docs = root / "docs/ai"
   files = []
   for role in PARTS:
@@ -106,7 +131,7 @@ def template(root, scenario, part="all", *, selection=None):
       path = "src/main/resources/application-wxjava.yaml"
     else:
       name = stem + role.capitalize() + ".java"
-      source = docs / "templates" / scenario / name
+      source = docs / "templates" / folder / name
       if not source.is_file() or source.is_symlink():
         raise ValueError("此版本未提供对应模板，请使用该版本场景指南并执行预检")
       content = source.read_text(encoding="utf-8")
@@ -169,7 +194,8 @@ def add_starter_test(root, result, scenarios):
   source = root / "docs/ai/templates/standalone/WxJavaStarterTest.java"
   if not source.is_file() or source.is_symlink():
     return  # Older guide bundles have only MockMvc tests.
-  selected = set(scenarios) | {TEMPLATES[name][0] for name in scenarios}
+  specs = [template_spec(name, scenarios) for name in scenarios]
+  selected = {spec.folder for spec in specs} | {spec.module for spec in specs}
   code = source.read_text(encoding="utf-8")
   pattern = r"(?ms)^ *// <([a-z-]+)>\n(.*?)^ *// </\1>\n"
   if not selected <= {match[1] for match in re.finditer(pattern, code)}:
@@ -190,7 +216,7 @@ def add_maven(result, scenarios, maven_sdk, local):
       raise ValueError("请先补齐 classpath、排除重复类并统一 WxJava 版本")
     if maven_sdk == "auto":
       artifacts = {row["artifact"] for row in local.artifacts}
-      for module in sorted({TEMPLATES[name][0] for name in scenarios}):
+      for module in sorted({template_spec(name, scenarios).module for name in scenarios}):
         product = "miniapp" if module == "ma" else module
         if "weixin-java-" + product not in artifacts:
           raise ValueError(f"classpath 缺少 weixin-java-{product}，无法自动确定该产品的实际版本")
@@ -230,8 +256,10 @@ def _compose(root, scenarios, part):
     raise ValueError("请指定不重复的模板场景")
   if len(scenarios) == 1:
     return template(root, scenarios[0], part)
-  if {"ma", "miniapp"} <= {TEMPLATES[name][0] for name in scenarios if name in TEMPLATES}:
+  if {"ma", "miniapp"} <= {template_spec(name, scenarios).module for name in scenarios if name in TEMPLATES}:
     raise ValueError("小程序单账号与多账号 Starter 不能混合导出。按现有账号模式选取登录模板，其他操作需复用所选租户服务")
+  if {"multi-tenant", "miniapp-phone"} <= set(scenarios) and not available(root, "miniapp-phone", scenarios):
+    raise ValueError("此版本缺少多租户手机号模板，请核对指南，不要混入单账号模板")
   files, starters, settings, integration = {}, [], {}, {}
   for scenario in scenarios:
     item = template(root, scenario, part, selection=scenarios)
@@ -240,7 +268,7 @@ def _compose(root, scenarios, part):
       starters.append(item["starter"])
     for row in item["files"]:
       if row["role"] == "config":
-        module = TEMPLATES[scenario][0]
+        module = template_spec(scenario, scenarios).module
         if settings.setdefault(module, row["content"]) != row["content"]:
           raise ValueError("同一产品包含不同的模板配置，请分别核对")
       elif row["path"] in files:

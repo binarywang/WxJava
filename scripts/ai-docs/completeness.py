@@ -9,13 +9,13 @@ if __package__:
   from .doctor import configuration_entries
   from .reuse import clean, method_ranges
   from .assertions import collect_tests
-  from .templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
+  from .templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 else:
   from business import AUTHORIZATION_METHODS, RULES, business_review, sites
   from doctor import configuration_entries
   from reuse import clean, method_ranges
   from assertions import collect_tests
-  from templates import STARTER_FILE, STARTER_METHOD, TEMPLATES, scoped_configuration
+  from templates import CONTROLLER_SCENARIOS, STARTER_FILE, STARTER_METHOD, scoped_configuration
 
 
 CONFIGURATION_ADVICE = {
@@ -107,9 +107,9 @@ def collect(path, relative, scenarios, evidence, startup):
       if (re.search(r"\bpackage\s+example\.starter\s*;", source)
           and re.search(r"\bclass\s+WxJavaStarterTest\b", source)
           and re.search(r"@Test\s+public\s+void\s+" + STARTER_METHOD + r"\s*\(\s*\)", source)):
-        selected = {name for name in TEMPLATES
-                    if f"assertNotNull(context.getBean({TEMPLATES[name][1]}Controller.class))" in source}
-        evidence["starterTest"] = {"file": relative.as_posix(), "scenarios": selected}
+        selected = {stem: scenario for stem, scenario in CONTROLLER_SCENARIOS.items()
+                    if f"assertNotNull(context.getBean({stem}Controller.class))" in source}
+        evidence["starterTest"] = {"file": relative.as_posix(), "controllers": selected}
         wiring_method = STARTER_METHOD
     collect_tests(source, relative, scenarios, evidence, wiring_method=wiring_method)
     return

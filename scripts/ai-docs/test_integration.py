@@ -604,7 +604,7 @@ class IntegrationTests(unittest.TestCase):
     self.assertIn("WxMaMultiServices", files["service"])
     self.assertIn("WxMaConfigHolder.remove()", files["service"])
     self.assertIn('@RequestAttribute', files["controller"])
-    for name in ("miniapp-login", "miniapp-phone", "miniapp-subscribe"):
+    for name in ("miniapp-login", "miniapp-subscribe"):
       with self.assertRaisesRegex(ValueError, "单账号"):
         compose(ROOT, [name, "multi-tenant"])
       with self.assertRaisesRegex(ValueError, "单账号"):
@@ -622,6 +622,35 @@ class IntegrationTests(unittest.TestCase):
       sdk.artifacts.append({"artifact": starter, "version": sdk.artifacts[0]["version"]})
       with self.assertRaisesRegex(ValueError, "另一种小程序 Starter"):
         compose(ROOT, ["miniapp-login"], maven_sdk="auto", local=sdk)
+
+  def test_multi_tenant_phone_export_uses_one_starter_in_either_order(self):
+    pair = ["multi-tenant", "miniapp-phone"]
+    starter = "wx-java-miniapp-multi-spring-boot-starter"
+    for selection in (pair, pair[::-1], [*pair, "mp-message"]):
+      with self.subTest(selection=selection):
+        result = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
+        self.assertEqual([s for s in result["starters"] if "miniapp" in s], [starter])
+        files = {Path(row["path"]).name: row["content"] for row in result["files"]}
+        self.assertEqual(files["pom.xml"].count("<artifactId>" + starter + "</artifactId>"), 1)
+        self.assertNotIn("wx-java-miniapp-spring-boot-starter", files["pom.xml"])
+        self.assertEqual(files["application-wxjava.yaml"].count("  ma:"), 1)
+        self.assertNotIn("miniapp:", files["application-wxjava.yaml"])
+        self.assertIn("WxMaMultiServices", files["MultiTenantPhoneService.java"])
+        self.assertNotIn("MiniappPhoneService.java", files)
+        self.assertIn("org.junit.jupiter", files["MultiTenantPhoneTest.java"])
+        self.assertIn("MultiTenantPhoneService.Bindings", files["WxJavaStarterTest.java"])
+        self.assertNotIn("MiniappPhoneService", files["WxJavaStarterTest.java"])
+        self.assertIn("verifiedIdentity", result["integration"]["miniapp-phone"])
+    self.assertIn("MiniappPhoneService.java", compose(ROOT, ["miniapp-phone"], "service")["files"][0]["path"])
+    for incompatible in ("miniapp-login", "miniapp-subscribe"):
+      with self.assertRaisesRegex(ValueError, "单账号"):
+        compose(ROOT, [*pair, incompatible])
+    with tempfile.TemporaryDirectory() as tmp:
+      with self.assertRaisesRegex(ValueError, "缺少多租户手机号模板"):
+        compose(Path(tmp), pair, "config")
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      with self.assertRaisesRegex(ValueError, "另一种小程序 Starter"):
+        compose(ROOT, pair, maven_sdk="auto", local=sdk)
 
   def test_existing_miniapp_account_mode_drives_login_planning(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -655,6 +684,8 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual([s["scenario"] for s in combined["steps"]], ["multi-tenant", "miniapp-phone"])
       self.assertEqual([d["artifact"] for d in combined["dependencies"]], [multi])
       self.assertEqual(combined["steps"][1]["template"]["status"], "review")
+      self.assertEqual(combined["steps"][1]["template"]["starter"], multi)
+      self.assertEqual(combined["steps"][1]["template"]["scenarios"], ["multi-tenant", "miniapp-phone"])
       self.assertIn("租户", handoff(combined)["markdown"])
       self.assertIn("WxMaConfigHolder.remove()", handoff(combined)["markdown"])
       self.assertEqual(choose("login", {"entry": "miniapp"})["steps"][0]["scenario"], "multi-tenant")
@@ -1867,6 +1898,25 @@ class SendTest {
       removed = run(initial["snapshot"])
       self.assertNotIn("starterTest", removed["steps"][0]["review"])
       self.assertIn("starterTestPassed", [i["metric"] for i in removed["incremental"]["regressions"]])
+
+  def test_tenant_phone_starter_report_tracks_the_actual_controller(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp) / "app"
+      export_template(compose(ROOT, ["multi-tenant", "miniapp-phone"], maven_sdk="4.8.7.B"), app)
+      xml = app / "target/surefire-reports/TEST-TestSuite.xml"
+      xml.parent.mkdir(parents=True)
+      xml.write_text('<testsuite><testcase classname="example.starter.WxJavaStarterTest" '
+                     'name="bindExportedYamlAndWireControllers"/></testsuite>')
+
+      def statuses():
+        steps = plan(ROOT, app, None, "多个小程序登录并绑定手机号", {}, review=True)["steps"]
+        return [step["review"]["starterTest"]["execution"]["status"] for step in steps]
+
+      self.assertEqual(statuses(), ["passed", "passed"])
+      future = xml.stat().st_mtime_ns + 1000000000
+      source = app / "src/main/java/example/wxjava/MultiTenantPhoneController.java"
+      os.utime(source, ns=(future, future))
+      self.assertEqual(statuses(), ["stale", "stale"])
 
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",

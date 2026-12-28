@@ -477,7 +477,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if name == "miniapp-phone" and item["artifact"] == starter_for("ma"):
       notes.append("手机号请求按可信租户重新选择 WxMaService。先核对当前会话的租户、AppID 和 OpenID，"
                    "不匹配时不兑换授权码。顶层请求在 finally 中调用 WxMaConfigHolder.remove()。"
-                   "手机号模板仅复用业务校验和测试，勿引入单账号 Starter")
+                   "勿引入单账号 Starter")
     row = catalog[name]
     page = (docs / "scenarios" / (name + ".md")).read_text(encoding="utf-8")
     test = preflight(root, local, name) if verify and local else {"status": "unchecked"}
@@ -500,10 +500,13 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                                agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
+  selection = [step["scenario"] for step in steps]
   for step in steps:
     name = step["scenario"]
-    if available(root, name):
-      step["template"] = suggestion(name, step_dependencies[name], step["compatibility"]["strategy"])
+    if available(root, name, selection):
+      step["template"] = suggestion(name, step_dependencies[name], step["compatibility"]["strategy"], selection)
+    elif name == "miniapp-phone" and "multi-tenant" in selection:
+      notes.append("所选版本缺少多租户手机号模板，请按指南复用租户服务，勿套用单账号模板")
     if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
         or step["preflight"]["status"] in ("failed", "blocked")):
       step["examples"] = []

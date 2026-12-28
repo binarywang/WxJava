@@ -81,6 +81,8 @@ python3 -m venv .venv-wxjava
 
 `get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
+若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。单独读取 `miniapp-phone` 模板会选用单账号 Starter。
+
 最后五项需要 --classpath-file。方法查询需要 JDK 的 javap，场景预检需要 javac。
 
 可直接向 Agent 提问“用 WxJava MCP 核对小程序登录的依赖、方法和返回字段，列出与我的版本有关的待确认项”。先核对返回的 version，重名类使用全限定名。搜索与版本比较支持 offset 和 limit 分页，单页最多 50 条。

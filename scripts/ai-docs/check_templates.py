@@ -89,7 +89,8 @@ def check(scenarios):
       print(scenario, "MockMvc OK", flush=True)
     if len(scenarios) > 1:
       classpath, = web.values()
-      groups = [SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant", "mp-message"]] if scenarios == TEMPLATES else [list(scenarios)]
+      groups = ([SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant", "miniapp-phone", "mp-message"]]
+                if scenarios == TEMPLATES else [list(scenarios)])
       for index, selection in enumerate(groups):
         check_combined(stage / f"combined-{index}", selection, classpath, tests)
 

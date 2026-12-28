@@ -13,7 +13,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template
+from templates import SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
 
@@ -76,7 +76,8 @@ def check_exported_context(profile, offline, framework, *, selection=None, versi
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Exported Starter test did not run exactly once")
     for name in selection:
-      require(passed[f"example.wxjava.{TEMPLATES[name][1]}Test"] >= 2, f"{name}: missing MockMvc tests")
+      stem = template_spec(name, selection).stem
+      require(passed[f"example.wxjava.{stem}Test"] >= 2, f"{name}: missing MockMvc tests")
       step, = plan(ROOT, project, None, name, {}, review=True)["steps"]
       require(step["review"]["starterTest"]["execution"]["status"] == "passed",
               f"{name}: review missed the exported Starter test")
@@ -138,10 +139,11 @@ def check(profile, offline, framework, scenarios):
     passed = passed_tests(project)
     require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
     for name in scenarios:
-      stem = TEMPLATES[name][1]
+      spec = template_spec(name, scenarios)
+      stem = spec.stem
       bytecode = project / f"target/classes/example/wxjava/{stem}Controller.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
-      source = ROOT / f"docs/ai/templates/{name}/{stem}Test.java"
+      source = ROOT / f"docs/ai/templates/{spec.folder}/{stem}Test.java"
       expected = sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
       require(passed[f"example.wxjava.{stem}Test"] == expected >= 2, f"{name}: incorrect MockMvc test count")
       step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
@@ -165,7 +167,7 @@ if __name__ == "__main__":
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
-      check(boot3, options.offline, selected, ["multi-tenant"])
+      check(boot3, options.offline, selected, ["multi-tenant", "miniapp-phone"])
       check_exported_context(boot3, options.offline, selected)
     if options.test_framework != "junit5":
       check_context(boot3, options.offline)

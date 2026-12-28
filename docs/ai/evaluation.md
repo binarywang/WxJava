@@ -32,7 +32,7 @@
 | 直接依赖 | 验证版本 | 预期结果 |
 |---|---|---|
 | `weixin-java-open` | 4.1.0、4.8.0 | [平台授权](scenarios/open-authorize.md)和[代公众号读取菜单](scenarios/open-mp.md)均可编译。[代小程序生成码](scenarios/open-miniapp.md)在 4.1.0 缺少八参数重载，在 4.8.0 可编译 |
-| `wx-java-miniapp-multi-spring-boot-starter` | 4.8.0、4.8.7.B | [多租户登录](scenarios/multi-tenant.md)均可编译。组合绑定手机号时，4.8.0 缺少带 OpenID 的重载，只保留登录示例。4.8.7.B 两步均可编译，手机号模板仍需适配多账号装配 |
+| `wx-java-miniapp-multi-spring-boot-starter` | 4.8.0、4.8.7.B | [多租户登录](scenarios/multi-tenant.md)均可编译。组合绑定手机号时，4.8.0 缺少带 OpenID 的重载，只保留登录示例。4.8.7.B 两步均可编译，组合导出使用多账号手机号模板 |
 | `weixin-java-store` | 4.8.7.B | 商品、订单、发货和售后四个示例均可编译 |
 
 预期不兼容的场景必须产生编译诊断、隐藏未通过的示例并给出对应提示。依赖缺失、JDK 不可用或编译超时都会导致检查失败。
@@ -53,11 +53,11 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 ## 独立 Maven 工程回归
 
-索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，运行 13 个单账号模板的 33 个 MockMvc 测试及多租户登录的 3 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
+索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，运行 13 个单账号模板的 33 个 MockMvc 测试及多租户登录与手机号绑定的 6 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
 
 脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并按账号模式分开[预检两组模板](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
-两个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 36 个 MockMvc 用例与 2 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+两个工程还会各执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 39 个 MockMvc 用例与 2 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
 
 另用 4.8.0、Spring Boot 2 和 TestNG 组合分别验证小程序多租户模板、企业微信网页登录与应用消息模板，覆盖旧版 `Integer` 应用 ID、缺失应用 ID 和 Starter 配置绑定。4.1.0 在兼容性回归中只验证 SDK 指南，不要求解析同版企业微信 Starter。
 

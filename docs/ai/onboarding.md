@@ -22,7 +22,7 @@
 python3 -B scripts/ai-docs/wxjava.py plan '多个小程序登录并绑定手机号' --project /absolute/shop
 ```
 
-多租户工程只导出 `multi-tenant` 登录模板。手机号模板依赖单账号装配，请参照[多租户绑定流程](workflows.md#小程序登录后绑定手机号)迁移校验和测试。即使手机号示例编译通过，也不能直接合并两个模板。
+按手机号步骤的 `template.scenarios` [组合导出多租户模板](templates/README.md#多租户登录后绑定手机号)。使用 `template multi-tenant miniapp-phone`，并以相同组合预检。旧版文档包若缺少该组合，请参照[多租户绑定流程](workflows.md#小程序登录后绑定手机号)迁移校验和测试，勿单独导出单账号手机号模板。
 
 只说“多租户”或“多账号切换”时，`plan` 和 MCP 的 `plan_integration` 会进入 `account-mode` 向导。确认是自有多个小程序后，传 `{"topic":"account-mode","answers":{"mode":"multi","product":"miniapp"}}`。如果由客户授权给第三方平台，使用 `{"topic":"account-mode","answers":{"mode":"delegated"}}` 核对[平台授权](scenarios/open-authorize.md)，不要要求客户提供小程序密钥。
 

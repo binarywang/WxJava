@@ -98,6 +98,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
                   maven_sdk: Optional[str] = None, test_framework: Optional[str] = None) -> dict:
     """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取 Spring MVC 模板，
     取 all、controller、service、test 或 config。include_scenarios 可追加共用同一产品账号的模板。
+    若有 template.scenarios，首项用作 scenario，其余作为 include_scenarios。多租户手机号需同时选择 multi-tenant 和 miniapp-phone。
     组合模板按产品合并配置，按 integration 对接现有业务组件。all 或 test 可指定 test_framework 为
     junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架），请与预检保持一致。
     template=all 时可用 maven_sdk 指定 WxJava 版本或 auto，附带独立测试 POM。

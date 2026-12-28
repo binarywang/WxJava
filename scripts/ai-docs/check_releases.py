@@ -77,12 +77,14 @@ class ReleasedSdkTest(unittest.TestCase):
             login, phone = combined["steps"]
             self.assertEqual(login["preflight"]["status"], "compiled")
             self.assertTrue(login["examples"])
-            self.assertEqual(phone["template"]["status"], "review")
+            self.assertEqual(phone["template"]["starter"], artifact(module))
             if version == "4.8.0":
+              self.assertEqual(phone["template"]["status"], "review")
               self.assertEqual(phone["preflight"]["status"], "failed")
               self.assertEqual(phone["compatibility"]["strategy"], "bindingRequired")
               self.assertFalse(phone["examples"])
             else:
+              self.assertEqual(phone["template"]["status"], "candidate")
               self.assertEqual(phone["preflight"]["status"], "compiled", phone["preflight"])
               self.assertTrue(phone["examples"])
 

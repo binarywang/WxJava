@@ -5,10 +5,10 @@ import xml.etree.ElementTree as ET
 
 if __package__:
   from .doctor import owner_build
-  from .templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
+  from .templates import STARTER_METHOD, STARTER_TEST
 else:
   from doctor import owner_build
-  from templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
+  from templates import STARTER_METHOD, STARTER_TEST
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
@@ -180,9 +180,9 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None)
     names[startup][STARTER_TEST] = {STARTER_METHOD}
     module = Path(startup).parent
     inputs = {starter["file"], module / "src/main/resources/application-wxjava.yaml"}
-    for scenario in starter["scenarios"]:
+    for stem in starter["controllers"]:
       for role in ("Controller", "Service"):
-        inputs.add(module / "src/main/java/example/wxjava" / (TEMPLATES[scenario][1] + role + ".java"))
+        inputs.add(module / "src/main/java/example/wxjava" / (stem + role + ".java"))
   reports = {}
   ignored, remaining = 0, MAX_TOTAL
   for build, methods in names.items():
@@ -196,7 +196,7 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None)
       review["pending"].append("部分测试报告未读取，请确认报告格式与大小")
     sources = {call["file"] for call in review["calls"]}
     sources.update(business_sources(review.get("business", {})))
-    if starter and step["scenario"] in starter["scenarios"]:
+    if starter and step["scenario"] in starter["controllers"].values():
       matches = reports[startup].get(STARTER_TEST, [])
       execution, _ = latest_result(project, matches, sources | inputs, shared_timestamp, STARTER_METHOD)
       review["starterTest"] = {"file": starter["file"], "execution": execution}

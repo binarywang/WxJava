@@ -148,6 +148,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     dependency, = plan["dependencies"]
     self.assertEqual(dependency["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
     self.assertEqual(plan["steps"][1]["template"]["status"], "review")
+    pair = plan["steps"][1]["template"]["scenarios"]
+    self.assertEqual(pair, ["multi-tenant", "miniapp-phone"])
+    export = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:], template="all")
+    self.assertEqual(export["starters"], [dependency["artifact"]])
+    self.assertTrue(any("verifiedIdentity" in f["content"] for f in export["files"] if f["role"] == "controller"))
+    self.assertFalse(any("MiniappPhoneService" in f["content"] for f in export["files"]))
     scope = await self.call(session, "search_capability", query="snsapi_base")
     self.assertEqual(set(scope["candidates"]), {"mp-oauth", "cp-oauth"})
     for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):
