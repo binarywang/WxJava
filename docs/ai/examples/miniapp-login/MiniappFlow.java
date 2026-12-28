@@ -11,7 +11,7 @@ class MiniappFlow {
   private final WxMaService service;
   private final Map<String, String> accounts = new HashMap<>();
   private final Map<String, String> sessions = new HashMap<>();
-  private final Map<String, String> owners = new HashMap<>();
+  private final Map<String, String> phones = new HashMap<>();
 
   MiniappFlow(WxMaService service) {
     this.service = service;
@@ -19,9 +19,6 @@ class MiniappFlow {
 
   synchronized String login(String code) throws WxErrorException {
     String openid = MiniappLogin.exchange(service, code);
-    if (openid == null || openid.trim().isEmpty()) {
-      throw new IllegalArgumentException("缺少登录身份");
-    }
     accounts.computeIfAbsent(openid, key -> UUID.randomUUID().toString());
     String session = UUID.randomUUID().toString();
     sessions.put(session, openid);
@@ -40,10 +37,14 @@ class MiniappFlow {
       throw new IllegalArgumentException("手机号信息不完整");
     }
     String phone = info.getCountryCode() + ":" + info.getPurePhoneNumber();
-    String owner = owners.putIfAbsent(phone, openid);
-    if (owner != null && !owner.equals(openid)) {
-      throw new IllegalStateException("号码已绑定");
+    String current = phones.get(openid);
+    if (phone.equals(current)) {
+      return;
     }
+    if (current != null || phones.containsValue(phone)) {
+      throw new IllegalStateException("账号或号码已绑定");
+    }
+    phones.put(openid, phone);
   }
 
   private String identity(String session) {

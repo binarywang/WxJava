@@ -22,7 +22,13 @@ public class MiniappFlowTest {
     phone.setCountryCode("86");
     phone.setPurePhoneNumber("00000000000");
     when(users.getPhoneNumber("grant-a", "user-a")).thenReturn(phone);
+    when(users.getPhoneNumber("confirm", "user-a")).thenReturn(phone);
     when(users.getPhoneNumber("grant-b", "user-b")).thenReturn(phone);
+    WxMaPhoneNumberInfo otherPhone = new WxMaPhoneNumberInfo();
+    otherPhone.setCountryCode("44");
+    otherPhone.setPurePhoneNumber(phone.getPurePhoneNumber());
+    when(users.getPhoneNumber("replace", "user-a")).thenReturn(otherPhone);
+    when(users.getPhoneNumber("unused-number", "user-b")).thenReturn(otherPhone);
 
     MiniappFlow flow = new MiniappFlow(service);
     String session = flow.login("login-a");
@@ -30,11 +36,34 @@ public class MiniappFlowTest {
     assertNotEquals(session, next);
     assertEquals(flow.account(session), flow.account(next));
     flow.bind(session, "grant-a");
+    flow.bind(next, "confirm");
+    expectThrows(IllegalStateException.class, () -> flow.bind(next, "replace"));
     String other = flow.login("login-b");
     assertNotEquals(flow.account(session), flow.account(other));
     expectThrows(IllegalStateException.class, () -> flow.bind(other, "grant-b"));
+    flow.bind(other, "unused-number");
     expectThrows(IllegalArgumentException.class, () -> flow.login("invalid"));
     expectThrows(IllegalArgumentException.class, () -> flow.bind("expired", "unused"));
     verify(users, never()).getPhoneNumber(eq("unused"), anyString());
+  }
+
+  @Test
+  public void rejectMissingCredentialsAndIdentity() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaUserService users = mock(WxMaUserService.class);
+    when(service.getUserService()).thenReturn(users);
+    MiniappFlow flow = new MiniappFlow(service);
+    for (String blank : new String[]{null, "", "  "}) {
+      expectThrows(IllegalArgumentException.class, () -> flow.login(blank));
+      expectThrows(IllegalArgumentException.class, () -> MiniappPhone.resolve(service, blank, "bound"));
+      expectThrows(IllegalArgumentException.class, () -> MiniappPhone.resolve(service, "unused", blank));
+    }
+    verify(users, never()).getSessionInfo(any());
+    verify(users, never()).getPhoneNumber(any(), any());
+    expectThrows(IllegalArgumentException.class, () -> flow.login("missing-result"));
+    WxMaJscode2SessionResult identity = new WxMaJscode2SessionResult();
+    identity.setOpenid(" ");
+    when(users.getSessionInfo("missing-id")).thenReturn(identity);
+    expectThrows(IllegalArgumentException.class, () -> flow.login("missing-id"));
   }
 }

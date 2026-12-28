@@ -8,11 +8,19 @@
 
 ```java
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 class MiniappLogin {
   static String exchange(WxMaService service, String loginCode) throws WxErrorException {
-    return service.getUserService().getSessionInfo(loginCode).getOpenid();
+    if (loginCode == null || loginCode.trim().isEmpty()) {
+      throw new IllegalArgumentException("缺少登录码");
+    }
+    WxMaJscode2SessionResult identity = service.getUserService().getSessionInfo(loginCode);
+    if (identity == null || identity.getOpenid() == null || identity.getOpenid().trim().isEmpty()) {
+      throw new IllegalArgumentException("缺少登录身份");
+    }
+    return identity.getOpenid();
   }
 }
 ```

@@ -14,6 +14,9 @@ import me.chanjar.weixin.common.error.WxErrorException;
 class MiniappPhone {
   static WxMaPhoneNumberInfo resolve(WxMaService service, String phoneCode, String openid)
       throws WxErrorException {
+    if (phoneCode == null || phoneCode.trim().isEmpty() || openid == null || openid.trim().isEmpty()) {
+      throw new IllegalArgumentException("缺少手机号授权码或当前登录身份");
+    }
     return service.getUserService().getPhoneNumber(phoneCode, openid);
   }
 }
