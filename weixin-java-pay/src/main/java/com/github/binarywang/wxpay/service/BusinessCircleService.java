@@ -16,14 +16,12 @@ import com.github.binarywang.wxpay.exception.WxPayException;
  */
 public interface BusinessCircleService {
   /**
-   * <pre>
-   * 智慧商圈接口-商圈积分同步API
-   * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/businesscircle/chapter3_2.shtml
-   * 接口链接：https://api.mch.weixin.qq.com/v3/businesscircle/points/notify
-   * </pre>
+   * 商圈会员积分同步（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012534698">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012474133">服务商</a>）。
+   * 统收商户积分必须提供门店名称，填写 AppID 时也须填写 OpenID。成功返回 HTTP 204。
    *
-   * @param request 请求对象
-   * @throws WxPayException the wx pay exception
+   * @param request 积分结果，服务商管理商圈时须指定 sub_mchid
+   * @throws WxPayException 参数无效或同步失败
+   * @throws UnsupportedOperationException 客户端不支持 APIv3
    */
   void notifyPoints(PointsNotifyRequest request) throws WxPayException;
 

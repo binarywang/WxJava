@@ -11,7 +11,7 @@ import java.io.Serializable;
 /**
  * 商圈积分同步
  * <pre>
- *   文档地址：https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/businesscircle/chapter3_2.shtml
+ *   文档地址：https://pay.weixin.qq.com/doc/v3/merchant/4012534698
  * </pre>
  *
  * @author thinsstar
@@ -45,7 +45,7 @@ public class PointsNotifyRequest implements Serializable {
    * 是否必填：是
    * 类型：string[1,64]
    * 描述：
-   *  微信支付推送的商圈内交易通知里携带的微信订单号
+   *  商圈内交易通知或统收商户号交易的微信订单号
    *  示例值：1217752501201407033233368018
    * </pre>
    */
@@ -56,7 +56,7 @@ public class PointsNotifyRequest implements Serializable {
    * <pre>
    * 字段名：小程序appid
    * 变量名：appid
-   * 是否必填：是
+   * 是否必填：微信支付积分必填，统收商户积分选填
    * 类型：string[1,128]
    * 描述：
    *  顾客授权积分时使用的小程序的appid
@@ -70,7 +70,7 @@ public class PointsNotifyRequest implements Serializable {
    * <pre>
    * 字段名：用户标识
    * 变量名：openid
-   * 是否必填：是
+   * 是否必填：微信支付积分或填写了appid时必填
    * 类型：string[1,64]
    * 描述：
    *  顾客授权时使用的小程序上的openid
@@ -151,4 +151,36 @@ public class PointsNotifyRequest implements Serializable {
    */
   @SerializedName(value = "total_points")
   private Integer totalPoints;
+
+  /** 统收商户积分必填门店名称。 */
+  @SerializedName("shop_name")
+  private String shopName;
+
+  /** 积分类型，默认 WECHATPAY_POINTS，统收商户使用 UNIFIED_MCH_POINTS。 */
+  @SerializedName("point_type")
+  private String pointType;
+
+  /** 商圈系统中的门店编号。 */
+  @SerializedName("shop_number")
+  private String shopNumber;
+
+  /**
+   * 保留原九参数构造方法，默认使用微信支付积分。
+   *
+   * @param subMchid 商圈商户号
+   * @param transactionId 微信订单号
+   * @param appid 授权小程序 AppID
+   * @param openid 顾客 OpenID
+   * @param earnPoints 是否获得积分
+   * @param increasedPoints 新增积分值
+   * @param pointsUpdateTime 积分更新时间
+   * @param noPointsRemarks 未获得积分的备注
+   * @param totalPoints 顾客积分总额
+   */
+  public PointsNotifyRequest(String subMchid, String transactionId, String appid, String openid,
+                             Boolean earnPoints, Integer increasedPoints, String pointsUpdateTime,
+                             String noPointsRemarks, Integer totalPoints) {
+    this(subMchid, transactionId, appid, openid, earnPoints, increasedPoints, pointsUpdateTime,
+      noPointsRemarks, totalPoints, null, null, null);
+  }
 }

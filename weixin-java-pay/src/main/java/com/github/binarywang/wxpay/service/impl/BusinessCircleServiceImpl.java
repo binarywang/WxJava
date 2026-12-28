@@ -9,7 +9,6 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.BusinessCircleService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.v3.util.AesUtils;
-import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.util.Objects;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信支付-微信支付智慧商圈service
@@ -30,11 +30,29 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
   private static final Gson GSON = new GsonBuilder().create();
   private final WxPayService payService;
 
+  private void requireV3() {
+    if (payService instanceof WxPayServiceJoddHttpImpl) {
+      throw new UnsupportedOperationException("Jodd 客户端不支持智慧商圈 APIv3 请求");
+    }
+  }
+
   @Override
   public void notifyPoints(PointsNotifyRequest request) throws WxPayException {
-    String url = String.format("%s/v3/businesscircle/points/notify", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
-    this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    requireV3();
+    if (request == null || StringUtils.isAnyBlank(request.getTransactionId(), request.getPointsUpdateTime())
+      || request.getEarnPoints() == null || request.getIncreasedPoints() == null) {
+      throw new WxPayException("须提供微信订单号、积分更新时间、是否获得积分和新增积分值");
+    }
+    if ("UNIFIED_MCH_POINTS".equals(request.getPointType())) {
+      if (StringUtils.isBlank(request.getShopName())
+        || (request.getAppid() != null && StringUtils.isBlank(request.getOpenid()))) {
+        throw new WxPayException("统收商户积分须提供门店名称，提供 AppID 时须同时提供 OpenID");
+      }
+    } else if (StringUtils.isAnyBlank(request.getAppid(), request.getOpenid())) {
+      throw new WxPayException("微信支付积分须提供 AppID 和 OpenID");
+    }
+    String url = payService.getPayBaseUrl() + "/v3/businesscircle/points/notify";
+    payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
   }
 
   @Override
