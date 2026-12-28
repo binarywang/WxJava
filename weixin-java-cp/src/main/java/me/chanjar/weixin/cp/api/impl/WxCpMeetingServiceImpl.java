@@ -37,6 +37,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
@@ -995,5 +996,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public WxCpMeetingRooms listRooms(String roomName, String cursor, Integer limit) throws WxErrorException {
     JsonObject body = roomPage("meeting_room_name", roomName, cursor, limit);
     return postMeeting(MEETING_LIST_ROOMS, body, WxCpMeetingRooms.class);
+  }
+
+  private JsonObject roomRequest(String roomId) {
+    if (StringUtils.isBlank(roomId)) {
+      throw new IllegalArgumentException("Rooms会议室ID不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("meeting_room_id", roomId);
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingRoomInfo getRoomInfo(String roomId) throws WxErrorException {
+    return postMeeting(MEETING_GET_ROOM_INFO, roomRequest(roomId), WxCpMeetingRoomInfo.class);
   }
 }

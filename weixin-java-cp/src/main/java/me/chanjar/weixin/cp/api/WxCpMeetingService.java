@@ -28,6 +28,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordQuery;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordSharing;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordStatistics;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordings;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingStartRecords;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingTranscript;
@@ -958,5 +959,18 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingRooms listRooms(String roomName, String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室列表");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98793">获取Rooms会议室详情</a>。
+   * 描述和密码字段按接口返回的 Base64 文本保留。请勿记录完整响应。
+   *
+   * @param roomId Rooms会议室ID
+   * @return 基本信息、账号、设备、专属会议号以及预订和呼叫状态
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRoomInfo getRoomInfo(String roomId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室详情");
   }
 }

@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import java.util.Arrays;
 import java.util.Collections;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRoomInfo;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRooms;
 import org.testng.annotations.Test;
 
@@ -63,5 +64,31 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void listRoomsRejectsInvalidInput() throws Exception {
     service.listRooms(null, null, 51);
+  }
+
+  @Test
+  public void getRoomInfo() throws Exception {
+    expect("/cgi-bin/meeting/rooms/get_info",
+      "{\"basic_info\":{\"rooms_id_list\":[\"02\",\"03\"],\"meeting_room_name\":\"厅\","
+      + "\"desc\":\"dGVzdA==\",\"floor\":\"05\"},\"account_info\":{\"account_type\":2,"
+      + "\"valid_period\":\"-\"},\"hardware_info\":{\"sn\":\"test\",\"cpu_usage\":\"5%\","
+      + "\"enable_video_mirror\":false,\"meeting_room_status\":2},"
+      + "\"pmi_info\":{\"pmi_code\":\"004\"},\"is_allow_call\":true,\"scheduled_status\":1,"
+      + "\"monitor_status\":0}");
+    WxCpMeetingRoomInfo result = service.getRoomInfo("01");
+    assertBody("{\"meeting_room_id\":\"01\"}");
+    assertEquals(result.getBasicInfo().getRoomsIdList(), Arrays.asList("02", "03"));
+    assertEquals(result.getBasicInfo().getDesc(), "dGVzdA==");
+    assertEquals(result.getAccountInfo().getValidPeriod(), "-");
+    assertEquals(result.getHardwareInfo().getCpuUsage(), "5%");
+    assertFalse(result.getHardwareInfo().getEnableVideoMirror());
+    assertEquals(result.getPmiInfo().getPmiCode(), "004");
+    assertTrue(result.getIsAllowCall());
+    assertEquals(result.getMonitorStatus().intValue(), 0);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void getRoomInfoRejectsInvalidInput() throws Exception {
+    service.getRoomInfo(" ");
   }
 }
