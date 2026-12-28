@@ -196,4 +196,12 @@ public class MerchantTransferServiceImpl implements MerchantTransferService {
     body.addProperty("transfer_bill_no", transferBillNo);
     return GSON.fromJson(wxPayService.postV3(url, body.toString()), ElectronicBillResult.class);
   }
+
+  @Override
+  public ElectronicBillResult queryElectronicBillByTransferBillNo(String transferBillNo) throws WxPayException {
+    checkBillNo(transferBillNo, 64);
+    String url = String.format("%s/v3/fund-app/mch-transfer/elecsign/transfer-bill-no/%s",
+      wxPayService.getPayBaseUrl(), encodeBillNo(transferBillNo));
+    return GSON.fromJson(wxPayService.getV3(url), ElectronicBillResult.class);
+  }
 }

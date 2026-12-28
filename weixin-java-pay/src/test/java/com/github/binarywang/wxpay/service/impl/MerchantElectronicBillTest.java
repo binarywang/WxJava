@@ -90,4 +90,23 @@ public class MerchantElectronicBillTest {
   public void rejectUnsupportedClient() throws Exception {
     new MerchantTransferServiceImpl(new WxPayServiceJoddHttpImpl()).applyElectronicBillByTransferBillNo("000001");
   }
+
+  @Test
+  public void queryByWechatNumber() throws Exception {
+    String download = "https://api.mch.weixin.qq.com/v3/transferbilldownload/file?token=placeholder";
+    pay.expectedUrl = BASE + "/v3/fund-app/mch-transfer/elecsign/transfer-bill-no/001%2B%23";
+    pay.response = "{\"state\":\"FINISHED\",\"hash_type\":\"SHA256\",\"hash_value\":\"example\","
+        + "\"update_time\":\"" + CREATED + "\",\"download_url\":\"" + download + "\"}";
+    ElectronicBillResult result = service.queryElectronicBillByTransferBillNo("001+#");
+    assertEquals(result.getSignatureStatus(), "FINISHED");
+    assertEquals(result.getHashType(), "SHA256");
+    assertEquals(result.getHashValue(), "example");
+    assertEquals(result.getDownloadUrl(), download);
+    assertFalse(result.toString().contains("placeholder"));
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void rejectLongWechatNumber() throws Exception {
+    service.queryElectronicBillByTransferBillNo(new String(new char[65]).replace((char) 0, '1'));
+  }
 }
