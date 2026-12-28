@@ -74,4 +74,18 @@ public interface BrandMemberCardService {
    */
   UserMembershipCard getUserCard(
     String brandId, String cardId, String openId, String userCardCode) throws WxPayException;
+
+  /**
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015336984">查询用户在品牌下所有会员卡</a>。
+   *
+   * @param brandId 品牌ID
+   * @param openId 用户OpenID
+   * @param state 状态筛选，传null查询全部
+   * @param offset 从0开始的偏移量
+   * @param limit 每页1至20条
+   * @return 本页会员卡及总数，敏感字段已逐卡解密
+   * @throws WxPayException 参数无效或微信支付调用失败
+   */
+  UserMembershipCardPage listUserCards(
+    String brandId, String openId, String state, Integer offset, Integer limit) throws WxPayException;
 }

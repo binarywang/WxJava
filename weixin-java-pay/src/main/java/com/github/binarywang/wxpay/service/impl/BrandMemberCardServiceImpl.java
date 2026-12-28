@@ -219,4 +219,30 @@ public class BrandMemberCardServiceImpl implements BrandMemberCardService {
       + "&openid=" + SensitiveRequestUtils.encodeQueryValue(openId);
     return decryptCard(GSON.fromJson(payService.getV3WithWechatPaySerial(url), UserMembershipCard.class));
   }
+
+  @Override
+  public UserMembershipCardPage listUserCards(
+    String brandId, String openId, String state, Integer offset, Integer limit) throws WxPayException {
+    requireBrand(brandId);
+    if (StringUtils.isBlank(openId)) {
+      throw new WxPayException("用户OpenID不能为空");
+    }
+    String url = payService.getPayBaseUrl() + "/v3/brand/partner/card-member/user-cards"
+      + "?brand_id=" + SensitiveRequestUtils.encodeQueryValue(brandId)
+      + "&openid=" + SensitiveRequestUtils.encodeQueryValue(openId);
+    if (StringUtils.isNotBlank(state)) {
+      url += "&user_card_state=" + SensitiveRequestUtils.encodeQueryValue(state);
+    }
+    String json = payService.getV3WithWechatPaySerial(url + page(offset, limit));
+    UserMembershipCardPage result = GSON.fromJson(json, UserMembershipCardPage.class);
+    if (result == null) {
+      throw new WxPayException("用户会员卡列表应答为空");
+    }
+    if (result.getData() != null) {
+      for (UserMembershipCard card : result.getData()) {
+        decryptCard(card);
+      }
+    }
+    return result;
+  }
 }

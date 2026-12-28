@@ -234,4 +234,23 @@ public class BrandMemberCardServiceTest {
       "{\"user_information\":{\"common_field_list\":[{\"value\":\"invalid!\"}]}}");
     service.getUserCard("b", "c", "u", "01");
   }
+
+  @Test
+  public void decryptsAllCardsAndAllowsMissingDataOnEmptyPage() throws Exception {
+    configureMerchant();
+    String path = "/v3/brand/partner/card-member/user-cards?brand_id=b&openid=u%2Bx";
+    client.expect("GET_SERIAL", path + "&user_card_state=EFFECTIVE&offset=0&limit=2",
+      "{\"data\":[" + userCardResponse() + "," + userCardResponse() + "],\"offset\":0,\"limit\":2,\"total_count\":2}");
+    UserMembershipCardPage page = service.listUserCards("b", "u+x", "EFFECTIVE", 0, 2);
+    assertEquals(page.getTotalCount().longValue(), 2L);
+    assertDecrypted(page.getData().get(0));
+    assertDecrypted(page.getData().get(1));
+    client.expect("GET_SERIAL", path + "&offset=2&limit=2", "{\"total_count\":2,\"offset\":2,\"limit\":2}");
+    assertNull(service.listUserCards("b", "u+x", null, 2, 2).getData());
+  }
+
+  @Test(expectedExceptions = WxPayException.class)
+  public void requiresOpenIdToListUserCards() throws Exception {
+    service.listUserCards("b", null, null, 0, 20);
+  }
 }
