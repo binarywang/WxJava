@@ -1071,6 +1071,37 @@ dependencies {
     self.assertNotIn(str(self.root), json.dumps(result))
     self.assertEqual(compare_reports(a, fixed)["regressions"], ["pay-notify"])
 
+  def test_trial_interventions_separate_unknown_and_assisted_attempts(self):
+    row = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required",
+               behavior="pass")
+    bundle = self.trial_bundle()
+
+    def attempt(identifier, phase, count, outcome):
+      info = trial_info(identifier, "tool", "offline", phase, bundle, ["java", "pay-notify"], count)
+      rows = [row, dict(row, case="pay-notify", behavior=outcome)]
+      return dict(report(rows, "candidate"), trial=info)
+
+    legacy = attempt("old", "first", None, "pass")
+    self.assertNotIn("interventions", legacy["trial"])
+    independent = attempt("a", "first", 0, "fail")
+    assisted = attempt("b", "first", 2, "pass")
+    repaired = attempt("a", "repair", 1, "pass")
+    result = summarize([legacy, independent, assisted, repaired])
+    self.assertEqual(result["passRate"], 0.833333)
+    first = result["interventions"]
+    self.assertEqual(first["total"], 2)
+    self.assertEqual(first["unrecorded"]["trials"], 1)
+    self.assertEqual(first["unassisted"], {"trials": 1, "passed": 1, "total": 2, "passRate": 0.5})
+    self.assertEqual(first["assisted"]["passRate"], 1)
+    repair = result["repairs"]["interventions"]
+    self.assertEqual(repair["total"], 1)
+    self.assertIsNone(repair["unassisted"]["passRate"])
+    self.assertEqual(repair["assisted"]["trials"], 1)
+    self.assertEqual(result["repairs"]["improvements"], 1)
+    for invalid in (-1, False, "0", 1.5, None):
+      with self.subTest(value=invalid), self.assertRaises(ValueError):
+        summarize([dict(legacy, trial=dict(legacy["trial"], interventions=invalid))])
+
   def test_summarize_repair_denominators_and_absent_pairs(self):
     row = dict(case="java", dependencies=True, scope=True, compile="pass", configuration="not_required")
     group = trial_info("one", "tool", "offline", "first", self.trial_bundle(), ["java"])

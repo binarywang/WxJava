@@ -540,17 +540,20 @@ def task_digest(cases):
 
 
 def validate_trial(info, cases):
-  if (not isinstance(info, dict) or set(info) != {"id", "agent", "network", "attempt", "bundleSha256", "taskSha256"}
+  if (not isinstance(info, dict) or set(info) - {"interventions"} != {
+      "id", "agent", "network", "attempt", "bundleSha256", "taskSha256"}
       or info["attempt"] not in ("first", "repair") or info["network"] not in ("offline", "online")
       or not all(isinstance(info[k], str) and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}", info[k])
                  for k in ("id", "agent"))
       or not isinstance(info["bundleSha256"], str) or not re.fullmatch("[0-9a-f]{64}", info["bundleSha256"])
       or info["taskSha256"] != task_digest(cases)):
     raise ValueError("请核对实测编号、Agent 标签、网络条件、交付轮次、文档包和任务版本")
+  if "interventions" in info and (type(info["interventions"]) is not int or info["interventions"] < 0):
+    raise ValueError("人工干预次数必须是非负整数，未记录时请省略 --interventions")
   return info
 
 
-def trial_info(identifier, agent, network, attempt, bundle, cases):
+def trial_info(identifier, agent, network, attempt, bundle, cases, interventions=None):
   if not bundle or not bundle.is_file():
     raise ValueError("实测需要 --bundle 指定使用的离线文档包")
   try:
@@ -563,8 +566,11 @@ def trial_info(identifier, agent, network, attempt, bundle, cases):
   with bundle.open("rb") as stream:
     for chunk in iter(lambda: stream.read(65536), b""):
       digest.update(chunk)
-  return validate_trial({"id": identifier, "agent": agent, "network": network, "attempt": attempt,
-                         "bundleSha256": digest.hexdigest(), "taskSha256": task_digest(cases)}, cases)
+  info = {"id": identifier, "agent": agent, "network": network, "attempt": attempt,
+          "bundleSha256": digest.hexdigest(), "taskSha256": task_digest(cases)}
+  if interventions is not None:
+    info["interventions"] = interventions
+  return validate_trial(info, cases)
 
 
 def validated_cases(data):
@@ -608,7 +614,7 @@ def summarize(reports):
     if "trial" not in data:
       raise ValueError("汇总只接受带实测条件的候选报告")
     info = data["trial"]
-    shared = {k: v for k, v in info.items() if k not in ("id", "attempt")}
+    shared = {k: v for k, v in info.items() if k not in ("id", "attempt", "interventions")}
     shared["rubricVersion"] = data["rubricVersion"]
     if conditions is not None and shared != conditions:
       raise ValueError("评分规则、Agent、网络条件、文档包或任务集合不同，请分组统计")
@@ -648,16 +654,31 @@ def summarize(reports):
     }
 
   def counts(passed, total):
-    return {"passed": passed, "total": total, "passRate": round(passed / total, 6)}
+    return {"passed": passed, "total": total, "passRate": round(passed / total, 6) if total else None}
+
+  def interventions(group):
+    # A single intervention can affect several cases. Classify the entire attempt together.
+    buckets = {name: [] for name in ("unassisted", "assisted", "unrecorded")}
+    total = 0
+    for data in group.values():
+      n = data["trial"].get("interventions")
+      bucket = "unrecorded" if n is None else "assisted" if n else "unassisted"
+      buckets[bucket].append(data)
+      total += n or 0
+    result = {"total": total}
+    for name, trials in buckets.items():
+      result[name] = {"trials": len(trials), **counts(sum(t["passed"] for t in trials), len(trials) * len(successes))}
+    return result
 
   total = len(first) * len(successes)
   passed = sum(successes.values())
   combined = sum(changes.values(), Counter())
-  repairs = {"trials": len(repair), **outcomes(combined, len(repair) * len(successes), total - passed),
+  repairs = {"trials": len(repair), "interventions": interventions(repair),
+             **outcomes(combined, len(repair) * len(successes), total - passed),
              "byCase": {case: outcomes(changes[case], len(repair), len(first) - n)
                         for case, n in sorted(successes.items())}}
   return {"kind": "first-delivery", "sdkVersion": version(), **conditions, "trials": len(first),
-          **counts(passed, total),
+          **counts(passed, total), "interventions": interventions(first),
           "byCase": {case: counts(n, len(first)) for case, n in sorted(successes.items())},
           "failures": dict(sorted(failures.items())), "repairs": repairs}
 
@@ -746,6 +767,7 @@ if __name__ == "__main__":
   trial_args.add_argument("--attempt", choices=("first", "repair"))
   trial_args.add_argument("--bundle", type=Path, help="Agent 使用的文档包 ZIP")
   trial_args.add_argument("--network", choices=("offline", "online"))
+  grade_args.add_argument("--interventions", type=int, help="本轮实测的人工干预次数，未记录时省略")
   aggregate = actions.add_parser("summarize", help="按用例汇总首轮结果，单独统计修复")
   aggregate.add_argument("reports", type=Path, nargs="+")
   reference_args = actions.add_parser("baseline")
@@ -799,9 +821,11 @@ if __name__ == "__main__":
     prepare(args.directory, cases=cases)
   elif args.action == "score":
     trial = None
-    if any(value is not None for value in (args.trial_id, args.agent, args.network, args.attempt, args.bundle)):
+    fields = (args.trial_id, args.agent, args.network, args.attempt, args.bundle, args.interventions)
+    if any(value is not None for value in fields):
       try:
-        trial = trial_info(args.trial_id, args.agent, args.network, args.attempt, args.bundle, cases)
+        trial = trial_info(args.trial_id, args.agent, args.network, args.attempt, args.bundle, cases,
+                           args.interventions)
       except (ValueError, OSError) as error:
         parser.error(str(error))
     raise SystemExit(not score(args.directory, cases, "candidate", args.report, trial))
