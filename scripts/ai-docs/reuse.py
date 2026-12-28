@@ -190,13 +190,15 @@ def inspect_boot(source, relative, applications):
       row.update(status="candidate", base=package[1])
 
 
-def inspect_java(path, relative, scenarios, *, applications=None):
+def inspect_java(path, relative, scenarios, *, applications=None, routes=None):
   try:
     raw = path.read_text(encoding="utf-8")
   except (UnicodeError, OSError):
     if applications is not None and len(applications) < 2:
       applications.append({"status": "unreadable"})
     return
+  if routes is not None:
+    routes.collect(raw, relative)
   boot = applications is not None and "SpringBootApplication" in raw
   if not boot and "Wx" not in raw:
     return

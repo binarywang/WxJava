@@ -132,6 +132,9 @@ def handoff(result, *, env_checklist=False):
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
     if step.get("template"):
       template = step["template"]
+      for route in template.get("routeChecks", []):
+        lines.append(f"- 模板路由 `{route['method']} {route['path']}` 匹配到 {route['count']} 处已有映射。"
+                     "核对 `template.routeChecks` 中的入口、请求条件和实际装配，优先复用。")
       if template.get("mergeChecks"):
         checks = template["mergeChecks"]
         total = sum(row["count"] for row in checks)

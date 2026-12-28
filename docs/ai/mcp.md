@@ -79,7 +79,7 @@ python3 -m venv .venv-wxjava
 | check_configuration_keys | `{"keys":["wx.miniapp.appid"]}` | Starter 元数据来源 |
 | preflight_scenario | `{"scenario":"miniapp-login"}` | 用导出的 JAR [编译场景示例](onboarding.md#场景编译预检)并定位错误行。另传 `"template":"main"` 或 `"template":"all"` 可[预检业务模板](templates/README.md#用业务项目的依赖预检) |
 
-合并前查看 `steps[].template.mergeChecks`，[核对同名文件](onboarding.md#合并前核对同名文件)，避免覆盖已有代码。
+合并前查看 `steps[].template.routeChecks`，[核对已有请求映射](onboarding.md#核对已有请求映射)。再查看 `steps[].template.mergeChecks`，[核对同名文件](onboarding.md#合并前核对同名文件)，避免覆盖已有代码。
 
 当 `plan_integration` 返回 `steps[].template.javaPackage` 时，先按[启动模块包名建议](onboarding.md#从启动模块选择-java-包名)核对组件扫描范围，再将该值同时传给 `get_example` 和 `preflight_scenario` 的 `java_package`。例如 `{"scenario":"miniapp-login","template":"all","java_package":"com.shop.wechat"}`。
 

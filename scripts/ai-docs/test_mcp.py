@@ -36,6 +36,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
             export = await self.call(session, "get_example", scenario="miniapp-login", template="service",
                                      java_package=package)
             self.assertIn("package com.shop.wechat;", export["files"][0]["content"])
+            handler = app.with_name("UserAuth.java")
+            handler.write_text('package com.shop; import org.springframework.web.bind.annotation.*; '
+                               '@RestController @RequestMapping("/wechat/miniapp") class UserAuth { '
+                               '@PostMapping("/login") public void login() {} }')
+            try:
+              existing = await self.call(session, "plan_integration", topic="miniapp-login", answers={})
+              route, = existing["steps"][0]["template"]["routeChecks"]
+              self.assertEqual(route["matches"], [{"file": "src/main/java/com/shop/UserAuth.java", "line": 1}])
+            finally:
+              handler.unlink()
             service = project / export["files"][0]["path"]
             service.parent.mkdir(parents=True, exist_ok=True)
             service.write_text(export["files"][0]["content"])

@@ -16,8 +16,9 @@ if __package__:
   from .preflight import adapt_notification, preflight
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
+  from .routes import RouteChecks
   from .templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
-                          starter_for, suggestion, valid_package)
+                          starter_for, suggestion, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
@@ -32,8 +33,9 @@ else:
   from preflight import adapt_notification, preflight
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
+  from routes import RouteChecks
   from templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
-                          starter_for, suggestion, valid_package)
+                          starter_for, suggestion, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,7 +62,8 @@ def package_selection(applications):
   return {**item, "javaPackage": package}
 
 
-def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, agent_id_type=None):
+def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, routes,
+               agent_id_type=None):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
@@ -103,7 +106,8 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     elif path.suffix == ".java":
       main = startup and parts[:3] == ("src", "main", "java")
       for scenario, rank, hit in inspect_java(path, relative.as_posix(), scenarios,
-                                              applications=applications if main else None):
+                                              applications=applications if main else None,
+                                              routes=routes if parts[:3] == ("src", "main", "java") else None):
         rows = ranked[scenario]
         rows.append((rank, hit))
         rows.sort(key=lambda item: (item[0], item[1]["file"]))
@@ -530,11 +534,18 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                   "preflight": {k: v for k, v in test.items() if k in ("status", "diagnostics", "next")},
                   "examples": examples,
                   "acceptance": page.partition("## 验收")[2].strip()})
+  selection = [step["scenario"] for step in steps]
+  modes = {}
+  if "miniapp-phone" in selection and "miniapp-login" not in selection:
+    if tenant_phone or step_dependencies["miniapp-phone"]["artifact"] == starter_for("ma"):
+      modes["miniapp-phone"] = "multi"
+  specs = {name: template_spec(name, selection, modes.get(name)) for name in selection
+           if available(root, name, selection, modes.get(name))}
+  routes = RouteChecks(root, specs if selected else {})
   reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings,
-                               agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
+                               routes=routes, agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
-  selection = [step["scenario"] for step in steps]
   if topic == "messaging" and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
     notes.append("所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证商户回调和用户消息")
     payment_flow = []
@@ -544,15 +555,16 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   for step in steps:
     name = step["scenario"]
     item = step_dependencies[name]
-    mode = ("multi" if name == "miniapp-phone" and (tenant_phone or item["artifact"] == starter_for("ma"))
-            and "miniapp-login" not in selection else None)
-    if available(root, name, selection, mode):
+    mode = modes.get(name)
+    if name in specs:
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
       package = evidence.get("packageSelection", {}).get("javaPackage")
       if package:
         step["template"]["javaPackage"] = package
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow
+      if routes.matches(name):
+        step["template"]["routeChecks"] = routes.matches(name)
       if evidence.get("templateFiles"):
         checks = merge_checks(root, name, selection, mode, step["template"], evidence["startupModule"],
                               evidence["templateFiles"])
@@ -588,6 +600,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
+  if any(step.get("template", {}).get("routeChecks") for step in steps):
+    notes.append("发现与模板重合的请求映射，请按 template.routeChecks 核对已有入口及其生效条件，避免重复注册")
   if any(step.get("template", {}).get("mergeChecks") for step in steps):
     notes.append("所选模块存在与模板同名的 Java 文件，请逐项核对 template.mergeChecks，优先复用并保留已有修改")
   file_checks = []

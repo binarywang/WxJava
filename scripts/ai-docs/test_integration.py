@@ -17,6 +17,7 @@ from local_sdk import LocalSdk, types
 from preflight import adapt_notification, preflight
 from plan import plan
 from reuse import targets
+from routes import routes
 from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose, export_template, junit_test
 
 
@@ -1514,6 +1515,93 @@ class IntegrationTests(unittest.TestCase):
       sdk = LocalSdk(fixture_classpath(root))
       sdk.javap = None
       self.assertEqual(check()["status"], "review")
+
+  def test_routes_match_every_controller_template(self):
+    controllers = list((ROOT / "docs/ai/templates").glob("*/*Controller.java"))
+    self.assertEqual(len(controllers), len(TEMPLATES) + 1)
+    for path in controllers:
+      source = path.read_text()
+      with self.subTest(controller=path.stem):
+        expected = [(verb.upper(), route) for verb, route in
+                    re.findall(r'@(Get|Post)Mapping\("([^"]+)"\)', source)]
+        self.assertTrue(expected)
+        self.assertEqual([(verb, route) for verb, route, _ in routes(source)], expected)
+
+  def test_route_checks_find_renamed_handlers_in_selected_modules(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      source = """package shop;
+import org.springframework.web.bind.annotation.*;
+@RestController
+@RequestMapping(path = {"/other", "/wechat/pay/"})
+class Checkout {
+  // @PostMapping("/orders/{id}/jsapi")
+  @GetMapping("/orders/{id}/jsapi") void wrongVerb() {}
+  @RequestMapping(
+    value = {"orders/{internalId}/jsapi", "orders/{second}/jsapi"},
+    headers = "private-marker", method = {RequestMethod.POST, RequestMethod.PUT})
+  void issue() {}
+  @PostMapping(PREFIX + "/orders/{id}/jsapi") void dynamic() {}
+  @PostMapping("/orders/{id}/app") void wrongChannel() {}
+  class Nested { @PostMapping("/orders/{id}/jsapi") void nested() {} }
+}
+"""
+      for name in ("app", "lib", "other"):
+        (root / name).mkdir()
+        (root / name / "pom.xml").write_text("<project/>")
+      for folder in ("app/src/test/java", "lib/src/main/java", "other/src/main/java"):
+        path = root / folder / "shop/Checkout.java"
+        path.parent.mkdir(parents=True)
+        path.write_text(source)
+      def choose(included):
+        return plan(ROOT, root, None, "pay-jsapi", {}, build="app/pom.xml", include_builds=included)
+      self.assertNotIn("routeChecks", choose([])["steps"][0]["template"])
+      result = choose(["lib/pom.xml"])
+      template = result["steps"][0]["template"]
+      self.assertNotIn("mergeChecks", template)
+      self.assertEqual(template["routeChecks"], [
+        {"method": "POST", "path": "/wechat/pay/orders/{orderNo}/jsapi", "count": 1,
+         "matches": [{"file": "lib/src/main/java/shop/Checkout.java", "line": 8}]}])
+      text = handoff(result)["markdown"]
+      self.assertIn("POST /wechat/pay/orders/{orderNo}/jsapi", text)
+      self.assertNotIn("Checkout.java", text)
+      for marker in ("private-marker", "internalId", "second}"):
+        self.assertNotIn(marker, json.dumps(result) + text)
+
+  def test_route_checks_distinguish_verbs_and_limit_locations(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      src = root / "src/main/java/shop"
+      src.mkdir(parents=True)
+      (root / "build.gradle").touch()
+      source = """@org.springframework.stereotype.Controller
+class Webhook {
+  @org.springframework.web.bind.annotation.RequestMapping("/wechat/mp/message")
+  void receive() {}
+}
+"""
+      for i in range(6):
+        (src / f"Webhook{i}.java").write_text(source.replace("Webhook", f"Webhook{i}"))
+      result = plan(ROOT, root, None, "mp-message", {}, review=True)
+      checks = result["steps"][0]["template"]["routeChecks"]
+      self.assertEqual([(row["method"], row["count"], len(row["matches"])) for row in checks],
+                       [("GET", 6, 5), ("POST", 6, 5)])
+
+  def test_mapping_parser_ignores_unresolved_and_unrelated_annotations(self):
+    for prefix in ('@RequestMapping(BASE)', '@RequestMapping(path = BASE + "/x")',
+                   '@RequestMapping(path = (BASE))'):
+      source = ('import org.springframework.web.bind.annotation.*; @RestController ' + prefix +
+                ' class App { @PostMapping("/wechat/pay/notify") void pay() {} }')
+      self.assertEqual(list(routes(source)), [])
+    source = """import org.springframework.web.bind.annotation.*;
+@RestController class Web {
+  String note = "@PostMapping";
+  @other.PostMapping("/wechat/pay/notify") void fake() {}
+  /* @PostMapping("/wechat/pay/notify") */
+}
+class Helper { @GetMapping("/wechat/pay/notify") void fake() {} }
+"""
+    self.assertEqual(list(routes(source)), [])
 
   def test_template_merge_checks_prioritize_target_and_respect_selected_modules(self):
     with tempfile.TemporaryDirectory() as tmp:

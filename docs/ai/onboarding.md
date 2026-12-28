@@ -209,7 +209,24 @@ python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop
 
 工具只在选定模块的 `src/main/java` 查找 Controller 和 Service，在 `src/test/java` 查找测试。按实际账号模式匹配模板，组合流程测试只列在首个步骤。每个角色的 `count` 是命中总数，`matches` 最多列出 5 个相对路径，推荐路径优先。交付清单只汇总数量。
 
-匹配仅依据文件名和路径。没有 `mergeChecks` 时，仍须核对不同类名下的同一路由、非标准源码目录及未扫描的模块。配置文件另看 `fileChecks`。不要直接用独立工程替换业务项目。
+匹配仅依据文件名和路径。没有 `mergeChecks` 时，仍须[核对已有请求映射](#核对已有请求映射)、非标准源码目录及未扫描的模块。配置文件另看 `fileChecks`。不要直接用独立工程替换业务项目。
+
+### 核对已有请求映射
+
+`plan` 和 MCP `plan_integration` 默认检查所选模块的 `src/main/java`，将已有 Spring MVC 入口与当前版本的 Controller 模板比较。命中时查看 `steps[].template.routeChecks`。即使类名不同，类上的 `@RequestMapping("/wechat/pay")` 和方法上的 `@PostMapping("/notify")` 也会匹配支付回调模板。
+
+```json
+{
+  "method": "POST",
+  "path": "/wechat/pay/notify",
+  "count": 1,
+  "matches": [{"file": "src/main/java/com/shop/wechat/BillingEvents.java", "line": 21}]
+}
+```
+
+- 按 `matches` 打开已有方法，核对请求参数、请求头、媒体类型、组件扫描及生效环境。优先复用既有回调的验签、幂等和应答逻辑。仅凭映射重合无法断定应用启动会报错。
+- `method` 和 `path` 来自模板。GET 与 POST 分开检查，未限定方法的 `@RequestMapping` 可命中两者。普通路径变量名不同也会匹配，例如 `{id}` 和 `{orderNo}`。每条模板路由的 `count` 统计命中位置，最多列出 5 处。
+- 只识别首个顶层类直接声明的 Spring `@Controller` 或 `@RestController` 和常见字面量映射。常量拼接、正则变量、通配符、继承、组合注解及动态注册需人工检查。工具会归一化路径边界的斜线，实际匹配规则以应用配置为准。
 
 ### 核对单账号 Starter 的 HTTP 客户端
 
