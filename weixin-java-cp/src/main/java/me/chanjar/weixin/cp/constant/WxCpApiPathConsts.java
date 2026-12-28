@@ -654,6 +654,9 @@ public interface WxCpApiPathConsts {
     /** 挂断 MRA 呼叫。 */
     String MEETING_HANG_UP_MRA = "/cgi-bin/meeting/mra/hangup";
 
+    /** 批量外呼。 */
+    String MEETING_CALL_OUT = "/cgi-bin/meeting/phone/callout";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

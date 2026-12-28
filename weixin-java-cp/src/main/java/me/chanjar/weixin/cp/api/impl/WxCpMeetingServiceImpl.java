@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.api.WxCpMeetingService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
@@ -31,6 +32,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1130,5 +1132,24 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   @Override
   public void hangUpMra(String meetingId, String tmpOpenId) throws WxErrorException {
     sendMeeting(MEETING_HANG_UP_MRA, mraControl(meetingId, tmpOpenId));
+  }
+
+  private JsonObject phoneRequest(String meetingId, List<WxCpMeetingPhone> numbers, int maximum) {
+    JsonObject body = meetingRequest(meetingId);
+    if (numbers == null || numbers.isEmpty() || numbers.size() > maximum) {
+      throw new IllegalArgumentException("请提供1到" + maximum + "个电话号码");
+    }
+    for (WxCpMeetingPhone number : numbers) {
+      if (number == null || number.getArea() == null || number.getArea() < 1 || StringUtils.isBlank(number.getPhone())) {
+        throw new IllegalArgumentException("须填写国家或地区代码和电话号码");
+      }
+    }
+    body.add("phone_numbers", WxCpGsonBuilder.create().toJsonTree(numbers));
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingCallout callOut(String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
+    return postMeeting(MEETING_CALL_OUT, phoneRequest(meetingId, numbers, 50), WxCpMeetingCallout.class);
   }
 }

@@ -4,6 +4,7 @@ import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeeting;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingAttendees;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCallout;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingControlSettings;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCreateResult;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingCustomerLinks;
@@ -22,6 +23,7 @@ import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraAddress;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingMraStatus;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingNickname;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingParticipant;
+import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingPhone;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingQuality;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRealtimeAttendees;
 import me.chanjar.weixin.cp.bean.oa.meeting.WxCpMeetingRecordFile;
@@ -1134,5 +1136,19 @@ public interface WxCpMeetingService {
    */
   default void hangUpMra(String meetingId, String tmpOpenId) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现挂断 MRA 呼叫");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98823">批量外呼</a>。
+   * 支持会前或会中外呼，网络研讨会暂不支持。提交后可查询状态或接收外呼状态事件。
+   *
+   * @param meetingId 会议ID
+   * @param numbers 电话号码和区号列表，可选填分机号，单次最多50路
+   * @return 已发起呼叫的号码及其状态、未通过校验的号码
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingCallout callOut(String meetingId, List<WxCpMeetingPhone> numbers) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现批量外呼");
   }
 }
