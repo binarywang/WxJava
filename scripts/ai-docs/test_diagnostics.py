@@ -949,6 +949,28 @@ dependencies {
         self.assertEqual(detail["file"], expected)
         self.assertGreater(detail["line"], 0)
 
+  def test_mp_proxy_before_client_initialization(self):
+    self.assert_optional_exercise("http-proxy", "MpProxy", "ProxySettings", "代理", [
+      ("config.getAppId().trim()", "config.getAppId()"),
+      ("proxy.host.trim()", "proxy.host"),
+      ("host.length() > 253", "false"),
+      ("host.length() > 253", "host.length() >= 253"),
+      ("port < 1", "port < 0"),
+      ("port > 65535", "port > 65536"),
+      ("port > 65535", "port >= 65535"),
+      ('split("[.]", -1)', 'split("[.]")'),
+      ("label.length() > 63", "false"),
+      ('label.startsWith("-")', "false"),
+      ('label.endsWith("-")', "false"),
+      ("[A-Za-z0-9-]+", "[A-Za-z0-9_-]+"),
+      ("config.setHttpProxyHost(host);", "config.setHttpProxyHost(proxy.host);"),
+      ("config.setHttpProxyPort(port);", "config.setHttpProxyPort(8080);"),
+      ("config.setHttpProxyPort(port);", "config.setHttpProxyPort(port); config.setHttpProxyPassword(null);"),
+      ("mp.setWxMpConfigStorage(config);", ""),
+      ("mp.setWxMpConfigStorage(config);", "mp.setWxMpConfigStorage(config); mp.setWxMpConfigStorage(config);"),
+      ("config.setHttpProxyHost(host);", "mp.setWxMpConfigStorage(config); config.setHttpProxyHost(host);"),
+    ])
+
   def test_platform_auth_consumes_state_before_exchange(self):
     self.assert_optional_exercise("open-authorize", "PlatformAuth", "TenantApprovals", "授权", [
       ("blank(component)", "false"),

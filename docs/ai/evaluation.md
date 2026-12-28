@@ -173,6 +173,17 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/tag-trial --case mp-tags
 
 验收用真实 `WxMpUserTagServiceImpl` 组装请求并解析模拟错误码，核对账号归属、去重顺序、分批确认和重新调度。另用模拟服务验证返回 false、超时及本地写入失败。审阅交付后按[实测流程](#测试实际-agent)用同一用例名评分。CI 保存参考报告 `target/wxjava-reference-mp-tags.json`。上线前按[标签指南](scenarios/mp-tags.md)验证任务串行执行、持久化和失败补偿。
 
+## 公众号 HTTP 正向代理
+
+将生成的 Java 8 Maven 项目 `target/proxy-trial/http-proxy` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/MpProxy.md)复用 [ProxySettings](../../scripts/ai-docs/evaluation/ProxySettings.java) 和已有公众号配置。
+
+```shell
+python3 -B scripts/ai-docs/evaluate.py baseline --case http-proxy
+python3 -B scripts/ai-docs/evaluate.py prepare target/proxy-trial --case http-proxy
+```
+
+验收使用真实 `WxMpServiceImpl` 和 GET 执行器，通过模拟 HTTP 客户端捕获请求，检查代理、初始化顺序和原配置保留情况。按[实测流程](#测试实际-agent)评分。CI 保存参考报告 `target/wxjava-reference-http-proxy.json`。Starter 配置见[接入指南](scenarios/http-proxy.md)。
+
 ## 第三方平台授权
 
 将生成的 Java 8 Maven 项目 `target/auth-trial/open-authorize` 交给 Agent，按[任务说明](../../scripts/ai-docs/evaluation/PlatformAuth.md)复用 [TenantApprovals](../../scripts/ai-docs/evaluation/TenantApprovals.java) 管理租户授权关联。
