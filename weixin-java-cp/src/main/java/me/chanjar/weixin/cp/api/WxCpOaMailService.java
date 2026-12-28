@@ -291,4 +291,19 @@ public interface WxCpOaMailService {
   default WxCpMailVipPage listMailVipMembers(String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持分页查询邮箱高级功能账号");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95512">启用或禁用邮箱账号</a>。
+   * 仅已授权的自建应用可调用，不能禁用超级管理员和企业创建人的邮箱。
+   *
+   * @param userId 成员用户ID，与业务邮箱ID至少指定一项
+   * @param publicEmailId 业务邮箱ID，同时指定时只操作成员邮箱
+   * @param enabled true启用，false禁用
+   * @return 操作结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp setMailboxEnabled(String userId, Long publicEmailId, boolean enabled)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持启用或禁用邮箱账号");
+  }
 }

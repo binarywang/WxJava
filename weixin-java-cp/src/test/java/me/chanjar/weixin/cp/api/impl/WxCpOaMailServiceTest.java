@@ -334,4 +334,18 @@ public class WxCpOaMailServiceTest {
   public void rejectLargeVipPage() throws Exception {
     service.listMailVipMembers(null, 201);
   }
+
+  @Test
+  public void setMailboxEnabled() throws Exception {
+    String url = "https://api.test/cgi-bin/exmail/account/act_email";
+    when(cp.post(url, "{\"userid\":\"member\",\"type\":1}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.setMailboxEnabled("member", 1L, true).success());
+    when(cp.post(url, "{\"publicemail_id\":3000000000,\"type\":2}")).thenReturn("{\"errcode\":0}");
+    assertTrue(service.setMailboxEnabled(null, 3000000000L, false).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requireMailboxTarget() throws Exception {
+    service.setMailboxEnabled(null, null, true);
+  }
 }

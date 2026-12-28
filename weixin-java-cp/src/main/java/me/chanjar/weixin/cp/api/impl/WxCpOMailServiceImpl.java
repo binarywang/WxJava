@@ -29,6 +29,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.common.util.http.SensitiveRequestUtils.encodeQueryValue;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_ACCOUNT_ACT_EMAIL;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
@@ -380,5 +381,19 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
       body.addProperty("limit", limit);
     }
     return post(EXMAIL_VIP_LIST, body, WxCpMailVipPage.class);
+  }
+
+  @Override
+  public WxCpBaseResp setMailboxEnabled(String userId, Long publicEmailId, boolean enabled)
+    throws WxErrorException {
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotBlank(userId)) {
+      body.addProperty("userid", userId);
+    } else {
+      checkMailboxId(publicEmailId);
+      body.addProperty("publicemail_id", publicEmailId);
+    }
+    body.addProperty("type", enabled ? 1 : 2);
+    return post(EXMAIL_ACCOUNT_ACT_EMAIL, body, WxCpBaseResp.class);
   }
 }
