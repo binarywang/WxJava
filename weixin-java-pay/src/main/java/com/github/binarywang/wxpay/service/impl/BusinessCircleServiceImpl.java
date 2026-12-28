@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
+import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorizationEvent;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.RefundResult;
@@ -14,6 +16,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.v3.util.AesUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -143,5 +146,51 @@ public class BusinessCircleServiceImpl implements BusinessCircleService {
     }
     String url = payService.getPayBaseUrl() + "/v3/businesscircle/parkings";
     payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+  }
+
+  private BusinessCircleNotifyData verifiedNotice(String data, SignatureHeader header, String eventType)
+    throws WxPayException {
+    if (header == null || StringUtils.isAnyBlank(data, header.getSerial(), header.getSignature(),
+      header.getNonce(), header.getTimeStamp())) {
+      throw new WxPayException("商圈通知正文和签名头不能为空");
+    }
+    BusinessCircleNotifyData raw;
+    try {
+      raw = parseNotifyData(data, header);
+    } catch (JsonParseException e) {
+      throw new WxPayException("商圈通知格式错误", e);
+    }
+    if (raw == null || StringUtils.isBlank(raw.getId()) || !eventType.equals(raw.getEventType())
+      || !"encrypt-resource".equals(raw.getResourceType()) || raw.getResource() == null
+      || !"AEAD_AES_256_GCM".equals(raw.getResource().getAlgorithm())
+      || !"discount_card".equals(raw.getResource().getOriginalType())) {
+      throw new WxPayException("商圈通知类型或资源不符合预期");
+    }
+    return raw;
+  }
+
+  private <T> T decryptResource(BusinessCircleNotifyData data, Class<T> type) throws WxPayException {
+    BusinessCircleNotifyData.Resource resource = data == null ? null : data.getResource();
+    if (resource == null || StringUtils.isAnyBlank(resource.getNonce(), resource.getCipherText())) {
+      throw new WxPayException("商圈通知缺少加密资源");
+    }
+    try {
+      String json = AesUtils.decryptToString(StringUtils.defaultString(resource.getAssociatedData()),
+        resource.getNonce(), resource.getCipherText(), payService.getConfig().getApiV3Key());
+      return GSON.fromJson(json, type);
+    } catch (GeneralSecurityException | IOException | IllegalArgumentException | JsonParseException e) {
+      throw new WxPayException("商圈通知解密或解析失败", e);
+    }
+  }
+
+  @Override
+  public BusinessCircleNotification<PointsAuthorizationEvent> parseAuthorizationNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    BusinessCircleNotifyData raw = verifiedNotice(data, header, "MALL_AUTH.ACTIVATE_CARD");
+    PointsAuthorizationEvent event = decryptResource(raw, PointsAuthorizationEvent.class);
+    if (event == null || StringUtils.isAnyBlank(event.getOpenId(), event.getMchid(), event.getCode(), event.getAuthType())) {
+      throw new WxPayException("商圈授权结果缺少会员或授权信息");
+    }
+    return new BusinessCircleNotification<>(raw, event);
   }
 }

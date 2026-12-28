@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotification;
 import com.github.binarywang.wxpay.bean.businesscircle.BusinessCircleNotifyData;
 import com.github.binarywang.wxpay.bean.businesscircle.PaidResult;
 import com.github.binarywang.wxpay.bean.businesscircle.ParkingStatusRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorization;
+import com.github.binarywang.wxpay.bean.businesscircle.PointsAuthorizationEvent;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsCommitResult;
 import com.github.binarywang.wxpay.bean.businesscircle.PointsNotifyRequest;
 import com.github.binarywang.wxpay.bean.businesscircle.RefundResult;
@@ -28,6 +30,14 @@ public interface BusinessCircleService {
    */
   void notifyPoints(PointsNotifyRequest request) throws WxPayException;
 
+  /**
+   * 解析原始通知。仅在传入签名头时验签，接收微信支付回调应优先使用对应的验签解密方法。
+   *
+   * @param data 原始通知正文
+   * @param header 微信支付签名头，传null时由调用方自行验签
+   * @return 包含加密资源的通知
+   * @throws WxPayException 验签失败
+   */
   BusinessCircleNotifyData parseNotifyData(String data, SignatureHeader header) throws WxPayException;
 
   PaidResult decryptPaidNotifyDataResource(BusinessCircleNotifyData data) throws WxPayException;
@@ -76,5 +86,20 @@ public interface BusinessCircleService {
    */
   default void syncParking(ParkingStatusRequest request) throws WxPayException {
     throw new UnsupportedOperationException("当前实现不支持商圈会员停车状态同步");
+  }
+
+  /**
+   * 商圈会员积分服务授权结果通知（<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012285836">商户</a>、<a href="https://pay.weixin.qq.com/doc/v3/partner/4012076406">服务商</a>）。
+   * 按通知ID幂等处理。仅开卡时会员尚未授权积分服务。
+   *
+   * @param data 未经修改的原始通知正文
+   * @param header 微信支付签名头，四项均必填
+   * @return 已验签通知及会员开卡、授权类型
+   * @throws WxPayException 验签、解密失败或通知不符合预期
+   * @throws UnsupportedOperationException 当前实现不支持此操作
+   */
+  default BusinessCircleNotification<PointsAuthorizationEvent> parseAuthorizationNotification(
+    String data, SignatureHeader header) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持商圈会员积分服务授权结果通知");
   }
 }
