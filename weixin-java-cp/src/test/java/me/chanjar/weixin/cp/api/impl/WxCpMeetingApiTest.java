@@ -266,4 +266,19 @@ public class WxCpMeetingApiTest {
   public void rejectsUnknownMeetingApproval() throws Exception {
     service.approveEnrollments("01", Collections.singletonList("01"), 0);
   }
+
+  @Test
+  public void approveWebinarEnrollmentsById() throws Exception {
+    expect("/cgi-bin/meeting/webinar/enroll/approve", "{\"handled_count\":1}");
+    WxCpMeetingEnrollmentApproval result = service.approveWebinarEnrollments("01", Arrays.asList("01", "02"), 1);
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("action").getAsInt(), 1);
+    assertEquals(body.get("enroll_id_list").toString(), "[\"01\",\"02\"]");
+    assertEquals(result.getHandledCount().longValue(), 1L);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsUnknownWebinarApproval() throws Exception {
+    service.approveWebinarEnrollments("01", Collections.singletonList("01"), 0);
+  }
 }

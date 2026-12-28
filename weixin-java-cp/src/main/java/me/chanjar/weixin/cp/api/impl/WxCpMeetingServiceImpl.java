@@ -273,4 +273,10 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     String meetingId, List<String> enrollIds, int action) throws WxErrorException {
     return approve(MEETING_APPROVE_ENROLLMENTS, meetingId, enrollIds, action);
   }
+
+  @Override
+  public WxCpMeetingEnrollmentApproval approveWebinarEnrollments(
+    String meetingId, List<String> enrollIds, int action) throws WxErrorException {
+    return approve(MEETING_APPROVE_WEBINAR_ENROLLMENTS, meetingId, enrollIds, action);
+  }
 }

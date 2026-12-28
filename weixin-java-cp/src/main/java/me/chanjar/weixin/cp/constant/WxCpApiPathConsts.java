@@ -477,6 +477,9 @@ public interface WxCpApiPathConsts {
     /** 审批会议报名信息。 */
     String MEETING_APPROVE_ENROLLMENTS = "/cgi-bin/meeting/enroll/approve";
 
+    /** 审批网络研讨会报名信息。 */
+    String MEETING_APPROVE_WEBINAR_ENROLLMENTS = "/cgi-bin/meeting/webinar/enroll/approve";
+
     /**
      * 会议室
      * https://developer.work.weixin.qq.com/document/path/93624

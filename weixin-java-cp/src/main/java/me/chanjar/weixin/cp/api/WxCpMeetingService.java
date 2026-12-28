@@ -260,4 +260,19 @@ public interface WxCpMeetingService {
     String meetingId, List<String> enrollIds, int action) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现审批会议报名信息");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98877">审批网络研讨会报名信息</a>。
+   *
+   * @param meetingId 网络研讨会ID
+   * @param enrollIds 待审批的报名ID列表
+   * @param action 1取消批准并恢复待审批，2拒绝，3批准
+   * @return 成功处理的报名数量
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingEnrollmentApproval approveWebinarEnrollments(
+    String meetingId, List<String> enrollIds, int action) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现审批网络研讨会报名信息");
+  }
 }
