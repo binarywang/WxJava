@@ -36,7 +36,7 @@ public class CpOauthService {
   public URI start(String browser) {
     WxCpConfigStorage config = wx.getWxCpConfigStorage();
     String corpId = config.getCorpId();
-    Long agentId = config.getAgentId();
+    Long agentId = agentId(config);
     if (blank(corpId) || agentId == null || blank(browser)) {
       throw new IllegalStateException("企业应用或浏览器会话不可用");
     }
@@ -54,13 +54,19 @@ public class CpOauthService {
   public boolean complete(String browser, String state, String code) throws WxErrorException {
     WxCpConfigStorage config = wx.getWxCpConfigStorage();
     String corpId = config.getCorpId();
-    Long agentId = config.getAgentId();
+    Long agentId = agentId(config);
     if (blank(corpId) || agentId == null || blank(browser) || blank(state) || blank(code)
         || !sessions.consumeState(corpId, agentId, browser, state)) {
       return false;
     }
     WxCpOauth2UserInfo member = wx.getOauth2Service().getUserInfo(code);
     return member != null && !blank(member.getUserId()) && sessions.signIn(browser, corpId, agentId, member.getUserId());
+  }
+
+  private static Long agentId(WxCpConfigStorage config) {
+    // Older SDKs expose Integer. Keep the same Long key on both sides of the redirect.
+    Number id = config.getAgentId();
+    return id == null ? null : id.longValue();
   }
 
   private static boolean blank(String value) {

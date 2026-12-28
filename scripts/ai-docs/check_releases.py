@@ -16,7 +16,8 @@ def resolve(folder, version, project_version):
   app.mkdir()
   coords = f"<groupId>example</groupId><artifactId>shop</artifactId><version>{project_version}</version>"
   modules = {f"<groupId>com.github.binarywang</groupId><artifactId>weixin-java-{name}</artifactId>": source
-             for name, source in (("miniapp", "${wx.version}"), ("mp", "${wx.version}"), ("pay", "${project.version}"))}
+             for name, source in (("miniapp", "${wx.version}"), ("mp", "${wx.version}"),
+                                  ("cp", "${wx.version}"), ("pay", "${project.version}"))}
   # Exercise a named property and the child module's project.version in the same managed model.
   managed = "".join(f"<dependency>{entry}<version>{source}</version></dependency>"
                     for entry, source in modules.items())
@@ -54,7 +55,8 @@ class ReleasedSdkTest(unittest.TestCase):
         self.assertIn(hint, handoff(combined)["markdown"])
     adapted = {}
     for scenario in ("miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-subscribe", "mp-template",
-                     "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify", "pay-refund-query", "pay-refund-notify"):
+                     "mp-oauth", "cp-oauth", "pay-jsapi", "pay-order-query", "pay-refund", "pay-notify",
+                     "pay-refund-query", "pay-refund-notify"):
       with self.subTest(version=version, scenario=scenario):
         result = plan(ROOT, folder, sdk, scenario, {}, build="app/pom.xml", verify=True)
         item, = result["dependencies"]

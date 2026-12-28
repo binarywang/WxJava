@@ -3,6 +3,7 @@ package example.wxjava;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpOauth2UserInfo;
+import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
@@ -20,9 +21,15 @@ public class CpOauthTest {
   private static final String CALLBACK = "/wechat/cp/callback";
   private static final String TARGET = "https://example.org" + CALLBACK;
 
+  private static void select(WxCpService wx, int agentId) {
+    WxCpDefaultConfigImpl config = new WxCpDefaultConfigImpl();
+    config.setCorpId("corp");
+    config.setAgentId(agentId);
+    when(wx.getWxCpConfigStorage()).thenReturn(config);
+  }
+
   private static MockMvc endpoint(WxCpService wx, CpOauthService.Sessions sessions) {
-    when(wx.getWxCpConfigStorage().getCorpId()).thenReturn("corp");
-    when(wx.getWxCpConfigStorage().getAgentId()).thenReturn(7L);
+    select(wx, 7);
     return MockMvcBuilders.standaloneSetup(new CpOauthController(new CpOauthService(wx, sessions))).build();
   }
 
@@ -44,12 +51,12 @@ public class CpOauthTest {
     when(sessions.consumeState("corp", 7L, browser.getId(), state)).thenReturn(true, false);
     mvc.perform(get(CALLBACK).session(new MockHttpSession()).param("state", state).param("code", "ticket"))
         .andExpect(status().isBadRequest());
-    when(wx.getWxCpConfigStorage().getAgentId()).thenReturn(8L);
+    select(wx, 8);
     mvc.perform(get(CALLBACK).session(browser).param("state", state).param("code", "ticket"))
         .andExpect(status().isBadRequest());
     verify(wx.getOauth2Service(), never()).getUserInfo(anyString());
 
-    when(wx.getWxCpConfigStorage().getAgentId()).thenReturn(7L);
+    select(wx, 7);
     when(wx.getOauth2Service().getUserInfo("ticket")).thenReturn(new WxCpOauth2UserInfo().setUserId("member"));
     when(sessions.signIn(browser.getId(), "corp", 7L, "member")).thenReturn(true);
     mvc.perform(get(CALLBACK).session(browser).param("state", state).param("code", "ticket").param("userId", "ignored"))
@@ -90,7 +97,13 @@ public class CpOauthTest {
     MockHttpSession browser = new MockHttpSession();
     mvc.perform(get(CALLBACK).session(browser).param("state", "valid")).andExpect(status().isBadRequest());
     mvc.perform(get(CALLBACK).session(browser).param("code", "ticket")).andExpect(status().isBadRequest());
+    WxCpDefaultConfigImpl incomplete = new WxCpDefaultConfigImpl();
+    incomplete.setCorpId("corp");
+    when(wx.getWxCpConfigStorage()).thenReturn(incomplete);
+    mvc.perform(get(CALLBACK).session(browser).param("state", "valid").param("code", "ticket"))
+        .andExpect(status().isBadRequest());
     verify(sessions, never()).consumeState(any(), any(), any(), any());
+    select(wx, 7);
     mvc.perform(get(CALLBACK).session(browser).param("state", "expired").param("code", "ticket"))
         .andExpect(status().isBadRequest());
     verify(wx, never()).getOauth2Service();

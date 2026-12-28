@@ -27,7 +27,8 @@ class CpOauth {
   static String exchange(WxCpService cp, States states, String browser, String state, String code)
       throws WxErrorException {
     String corpId = cp.getWxCpConfigStorage().getCorpId();
-    Long agentId = cp.getWxCpConfigStorage().getAgentId();
+    Number configuredAgent = cp.getWxCpConfigStorage().getAgentId();
+    Long agentId = configuredAgent == null ? null : configuredAgent.longValue();
     if (blank(corpId) || agentId == null || blank(browser) || blank(state) || blank(code)
         || !states.consume(corpId, agentId, browser, state)) {
       throw new IllegalArgumentException("无效的授权回调");
@@ -45,6 +46,8 @@ class CpOauth {
 }
 ```
 
+`getAgentId()` 在 4.1.0 和 4.8.0 返回 `Integer`，当前源码返回 `Long`。示例通过 `Number` 接收并保留空值，统一用 `Long` 作为会话中的应用标识。不要将较大的应用 ID 截断为 `int`。
+
 跳转前保存企业 ID、应用 ID、原浏览器会话标识、随机 state 和过期时间。回调时从服务端会话取得 `browser`，将原始 state 和 code 传给 `exchange`，由它调用业务系统实现的 `States.consume`。兑换失败时重新发起授权。
 
 按企业 ID 和返回的成员 UserID 查找业务账号，并核对其访问权限。仅返回 OpenID 或外部联系人身份时，不可签发内部会话。
@@ -59,6 +62,8 @@ mvn -f target/cp-login/pom.xml test
 ```
 
 业务系统沿用[企业微信配置](../configuration.md#cp)，实现 [CpOauthService.Sessions](../templates/cp-oauth/CpOauthService.java)。它的 `consumeState` 对应上面的 `States.consume`。访问 `/wechat/cp/login` 发起授权，回调地址固定为业务域名下的 `/wechat/cp/callback`。成功时轮换浏览器会话并跳转站内页面。与 `cp-message` 一起导出时共用一份配置。
+
+项目直接依赖 `weixin-java-cp:4.1.0` 时，省略 `--maven-sdk` 导出源码，复用项目现有的 `WxCpService` 和 Spring MVC 测试依赖。该版本的 `wx-java-cp-spring-boot-starter` 在 Maven 中央仓库无法解析。
 
 ## 验收
 

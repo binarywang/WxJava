@@ -6,11 +6,12 @@
 
 维护者在源码根目录运行 `scripts/ai-docs/check.sh` 生成当前索引后，可单独执行 `python3 -B scripts/ai-docs/check_releases.py`。默认使用仓库的 Maven Wrapper，也可设 `MVN=mvn`。首次运行需要从 Maven 仓库获取指定版本和依赖。脚本只构建临时测试 POM 的 classpath，不读取用户项目或调用微信。
 
-检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序和公众号 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
+检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序、公众号和企业微信 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
 | 小程序登录、JSAPI 下单、支付查单、退款申请、退款查询 | 示例可编译 | 示例可编译 |
+| [公众号网页授权](scenarios/mp-oauth.md)、[企业微信网页授权](scenarios/cp-oauth.md) | 示例可编译 | 示例可编译 |
 | [小程序订阅消息](scenarios/miniapp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md) | 示例可编译 | 示例可编译 |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | `send` 返回 `void`，调整后重新编译验证 | `send` 返回消息 ID，示例可编译 |
 | [小程序手机号](scenarios/miniapp-phone.md) | 缺少 `getPhoneNumber`，提示核对授权流程 | 缺少双参数重载，提示保留 OpenID 校验 |
@@ -40,6 +41,8 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 脚本还会用 Maven 导出的测试 classpath 自动选择 SDK 版本和测试框架，逐文件对比两次导出的内容，并在一次编译中[预检全部 13 个模板](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
 每组的 13 场景工程还会执行一次[真实 Starter 装配测试](templates/README.md#验证真实-starter-装配)。脚本按测试类读取 Surefire XML，确认 33 个 MockMvc 用例与 1 个启动用例均已通过，并核对接入审查能定位启动结果。另导出仅含单个产品的工程，四组分别验证小程序、公众号、支付和企业微信，避免依赖其他产品间接引入的类。
+
+另用 4.8.0、Spring Boot 2 和 TestNG 单独验证企业微信网页登录模板，覆盖旧版 `Integer` 应用 ID、缺失应用 ID 和 Starter 配置绑定。4.1.0 在兼容性回归中只验证 SDK 指南，不要求解析同版企业微信 Starter。
 
 默认和 TestNG 模式还会分别用 Boot 2、Boot 3 加载小程序登录与公众号消息的组合模板，接入评测项目的会话组件。除验证实际 HTTP 客户端、AppID 和两个 Controller 的装配外，还从 Maven 单独导出运行时清单，检查接入规划对两个客户端的判断。测试不监听端口或请求微信。
 

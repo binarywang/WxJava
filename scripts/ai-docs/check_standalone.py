@@ -58,9 +58,9 @@ def check_web_reference(offline):
     print(f"WebLogin reference: {sum(passed.values())} tests OK", flush=True)
 
 
-def check_exported_context(profile, offline, framework):
+def check_exported_context(profile, offline, framework, *, selection=None, version=SDK):
   """Run exactly the files available to users without adding any evaluation fixtures."""
-  selection = {
+  selection = selection or {
     (False, "testng"): ["miniapp-login", "miniapp-subscribe"],
     (False, "junit5"): ["mp-oauth"],  # The complete export also tests callbacks with a token.
     (True, "testng"): ["pay-jsapi", "pay-order-query", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"],
@@ -68,7 +68,7 @@ def check_exported_context(profile, offline, framework):
   }[profile, framework]
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "export"
-    export = compose(ROOT, selection, maven_sdk=SDK, test_framework=framework)
+    export = compose(ROOT, selection, maven_sdk=version, test_framework=framework)
     export_template(export, project)
     args, env = maven(project, profile, offline)
     env.update(WX_MP_APP_ID="ignored", WX_MA_APP_ID="ignored", WX_CP_AGENT_ID="ignored", WX_PAY_MCH_ID="ignored")
@@ -80,7 +80,7 @@ def check_exported_context(profile, offline, framework):
       step, = plan(ROOT, project, None, name, {}, review=True)["steps"]
       require(step["review"]["starterTest"]["execution"]["status"] == "passed",
               f"{name}: review missed the exported Starter test")
-    print(f"Exported Starter: {framework}, {', '.join(selection)}, {sum(passed.values())} tests OK", flush=True)
+    print(f"Exported Starter: {version}, {framework}, {', '.join(selection)}, {sum(passed.values())} tests OK", flush=True)
 
 
 def check_context(profile, offline):
@@ -158,6 +158,7 @@ if __name__ == "__main__":
   options = parser.parse_args()
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
+    check_exported_context(False, options.offline, "testng", selection=["cp-oauth"], version="4.8.0")
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
       check(boot3, options.offline, selected)

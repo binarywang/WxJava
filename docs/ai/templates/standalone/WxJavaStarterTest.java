@@ -167,7 +167,7 @@ public class WxJavaStarterTest {
       // <cp>
       WxCpConfigStorage cp = context.getBean(WxCpService.class).getWxCpConfigStorage();
       assertEquals(cp.getCorpId(), "mock-corp");
-      assertEquals(cp.getAgentId(), Long.valueOf(123));
+      assertEquals(cp.getAgentId().longValue(), 123L);
       assertTrue("mock-only".equals(cp.getCorpSecret()));
       // </cp>
       // <pay>
