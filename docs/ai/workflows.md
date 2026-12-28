@@ -30,6 +30,23 @@
 
 从[授权入口](scenarios/open-authorize.md)为当前租户生成一次性关联标识，回调后持久化平台、租户、授权方及权限。后台任务以租户和授权方为输入，执行时校验有效绑定，再[代公众号调用](scenarios/open-mp.md)或[代小程序调用](scenarios/open-miniapp.md)。撤销授权后使队列中的旧任务失效。用两个租户交换授权方 ID，断言调用前拒绝。
 
+## 商户回调后向用户发送消息
+
+[组合计划](onboarding.md#商户回调后向用户发送消息)适用于已有下单或退款系统，需要新增商户回调和用户通知的项目。保留原系统配置的通知 URL，核实它能路由到相应入口。
+
+1. **确认结果。** [支付回调](templates/pay-notify/PayNotifyService.java)通过验签、解密和订单核对后，在 `Ledger.creditIfPending` 的首次入账事务中写入待通知事件。以商户、订单和事件类型建立唯一约束，主动查单确认也走同一状态转换。
+2. **区分退款状态。** [退款回调](templates/pay-refund-notify/PayRefundNotifyService.java)通过 `Inbox.insertIfAbsent` 幂等保存事件。后台仅在首次确认 `SUCCESS` 的事务中写入成功通知任务。以商户、退款单号和事件类型去重，允许同一订单的多次部分退款。不要把 `ABNORMAL` 或 `CLOSED` 发成退款成功。
+3. **提交后发送。** 回调成功应答只依赖本地处理结果。后台任务按业务事件编号重新读取收件应用的用户绑定、模板和授权，以有权限的服务身份调用消息 Service。付款人的 OpenID 不能跨应用使用。避免在回调内同步请求发送接口。
+4. **处理失败。** 重复回调应得到相同的成功应答，不再创建任务。模拟发送超时或受理后写回失败，检查待核对记录仍然存在。核实消息结果后再决定是否补发，不能再次入账或申请退款。
+
+以下命令验证两个入口能共同装配。模板不包含业务数据库、队列和后台消费者。合入项目后，用实际存储补测并发回调、事务回滚和任务重复投递。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-notify miniapp-subscribe \
+  --maven-sdk 4.8.7.B --dest target/payment-message
+mvn -f target/payment-message/pom.xml test
+```
+
 ## 支付成功后发送企业微信通知
 
 [支付回调](scenarios/pay-notify.md)和查单共用状态转换，在同一事务保存入账记录与待通知任务。以商户、订单和事件类型强制唯一。提交后由后台任务按职责映射企业成员，发送[应用消息](scenarios/cp-message.md)。通知失败只重试消息，不回滚支付。模拟回调重投和通知超时，断言一条入账记录、一条逻辑通知任务，并核对外部发送可能重复的处理策略。

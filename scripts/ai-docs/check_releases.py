@@ -137,6 +137,10 @@ class Subscription {
   def check_release(self, folder, version, failures, project_version="1"):
     sdk = resolve(folder, version, project_version, MODULE_VERSIONS)
     self.check_subscription_results(folder, sdk, version)
+    flow = plan(ROOT, folder, sdk, "处理支付回调后发送公众号订阅通知", {}, build="app/pom.xml", review=True)
+    self.assertEqual([step["scenario"] for step in flow["steps"]], ["pay-notify", "mp-subscribe"])
+    for step in flow["steps"]:
+      self.assertEqual("scenarios" in step["template"], version != "4.1.0")
     if version == "4.1.0":
       with self.assertRaisesRegex(ValueError, "send 返回 void"):
         compose(ROOT, ["mp-template", "mp-subscribe"], maven_sdk="auto", local=sdk)

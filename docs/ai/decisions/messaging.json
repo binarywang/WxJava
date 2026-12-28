@@ -1,14 +1,36 @@
 {
   "start": "recipient",
+  "append": {
+    "delivery": [
+      "!先确认境内普通商户 V3。模板仅提供两个独立入口，需实现事件存储和后台消费。回调事务提交后应答微信，后台按事件去重发送，不在回调内同步推送。",
+      "!从收件应用读取用户绑定、模板和授权，不能跨应用复用付款人 OpenID。模拟重复回调和发送超时，核实只产生一个逻辑任务，发送失败不重复入账或退款。"
+    ]
+  },
   "steps": {
     "recipient": {
-      "question": "消息要发给谁？",
+      "question": "需要哪种消息流程或收件人？",
       "options": {
+        "payment-event": ["接收商户回调后向用户发送成功通知", "@event"],
         "member": ["企业成员", "cp-message"],
         "robot": ["已配置机器人的企业微信群", "cp-robot"],
         "subscriber": ["已订阅的小程序用户", "miniapp-subscribe"],
         "follower": ["公众号用户", "@direction"],
         "personal": ["个人微信群", "!不要把企业微信群机器人当作个人微信群发信接口。先确认产品能力。"]
+      }
+    },
+    "event": {
+      "question": "哪个商户回调触发通知？仅适用于境内普通商户 V3。",
+      "options": {
+        "paid": ["支付成功", "pay-notify", "!验签解密并核对商户、订单和金额，在首次入账的同一事务写入唯一待通知事件。查单与回调共用状态转换。", "@delivery"],
+        "refunded": ["退款成功", "pay-refund-notify", "!验签解密并核对原单和退款金额。仅首次确认 SUCCESS 时按商户和退款单号写入唯一成功事件，ABNORMAL 和 CLOSED 不发送成功消息。", "@delivery"]
+      }
+    },
+    "delivery": {
+      "question": "用户在哪个应用接收消息？",
+      "options": {
+        "miniapp-subscribe": ["小程序订阅消息", "miniapp-subscribe"],
+        "mp-subscribe": ["公众号订阅通知", "mp-subscribe"],
+        "mp-template": ["公众号模板消息", "mp-template"]
       }
     },
     "direction": {

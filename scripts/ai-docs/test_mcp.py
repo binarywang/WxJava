@@ -169,6 +169,17 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
     messaging = await self.call(session, "plan_integration", topic="messaging", answers={"recipient": "subscriber"})
     self.assertEqual(messaging["steps"][0]["template"]["path"], "templates/miniapp-subscribe")
+    phrase = "处理退款回调后推送公众号订阅通知"
+    flow = await self.call(session, "search_capability", query=phrase)
+    expected = ["pay-refund-notify", "mp-subscribe"]
+    self.assertEqual([row["id"] for row in flow["matches"]], expected)
+    selection = await self.call(session, "guide_integration", topic=flow["topic"], answers=flow["answers"])
+    self.assertEqual(selection["scenarios"], expected)
+    combined = await self.call(session, "plan_integration", topic=phrase, answers={})
+    self.assertEqual(combined["steps"][0]["template"]["scenarios"], expected)
+    export = await self.call(session, "get_example", scenario=expected[0], include_scenarios=expected[1:],
+                             template="all", maven_sdk="4.8.7.B")
+    self.assertEqual(export["scenarios"], expected)
     notice = await self.call(session, "get_example", scenario="miniapp-subscribe", template="service")
     self.assertIn("getSubscribeService().sendSubscribeMsg", notice["files"][0]["content"])
     template = await self.call(session, "get_example", scenario="mp-template", template="service")

@@ -355,10 +355,52 @@ class IntegrationTests(unittest.TestCase):
         result = plan(ROOT, None, None, phrase, {})
         self.assertEqual(set(result["choices"]), {callback, "miniapp-subscribe", "mp-subscribe", "mp-template"})
         self.assertNotIn("steps", result)
-    for phrase, other in (("小程序支付和订阅消息", "pay-jsapi"), ("处理支付回调后发送小程序订阅消息", "pay-notify"),
+    for phrase, other in (("小程序支付和订阅消息", "pay-jsapi"), ("处理支付回调或发送小程序订阅消息", "pay-notify"),
                           ("申请退款后给用户发小程序订阅消息", "pay-refund"), ("退款回调和小程序订阅消息", "pay-refund-notify")):
       with self.subTest(phrase=phrase):
         self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {other, "miniapp-subscribe"})
+
+  def test_explicit_callback_then_customer_message(self):
+    for event, callback, prefix in (("paid", "pay-notify", "处理支付回调后"),
+                                    ("refunded", "pay-refund-notify", "接收微信支付 V3 退款成功通知后，给用户")):
+      for delivery, label in (("miniapp-subscribe", "小程序订阅消息"), ("mp-subscribe", "公众号订阅通知"),
+                              ("mp-template", "公众号模板消息")):
+        with self.subTest(event=event, delivery=delivery):
+          expected = [callback, delivery]
+          phrase = prefix + "发送" + label
+          answers = dict(recipient="payment-event", event=event, delivery=delivery)
+          result = plan(ROOT, None, None, phrase, {})
+          self.assertEqual(result, plan(ROOT, None, None, "messaging", answers))
+          self.assertEqual([s["scenario"] for s in result["steps"]], expected)
+          self.assertEqual([d["module"] for d in result["dependencies"]], ["pay", delivery.split("-")[0]])
+          for step in result["steps"]:
+            self.assertEqual(step["template"]["scenarios"], expected)
+          checklist = handoff(result)["markdown"]
+          self.assertIn("不在回调内同步推送", checklist)
+          self.assertIn("不能跨应用复用", checklist)
+          self.assertIn("ABNORMAL" if event == "refunded" else "首次入账", checklist)
+          files = compose(ROOT, expected, maven_sdk="4.8.7.B")
+          self.assertEqual(len(files["starters"]), 2)
+          self.assertEqual(sum(row["role"] == "controller" for row in files["files"]), 2)
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "处理支付回调后发送小程序订阅消息", answers)
+    for phrase in ("服务商支付回调后发送小程序订阅消息", "微信支付 V2 回调后发送公众号模板消息",
+                   "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
+
+  def test_customer_message_flow_requires_both_guides(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      for missing in ("pay-refund-notify", "mp-template"):
+        rows = [row for row in catalog["capabilities"] if row["id"] != missing]
+        (docs / "capabilities.json").write_text(json.dumps({"capabilities": rows}))
+        for topic, answers in (("退款回调后发送公众号模板消息", {}),
+                               ("messaging", dict(recipient="payment-event", event="refunded", delivery="mp-template"))):
+          with self.assertRaisesRegex(ValueError, "所选版本缺少"):
+            plan(root, None, None, topic, answers)
 
   def test_subscription_messages_select_the_right_product(self):
     for phrase in ("公众号订阅消息", "微信公众号发送订阅通知", "给公众号用户推送订阅消息", "WxMpSubscribeMessage"):

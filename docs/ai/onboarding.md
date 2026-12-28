@@ -122,7 +122,23 @@ MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":
 | 支付成功后给用户发公众号订阅消息 | 用 [mp-subscribe](scenarios/mp-subscribe.md)，核对公众号订阅授权并保存消息 ID |
 | 前端支付成功回调、支付成功通知用户、退款成功通知用户 | 先确认是客户端结果、商户服务端回调，还是发给用户的消息。客户端回调不能替代服务端支付确认 |
 
-只说“订阅消息”时先确认用户在哪个产品订阅。若同时要求“处理支付回调后发送小程序订阅消息”，分别完成回调和发送。服务端先确认交易并记录业务事件，再由通知组件按事件去重发送。发送失败时只核对通知结果，不能重新下单、入账或发起退款。
+只说“订阅消息”时先确认用户在哪个产品订阅。明确要求“处理支付回调后发送小程序订阅消息”时，工具会依次选择商户回调和用户消息。只说“支付成功后发送小程序订阅消息”时，工具复用已确认的业务事件，只选择发送步骤。
+
+### 商户回调后向用户发送消息
+
+先确认是境内普通商户 V3，收件产品和授权方式明确后再组合接入。以下两种方式生成相同的计划。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '处理支付回调后发送小程序订阅消息' --handoff
+python3 -B scripts/ai-docs/wxjava.py plan messaging \
+  --answers '{"recipient":"payment-event","event":"paid","delivery":"miniapp-subscribe"}' --handoff
+```
+
+- `event` 用 `paid` 表示支付成功，用 `refunded` 表示退款成功。两者分别使用 `pay-notify` 和 `pay-refund-notify`，不会新增下单或退款申请。
+- `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe` 或 `mp-template`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
+- MCP 用 `plan_integration` 传入自然语言和空 `answers`，或传入 `topic=messaging` 和上面的答案。若返回 `steps[].template.scenarios`，用第一项作为 `get_example` 的 `scenario`，其余项传给 `include_scenarios`，同时指定 `template=all` 和实际 `maven_sdk`。旧版需要适配时，先分别核对签名并重新预检。
+
+参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。导出工程中的两个入口使用独立的 Mock 业务组件。
 
 明确要求下单并处理回调时，走 `payment` 向导。服务商、子商户、跨境交易和 V2 先核对商户模式及协议。所选版本缺少通知指南时，核对实际 JAR 中的方法与返回类型。
 

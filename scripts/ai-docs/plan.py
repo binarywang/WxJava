@@ -404,6 +404,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     payment_flow = list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
+  if topic == "messaging" and answers.get("recipient") == "payment-event":
+    payment_flow = decision["scenarios"]
+    if not set(payment_flow) <= catalog.keys():
+      raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():
     raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}
@@ -502,6 +506,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   selection = [step["scenario"] for step in steps]
+  if topic == "messaging" and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
+    notes.append("所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证商户回调和用户消息")
+    payment_flow = []
   if not all(available(root, name) for name in payment_flow):
     notes.append("当前版本未提供完整的支付流程模板，请分别核对指南，不要重复下单")
     payment_flow = []
