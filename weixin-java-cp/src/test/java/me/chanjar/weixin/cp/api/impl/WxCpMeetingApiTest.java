@@ -558,4 +558,19 @@ public class WxCpMeetingApiTest {
     service.update(meeting.setInvitees(null));
     assertEquals(body.get("invitees").toString(), "{\"userid\":[\"u1\"]}");
   }
+
+  @Test
+  public void cancelsSingleOccurrenceOrSeries() throws Exception {
+    expect("/cgi-bin/meeting/cancel", "{\"errcode\":0}");
+    service.cancel("01", "02");
+    assertEquals(body.get("meetingid").getAsString(), "01");
+    assertEquals(body.get("sub_meetingid").getAsString(), "02");
+    service.cancel("01");
+    assertEquals(body.toString(), "{\"meetingid\":\"01\"}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void neverCancelsWholeSeriesForBlankOccurrence() throws Exception {
+    service.cancel("01", " ");
+  }
 }

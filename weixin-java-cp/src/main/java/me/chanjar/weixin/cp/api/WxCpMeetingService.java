@@ -54,14 +54,12 @@ public interface WxCpMeetingService {
 
 
   /**
-   * 取消预约会议
-   * 该接口用于取消一个指定的预约会议。
-   * <p>
-   * 请求方式： POST（HTTPS）
-   * 请求地址： https://qyapi.weixin.qq.com/cgi-bin/meeting/cancel?access_token=ACCESS_TOKEN
+   * 取消预约会议（<a href="https://developer.work.weixin.qq.com/document/path/99048">基础功能</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/98153">高级功能</a>）。
+   * 周期性会议会取消整个系列。取消单场请调用 {@link #cancel(String, String)}。
    *
-   * @param meetingId 会议ID
-   * @throws WxErrorException the wx error exception
+   * @param meetingId 已预约的会议ID
+   * @throws WxErrorException 企业微信接口调用失败
    */
   void cancel(String meetingId) throws WxErrorException;
 
@@ -445,5 +443,18 @@ public interface WxCpMeetingService {
    */
   default WxCpMeetingCreateResult createWithResult(WxCpMeeting meeting) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现创建预约会议");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98153">取消预约会议</a>。
+   * 仅取消指定子会议。取消整个系列请调用 {@link #cancel(String)}。
+   *
+   * @param meetingId 会议ID
+   * @param subMeetingId 必填，指定要取消的周期性子会议ID
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default void cancel(String meetingId, String subMeetingId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现取消预约会议");
   }
 }

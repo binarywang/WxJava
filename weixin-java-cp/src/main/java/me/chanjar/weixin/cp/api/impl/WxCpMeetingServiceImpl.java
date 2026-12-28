@@ -500,4 +500,14 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
     }
     return WxCpGsonBuilder.create().fromJson(create(meeting), WxCpMeetingCreateResult.class);
   }
+
+  @Override
+  public void cancel(String meetingId, String subMeetingId) throws WxErrorException {
+    JsonObject body = meetingRequest(meetingId);
+    if (StringUtils.isBlank(subMeetingId)) {
+      throw new IllegalArgumentException("取消单场会议须指定子会议ID");
+    }
+    body.addProperty("sub_meetingid", subMeetingId);
+    cpService.post(cpService.getWxCpConfigStorage().getApiUrl(MEETING_CANCEL), body.toString());
+  }
 }
