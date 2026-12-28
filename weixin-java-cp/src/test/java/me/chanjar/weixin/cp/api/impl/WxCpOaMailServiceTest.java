@@ -61,4 +61,11 @@ public class WxCpOaMailServiceTest {
       .thenReturn("{\"errcode\":0,\"mail_data\":\"Subject: hello\\r\\n\\r\\n内容\"}");
     assertEquals(service.readAppMail("001").getMailData(), "Subject: hello\r\n\r\n内容");
   }
+
+  @Test
+  public void updateAppEmailAlias() throws Exception {
+    when(cp.post("https://api.test/cgi-bin/exmail/app/update_email_alias", "{\"new_email\":\"new@example.org\"}"))
+      .thenReturn("{\"errcode\":0}");
+    assertTrue(service.updateAppEmailAlias("new@example.org").success());
+  }
 }

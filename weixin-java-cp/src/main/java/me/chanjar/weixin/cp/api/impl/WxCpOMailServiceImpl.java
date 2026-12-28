@@ -18,6 +18,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_GET_MAIL_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_READ_MAIL;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Exmail.EXMAIL_APP_UPDATE_EMAIL_ALIAS;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.EXMAIL_APP_COMPOSE_SEND;
 
 /**
@@ -126,5 +127,10 @@ public class WxCpOMailServiceImpl implements WxCpOaMailService {
   @Override
   public WxCpMailContent readAppMail(String mailId) throws WxErrorException {
     return post(EXMAIL_APP_READ_MAIL, required("mail_id", mailId), WxCpMailContent.class);
+  }
+
+  @Override
+  public WxCpBaseResp updateAppEmailAlias(String newEmail) throws WxErrorException {
+    return post(EXMAIL_APP_UPDATE_EMAIL_ALIAS, required("new_email", newEmail), WxCpBaseResp.class);
   }
 }

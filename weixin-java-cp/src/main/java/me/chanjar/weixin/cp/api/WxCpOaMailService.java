@@ -81,4 +81,16 @@ public interface WxCpOaMailService {
   default WxCpMailContent readAppMail(String mailId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持读取应用邮箱邮件原文");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97373">更新应用邮箱账号</a>。
+   * 原账号作为别名继续收信，仅已授权的自建应用可调用。
+   *
+   * @param newEmail 新的应用邮箱地址
+   * @return 更新结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp updateAppEmailAlias(String newEmail) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持更新应用邮箱账号");
+  }
 }
