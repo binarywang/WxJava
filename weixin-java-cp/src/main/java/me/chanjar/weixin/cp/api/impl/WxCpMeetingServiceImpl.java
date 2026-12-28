@@ -981,4 +981,19 @@ public class WxCpMeetingServiceImpl implements WxCpMeetingService {
   public void releaseRooms(String meetingId, List<String> roomIds) throws WxErrorException {
     sendMeeting(MEETING_RELEASE_ROOMS, roomsRequest(meetingId, roomIds));
   }
+
+  private JsonObject roomPage(String field, String name, String cursor, Integer limit) {
+    JsonObject body = new JsonObject();
+    if (name != null) {
+      body.addProperty(field, name);
+    }
+    page(body, cursor, limit, 50);
+    return body;
+  }
+
+  @Override
+  public WxCpMeetingRooms listRooms(String roomName, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = roomPage("meeting_room_name", roomName, cursor, limit);
+    return postMeeting(MEETING_LIST_ROOMS, body, WxCpMeetingRooms.class);
+  }
 }

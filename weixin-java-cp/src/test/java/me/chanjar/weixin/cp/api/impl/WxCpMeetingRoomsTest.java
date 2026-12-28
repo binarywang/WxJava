@@ -40,4 +40,28 @@ public class WxCpMeetingRoomsTest extends WxCpMeetingTestBase {
   public void releaseRoomsRejectsInvalidInput() throws Exception {
     service.releaseRooms("m", Arrays.asList("01", " "));
   }
+
+  @Test
+  public void listRooms() throws Exception {
+    expect("/cgi-bin/meeting/rooms/list", "{\"has_more\":true,\"next_cursor\":\"next\","
+      + "\"meeting_room_list\":[{\"meeting_room_id\":\"01\",\"meeting_room_name\":\"一厅\","
+      + "\"meeting_room_location\":\"二层\",\"account_type\":1,\"active_code\":\"sample\","
+      + "\"participant_number\":50,\"meeting_room_status\":2,\"scheduled_status\":1,"
+      + "\"is_allow_call\":false}]}");
+    WxCpMeetingRooms result = service.listRooms("厅", "page", 50);
+    assertBody("{\"meeting_room_name\":\"厅\",\"cursor\":\"page\",\"limit\":50}");
+    assertTrue(result.getHasMore());
+    assertEquals(result.getNextCursor(), "next");
+    WxCpMeetingRooms.Room room = result.getMeetingRoomList().get(0);
+    assertEquals(room.getMeetingRoomStatus().intValue(), 2);
+    assertEquals(room.getParticipantNumber().longValue(), 50L);
+    assertFalse(room.getIsAllowCall());
+    service.listRooms(null, null, null);
+    assertBody("{}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void listRoomsRejectsInvalidInput() throws Exception {
+    service.listRooms(null, null, 51);
+  }
 }

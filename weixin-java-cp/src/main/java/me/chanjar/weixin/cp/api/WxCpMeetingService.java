@@ -945,4 +945,18 @@ public interface WxCpMeetingService {
   default void releaseRooms(String meetingId, List<String> roomIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前会议服务未实现释放Rooms会议室");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98795">获取Rooms会议室列表</a>。
+   *
+   * @param roomName 可选，会议室名称，支持模糊匹配
+   * @param cursor 上页返回的游标，首页可传null
+   * @param limit 每页数量，默认20，最多50
+   * @return Rooms会议室、账号类型、预订状态及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpMeetingRooms listRooms(String roomName, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前会议服务未实现获取Rooms会议室列表");
+  }
 }
