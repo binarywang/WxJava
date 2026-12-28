@@ -394,8 +394,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       return decision
   if not decision["scenarios"]:
     return decision
-  tenant_phone = answers.get("entry") == "multi-tenant-phone" and topic == "login"
-  if tenant_phone and not set(decision["scenarios"]) <= catalog.keys():
+  tenant_phone = topic == "login" and answers.get("entry") in ("multi-tenant-phone", "multi-tenant-phone-only")
+  if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():
     raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}
   builds = {row["build"]: row for row in diagnosis["projects"]}
@@ -496,7 +496,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   for step in steps:
     name = step["scenario"]
     item = step_dependencies[name]
-    mode = ("multi" if name == "miniapp-phone" and item["artifact"] == starter_for("ma")
+    mode = ("multi" if name == "miniapp-phone" and (tenant_phone or item["artifact"] == starter_for("ma"))
             and "miniapp-login" not in selection else None)
     if available(root, name, selection, mode):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)

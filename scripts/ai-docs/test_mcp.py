@@ -151,6 +151,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])
     self.assertEqual([s["scenario"] for s in combined["steps"]], ["miniapp-login", "miniapp-phone"])
     self.assertEqual(len(combined["dependencies"]), 1)
+    existing = await self.call(session, "search_capability", query="多租户小程序登录已接好，只绑手机号")
+    self.assertEqual([item["id"] for item in existing["matches"]], ["miniapp-phone"])
+    reuse = await self.call(session, "plan_integration", topic=existing["topic"], answers=existing["answers"])
+    step, = reuse["steps"]
+    template = step["template"]
+    phone = await self.call(session, "get_example", scenario=template["scenarios"][0], template="all",
+                            miniapp_mode=template["miniappMode"])
+    self.assertEqual(phone["starter"], "wx-java-miniapp-multi-spring-boot-starter")
+    self.assertEqual(len(phone["files"]), 4)
     multiple = await self.call(session, "search_capability", query="多个小程序登录并绑定手机号")
     self.assertEqual([item["id"] for item in multiple["matches"]], ["multi-tenant", "miniapp-phone"])
     self.assertEqual(multiple["answers"], {"entry": "multi-tenant-phone"})

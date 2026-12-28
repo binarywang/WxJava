@@ -591,6 +591,33 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("configurationExample", dep)
       self.assertTrue(all(step["template"]["status"] == "review" for step in conflict["steps"]))
 
+  def test_multi_tenant_existing_login_only_needs_phone(self):
+    starter = "wx-java-miniapp-multi-spring-boot-starter"
+    for phrase in ("多个小程序已登录，只需要绑定手机号", "多租户小程序登录已接好，只获取手机号",
+                   "多租户，已有小程序登录，只绑手机号", "多个小程序 getPhoneNumber", "多租户小程序获取手机号",
+                   "已有 WxMaMultiServices，只需绑定手机号"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual([s["scenario"] for s in result.get("steps", [])], ["miniapp-phone"])
+        self.assertEqual(result, plan(ROOT, None, None, "login", {"entry": "multi-tenant-phone-only"}))
+        dependency, = result["dependencies"]
+        self.assertEqual(dependency["artifact"], starter)
+        self.assertIn("  ma:", dependency["configurationExample"])
+        step, = result["steps"]
+        self.assertEqual(step["template"]["miniappMode"], "multi")
+        self.assertIn("--miniapp-mode multi", handoff(result)["markdown"])
+    for phrase in ("多个小程序登录还是获取手机号", "第三方平台代多个小程序获取手机号",
+                   "多租户小程序已登录，获取手机号再发订阅消息", "多租户小程序手机号一键登录"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["status"], "question")
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "build.gradle").write_text(
+        "implementation 'com.github.binarywang:wx-java-miniapp-spring-boot-starter:4.8.7.B'")
+      conflict = plan(ROOT, project, None, "多租户小程序获取手机号", {})
+      self.assertEqual(conflict["dependencies"][0]["action"], "review")
+      template = conflict["steps"][0]["template"]
+      self.assertEqual((template["starter"], template["status"]), (starter, "review"))
+
   def test_multi_tenant_template_is_isolated_from_single_account(self):
     starter = "wx-java-miniapp-multi-spring-boot-starter"
     export = compose(ROOT, ["multi-tenant"], maven_sdk="4.8.7.B")
@@ -795,6 +822,8 @@ class IntegrationTests(unittest.TestCase):
         plan(root, None, None, "小程序登录并绑定手机号", {})
       with self.assertRaisesRegex(ValueError, "未匹配完整"):
         plan(root, None, None, "多个小程序登录并绑定手机号", {})
+      with self.assertRaisesRegex(ValueError, "手机号指南"):
+        plan(root, None, None, "多租户小程序获取手机号", {})
 
   def test_miniapp_identity_requests_respect_existing_login(self):
     for phrase in ("小程序登录已接好，只需要绑定手机号", "小程序用户已登录，获取手机号", "小程序获取用户手机号",
