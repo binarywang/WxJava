@@ -19,6 +19,27 @@ def paths(module):
   return [str(target / "classes"), *(target / "ai-classpath.txt").read_text().strip().split(os.pathsep)]
 
 
+def complete_jackson_classpath(dependencies, cache, maven, pom, spring_version):
+  """Add the checker-only core companion when a Starter supplies databind without core."""
+  names = [Path(path).name for entry in dependencies for path in entry.split(os.pathsep)]
+  if any(name.startswith("jackson-core-") and name.endswith(".jar") for name in names):
+    return dependencies
+  versions = {match[1] for name in names
+              if (match := re.fullmatch(r"jackson-databind-(.+)\.jar", name))}
+  if not versions:
+    return dependencies
+  version, = versions
+  core = cache / f"jackson-core-{version}.jar"
+  if not core.is_file():
+    subprocess.run([maven, "-B", "-ntp", "-f", pom, "-Dspring.version=" + spring_version,
+                    "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:copy",
+                    "-Dartifact=com.fasterxml.jackson.core:jackson-core:" + version,
+                    "-DoutputDirectory=" + str(cache)], check=True)
+  if not core.is_file():
+    raise ValueError(f"Missing checker Jackson core: {core}")
+  return [*dependencies, str(core)]
+
+
 def run_tests(folder, dependencies, reports=False):
   classes = folder / "classes"
   classes.mkdir()
@@ -32,7 +53,7 @@ def run_tests(folder, dependencies, reports=False):
                   *listener, "-testclass", ",".join(tests)], check=True)
 
 
-def check_combined(folder, scenarios, web, tests):
+def check_combined(folder, scenarios, web, tests, maven, pom, spring_version):
   """Exercise the combined export and review the actual test reports in a temporary application."""
   result = compose(ROOT, scenarios)
   export_template(result, folder)
@@ -49,6 +70,7 @@ def check_combined(folder, scenarios, web, tests):
                                   "<artifactId>demo</artifactId><version>1</version><dependencies>"
                                   + "".join(dependencies) + "</dependencies></project>")
   cp = folder / "classpath.txt"
+  jars = complete_jackson_classpath(jars, folder.parent / "jackson", maven, pom, spring_version)
   cp.write_text(os.pathsep.join(dict.fromkeys(jars)))
   run_tests(folder, [cp.read_text()], reports=True)
   (folder / "target/junitreports").rename(folder / "target/surefire-reports")
@@ -85,7 +107,9 @@ def check(scenarios):
                         "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
                         "-Dmdep.outputFile=" + str(output)], check=True)
         web[version] = output.read_text().strip()
-      run_tests(folder, [web[version], *starter, *tests])
+      dependencies = complete_jackson_classpath([web[version], *starter, *tests],
+                                                stage / "jackson", maven, pom, version)
+      run_tests(folder, dependencies)
       if scenario == "miniapp-login":
         # Resolve the trusted blank application's Web and test dependencies, never a candidate POM.
         host = stage / "pom.xml"
@@ -97,11 +121,11 @@ def check(scenarios):
         WEB_CLASSPATH.write_text(output.read_text().strip(), encoding="utf-8")
       print(scenario, "MockMvc OK", flush=True)
     if len(scenarios) > 1:
-      classpath, = web.values()
+      (spring_version, classpath), = web.items()
       groups = ([SINGLE_ACCOUNT_TEMPLATES, ["multi-tenant", "miniapp-phone", "mp-message"]]
                 if scenarios == TEMPLATES else [list(scenarios)])
       for index, selection in enumerate(groups):
-        check_combined(stage / f"combined-{index}", selection, classpath, tests)
+        check_combined(stage / f"combined-{index}", selection, classpath, tests, maven, pom, spring_version)
 
 
 if __name__ == "__main__":

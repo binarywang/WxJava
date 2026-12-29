@@ -21,14 +21,15 @@ public class WxStoreServiceContractTest {
   @Test
   public void shouldNotExposeChannelOnlyServices() {
     Assert.assertFalse(Arrays.stream(WxStoreService.class.getMethods())
-      .anyMatch(method -> method.getName().equals("getLeagueProductService")
-        || method.getName().equals("getFinderLiveService")
+      .anyMatch(method -> method.getName().equals("getFinderLiveService")
         || method.getName().equals("getLiveDashboardService")
         || method.getName().equals("getLeadComponentService")));
   }
 
   @Test
-  public void shouldExposeStoreCommerceServices() {
+  public void shouldExposeStoreCommerceServices() throws NoSuchMethodException {
+    Assert.assertEquals(WxStoreService.class.getMethod("getLeagueProductService").getReturnType(),
+      WxStoreLeagueProductService.class);
     Assert.assertTrue(Arrays.stream(WxStoreService.class.getMethods())
       .anyMatch(method -> method.getName().equals("getProductService")));
     Assert.assertTrue(Arrays.stream(WxStoreService.class.getMethods())
