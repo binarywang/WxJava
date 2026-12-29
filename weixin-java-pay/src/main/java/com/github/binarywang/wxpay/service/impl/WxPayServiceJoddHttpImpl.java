@@ -21,6 +21,7 @@ import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
 import com.github.binarywang.wxpay.service.MerchantViolationService;
 import com.github.binarywang.wxpay.service.PayGiftActivityService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
+import com.github.binarywang.wxpay.service.SecurityService;
 import com.github.binarywang.wxpay.service.SmartGuideService;
 import jodd.http.HttpConnectionProvider;
 import jodd.http.HttpRequest;
@@ -357,5 +358,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public MerchantViolationService getMerchantViolationService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 存量商户平台处置通知，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public SecurityService getSecurityService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 安全工具，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

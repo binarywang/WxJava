@@ -2036,4 +2036,12 @@ public interface WxPayService {
   default MerchantViolationService getMerchantViolationService() {
     return new com.github.binarywang.wxpay.service.impl.MerchantViolationServiceImpl(this);
   }
+
+  /**
+   * @return 微信支付安全工具（签名验签与加解密自测）
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default SecurityService getSecurityService() {
+    return new com.github.binarywang.wxpay.service.impl.SecurityServiceImpl(this);
+  }
 }

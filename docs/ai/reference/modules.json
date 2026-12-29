@@ -274,6 +274,7 @@
     "com.github.binarywang.wxpay.service.ProfitSharingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/ProfitSharingService.java",
     "com.github.binarywang.wxpay.service.RealNameService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/RealNameService.java",
     "com.github.binarywang.wxpay.service.RedpackService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/RedpackService.java",
+    "com.github.binarywang.wxpay.service.SecurityService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/SecurityService.java",
     "com.github.binarywang.wxpay.service.SmartGuideService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/SmartGuideService.java",
     "com.github.binarywang.wxpay.service.SubscriptionBillingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/SubscriptionBillingService.java",
     "com.github.binarywang.wxpay.service.TransferService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/TransferService.java",
