@@ -56,6 +56,7 @@ public class WxMaCloudServiceBatch2Test {
     WxCloudCreateSendSmsTaskResult result =
         new WxMaCloudServiceImpl(service).createSendSmsTask(request);
     assertEquals(result.getQueryId(), "q-123");
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(CREATE_SEND_SMS_TASK_URL));
     assertFalse(request.toString().contains("sms-file.csv"));
 
     ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
@@ -102,6 +103,7 @@ public class WxMaCloudServiceBatch2Test {
             .setPhoneCount("100");
     WxMaBaseResponse result = new WxMaCloudServiceImpl(service).report(request);
     assertEquals(result.getErrcode().intValue(), 0);
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(CLOUDBASE_REPORT_URL));
     assertFalse(request.toString().contains("act-1"));
 
     ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
@@ -246,6 +248,7 @@ public class WxMaCloudServiceBatch2Test {
     assertEquals(result.getDataColumn().get(0).getColId(), "appid");
     assertEquals(result.getDataColumn().get(0).getColDataType(), "0");
     assertEquals(result.getDataValue().get(0).getDataValue().get(0), "wx123");
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(GET_STATISTICS_URL));
 
     ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
     verify(service).post(eq(GET_STATISTICS_URL), captor.capture());
