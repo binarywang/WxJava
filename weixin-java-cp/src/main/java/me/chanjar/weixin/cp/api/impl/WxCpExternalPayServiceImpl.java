@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpExternalPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -60,5 +61,35 @@ public class WxCpExternalPayServiceImpl implements WxCpExternalPayService {
     }
     body.add("allow_use_scope", WxCpGsonBuilder.create().toJsonTree(scope));
     post(SET_MERCHANT_USE_SCOPE, body, WxCpBaseResp.class);
+  }
+
+  private JsonObject page(long beginTime, long endTime, String cursor, Integer limit, int maxLimit) {
+    if (beginTime < 0 || endTime < beginTime || endTime - beginTime > 31L * 86400) {
+      throw new IllegalArgumentException("请按时间顺序提供秒级时间戳，跨度不得超过31天");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("begin_time", beginTime);
+    body.addProperty("end_time", endTime);
+    if (cursor != null) {
+      body.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      if (limit < 1 || limit > maxLimit) {
+        throw new IllegalArgumentException("每页记录数须在1至" + maxLimit + "之间");
+      }
+      body.addProperty("limit", limit);
+    }
+    return body;
+  }
+
+  @Override
+  public WxCpExternalPayBills listBills(
+    long beginTime, long endTime, String payeeUserId, String cursor, Integer limit)
+    throws WxErrorException {
+    JsonObject body = page(beginTime, endTime, cursor, limit, 1000);
+    if (payeeUserId != null) {
+      body.addProperty("payee_userid", payeeUserId);
+    }
+    return post(LIST_BILLS, body, WxCpExternalPayBills.class);
   }
 }

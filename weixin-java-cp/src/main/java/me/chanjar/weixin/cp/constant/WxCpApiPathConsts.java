@@ -2620,5 +2620,8 @@ public interface WxCpApiPathConsts {
 
     /** 设置已绑定商户号的使用范围。 */
     String SET_MERCHANT_USE_SCOPE = "/cgi-bin/externalpay/set_mch_use_scope";
+
+    /** 获取对外收款记录。 */
+    String LIST_BILLS = "/cgi-bin/externalpay/get_bill_list";
   }
 }

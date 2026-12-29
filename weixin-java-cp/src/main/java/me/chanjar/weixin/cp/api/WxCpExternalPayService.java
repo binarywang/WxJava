@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
 
 /** 企业微信对外收款。自建应用须配置为对外收款可调用接口的应用。 */
@@ -27,4 +28,21 @@ public interface WxCpExternalPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   void setMerchantUseScope(String mchId, WxCpExternalPayMerchant.Scope scope) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93667">获取对外收款记录</a>。
+   * 可见范围过滤后可能不足一页，须按返回的 next_cursor 续查，直至不再返回游标。
+   *
+   * @param beginTime 开始时间戳，单位秒
+   * @param endTime 结束时间戳，单位秒，与开始时间相隔不超过一个月
+   * @param payeeUserId 收款成员ID，传null查询全部可见成员
+   * @param cursor 上一页游标，首次传null
+   * @param limit 每页最多1000条，允许传null
+   * @return 收款和退款记录及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpExternalPayBills listBills(
+    long beginTime, long endTime, String payeeUserId, String cursor, Integer limit)
+    throws WxErrorException;
 }
