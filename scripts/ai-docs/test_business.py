@@ -1321,6 +1321,55 @@ class Entry {
     for private in ("privateUrl", "private-literal"):
       self.assertNotIn(private, json.dumps(result) + markdown)
 
+  def test_request_callback_source_follows_config_and_url_copies(self):
+    self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void submit(WxPayService pay, WxPayService other) {
+    WxPayConfig privateConfig = pay.getConfig();
+    WxPayConfig copy = privateConfig;
+    String address = privateConfig
+        .getNotifyUrl();
+    String privateAlias = address;
+    privateConfig = other.getConfig();
+    address = privateConfig.getRefundNotifyUrl();
+    refund.setNotifyUrl(privateAlias);
+    pay.refundV3(refund);
+    order.setNotifyUrl(copy.getRefundNotifyUrl());
+    pay.createOrderV3(TradeTypeEnum.APP, order);
+    order.setNotifyUrl(address);
+    pay.createOrderV3(TradeTypeEnum.APP, order);
+    privateAlias = custom();
+    refund.setNotifyUrl(privateAlias);
+    pay.refundV3(refund);
+  }
+}""")
+    refund, changed = self.review("pay-refund")["business"]["sites"]
+    self.assertEqual(refund["callbackSourceMismatch"],
+                     {"configLine": 5, "getterLine": 8, "line": 12, "getter": "getNotifyUrl"})
+    self.assertNotIn("callbackSourceMismatch", changed)
+    order, other = self.review("pay-app")["business"]["sites"]
+    self.assertEqual(order["callbackSourceMismatch"],
+                     {"configLine": 5, "getterLine": 14, "line": 14, "getter": "getRefundNotifyUrl"})
+    self.assertNotIn("callbackSourceMismatch", other)
+    for private in ("privateAlias", "privateConfig"):
+      self.assertNotIn(private, json.dumps([refund, order]))
+
+  def test_request_callback_source_rejects_unrelated_or_replaced_configs(self):
+    for source in ("other.getConfig()", "pay.getConfig(merchant)", "pay.getConfig(merchant, app)",
+                   'pay.getConfig("private-merchant")', 'pay.getConfig(/* merchant */ "appId")',
+                   "selectConfig()", "pay.getConfig(); cfg = other.getConfig()", "pay.getConfig(); cfg = null"):
+      with self.subTest(source=source):
+        self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void submit(WxPayService pay, WxPayService other) {
+    WxPayConfig cfg = SOURCE;
+    request.setNotifyUrl(cfg.getNotifyUrl());
+    pay.refundV3(request);
+  }
+}""".replace("SOURCE", source))
+        site, = self.review("pay-refund")["business"]["sites"]
+        self.assertNotIn("callbackSourceMismatch", site)
+
   def test_request_callback_source_regressions_in_generated_orders(self):
     project = self.root / "shop"
     export_template(compose(ROOT, ["pay-jsapi", "pay-native", "pay-app", "pay-h5"], maven_sdk="4.8.7.B"), project)

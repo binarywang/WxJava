@@ -234,12 +234,17 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
   try:
     raw = path.read_text(encoding="utf-8")
     keyed = None
+    callback_source = None
     if LAUNCH_PREFIX.keys() & scenarios.keys() and not is_test and "createOrderV3" in raw:
       # Keep only known keys locally. Mask them at equal width for the shared call graph.
       keyed = clean(raw, keep_literals=LAUNCH_LITERALS)
       source = re.sub(r'"[a-zA-Z]+"', lambda m: " " * len(m[0]), keyed)
     else:
       source = clean(raw)
+    if (not is_test and "setNotifyUrl" in source and "getConfig" in source
+        and ("pay-refund" in scenarios or not PAY_CHECKOUT.isdisjoint(scenarios))):
+      # Preserve literal arguments in getConfig("...") as a single marker, not an empty argument list.
+      callback_source = clean(raw, keep_literals=LAUNCH_LITERALS if keyed else (), literal_mask="?")
   except (OSError, UnicodeError):
     evidence["unreadable"] += 1
     return
@@ -281,7 +286,7 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
       evidence.setdefault("mpEncryption", {}).setdefault(key, location)
   queries = {}
   for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected, keyed,
-                                  sharing=evidence.get("profitSharing", False)):
+                                  sharing=evidence.get("profitSharing", False), callback_source=callback_source):
     if name in PAY_QUERIES and method is not None:
       queries.setdefault(method, set()).add(name)
     group = "business" if method is not None else "authorizations"

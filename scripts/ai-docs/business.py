@@ -712,8 +712,10 @@ def launch_issues(name, keyed, bounds, offset):
 
 CALLBACK_WRITE = re.compile(
     r"(?<![\w$.])([\w$]+)\s*(?:(=(?!=)|\+=)|\.\s*setNotifyUrl\s*\()\s*")
-CALLBACK_GETTER = re.compile(
-    r"(?:this\s*\.\s*)?([\w$]+)\s*\.\s*getConfig\s*\(\s*\)\s*\.\s*(getRefundNotifyUrl|getNotifyUrl)\s*\(\s*\)")
+CALLBACK_SOURCE = re.compile(
+    r"(?P<field>this\s*\.\s*)?(?P<receiver>[\w$]+)"
+    r"(?P<config>\s*\.\s*getConfig\s*\(\s*\))?"
+    r"(?:\s*\.\s*(?P<getter>getRefundNotifyUrl|getNotifyUrl)\s*\(\s*\))?\s*(?P<end>[;)])")
 
 
 def callback_write(source, bounds, offset, channel, refund):
@@ -726,27 +728,42 @@ def callback_write(source, bounds, offset, channel, refund):
     return None
   request = arg[1]
   wrong = "getNotifyUrl" if refund else "getRefundNotifyUrl"
-  variables = {}
+  configs = {}
+  urls = {}
   setter = None
   for write in CALLBACK_WRITE.finditer(source, bounds.body, offset):
     name, assignment = write.groups()
     if not assignment and name != request:
       continue
-    getter = CALLBACK_GETTER.match(source, write.end(), offset)
-    end = r"\s*;" if assignment else r"\s*\)"
-    value = None
-    if getter and getter[1] == call[1] and getter[2] == wrong and re.match(end, source[getter.end():offset]):
-      value = source.count("\n", 0, getter.start()) + 1
+    value = CALLBACK_SOURCE.match(source, write.end(), offset)
+    config = None
+    issue = None
+    if value and value["end"] == (";" if assignment else ")") and assignment != "+=":
+      receiver = value["receiver"]
+      if value["config"] and receiver == call[1]:
+        if not value["getter"]:
+          config = source.count("\n", 0, value.start()) + 1
+        elif value["getter"] == wrong:
+          issue = {"getter": wrong}
+      elif not value["config"] and not value["field"]:
+        if not value["getter"]:
+          config = configs.get(receiver)
+          issue = urls.get(receiver)
+        elif receiver in configs and value["getter"] == wrong:
+          issue = {"getter": wrong, "configLine": configs[receiver]}
+      if issue and value["getter"]:
+        issue["getterLine"] = source.count("\n", 0, value.start("getter")) + 1
     if assignment:
-      variables[name] = value if assignment == "=" else None
+      configs.pop(name, None)
+      urls.pop(name, None)
+      if config:
+        configs[name] = config
+      if issue:
+        urls[name] = issue
       if name == request:
         setter = None
     else:
-      local = re.match(r"([\w$]+)\s*\)", source[write.end():offset])
-      setter = {"line": source.count("\n", 0, write.start()) + 1}
-      origin = variables.get(local[1]) if local else value
-      if origin:
-        setter.update(getter=wrong, getterLine=origin)
+      setter = {"line": source.count("\n", 0, write.start()) + 1, **(issue or {})}
   return setter
 
 
@@ -787,7 +804,7 @@ def profit_sharing(source, bounds, channel, offset):
   return {"status": status, "line": source.count("\n", 0, marker.start()) + 1}
 
 
-def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sharing=False):
+def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sharing=False, callback_source=None):
   reservations = {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
@@ -810,7 +827,7 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sha
     rule = rule_for(name, scenarios[name])
     observed.update(observations(source, bounds, rule[1]))
     if name in CHANNELS or name == "pay-refund":
-      setter = callback_write(source, bounds, offset, channel, name == "pay-refund")
+      setter = callback_write(callback_source or source, bounds, offset, channel, name == "pay-refund")
       if name in CHANNELS:
         observed.pop("setNotifyUrl", None)
         if setter:

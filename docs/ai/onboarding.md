@@ -640,7 +640,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 
 配置正确时也要核对请求上的 `setNotifyUrl`。普通商户 V3 下单和申请退款在请求地址为空时才使用 SDK 配置。下单使用 `getNotifyUrl()`，退款使用 `getRefundNotifyUrl()`。如果请求取了另一类地址，`review.business.sites[].callbackSourceMismatch` 的 `getterLine` 标出取值行，`line` 标出赋值行。用 Mock 捕获 `createOrderV3` 的第二个参数或 `refundV3` 的请求，分别核对支付和退款入口。
 
-审查只跟踪同一方法内传给 SDK 的简单请求变量，识别同名服务的 `getConfig()` 直接取值或经一个局部变量传入的写法。下单需能识别交易类型。自定义构造器、跨方法赋值和分支实际执行情况需另验。每个步骤的 `gaps.callbackSource` 统计已列出的可疑调用，旧快照缺少该指标时需重新生成。
+审查跟踪同一方法内传给 SDK 的简单请求变量。支持直接从同一服务的无参 `getConfig()` 取值，也支持先用 `WxPayConfig config = pay.getConfig()` 保存配置，再经局部变量传递地址。后一种写法会用 `configLine` 标出最初取得配置的位置。配置或地址变量被重新赋值后，按新来源检查。指定商户的 `getConfig(mchId)` 和 `getConfig(mchId, appId)` 不作默认账号推断。下单需能识别交易类型。自定义构造器、跨方法赋值和分支实际执行情况需另验。每个步骤的 `gaps.callbackSource` 统计已列出的可疑调用，旧快照缺少该指标时需重新生成。
 
 [网站扫码登录模板](scenarios/website-login.md#website)仅核对启动模块中与 `buildQrConnectUrl` 同文件、由 `@Value` 直接引用的模板键。未找到的键计入 `missingKeys`，请核对外部配置。自定义绑定、含占位符的回调地址和生效后的 URI 仍需启动验证。
 
