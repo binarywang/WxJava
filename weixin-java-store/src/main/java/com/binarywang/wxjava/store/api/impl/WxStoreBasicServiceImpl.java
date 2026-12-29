@@ -15,13 +15,21 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_GET_PLAY_INFO;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_INIT_UPLOAD;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.VIDEO_UPLOAD_PART;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Open.GET_DOWNLOAD_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Open.UPLOAD_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Wecom.GET_WECOM_ID_URL;
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.util.List;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
@@ -31,6 +39,9 @@ import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
 import com.binarywang.wxjava.store.bean.image.QualificationFileResponse;
 import com.binarywang.wxjava.store.bean.image.UploadImageResponse;
+import com.binarywang.wxjava.store.bean.open.OpenDownloadUrlParam;
+import com.binarywang.wxjava.store.bean.open.OpenDownloadUrlResponse;
+import com.binarywang.wxjava.store.bean.open.OpenUploadResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopH5UrlResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopInfoResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopQrCodeResponse;
@@ -38,9 +49,13 @@ import com.binarywang.wxjava.store.bean.shop.ShopTagLinkResponse;
 import com.binarywang.wxjava.store.bean.video.VideoPlayInfoResponse;
 import com.binarywang.wxjava.store.bean.video.VideoUploadInitResponse;
 import com.binarywang.wxjava.store.bean.video.VideoUploadPartResponse;
+import com.binarywang.wxjava.store.bean.wecom.WecomIdParam;
+import com.binarywang.wxjava.store.bean.wecom.WecomIdResponse;
 import com.binarywang.wxjava.store.executor.StoreFileUploadRequestExecutor;
 import com.binarywang.wxjava.store.executor.StoreMediaDownloadRequestExecutor;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import org.apache.commons.lang3.StringUtils;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -222,5 +237,86 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
       CLEAR_API_QUOTA, body);
     return ResponseUtils.decode(response, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public WecomIdResponse getWecomId(WecomIdParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getCorpId())) {
+      throw new IllegalArgumentException("param与corpId不能为空");
+    }
+    return shopService.postSensitive(GET_WECOM_ID_URL, JsonUtils.encode(param), WecomIdResponse.class);
+  }
+
+  @Override
+  public OpenDownloadUrlResponse getOpenDownloadUrl(OpenDownloadUrlParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getOpenid()) || StringUtils.isBlank(param.getOrderId())) {
+      throw new IllegalArgumentException("param、openid与orderId不能为空");
+    }
+    return shopService.postSensitive(GET_DOWNLOAD_URL, JsonUtils.encode(param), OpenDownloadUrlResponse.class);
+  }
+
+  @Override
+  public OpenUploadResponse uploadOpenFile(String openid, File file) throws WxErrorException {
+    if (StringUtils.isBlank(openid) || file == null || !file.isFile() || file.length() == 0L) {
+      throw new IllegalArgumentException("openid不能为空且file必须为非空有效文件");
+    }
+    long maxBytes = 50L * 1024 * 1024;
+    if (file.length() > maxBytes) {
+      throw new IllegalArgumentException("上传文件大小不能超过50MB");
+    }
+    byte[] bytes;
+    try (InputStream in = Files.newInputStream(file.toPath());
+         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      byte[] buf = new byte[8192];
+      int n;
+      long total = 0L;
+      while ((n = in.read(buf)) != -1) {
+        total += n;
+        if (total > maxBytes) {
+          throw new IllegalArgumentException("上传文件大小不能超过50MB");
+        }
+        out.write(buf, 0, n);
+      }
+      bytes = out.toByteArray();
+    } catch (IOException e) {
+      throw new WxErrorException(WxError.builder().errorMsg("读取上传文件失败").build(), e);
+    }
+    if (bytes.length == 0) {
+      throw new IllegalArgumentException("上传文件内容不能为空");
+    }
+    return uploadOpenFile(openid, file.getName(), bytes);
+  }
+
+  @Override
+  public OpenUploadResponse uploadOpenFile(String openid, String fileName, byte[] fileBytes)
+    throws WxErrorException {
+    long maxBytes = 50L * 1024 * 1024;
+    if (StringUtils.isBlank(openid) || StringUtils.isBlank(fileName)
+      || fileBytes == null || fileBytes.length == 0 || fileBytes.length > maxBytes) {
+      throw new IllegalArgumentException("openid、fileName不能为空且fileBytes必须在1B到50MB之间");
+    }
+    String url = UPLOAD_URL + "?upload_type=0&openid=" + SensitiveRequestUtils.encodeQueryValue(openid);
+    CommonUploadParam param = CommonUploadParam.fromBytes("file", fileName, fileBytes);
+    try {
+      String json = shopService.executeWithoutLog(CommonUploadRequestExecutor.create(shopService), url, param);
+      OpenUploadResponse decoded = JsonUtils.decodeWithoutLog(json, OpenUploadResponse.class);
+      return decoded == null ? ResponseUtils.internalError(OpenUploadResponse.class) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public OpenUploadResponse uploadOpenFileByUrl(String openid, String fileUrl) throws WxErrorException {
+    if (StringUtils.isBlank(openid) || StringUtils.isBlank(fileUrl)) {
+      throw new IllegalArgumentException("openid与fileUrl不能为空");
+    }
+    String url = UPLOAD_URL + "?upload_type=1";
+    Map<String, String> payload = new LinkedHashMap<>(2);
+    payload.put("openid", openid);
+    payload.put("file_url", fileUrl);
+    return shopService.postSensitive(url, JsonUtils.encode(payload), OpenUploadResponse.class);
   }
 }

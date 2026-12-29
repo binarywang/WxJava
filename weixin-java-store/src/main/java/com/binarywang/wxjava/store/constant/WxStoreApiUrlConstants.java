@@ -772,4 +772,18 @@ public class WxStoreApiUrlConstants {
     /** 获取店铺人群数据 */
     String GET_SHOP_SALE_PROFILE_DATA_URL = "https://api.weixin.qq.com/channels/ec/compass/shop/sale/profile/data/get";
   }
+
+  /** 企业微信关联相关接口 */
+  public interface Wecom {
+    /** 获取关联账号企微 id */
+    String GET_WECOM_ID_URL = "https://api.weixin.qq.com/channels/ec/wecom/get_wecom_id";
+  }
+
+  /** 连接小程序相关接口 */
+  public interface Open {
+    /** 获取文件下载链接 */
+    String GET_DOWNLOAD_URL = "https://api.weixin.qq.com/channels/ec/open/get_download_url";
+    /** 上传资料 */
+    String UPLOAD_URL = "https://api.weixin.qq.com/channels/ec/open/upload";
+  }
 }

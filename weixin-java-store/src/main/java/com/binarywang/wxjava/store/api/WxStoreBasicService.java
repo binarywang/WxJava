@@ -9,6 +9,9 @@ import com.binarywang.wxjava.store.bean.image.StoreImageInfo;
 import com.binarywang.wxjava.store.bean.image.UploadImageV2Response;
 import com.binarywang.wxjava.store.bean.image.StoreImageResponse;
 import com.binarywang.wxjava.store.bean.image.QualificationFileResponse;
+import com.binarywang.wxjava.store.bean.open.OpenDownloadUrlParam;
+import com.binarywang.wxjava.store.bean.open.OpenDownloadUrlResponse;
+import com.binarywang.wxjava.store.bean.open.OpenUploadResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopH5UrlResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopInfoResponse;
 import com.binarywang.wxjava.store.bean.shop.ShopQrCodeResponse;
@@ -16,6 +19,8 @@ import com.binarywang.wxjava.store.bean.shop.ShopTagLinkResponse;
 import com.binarywang.wxjava.store.bean.video.VideoPlayInfoResponse;
 import com.binarywang.wxjava.store.bean.video.VideoUploadInitResponse;
 import com.binarywang.wxjava.store.bean.video.VideoUploadPartResponse;
+import com.binarywang.wxjava.store.bean.wecom.WecomIdParam;
+import com.binarywang.wxjava.store.bean.wecom.WecomIdResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -207,5 +212,123 @@ public interface WxStoreBasicService {
    */
   default WxStoreBaseResponse clearApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
+
+  /**
+   * 获取关联账号企微 id.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wecom/api_shop_get_wecom_openid.html">获取关联账号企微id</a>
+   * </p>
+   *
+   * @param param 查询参数（含 corpId 与可选 userId）
+   * @return 企微关联 id 响应
+   * @throws IllegalArgumentException param为空或corpId为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WecomIdResponse getWecomId(WecomIdParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getWecomId is not implemented");
+  }
+
+  /**
+   * 获取关联账号企微 id.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wecom/api_shop_get_wecom_openid.html">获取关联账号企微id</a>
+   * </p>
+   *
+   * @param corpId 企微企业 corpid（必填）
+   * @param userId 企微成员 userid（选填）
+   * @return 企微关联 id 响应
+   * @throws IllegalArgumentException corpId为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WecomIdResponse getWecomId(String corpId, String userId) throws WxErrorException {
+    WecomIdParam param = new WecomIdParam();
+    param.setCorpId(corpId);
+    param.setUserId(userId);
+    return getWecomId(param);
+  }
+
+  /**
+   * 获取连接小程序文件下载链接.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/miniandstore/basic/api_getdownloadurl.html">获取文件下载链接</a>
+   * </p>
+   *
+   * @param param 查询参数（含 openid 与 orderId）
+   * @return 文件下载链接及过期时间
+   * @throws IllegalArgumentException param、openid或orderId为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default OpenDownloadUrlResponse getOpenDownloadUrl(OpenDownloadUrlParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getOpenDownloadUrl is not implemented");
+  }
+
+  /**
+   * 获取连接小程序文件下载链接.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/miniandstore/basic/api_getdownloadurl.html">获取文件下载链接</a>
+   * </p>
+   *
+   * @param openid  下单用户 openid（必填）
+   * @param orderId 用户下单的订单号（必填）
+   * @return 文件下载链接及过期时间
+   * @throws IllegalArgumentException openid或orderId为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default OpenDownloadUrlResponse getOpenDownloadUrl(String openid, String orderId) throws WxErrorException {
+    OpenDownloadUrlParam param = new OpenDownloadUrlParam();
+    param.setOpenid(openid);
+    param.setOrderId(orderId);
+    return getOpenDownloadUrl(param);
+  }
+
+  /**
+   * 连接小程序上传资料（方式 0：本地文件二进制上传，最大支持 50MB）.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/miniandstore/basic/api_uploadec.html">上传资料</a>
+   * </p>
+   *
+   * @param openid 上传资料的用户 openid（必填）
+   * @param file   待上传的本地文件（必填，不可为空且不超过 50MB）
+   * @return 上传结果（含 media_id）
+   * @throws IllegalArgumentException openid为空、文件不存在/为空或超过50MB时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default OpenUploadResponse uploadOpenFile(String openid, File file) throws WxErrorException {
+    throw new UnsupportedOperationException("uploadOpenFile is not implemented");
+  }
+
+  /**
+   * 连接小程序上传资料（方式 0：字节数组二进制上传，最大支持 50MB）.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/miniandstore/basic/api_uploadec.html">上传资料</a>
+   * </p>
+   *
+   * @param openid    上传资料的用户 openid（必填）
+   * @param fileName  文件名（必填）
+   * @param fileBytes 文件字节内容（必填，不可为空且不超过 50MB）
+   * @return 上传结果（含 media_id）
+   * @throws IllegalArgumentException openid/fileName为空或fileBytes为空/超过50MB时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default OpenUploadResponse uploadOpenFile(String openid, String fileName, byte[] fileBytes)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("uploadOpenFile is not implemented");
+  }
+
+  /**
+   * 连接小程序上传资料（方式 1：文件 URL 上传）.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/miniandstore/basic/api_uploadec.html">上传资料</a>
+   * </p>
+   *
+   * @param openid  上传资料的用户 openid（必填）
+   * @param fileUrl 上传文件的 URL（必填）
+   * @return 上传结果（含 media_id）
+   * @throws IllegalArgumentException openid或fileUrl为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default OpenUploadResponse uploadOpenFileByUrl(String openid, String fileUrl) throws WxErrorException {
+    throw new UnsupportedOperationException("uploadOpenFileByUrl is not implemented");
   }
 }
