@@ -16,6 +16,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class WxMaVodPlaybackAuthorizationTest {
 
@@ -39,6 +41,31 @@ public class WxMaVodPlaybackAuthorizationTest {
     assertEquals(item.getAuthorizerAppid(), "FAKE_FROM");
     assertEquals(item.getAuthorizedTime(), Long.valueOf(2200000000L));
     assertEquals(item.getAuthzExpireTime(), Long.valueOf(0L));
+  }
+
+  @Test
+  public void authorizeDramaMapsRequestAndResponse() throws Exception {
+    String url = "https://api.weixin.qq.com/wxa/sec/vod/authorizedrama";
+    WxMaService service = mock(WxMaService.class);
+    when(service.post(eq(url), anyString())).thenReturn(
+      "{\"errcode\":0,\"errmsg\":\"ok\",\"result\":[{\"drama_id\":100200,\"errcode\":0},"
+        + "{\"drama_id\":100205,\"errcode\":1,\"errmsg\":\"获取剧目100205失败！\"}]}");
+    WxMaVodService vod = new WxMaVodServiceImpl(service);
+    WxMaVodAuthorizeDramaRequest request = WxMaVodAuthorizeDramaRequest.builder()
+      .dramaIds(Arrays.asList(100200L, 100205L))
+      .authorizedAppid("FAKE_TO")
+      .authzExpireTime(0L)
+      .build();
+    WxMaVodDramaAuthorizationResultResponse result = vod.authorizeDrama(request);
+    ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+    verify(service).post(eq(url), body.capture());
+    assertEquals(GsonParser.parse(body.getValue()), GsonParser.parse(
+      "{\"drama_id\":[100200,100205],\"authorized_appid\":\"FAKE_TO\",\"authz_expire_time\":0}"));
+    assertEquals(result.getResult().size(), 2);
+    assertEquals(result.getResult().get(0).getDramaId(), Long.valueOf(100200L));
+    assertEquals(result.getResult().get(1).getErrcode(), Integer.valueOf(1));
+    assertTrue(new WxMaServiceImpl().isSensitiveRequest(url));
+    assertFalse(request.toString().contains("FAKE_TO"));
   }
 
   @Test

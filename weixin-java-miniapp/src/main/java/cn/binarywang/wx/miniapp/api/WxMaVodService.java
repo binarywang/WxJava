@@ -264,6 +264,19 @@ public interface WxMaVodService {
   }
 
   /**
+   * 批量授予剧目的播放权限（官方正文顶部误标 GET，实为带 JSON Body 的 POST 接口，详见错误码 43002/44002）。
+   *
+   * @param request 剧目 ID 列表、被授权方 AppID 和可选到期时间戳
+   * @return 各剧目的授权结果
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/minidrama/authorizedrama/api_authorizedrama.html">微信官方文档</a>
+   */
+  default WxMaVodDramaAuthorizationResultResponse authorizeDrama(WxMaVodAuthorizeDramaRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 authorizeDrama");
+  }
+
+  /**
    * 批量解除剧目的播放授权。
    *
    * @param request 剧目 ID 列表和被授权方 AppID

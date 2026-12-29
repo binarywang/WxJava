@@ -1092,6 +1092,7 @@ public class WxMaApiUrlConstants {
     String GET_COPYRIGHT_AUTHORIZATION_LIST_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcopyrightauthorizationlist";
     String GET_COPYRIGHT_AUTHORIZED_LIST_URL = "https://api.weixin.qq.com/wxa/sec/vod/getcopyrightauthorizedlist";
     String GET_AUTHORIZED_OBJECTS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getauthorizedobjects";
+    String AUTHORIZE_DRAMA_URL = "https://api.weixin.qq.com/wxa/sec/vod/authorizedrama";
     String DEAUTHORIZE_DRAMA_URL = "https://api.weixin.qq.com/wxa/sec/vod/deauthorizedrama";
     String GET_AUTHORIZE_OBJECTS_URL = "https://api.weixin.qq.com/wxa/sec/vod/getauthorizeobjects";
     String AUTHORIZE_APP_URL = "https://api.weixin.qq.com/wxa/sec/vod/authorizeapp";

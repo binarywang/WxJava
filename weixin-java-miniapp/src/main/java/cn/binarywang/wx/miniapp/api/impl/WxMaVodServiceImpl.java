@@ -276,6 +276,11 @@ public class WxMaVodServiceImpl implements WxMaVodService {
   }
 
   @Override
+  public WxMaVodDramaAuthorizationResultResponse authorizeDrama(WxMaVodAuthorizeDramaRequest request) throws WxErrorException {
+    return postVod(AUTHORIZE_DRAMA_URL, request, WxMaVodDramaAuthorizationResultResponse.class);
+  }
+
+  @Override
   public WxMaVodDramaAuthorizationResultResponse deauthorizeDrama(WxMaVodDeauthorizeDramaRequest request) throws WxErrorException {
     return postVod(DEAUTHORIZE_DRAMA_URL, request, WxMaVodDramaAuthorizationResultResponse.class);
   }
