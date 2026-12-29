@@ -20,7 +20,7 @@ if __package__:
   from .templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, normalized, search
+  from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, POST_PAYMENT_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
@@ -38,7 +38,7 @@ else:
   from templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, normalized, search
+  from wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, POST_PAYMENT_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -457,7 +457,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if any(key in answers and answers[key] != value for key, value in inferred.items()):
       raise ValueError("支付需求与向导答案冲突，请核对商户模式、退款和分账选择")
     answers = {**inferred, **answers}
-    if (answers.get("merchant") in ("direct-callbacks", "direct-refund-followup")
+    if (answers.get("merchant") in POST_PAYMENT_FLOWS
         or answers.get("channel", checkout_channel) != checkout_channel):
       raise ValueError("支付入口与原需求冲突，请核对商户模式和支付渠道")
     if answers.get("merchant") == "direct":
@@ -500,8 +500,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       if checkout_channel:
         decision.update(answers=answers, channelHint=checkout_channel)
         if decision["id"] == "merchant":
-          decision["choices"].pop("direct-callbacks", None)
-          decision["choices"].pop("direct-refund-followup", None)
+          for option in POST_PAYMENT_FLOWS:
+            decision["choices"].pop(option, None)
       return decision
   if not decision["scenarios"]:
     return decision
@@ -685,7 +685,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if payment_flow:
     if selection != payment_flow or any(
         step["compatibility"]["strategy"] in ("adapt", "bindingRequired") for step in steps):
-      flow_label = {"direct-callbacks": "支付和退款回调", "direct-refund-followup": "退款查询和退款通知"}.get(
+      flow_label = POST_PAYMENT_FLOWS.get(
         answers.get("merchant"), "商户回调和用户消息" if topic == "messaging" else "收款流程")
       notes.append(f"请先核对账号装配和实际 SDK，按各场景调整后再组合验证{flow_label}")
       payment_flow = []

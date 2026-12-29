@@ -445,7 +445,7 @@ class LoginTest {
     for channel in ("miniapp", "wechat", "jsapi-bound", "existing"):
       steps = payment["channel"]["options"][channel][1:]
       expected.add((*[step for step in steps if not step.startswith("!")], "pay-notify"))
-    for merchant in ("direct-callbacks", "direct-refund-followup"):
+    for merchant in ("direct-callbacks", "direct-refund-followup", "direct-refund-notify"):
       steps = payment["merchant"]["options"][merchant][1:]
       expected.add(tuple(item for item in steps if not item.startswith("!")))
     for event in messaging["event"]["options"].values():
@@ -697,7 +697,8 @@ class LoginTest {
       self.assertIn("src/test/java/example/wxjava/MiniappCheckoutTest.java", result["paths"])
       self.assertIn("src/test/java/example/wxjava/PaymentStatusTest.java", result["paths"])
       self.assertIn("src/test/java/example/wxjava/RefundStatusTest.java", result["paths"])
-      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 5)
+      self.assertIn("src/test/java/example/wxjava/RefundRecoveryTest.java", result["paths"])
+      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 6)
       self.assertEqual(len(list(destination.rglob("*Controller.java"))), len(scenarios))
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)

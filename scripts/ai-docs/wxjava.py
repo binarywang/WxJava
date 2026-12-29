@@ -13,6 +13,13 @@ ROOT = Path(__file__).resolve().parents[2]
 PROFILES = {"codex": ".agents/skills", "claude": ".claude/skills",
             "cursor": ".cursor/skills", "copilot": ".github/skills"}
 RECEIPT = ".wxjava-installed.json"
+# These merchant choices start from an existing payment, without a checkout channel.
+POST_PAYMENT_FLOWS = {
+  "direct-callbacks": "支付和退款回调",
+  "direct-refund-followup": "退款查询和退款通知",
+  "direct-refund-notify": "申请退款和退款通知",
+  "direct-refund-full": "退款申请、查询和通知",
+}
 REFUND_OPERATIONS = ("pay-refund", "pay-refund-query", "pay-refund-notify")
 # Only remove a whole excluded feature clause. “不要申请退款，只查进度” still needs refund context.
 PAY_OPTION = r"(?:退款(?:通知|回调|查询)?|分账)"
@@ -36,6 +43,10 @@ REFUND_QUERY = rf"{READ}(?:单笔|部分)?退款"
 REFUND_LOOKUP = rf"(?:{REFUND_QUERY}(?:状态|结果|进度)?|(?:部分)?退款(?:单|状态|结果|进度)?查询)"
 REFUND_NOTICE = r"(?:接收|处理|监听)?(?:退款(?:结果|状态|成功)?)?(?:异步)?(?:通知|回调)"
 REFUND_JOIN = r"(?:和|与|及|以及|并且?|、|[+]|或者?|还是)"
+REFUND_SUBMISSION = re.compile(
+  rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?:接入|实现|支持)?"
+  rf"(?:申请|发起|提交)(?:部分)?退款(?:[、，,和与及](?P<lookup>{REFUND_LOOKUP}|查询))?"
+  rf"(?P<join>{REFUND_JOIN}){REFUND_NOTICE}[。！!？?]?")
 REFUND_FOLLOWUP = re.compile(
   rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?P<existing>已有退款单?[，,]?)?"
   rf"(?:只需|只要|只)?(?:接入|接|实现|支持)?"
@@ -695,8 +706,8 @@ def checkout_intent(text, capabilities, root):
   result = {"topic": "payment", "channelHint": channel, "answers": answers}
   if decision["status"] == "question":
     choices = decision["choices"]
-    choices.pop("direct-callbacks", None)
-    choices.pop("direct-refund-followup", None)
+    for option in POST_PAYMENT_FLOWS:
+      choices.pop(option, None)
     candidates = list(STATUS_FLOWS.get(channel, ("pay-jsapi", "pay-notify")))
     if checkout and not bound:
       candidates.insert(0, "miniapp-login" if channel == "miniapp" else "mp-oauth")
@@ -822,6 +833,16 @@ def search(query, root=ROOT, *, _skip_checkout=False):
   if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
     return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
             "candidates": ["pay-notify"]}
+  submission = REFUND_SUBMISSION.fullmatch(original)
+  if submission:
+    operations = REFUND_OPERATIONS if submission["lookup"] else ("pay-refund", "pay-refund-notify")
+    catalog = {row["id"]: row for row in data["capabilities"]}
+    if not set(operations) <= catalog.keys():
+      raise ValueError("所选版本缺少所需退款指南，请核对实际 JAR 和通知处理能力")
+    if submission["join"] in ("或", "或者", "还是"):
+      return {"question": "需要申请退款、查询进度还是接收通知？", "candidates": list(operations)}
+    merchant = "direct-refund-full" if submission["lookup"] else "direct-refund-notify"
+    return {"topic": "payment", "answers": {"merchant": merchant}, "matches": [catalog[key] for key in operations]}
   followup = REFUND_FOLLOWUP.fullmatch(original)
   if followup:
     catalog = {row["id"]: row for row in data["capabilities"]}

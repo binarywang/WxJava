@@ -18,6 +18,7 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
+  (("pay-refund", "pay-refund-notify"), "RefundRecoveryTest", "申请退款并接收退款通知"),
   (("pay-refund-query", "pay-refund-notify"), "RefundStatusTest", "退款查询和回调"),
   (("pay-order-query", "pay-notify"), "PaymentStatusTest", "已有扫码支付，只接查单和通知"),
   (("pay-jsapi", "pay-notify"), "BoundCheckoutTest", "已有公众号 OpenID，只接 JSAPI 下单和支付通知，普通商户 V3，只收款"),

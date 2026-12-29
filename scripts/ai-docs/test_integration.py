@@ -1396,7 +1396,7 @@ class IntegrationTests(unittest.TestCase):
           self.assertEqual(step["template"]["path"], "templates/" + scenario)
     for phrase in ("发起部分退款", "申请微信支付退款", "微信支付 V3 申请退款", "提交退款", "pay-refund"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund")
-    self.assertEqual(plan(ROOT, None, None, "申请退款并接收退款通知", {})["id"], "topic")
+    self.assertEqual(plan(ROOT, None, None, "申请退款或接收退款通知", {})["id"], "topic")
     combined = plan(ROOT, None, None, "退款查询与退款结果回调", {})
     self.assertEqual([step["scenario"] for step in combined["steps"]], ["pay-refund-query", "pay-refund-notify"])
     for step in combined["steps"]:
@@ -1708,6 +1708,30 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
     with self.assertRaisesRegex(ValueError, "冲突"):
       plan(ROOT, None, None, "退款查询和回调", {"merchant": "direct-callbacks"})
+
+  def test_refund_submission_with_callback(self):
+    pair = ["pay-refund", "pay-refund-notify"]
+    full = ["pay-refund", "pay-refund-query", "pay-refund-notify"]
+    for phrase, expected in (("申请退款和回调", pair), ("普通商户 V3 申请退款并接收退款通知", pair),
+                             ("发起部分退款及退款结果通知", pair), ("申请退款、查询退款和退款通知", full)):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+        for step in result["steps"]:
+          self.assertEqual(step["template"]["scenarios"], expected)
+    self.assertEqual(list(plan(ROOT, None, None, "申请退款还是退款通知", {})["choices"]), pair)
+    for phrase in ("服务商申请退款和回调", "V2 申请退款并接收退款通知"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      export_template(compose(ROOT, full, maven_sdk="4.8.7.B"), project)
+      (project / "src/test/java/example/wxjava/RefundRecoveryTest.java").unlink()
+      result = plan(ROOT, project, None, "申请退款、查询退款和退款通知", {}, review=True, with_snapshot=True)
+      submit, query, notice = result["steps"]
+      self.assertEqual(submit["review"]["flowTest"]["fixture"], "missing")
+      self.assertNotEqual(query["review"]["flowTest"]["fixture"], "missing")
+      self.assertNotIn("flowTest", notice["review"])
+      self.assertIn("退款申请与通知恢复", handoff(result)["markdown"])
 
   def test_refund_followup_handoff_identifies_missing_inbox_coverage(self):
     with tempfile.TemporaryDirectory() as tmp:
@@ -4510,7 +4534,14 @@ class SendTest {
         self.assertFalse(candidate["truncated"])
         expected = sum(line.strip() == "@Test" for line in sample.read_text().splitlines())
         self.assertGreaterEqual(expected, 2, scenario)
-        self.assertEqual(len(candidate["methods"]), expected, scenario)
+        if scenario == "pay-refund":
+          # Serialization and concurrent storage tests exercise the service directly, without MockMvc.
+          self.assertEqual(expected, 4)
+          lines = sample.read_text().splitlines()
+          self.assertEqual([lines[m["line"] - 1].strip().split("(")[0] for m in candidate["methods"]],
+                           ["public void submitApprovedAmountOnce", "public void queryOriginalRefundAfterTimeout"])
+        else:
+          self.assertEqual(len(candidate["methods"]), expected, scenario)
         for method in candidate["methods"]:
           self.assertIn("http", [item["kind"] for item in method["assertions"]])
           kinds = {item["kind"] for item in method["calls"]}

@@ -271,6 +271,8 @@ def handoff(result, *, env_checklist=False):
           label, cases = "登录到 JSAPI 下单及通知入账", "跨应用身份、订单归属、金额核对和重复通知"
         elif key == "eventIsolationTest":
           label, cases = "支付与退款事件隔离", "同号单据、多笔部分退款、乱序和重复回调"
+        elif step["scenario"] == "pay-refund":
+          label, cases = "退款申请与通知恢复", "超时补记微信退款单号、通知重投和幂等确认"
         elif step["scenario"] == "pay-refund-query":
           label, cases = "只读退款查询与通知存储", "部分退款隔离、提前到达的通知和重复事件"
         elif step["scenario"] == "pay-order-query":

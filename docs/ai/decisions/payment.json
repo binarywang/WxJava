@@ -5,6 +5,8 @@
       "question": "支付或退款使用哪种商户模式和协议？",
       "options": {
         "direct": ["境内普通商户 V3", "@channel"],
+        "direct-refund-notify": ["境内普通商户 V3，申请退款并接收退款通知", "pay-refund", "pay-refund-notify", "!共用退款预留记录。申请超时后按原商户退款单号主动对账，补记微信退款单号。通知先验签核对并幂等入库，异步消费与主动对账共用幂等确认。"],
+        "direct-refund-full": ["境内普通商户 V3，申请退款、查询进度并接收通知", "pay-refund", "pay-refund-query", "pay-refund-notify", "!操作员对账与通知消费共用幂等确认，用户查询只读。申请超时后按原退款单号对账，不重新申请。"],
         "direct-refund-followup": ["境内普通商户 V3，查询已有退款并接收退款通知", "pay-refund-query", "pay-refund-notify", "!复用原退款记录和通知 URL，按商户退款单号只读查询，不重新申请退款。通知验签解密并核对原单、退款单和金额后，按商户、退款单号和状态幂等保存事件。"],
         "direct-callbacks": ["境内普通商户 V3，只接支付和退款回调", "pay-notify", "pay-refund-notify", "!复用已有下单和退款申请，分别核对两个通知 URL。验签解密并核对商户、订单和金额后，按商户、事件类型及商户订单号或退款单号幂等处理。部分退款按退款单独立核算。"],
         "global": ["境外交易", "!先确认境外直连或机构模式、子商户和币种。退款请在实际版本中核对 WxPayService.getGlobalRefundService() 与 GlobalRefundService 的查询和通知方法，勿套用境内人民币示例。"],

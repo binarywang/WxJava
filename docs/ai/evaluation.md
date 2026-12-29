@@ -166,8 +166,8 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated \
 ```
 
 - `--flow` 用 `+` 连接两个或三个场景 ID，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
-- 目前包含已有退款的查询与通知存储、已有订单只读查单与通知入账、复用已有 OpenID 下单支付、公众号网页授权后下单支付、小程序登录后下单支付、单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息、支付和退款回调共用事件表，以及 10 种单回调与消息组合、5 种双回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 24 行，两个选项都省略时应得到 96 行。
-- 组合报告用 `flow` 和有序的 `scenarios` 标识流程。两步流程保留单个类名 `flowTest`，例如 `pay-jsapi+pay-notify` 记录 `BoundCheckoutTest`，`pay-order-query+pay-notify` 记录 `PaymentStatusTest`，`pay-refund-query+pay-refund-notify` 记录 `RefundStatusTest`。三步流程使用 `flowTests` 数组。公众号收款记录 `MpCheckoutTest`，小程序收款记录 `MiniappCheckoutTest`，双回调消息流程依次记录事件隔离、支付后发送、退款后发送三个测试类名。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括各入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
+- 目前包含退款申请超时后的对账与通知恢复、已有退款的查询与通知存储、已有订单只读查单与通知入账、复用已有 OpenID 下单支付、公众号网页授权后下单支付、小程序登录后下单支付、单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息、支付和退款回调共用事件表，以及 10 种单回调与消息组合、5 种双回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 25 行，两个选项都省略时应得到 100 行。
+- 组合报告用 `flow` 和有序的 `scenarios` 标识流程。两步流程保留单个类名 `flowTest`，例如 `pay-jsapi+pay-notify` 记录 `BoundCheckoutTest`，`pay-order-query+pay-notify` 记录 `PaymentStatusTest`，`pay-refund+pay-refund-notify` 记录 `RefundRecoveryTest`，`pay-refund-query+pay-refund-notify` 记录 `RefundStatusTest`。三步流程使用 `flowTests` 数组。公众号收款记录 `MpCheckoutTest`，小程序收款记录 `MiniappCheckoutTest`，双回调消息流程依次记录事件隔离、支付后发送、退款后发送三个测试类名。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括各入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
 ### 核对独立工程报告
 

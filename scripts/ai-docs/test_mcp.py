@@ -361,7 +361,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                template="all", maven_sdk="4.8.7.B")
     paths = {Path(row["path"]).name for row in exported["files"]}
     self.assertTrue({"PayRefundController.java", "PaymentStatusTest.java", "PaymentEventIsolationTest.java",
-                     "RefundStatusTest.java"} <= paths)
+                     "RefundStatusTest.java", "RefundRecoveryTest.java"} <= paths)
     self.assertNotIn("PayJsapiController.java", files)
     self.assertIn("PayNativeController.class", files["WxJavaStarterTest.java"])
     self.assertIn("WX_PAY_NOTIFY_URL", files["application-wxjava.yaml"])
