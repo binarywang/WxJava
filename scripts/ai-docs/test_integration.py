@@ -788,6 +788,18 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_store_product_routes_only_price_reads(self):
+    for phrase in ("微信小店商品比价", "小店商品比价", "微信小店 SKU 价格对比", "微信小店商品草稿与线上价格差",
+                   "小店商品价格对比", "微信小店商品管理"):
+      with self.subTest(phrase=phrase):
+        step, = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/store-product")
+        self.assertIn("只比较售价", step["requires"])
+    for phrase in ("微信小店商品上架", "修改小店商品草稿", "微信小店商品列表", "微信小店商品库存",
+                   "创建商品草稿", "公众号商品草稿", "微信小店商品比价后改价"):
+      with self.subTest(phrase=phrase), self.assertRaises(ValueError):
+        plan(ROOT, None, None, phrase, {})
+
   def test_store_order_query_routing(self):
     for phrase in ("查询微信小店订单状态", "查询小店订单", "小店订单详情", "微信小店查询订单状态", "小店查单"):
       with self.subTest(phrase=phrase):
@@ -3163,7 +3175,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "store-product", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3190,6 +3202,8 @@ class SendTest {
         if scenario in ("pay-native", "pay-h5", "pay-app"):
           self.assertTrue({"pay_channel", "order_amount"} <= checks)
           self.assertNotIn("jsapi_payer", checks)
+        if scenario == "store-product":
+          self.assertIn("product_snapshot", checks)
         if scenario == "store-order":
           self.assertIn("store_order", checks)
         if scenario == "pay-order-query":
@@ -3463,6 +3477,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "store-product": "StoreProductService.Catalog",
              "store-order": "StoreOrderService.Snapshots",
              "open-miniapp": "OpenMiniappService.Grants",
              "open-mp": "OpenMpService.Directory",

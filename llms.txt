@@ -89,7 +89,7 @@
 - [第三方平台授权](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-authorize.md)
 - [代公众号读取菜单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-mp.md)
 - [代小程序生成小程序码](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/open-miniapp.md)
-- [微信小店商品管理](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-product.md)
+- [微信小店商品比价](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-product.md)
 - [微信小店订单查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-order.md)
 - [微信小店订单发货](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-delivery.md)
 - [微信小店售后查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/store-after-sale.md)

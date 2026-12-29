@@ -618,14 +618,18 @@
     },
     {
       "id": "store-product",
-      "title": "微信小店商品管理",
+      "title": "微信小店商品比价",
       "module": "store",
       "aliases": [
         "微信小店商品",
         "商品草稿",
-        "小店商品管理"
+        "小店商品管理",
+        "小店商品比价",
+        "小店SKU比价",
+        "小店SKU价格对比",
+        "小店商品价格对比"
       ],
-      "requires": "使用独立小店模块及商品 ID",
+      "requires": "已授权读取同一店铺的线上和草稿商品，使用平台商品 ID 与 SKU ID，只比较售价",
       "guide": "scenarios/store-product.md"
     },
     {

@@ -516,6 +516,10 @@ def search(query, root=ROOT):
     raise ValueError("请按开放平台事件流程验签和处理推送，浏览器授权回调模板不接收平台事件，避免重复换码")
   if ("pay-transfer" in keys and re.search(r"旧版|批量|企业付款|佣金|授权|免确认|无需确认|撤销|回调|afterauthorization|withauthorization", original)):
     raise ValueError("请核对转账产品、场景与收款授权方式，活动奖励逐笔确认模板不适用")
+  if ("store-product" in keys
+      and (re.search(r"上架|下架|发布|提交审核|删除|新建|创建|新增|添加|修改|更新|改价|调价|库存|列表|批量|回调|订单", original)
+           or ("小店" not in original and re.search(r"公众号|小程序|企业微信", original)))):
+    keys.discard("store-product")
   if "小店" in original and re.search(r"列表|批量|回调|推送|通知|取消|删除|发货|售后|电子面单|修改|改价|导出", original):
     keys.discard("store-order")
   if re.search(r"企业微信|企微|微信小店|资金账单|资金流水|分账账单|电商平台", original):

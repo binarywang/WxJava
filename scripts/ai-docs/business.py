@@ -225,8 +225,9 @@ RULES = {
           "下载中断或文件校验失败不导入残缺数据，重跑相同账单不重复入库。"),
   )),
   "store-product": ("getProduct", (
-    Check("product_snapshot", ("productId", "dataType", "isSuccess", "getErrCode"),
-          "核实店铺和商品 ID，按数据类型区分线上与草稿快照，检查响应再合并 SKU。",
+    Check("product_snapshot", ("productId", "dataType", "isSuccess", "getErrCode",
+                               "getEditProduct", "getSkuId", "getSalePrice"),
+          "核实店铺、权限与商品 ID，区分线上与草稿快照，按平台 SKU ID 唯一匹配并以分比较售价。",
           "同一商品线上与草稿价格不同时不串用，线上数据缺失不删除草稿。"),
   )),
   "store-order": ("getOrder", (
