@@ -3,8 +3,11 @@ package example;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import org.mockito.exceptions.verification.NoInteractionsWanted;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
@@ -58,14 +61,24 @@ final class NotificationChecks<T> {
     String signature = "mock-signature-" + attempt;
     String serial = "serial-" + attempt;
     // Inspect the header at the SDK boundary, before the adapter can change the mutable object.
+    List<String> checks = new ArrayList<>();
     parser.parse(doAnswer(call -> {
-      assertEquals((String) call.getArgument(0), raw);
       SignatureHeader header = call.getArgument(1);
-      assertNotNull(header);
-      assertEquals(header.getTimeStamp(), time);
-      assertEquals(header.getNonce(), nonce);
-      assertEquals(header.getSignature(), signature);
-      assertEquals(header.getSerial(), serial);
+      String issue = null;
+      if (!raw.equals(call.getArgument(0))) {
+        issue = "BODY";
+      } else if (header == null) {
+        issue = "HEADER";
+      } else if (!time.equals(header.getTimeStamp())) {
+        issue = "TIMESTAMP";
+      } else if (!nonce.equals(header.getNonce())) {
+        issue = "NONCE";
+      } else if (!signature.equals(header.getSignature())) {
+        issue = "SIGNATURE";
+      } else if (!serial.equals(header.getSerial())) {
+        issue = "SERIAL";
+      }
+      checks.add(issue);
       if (failure != null) {
         throw failure;
       }
@@ -74,10 +87,24 @@ final class NotificationChecks<T> {
     try {
       return callback.accept(raw, time, nonce, signature, serial);
     } finally {
-      parser.parse(verify(pay), eq(raw), any(SignatureHeader.class));
+      if (checks.size() != 1) {
+        reject(checks.isEmpty() ? "MISSING" : "DUPLICATE");
+      }
+      if (checks.get(0) != null) {
+        reject(checks.get(0));
+      }
+      parser.parse(verify(pay), any(), any());
       verify(pay, atLeast(0)).getConfig();
-      verifyNoMoreInteractions(pay);
+      try {
+        verifyNoMoreInteractions(pay);
+      } catch (NoInteractionsWanted extra) {
+        reject("EXTRA");
+      }
       clearInvocations(pay);
     }
+  }
+
+  private static void reject(String issue) {
+    throw new AssertionError("NOTIFY_" + issue);
   }
 }

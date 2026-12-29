@@ -262,6 +262,27 @@ def classpath(artifact):
   return os.pathsep.join(paths)
 
 
+def notification_hint(name, stderr):
+  parser = "parseOrderNotifyV3Result" if name == "Notify" else "parseRefundNotifyV3Result"
+  # TestNG wraps assertion failures from callbacks that are expected to throw.
+  match = re.search(r'(?m)^(?:Exception in thread "main" |Caused by: )java\.lang\.AssertionError: NOTIFY_([A-Z]+)\r?\n'
+                    r'[ \t]+at example\.NotificationChecks\.reject\(NotificationChecks\.java:\d+\)', stderr)
+  hints = {
+    "BODY": f"将 UTF-8 原始正文直接传给 {parser}，保留空白和换行，避免 trim 或重新序列化",
+    "HEADER": f"构造 SignatureHeader 并作为 {parser} 的第二个参数传入",
+    "TIMESTAMP": "将本次 Wechatpay-Timestamp 原样传给 SignatureHeader.setTimeStamp，保留秒级字符串",
+    "NONCE": "将本次 Wechatpay-Nonce 原样传给 SignatureHeader.setNonce，重投时重新读取",
+    "SIGNATURE": "将本次 Wechatpay-Signature 原样传给 SignatureHeader.setSignature，勿复用前一次签名",
+    "SERIAL": "将本次 Wechatpay-Serial 原样传给 SignatureHeader.setSerial，不要替换为商户证书序列号",
+    "MISSING": f"未调用 {parser}。即使业务已处理，也要先验签再判断是否重复投递",
+    "DUPLICATE": f"同一次投递重复调用 {parser}，只解析一次并复用返回结果",
+    "EXTRA": "检查通知处理中的额外 SDK 调用，移除关单、发起退款或主动查询等操作",
+  }
+  if match and match[1] in hints:
+    return hints[match[1]]
+  return "每次通知都用本次原文及四个请求头解析一次，保留 SDK 异常，禁止额外写请求。空白参数应在调用 SDK 前拒绝"
+
+
 def diagnostic(stage, name, stderr):
   """Keep only known source locations. Test and compiler messages can contain application data."""
   if stage == "compile":
@@ -336,7 +357,7 @@ def diagnostic(stage, name, stderr):
     source = "BrowserLoginChecks.java"
   if name in ("Notify", "RefundFollowup") and "(NotificationChecks.java:" in stderr:
     source = "NotificationChecks.java"
-    result["next"] = "每次通知都用本次原文及四个请求头解析一次，保留 SDK 异常，禁止额外写请求。空白参数应在调用 SDK 前拒绝"
+    result["next"] = notification_hint(name, stderr)
   match = re.search(r"\(" + re.escape(source) + r":(\d{1,7})\)", stderr)
   if match:
     result.update(file=source, line=int(match[1]))

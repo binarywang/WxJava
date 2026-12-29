@@ -1940,20 +1940,41 @@ dependencies {
          "for (int i = 0; i < 2; i++) wx.getSubscribeService().sendSubscribeMsg(message);"),
         ("Outcome.UNKNOWN", "Outcome.ACCEPTED")])
 
+  def test_notification_diagnostics_only_use_known_checks(self):
+    header = 'Exception in thread "main" java.lang.AssertionError: NOTIFY_'
+    frame = "\n\tat example.NotificationChecks.reject(NotificationChecks.java:55)"
+    for check, hint in (("TIMESTAMP", "setTimeStamp"), ("NONCE", "setNonce"),
+                        ("SIGNATURE", "setSignature"), ("SERIAL", "setSerial"),
+                        ("HEADER", "SignatureHeader"), ("BODY", "原始正文")):
+      error = header + check + frame + "\nprivate-value"
+      for name in ("Notify", "RefundFollowup"):
+        result = diagnostic("behavior", name, error)
+        self.assertIn(hint, result["next"])
+        self.assertNotIn("private-value", str(result))
+      self.assertEqual(diagnostic("behavior", "Refund", error), diagnostic("behavior", "Refund", ""))
+    generic = diagnostic("behavior", "Notify", frame)["next"]
+    for message in (header + "UNKNOWN" + frame, header + "NONCE" + frame.replace("reject", "other"),
+                    "NOTIFY_NONCE" + frame, header + "NONCE private-value" + frame):
+      self.assertEqual(diagnostic("behavior", "Notify", message)["next"], generic)
+
   def test_notifications_check_every_delivery_at_the_sdk_boundary(self):
     for case, name, mistakes in (
         ("pay-notify", "Notify", [
-          ("return order.credit(tx);", "pay.closeOrderV3(order.orderNo); return order.credit(tx);"),
-          ("header.setSerial(serial);", "header.setSerial(order.transaction() == null ? serial : nonce);")]),
+          ("return order.credit(tx);", "pay.closeOrderV3(order.orderNo); return order.credit(tx);", "额外"),
+          ("header.setSerial(serial);", "header.setSerial(order.transaction() == null ? serial : nonce);",
+           "Wechatpay-Serial"),
+          ("parseOrderNotifyV3Result(raw,", "parseOrderNotifyV3Result(raw.trim(),", "原始正文")]),
         ("pay-refund-followup", "RefundFollowup", [
-          ("return refund.confirm();", "pay.parseRefundNotifyV3Result(raw, header); return refund.confirm();"),
-          ("header.setNonce(nonce);", "header.setNonce(refund.confirmed() ? serial : nonce);"),
-          ("require(refundId, refund.refundNo, raw,", "if (refund.confirmed()) return false; require(refundId, refund.refundNo, raw,")])):
+          ("return refund.confirm();", "pay.parseRefundNotifyV3Result(raw, header); return refund.confirm();",
+           "重复调用"),
+          ("header.setNonce(nonce);", "header.setNonce(refund.confirmed() ? serial : nonce);", "Wechatpay-Nonce"),
+          ("require(refundId, refund.refundNo, raw,",
+           "if (refund.confirmed()) return false; require(refundId, refund.refundNo, raw,", "未调用")])):
       adapter = self.root / case / JAVA / (name + "Adapter.java")
       source = adapter.read_text()
       reference = grade(self.root, case, os.environ["JAVA_HOME"])
       self.assertEqual(reference["behavior"], "pass", reference)
-      for correct, broken in mistakes:
+      for correct, broken, hint in mistakes:
         with self.subTest(case=case, change=broken):
           self.assertIn(correct, source)
           adapter.write_text(source.replace(correct, broken, 1))
@@ -1962,7 +1983,7 @@ dependencies {
           self.assertEqual(result["behavior"], "fail", result)
           detail, = result["diagnostics"]
           self.assertEqual(detail["file"], "NotificationChecks.java")
-          self.assertIn("四个请求头", detail["next"])
+          self.assertIn(hint, detail["next"])
           self.assertNotIn("mock-signature", str(detail))
 
   def test_business_exercises_reject_compilable_mistakes(self):
