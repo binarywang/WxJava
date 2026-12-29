@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
@@ -32,15 +33,22 @@ import org.apache.commons.lang3.StringUtils;
 public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService {
   private final WxOpenComponentService wxOpenComponentService;
   private final WxOpenComponentTcbScfService scfService;
+  private final WxOpenComponentTcbDbService dbService;
 
   public WxOpenComponentTcbServiceImpl(WxOpenComponentService wxOpenComponentService) {
     this.wxOpenComponentService = wxOpenComponentService;
     this.scfService = new WxOpenComponentTcbScfServiceImpl(wxOpenComponentService);
+    this.dbService = new WxOpenComponentTcbDbServiceImpl(wxOpenComponentService);
   }
 
   @Override
   public WxOpenComponentTcbScfService getScfService() {
     return scfService;
+  }
+
+  @Override
+  public WxOpenComponentTcbDbService getDbService() {
+    return dbService;
   }
 
   @Override

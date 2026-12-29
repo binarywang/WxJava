@@ -220,4 +220,13 @@ public interface WxOpenComponentTcbService {
   default WxOpenComponentTcbScfService getScfService() {
     throw new UnsupportedOperationException("当前服务实现不支持云函数批量管理服务");
   }
+
+  /**
+   * 获取第三方平台批量代云开发数据库管理服务.
+   *
+   * @return 数据库批量管理服务
+   */
+  default WxOpenComponentTcbDbService getDbService() {
+    throw new UnsupportedOperationException("当前服务实现不支持数据库批量管理服务");
+  }
 }
