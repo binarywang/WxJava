@@ -10,21 +10,23 @@ if __package__:
                          MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
                          mp_encryption_sites, payment_writes, sites)
   from .doctor import configuration_entries
+  from .routes import template_routes
   from .preflight import MP_SERVICES, MULTI_SOLON
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, PAY_CHECKOUT, STARTER_FILE, STARTER_METHOD,
-                          checkout_login_key, fixed_keys, scoped_configuration, valid_package)
+                          checkout_login_key, fixed_keys, scoped_configuration, template_spec, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
                         mp_encryption_sites, payment_writes, sites)
   from doctor import configuration_entries
+  from routes import template_routes
   from preflight import MP_SERVICES, MULTI_SOLON
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
   from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, PAY_CHECKOUT, STARTER_FILE, STARTER_METHOD,
-                          checkout_login_key, fixed_keys, scoped_configuration, valid_package)
+                          checkout_login_key, fixed_keys, scoped_configuration, template_spec, valid_package)
 
 
 CONFIGURATION_ADVICE = {
@@ -39,6 +41,7 @@ CONFIGURATION_ADVICE = {
   "checkoutAppIdMismatch": "核对生效配置，按支付 AppID 读取当前用户的 OpenID，勿跨应用复用",
   "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
   "sharedCallbackTarget": "与同一文档的 wx.pay.notify-url 使用相同地址或变量。核对支付和退款通知路由，若网关共用入口，请分别验证两类事件的分发",
+  "callbackRouteMismatch": "通知地址的路径匹配另一类通知的 Controller 模板。核对支付和退款地址是否填反，若网关改写路径，请验证实际转发目标",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
 }
@@ -49,7 +52,22 @@ TENANT_APP_ID = {
 }
 
 
-def configuration_issue(key, value, bindings, agent_id_type=None):
+def opposite_callback_paths(root, scenarios):
+  if "pay-refund" not in scenarios and PAY_CHECKOUT.isdisjoint(scenarios):
+    return {}
+  paths = {}
+  for key, name in (("wx.pay.notifyurl", "pay-refund-notify"), ("wx.pay.refundnotifyurl", "pay-notify")):
+    posts = {path for method, path, _ in template_routes(root, template_spec(name)) if method == "POST"}
+    if len(posts) != 1:
+      return {}
+    path = posts.pop()
+    if path == "/" or "{" in path or any(p.endswith(path) or path.endswith(p) for p in paths.values()):
+      return {}
+    paths[key] = path
+  return paths
+
+
+def configuration_issue(key, value, bindings, agent_id_type=None, opposite_path=None):
   if value is None:
     return None
   expected, optional = bindings.get(key, (None, False))
@@ -66,6 +84,13 @@ def configuration_issue(key, value, bindings, agent_id_type=None):
         return "invalidWebsiteCallback"
     except ValueError:
       return "invalidWebsiteCallback"
+  if expected and opposite_path and "${" not in value:
+    try:
+      uri = urlsplit(value)
+      if uri.scheme in ("https", "http") and uri.hostname and uri.path.rstrip("/").endswith(opposite_path):
+        return "callbackRouteMismatch"
+    except ValueError:
+      return None
   if expected and "${" not in value:
     # Match WxMpCryptUtil's standard Base64 alphabet and removal of ASCII spaces.
     # Leave encrypted properties, multiline YAML and external bindings to runtime validation.
@@ -184,8 +209,8 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
           if not startup and key in evidence["keys"]:
             continue
           evidence["keys"].setdefault(key, location)
-          code = (configuration_issue(key, value, evidence["guideBindings"], evidence["agentIdType"])
-                  if startup else "includedOnly")
+          code = (configuration_issue(key, value, evidence["guideBindings"], evidence["agentIdType"],
+                                      evidence["oppositeCallbackPaths"].get(key)) if startup else "includedOnly")
           if code:
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
@@ -606,7 +631,7 @@ def summarize(step, dependency, evidence, resolved):
     relevant.append(TENANT_APP_ID["mp"])
   if (step["scenario"] == "pay-refund" and artifact == "wx-java-pay-spring-boot-starter"
       and evidence["configurationChecks"].get("wx.pay.refundnotifyurl", {}).get("code")
-      in ("callbackPlaceholderMismatch", "placeholderMismatch")):
+      in ("callbackPlaceholderMismatch", "callbackRouteMismatch", "placeholderMismatch")):
     relevant.append("wx.pay.refund-notify-url")
   for name in relevant:
     check = evidence["configurationChecks"].get(name.replace("-", ""))

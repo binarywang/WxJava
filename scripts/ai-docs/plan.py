@@ -10,7 +10,7 @@ if __package__:
   from .http_clients import check_client
   from .business import RULES
   from .call_paths import CallGraph
-  from .completeness import collect, summarize, summarize_injections
+  from .completeness import collect, opposite_callback_paths, summarize, summarize_injections
   from .guide import guide
   from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from .preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
@@ -28,7 +28,7 @@ else:
   from http_clients import check_client
   from business import RULES
   from call_paths import CallGraph
-  from completeness import collect, summarize, summarize_injections
+  from completeness import collect, opposite_callback_paths, summarize, summarize_injections
   from guide import guide
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
@@ -81,6 +81,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   include_subservices(root, version, scenarios)
   evidence["startupModule"] = next(iter(selected))
   if review:
+    evidence["oppositeCallbackPaths"] = opposite_callback_paths(root, scenarios)
     evidence["websiteLiterals"] = {}
     for key, variable, optional in guide_placeholders(website_config):
       guide_bindings[key.replace("-", "")] = (variable, optional)

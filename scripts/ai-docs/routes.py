@@ -208,6 +208,12 @@ def routes(raw):
     yield verb, path, line
 
 
+def template_routes(root, spec):
+  path = root / "docs/ai/templates" / spec.folder / (spec.stem + "Controller.java")
+  if path.is_file() and not path.is_symlink():
+    yield from routes(path.read_text(encoding="utf-8"))
+
+
 class RouteChecks:
   def __init__(self, root, specs):
     self.constants = {}
@@ -218,10 +224,7 @@ class RouteChecks:
     self.types = {spec.stem + role: name for name, spec in specs.items() for role in ("Controller", "Service")}
     self.checks = {}
     for scenario, spec in specs.items():
-      path = root / "docs/ai/templates" / spec.folder / (spec.stem + "Controller.java")
-      if not path.is_file() or path.is_symlink():
-        continue
-      for verb, route, _ in routes(path.read_text(encoding="utf-8")):
+      for verb, route, _ in template_routes(root, spec):
         row = {"method": verb, "path": route, "count": 0, "matches": []}
         self.checks.setdefault(scenario, []).append(row)
         self.targets.setdefault((verb, VARIABLE.sub("{}", route)), []).append((scenario, row))

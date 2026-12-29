@@ -4154,6 +4154,60 @@ public class DeliveryTest {
       config.with_name("application-stage.properties").write_text(refund)
       self.assertFalse(review()[1])
 
+  def test_swapped_callback_routes_are_checked_only_on_outbound_requests(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp) / "app"
+      export_template(compose(ROOT, ["pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query",
+                                     "pay-refund-notify"], maven_sdk="4.8.7.B"), app)
+      config = app / "src/main/resources/application-wxjava.yaml"
+      sample = config.read_text()
+      base = "https://private-host.example.org/private-path/wechat/pay/"
+      payment = base + "notify"
+      refund = base + "refunds/notify"
+
+      def review(pay_url, refund_url, baseline=None):
+        config.write_text(sample.replace("${WX_PAY_NOTIFY_URL}", pay_url)
+                          .replace("${WX_PAY_REFUND_NOTIFY_URL:}", refund_url))
+        result = plan(ROOT, app, None, "payment", dict(merchant="direct", channel="jsapi-bound",
+                      refund="full", sharing="no"), review=True, with_snapshot=True, baseline=baseline)
+        for private in ("private-host", "private-path", "private-query"):
+          self.assertNotIn(private, json.dumps(result) + handoff(result)["markdown"])
+        return result
+
+      original = review(payment, refund)
+      broken = review(refund + "/?id=private-query", payment, original["snapshot"])
+      for step in broken["steps"]:
+        name = step["scenario"]
+        if name in ("pay-jsapi", "pay-refund"):
+          check, = step["review"]["configurationChecks"]
+          key = "notify-url" if name == "pay-jsapi" else "refund-notify-url"
+          self.assertEqual((check["key"], check["code"]), ("wx.pay." + key, "callbackRouteMismatch"))
+          self.assertTrue(config.read_text().splitlines()[check["line"] - 1].strip().startswith(key + ":"))
+        else:
+          self.assertNotIn("configurationChecks", step["review"])
+      self.assertIn("是否填反", handoff(broken)["markdown"])
+      self.assertEqual(sum(r["metric"] == "configurationChecks" for r in broken["incremental"]["regressions"]), 2)
+      fixed = review(payment, refund, broken["snapshot"])
+      self.assertEqual(sum(r["metric"] == "configurationChecks" for r in fixed["incremental"]["improvements"]), 2)
+      for value in (payment + "?next=/wechat/pay/refunds/notify", refund + "-custom",
+                    "${CUSTOM_URL}/wechat/pay/refunds/notify", "https://[invalid/wechat/pay/refunds/notify"):
+        self.assertNotIn("configurationChecks", review(value, refund)["steps"][0]["review"])
+
+  def test_callback_comparison_uses_selected_template_routes(self):
+    from completeness import opposite_callback_paths
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for scenario, stem, route in (("pay-notify", "PayNotify", "/v1/payment"),
+                                    ("pay-refund-notify", "PayRefundNotify", "/v1/refund")):
+        relative = Path("docs/ai/templates") / scenario / (stem + "Controller.java")
+        target = root / relative
+        target.parent.mkdir(parents=True)
+        target.write_text(re.sub(r'@PostMapping\("[^"]+"\)', f'@PostMapping("{route}")', (ROOT / relative).read_text()))
+      self.assertEqual(opposite_callback_paths(root, ["pay-native"]),
+                       {"wx.pay.notifyurl": "/v1/refund", "wx.pay.refundnotifyurl": "/v1/payment"})
+      target.unlink()
+      self.assertEqual(opposite_callback_paths(root, ["pay-refund"]), {})
+
   def test_payment_callback_checks_are_scoped_to_each_operation(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "app"
