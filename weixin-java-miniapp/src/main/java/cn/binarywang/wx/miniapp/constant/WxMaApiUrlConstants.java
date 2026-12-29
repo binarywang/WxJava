@@ -1354,4 +1354,14 @@ public class WxMaApiUrlConstants {
     /** 添加或更新附近地点。 */
     String ADD_NEARBY_POI_URL = "https://api.weixin.qq.com/wxa/addnearbypoi";
   }
+
+  /** 小程序付费能力用量统计。 */
+  public interface Charge {
+    /** 查询购买资源包的用量情况。 */
+    String GET_USAGE_DETAIL_URL = "https://api.weixin.qq.com/wxa/charge/usage/get";
+
+    /** 获取小程序某个付费能力的最近用量数据。 */
+    String GET_RECENT_AVERAGE_USAGE_URL =
+        "https://api.weixin.qq.com/wxa/charge/usage/get_recent_average";
+  }
 }

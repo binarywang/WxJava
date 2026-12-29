@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaNearbyPoiServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceMarketServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaTradeGuaranteeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaNovelServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaFreightInsuranceServiceImpl;
@@ -766,5 +767,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaNearbyPoiService getNearbyPoiService() {
     return new WxMaNearbyPoiServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序付费能力用量统计服务
+   */
+  default WxMaChargeService getChargeService() {
+    return new WxMaChargeServiceImpl(this);
   }
 }

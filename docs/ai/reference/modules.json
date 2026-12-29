@@ -117,6 +117,7 @@
   "weixin-java-miniapp": {
     "cn.binarywang.wx.miniapp.api.WxMaAnalysisService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaAnalysisService.java",
     "cn.binarywang.wx.miniapp.api.WxMaB2bService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaB2bService.java",
+    "cn.binarywang.wx.miniapp.api.WxMaChargeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaChargeService.java",
     "cn.binarywang.wx.miniapp.api.WxMaCloudService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaCloudService.java",
     "cn.binarywang.wx.miniapp.api.WxMaCodeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaCodeService.java",
     "cn.binarywang.wx.miniapp.api.WxMaCommentService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaCommentService.java",
