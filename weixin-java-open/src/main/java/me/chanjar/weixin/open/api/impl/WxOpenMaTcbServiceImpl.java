@@ -4,7 +4,14 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenMaTcbService;
+import me.chanjar.weixin.open.bean.result.WxOpenResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfig;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfigResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCheckMobileResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCreateEnvResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbEnvInfoResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -18,6 +25,7 @@ import java.util.List;
  */
 @AllArgsConstructor
 public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
+  private static final String DEFAULT_CREATE_ENV_TYPE = "CreatePostpayPackage";
   private final WxMaService wxMaService;
 
   @Override
@@ -48,5 +56,117 @@ public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
     body.addProperty("version", version);
     String response = wxMaService.post(API_USE_CLOUD_ACCESS_TOKEN, body.toString());
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbUseCloudAccessTokenResult.class);
+  }
+
+  @Override
+  public WxOpenResult createCloudUser() throws WxErrorException {
+    String response = wxMaService.post(API_CREATE_CLOUD_USER, new JsonObject().toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbCheckMobileResult checkMobile() throws WxErrorException {
+    return checkMobile(null);
+  }
+
+  @Override
+  public WxOpenMaTcbCheckMobileResult checkMobile(Boolean pushTmpl) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    if (pushTmpl != null) {
+      body.addProperty("push_tmpl", pushTmpl);
+    }
+    String response = postSensitive(API_CHECK_MOBILE, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbCheckMobileResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbCreateEnvResult createEnv(String alias) throws WxErrorException {
+    return createEnv(DEFAULT_CREATE_ENV_TYPE, alias);
+  }
+
+  @Override
+  public WxOpenMaTcbCreateEnvResult createEnv(String type, String alias) throws WxErrorException {
+    if (StringUtils.isBlank(type) || StringUtils.isBlank(alias)) {
+      throw new IllegalArgumentException("请提供有效的套餐类型和环境别名");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("type", type);
+    body.addProperty("alias", alias);
+    String response = wxMaService.post(API_CREATE_ENV_AND_RESOURCE, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbCreateEnvResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbEnvInfoResult getEnvInfo() throws WxErrorException {
+    return getEnvInfo(null);
+  }
+
+  @Override
+  public WxOpenMaTcbEnvInfoResult getEnvInfo(String env) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    if (StringUtils.isNotBlank(env)) {
+      body.addProperty("env", env);
+    }
+    String response = wxMaService.post(API_GET_ENV_INFO, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbEnvInfoResult.class);
+  }
+
+  @Override
+  public WxOpenResult shareEnv(String env, String appId) throws WxErrorException {
+    if (StringUtils.isBlank(env) || StringUtils.isBlank(appId)) {
+      throw new IllegalArgumentException("请提供有效的云环境 ID 和被授权账号 appid");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("env", env);
+    body.addProperty("appid", appId);
+    String response = wxMaService.post(API_SHARE_ENV, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenResult setCallbackConfig(WxOpenMaTcbCallbackConfig config) throws WxErrorException {
+    if (config == null || (config.getFunctionConfig() == null && config.getContainerConfig() == null)) {
+      throw new IllegalArgumentException("请至少提供云函数配置或云托管配置之一");
+    }
+    if (config.getFunctionConfig() != null) {
+      WxOpenMaTcbCallbackConfig.FunctionConfig fc = config.getFunctionConfig();
+      if (fc.getEnable() == null || fc.getCallbacks() == null) {
+        throw new IllegalArgumentException("云函数配置须包含 enable 和 callbacks");
+      }
+      for (WxOpenMaTcbCallbackConfig.CallbackItem item : fc.getCallbacks()) {
+        if (item == null || StringUtils.isBlank(item.getMsgType())
+          || item.getEvent() == null
+          || StringUtils.isBlank(item.getEnv())
+          || StringUtils.isBlank(item.getFunctionName())
+          || item.getEnable() == null) {
+          throw new IllegalArgumentException("每条消息推送回调项均须包含 msgType、event、env、functionName 和 enable");
+        }
+      }
+    }
+    if (config.getContainerConfig() != null) {
+      WxOpenMaTcbCallbackConfig.ContainerConfig cc = config.getContainerConfig();
+      if (cc.getEnable() == null || StringUtils.isBlank(cc.getQbaseEnv())
+        || StringUtils.isBlank(cc.getQbaseContainerPath()) || cc.getTextMode() == null) {
+        throw new IllegalArgumentException("云托管配置须包含 enable、qbase_env、qbase_container_path 和 text_mode");
+      }
+    }
+    String response = postSensitive(API_SET_CALLBACK_CONFIG, WxOpenGsonBuilder.create().toJson(config));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbCallbackConfigResult getCallbackConfig() throws WxErrorException {
+    String response = postSensitive(API_GET_CALLBACK_CONFIG, new JsonObject().toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbCallbackConfigResult.class);
+  }
+
+  protected String postSensitive(String url, String postData) throws WxErrorException {
+    try {
+      return wxMaService.post(url, postData);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

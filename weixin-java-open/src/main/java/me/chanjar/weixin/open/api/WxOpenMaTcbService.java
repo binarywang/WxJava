@@ -1,6 +1,12 @@
 package me.chanjar.weixin.open.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.open.bean.result.WxOpenResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfig;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfigResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCheckMobileResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCreateEnvResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbEnvInfoResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
 
 import java.util.List;
@@ -16,6 +22,41 @@ public interface WxOpenMaTcbService {
    * 管理微信令牌权限接口地址.
    */
   String API_USE_CLOUD_ACCESS_TOKEN = "https://api.weixin.qq.com/tcb/usecloudaccesstoken";
+
+  /**
+   * 开通云开发接口地址.
+   */
+  String API_CREATE_CLOUD_USER = "https://api.weixin.qq.com/tcb/createclouduser";
+
+  /**
+   * 查询是否绑定手机号接口地址.
+   */
+  String API_CHECK_MOBILE = "https://api.weixin.qq.com/tcb/checkmobile";
+
+  /**
+   * 创建云环境接口地址.
+   */
+  String API_CREATE_ENV_AND_RESOURCE = "https://api.weixin.qq.com/tcb/createenvandresource";
+
+  /**
+   * 获取云环境信息接口地址.
+   */
+  String API_GET_ENV_INFO = "https://api.weixin.qq.com/tcb/getenvinfo";
+
+  /**
+   * 环境共享接口地址.
+   */
+  String API_SHARE_ENV = "https://api.weixin.qq.com/tcb/shareenv";
+
+  /**
+   * 上传消息推送配置接口地址.
+   */
+  String API_SET_CALLBACK_CONFIG = "https://api.weixin.qq.com/tcb/setcallbackconfig";
+
+  /**
+   * 获取消息推送配置接口地址.
+   */
+  String API_GET_CALLBACK_CONFIG = "https://api.weixin.qq.com/tcb/getcallbackconfig";
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/env-mgnt/api_setcloudaccesstoken.html">查询微信令牌（cloudbase_access_token）使用权限配置</a>。
@@ -42,4 +83,108 @@ public interface WxOpenMaTcbService {
    */
   WxOpenMaTcbUseCloudAccessTokenResult setCloudAccessTokenConfig(String env, boolean open, List<String> apiWhitelist,
                                                                  Long version) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/admin-management/api_createclouduser.html">开通云开发</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenResult createCloudUser() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/admin-management/api_checkmobileconfig.html">查询是否绑定手机号</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @return 是否绑定手机号结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbCheckMobileResult checkMobile() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/admin-management/api_checkmobileconfig.html">查询是否绑定手机号</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param pushTmpl 是否在小程序未绑定手机号时推送模版消息给管理员收集手机号（可选）
+   * @return 是否绑定手机号结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbCheckMobileResult checkMobile(Boolean pushTmpl) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/env-management/api_createenv.html">创建云环境</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}），默认 {@code type} 为 {@code CreatePostpayPackage}。</p>
+   *
+   * @param alias 环境别名
+   * @return 包含 {@code envid} 的创建结果
+   * @throws IllegalArgumentException alias 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbCreateEnvResult createEnv(String alias) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/env-management/api_createenv.html">创建云环境</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param type  套餐类型（官方参数值 {@code CreatePostpayPackage}）
+   * @param alias 环境别名
+   * @return 包含 {@code envid} 的创建结果
+   * @throws IllegalArgumentException 必填参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbCreateEnvResult createEnv(String type, String alias) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/env-management/api_getenvinfo.html">获取云环境</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @return 全部云环境信息列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbEnvInfoResult getEnvInfo() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/env-management/api_getenvinfo.html">获取云环境</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param env 云环境 ID（可选；若传入则只返回该环境相关信息）
+   * @return 云环境信息列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbEnvInfoResult getEnvInfo(String env) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/env-management/api_shareenv.html">环境共享</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param env   云环境 ID
+   * @param appId 被授权账号 ID
+   * @return 微信操作结果
+   * @throws IllegalArgumentException 必填参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult shareEnv(String env, String appId) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/msg-push/api_setcallbackconfig.html">上传消息推送配置</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 失败异常将进行脱敏以免泄露推送路径或配置明细。</p>
+   *
+   * @param config 消息推送配置（{@code function_config} 与 {@code container_config} 至少提供一项）
+   * @return 微信操作结果
+   * @throws IllegalArgumentException 参数缺失或校验失败时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult setCallbackConfig(WxOpenMaTcbCallbackConfig config) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/msg-push/api_getcallbackconfig.html">获取消息推送配置</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 失败异常将进行脱敏以免泄露推送路径或配置明细。</p>
+   *
+   * @return 消息推送配置详情
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbCallbackConfigResult getCallbackConfig() throws WxErrorException;
 }

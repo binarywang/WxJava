@@ -580,7 +580,13 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || API_GET_ILLEGAL_RECORDS.equals(uri) || API_CREATE_APPEAL.equals(uri) || API_GET_APPEAL_RECORDS.equals(uri)
       || API_FETCH_DATA_SETTING.equals(uri)
       || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
-      || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?");
+      || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?")
+      || WxOpenMaTcbService.API_CHECK_MOBILE.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_CHECK_MOBILE + "?")
+      || WxOpenMaTcbService.API_SET_CALLBACK_CONFIG.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_SET_CALLBACK_CONFIG + "?")
+      || WxOpenMaTcbService.API_GET_CALLBACK_CONFIG.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_GET_CALLBACK_CONFIG + "?");
   }
 
   private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)
