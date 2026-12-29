@@ -536,6 +536,169 @@ public class EcommerceServiceImpl implements EcommerceService {
     }
   }
 
+  @Override
+  public AccountCancelWithdrawValidateResult validateAccountCancelWithdraw(String subMchid) throws WxPayException {
+    validateRequiredId(subMchid, "subMchid", 32);
+    String url = String.format("%s/v3/ecommerce/account/apply-cancel-withdraw/validate-cancel/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchid));
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, AccountCancelWithdrawValidateResult.class);
+  }
+
+  @Override
+  public AccountCancelWithdrawApplyResult applyAccountCancelWithdraw(AccountCancelWithdrawApplyRequest request)
+    throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getOutRequestNo())) {
+      throw new WxPayException("提交注销提现申请必填参数不能为空");
+    }
+    validateMaxLength(request.getSubMchid(), "subMchid", 32);
+    validateMaxLength(request.getOutRequestNo(), "outRequestNo", 32);
+    validateMaxLength(request.getRemark(), "remark", 32);
+    if (request.getAdditionalMaterials() != null && request.getAdditionalMaterials().size() > 10) {
+      throw new WxPayException("补充材料最多上传10张");
+    }
+    AccountCancelWithdrawApplyRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), AccountCancelWithdrawApplyRequest.class);
+    if (payload.getPayeeInfo() != null) {
+      if (StringUtils.isBlank(payload.getPayeeInfo().getAccountType())
+        || payload.getPayeeInfo().getBankAccountInfo() == null
+        || StringUtils.isAnyBlank(payload.getPayeeInfo().getBankAccountInfo().getAccountName(),
+        payload.getPayeeInfo().getBankAccountInfo().getAccountBank(),
+        payload.getPayeeInfo().getBankAccountInfo().getAccountNumber())) {
+        throw new WxPayException("收款账号与银行账户必填信息不能为空");
+      }
+      encryptSensitiveFields(payload);
+    }
+    String url = this.payService.getPayBaseUrl() + "/v3/ecommerce/account/apply-cancel-withdraw";
+    String response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
+    return GSON.fromJson(response, AccountCancelWithdrawApplyResult.class);
+  }
+
+  @Override
+  public AccountCancelWithdrawDetailResult queryAccountCancelWithdrawByOutRequestNo(String outRequestNo)
+    throws WxPayException {
+    validateRequiredId(outRequestNo, "outRequestNo", 32);
+    String url = String.format("%s/v3/ecommerce/account/apply-cancel-withdraw/out-request-no/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo));
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, AccountCancelWithdrawDetailResult.class);
+  }
+
+  @Override
+  public AccountCancelWithdrawDetailResult queryAccountCancelWithdrawByApplymentId(String applymentId)
+    throws WxPayException {
+    validateRequiredId(applymentId, "applymentId", 32);
+    String url = String.format("%s/v3/ecommerce/account/apply-cancel-withdraw/applyment-id/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(applymentId));
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, AccountCancelWithdrawDetailResult.class);
+  }
+
+  @Override
+  public RiskWithdrawApplyResult applyRiskWithdraw(RiskWithdrawApplyRequest request) throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getOutAccountType(),
+      request.getOutRequestNo(), request.getPayeeType())
+      || request.getAmount() == null || request.getAmount() <= 0
+      || request.getPayeeInfo() == null
+      || StringUtils.isBlank(request.getPayeeInfo().getAccountType())
+      || request.getPayeeInfo().getBankAccountInfo() == null
+      || StringUtils.isAnyBlank(request.getPayeeInfo().getBankAccountInfo().getAccountName(),
+      request.getPayeeInfo().getBankAccountInfo().getAccountBank(),
+      request.getPayeeInfo().getBankAccountInfo().getAccountNumber())) {
+      throw new WxPayException("已注销商户可用余额提现必填参数不能为空且提现金额须大于0");
+    }
+    validateMaxLength(request.getSubMchid(), "subMchid", 32);
+    validateMaxLength(request.getOutRequestNo(), "outRequestNo", 32);
+    validateMaxLength(request.getPayeeMchid(), "payeeMchid", 32);
+    validateMaxLength(request.getRemark(), "remark", 1024);
+    if (request.getAdditionalMaterials() != null && request.getAdditionalMaterials().getAdditionalMedia() != null
+      && request.getAdditionalMaterials().getAdditionalMedia().size() > 10) {
+      throw new WxPayException("补充材料最多上传10张");
+    }
+    RiskWithdrawApplyRequest payload = GSON.fromJson(GSON.toJsonTree(request), RiskWithdrawApplyRequest.class);
+    encryptSensitiveFields(payload);
+    String url = this.payService.getPayBaseUrl() + "/v3/mch_operate/risk/withdrawl-apply";
+    String response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
+    return GSON.fromJson(response, RiskWithdrawApplyResult.class);
+  }
+
+  @Override
+  public RiskWithdrawQueryResult queryRiskWithdrawByOutRequestNo(String outRequestNo) throws WxPayException {
+    validateRequiredId(outRequestNo, "outRequestNo", 32);
+    String url = String.format("%s/v3/mch_operate/risk/withdrawl-apply/out-request-no/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo));
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, RiskWithdrawQueryResult.class);
+  }
+
+  @Override
+  public RiskWithdrawQueryResult queryRiskWithdrawByApplymentId(String applymentId) throws WxPayException {
+    validateRequiredId(applymentId, "applymentId", 32);
+    String url = String.format("%s/v3/mch_operate/risk/withdrawl-apply/applyment-id/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(applymentId));
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, RiskWithdrawQueryResult.class);
+  }
+
+  @Override
+  public SubjectSubMerchantQueryResult querySubjectSubMerchants(SubjectSubMerchantQueryRequest request)
+    throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getOrganizationType(), request.getCertNumber())) {
+      throw new WxPayException("查询主体下特约商户的主体类型与证件号码不能为空");
+    }
+    if (request.getLimit() != null && (request.getLimit() <= 0 || request.getLimit() > 200)) {
+      throw new WxPayException("分页大小 limit 必须在 1~200 之间");
+    }
+    if (request.getOffset() != null && request.getOffset() < 0) {
+      throw new WxPayException("分页偏移 offset 不能小于0");
+    }
+    SubjectSubMerchantQueryRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), SubjectSubMerchantQueryRequest.class);
+    encryptSensitiveFields(payload);
+    StringBuilder url = new StringBuilder(this.payService.getPayBaseUrl())
+      .append("/v3/ecommerce/subject-sub-merchants?organization_type=")
+      .append(encodePathSegment(payload.getOrganizationType()))
+      .append("&cert_number=")
+      .append(encodePathSegment(payload.getCertNumber()));
+    if (payload.getLimit() != null) {
+      url.append("&limit=").append(payload.getLimit());
+    }
+    if (payload.getOffset() != null) {
+      url.append("&offset=").append(payload.getOffset());
+    }
+    String response = this.payService.getV3WithWechatPaySerial(url.toString());
+    return GSON.fromJson(response, SubjectSubMerchantQueryResult.class);
+  }
+
+  private void encryptSensitiveFields(Object payload) throws WxPayException {
+    Verifier verifier = this.payService.getConfig().getVerifier();
+    X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+    if (certificate == null) {
+      throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+    }
+    RsaCryptoUtil.encryptFields(payload, certificate);
+  }
+
+  private static void validateRequiredId(String value, String name, int maxLen) throws WxPayException {
+    if (StringUtils.isBlank(value) || value.length() > maxLen || ".".equals(value) || "..".equals(value)) {
+      throw new WxPayException(name + "不能为空且长度不能超过" + maxLen);
+    }
+  }
+
+  private static void validateMaxLength(String value, String name, int maxLen) throws WxPayException {
+    if (StringUtils.isNotBlank(value) && value.length() > maxLen) {
+      throw new WxPayException(name + "长度不能超过" + maxLen);
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    try {
+      return URLEncoder.encode(value, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   /**
    * 对象拼接到url
    *

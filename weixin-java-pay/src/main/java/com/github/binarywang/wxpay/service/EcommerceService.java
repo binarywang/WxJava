@@ -843,4 +843,120 @@ public interface EcommerceService {
    * @throws WxPayException the wx pay exception
    */
   AccountCancelApplicationsMediaResult uploadMediaAccountCancelApplication(File imageFile) throws WxPayException, IOException;;
+
+  /**
+   * <pre>
+   * 商户注销预校验 API
+   * 在发起注销提现申请前，检查二级商户号状态、各出款子账户实时余额及不可注销阻断原因。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4016420099">商户注销预校验</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/account/apply-cancel-withdraw/validate-cancel/{sub_mchid}
+   * </pre>
+   *
+   * @param subMchid 申请注销的二级商户号，必填，长度不超过32
+   * @return 注销预校验结果
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  AccountCancelWithdrawValidateResult validateAccountCancelWithdraw(String subMchid) throws WxPayException;
+
+  /**
+   * <pre>
+   * 提交二级商户注销提现申请 API（新流程）
+   * 提交二级商户注销及账户余额清退提现申请，包含银行账户与证件信息敏感字段加密（不修改入参对象）。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4013892756">提交注销申请</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/account/apply-cancel-withdraw
+   * </pre>
+   *
+   * @param request 注销提现申请请求参数
+   * @return 注销提现申请单受理结果
+   * @throws WxPayException 参数校验失败、敏感字段加密失败或微信支付调用失败
+   */
+  AccountCancelWithdrawApplyResult applyAccountCancelWithdraw(AccountCancelWithdrawApplyRequest request)
+    throws WxPayException;
+
+  /**
+   * <pre>
+   * 商户申请单号查询注销提现申请状态 API
+   * 根据商户注销申请单号查询二级商户注销与账户余额清退提现状态。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4013892759">商户申请单号查询申请状态</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/account/apply-cancel-withdraw/out-request-no/{out_request_no}
+   * </pre>
+   *
+   * @param outRequestNo 商户注销申请单号，必填，长度不超过32
+   * @return 注销提现申请单状态详情
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  AccountCancelWithdrawDetailResult queryAccountCancelWithdrawByOutRequestNo(String outRequestNo)
+    throws WxPayException;
+
+  /**
+   * <pre>
+   * 微信支付申请单号查询注销提现申请状态 API
+   * 根据微信支付注销提现申请单号查询二级商户注销与账户余额清退提现状态。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4013892765">微信支付申请单号查询申请状态</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/account/apply-cancel-withdraw/applyment-id/{applyment_id}
+   * </pre>
+   *
+   * @param applymentId 微信支付注销提现申请单号，必填，长度不超过32
+   * @return 注销提现申请单状态详情
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  AccountCancelWithdrawDetailResult queryAccountCancelWithdrawByApplymentId(String applymentId)
+    throws WxPayException;
+
+  /**
+   * <pre>
+   * 已注销商户可用余额提现 API
+   * 二级商户完成注销后，提交子账户可用余额清退提现申请，含银行账户与证件信息敏感字段加密（不修改入参对象）。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012488950">已注销商户可用余额提现</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/mch_operate/risk/withdrawl-apply
+   * </pre>
+   *
+   * @param request 提现申请请求参数
+   * @return 提现申请受理结果
+   * @throws WxPayException 参数校验失败、敏感字段加密失败或微信支付调用失败
+   */
+  RiskWithdrawApplyResult applyRiskWithdraw(RiskWithdrawApplyRequest request) throws WxPayException;
+
+  /**
+   * <pre>
+   * 商户提现申请单号查询提现状态 API
+   * 根据商户提现申请单号查询已注销商户可用余额提现申请单状态。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012476164">商户提现申请单号查询提现状态</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/mch_operate/risk/withdrawl-apply/out-request-no/{out_request_no}
+   * </pre>
+   *
+   * @param outRequestNo 商户提现申请单号，必填，长度不超过32
+   * @return 提现申请单状态
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  RiskWithdrawQueryResult queryRiskWithdrawByOutRequestNo(String outRequestNo) throws WxPayException;
+
+  /**
+   * <pre>
+   * 微信支付提现申请单号查询提现状态 API
+   * 根据微信支付提现申请单号查询已注销商户可用余额提现申请单状态。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012778400">微信支付提现申请单号查询提现状态</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/mch_operate/risk/withdrawl-apply/applyment-id/{applyment_id}
+   * </pre>
+   *
+   * @param applymentId 微信支付提现申请单号，必填，长度不超过32
+   * @return 提现申请单状态
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  RiskWithdrawQueryResult queryRiskWithdrawByApplymentId(String applymentId) throws WxPayException;
+
+  /**
+   * <pre>
+   * 查询主体下特约商户 API
+   * 根据主体类型与证件号码（敏感加密传参）分页查询服务商下有效绑定的未注销特约/二级商户列表（不修改入参对象）。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4033742105">查询主体下特约商户</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/subject-sub-merchants
+   * </pre>
+   *
+   * @param request 查询主体下特约商户请求参数
+   * @return 特约商户列表及分页汇总信息
+   * @throws WxPayException 参数校验失败、敏感字段加密失败或微信支付调用失败
+   */
+  SubjectSubMerchantQueryResult querySubjectSubMerchants(SubjectSubMerchantQueryRequest request)
+    throws WxPayException;
 }
