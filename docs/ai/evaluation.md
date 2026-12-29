@@ -181,7 +181,7 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all --java-targ
 
 新报告为每条通过记录写入 `exportSha256`。运行器在 Maven 启动前读取独立工程中的文件，按相对路径排序，将路径、UTF-8 文本、SDK 版本、Java 目标及测试框架一起计算摘要。核对时从当前仓库重新生成相同选择的导出内容。即使测试数量没变，源码、测试、配置、POM 或文件路径变化也会触发 `stale`，需重新构建。
 
-核对组合报告时，工具还会用当前仓库登记的自然语言需求重新规划一次。同一流程的不同 Java 目标和测试框架共用这次结果。即使导出文件未变，如果规划变为追问、步骤缺失或顺序错误、某一步的 `template.scenarios` 不完整，相关通过记录也会标为 `routing`，不计入通过数。先执行 `issues[].replay` 中的命令复现[流程需求](../../scripts/ai-docs/check_standalone.py)，修正后按 `retry` 重新构建。此检查不读取业务项目，也不重跑 Maven。
+核对组合报告时，工具还会用当前仓库登记的自然语言需求重新规划一次。小程序和公众号收款流程直接从中文需求识别商户协议、退款和分账选择，评测不预填向导答案。同一流程的不同 Java 目标和测试框架共用这次结果。即使导出文件未变，如果规划变为追问、步骤缺失或顺序错误、某一步的 `template.scenarios` 不完整，相关通过记录也会标为 `routing`，不计入通过数。先执行 `issues[].replay` 中的命令复现[流程需求](../../scripts/ai-docs/check_standalone.py)，修正后按 `retry` 重新构建。此检查不读取业务项目，也不重跑 Maven。
 
 建议在 CI 中使用 `--require-current`。旧报告缺少摘要，默认仍按原规则核对，`legacy` 统计其中唯一且通过其他检查的记录数。严格模式将这些记录列为 `unverified`，不计入通过数。两种模式都会拒绝格式错误或不匹配的摘要。
 

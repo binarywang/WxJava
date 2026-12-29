@@ -4,13 +4,15 @@
 
 > 给现有商城接入小程序支付，普通直连商户，需要退款，不分账。先查看现有登录、订单和事务处理，核对实际依赖与配置键。仅追问无法从项目判断的事项，列出改动和离线验证方案。
 
-调用 guide_integration 时从 `{"topic":"payment","answers":{}}` 开始。每轮将返回的 id 和选中的 choices 键追加到 answers。上述需求对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
+把第一句业务需求传给 `plan_integration`，`answers` 初始传 `{}`。上例已说明需要退款、不分账，但还要确认是否使用境内普通商户 V3。保留返回的 `answers` 和原始需求，按 `id` 追加选项。确认后对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
 
-对“小程序登录后下单支付”和“公众号网页授权后下单支付”，`search_capability` 返回的 `channelHint` 分别是 `miniapp` 和 `wechat`。调用 `plan_integration` 时保留原始需求作为 `topic`，首轮传 `answers={}`。确认境内普通商户 V3 后传 `{"merchant":"direct"}`，工具会带上对应渠道，再询问退款和分账。后续每次保留返回的 `answers` 并补充新选择。仅收款时可直接运行以下命令。
+对“小程序登录后下单支付”和“公众号网页授权后下单支付”，`search_capability` 返回的 `channelHint` 分别是 `miniapp` 和 `wechat`。调用 `plan_integration` 时保留原始需求作为 `topic`，首轮传 `answers={}`。确认境内普通商户 V3 后传 `{"merchant":"direct"}`，工具会带上对应渠道，只询问未说明的退款或分账选择。商户模式、退款和分账可用逗号分隔，顺序不限。仅收款时可直接运行以下命令。
 
 ```sh
-python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付' --answers '{"merchant":"direct","refund":"no","sharing":"no"}'
+python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付，境内普通商户 V3，不退款，不分账'
 ```
+
+明确需要申请退款时可写“需要退款”，需要完整流程时写“申请退款、查询退款和退款通知”。只查询已有退款或接收退款结果时，分别使用 `pay-refund-query` 或 `pay-refund-notify`。选择“需要分账”会保留核对提示，生成的收款模板不含分账实现。
 
 按 `template.scenarios` [导出并运行组合测试](templates/README.md#独立运行-mockmvc-测试)。公众号入口的首项是 `mp-oauth`，小程序入口的首项是 `miniapp-login`，随后均为 `pay-jsapi` 和 `pay-notify`。核实登录 AppID 与支付 AppID 一致，服务端按当前用户和 AppID 读取 OpenID。预支付成功不能作为入账依据。
 

@@ -550,6 +550,67 @@ def mp_reply_intent(text, result):
   return result
 
 
+DIRECT_MERCHANT = r"(?:境内)?(?:普通直连|普通|直连)商户"
+CHECKOUT_OPTIONS = (
+  (DIRECT_MERCHANT + r"(?:api)?v3", {"merchant": "direct"}),
+  (DIRECT_MERCHANT, {}),  # The protocol still needs confirmation.
+  (r"(?:仅|只)收款", {"refund": "no", "sharing": "no"}),
+  (r"(?:申请)?退款[、和及](?:查询退款|退款查询|查询)[、和及]退款(?:通知|回调)", {"refund": "full"}),
+  (r"(?:不需要|不做|无需|不用|不要|不)(?:退款[和与及、]分账|分账[和与及、]退款)", {"refund": "no", "sharing": "no"}),
+  (r"(?:不需要|不做|无需|不用|不要|不)(?:接入|支持)?退款", {"refund": "no"}),
+  (r"(?:不需要|不做|无需|不用|不要|不)(?:接入|支持)?分账", {"sharing": "no"}),
+  (r"(?:需要|支持|接入|申请)退款", {"refund": "yes"}),
+  (r"(?:需要|支持|接入)分账", {"sharing": "yes"}),
+)
+
+
+def checkout_intent(text, capabilities):
+  """Only consume complete trailing choices, never a refund lookup or notification fragment."""
+  if "支付" not in text and "jsapi" not in text:
+    return None
+  clauses = re.split(r"[，,；;]", text.rstrip("。！!"))
+  options = []
+  while len(clauses) > 1:
+    choice = next((answer for pattern, answer in CHECKOUT_OPTIONS if re.fullmatch(pattern, clauses[-1])), None)
+    if choice is None:
+      break
+    clauses.pop()
+    options.append(choice)
+  request = "，".join(clauses)
+  checkout = re.fullmatch(
+    r"(?:请|帮我|请帮我|我要)?(?:接入|实现)?(?P<identity>(?:微信)?小程序(?:静默)?登录|公众号网页授权)"
+    r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:再)?(?:接入|发起|调起|实现)?"
+    r"(?:(?:微信)?(?:jsapi)?(?:下单)?支付(?:下单)?|jsapi下单)"
+    r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:通知|回调))?", request)
+  if not checkout and options:
+    checkout = re.fullmatch(r"(?:请|帮我|请帮我|我要)?(?:给(?:现有|已有)?(?:商城|系统|项目))?(?:接入|实现)?(?P<identity>小程序|公众号)(?:jsapi)?支付", request)
+  if not checkout:
+    return None
+  channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
+  answers = {}
+  for choice in options:
+    if any(key in answers and answers[key] != value for key, value in choice.items()):
+      raise ValueError("退款或分账需求冲突，请确认后重新规划")
+    answers.update(choice)
+  if answers.get("merchant") == "direct":
+    answers["channel"] = channel
+  if __package__:
+    from .guide import guide
+  else:
+    from guide import guide
+  decision = guide(ROOT, "payment", answers)
+  result = {"topic": "payment", "channelHint": channel, "answers": answers}
+  if decision["status"] == "question":
+    choices = decision["choices"]
+    choices.pop("direct-callbacks", None)
+    return {**result, "id": decision["id"], "question": decision["question"], "choices": choices,
+            "candidates": ["miniapp-login" if channel == "miniapp" else "mp-oauth", "pay-jsapi", "pay-notify"]}
+  catalog = {item["id"]: item for item in capabilities}
+  if not set(decision["scenarios"]) <= catalog.keys():
+    raise ValueError("所选版本缺少登录、支付或退款流程指南，请按当前应用和实际 JAR 核对")
+  return {**result, "matches": [catalog[name] for name in decision["scenarios"]]}
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
@@ -557,6 +618,9 @@ def search(query, root=ROOT):
       or (re.search(r"正向代理|http代理|出站代理|出口代理", original)
           and re.search(r"小程序|企业微信|微信支付|微信小店", original))):
     return {"matches": []}
+  checkout = checkout_intent(original, data["capabilities"])
+  if checkout:
+    return checkout
   original, excluded = EXCLUDED_PAY_OPTIONS.subn("", original)
   if excluded and not original.strip("，,。；;"):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}
@@ -565,16 +629,6 @@ def search(query, root=ROOT):
   original = re.sub(rf"公众号(?:消息)?(?:{MP_NEGATION})?{MP_MODE}(?:(?:还是|或者?|和|、){MP_MODE})?"
                     r"(?=回调|自动回复|消息接收|消息回调|关注)", "公众号", callback_request)
   original = original.replace("公众号消息回调", "公众号回调")
-  checkout = re.fullmatch(
-    r"(?:请|帮我|请帮我|我要)?(?:接入|实现)?(?P<identity>(?:微信)?小程序(?:静默)?登录|公众号网页授权)"
-    r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:再)?(?:接入|发起|调起|实现)?"
-    r"(?:(?:微信)?(?:jsapi)?(?:下单)?支付(?:下单)?|jsapi下单)"
-    r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:通知|回调))?[。！!]?", original)
-  if checkout:
-    channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
-    return {"topic": "payment", "channelHint": channel, "id": "merchant",
-            "question": "登录后发起支付，使用哪种商户模式和协议？",
-            "candidates": ["miniapp-login" if channel == "miniapp" else "mp-oauth", "pay-jsapi", "pay-notify"]}
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):
     return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",
@@ -1090,7 +1144,10 @@ def main():
       parser.error(str(error))
     return
   if args.action == "search":
-    print(json.dumps(search(args.query), ensure_ascii=False, indent=2))
+    try:
+      print(json.dumps(search(args.query), ensure_ascii=False, indent=2))
+    except (OSError, ValueError) as error:
+      parser.error(str(error))
     return
   if args.dest:
     dest = args.dest.expanduser()

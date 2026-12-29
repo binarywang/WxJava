@@ -18,8 +18,8 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
-  (("mp-oauth", "pay-jsapi", "pay-notify"), "MpCheckoutTest", "公众号网页授权后下单支付"),
-  (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付"),
+  (("mp-oauth", "pay-jsapi", "pay-notify"), "MpCheckoutTest", "公众号网页授权后下单支付，境内普通商户 V3，只收款"),
+  (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付，境内普通商户 V3，不退款，不分账"),
   (("pay-notify", "pay-refund-notify"), "PaymentEventIsolationTest", "接收支付和退款回调"),
   (("cp-oauth", "cp-message"), "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
   (("multi-tenant", "miniapp-phone"), "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),

@@ -31,12 +31,6 @@ def flow_tests(selection):
   return [(required[0], test) for required, test, _ in FLOW_CASES if selected.issuperset(required)]
 
 
-def flow_answers(name):
-  if "pay-jsapi" in name.split("+"):
-    return {"merchant": "direct", "refund": "no", "sharing": "no"}
-  return {}
-
-
 def flow_fields(name):
   selection = name.split("+")
   tests = [test for _, test in flow_tests(selection)]
@@ -55,7 +49,7 @@ def flow_selection(result, expected):
 
 
 def plan_flow(name):
-  return flow_selection(plan(ROOT, None, None, FLOWS[name], flow_answers(name)), name.split("+"))
+  return flow_selection(plan(ROOT, None, None, FLOWS[name], {}), name.split("+"))
 
 
 def maven(project, profile, offline):
@@ -216,7 +210,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
       # Each callback/delivery pair is already checked separately in larger exports.
       if len(flow_tests(expected)) > 1 and expected != scenarios:
         continue
-      result = plan(ROOT, project, sdk, phrase, flow_answers(name), review=True)
+      result = plan(ROOT, project, sdk, phrase, {}, review=True)
       flow_selection(result, expected)
       reviews = {step["scenario"]: step["review"] for step in result["steps"]}
       for trigger, test in flow_tests(expected):
@@ -413,8 +407,6 @@ def audit(options):
              field: name, "retry": shlex.join(command)}
     if status == "routing":
       replay = ["python3", "-B", "scripts/ai-docs/wxjava.py", "plan", FLOWS[name]]
-      if flow_answers(name):
-        replay.extend(["--answers", json.dumps(flow_answers(name))])
       issue["replay"] = shlex.join(replay)
     issues.append(issue)
   return {"status": "failed" if issues or invalid else "passed", "sdkVersion": SDK,

@@ -94,6 +94,52 @@ class IntegrationTests(unittest.TestCase):
                    "小程序登录后仅接收支付通知", "小程序登录后下单", "小程序登录后支付成功发送订阅消息"):
       self.assertNotIn("channelHint", search(phrase))
 
+  def test_checkout_keeps_declared_options_and_asks_only_for_missing_choices(self):
+    from wxjava import search
+    for phrase, channel, refund, sharing in (
+        ("小程序登录后下单支付，境内普通商户 V3，需要退款，不分账", "miniapp", "yes", "no"),
+        ("公众号网页授权后支付，普通商户 V3，不退款，不分账", "wechat", "no", "no"),
+        ("公众号网页授权后支付，境内普通商户 V3，只收款", "wechat", "no", "no"),
+        ("小程序登录成功后，发起微信支付，不需要退款和分账，直连商户 APIv3", "miniapp", "no", "no"),
+        ("小程序登录后支付，普通商户 V3，申请退款、查询退款和退款通知，需要分账", "miniapp", "full", "yes")):
+      with self.subTest(phrase=phrase):
+        intent = search(phrase)
+        answers = dict(merchant="direct", channel=channel, refund=refund, sharing=sharing)
+        self.assertEqual(intent["answers"], answers)
+        self.assertNotIn("question", intent)
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result, plan(ROOT, None, None, "payment", answers))
+        self.assertEqual([row["id"] for row in intent["matches"]], [s["scenario"] for s in result["steps"]])
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, phrase, {"merchant": "partner"})
+    for phrase in ("给现有商城接入小程序支付，普通直连商户，需要退款，不分账。", "小程序登录后支付，需要退款，不分账"):
+      question = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(question["id"], "merchant")
+      self.assertEqual(question["answers"], {"refund": "yes", "sharing": "no"})
+      direct = plan(ROOT, None, None, phrase, dict(question["answers"], merchant="direct"))
+      self.assertEqual([s["scenario"] for s in direct["steps"]],
+                       ["miniapp-login", "pay-jsapi", "pay-notify", "pay-refund"])
+      partner = plan(ROOT, None, None, phrase, dict(question["answers"], merchant="partner"))
+      self.assertFalse(partner["scenarios"])
+    phrase = "小程序登录后支付，不需要退款，不需要分账"
+    self.assertEqual(plan(ROOT, None, None, phrase, {})["answers"], {"refund": "no", "sharing": "no"})
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, phrase, {"merchant": "direct", "refund": "yes"})
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, phrase + "，需要退款", {})
+    self.assertEqual(plan(ROOT, None, None, "公众号网页授权后支付，普通商户 V3，不分账", {})["id"], "refund")
+    self.assertEqual(plan(ROOT, None, None, "小程序登录后支付，普通商户 V3，不退款", {})["id"], "sharing")
+
+  def test_checkout_does_not_infer_refund_submission_or_merchant_from_other_clauses(self):
+    for phrase in ("小程序登录后支付，普通商户 V3，退款查询，不分账",
+                   "公众号网页授权后支付，普通商户 V3，只接退款通知，不分账",
+                   "小程序登录后支付，普通商户 V3，是否需要退款，不分账",
+                   "小程序登录后支付，服务商 V3，不退款，不分账",
+                   "小程序登录后支付，境外普通商户 V3，只收款",
+                   "公众号网页授权后支付，普通商户 V2，只收款"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {})["status"], "question")
+
   def test_login_checkout_respects_refunds_account_mode_and_catalog(self):
     phrase = "小程序登录后微信支付"
     answers = dict(merchant="direct", refund="full", sharing="no")

@@ -448,10 +448,19 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   topic = route(root, topic, catalog)
   checkout_channel = topic.get("channelHint") if isinstance(topic, dict) else None
   if checkout_channel:
+    inferred = topic["answers"]
+    if any(key in answers and answers[key] != value for key, value in inferred.items()):
+      raise ValueError("登录后支付需求与向导答案冲突，请核对商户模式、退款和分账选择")
+    answers = {**inferred, **answers}
     if answers.get("merchant") == "direct-callbacks" or answers.get("channel", checkout_channel) != checkout_channel:
       raise ValueError("支付入口与登录后下单需求冲突，请核对登录应用和支付渠道")
     if answers.get("merchant") == "direct":
-      answers = {**answers, "channel": checkout_channel}
+      answers["channel"] = checkout_channel
+    elif answers.get("merchant") in ("partner", "legacy", "global"):
+      # Direct merchant follow-ups are not valid on these review-only paths.
+      for key in ("refund", "sharing"):
+        if key in inferred:
+          answers.pop(key)
     topic = "payment"
   if isinstance(topic, dict):
     if "answers" not in topic:

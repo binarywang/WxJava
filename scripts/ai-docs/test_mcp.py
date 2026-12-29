@@ -309,6 +309,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                     answers=dict(refund["answers"], refund="no", sharing="no"))
     selected = checkout_plan["steps"][0]["template"]["scenarios"]
     self.assertEqual(selected, ["mp-oauth", "pay-jsapi", "pay-notify"])
+    complete = phrase + "，境内普通商户 V3，不需要退款，不分账"
+    intent = await self.call(session, "search_capability", query=complete)
+    self.assertEqual([row["id"] for row in intent["matches"]], selected)
+    self.assertEqual(await self.call(session, "plan_integration", topic=complete, answers={}), checkout_plan)
     checkout_tests = await self.call(session, "get_example", scenario=selected[0], template="test",
                                      include_scenarios=selected[1:], test_framework="junit5")
     flow_test, = [row for row in checkout_tests["files"] if row["path"].endswith("/MpCheckoutTest.java")]
