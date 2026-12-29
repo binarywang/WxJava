@@ -1,10 +1,9 @@
 # 按业务选择微信接口
 
-下表列出支付、开放平台、小店和通用配置的补充场景。企业微信的[部门同步](scenarios/cp-directory.md)、[客户联系](scenarios/cp-customers.md)和[群机器人](scenarios/cp-robot.md)已提供完整模板。公众号普通菜单发布、用户标签、小程序登录和支付回调等带有完整模板的流程见[基础场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
+下表列出开放平台、小店和通用配置的补充场景。企业微信的[部门同步](scenarios/cp-directory.md)、[客户联系](scenarios/cp-customers.md)和[群机器人](scenarios/cp-robot.md)已提供完整模板。公众号普通菜单发布、用户标签、小程序登录和支付回调等带有完整模板的流程见[基础场景](README.md)。先[核对版本](compatibility.md)，根据[配置页](configuration.md)选择服务。表中列出业务入口，指南中的代码均由仓库脚本提取编译。涉及资金、发布、群发、标签和发货的操作先用模拟服务验证。
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [新版商家转账](scenarios/pay-transfer.md) | [pay](configuration.md#pay) | `getTransferService().transferBills / getBillsByOutBillNo` |
 | [第三方平台授权](scenarios/open-authorize.md) | [open](configuration.md#open) | `getPreAuthUrl / getQueryAuth` |
 | [代公众号读取菜单](scenarios/open-mp.md) | [open](configuration.md#open) | `getWxMpServiceByAppid` |
 | [代小程序生成小程序码](scenarios/open-miniapp.md) | [open](configuration.md#open) | `getWxMaServiceByAppid` |

@@ -190,6 +190,12 @@ public class WxJavaStarterTest {
       return mock(PayAppService.Orders.class);
     }
     // </pay-app>
+    // <pay-transfer>
+    @Bean
+    public PayTransferService.Ledger payoutLedger() {
+      return mock(PayTransferService.Ledger.class);
+    }
+    // </pay-transfer>
     // <pay-bill>
     @Bean
     public PayBillService.Imports billImports() {
@@ -393,6 +399,9 @@ public class WxJavaStarterTest {
       // <pay-app>
       assertNotNull(context.getBean(PayAppController.class));
       // </pay-app>
+      // <pay-transfer>
+      assertNotNull(context.getBean(PayTransferController.class));
+      // </pay-transfer>
       // <pay-bill>
       assertNotNull(context.getBean(PayBillController.class));
       // </pay-bill>

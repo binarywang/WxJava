@@ -554,9 +554,10 @@
       "aliases": [
         "商家转账",
         "给用户打款",
-        "发放佣金"
+        "transferBills",
+        "给用户发放活动奖励"
       ],
-      "requires": "已开通相应单笔转账场景并通过业务审批",
+      "requires": "直连商户已开通用户逐笔确认的活动奖励场景，已审批且无需传入姓名",
       "guide": "scenarios/pay-transfer.md"
     },
     {

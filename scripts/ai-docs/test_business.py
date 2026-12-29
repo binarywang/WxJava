@@ -38,7 +38,15 @@ class BusinessTests(unittest.TestCase):
         source = "\n".join(step["examples"])
         self.java.write_text(source, encoding="utf-8")
         business = self.review(name)["business"]
-        self.assertEqual(len(business["sites"]), 1)
+        if name == "pay-transfer":
+          submit, query = business["sites"]
+          self.assertEqual(submit["method"], "transferBills")
+          self.assertEqual(query["method"], "getBillsByOutBillNo")
+          self.assertIn("getBillsByOutBillNo", source.splitlines()[query["line"] - 1])
+          self.assertTrue({"getTransferAmount", "getOpenid", "getState"} <= query["observed"].keys())
+          self.assertNotIn("getBillsByOutBillNo", submit["observed"])
+        else:
+          self.assertEqual(len(business["sites"]), 1)
         site = business["sites"][0]
         self.assertIn(business["anchor"], source.splitlines()[site["line"] - 1])
         if name in ("cp-oauth", "mp-oauth", "website-login"):

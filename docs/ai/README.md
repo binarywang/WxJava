@@ -38,6 +38,7 @@
 | [普通商户 V3 Native 扫码支付](scenarios/pay-native.md) | pay | `WxPayService` | `createOrderV3(NATIVE)` |
 | [微信外移动浏览器 H5 支付](scenarios/pay-h5.md) | pay | `WxPayService` | `createOrderV3(H5)` |
 | [原生移动应用 APP 支付](scenarios/pay-app.md) | pay | `WxPayService` | `createOrderV3(APP)` |
+| [新版商家转账](scenarios/pay-transfer.md) | pay | `WxPayService` | `getTransferService().transferBills / getBillsByOutBillNo` |
 | [V3 交易账单下载](scenarios/pay-bill.md) | pay | `WxPayService` | `applyTradeBill / downloadBill` |
 | [微信支付 V3 只读查单](scenarios/pay-order-query.md) | pay | `WxPayService` | `queryOrderV3` |
 | [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |

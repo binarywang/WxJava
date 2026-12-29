@@ -407,7 +407,8 @@ def sdk_calls(source, scenarios, ranges, *, review=False):
     method = chain.split(".")[-1]
     for name, target in active.items():
       anchor, _ = rule_for(name, target)
-      if method != anchor and not (review and method == AUTHORIZATION_METHODS.get(name)):
+      query = name == "pay-transfer" and method == "getBillsByOutBillNo"
+      if method != anchor and not (review and (query or method == AUTHORIZATION_METHODS.get(name))):
         continue
       if chain not in target.get(sdk, ()):
         continue
@@ -580,6 +581,8 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
   reservations = {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
+    if name == "pay-transfer":
+      site["method"] = chain.split(".")[-1]
     if channel and channel["channel"] != CHANNELS[name]:
       yield name, dict(site, channel=channel["channel"]), None
       continue

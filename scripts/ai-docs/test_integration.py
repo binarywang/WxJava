@@ -788,6 +788,19 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_reward_transfer_routing(self):
+    for topic in ("微信支付商家转账", "给用户打款", "给用户发放活动奖励", "transferBills"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/pay-transfer")
+        self.assertIn("活动奖励", step["requires"])
+    for topic in ("服务商商家转账", "微信支付 V2 商家转账"):
+      self.assertEqual(plan(ROOT, None, None, topic, {})["id"], "merchant")
+    for topic in ("旧版商家转账", "商家转账发放佣金", "批量商家转账", "transferBillsAfterAuthorization",
+                  "transferBillsWithAuthorization", "商家转账免确认", "商家转账回调"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_trade_bill_routing(self):
     for topic in ("微信支付 V3 下载账单", "下载微信支付交易账单", "下载微信支付账单", "微信支付对账单", "applyTradeBill"):
       with self.subTest(topic=topic):
@@ -3070,7 +3083,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3374,6 +3387,7 @@ class LoginTest {
              "cp-robot": "CpRobotService.Outbox",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",
+             "pay-transfer": "PayTransferService.Ledger",
              "pay-bill": "PayBillService.Imports",
              "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",

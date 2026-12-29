@@ -1,6 +1,6 @@
 # 新版商家转账
 
-[场景索引](../business.md) · [依赖与配置](../configuration.md#pay) · `WxPayService`
+[场景索引](../README.md) · [依赖与配置](../configuration.md#pay) · `WxPayService`
 
 以下示例采用直连商户、用户确认收款、活动奖励场景。调用方从可信服务端配置选择支付服务，校验操作人权限。按[发起商家转账](https://pay.weixin.qq.com/doc/v3/merchant/4012716434)核对已开通的场景、报备项和收款人信息要求。示例仅覆盖无需传入收款人姓名、报备项为活动名称和奖励说明的业务。其他场景和授权后转账见[新版转账说明](../../NEW_TRANSFER_API_USAGE.md)。
 
@@ -95,6 +95,20 @@ class PayTransfer {
 
 `reconcile` 返回 false 表示本次没有新增成功账务。生产系统需区分等待、失败、撤销、字段不匹配和已记账，分别处理后续查询、终止或人工核查。不要记录 OpenID、确认收款参数或完整响应。旧版 SDK 缺少这组接口时先做版本适配。
 
+## 接入已有系统
+
+用 [完整模板](../templates/pay-transfer/PayTransferController.java) 接入上述活动奖励流程。先在隔离目录导出项目，版本替换为业务系统使用的已核对版本。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template pay-transfer --maven-sdk 4.8.7.B --dest /tmp/wxjava-transfer
+```
+
+- 实现 [PayTransferService.Ledger](../templates/pay-transfer/PayTransferService.java)。从登录身份和已审批的本地单读取快照，核对场景白名单、报备项、限额和实名要求。限制操作权限并启用防跨站请求保护。不要把 SDK 请求包在占用单号的数据库事务中。
+- 对 `/wechat/pay/transfers/{local}/submit` 发 POST，只传本地单号。202 表示仍需查单。确认参数只在账本中加密保存，另由业务端校验收款人后交付。若超时后查到待确认但缺少确认参数，转人工核查，禁止换单重发。
+- 对同一单的 `/reconcile` 发 POST。202 继续等待，200 需区分 `SETTLED`、`FAIL`、`CANCELLED`。仅首个匹配的成功终态记账。409 先复核权限、原单状态和字段差异，502 按原单查询。后台任务还需扫描长期占用的单据，设置退避和人工核查期限。
+- 用 `plan "新版商家转账" --project <项目目录> --review` 分别检查提交和查单位置。代码位置仅辅助定位，需用业务数据库验证事务边界和并发幂等。
+
+
 ## 验收
 
-仅使用[商家转账离线评测](../evaluation.md#新版商家转账)验证审批拒绝、重复提交、超时查原单、待确认、金额与收款人不符和并发记账。测试项目使用内存模拟账本，不连接商户系统。
+先运行[模板测试](../templates/pay-transfer/PayTransferTest.java)，再使用[商家转账离线评测](../evaluation.md#新版商家转账)验证审批拒绝、重复提交、超时查原单、待确认、金额与收款人不符和并发记账。测试项目使用内存模拟账本，不连接商户系统。
