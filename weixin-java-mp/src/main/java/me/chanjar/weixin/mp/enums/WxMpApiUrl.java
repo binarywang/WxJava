@@ -1220,6 +1220,21 @@ public interface WxMpApiUrl {
      * 报销方批量更新发票状态
      */
     UPDATE_STATUS_BATCH(API_DEFAULT_HOST_URL, "/card/invoice/reimburse/updatestatusbatch"),
+
+    /**
+     * 获取财政电子票据授权页链接
+     */
+    GET_BILL_AUTH_URL(API_DEFAULT_HOST_URL, "/nontax/getbillauthurl"),
+
+    /**
+     * 创建财政电子票据模板
+     */
+    CREATE_BILL_CARD(API_DEFAULT_HOST_URL, "/nontax/createbillcard"),
+
+    /**
+     * 财政电子票据插入用户卡包
+     */
+    INSERT_BILL(API_DEFAULT_HOST_URL, "/nontax/insertbill"),
     ;
     private final String prefix;
     private final String path;

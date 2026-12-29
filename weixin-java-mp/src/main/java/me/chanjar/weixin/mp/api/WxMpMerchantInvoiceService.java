@@ -2,6 +2,12 @@ package me.chanjar.weixin.mp.api;
 
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillAuthUrlRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillAuthUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillCardCreateRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillCardCreateResult;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.merchant.*;
 
 /**
@@ -122,4 +128,73 @@ public interface WxMpMerchantInvoiceService {
      * @throws WxErrorException the wx error exception
      */
     MerchantInvoicePlatformInfo getMerchantInvoicePlatform(MerchantInvoicePlatformInfo merchantInvoicePlatformInfo) throws WxErrorException;
+
+    /**
+     * 获取财政电子票据授权页链接
+     * 此接口用于获取财政电子票据授权页链接，让用户跳转到授权页。
+     * 若请求未显式提供 {@code ticket}，则自动调用卡券 ticket 接口填充。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/nontax/getbillauthurl?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/FiscalReceipt/api_notaxinvoicegetauthurl.html
+     * </pre>
+     *
+     * @param request 授权页链接请求参数
+     * @return 授权页链接与过期时间
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default BillAuthUrlResult getBillAuthUrl(BillAuthUrlRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供获取财政电子票据授权页链接");
+    }
+
+    /**
+     * 创建财政电子票据模板
+     * 财政局可以通过这个接口帮助执收单位创建一张财政电子票据模板。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/nontax/createbillcard?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/FiscalReceipt/api_notaxinvoicecreatecard.html
+     * </pre>
+     *
+     * @param request 模板创建请求参数
+     * @return 财政电子票据模板 card_id
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default BillCardCreateResult createBillCard(BillCardCreateRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供创建财政电子票据模板");
+    }
+
+    /**
+     * 创建财政电子票据模板
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/nontax/createbillcard?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/FiscalReceipt/api_notaxinvoicecreatecard.html
+     * </pre>
+     *
+     * @param payee   收款方（开票方）全称，显示在财政电子票据详情内
+     * @param logoUrl 财政局 LOGO URL
+     * @return 财政电子票据模板 card_id
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default BillCardCreateResult createBillCard(String payee, String logoUrl) throws WxErrorException {
+        return createBillCard(BillCardCreateRequest.of(payee, logoUrl));
+    }
+
+    /**
+     * 财政电子票据插入用户卡包
+     * 执收单位完成用户插卡授权后，向财政局请求给某一个订单号进行领取财政电子票据，财政局须调用该接口对用户进行开票。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/nontax/insertbill?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/FiscalReceipt/api_notaxinvoiceinsert.html
+     * </pre>
+     *
+     * @param request 票据插卡请求参数
+     * @return 财政电子票据 code 与用户 openid
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default BillInsertResult insertBill(BillInsertRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供财政电子票据插入用户卡包");
+    }
 }

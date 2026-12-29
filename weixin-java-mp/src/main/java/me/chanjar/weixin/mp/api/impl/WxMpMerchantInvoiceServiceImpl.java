@@ -7,11 +7,19 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.mp.api.WxMpCardService;
 import me.chanjar.weixin.mp.api.WxMpMerchantInvoiceService;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillAuthUrlRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillAuthUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillCardCreateRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillCardCreateResult;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertRequest;
+import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.merchant.*;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
 
@@ -91,6 +99,68 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
   public MerchantInvoicePlatformInfo getMerchantInvoicePlatform(MerchantInvoicePlatformInfo merchantInvoicePlatformInfo) throws WxErrorException {
     MerchantInvoicePlatformInfoWrapper result = this.doCommonInvoiceHttpPost(GET_PAY_MCH_SET_BIZ_ATTR, new JsonObject(), MerchantInvoicePlatformInfoWrapper.class);
     return result == null ? null : result.getPaymchInfo();
+  }
+
+  @Override
+  public BillAuthUrlResult getBillAuthUrl(BillAuthUrlRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getSPappid())
+      || StringUtils.isBlank(request.getOrderId())
+      || request.getMoney() == null || request.getTimestamp() == null
+      || StringUtils.isBlank(request.getSource())) {
+      throw new IllegalArgumentException("财政局ID、订单ID、金额、时间戳和开票来源不能为空");
+    }
+    String ticket = StringUtils.isNotBlank(request.getTicket())
+      ? request.getTicket()
+      : this.wxMpCardService.getCardApiTicket();
+    if (StringUtils.isBlank(ticket)) {
+      throw new IllegalArgumentException("未能获取有效的 api_ticket");
+    }
+    BillAuthUrlRequest payload = BillAuthUrlRequest.builder()
+      .sPappid(request.getSPappid())
+      .orderId(request.getOrderId())
+      .money(request.getMoney())
+      .timestamp(request.getTimestamp())
+      .source(request.getSource())
+      .redirectUrl(request.getRedirectUrl())
+      .ticket(ticket)
+      .build();
+    try {
+      return this.doCommonInvoiceHttpPost(GET_BILL_AUTH_URL, payload, BillAuthUrlResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public BillCardCreateResult createBillCard(BillCardCreateRequest request) throws WxErrorException {
+    if (request == null || request.getInvoiceInfo() == null
+      || StringUtils.isBlank(request.getInvoiceInfo().getPayee())
+      || request.getInvoiceInfo().getBaseInfo() == null
+      || StringUtils.isBlank(request.getInvoiceInfo().getBaseInfo().getLogoUrl())) {
+      throw new IllegalArgumentException("收款方全称与财政局LOGO不能为空");
+    }
+    return this.doCommonInvoiceHttpPost(CREATE_BILL_CARD, request, BillCardCreateResult.class);
+  }
+
+  @Override
+  public BillInsertResult insertBill(BillInsertRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getOrderId())
+      || StringUtils.isBlank(request.getCardId())
+      || StringUtils.isBlank(request.getAppid())
+      || request.getCardExt() == null
+      || request.getCardExt().getUserCard() == null
+      || request.getCardExt().getUserCard().getInvoiceUserData() == null) {
+      throw new IllegalArgumentException("订单ID、模板ID、执收单位AppID和票据用户信息不能为空");
+    }
+    BillInsertRequest.InvoiceUserData data = request.getCardExt().getUserCard().getInvoiceUserData();
+    if (data.getFee() == null || StringUtils.isBlank(data.getTitle())
+      || data.getBillingTime() == null || StringUtils.isBlank(data.getBillingNo())
+      || StringUtils.isBlank(data.getBillingCode()) || StringUtils.isBlank(data.getSPdfMediaId())) {
+      throw new IllegalArgumentException("票据金额、缴费单位、开票时间、票据代码、票据号码和PDF媒体ID不能为空");
+    }
+    return this.doCommonInvoiceHttpPost(INSERT_BILL, request, BillInsertResult.class);
   }
 
   /**
