@@ -222,7 +222,8 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
     for key, offset in mp_encryption_sites(source, ranges):
       location = {"file": relative.as_posix(), "line": source.count("\n", 0, offset) + 1}
       evidence.setdefault("mpEncryption", {}).setdefault(key, location)
-  for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected, keyed):
+  for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected, keyed,
+                                  sharing=evidence.get("profitSharing", False)):
     group = "business" if method is not None else "authorizations"
     if "channel" in site:
       group = "otherPaymentChannels"
@@ -609,6 +610,11 @@ def summarize(step, dependency, evidence, resolved):
       if warnings:
         review["paymentChannelWarnings"] = warnings
         pending.append(f"按 business.sites 的 paymentChannel 追踪动态参数，验证目标入口传入 {CHANNELS[scenario]}")
+      if step.get("template", {}).get("profitSharing"):
+        missing = sum(site["profitSharing"]["status"] != "literalTrue" for site in review["business"]["sites"])
+        if missing:
+          review["profitSharingWarnings"] = missing
+          pending.append("按 business.sites 的 profitSharing 核对下单前的分账标记及服务端订单来源")
     if scenario in LAUNCH_PREFIX:
       prefix = LAUNCH_PREFIX[scenario]
       warnings = sum(len(site.get(prefix + "Issues", [])) for site in review["business"]["sites"])

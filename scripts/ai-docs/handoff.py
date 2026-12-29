@@ -187,6 +187,10 @@ def handoff(result, *, env_checklist=False):
       if review.get("paymentChannelWarnings"):
         lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
+      if review.get("profitSharingWarnings"):
+        lines.append(f"- {review['profitSharingWarnings']} 处下单需核对分账标记。"
+                     "检查 setProfitSharing 和 setSettleInfo 是否作用于同一笔请求，"
+                     "用 Mock 捕获 createOrderV3 第二个参数，验证分账订单传 true，普通订单省略标记。")
       prefix = LAUNCH_PREFIX.get(step["scenario"])
       if prefix and review.get(prefix + "Warnings"):
         fields = set()

@@ -1104,6 +1104,82 @@ class Entry {
     self.assertTrue(other["truncated"])
     self.assertEqual(len(other["sites"]), 5)
 
+  def test_profit_sharing_payment_review_tracks_checkout_request(self):
+    project = self.root / "shop"
+    export_template(compose(ROOT, ["pay-jsapi", "pay-native", "pay-app", "pay-h5"], maven_sdk="4.8.7.B"), project)
+
+    def inspect(channel, baseline=None, sharing="yes"):
+      answers = dict(merchant="direct", channel=channel, refund="no", sharing=sharing)
+      return plan(ROOT, project, None, "payment", answers, review=True, with_snapshot=True, baseline=baseline)
+
+    for channel, scenario in (("miniapp", "pay-jsapi"), ("app", "pay-app"), ("h5", "pay-h5"), ("native", "pay-native")):
+      result = inspect(channel)
+      step = next(s for s in result["steps"] if s["scenario"] == scenario)
+      site, = step["review"]["business"]["sites"]
+      self.assertEqual(site["profitSharing"]["status"], "literalTrue")
+      self.assertLess(site["profitSharing"]["line"], site["line"])
+      self.assertEqual(result["snapshot"]["scenarios"][scenario]["gaps"]["profitSharing"], 0)
+    native = inspect("native")
+    path = project / native["steps"][0]["review"]["business"]["sites"][0]["file"]
+    original = path.read_text()
+    broken = original.replace("request.setSettleInfo(settleInfo);", "other.setSettleInfo(settleInfo);")
+    self.assertNotEqual(original, broken)
+    path.write_text(broken)
+    changed = inspect("native", native["snapshot"])
+    self.assertEqual([row["metric"] for row in changed["incremental"]["regressions"]], ["profitSharing"])
+    self.assertIn("捕获 createOrderV3 第二个参数", handoff(changed)["markdown"])
+    plain = inspect("native", sharing="no")
+    self.assertNotIn("profitSharing", plain["snapshot"]["scenarios"]["pay-native"]["gaps"])
+    self.assertNotIn("profitSharing", plain["steps"][0]["review"]["business"]["sites"][0])
+    path.write_text(original)
+    fixed = inspect("native", changed["snapshot"])
+    self.assertEqual([row["metric"] for row in fixed["incremental"]["improvements"]], ["profitSharing"])
+
+  def test_profit_sharing_payment_review_separates_calls_and_masks_values(self):
+    self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void create(WxPayService pay) {
+    // info.setProfitSharing(true);
+    request.setSettleInfo(info);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+    info.setProfitSharing(Boolean.TRUE);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+    info.setProfitSharing(false);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+    info.setProfitSharing(PRIVATE_VALUE);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+    info.setProfitSharing(true);
+    request = new WxPayUnifiedOrderV3Request();
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+  }
+}""")
+    answers = dict(merchant="direct", channel="native", refund="no", sharing="yes")
+    result = plan(ROOT, self.root, None, "payment", answers, review=True)
+    review = result["steps"][0]["review"]
+    self.assertEqual([s["profitSharing"]["status"] for s in review["business"]["sites"]],
+                     ["unconfirmed", "literalTrue", "disabled", "unconfirmed", "unconfirmed"])
+    self.assertEqual(review["profitSharingWarnings"], 4)
+    self.assertNotIn("PRIVATE_VALUE", json.dumps(review))
+    self.assertIn("setProfitSharing", handoff(result)["markdown"])
+
+  def test_profit_sharing_payment_review_does_not_reuse_stale_markers(self):
+    for replacement in ("info = new SettleInfo();", "request.setSettleInfo(other);",
+                        "request.setSettleInfo(null);", "info.setProfitSharing(enabled());"):
+      with self.subTest(replacement=replacement):
+        self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void create(WxPayService pay) {
+    info.setProfitSharing(true);
+    request.setSettleInfo(info);
+    """ + replacement + """
+    pay.createOrderV3(TradeTypeEnum.NATIVE, request);
+  }
+}""")
+        answers = dict(merchant="direct", channel="native", refund="no", sharing="yes")
+        result = plan(ROOT, self.root, None, "payment", answers, review=True)
+        site, = result["steps"][0]["review"]["business"]["sites"]
+        self.assertEqual(site["profitSharing"]["status"], "unconfirmed")
+
   def test_dynamic_payment_channel_requires_runtime_evidence(self):
     def check(argument, baseline=None):
       self.java.write_text(PAY_IMPORT + """

@@ -65,13 +65,13 @@ def package_selection(applications):
 
 
 def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, routes,
-               agent_id_type=None, website_config=""):
+               agent_id_type=None, website_config="", sharing=False):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"targets": scenarios, "tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
               "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
-              "agentIdType": agent_id_type, "authorizations": {},
+              "agentIdType": agent_id_type, "authorizations": {}, "profitSharing": sharing,
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
   for step in steps:
@@ -672,7 +672,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     website_config = template(root, "website-login", "config")["files"][0]["content"]
   routes = RouteChecks(root, specs if selected else {})
   reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings,
-                               routes=routes, website_config=website_config,
+                               routes=routes, website_config=website_config, sharing=sharing,
                                agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)

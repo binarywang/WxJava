@@ -43,6 +43,8 @@ def metrics(step):
   }
   if step["scenario"] in CHANNELS:
     gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
+    if step.get("template", {}).get("profitSharing"):
+      gaps["profitSharing"] = review.get("profitSharingWarnings", 0)
   if step["scenario"] in LAUNCH_PREFIX:
     prefix = LAUNCH_PREFIX[step["scenario"]]
     gaps[prefix] = review.get(prefix + "Warnings", 0)

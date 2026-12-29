@@ -91,6 +91,14 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 `review.business.sites[].paymentChannel` 逐次记录 `createOrderV3` 的渠道。值为 `unknown` 时，按文件和行号追踪首参来源。共用下单方法时，对每个入口分别用 Mockito 验证渠道和返回值。例如 Native 返回二维码链接，H5 返回跳转地址，两者都是字符串，编译无法区分。保留正确的动态路由。
 
+选择“需要分账”并开启 `review` 后，查看下单步骤的 `review.business.sites[].profitSharing`。工具在同一方法内按调用顺序核对 `createOrderV3` 的请求变量、`setSettleInfo` 和 `setProfitSharing`。能定位标记时，`line` 指向设置标记的位置。
+
+- `literalTrue` 表示找到了直接传入的 `true` 或 `Boolean.TRUE`。仍需验证只有服务端核准的订单进入该分支。
+- `disabled` 表示找到了显式关闭或清空标记的调用。先区分该入口是否只处理普通订单。
+- `unconfirmed` 表示未找到直接设置，或使用了动态渠道、条件表达式、封装方法等写法。保留正确的动态逻辑，用 Mock 捕获实际请求核对。
+
+`gaps.profitSharing` 统计已列出的下单调用中 `disabled` 和 `unconfirmed` 的数量。该指标不证明分账已执行。旧分账方案缺少此指标时重新生成基线。普通收款和复用已有订单的方案不增加该指标。
+
 增量验收的 `gaps.paymentChannel` 统计已列出的未知渠道调用。数量增加会提示回归，需结合业务测试判断。含 JSAPI、Native、APP 或 H5 下单的旧快照缺少该指标时，用同版工具重建基线。
 
 “PC 网站扫码支付”使用 [Native 下单](scenarios/pay-native.md)。已有收款二维码时，查询状态只需 `pay-order-query`。

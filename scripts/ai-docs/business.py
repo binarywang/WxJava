@@ -626,7 +626,44 @@ def launch_issues(name, keyed, bounds, offset):
   return list(issues.values())
 
 
-def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
+SHARING_WRITE = re.compile(
+    r"(?<![\w$.])([\w$]+)\s*(?:=(?!=)|\.\s*(setSettleInfo|setProfitSharing)\s*\(\s*(?:(Boolean\.(?:TRUE|FALSE)|[\w$]+)\s*\))?)")
+
+
+def profit_sharing(source, bounds, channel, offset):
+  """Report direct local writes before this call, without inferring runtime branch coverage."""
+  unknown = {"status": "unconfirmed"}
+  if not channel:
+    return unknown
+  argument = re.match(r"\s*([\w$]+)\s*\)", source[channel.end():bounds.end])
+  if not argument:
+    return unknown
+  request = argument[1]
+  info = None
+  markers = {}
+  for write in SHARING_WRITE.finditer(source, bounds.body, offset):
+    variable, setter, value = write.groups()
+    if not setter:
+      markers.pop(variable, None)
+      if variable in (request, info):
+        info = None
+    elif setter == "setSettleInfo" and variable == request:
+      info = value if value != "null" else None
+    elif setter == "setProfitSharing":
+      markers[variable] = write
+  marker = markers.get(info)
+  if not marker:
+    return unknown
+  if marker[3] in ("true", "Boolean.TRUE"):
+    status = "literalTrue"
+  elif marker[3] in ("false", "Boolean.FALSE", "null"):
+    status = "disabled"
+  else:
+    status = "unconfirmed"
+  return {"status": status, "line": source.count("\n", 0, marker.start()) + 1}
+
+
+def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sharing=False):
   reservations = {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(source, scenarios, ranges, review=True):
     site = {"file": relative, "line": source.count("\n", 0, offset) + 1}
@@ -642,6 +679,8 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None):
     observed = {}
     if name in CHANNELS:
       site["paymentChannel"] = CHANNELS[name] if channel else "unknown"
+      if sharing:
+        site["profitSharing"] = profit_sharing(source, bounds, channel, offset)
     if channel:
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     rule = rule_for(name, scenarios[name])
