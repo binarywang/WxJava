@@ -11,8 +11,11 @@ import me.chanjar.weixin.mp.bean.draft.WxMpAddDraft;
 import me.chanjar.weixin.mp.bean.draft.WxMpDraftArticles;
 import me.chanjar.weixin.mp.bean.draft.WxMpDraftInfo;
 import me.chanjar.weixin.mp.bean.draft.WxMpDraftList;
+import me.chanjar.weixin.mp.bean.draft.WxMpDraftProductCardInfo;
+import me.chanjar.weixin.mp.bean.draft.WxMpDraftProductCardRequest;
 import me.chanjar.weixin.mp.bean.draft.WxMpUpdateDraft;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,5 +83,15 @@ public class WxMpDraftServiceImpl implements WxMpDraftService {
   public Long countDraft() throws WxErrorException {
     String json = this.mpService.get(WxMpApiUrl.Draft.COUNT_DRAFT, null);
     return Long.valueOf(GsonParser.parse(json).get("total_count").toString());
+  }
+
+  @Override
+  public WxMpDraftProductCardInfo getProductCardInfo(WxMpDraftProductCardRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getProductId())
+      || StringUtils.isBlank(request.getArticleType()) || request.getCardType() == null) {
+      throw new IllegalArgumentException("商品ID、文章类型与卡片类型不能为空");
+    }
+    String json = this.mpService.post(WxMpApiUrl.Draft.GET_PRODUCT_CARD_INFO, request);
+    return WxMpDraftProductCardInfo.fromJson(json);
   }
 }

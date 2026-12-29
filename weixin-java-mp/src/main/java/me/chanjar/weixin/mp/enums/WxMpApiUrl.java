@@ -1477,7 +1477,11 @@ public interface WxMpApiUrl {
     /**
      * 获取草稿总数
      */
-    COUNT_DRAFT(API_DEFAULT_HOST_URL, "/cgi-bin/draft/count");
+    COUNT_DRAFT(API_DEFAULT_HOST_URL, "/cgi-bin/draft/count"),
+    /**
+     * 获取商品卡片的DOM结构
+     */
+    GET_PRODUCT_CARD_INFO(API_DEFAULT_HOST_URL, "/channels/ec/service/product/getcardinfo");
 
     private final String prefix;
     private final String path;
