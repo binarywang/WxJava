@@ -2435,6 +2435,27 @@ public interface WxCpApiPathConsts {
     String ADMIN_OPER_LOG_LIST = "/cgi-bin/security/admin_oper_log/list";
   }
 
+  /** 安全管理可信设备。 */
+  interface SecurityTrustDevice {
+    /** 导入可信企业设备。 */
+    String IMPORT = "/cgi-bin/security/trustdevice/import";
+
+    /** 获取设备信息。 */
+    String LIST = "/cgi-bin/security/trustdevice/list";
+
+    /** 获取成员使用设备。 */
+    String GET_BY_USER = "/cgi-bin/security/trustdevice/get_by_user";
+
+    /** 删除设备信息。 */
+    String DELETE = "/cgi-bin/security/trustdevice/delete";
+
+    /** 确认为可信设备。 */
+    String APPROVE = "/cgi-bin/security/trustdevice/approve";
+
+    /** 驳回可信设备申请。 */
+    String REJECT = "/cgi-bin/security/trustdevice/reject";
+  }
+
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
     /** 删除规则组下的客户标签或标签组。 */

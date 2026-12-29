@@ -65,6 +65,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
   private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
   private final WxCpSecurityService securityService = new WxCpSecurityServiceImpl(this);
+  private final WxCpSecurityTrustDeviceService securityTrustDeviceService =
+    new WxCpSecurityTrustDeviceServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
@@ -884,5 +886,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpMiniAppPayService getMiniAppPayService() {
     return miniAppPayService;
+  }
+
+  @Override
+  public WxCpSecurityTrustDeviceService getSecurityTrustDeviceService() {
+    return securityTrustDeviceService;
   }
 }

@@ -200,6 +200,7 @@ public class BaseWxCpServiceImplLogTest {
     assertSensitiveLogs("security/get_server_domain_ip", "security/get_server_domain_ip");
     assertSensitiveLogs("security/get_file_oper_record", "security/get_screen_oper_record");
     assertSensitiveLogs("security/member_oper_log/list", "security/admin_oper_log/list");
+    assertSensitiveLogs("security/trustdevice/import", "security/trustdevice/list");
   }
 
   @Test
