@@ -19,7 +19,7 @@ public class MpMenuController {
     this.menus = menus;
   }
 
-  @GetMapping("/wechat/mp/menu/{changeId}/preview")
+  @GetMapping(value = "/wechat/mp/menu/{changeId}/preview", produces = "application/json")
   public ResponseEntity<Preview> preview(Principal operator, @PathVariable("changeId") String changeId) {
     if (anonymous(operator)) {
       return ResponseEntity.status(401).cacheControl(CacheControl.noStore()).build();

@@ -21,7 +21,7 @@ public class PayH5Controller {
     this.checkout = checkout;
   }
 
-  @PostMapping("/wechat/pay/orders/{orderNo}/h5")
+  @PostMapping(value = "/wechat/pay/orders/{orderNo}/h5", produces = "application/json")
   public ResponseEntity<Map<String, String>> create(
       Principal user, @PathVariable("orderNo") String orderNo,
       @RequestAttribute(value = "verifiedPayerIp", required = false) InetAddress payerIp) {

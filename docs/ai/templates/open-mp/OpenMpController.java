@@ -21,7 +21,7 @@ public class OpenMpController {
     this.menus = menus;
   }
 
-  @GetMapping("/wechat/open/mp/menu")
+  @GetMapping(value = "/wechat/open/mp/menu", produces = "application/json")
   public ResponseEntity<Preview> read(WebRequest request) {
     try {
       WxMpMenu menu = menus.read(request.getSessionId());

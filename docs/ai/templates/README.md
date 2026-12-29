@@ -10,6 +10,8 @@
 
 ## Spring MVC 接入模板
 
+返回业务对象的 JSON 接口在映射上声明 `produces = "application/json"`，避免宿主同时加载 XML 转换器时默认响应格式变化。客户端可发送 `Accept: application/json`。仅接受 XML 的请求会在进入这些方法前收到 406。微信回调仍按各自协议应答。
+
 适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，`miniapp-phone` 支持单账号和多账号，`website-login` 直接使用 `weixin-java-mp` 和模板自定义的 `wx.website`，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
 | 场景 | 入口 | 需要业务系统提供的实现 |

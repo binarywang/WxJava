@@ -18,7 +18,7 @@ public class StoreOrderController {
     this.orders = orders;
   }
 
-  @PostMapping("/wechat/store/orders/{localId}/refresh")
+  @PostMapping(value = "/wechat/store/orders/{localId}/refresh", produces = "application/json")
   public ResponseEntity<Summary> refresh(Principal operator, @PathVariable("localId") String localId) {
     if (operator == null || operator.getName() == null || operator.getName().trim().isEmpty()) {
       return ResponseEntity.status(401).build();

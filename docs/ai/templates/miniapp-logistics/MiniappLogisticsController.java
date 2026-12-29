@@ -19,7 +19,7 @@ public class MiniappLogisticsController {
     this.logistics = logistics;
   }
 
-  @GetMapping("/wechat/miniapp/orders/{orderId}/parcels/{parcelId}/track")
+  @GetMapping(value = "/wechat/miniapp/orders/{orderId}/parcels/{parcelId}/track", produces = "application/json")
   public ResponseEntity<List<Event>> track(Principal user, @PathVariable("orderId") String orderId,
       @PathVariable("parcelId") String parcelId) {
     if (user == null || user.getName() == null || user.getName().trim().isEmpty()) {

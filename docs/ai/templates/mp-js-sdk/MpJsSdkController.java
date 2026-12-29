@@ -21,7 +21,7 @@ public class MpJsSdkController {
     public String pageUrl;
   }
 
-  @PostMapping("/wechat/mp/js-sdk")
+  @PostMapping(value = "/wechat/mp/js-sdk", produces = "application/json")
   public ResponseEntity<Map<String, Object>> sign(@RequestBody Request request) {
     try {
       Map<String, Object> config = pages.sign(request.pageUrl);

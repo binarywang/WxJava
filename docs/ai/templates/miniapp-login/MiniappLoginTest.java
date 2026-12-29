@@ -54,6 +54,9 @@ public class MiniappLoginTest {
     MiniappLoginService.Sessions sessions = mock(MiniappLoginService.Sessions.class);
     MockMvc mvc = MockMvcBuilders.standaloneSetup(
         new MiniappLoginController(new MiniappLoginService(wx, sessions))).build();
+    mvc.perform(post("/wechat/miniapp/login").accept(MediaType.APPLICATION_XML)
+        .contentType(MediaType.APPLICATION_JSON).content("{\"code\":\"once\"}"))
+        .andExpect(status().isNotAcceptable());
     mvc.perform(post("/wechat/miniapp/login").contentType(MediaType.APPLICATION_JSON).content("{}"))
         .andExpect(status().isBadRequest());
     for (String code : new String[]{"empty", "used"}) {

@@ -24,7 +24,7 @@ public class MultiTenantController {
   }
 
   // The application's trusted routing filter sets verifiedTenant after validating the tenant.
-  @PostMapping("/wechat/miniapp/login")
+  @PostMapping(value = "/wechat/miniapp/login", produces = "application/json")
   public ResponseEntity<Map<String, String>> login(
       @RequestAttribute(value = "verifiedTenant", required = false) String tenant,
       @RequestBody Request request) {

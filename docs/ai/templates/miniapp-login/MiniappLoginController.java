@@ -22,7 +22,7 @@ public class MiniappLoginController {
     public String code;
   }
 
-  @PostMapping("/wechat/miniapp/login")
+  @PostMapping(value = "/wechat/miniapp/login", produces = "application/json")
   public ResponseEntity<Map<String, String>> login(@RequestBody Request request) {
     if (request.code == null || request.code.trim().isEmpty()) {
       return ResponseEntity.badRequest().build();

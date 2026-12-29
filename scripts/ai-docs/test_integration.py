@@ -3133,7 +3133,7 @@ class AccountTrial {{
       source = path.read_text()
       with self.subTest(controller=path.stem):
         expected = [(verb.upper(), route) for verb, route in
-                    re.findall(r'@(Get|Post)Mapping\("([^"]+)"\)', source)]
+                    re.findall(r'@(Get|Post)Mapping\((?:value\s*=\s*)?"([^"]+)"(?:,\s*produces = "application/json")?\)', source)]
         self.assertTrue(expected)
         self.assertEqual([(verb, route) for verb, route, _ in routes(source)], expected)
 

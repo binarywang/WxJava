@@ -17,7 +17,7 @@ public class StoreProductController {
     this.products = products;
   }
 
-  @GetMapping("/wechat/store/items/{localId}/price-difference")
+  @GetMapping(value = "/wechat/store/items/{localId}/price-difference", produces = "application/json")
   public ResponseEntity<Integer> compare(Principal operator, @PathVariable("localId") String localId) {
     if (operator == null || operator.getName() == null || operator.getName().trim().isEmpty()) {
       return response(401).build();

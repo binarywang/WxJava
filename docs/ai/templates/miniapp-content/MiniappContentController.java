@@ -18,7 +18,7 @@ public class MiniappContentController {
     this.content = content;
   }
 
-  @PostMapping("/wechat/miniapp/drafts/{draftId}/submit")
+  @PostMapping(value = "/wechat/miniapp/drafts/{draftId}/submit", produces = "application/json")
   public ResponseEntity<Map<String, String>> submit(Principal user, @PathVariable("draftId") String draftId) {
     if (user == null || user.getName() == null || user.getName().trim().isEmpty()) {
       return ResponseEntity.status(401).build();

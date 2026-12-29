@@ -18,7 +18,7 @@ public class PayJsapiController {
     this.checkout = checkout;
   }
 
-  @PostMapping("/wechat/pay/orders/{orderNo}/jsapi")
+  @PostMapping(value = "/wechat/pay/orders/{orderNo}/jsapi", produces = "application/json")
   public ResponseEntity<Map<String, String>> create(Principal user, @PathVariable("orderNo") String orderNo) {
     if (user == null || user.getName() == null || user.getName().trim().isEmpty()) {
       return ResponseEntity.status(401).build();
