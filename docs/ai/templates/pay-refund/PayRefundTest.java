@@ -14,6 +14,16 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.testng.annotations.Test;
 
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
+
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -141,5 +151,127 @@ public class PayRefundTest {
     refreshOnce(mvc, pay, 204);
     refreshOnce(mvc, pay, 204);
     verify(refunds, times(2)).confirm("merchant", REFUND, "wx1");
+  }
+
+  // Single-order test fixture. Replace the monitor with a database transaction in production.
+  private static final class Ledger implements PayRefundService.Refunds {
+    private final Map<String, PayRefundService.Refund> reservations = new HashMap<>();
+    private final Map<String, String> confirmations = new HashMap<>();
+    private int available = 1000;
+    private int credited;
+
+    @Override
+    public synchronized PayRefundService.Refund claim(String operator, String merchant, String no) {
+      int cents = "r3".equals(no) ? 400 : ("r1".equals(no) || "r2".equals(no)) ? 600 : 0;
+      if (!"operator".equals(operator) || !"merchant".equals(merchant)
+          || cents == 0 || cents > available || reservations.containsKey(no)) {
+        return null;
+      }
+      PayRefundService.Refund reserved = new PayRefundService.Refund(no, "order", "tx", 1000, cents);
+      available -= cents;
+      reservations.put(no, reserved);
+      return reserved;
+    }
+
+    @Override
+    public synchronized PayRefundService.Refund find(String operator, String merchant, String no) {
+      return "operator".equals(operator) && "merchant".equals(merchant) ? reservations.get(no) : null;
+    }
+
+    @Override
+    public void record(String merchant, String no, String id, String status) {
+      fail("A timeout has no acceptance result");
+    }
+
+    @Override
+    public synchronized boolean confirm(String merchant, PayRefundService.Refund refund, String id) {
+      if (!"merchant".equals(merchant) || refund != reservations.get(refund.refundNo) || id == null) {
+        return false;
+      }
+      if (confirmations.putIfAbsent(refund.refundNo, id) == null) {
+        credited += refund.cents;
+      }
+      return id.equals(confirmations.get(refund.refundNo));
+    }
+  }
+
+  private static void race(Callable<Void> first, Callable<Void> second) throws Exception {
+    ExecutorService pool = Executors.newFixedThreadPool(2);
+    CyclicBarrier start = new CyclicBarrier(2);
+    try {
+      Future<Void> left = pool.submit(() -> {
+        start.await(5, TimeUnit.SECONDS);
+        return first.call();
+      });
+      Future<Void> right = pool.submit(() -> {
+        start.await(5, TimeUnit.SECONDS);
+        return second.call();
+      });
+      left.get(10, TimeUnit.SECONDS);
+      right.get(10, TimeUnit.SECONDS);
+    } finally {
+      pool.shutdownNow();
+    }
+  }
+
+  @Test
+  public void concurrentRefundsShareTheOrderBalance() throws Exception {
+    Ledger ledger = new Ledger();
+    checkBalance(ledger, () -> ledger.credited);
+  }
+
+  // Seed r1/r2 (600 each) and r3 (400) against one 1000-cent payment before running this contract.
+  static void checkBalance(PayRefundService.Refunds refunds, IntSupplier credited) throws Exception {
+    WxPayService pay = mock(WxPayService.class);
+    WxPayConfig config = new WxPayConfig();
+    config.setMchId("merchant");
+    when(pay.getConfig()).thenReturn(config);
+    when(pay.refundV3(any())).thenThrow(new WxPayException("timeout"));
+    PayRefundService service = new PayRefundService(pay, refunds);
+    race(() -> submitOrConflict(service, "r1"), () -> submitOrConflict(service, "r2"));
+    ArgumentCaptor<WxPayRefundV3Request> request = ArgumentCaptor.forClass(WxPayRefundV3Request.class);
+    verify(pay).refundV3(request.capture());
+    String winner = request.getValue().getOutRefundNo();
+    assertTrue("r1".equals(winner) || "r2".equals(winner));
+    assertEquals(request.getValue().getAmount().getRefund().intValue(), 600);
+    verifyOnly(pay);
+    String other = "r1".equals(winner) ? "r2" : "r1";
+    assertNotNull(refunds.find("operator", "merchant", winner));
+    assertSame(service.submit("operator", other), PayRefundService.State.REVIEW);
+    assertEquals(credited.getAsInt(), 0);
+
+    WxPayRefundQueryV3Result result = mock(WxPayRefundQueryV3Result.class, RETURNS_DEEP_STUBS);
+    when(result.getOutRefundNo()).thenReturn(winner);
+    when(result.getRefundId()).thenReturn("wx1");
+    when(result.getOutTradeNo()).thenReturn("order");
+    when(result.getTransactionId()).thenReturn("tx");
+    when(result.getAmount().getTotal()).thenReturn(1000);
+    when(result.getAmount().getRefund()).thenReturn(600);
+    when(result.getAmount().getCurrency()).thenReturn("CNY");
+    when(result.getStatus()).thenReturn("SUCCESS");
+    when(pay.refundQueryV3(winner)).thenReturn(result);
+    Callable<Void> reconcile = () -> {
+      assertSame(service.refresh("operator", winner), PayRefundService.State.CONFIRMED);
+      return null;
+    };
+    race(reconcile, reconcile);
+    assertEquals(credited.getAsInt(), 600);
+    assertSame(service.submit("operator", other), PayRefundService.State.REVIEW);
+    PayRefundService.Refund remaining = refunds.claim("operator", "merchant", "r3");
+    assertNotNull(remaining);
+    assertEquals(remaining.cents, 400);
+    assertNull(refunds.claim("operator", "merchant", "r3"));
+    assertEquals(credited.getAsInt(), 600);
+    verify(pay, times(2)).refundQueryV3(winner);
+    verifyOnly(pay);
+  }
+
+  private static Void submitOrConflict(PayRefundService service, String no) {
+    try {
+      assertSame(service.submit("operator", no), PayRefundService.State.REVIEW);
+    } catch (WxPayException timeout) {
+      assertEquals(timeout.getMessage(), "timeout");
+    }
+    return null;
   }
 }
