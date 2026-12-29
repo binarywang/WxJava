@@ -5,6 +5,7 @@
       "question": "用户从哪里登录？",
       "options": {
         "miniapp": ["小程序", "miniapp-login"],
+        "miniapp-phone-only": ["小程序已有登录，只绑定手机号", "miniapp-phone", "!复用服务端已验证的业务会话和当前小程序下的 OpenID。用手机号按钮的 detail.code 兑换号码，不接受客户端自报的 OpenID。"],
         "miniapp-phone": ["小程序登录并绑定手机号", "miniapp-login", "miniapp-phone", "!先用 wx.login 的 code 建立业务会话。用户同意后，再用手机号按钮的 detail.code 和当前会话在同一 AppID 下绑定的 OpenID 获取号码。两个 code 不能混用，拒绝授权不影响原登录态。"],
         "multi-tenant-phone": ["多个小程序登录并绑定手机号", "multi-tenant", "miniapp-phone", "!先用 wx.login 的 code 为所选租户建立会话。用户同意后再提交手机号按钮的 detail.code，取消授权时保留登录态。"],
         "multi-tenant-phone-only": ["多个小程序已有登录，只绑定手机号", "miniapp-phone", "!复用当前租户的业务会话，不重复接入登录。核对会话与实际小程序后，使用手机号按钮的 detail.code 和当前 OpenID 兑换号码。"],

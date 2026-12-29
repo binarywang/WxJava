@@ -2001,7 +2001,7 @@ class AccountTrial {{
 
   def test_miniapp_login_and_phone_share_one_module(self):
     answers = {"entry": "miniapp-phone"}
-    for phrase in ("微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",
+    for phrase in ("小程序通过 code 获取 OpenID 后绑定手机号", "微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",
                    "小程序登录后获取用户手机号", "先 wx.login 再 getPhoneNumber", "小程序静默登录后绑定手机号码",
                    "小程序登录成功后绑定手机号", "小程序登录完成后获取手机号", "小程序登录成功，再绑定手机号",
                    "小程序登录后不强制绑定手机号，但支持用户主动绑定手机号"):
@@ -2039,10 +2039,39 @@ class AccountTrial {{
       (root / "docs/ai/capabilities.json").write_text(json.dumps(data))
       with self.assertRaisesRegex(ValueError, "未匹配完整"):
         plan(root, None, None, "小程序登录并绑定手机号", {})
+      with self.assertRaisesRegex(ValueError, "手机号指南"):
+        plan(root, None, None, "小程序手机号一键登录", {"entry": "miniapp-phone-only"})
       with self.assertRaisesRegex(ValueError, "未匹配完整"):
         plan(root, None, None, "多个小程序登录并绑定手机号", {})
       with self.assertRaisesRegex(ValueError, "手机号指南"):
         plan(root, None, None, "多租户小程序获取手机号", {})
+
+  def test_phone_login_clarification_preserves_account_mode(self):
+    for phrase, prefix, login in (("小程序手机号一键登录", "miniapp", "miniapp-login"),
+                                  ("多个微信小程序用手机号登录", "multi-tenant", "multi-tenant"),
+                                  ("多租户小程序手机号登录", "multi-tenant", "multi-tenant")):
+      with self.subTest(phrase=phrase):
+        question = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(question["id"], "entry")
+        self.assertEqual(set(question["choices"]), {prefix + "-phone", prefix + "-phone-only"})
+        for choice in question["choices"]:
+          answer = {"entry": choice}
+          result = plan(ROOT, None, None, phrase, answer)
+          self.assertEqual(result, plan(ROOT, None, None, "login", answer))
+          expected = ["miniapp-phone"] if choice.endswith("-only") else [login, "miniapp-phone"]
+          self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+          template = result["steps"][-1]["template"]
+          if choice == "miniapp-phone-only":
+            self.assertEqual(template["path"], "templates/miniapp-phone")
+            self.assertNotIn("miniappMode", template)
+          else:
+            self.assertEqual(template["scenarios"], expected)
+          if prefix == "multi-tenant":
+            self.assertEqual(result["dependencies"][0]["artifact"], "wx-java-miniapp-multi-spring-boot-starter")
+            if choice.endswith("-only"):
+              self.assertEqual(template["miniappMode"], "multi")
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, phrase, {"entry": "wechat"})
 
   def test_miniapp_identity_requests_respect_existing_login(self):
     for phrase in ("小程序登录已接好，只需要绑定手机号", "小程序用户已登录，获取手机号", "小程序获取用户手机号",
@@ -2053,6 +2082,7 @@ class AccountTrial {{
       with self.subTest(phrase=phrase):
         self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "miniapp-phone")
     for phrase in ("小程序一键登录", "小程序静默登录", "小程序用 code 换 OpenID", "小程序登录，不需要获取手机号",
+                   "小程序用 code 获取 OpenID", "小程序换取 OpenID", "小程序后端通过登录码获取用户 OpenID",
                    "小程序登录后不绑定手机号", "小程序登录后暂不获取用户手机号", "小程序登录后不要调用 getPhoneNumber",
                    "小程序登录成功后先不接手机号授权", "小程序登录，无需再获取手机号码",
                    "小程序登录后不调用 getPhoneNumber 获取手机号"):

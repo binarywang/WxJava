@@ -388,7 +388,11 @@ def route(root, topic, catalog):
     return {"status": "question", "id": "topic", "question": intent["question"], "choices": intent["topics"]}
   if "answers" in intent:
     if "question" in intent:
-      choices = {name: catalog[name]["title"] for name in intent["candidates"] if name in catalog}
+      if "entries" in intent:
+        entries = guide(ROOT, "login", {})["choices"]
+        choices = {key: entries[key] for key in intent["entries"]}
+      else:
+        choices = {name: catalog[name]["title"] for name in intent["candidates"] if name in catalog}
       if not choices:
         raise ValueError("所选版本缺少对应消息指南，请核对实际 JAR")
       return {"status": "question", "id": intent["id"], "question": intent["question"], "choices": choices,
@@ -483,6 +487,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       payment_flow = decision["scenarios"]
   if topic == "login" and answers.get("entry") == "enterprise-message" and not set(decision["scenarios"]) <= catalog.keys():
     raise ValueError("所选版本缺少企业微信网页授权或应用消息指南，请核对实际 JAR")
+  if topic == "login" and "miniapp-phone" in decision["scenarios"] and not set(decision["scenarios"]) <= catalog.keys():
+    raise ValueError("所选版本未匹配完整的小程序登录和手机号指南，请核对实际 JAR")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():
     raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}

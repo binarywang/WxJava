@@ -300,7 +300,8 @@ def identity_terms(text):
   """Keep an existing login distinct from a request to implement login and phone binding."""
   if not any(word in text for word in ("小程序", "wx.login", "code2session", "wxmamultiservices")):
     return text
-  text = re.sub(r"小程序(?:一键|静默|授权)?登录|小程序用code换(?:取)?openid", "小程序登录", text)
+  text = re.sub(r"小程序(?:(?:一键|静默|授权)?登录|(?:端|服务端|后端)?(?:使用|用|通过)?(?:登录码|code)?"
+                r"(?:换取?|获取)(?:用户)?openid)", "小程序登录", text)
   text = re.sub(r"(?:获取|绑定|只绑|仅绑)(?:用户)?(?:电话号码|手机号(?:码)?)|手机号授权", "获取手机号", text)
   # Remove only explicit exclusions. “不强制绑定” may still require an optional binding endpoint.
   exclude = r"(?:不需要|不要|无需|不用|不)(?:再)?"
@@ -550,9 +551,16 @@ def search(query, root=ROOT):
     return {"question": "请核对公众号授权流程。需要返回布尔值的 sendOnce，还是返回消息 ID 的订阅通知 send？仅后者适用 mp-subscribe。",
             "candidates": ["mp-subscribe"]}
   if re.search(r"小程序(?:用)?手机号(?:码)?(?:一键)?登录", original):
-    return {"question": "已有小程序登录态只需绑定手机号吗？若还需实现登录，用 login 向导的 miniapp-phone 选项。"
-                        "手机号授权码不能替代 wx.login 的 code。",
-            "candidates": ["miniapp-login", "miniapp-phone"]}
+    question = "是否已有可信的小程序登录态，只需绑定手机号？手机号授权码不能替代 wx.login 的 code。"
+    account = account_intent(original)
+    if account in (None, "multi-tenant") and not re.search(
+        r"第三方平台|代开发|授权方|代运营|公众号|企微|企业微信|支付|退款|订阅|还是|或者", original):
+      multi = account == "multi-tenant"
+      entry = "multi-tenant-phone" if multi else "miniapp-phone"
+      return {"topic": "login", "id": "entry", "answers": {}, "question": question,
+              "entries": [entry + "-only", entry],
+              "candidates": ["multi-tenant" if multi else "miniapp-login", "miniapp-phone"]}
+    return {"question": question, "candidates": ["miniapp-login", "miniapp-phone"]}
   original, web_conflict = web_payment_terms(original)
   original = identity_terms(web_login_terms(message_terms(original)))
   original, cp_flow = cp_login_message_terms(original)

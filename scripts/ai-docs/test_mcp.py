@@ -340,6 +340,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("verifiedTenant", exported["files"][0]["content"])
     self.assertTrue((await session.call_tool("get_example", {
       "scenario": "multi-tenant", "include_scenarios": ["miniapp-login"], "template": "all"})).isError)
+    query = "多租户小程序手机号一键登录"
+    question = await self.call(session, "plan_integration", topic=query, answers={})
+    self.assertEqual(set(question["choices"]), {"multi-tenant-phone", "multi-tenant-phone-only"})
+    resumed = await self.call(session, "plan_integration", topic=query,
+                              answers={question["id"]: "multi-tenant-phone-only"})
+    phone, = resumed["steps"]
+    self.assertEqual(phone["scenario"], "miniapp-phone")
+    self.assertEqual(phone["template"]["miniappMode"], "multi")
     identity = await self.call(session, "search_capability", query="小程序一键登录并绑定手机号")
     self.assertEqual([item["id"] for item in identity["matches"]], ["miniapp-login", "miniapp-phone"])
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])

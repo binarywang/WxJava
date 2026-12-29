@@ -34,10 +34,18 @@ python3 -B scripts/ai-docs/wxjava.py plan '多个小程序登录并绑定手机�
 
 | 需求 | 预期步骤 |
 | --- | --- |
+| 小程序用 code 获取 OpenID | 用 `miniapp-login` 在服务端换取 OpenID 并建立业务会话 |
 | 小程序登录后暂不绑定手机号 | 只接入 `miniapp-login` |
 | 已实现小程序登录，只需绑定手机号 | 只接入 `miniapp-phone`，复用当前会话 |
 | 小程序登录成功后绑定手机号 | 依次接入 `miniapp-login`、`miniapp-phone`，共用一份依赖和配置 |
 | 小程序手机号一键登录 | 先确认是否已有登录态，手机号授权码不能代替登录码 |
+
+收到 `entry` 追问时，向 CLI 的 `plan` 或 MCP 的 `plan_integration` 再次传入原需求，并从 `choices` 中选择。单账号已有登录态选 `miniapp-phone-only`，需要先接登录选 `miniapp-phone`。多租户对应 `multi-tenant-phone-only` 和 `multi-tenant-phone`，两种选择都复用租户映射。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '小程序手机号一键登录' --answers '{"entry":"miniapp-phone"}'
+python3 -B scripts/ai-docs/wxjava.py plan '多租户小程序手机号登录' --answers '{"entry":"multi-tenant-phone-only"}'
+```
 
 若允许用户跳过绑定，但仍要提供绑定入口，可说“小程序登录后不强制绑定手机号，但支持用户主动绑定手机号”。用户拒绝授权时保留登录态。
 
