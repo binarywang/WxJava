@@ -12,6 +12,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -120,5 +122,33 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
   @Override
   public void closeOrder(String mchId, String outTradeNo) throws WxErrorException {
     post(CLOSE_ORDER, orderKey(mchId, outTradeNo), WxCpBaseResp.class);
+  }
+
+  private void checkRefundNo(String outRefundNo) {
+    if (outRefundNo == null || !outRefundNo.matches("[A-Za-z0-9_|*@-]{1,64}")) {
+      throw new IllegalArgumentException("商户退款单号格式不正确");
+    }
+  }
+
+  @Override
+  public WxCpMiniAppPayRefund refund(WxCpMiniAppPayRefundRequest request) throws WxErrorException {
+    if (request == null || request.getAmount() == null) {
+      throw new IllegalArgumentException("退款申请及金额不能为空");
+    }
+    require(request.getAppId(), 32, "appid");
+    checkOrder(request.getMchId(), request.getOutTradeNo());
+    checkRefundNo(request.getOutRefundNo());
+    WxCpMiniAppPayRefundRequest.Amount amount = request.getAmount();
+    checkAmount(amount.getTotal(), amount.getCurrency());
+    if (amount.getRefund() == null || amount.getRefund() <= 0 || amount.getRefund() > amount.getTotal()) {
+      throw new IllegalArgumentException("退款金额须为正整数分且不超过原订单金额");
+    }
+    if (request.getReason() != null) {
+      require(request.getReason(), 80, "reason");
+    }
+    if (request.getFundsAccount() != null && !"AVAILABLE".equals(request.getFundsAccount())) {
+      throw new IllegalArgumentException("仅支持指定可用余额账户");
+    }
+    return post(REFUND, WxCpGsonBuilder.create().toJsonTree(request).getAsJsonObject(), WxCpMiniAppPayRefund.class);
   }
 }

@@ -7,6 +7,8 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
@@ -140,5 +142,35 @@ public class WxCpMiniAppPayTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsShortOrderId() throws Exception {
     service.closeOrder("001", "short");
+  }
+
+  private WxCpMiniAppPayRefundRequest refundRequest() {
+    return new WxCpMiniAppPayRefundRequest().setMchId("001").setAppId("app").setOutTradeNo("order1")
+      .setOutRefundNo("refund@1").setReason("退货").setFundsAccount("AVAILABLE")
+      .setAmount(new WxCpMiniAppPayRefundRequest.Amount().setTotal(101).setRefund(51).setCurrency("CNY"));
+  }
+
+  @Test
+  public void refund() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/miniapppay/refund",
+      "{\"mchid\":\"001\",\"appid\":\"app\",\"out_trade_no\":\"order1\","
+      + "\"out_refund_no\":\"refund@1\",\"reason\":\"退货\","
+      + "\"funds_account\":\"AVAILABLE\",\"amount\":{\"refund\":51,\"total\":101,"
+      + "\"currency\":\"CNY\"}}"))
+      .thenReturn("{\"errcode\":0,\"out_refund_no\":\"refund@1\",\"amount\":{\"refund\":51,"
+      + "\"payer_refund\":50,\"discount_refund\":1,\"currency\":\"CNY\"},"
+      + "\"promotion_detail\":[{\"promotion_id\":\"001\",\"scope\":\"GLOBAL\","
+      + "\"type\":\"COUPON\",\"amount\":2,\"refund_amount\":1}]}");
+    WxCpMiniAppPayRefund result = service.refund(refundRequest());
+    assertEquals(result.getOutRefundNo(), "refund@1");
+    assertEquals(result.getAmount().getPayerRefund().intValue(), 50);
+    assertEquals(result.getPromotionDetail().get(0).getRefundAmount(), result.getAmount().getDiscountRefund());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsOverRefund() throws Exception {
+    WxCpMiniAppPayRefundRequest request = refundRequest();
+    request.getAmount().setRefund(102);
+    service.refund(request);
   }
 }

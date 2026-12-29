@@ -4,6 +4,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 
 /** 企业微信小程序收款。自建应用须配置为对外收款可调用接口的应用。 */
@@ -57,4 +59,16 @@ public interface WxCpMiniAppPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   void closeOrder(String mchId, String outTradeNo) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97333">申请退款</a>。
+   * 同一笔退款重试须保持退款单号不变，分次退款须使用不同单号。
+   * 原支付订单一年内可退，最多分50次，单笔订单每分钟最多申请一次。
+   *
+   * @param request 原订单、退款单号及以分为单位的金额，累计退款不得超过原订单金额
+   * @return 受理信息，最终结果应调用getRefundDetail查询
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayRefund refund(WxCpMiniAppPayRefundRequest request) throws WxErrorException;
 }
