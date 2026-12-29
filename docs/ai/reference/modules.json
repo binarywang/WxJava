@@ -226,7 +226,8 @@
     "me.chanjar.weixin.open.api.WxOpenMinishopService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMinishopService.java",
     "me.chanjar.weixin.open.api.WxOpenMpService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMpService.java",
     "me.chanjar.weixin.open.api.WxOpenPcService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenPcService.java",
-    "me.chanjar.weixin.open.api.WxOpenService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenService.java"
+    "me.chanjar.weixin.open.api.WxOpenService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenService.java",
+    "me.chanjar.weixin.open.api.WxOpenWmpfService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenWmpfService.java"
   },
   "weixin-java-pay": {
     "com.github.binarywang.wxpay.service.Apply4SubjectConfirmService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/Apply4SubjectConfirmService.java",
