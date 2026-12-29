@@ -18,4 +18,19 @@ public class WxMaXPayWeChatPayInfo implements Serializable {
   @WxXmlAlias("MchOrderNo")
   @WxXmlCData
   private String mchOrderNo;
+
+  /**
+   * 微信支付交易单号.
+   */
+  @SerializedName("TransactionId")
+  @WxXmlAlias("TransactionId")
+  @WxXmlCData
+  private String transactionId;
+
+  /**
+   * 用户支付时间，Unix 秒级时间戳.
+   */
+  @SerializedName("PaidTime")
+  @WxXmlAlias("PaidTime")
+  private Long paidTime;
 }

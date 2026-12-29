@@ -8,6 +8,7 @@ import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayQuerySubscribeContractResponse
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySendSubscribePrePaymentRequest;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySigParams;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPaySubmitSubscribePayOrderRequest;
+import cn.binarywang.wx.miniapp.constant.WxMaConstants;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.testng.annotations.Test;
 
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -121,5 +123,37 @@ public class WxMaXPaySubscriptionTest {
       assertFalse(e.getMessage().contains("private-order"));
       assertFalse(e.getMessage().contains("pay_sig"));
     }
+  }
+
+  @Test
+  public void queriesAppleSubscribeContractAndParsesInfo() throws Exception {
+    WxMaService service = mock(WxMaService.class);
+    WxMaXPaySigParams params = WxMaXPaySigParams.builder().appKey("FAKE_XPAY_APP_KEY").build();
+    WxMaXPayQuerySubscribeContractRequest request = WxMaXPayQuerySubscribeContractRequest.builder()
+      .mode(WxMaConstants.XPaySubscribeMode.APPLE)
+      .openId("user-apple")
+      .productId("subscription_vip_monthly")
+      .build();
+    String body = "{\"mode\":\"apple\",\"openid\":\"user-apple\",\"product_id\":\"subscription_vip_monthly\"}";
+    String url = "https://api.weixin.qq.com/xpay/query_subscribe_contract?pay_sig="
+      + params.calcPaySig("https://api.weixin.qq.com/xpay/query_subscribe_contract", body);
+    String responseJson = "{"
+      + "\"errcode\":0,\"errmsg\":\"ok\",\"authorization_state\":\"SIGNED\","
+      + "\"apple_subscription_info\":{"
+      + "\"original_transaction_id\":\"2000001147426510\","
+      + "\"auto_renew_status\":1,"
+      + "\"recent_subscription_start_date\":1775226065000,"
+      + "\"renewal_date\":1775226245000"
+      + "}}";
+    when(service.post(url, body)).thenReturn(responseJson);
+
+    WxMaXPayQuerySubscribeContractResponse result =
+      new WxMaXPayServiceImpl(service).querySubscribeContract(request, params);
+    assertEquals(result.getAuthorizationState(), "SIGNED");
+    assertNotNull(result.getAppleSubscriptionInfo());
+    assertEquals(result.getAppleSubscriptionInfo().getOriginalTransactionId(), "2000001147426510");
+    assertEquals(result.getAppleSubscriptionInfo().getAutoRenewStatus().intValue(), 1);
+    assertEquals(result.getAppleSubscriptionInfo().getRecentSubscriptionStartDate().longValue(), 1775226065000L);
+    assertEquals(result.getAppleSubscriptionInfo().getRenewalDate().longValue(), 1775226245000L);
   }
 }
