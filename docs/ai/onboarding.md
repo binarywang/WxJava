@@ -336,6 +336,9 @@ python3 -B scripts/ai-docs/wxjava.py plan '支付和退款回调后发送公众�
 |---|---|
 | 微信退款、部分退款 | 先确认是申请、查单还是接收通知，不直接生成申请代码 |
 | 已申请退款，想查下进度、小程序支付退款查询 | 使用 [pay-refund-query](scenarios/pay-refund-query.md)，不重新下单或申请退款 |
+| 退款申请超时了，怎么查询结果 | 用原商户退款单号只读查询。需要补记微信退款单号或确认入账时，由[操作员对账](scenarios/pay-refund.md)处理 |
+| 已有退款申请，只接回调 | 仅接入[退款结果通知](scenarios/pay-refund-notify.md)，复用原退款记录 |
+| 申请退款已实现，现在只接查询和回调 | 组合导出退款查询和通知，不生成新的申请入口 |
 | 按商户订单号查询退款 | 先从有权读取的本地退款记录找到对应的商户退款单号 `out_refund_no`。若有多笔退款，确认查询哪一笔 |
 | 收到微信退款的回调 | 使用 [pay-refund-notify](scenarios/pay-refund-notify.md)，保留原始报文和四个通知头 |
 | 微信小店退款回调 | 确认是[小店售后单](scenarios/store-after-sale.md)还是支付商户退款单。小店指南仅覆盖售后查询 |

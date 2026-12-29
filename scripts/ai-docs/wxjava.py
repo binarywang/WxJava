@@ -43,14 +43,19 @@ REFUND_QUERY = rf"{READ}(?:单笔|部分)?退款"
 REFUND_LOOKUP = rf"(?:{REFUND_QUERY}(?:状态|结果|进度)?|(?:部分)?退款(?:单|状态|结果|进度)?查询)"
 REFUND_NOTICE = r"(?:接收|处理|监听)?(?:退款(?:结果|状态|成功)?)?(?:异步)?(?:通知|回调)"
 REFUND_JOIN = r"(?:和|与|及|以及|并且?|、|[+]|或者?|还是)"
+REFUND_PRODUCT = r"(?:微信(?:支付)?(?:api)?(?:v3)?的?)?(?:部分)?退款"
+REFUND_APPLY = rf"(?:(?:申请|发起|提交){REFUND_PRODUCT}|{REFUND_PRODUCT}申请)"
+PRIOR_REFUND = re.compile(
+  rf"(?:(?:(?:之前|此前|刚刚)(?:已经?)?|已经?|已有|不要|不用|不需要|无需|禁止|不能|不再|不|别|勿)(?:再次?|重复|重新|接入|实现)?{REFUND_APPLY}"
+  rf"|{REFUND_APPLY}(?:已经?(?:完成|接入|实现|提交|发起)|(?:请求)?(?:一直|已|发生)?(?:超时|失败)了?))")
 REFUND_SUBMISSION = re.compile(
   rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?:接入|实现|支持)?"
   rf"(?:申请|发起|提交)(?:部分)?退款(?:[、，,和与及](?P<lookup>{REFUND_LOOKUP}|查询))?"
   rf"(?P<join>{REFUND_JOIN}){REFUND_NOTICE}[。！!？?]?")
 REFUND_FOLLOWUP = re.compile(
-  rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?P<existing>已有退款单?[，,]?)?"
-  rf"(?:只需|只要|只)?(?:接入|接|实现|支持)?"
-  rf"(?:(?(existing)(?:{REFUND_LOOKUP}|查询)|{REFUND_LOOKUP})(?P<join>{REFUND_JOIN}){REFUND_NOTICE}"
+  rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?P<existing>(?:我们?)?已有退款单?了?[，,]?(?:现在|怎么|如何)?)?"
+  rf"(?:只需要|只需|只要|只)?(?:接入|接|实现|支持)?"
+  rf"(?:(?(existing)(?:{REFUND_LOOKUP}|{READ}(?:状态|结果|进度)?)|{REFUND_LOOKUP})(?P<join>{REFUND_JOIN}){REFUND_NOTICE}"
   rf"|(?:接收|处理)?退款(?:结果|状态)?(?:异步)?(?:通知|回调)(?P<reverse>{REFUND_JOIN})(?:{REFUND_LOOKUP}|查询))[。！!？?]?")
 BY_NUMBER = rf"(?:{PAY_CONTEXT}(?:按|用|通过|根据))?"
 REFUND_BY_NUMBER = re.compile(rf"{BY_NUMBER}(?:商户退款单号|outrefundno)(?:查询|查单)")
@@ -143,17 +148,11 @@ def normalized(value):
 
 
 def refund_terms(text):
+  text = text.replace("已有退款", "退款")
   # A channel can qualify a refund record. Keep separate requests such as “小程序支付和退款查询”.
   text = re.sub(PAY_CONTEXT + rf"(?:的?订单)?的?(?={READ}?(?:单笔|部分)?退款)", "", text)
   text = re.sub(REFUND_QUERY, "查询退款", text)
-  qualified = r"(?:微信(?:支付)?(?:api)?(?:v3)?的?)?(?:部分)?退款"
-  # A prior or expressly excluded submission is context, not an instruction to submit again.
-  text, contextual = re.subn(r"(?:已经?|不要|不用|不需要|无需|禁止|不能|不再|不|别|勿)(?:再次?|重复|重新)?"
-                             r"(?:申请|发起|提交)" + qualified, "退款", text)
-  text = re.sub(r"(查询|查|申请|发起|提交)" + qualified, r"\1退款", text).replace("退款的", "退款")
-  if contextual:
-    text = re.sub(r"查(?:询|下)?(?:单|进度|状态|结果|到账情况)", "查询退款", text)
-    text = re.sub(r"(?:接收|监听|处理)(?:异步)?(通知|回调)", r"退款\1", text)
+  text = re.sub(r"(查询|查|申请|发起|提交)" + REFUND_PRODUCT, r"\1退款", text).replace("退款的", "退款")
   return re.sub(r"(?:申请|提交|发起)退款(?=(?:结果|成功|完成|异步)?(?:回调|通知))", "退款", text)
 
 
@@ -807,11 +806,17 @@ def search(query, root=ROOT, *, _skip_checkout=False):
   if root != ROOT and re.search(r"公众号订阅(?:消息|通知)|wxmpsubscribemessage|getsubscribemsgservice|bizsend", original):
     if not any(row["id"] == "mp-subscribe" for row in data["capabilities"]):
       raise ValueError("所选版本缺少公众号订阅通知指南，请核对实际 JAR，勿改用小程序接口")
-  text, status_channel = payment_status_terms(original)
+  # Keep an existing, timed-out or excluded application out of submission and alias matching.
+  refund_request = PRIOR_REFUND.sub("已有退款", original)
+  text, status_channel = payment_status_terms(refund_request)
   operations = STATUS_FLOWS.get(status_channel, ())
   text = PAY_NOTICE.sub(lambda m: "退款回调" if m["refund"] else "支付回调", text)
   text = NOTICE_FOLLOWUP.sub("支付回调", text)
   text = re.sub(WECHAT_PAY + r"[，,：:]?[只仅]?(?:接收|处理|监听|收到)(?=支付回调)", "", text)
+  if "已有退款" in text:
+    # Expand omitted objects before checking whether a supplied lookup identifier is valid.
+    text = re.sub(READ + r"(?:单|进度|状态|结果|到账情况|(?=[。！!？?]?$))", "查询退款", text)
+    text = re.sub(r"(?:接收|监听|处理|只接入?)(?:异步)?(通知|回调)", r"退款\1", text)
   text, wrong_refund_id = REFUND_WRONG_ID.subn("查询退款", text)
   text = REFUND_BY_NUMBER.sub("查询退款", text)
   if "退款" in text:
@@ -843,7 +848,7 @@ def search(query, root=ROOT, *, _skip_checkout=False):
       return {"question": "需要申请退款、查询进度还是接收通知？", "candidates": list(operations)}
     merchant = "direct-refund-full" if submission["lookup"] else "direct-refund-notify"
     return {"topic": "payment", "answers": {"merchant": merchant}, "matches": [catalog[key] for key in operations]}
-  followup = REFUND_FOLLOWUP.fullmatch(original)
+  followup = REFUND_FOLLOWUP.fullmatch(refund_request)
   if followup:
     catalog = {row["id"]: row for row in data["capabilities"]}
     if not set(REFUND_OPERATIONS[1:]) <= catalog.keys():
@@ -1001,6 +1006,9 @@ def search(query, root=ROOT, *, _skip_checkout=False):
       if keys.intersection({"pay-order-query", "pay-bill", "pay-transfer"}) and word == "微信支付":
         continue
       if word in text and not any(word in other and other != word for other, _ in matches):
+        if word == "退款" and "已有退款" in refund_request:
+          return {"question": "需要按原商户退款单号查询进度，还是接收退款结果通知？",
+                  "candidates": list(REFUND_OPERATIONS[1:])}
         if word in ("订阅消息", "订阅通知") and keys:
           return {"question": "涉及多个场景，请确认订阅产品和要先处理的操作。",
                   "candidates": sorted(keys.union(group["candidates"]))}
