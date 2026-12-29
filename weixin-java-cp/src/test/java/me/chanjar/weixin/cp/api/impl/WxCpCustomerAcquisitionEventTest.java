@@ -35,4 +35,13 @@ public class WxCpCustomerAcquisitionEventTest {
     assertEquals(event.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.BALANCE_INCREASED);
     assertNull(event.getLinkId());
   }
+
+  @Test
+  public void parsesQuotaExpireSoon() {
+    WxCpXmlMessage event = parse("quota_expire_soon",
+      "<ExpireTime>3000000000</ExpireTime><ExpireQuotaNum>20</ExpireQuotaNum>");
+    assertEquals(event.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.QUOTA_EXPIRE_SOON);
+    assertEquals(event.getExpireTime().longValue(), 3000000000L);
+    assertEquals(event.getExpireQuotaNum().longValue(), 20L);
+  }
 }

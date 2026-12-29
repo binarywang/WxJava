@@ -303,6 +303,14 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlCData
   private String chatKey;
 
+  /** 获客额度过期时间戳。 */
+  @WxXmlAlias("ExpireTime")
+  private Long expireTime;
+
+  /** 即将过期的获客额度数。 */
+  @WxXmlAlias("ExpireQuotaNum")
+  private Long expireQuotaNum;
+
   /**
    * 智能机器人ID
    * 接收智能机器人消息时使用
