@@ -708,6 +708,24 @@ public class WxMaApiUrlConstants {
     String GET_BIND_ACCOUNT = "https://api.weixin.qq.com/cgi-bin/express/local/business/shop/get";
 
     /**
+     * 申请开通即时配送.
+     *
+     * <pre>
+     * 文档地址：https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_opendelivery.html
+     * </pre>
+     */
+    String OPEN_DELIVERY = "https://api.weixin.qq.com/cgi-bin/express/local/business/open";
+
+    /**
+     * 发起绑定配送公司帐号请求.
+     *
+     * <pre>
+     * 文档地址：https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_bindlocalaccount.html
+     * </pre>
+     */
+    String BIND_LOCAL_ACCOUNT = "https://api.weixin.qq.com/cgi-bin/express/local/business/shop/add";
+
+    /**
      * 拉取配送单信息.
      *
      * <pre>
@@ -725,6 +743,26 @@ public class WxMaApiUrlConstants {
      */
     String MOCK_UPDATE_ORDER =
         "https://api.weixin.qq.com/cgi-bin/express/local/business/test_update_order";
+
+    /**
+     * 模拟配送公司更新配送单状态（转发到运力测试环境）.
+     *
+     * <pre>
+     * 文档地址：https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_realmockupdateorder.html
+     * </pre>
+     */
+    String REAL_MOCK_UPDATE_ORDER =
+        "https://api.weixin.qq.com/cgi-bin/express/local/business/realmock_update_order";
+
+    /**
+     * 配送公司更新配送单状态.
+     *
+     * <pre>
+     * 文档地址：https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-provider/api_updateorder.html
+     * </pre>
+     */
+    String DELIVERY_UPDATE_ORDER =
+        "https://api.weixin.qq.com/cgi-bin/express/local/delivery/update_order";
 
     /** 物流服务-查询组件-跟踪物流面单 商户使用此接口向微信提供某交易单号对应的运单号。微信后台会跟踪运单的状态变化 */
     String TRACE_WAYBILL_URL =

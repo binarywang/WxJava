@@ -16,6 +16,7 @@ import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.InstantDeliv
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -251,5 +252,42 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
   @Override
   public WxMaBaseResponse updateFollowWaybillGoods(WxMaExpressUpdateFollowWaybillGoodsRequest request) throws WxErrorException {
     return WxMaExpressApi.post(this.wxMaService, UPDATE_FOLLOW_WAYBILL_GOODS_URL, request, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public OpenDeliveryResponse openDelivery() throws WxErrorException {
+    return this.parse(
+        this.wxMaService.post(InstantDelivery.OPEN_DELIVERY, "{}"), OpenDeliveryResponse.class);
+  }
+
+  @Override
+  public BindLocalAccountResponse bindLocalAccount(String deliveryId) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    body.addProperty("delivery_id", deliveryId);
+    return this.parse(
+        this.wxMaService.post(InstantDelivery.BIND_LOCAL_ACCOUNT, body.toString()),
+        BindLocalAccountResponse.class);
+  }
+
+  @Override
+  public RealMockUpdateOrderResponse realMockUpdateOrder(RealMockUpdateOrderRequest request)
+      throws WxErrorException {
+    return this.parse(
+        this.wxMaService.post(InstantDelivery.REAL_MOCK_UPDATE_ORDER, request),
+        RealMockUpdateOrderResponse.class);
+  }
+
+  @Override
+  public DeliveryUpdateOrderResponse updateDeliveryOrder(DeliveryUpdateOrderRequest request)
+      throws WxErrorException {
+    try {
+      return this.parse(
+          this.wxMaService.post(InstantDelivery.DELIVERY_UPDATE_ORDER, request),
+          DeliveryUpdateOrderResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

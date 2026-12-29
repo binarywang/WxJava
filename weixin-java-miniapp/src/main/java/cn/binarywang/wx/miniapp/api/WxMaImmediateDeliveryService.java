@@ -184,4 +184,61 @@ public interface WxMaImmediateDeliveryService {
   default WxMaBaseResponse updateFollowWaybillGoods(WxMaExpressUpdateFollowWaybillGoodsRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 updateFollowWaybillGoods");
   }
+
+  /**
+   * 第三方代商户发起开通即时配送权限。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_opendelivery.html">申请开通即时配送</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/open?access_token=ACCESS_TOKEN
+   *
+   * @return 运力返回的开通结果响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default OpenDeliveryResponse openDelivery() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 openDelivery");
+  }
+
+  /**
+   * 第三方代商户发起绑定配送公司帐号的请求。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_bindlocalaccount.html">发起绑定请求</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/shop/add?access_token=ACCESS_TOKEN
+   *
+   * @param deliveryId 配送公司 ID
+   * @return 运力返回的绑定结果响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default BindLocalAccountResponse bindLocalAccount(String deliveryId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 bindLocalAccount");
+  }
+
+  /**
+   * 模拟配送公司更新配送单状态（请求会转发到运力测试环境，目前支持顺丰同城和达达）。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_realmockupdateorder.html">模拟更新配送单状态</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/realmock_update_order?access_token=ACCESS_TOKEN
+   *
+   * @param request 模拟更新配送单状态请求参数
+   * @return 运力返回的模拟更新结果响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default RealMockUpdateOrderResponse realMockUpdateOrder(RealMockUpdateOrderRequest request)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 realMockUpdateOrder");
+  }
+
+  /**
+   * 配送公司更新配送单状态。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-provider/api_updateorder.html">更新配送单状态</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/delivery/update_order?access_token=ACCESS_TOKEN
+   *
+   * @param request 配送公司更新配送单状态请求参数
+   * @return 运力返回的错误码及描述响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default DeliveryUpdateOrderResponse updateDeliveryOrder(DeliveryUpdateOrderRequest request)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 updateDeliveryOrder");
+  }
 }
