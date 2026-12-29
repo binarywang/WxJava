@@ -67,6 +67,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpSecurityService securityService = new WxCpSecurityServiceImpl(this);
   private final WxCpSecurityTrustDeviceService securityTrustDeviceService =
     new WxCpSecurityTrustDeviceServiceImpl(this);
+  private final WxCpChatDataService chatDataService = new WxCpChatDataServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
@@ -453,7 +454,9 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/report/patrol/")
       || uri.contains("/cgi-bin/report/grid/")
       || uri.contains("/cgi-bin/contactrule/")
-      || uri.contains("/cgi-bin/user/tfa_succ");
+      || uri.contains("/cgi-bin/user/tfa_succ")
+      || uri.contains("/cgi-bin/chatdata/")
+      || uri.contains("/cgi-bin/docdata/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 
@@ -891,5 +894,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpSecurityTrustDeviceService getSecurityTrustDeviceService() {
     return securityTrustDeviceService;
+  }
+
+  @Override
+  public WxCpChatDataService getChatDataService() {
+    return chatDataService;
   }
 }

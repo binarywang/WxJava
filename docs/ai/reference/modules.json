@@ -55,6 +55,7 @@
   "weixin-java-cp": {
     "me.chanjar.weixin.cp.api.WxCpAgentService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpAgentService.java",
     "me.chanjar.weixin.cp.api.WxCpAgentWorkBenchService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpAgentWorkBenchService.java",
+    "me.chanjar.weixin.cp.api.WxCpChatDataService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpChatDataService.java",
     "me.chanjar.weixin.cp.api.WxCpChatService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpChatService.java",
     "me.chanjar.weixin.cp.api.WxCpCorpGroupService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpCorpGroupService.java",
     "me.chanjar.weixin.cp.api.WxCpDepartmentService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpDepartmentService.java",

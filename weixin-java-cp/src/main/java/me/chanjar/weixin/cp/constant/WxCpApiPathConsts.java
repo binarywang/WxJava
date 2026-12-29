@@ -2736,4 +2736,52 @@ public interface WxCpApiPathConsts {
     /** 申请交易账单。 */
     String GET_BILL = "/cgi-bin/miniapppay/get_bill";
   }
+
+  /** 企业微信数据与智能专区。 */
+  interface ChatData {
+    /** 设置公钥。 */
+    String SET_PUBLIC_KEY = "/cgi-bin/chatdata/set_public_key";
+
+    /** 获取会话存档授权成员列表。 */
+    String GET_AUTH_USER_LIST = "/cgi-bin/chatdata/get_auth_user_list";
+
+    /** 设置专区接收回调事件。 */
+    String SET_RECEIVE_CALLBACK = "/cgi-bin/chatdata/set_receive_callback";
+
+    /** 设置成员会话组件敏感信息隐藏配置。 */
+    String SET_HIDE_SENSITIVEINFO_CONFIG = "/cgi-bin/chatdata/set_hide_sensitiveinfo_config";
+
+    /** 获取成员会话组件敏感信息隐藏配置。 */
+    String GET_HIDE_SENSITIVEINFO_CONFIG = "/cgi-bin/chatdata/get_hide_sensitiveinfo_config";
+
+    /** 设置日志打印级别。 */
+    String SET_LOG_LEVEL = "/cgi-bin/chatdata/set_log_level";
+
+    /** 获取当前日志打印级别。 */
+    String GET_LOG_LEVEL = "/cgi-bin/chatdata/get_log_level";
+
+    /** 上传临时文件到数据专区。 */
+    String UPLOAD_MEDIA = "/cgi-bin/chatdata/upload_media";
+
+    /** 获取文件内容存档授权成员列表。 */
+    String DOCDATA_GET_AUTH_USER_LIST = "/cgi-bin/docdata/get_auth_user_list";
+
+    /** 应用同步调用专区程序。 */
+    String SYNC_CALL_PROGRAM = "/cgi-bin/chatdata/sync_call_program";
+
+    /** 创建专区程序异步调用任务。 */
+    String ASYNC_PROGRAM_TASK = "/cgi-bin/chatdata/async_program_task";
+
+    /** 获取专区程序异步任务结果。 */
+    String ASYNC_PROGRAM_RESULT = "/cgi-bin/chatdata/async_program_result";
+
+    /** 开启专区调试模式。 */
+    String OPEN_DEBUG_MODE = "/cgi-bin/chatdata/open_debug_mode";
+
+    /** 关闭专区调试模式。 */
+    String CLOSE_DEBUG_MODE = "/cgi-bin/chatdata/close_debug_mode";
+
+    /** 获取专区调试模式状态。 */
+    String CHECK_DEBUG_MODE = "/cgi-bin/chatdata/check_debug_mode";
+  }
 }

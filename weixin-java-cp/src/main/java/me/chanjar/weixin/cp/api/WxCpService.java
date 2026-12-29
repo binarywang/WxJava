@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.cp.api.impl.WxCpChatDataServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
@@ -780,5 +781,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpSecurityTrustDeviceService getSecurityTrustDeviceService() {
     return new WxCpSecurityTrustDeviceServiceImpl(this);
+  }
+
+  /**
+   * @return 数据与智能专区服务
+   */
+  default WxCpChatDataService getChatDataService() {
+    return new WxCpChatDataServiceImpl(this);
   }
 }

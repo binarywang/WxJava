@@ -368,4 +368,10 @@ public class BaseWxCpServiceImplLogTest {
       appender.stop();
     }
   }
+
+  @Test
+  public void shouldHideChatDataAndDocDataLogs() throws Exception {
+    assertSensitiveLogs("chatdata/set_public_key", "chatdata/sync_call_program");
+    assertSensitiveLogs("docdata/get_auth_user_list", "docdata/get_auth_user_list");
+  }
 }
