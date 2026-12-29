@@ -471,8 +471,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if not set(authorization_flow) <= catalog.keys():
     raise ValueError("所选版本缺少第三方平台授权或代调用指南，请核对实际 JAR 和授权方服务")
   payment_flow = []
-  if topic == "payment" and answers.get("channel") in STATUS_FLOWS:
-    payment_flow = list(STATUS_FLOWS[answers["channel"]])
+  callbacks_only = topic == "payment" and answers.get("merchant") == "direct-callbacks"
+  if callbacks_only or (topic == "payment" and answers.get("channel") in STATUS_FLOWS):
+    payment_flow = decision["scenarios"] if callbacks_only else list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
   if topic == "messaging" and answers.get("recipient") in ("payment-event", "existing-event"):
@@ -608,8 +609,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if authorization_flow and (not set(authorization_flow) <= specs.keys()
                              or any(step["compatibility"]["strategy"] == "adapt" for step in steps)):
     authorization_flow = []
-  if topic == "messaging" and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
-    notes.append("所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证商户回调和用户消息")
+  if (callbacks_only or topic == "messaging") and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
+    scope = "支付和退款回调" if callbacks_only else "商户回调和用户消息"
+    notes.append(f"所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证{scope}")
     payment_flow = []
   if not all(available(root, name) for name in payment_flow):
     notes.append("当前版本未提供完整的支付流程模板，请分别核对指南，不要重复下单")

@@ -152,7 +152,7 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 17 --tes
 
 ### 逐条验证组合流程
 
-用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和两步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对 `review.flowTest` 对应的测试类、源码及 4 个方法的执行记录。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
+用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和两步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对 `review.flowTest`（仅接支付和退款回调时为 `review.eventIsolationTest`）对应的测试类、源码及 4 个方法的执行记录。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
 
 ```shell
 python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all \
@@ -163,7 +163,7 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated \
 ```
 
 - `--flow` 使用 `第一步场景ID+第二步场景ID`，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
-- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息，以及 10 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 13 行，两个选项都省略时应得到 52 行。
+- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息、支付和退款回调共用事件表，以及 10 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 14 行，两个选项都省略时应得到 56 行。
 - 组合报告用 `flow`、有序的 `scenarios` 和参考测试类名 `flowTest` 标识流程。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括两个入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
 ### 核对独立工程报告

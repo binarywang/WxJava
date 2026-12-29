@@ -80,7 +80,9 @@ RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 CP_DELIVERY = (r"(?:(?:(?:给|向)(?:员工|成员|财务))?(?:发送|推送|发)(?:企微|企业微信)应用消息"
                r"|(?:给|向)员工(?:发送|推送|发)通知)")
-BOTH_CALLBACKS = rf"{PAY_CONTEXT}(?:成功|结果)?(?:异步)?(?:回调|通知)?(?:和|与|及|、|\+)(?:部分)?退款"
+BOTH_CALLBACKS = (
+  rf"{PAY_CONTEXT}(?:成功|结果)?(?:异步)?(?:回调|通知)?(?:和|与|及|、|\+)(?:部分)?退款"
+  rf"|退款(?:回调|通知)(?:和|与|及|、|\+){PAY_CONTEXT}")
 MERCHANT_CALLBACK = (
   rf"(?:商户|服务端)?(?:(?P<both>{BOTH_CALLBACKS})|(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
   r"的?(?:成功|结果)?(?:异步)?(?:回调|通知)")
@@ -88,6 +90,9 @@ DELIVERY = (
   rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
   r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息))))[。！!]?")
 RECEIVE = r"(?:接收|接入|处理|监听|收到)"
+CALLBACK_REQUEST = re.compile(
+  rf"(?:已有下单和退款[，,]?)?(?:同时)?(?:{ONLY})?(?:{RECEIVE}|接)?{MERCHANT_CALLBACK}"
+  r"(?:(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不)(?:再)?(?:发送|推送|发)(?:消息|通知))?[。！!]?")
 CALLBACK_THEN = re.compile(rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)[，,]?(?:再)?")
 CALLBACK_ONLY = re.compile(
   rf"(?:{ONLY})?{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不){DELIVERY}")
@@ -206,6 +211,9 @@ def delivery_choices(request):
 def callback_scope(text, capabilities):
   """Keep the confirmed merchant operation while resolving the delivery channel."""
   receive = CALLBACK_ONLY.fullmatch(text)
+  request = CALLBACK_REQUEST.fullmatch(text)
+  if request and request["both"]:
+    receive = request
   flow = CALLBACK_THEN.match(text)
   existing = EXISTING_CALLBACK.match(text)
   if existing and not (existing["prior"] or existing["ready"]):
@@ -220,7 +228,10 @@ def callback_scope(text, capabilities):
   if not set(selected) <= catalog.keys():
     raise ValueError("所选版本缺少商户回调指南，请核对实际 JAR")
   if receive:
-    return {"matches": [catalog[name] for name in selected]}
+    matches = [catalog[name] for name in selected]
+    if event == "both":
+      return {"topic": "payment", "answers": {"merchant": "direct-callbacks"}, "matches": matches}
+    return {"matches": matches}
 
   answers = ({"recipient": "existing-event", "source": event} if existing else
              {"recipient": "payment-event", "event": event})

@@ -16,7 +16,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
+from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, flow_role, template_spec
 
 SDK = "4.8.7.B"
 ISOLATED_PACKAGE = "com.shop.wechat"
@@ -186,12 +186,10 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
         require(passed[f"{package}.{test}"] == 4, f"{name}: missing flow tests")
         result = plan(ROOT, project, sdk, phrase, {}, review=True)
         flow_selection(result, name, second)
-        flow = result["steps"][0]["review"].get("flowTest")
+        flow = result["steps"][0]["review"].get(flow_role(test))
         require(flow and flow["file"].endswith(f"/{test}.java") and flow["fixture"] == "matched"
                 and flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
                 f"{test}: incomplete flow evidence {flow}")
-    if {"pay-notify", "pay-refund-notify"} <= set(scenarios):
-      require(passed[f"{package}.PaymentEventIsolationTest"] == 4, "Missing shared event isolation tests")
     if scenarios == ["pay-notify", "pay-refund-notify", "miniapp-subscribe"]:
       combined = plan(ROOT, project, sdk, "支付和退款回调后发送小程序订阅消息", {}, review=True)
       require([step["scenario"] for step in combined["steps"]] == scenarios, "Missing callback in combined plan")

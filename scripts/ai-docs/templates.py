@@ -10,6 +10,7 @@ else:
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
+  ("pay-notify", "pay-refund-notify", "PaymentEventIsolationTest", "接收支付和退款回调"),
   ("cp-oauth", "cp-message", "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
   ("multi-tenant", "miniapp-phone", "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
   ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
@@ -23,10 +24,11 @@ FLOW_CASES = (
                                   ("mp-subscribe", "MpSubscribe", "公众号订阅通知"))
 )
 
-# The shared outbox test supplements both delivery flows without adding a delivery channel.
-FLOW_FIXTURES = tuple((first, second, name, "flowTest") for first, second, name, _ in FLOW_CASES) + (
-  ("pay-notify", "pay-refund-notify", "PaymentEventIsolationTest", "eventIsolationTest"),
-)
+
+def flow_role(name):
+  # Isolation and delivery reports can both belong to the payment step.
+  return "eventIsolationTest" if name == "PaymentEventIsolationTest" else "flowTest"
+
 
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
@@ -100,7 +102,7 @@ CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
 TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
-TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_FIXTURES)
+TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_CASES)
 
 
 MP_SERVICES = {
@@ -400,11 +402,11 @@ def relocate(result, package):
 
 
 def selected_flows(root, scenarios):
-  for first, second, name, role in FLOW_FIXTURES:
+  for first, second, name, _ in FLOW_CASES:
     if first in scenarios and second in scenarios:
       path = root / "docs/ai/templates/flows" / (name + ".java")
       if path.is_file() and not path.is_symlink():
-        yield first, second, path, role
+        yield first, second, path, flow_role(name)
 
 
 def flow_references(root, scenarios, module):

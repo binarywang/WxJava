@@ -245,6 +245,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], expected)
     self.assertTrue(any(row["path"].endswith("/RefundMpSubscribeTest.java") for row in export["files"]))
+    receive = await self.call(session, "plan_integration", topic="只接支付和退款回调", answers={})
+    pair = receive["steps"][0]["template"]["scenarios"]
+    self.assertEqual(pair, ["pay-notify", "pay-refund-notify"])
+    export = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
+                             template="all", maven_sdk="4.8.7.B")
+    self.assertEqual(export["scenarios"], pair)
+    self.assertTrue(any(row["path"].endswith("/PaymentEventIsolationTest.java") for row in export["files"]))
     dual = await self.call(session, "plan_integration", topic="支付和退款回调后发订阅消息",
                            answers={"delivery": "mp-subscribe"})
     self.assertEqual(dual["steps"][0]["template"]["scenarios"], ["pay-notify", "pay-refund-notify", "mp-subscribe"])

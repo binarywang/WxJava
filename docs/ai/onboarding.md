@@ -128,11 +128,22 @@ MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":
 | --- | --- |
 | 小程序支付回调、微信支付 V3 结果通知、JSAPI 支付成功回调 | 用 [pay-notify](scenarios/pay-notify.md) 和 `parseOrderNotifyV3Result`。已有下单系统只需核对通知 URL 指向新入口，无需重复下单 |
 | 小程序支付退款通知 | 用 [pay-refund-notify](scenarios/pay-refund-notify.md) 和 `parseRefundNotifyV3Result` |
-| 接收支付回调和退款回调 | 分别选择两个通知场景，分别验证报文和业务处理 |
+| 接收支付回调和退款回调 | 一次导出两个回调入口，复用商户配置，分别核对通知地址 |
 | 小程序支付成功后给用户发订阅消息、退款完成后给用户发小程序订阅通知 | 用 [miniapp-subscribe](scenarios/miniapp-subscribe.md)，复用已确认的业务事件和订阅记录 |
 | 公众号支付完成后给用户发送模板消息 | 用 [mp-template](scenarios/mp-template.md)，按公众号的模板和用户绑定发送 |
 | 支付成功后给用户发公众号订阅消息 | 用 [mp-subscribe](scenarios/mp-subscribe.md)，核对公众号订阅授权并保存消息 ID |
 | 前端支付成功回调、支付成功通知用户、退款成功通知用户 | 先确认是客户端结果、商户服务端回调，还是发给用户的消息。客户端回调不能替代服务端支付确认 |
+
+已有下单和退款申请的境内普通商户 V3 项目，可直接说“只接支付和退款回调”，或向 `plan_integration` 传入 `{"topic":"payment","answers":{"merchant":"direct-callbacks"}}`。确认原系统的支付、退款通知地址分别指向对应入口。两步共用同一份导出清单，无需新增下单、退款申请或消息发送服务。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '只接支付和退款回调'
+python3 -B scripts/ai-docs/wxjava.py template pay-notify pay-refund-notify --maven-sdk 4.8.7.B --dest target/pay-callbacks
+mvn -f target/pay-callbacks/pom.xml test
+python3 -B scripts/ai-docs/wxjava.py plan '只接支付和退款回调' --project target/pay-callbacks --review
+```
+
+检查支付步骤的 `review.eventIsolationTest`，确认 4 个方法通过。要单独复测这条流程，使用 `python3 -B scripts/ai-docs/check_standalone.py --isolated --flow pay-notify+pay-refund-notify --java-target 8 --test-framework testng`。
 
 只说“订阅消息”时先确认用户在哪个产品订阅。明确要求“处理支付回调后发送小程序订阅消息”时，工具会依次选择商户回调和用户消息。只说“支付成功后发送小程序订阅消息”时，工具复用已确认的业务事件，只选择发送步骤。
 

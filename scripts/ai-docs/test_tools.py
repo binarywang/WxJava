@@ -441,6 +441,9 @@ class LoginTest {
     messaging = json.loads((decisions / "messaging.json").read_text())["steps"]
     pairs = {tuple(item for item in option[1:] if not item.startswith("!")) for option in login.values()}
     expected = {pair for pair in pairs if len(pair) == 2}
+    payment = json.loads((decisions / "payment.json").read_text())["steps"]
+    callbacks = payment["merchant"]["options"]["direct-callbacks"]
+    expected.add(tuple(item for item in callbacks[1:] if not item.startswith("!")))
     expected.update((event[1], delivery[1]) for event in messaging["event"]["options"].values()
                     for delivery in messaging["delivery"]["options"].values())
     with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA17_HOME": tmp}):

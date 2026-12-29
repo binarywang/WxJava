@@ -326,8 +326,18 @@ class IntegrationTests(unittest.TestCase):
     for phrase in ("小程序支付和支付成功回调", "微信支付 JSAPI 下单并接收支付异步通知",
                    "下单并处理支付回调", "小程序支付回调和统一下单"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
-    callbacks = plan(ROOT, None, None, "小程序支付回调和退款回调", {})
-    self.assertEqual(set(callbacks["choices"]), {"pay-notify", "pay-refund-notify"})
+    pair = ["pay-notify", "pay-refund-notify"]
+    for phrase in ("小程序支付回调和退款回调", "支付和退款回调", "同时接入微信支付和退款通知",
+                   "已有下单和退款，只接支付和退款回调", "退款回调和支付回调", "微信支付 V3 支付通知和退款通知",
+                   "支付回调和退款回调，不要发送消息", "支付和退款回调后不发公众号模板消息"):
+      with self.subTest(phrase=phrase):
+        steps = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual([step["scenario"] for step in steps], pair)
+        for step in steps:
+          self.assertEqual(step["template"]["scenarios"], pair)
+    for phrase in ("支付回调或退款回调", "前端支付回调和退款回调", "微信支付 V2 支付和退款通知", "服务商支付和退款回调"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    self.assertEqual(plan(ROOT, None, None, "微信支付和退款查询", {})["topic"], "pay-refund-query")
     for phrase in ("微信支付 V3 退款结果通知", "小程序支付退款通知", "公众号支付的部分退款回调"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund-notify")
     for phrase in ("小程序支付成功通知用户", "支付成功后通知用户", "给买家发送支付结果通知", "前端支付成功回调"):
