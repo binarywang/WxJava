@@ -13,6 +13,7 @@ import com.binarywang.wxjava.store.bean.category.*;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 
@@ -131,6 +132,72 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
     String reqJson = JsonUtils.encode(request);
     String resJson = shopService.post(LIST_RELATION_CATEGORY_URL, reqJson);
     return ResponseUtils.decode(resJson, RelationCategoryResponse.class);
+  }
+
+  @Override
+  public BizCatFlowListResponse listBizCatFlow(BizCatFlowListParam param) throws WxErrorException {
+    if (param == null || param.getIsFilterStatus() == null
+      || param.getOffset() == null || param.getOffset() < 0
+      || param.getLimit() == null || param.getLimit() <= 0) {
+      throw new IllegalArgumentException("isFilterStatus、非负offset与正整数limit不能为空");
+    }
+    if (Boolean.TRUE.equals(param.getIsFilterStatus()) && param.getStatus() == null) {
+      throw new IllegalArgumentException("isFilterStatus为true时status不能为空");
+    }
+    return postSensitiveCategory(LIST_BIZ_CAT_FLOW_URL, param, BizCatFlowListResponse.class);
+  }
+
+  @Override
+  public BizCatFlowDetailResponse getBizCatFlowDetail(Long auditId) throws WxErrorException {
+    if (auditId == null || auditId <= 0L) {
+      throw new IllegalArgumentException("审核单auditId必须为正整数");
+    }
+    return postSensitiveCategory(GET_BIZ_CAT_FLOW_DETAIL_URL,
+      Collections.singletonMap("audit_id", auditId), BizCatFlowDetailResponse.class);
+  }
+
+  @Override
+  public CategoryRelationDetailResponse getCategoryRelationDetail(Long categoryId) throws WxErrorException {
+    if (categoryId == null || categoryId <= 0L) {
+      throw new IllegalArgumentException("类目categoryId必须为正整数");
+    }
+    return postSensitiveCategory(GET_CATEGORY_RELATION_DETAIL_URL,
+      Collections.singletonMap("category_id", categoryId), CategoryRelationDetailResponse.class);
+  }
+
+  @Override
+  public CategoryRuleResponse getCategoryRule(Long categoryId) throws WxErrorException {
+    if (categoryId == null || categoryId <= 0L) {
+      throw new IllegalArgumentException("类目categoryId必须为正整数");
+    }
+    String reqJson = JsonUtils.encode(Collections.singletonMap("category_id", categoryId));
+    String resJson = shopService.post(GET_CATEGORY_RULE_URL, reqJson);
+    return ResponseUtils.decode(resJson, CategoryRuleResponse.class);
+  }
+
+  @Override
+  public CategoryProductRuleResponse getCategoryProductRule(CategoryProductRuleParam param) throws WxErrorException {
+    if (param == null || param.getCatId() == null || param.getCatId() <= 0L
+      || param.getReleaseMode() == null || (param.getReleaseMode() != 0 && param.getReleaseMode() != 1)) {
+      throw new IllegalArgumentException("类目catId必须为正整数且releaseMode必须为0或1");
+    }
+    String reqJson = JsonUtils.encode(param);
+    String resJson = shopService.post(GET_CATEGORY_PRODUCT_RULE_URL, reqJson);
+    return ResponseUtils.decode(resJson, CategoryProductRuleResponse.class);
+  }
+
+  private <T extends WxStoreBaseResponse> T postSensitiveCategory(String url, Object param, Class<T> type)
+    throws WxErrorException {
+    try {
+      String resJson = (String) shopService.executeWithoutLog(
+        SimplePostRequestExecutor.create(shopService), url, JsonUtils.encode(param));
+      T decoded = JsonUtils.decodeWithoutLog(resJson, type);
+      return decoded == null ? ResponseUtils.internalError(type) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
 }

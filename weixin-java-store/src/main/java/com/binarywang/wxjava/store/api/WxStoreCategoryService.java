@@ -129,4 +129,123 @@ public interface WxStoreCategoryService {
    */
   RelationCategoryResponse listRelationCategory(Boolean isFilterStatus, Integer status) throws WxErrorException;
 
+  /**
+   * 获取店铺的类目审核单列表.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getbizcatflowlist?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowlist.html
+   * </pre>
+   *
+   * @param param 查询参数
+   * @return 类目审核单列表
+   * @throws IllegalArgumentException 分页或过滤参数无效时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default BizCatFlowListResponse listBizCatFlow(BizCatFlowListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("listBizCatFlow is not supported by this implementation");
+  }
+
+  /**
+   * 获取店铺的类目审核单列表.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getbizcatflowlist?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowlist.html
+   * </pre>
+   *
+   * @param isFilterStatus 是否过滤状态
+   * @param status         当 isFilterStatus 为 true 时过滤的状态
+   * @param offset         偏移量
+   * @param limit          每页数量
+   * @return 类目审核单列表
+   * @throws IllegalArgumentException 分页或过滤参数无效时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default BizCatFlowListResponse listBizCatFlow(Boolean isFilterStatus, Integer status,
+    Integer offset, Integer limit) throws WxErrorException {
+    return listBizCatFlow(new BizCatFlowListParam(isFilterStatus, status, offset, limit));
+  }
+
+  /**
+   * 获取店铺的类目审核单详情.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getbizcatflowdetail?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getbizcatflowdetail.html
+   * </pre>
+   *
+   * @param auditId 审核单 ID
+   * @return 类目审核单详情
+   * @throws IllegalArgumentException auditId 为空或非正整数时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default BizCatFlowDetailResponse getBizCatFlowDetail(Long auditId) throws WxErrorException {
+    throw new UnsupportedOperationException("getBizCatFlowDetail is not supported by this implementation");
+  }
+
+  /**
+   * 获取店铺的类目权限详情.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/get_category_relation_detail?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-category/api_getcategoryrelationdetail.html
+   * </pre>
+   *
+   * @param categoryId 类目 ID
+   * @return 店铺类目权限详情
+   * @throws IllegalArgumentException categoryId 为空或非正整数时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default CategoryRelationDetailResponse getCategoryRelationDetail(Long categoryId) throws WxErrorException {
+    throw new UnsupportedOperationException("getCategoryRelationDetail is not supported by this implementation");
+  }
+
+  /**
+   * 获取保证金类目规则.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getcategoryrule?access_token=ACCESS_TOKEN&amp;rule_id=1
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/category-rule/api_get_category_rule.html
+   * </pre>
+   *
+   * @param categoryId 类目 ID
+   * @return 保证金类目规则响应
+   * @throws IllegalArgumentException categoryId 为空或非正整数时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default CategoryRuleResponse getCategoryRule(Long categoryId) throws WxErrorException {
+    throw new UnsupportedOperationException("getCategoryRule is not supported by this implementation");
+  }
+
+  /**
+   * 获取类目下商品发布规则.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getcategoryproductrule?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/category-rule/api_getcategoryproductrule.html
+   * </pre>
+   *
+   * @param param 商品发布规则查询参数
+   * @return 类目下商品发布规则响应
+   * @throws IllegalArgumentException 类目 ID 无效或发布模式非 0/1 时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default CategoryProductRuleResponse getCategoryProductRule(CategoryProductRuleParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getCategoryProductRule is not supported by this implementation");
+  }
+
+  /**
+   * 获取类目下商品发布规则.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/shop/ec/category/getcategoryproductrule?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/category-rule/api_getcategoryproductrule.html
+   * </pre>
+   *
+   * @param catId       类目 ID
+   * @param releaseMode 发布模式：0 普通模式，1 极简模式
+   * @param brandId     品牌 ID（选填）
+   * @return 类目下商品发布规则响应
+   * @throws IllegalArgumentException 类目 ID 无效或发布模式非 0/1 时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default CategoryProductRuleResponse getCategoryProductRule(Long catId, Integer releaseMode, Long brandId)
+    throws WxErrorException {
+    return getCategoryProductRule(new CategoryProductRuleParam(catId, releaseMode, brandId));
+  }
+
 }

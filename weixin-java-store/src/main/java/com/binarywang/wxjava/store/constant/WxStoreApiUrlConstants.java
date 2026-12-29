@@ -109,6 +109,16 @@ public class WxStoreApiUrlConstants {
     String LIST_PASS_CATEGORY_URL = "https://api.weixin.qq.com/channels/ec/category/list/get";
     /** 获取店铺的类目权限列表 */
     String LIST_RELATION_CATEGORY_URL = "https://api.weixin.qq.com/shop/ec/category/get_category_relation_list";
+    /** 获取店铺的类目审核单列表 */
+    String LIST_BIZ_CAT_FLOW_URL = "https://api.weixin.qq.com/shop/ec/category/getbizcatflowlist";
+    /** 获取店铺的类目审核单详情 */
+    String GET_BIZ_CAT_FLOW_DETAIL_URL = "https://api.weixin.qq.com/shop/ec/category/getbizcatflowdetail";
+    /** 获取店铺的类目权限详情 */
+    String GET_CATEGORY_RELATION_DETAIL_URL = "https://api.weixin.qq.com/shop/ec/category/get_category_relation_detail";
+    /** 获取保证金类目规则 */
+    String GET_CATEGORY_RULE_URL = "https://api.weixin.qq.com/shop/ec/category/getcategoryrule?rule_id=1";
+    /** 获取类目下商品发布规则 */
+    String GET_CATEGORY_PRODUCT_RULE_URL = "https://api.weixin.qq.com/shop/ec/category/getcategoryproductrule";
   }
 
   /** 主页管理相关接口 */
