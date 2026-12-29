@@ -22,6 +22,7 @@
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
 | [store-product](../scenarios/store-product.md) | [GET /wechat/store/items/{localId}/price-difference](store-product/StoreProductController.java) | [StoreProductService.Catalog](store-product/StoreProductService.java) 核对店铺、权限和货品映射，按平台 SKU ID 比较草稿价与线上价 |
 | [store-delivery](../scenarios/store-delivery.md) | [POST /wechat/store/shipments/{batchId}/send](store-delivery/StoreDeliveryController.java) | [StoreDeliveryService.Shipments](store-delivery/StoreDeliveryService.java) 核对拆包数量与售后状态，原子预留后提交自寄批次 |
+| [store-after-sale](../scenarios/store-after-sale.md) | [POST /wechat/store/after-sales/{localId}/refresh](store-after-sale/StoreAfterSaleController.java) | [StoreAfterSaleService.Cases](store-after-sale/StoreAfterSaleService.java) 按售后单核对归属、更新状态，未知值登记核查 |
 | [store-order](../scenarios/store-order.md) | [POST /wechat/store/orders/{localId}/refresh](store-order/StoreOrderController.java) | [StoreOrderService.Snapshots](store-order/StoreOrderService.java) 核对店铺归属，脱敏查单，仅写入更新的状态 |
 | [open-authorize](../scenarios/open-authorize.md) | [POST /wechat/open/authorize 和 GET /wechat/open/callback](open-authorize/OpenAuthorizeController.java) | [OpenAuthorizeService.Approvals](open-authorize/OpenAuthorizeService.java) 从会话识别租户和管理员，原子消费 state，核对权限后绑定 |
 | [open-mp](../scenarios/open-mp.md) | [GET /wechat/open/mp/menu](open-mp/OpenMpController.java) | [OpenMpService.Directory](open-mp/OpenMpService.java) 依据会话选择授权公众号，复核权限和版本后显示普通菜单和个性化菜单的按钮名称 |
@@ -273,6 +274,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [小店商品比价测试](store-product/StoreProductTest.java) 覆盖大商品编号、SKU 乱序、同价、缺失或重复 SKU、异常价格和撤权。
 - [小店发货测试](store-delivery/StoreDeliveryTest.java) 覆盖跨包累计、重复运单、售后限制、并发冲突、超时和结果登记失败。
+- [小店售后测试](store-after-sale/StoreAfterSaleTest.java) 覆盖同一订单多笔售后、跨店访问、超出 int 的时间戳、未知状态、过期响应和写入冲突。
 - [小店订单测试](store-order/StoreOrderTest.java) 覆盖跨店访问、字符串订单号、脱敏选项、未知状态、响应乱序和并发写入冲突。
 - [第三方平台授权测试](open-authorize/OpenAuthorizeTest.java) 覆盖票据未就绪、会话不匹配、重复回调、权限不足、绑定冲突和换码失败。
 - [代公众号读取菜单测试](open-mp/OpenMpTest.java) 交替读取两个租户，检查菜单字段、空菜单、调用异常和查询期间的撤权或换绑。

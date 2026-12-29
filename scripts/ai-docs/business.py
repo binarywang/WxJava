@@ -242,7 +242,8 @@ RULES = {
           "两次部分发货的累计数量不超过可发数量，重复点击不重复提交。"),
   )),
   "store-after-sale": ("get", (
-    Check("after_sale", ("afterSaleId", "getInfo", "getStatus", "isSuccess", "getErrCode"),
+    Check("after_sale", ("afterSaleId", "getInfo", "getStatus", "isSuccess", "getErrCode",
+                         "getAfterSaleOrderId", "getOrderId", "getType", "getUpdateTime"),
           "核实店铺和售后单归属，按售后单推进状态，区分退款与退货入库。",
           "同一订单两笔售后互不影响，未知状态保留待核查，重复事件不重复入库。"),
   )),

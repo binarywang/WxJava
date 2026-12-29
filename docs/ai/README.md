@@ -2,7 +2,7 @@
 
 [首次接入与独立安装](onboarding.md) · [连接本地 MCP Server](mcp.md) · [本地项目诊断](doctor.md) · [Agent 接入评测](evaluation.md) · [业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
-[补充接入指南](business.md)列出微信小店售后及通用配置。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
+[补充接入指南](business.md)列出共享令牌、多账号和 HTTP 代理配置。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 
 在业务项目中可[按实际 SDK 版本适配](onboarding.md#按实际版本适配)、[检查跨模块调用](onboarding.md#跨模块检查)、[比较接入前后变化](onboarding.md#增量验收)并[生成交付清单](onboarding.md#生成交付清单)。
 
@@ -26,6 +26,7 @@
 | [代小程序生成小程序码](scenarios/open-miniapp.md) | open | `WxOpenService` | `getWxMaServiceByAppid / createWxaCodeUnlimitBytes` |
 | [微信小店商品比价](scenarios/store-product.md) | store | `WxStoreService` | `getProductService().getProduct` |
 | [微信小店订单发货](scenarios/store-delivery.md) | store | `WxStoreService` | `getOrderService().deliveryOrder` |
+| [微信小店售后查询](scenarios/store-after-sale.md) | store | `WxStoreService` | `getAfterSaleService().get` |
 | [微信小店订单查询](scenarios/store-order.md) | store | `WxStoreService` | `getOrderService().getOrder` |
 | [网站应用微信扫码登录](scenarios/website-login.md) | mp（原生 SDK） | `WxMpService` | `buildQrConnectUrl / getOAuth2Service().getAccessToken` |
 | [公众号网页授权登录](scenarios/mp-oauth.md) | mp | `WxMpService` | `getOAuth2Service().buildAuthorizationUrl / getAccessToken` |

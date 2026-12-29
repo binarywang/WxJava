@@ -524,6 +524,8 @@ def search(query, root=ROOT):
     keys.discard("store-order")
   if "store-delivery" in keys and re.search(r"电子面单|无需物流|同城配送|虚拟|自提|取消|修改|回调|通知|查询|提醒|催发货", original):
     keys.discard("store-delivery")
+  if "store-after-sale" in keys and re.search(r"同意|拒绝|审核|入库|取消|列表|批量|回调|推送|通知|申请售后", original):
+    keys.discard("store-after-sale")
   if re.search(r"企业微信|企微|微信小店|资金账单|资金流水|分账账单|电商平台", original):
     keys.discard("pay-bill")
   if re.search(r"markdown|图文|图片|文件|卡片|回调|接收消息|智能机器人|长连接|@所有人|@all", original):

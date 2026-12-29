@@ -676,7 +676,12 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(result["id"], "topic")
       self.assertEqual(set(result["choices"]), {"store-after-sale", expected})
       self.assertNotIn("steps", result)
-    self.assertEqual(plan(ROOT, None, None, "微信小店售后查询", {})["topic"], "store-after-sale")
+    for phrase in ("微信小店售后查询", "小店售后单查询", "小店售后状态刷新"):
+      step, = plan(ROOT, None, None, phrase, {})["steps"]
+      self.assertEqual(step["template"]["path"], "templates/store-after-sale")
+    for phrase in ("微信小店售后审核", "微信小店售后通知", "微信小店售后退货入库", "微信小店售后列表"):
+      with self.subTest(phrase=phrase), self.assertRaises(ValueError):
+        plan(ROOT, None, None, phrase, {})
 
   def test_mp_token_is_scoped_to_message_callbacks(self):
     def config(*scenarios):
@@ -3181,7 +3186,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "store-product", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "store-product", "store-after-sale", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3210,6 +3215,8 @@ class SendTest {
           self.assertNotIn("jsapi_payer", checks)
         if scenario == "store-delivery":
           self.assertIn("delivery_limit", checks)
+        if scenario == "store-after-sale":
+          self.assertIn("after_sale", checks)
         if scenario == "store-product":
           self.assertIn("product_snapshot", checks)
         if scenario == "store-order":
@@ -3486,6 +3493,7 @@ class LoginTest {
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "store-delivery": "StoreDeliveryService.Shipments",
+             "store-after-sale": "StoreAfterSaleService.Cases",
              "store-product": "StoreProductService.Catalog",
              "store-order": "StoreOrderService.Snapshots",
              "open-miniapp": "OpenMiniappService.Grants",

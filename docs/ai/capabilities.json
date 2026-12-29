@@ -667,9 +667,11 @@
       "module": "store",
       "aliases": [
         "微信小店售后",
+        "小店售后单查询",
+        "小店售后状态刷新",
         "售后查询"
       ],
-      "requires": "有该店铺的售后单号",
+      "requires": "持有已授权的店铺售后单号和原订单号，只刷新本地售后状态",
       "guide": "scenarios/store-after-sale.md"
     },
     {
