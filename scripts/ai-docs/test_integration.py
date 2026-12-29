@@ -575,6 +575,24 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
+  def test_dual_callbacks_keep_verification_and_idempotency_requests(self):
+    pair = plan(ROOT, None, None, "payment", {"merchant": "direct-callbacks"})
+    for phrase in ("支付和退款回调，验签后处理", "微信支付和退款的异步回调都要接",
+                   "微信支付 V3 支付成功和退款成功通知，需要验签、解密和幂等处理",
+                   "接入微信支付及退款通知并验签", "支付通知和退款通知验签、解密、幂等",
+                   "退款和支付的异步通知都接入", "退款结果通知与支付成功通知都需要验签解密",
+                   "需要支付和退款通知，验签解密", "支付和退款回调，需验签、解密、幂等处理",
+                   "同时接收支付回调和退款回调，做幂等处理。"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {}), pair)
+    for phrase in ("前端支付和退款回调，验签后处理", "客户端支付和退款回调都要接",
+                   "服务商支付和退款通知都要验签", "微信支付 V2 支付和退款回调都接入",
+                   "支付和退款回调，不验签", "支付和退款回调，跳过验签", "支付和退款回调或只接退款回调"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    for phrase in ("微信支付退款回调验签解密", "微信支付的退款通知，需要验签"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund-notify")
+
   def test_dual_callback_plan_keeps_both_operations(self):
     for label, delivery in (("小程序订阅消息", "miniapp-subscribe"), ("公众号模板消息", "mp-template"),
                             ("公众号订阅通知", "mp-subscribe"), ("企业微信应用消息", "cp-message"),
@@ -586,7 +604,8 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(len(expected["dependencies"]), 2)
       for step in expected["steps"]:
         self.assertEqual(step["template"]["scenarios"], selection)
-      for prefix in ("支付和退款回调后", "处理支付回调和退款回调后", "接收微信支付 V3 支付成功通知及退款成功通知后，"):
+      for prefix in ("支付和退款回调后", "处理支付回调和退款回调后", "支付和退款回调，验签解密后",
+                     "接收微信支付 V3 支付成功通知及退款成功通知后，"):
         self.assertEqual(plan(ROOT, None, None, prefix + "发送" + label, {}), expected)
       existing = plan(ROOT, None, None, "已有支付和退款回调，只发" + label, {})
       self.assertEqual([step["scenario"] for step in existing["steps"]], [delivery])

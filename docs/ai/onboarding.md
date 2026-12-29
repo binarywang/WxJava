@@ -196,10 +196,10 @@ python3 -B scripts/ai-docs/wxjava.py plan '企业微信给员工推送消息'
 | 支付成功后给用户发公众号订阅消息 | 用 [mp-subscribe](scenarios/mp-subscribe.md)，核对公众号订阅授权并保存消息 ID |
 | 前端支付成功回调、支付成功通知用户、退款成功通知用户 | 先确认是客户端结果、商户服务端回调，还是发给用户的消息。客户端回调不能替代服务端支付确认 |
 
-已有下单和退款申请的境内普通商户 V3 项目，可直接说“只接支付和退款回调”，或向 `plan_integration` 传入 `{"topic":"payment","answers":{"merchant":"direct-callbacks"}}`。确认原系统的支付、退款通知地址分别指向对应入口。两步共用同一份导出清单，无需新增下单、退款申请或消息发送服务。
+已有下单和退款申请的境内普通商户 V3 项目，可直接说“只接支付和退款回调”或“微信支付和退款的异步回调，验签后处理”，或向 `plan_integration` 传入 `{"topic":"payment","answers":{"merchant":"direct-callbacks"}}`。确认原系统的支付、退款通知地址分别指向对应入口。两步共用同一份导出清单，无需新增下单、退款申请或消息发送服务。
 
 ```sh
-python3 -B scripts/ai-docs/wxjava.py plan '只接支付和退款回调'
+python3 -B scripts/ai-docs/wxjava.py plan '微信支付和退款的异步回调，验签后处理'
 python3 -B scripts/ai-docs/wxjava.py template pay-notify pay-refund-notify --maven-sdk 4.8.7.B --dest target/pay-callbacks
 mvn -f target/pay-callbacks/pom.xml test
 python3 -B scripts/ai-docs/wxjava.py plan '只接支付和退款回调' --project target/pay-callbacks --review

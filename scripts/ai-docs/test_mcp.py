@@ -248,6 +248,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     receive = await self.call(session, "plan_integration", topic="只接支付和退款回调", answers={})
     pair = receive["steps"][0]["template"]["scenarios"]
     self.assertEqual(pair, ["pay-notify", "pay-refund-notify"])
+    checked = await self.call(session, "plan_integration", topic="微信支付和退款的异步回调，验签后处理", answers={})
+    self.assertEqual(checked["steps"][0]["template"]["scenarios"], pair)
     export = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], pair)

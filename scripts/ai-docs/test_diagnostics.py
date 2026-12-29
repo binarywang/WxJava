@@ -515,6 +515,11 @@ class EvaluationCatalogTest(unittest.TestCase):
         reference_groups(root)
       self.assertEqual(existing.read_text(), "keep")
 
+  def test_callback_verification_catalog_keeps_both_exercises(self):
+    for query in ("支付和退款回调，验签后处理", "退款和支付的异步通知都接入"):
+      self.assertEqual(catalog(query=query), catalog(["pay-notify", "pay-refund-notify"]))
+    self.assertEqual(catalog(query="前端支付和退款回调都要接")["status"], "clarify")
+
   def test_catalog_matches_combined_and_partial_requests_once(self):
     result = catalog(query="查退款和退款通知")
     self.assertEqual(result["status"], "matched")

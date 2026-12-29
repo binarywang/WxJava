@@ -80,20 +80,30 @@ RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 CP_DELIVERY = (r"(?:(?:(?:给|向)(?:员工|成员|财务))?(?:发送|推送|发)(?:企微|企业微信)应用消息"
                r"|(?:给|向)员工(?:发送|推送|发)通知)")
+CALLBACK_KIND = r"的?(?:成功|结果)?(?:异步)?"
+CALLBACK_JOIN = rf"{CALLBACK_KIND}(?:回调|通知)?(?:和|与|及|、|\+)"
 BOTH_CALLBACKS = (
-  rf"{PAY_CONTEXT}(?:成功|结果)?(?:异步)?(?:回调|通知)?(?:和|与|及|、|\+)(?:部分)?退款"
-  rf"|退款(?:回调|通知)(?:和|与|及|、|\+){PAY_CONTEXT}")
+  rf"{PAY_CONTEXT}{CALLBACK_JOIN}(?:部分)?退款"
+  rf"|(?:部分)?退款{CALLBACK_JOIN}{PAY_CONTEXT}")
+CALLBACK_END = rf"{CALLBACK_KIND}(?:回调|通知)"
 MERCHANT_CALLBACK = (
   rf"(?:商户|服务端)?(?:(?P<both>{BOTH_CALLBACKS})|(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
-  r"的?(?:成功|结果)?(?:异步)?(?:回调|通知)")
+  rf"{CALLBACK_END}")
+DUAL_CALLBACK = re.compile(rf"(?:{BOTH_CALLBACKS}){CALLBACK_END}")
+CALLBACK_CHECK = r"(?:验签|验证签名|解密|幂等(?:处理)?|去重)"
+CALLBACK_HANDLING = (
+  rf"[，,]?(?:都|均)?(?:需要?|要|并|做)?(?:接入|接|处理|{CALLBACK_CHECK}"
+  rf"(?:(?:[，,、和及与并]|以及)?{CALLBACK_CHECK}){{0,3}}(?:后处理)?)")
 DELIVERY = (
   rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
   r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息))))[。！!]?")
 RECEIVE = r"(?:接收|接入|处理|监听|收到)"
 CALLBACK_REQUEST = re.compile(
-  rf"(?:已有下单和退款[，,]?)?(?:同时)?(?:{ONLY})?(?:{RECEIVE}|接)?{MERCHANT_CALLBACK}"
+  rf"(?:已有下单和退款[，,]?)?(?:需要|想要?)?(?:同时)?(?:{ONLY})?(?:{RECEIVE}|接)?{MERCHANT_CALLBACK}"
+  rf"(?:{CALLBACK_HANDLING})?"
   r"(?:(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不)(?:再)?(?:发送|推送|发)(?:消息|通知))?[。！!]?")
-CALLBACK_THEN = re.compile(rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)[，,]?(?:再)?")
+CALLBACK_THEN = re.compile(
+  rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:{CALLBACK_HANDLING})?(?:之?后|时)[，,]?(?:再)?")
 CALLBACK_ONLY = re.compile(
   rf"(?:{ONLY})?{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不){DELIVERY}")
 EXISTING_CALLBACK = re.compile(
@@ -721,6 +731,11 @@ def search(query, root=ROOT):
   scope = callback_scope(original, data["capabilities"])
   if scope:
     return scope
+  # A partial keyword match here would silently drop one of the merchant endpoints.
+  if DUAL_CALLBACK.search(original):
+    return {"question": "是否同时接收商户服务端支付和退款通知？两种通知都需验签。请区分客户端回调和其他操作。",
+            "topics": {"payment": "同时接收两种商户通知", "pay-notify": "仅支付通知",
+                       "pay-refund-notify": "仅退款通知"}, "candidates": ["pay-notify", "pay-refund-notify"]}
   if "支付回调" in text:
     if status_channel and status_channel != "existing":
       if re.search(SKIP_CREATE + CHECKOUT, text):
