@@ -881,6 +881,9 @@ public interface WxCpApiPathConsts {
      * The constant FILE_SETTING.
      */
     String FILE_SETTING = "/cgi-bin/wedrive/file_setting";
+
+    /** 修改文件安全设置。 */
+    String FILE_SECURE_SETTING = "/cgi-bin/wedrive/file_secure_setting";
     /**
      * The constant FILE_SHARE.
      */

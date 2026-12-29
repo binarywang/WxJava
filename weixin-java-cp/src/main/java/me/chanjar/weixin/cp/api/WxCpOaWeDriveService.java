@@ -328,4 +328,22 @@ public interface WxCpOaWeDriveService {
   default WxCpWeDriveVipPage listVipUsers(String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持微盘分页查询高级功能账号");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97892">修改文件安全设置</a>。
+   *
+   * @param fileId 微盘在线文档的文件ID，仅支持在线文档
+   * @param text 水印文字，null保持原样
+   * @param marginType 水印密度，1低密度、2高密度，null保持原样
+   * @param showVisitorName 是否展示访问人名称，null保持原样
+   * @param showText 是否展示水印文字，null保持原样
+   * @return 修改结果
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp fileSecureSetting(
+    String fileId, String text, Integer marginType, Boolean showVisitorName, Boolean showText)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现修改文件安全设置");
+  }
 }

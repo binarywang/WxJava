@@ -231,4 +231,37 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
     String url = cpService.getWxCpConfigStorage().getApiUrl(WEDRIVE_VIP_LIST);
     return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDriveVipPage.class);
   }
+
+  @Override
+  public WxCpBaseResp fileSecureSetting(
+    String fileId, String text, Integer marginType, Boolean showVisitorName, Boolean showText)
+    throws WxErrorException {
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("文件ID不能为空");
+    }
+    if (marginType != null && marginType != 1 && marginType != 2) {
+      throw new IllegalArgumentException("水印密度只能为1或2");
+    }
+    JsonObject watermark = new JsonObject();
+    if (text != null) {
+      watermark.addProperty("text", text);
+    }
+    if (marginType != null) {
+      watermark.addProperty("margin_type", marginType);
+    }
+    if (showVisitorName != null) {
+      watermark.addProperty("show_visitor_name", showVisitorName);
+    }
+    if (showText != null) {
+      watermark.addProperty("show_text", showText);
+    }
+    if (watermark.size() == 0) {
+      throw new IllegalArgumentException("请至少指定一项水印设置");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("fileid", fileId);
+    body.add("watermark", watermark);
+    String url = cpService.getWxCpConfigStorage().getApiUrl(FILE_SECURE_SETTING);
+    return WxCpBaseResp.fromJson(cpService.post(url, body.toString()));
+  }
 }

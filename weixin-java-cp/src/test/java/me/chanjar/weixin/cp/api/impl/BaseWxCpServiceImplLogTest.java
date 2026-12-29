@@ -233,4 +233,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideGetUnwatchStatV2() throws Exception {
     assertSensitiveLogs("school/living/get_unwatch_stat_v2", "school/living/get_unwatch_stat_v2");
   }
+
+  @Test
+  public void shouldHideFileSecureSetting() throws Exception {
+    assertSensitiveLogs("wedrive/file_secure_setting", "wedrive/file_secure_setting");
+  }
 }
