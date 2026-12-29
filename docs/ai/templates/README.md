@@ -136,6 +136,8 @@ MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","i
 
 支付和退款回调也能分别与 `mp-template`、`mp-subscribe` 组合。选择 `all` 或 `test` 时，按[公众号消息流程](../workflows.md#支付或退款回调后发送公众号消息)附带对应测试。每个组合单独核对发送接口、收件人、授权和消息 ID。
 
+同时选择 `pay-notify` 和 `pay-refund-notify` 时，`all` 和 `test` 会附带 [PaymentEventIsolationTest](flows/PaymentEventIsolationTest.java)。该测试让两个回调服务共用内存事件表，刻意让订单号与首笔退款单号相同。验收时检查一笔支付和两笔部分退款生成三个独立任务，重投后不能再次领取。另验退款回调先到、非成功状态和交易号冲突。接入生产系统时应在实际数据库上复验事务与并发约束，按商户、事件类型、对应单号建立唯一键。
+
 选择 `cp-robot` 后，`all` 和 `test` 按所选回调附带 [PaidCpRobotTest](flows/PaidCpRobotTest.java) 或 [RefundCpRobotTest](flows/RefundCpRobotTest.java)。按[内部群提醒流程](../workflows.md#商户回调后的企业微信群提醒)核对群授权、脱敏和重复发送。
 
 选择 `cp-message` 后，`all` 和 `test` 按所选回调附带 [PaidCpMessageTest](flows/PaidCpMessageTest.java) 或 [RefundCpMessageTest](flows/RefundCpMessageTest.java)。按[企业微信通知流程](../workflows.md#支付成功后发送企业微信通知)分别验证支付入账和退款成功后的成员通知。

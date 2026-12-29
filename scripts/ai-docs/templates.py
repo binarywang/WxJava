@@ -23,6 +23,11 @@ FLOW_CASES = (
                                   ("mp-subscribe", "MpSubscribe", "公众号订阅通知"))
 )
 
+# The shared outbox test supplements both delivery flows without adding a delivery channel.
+FLOW_FIXTURES = tuple((first, second, name, "flowTest") for first, second, name, _ in FLOW_CASES) + (
+  ("pay-notify", "pay-refund-notify", "PaymentEventIsolationTest", "eventIsolationTest"),
+)
+
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
   "miniapp-login": ("miniapp", "MiniappLogin", "用现有账号绑定和会话服务实现 Sessions.issue，按应用隔离用户"),
@@ -95,7 +100,7 @@ CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
 TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
-TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_CASES)
+TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_FIXTURES)
 
 
 MP_SERVICES = {
@@ -159,13 +164,13 @@ def merge_checks(root, scenario, selection, mode, template, module, sources):
   stem = template_spec(scenario, selection, mode).stem
   names = {role: stem + role.capitalize() + ".java" for role in java_roles(scenario)}
   combined = template.get("scenarios", ())
-  for first, _, path in selected_flows(root, combined):
+  for first, _, path, role in selected_flows(root, combined):
     if first == scenario:
-      names["flowTest"] = path.name
+      names[role] = path.name
   package = template.get("javaPackage")
   checks = []
   for role, filename in names.items():
-    scope = "test" if role in ("test", "flowTest") else "main"
+    scope = "test" if role in ("test", "flowTest", "eventIsolationTest") else "main"
     paths = sources.get((scope, filename), ())
     if not paths:
       continue
@@ -395,21 +400,21 @@ def relocate(result, package):
 
 
 def selected_flows(root, scenarios):
-  for first, second, name, _ in FLOW_CASES:
+  for first, second, name, role in FLOW_FIXTURES:
     if first in scenarios and second in scenarios:
       path = root / "docs/ai/templates/flows" / (name + ".java")
       if path.is_file() and not path.is_symlink():
-        yield first, second, path
+        yield first, second, path, role
 
 
 def flow_references(root, scenarios, module):
   """Each triggering step in a plan has its own test for the selected delivery."""
-  for first, second, path in selected_flows(root, scenarios):
+  for first, second, path, role in selected_flows(root, scenarios):
     code = path.read_text(encoding="utf-8")
     methods = re.findall(r"@Test\s+public void (\w+)\(\)", code)
     if not methods or len(set(methods)) != code.count("@Test"):
       continue
-    yield {"pair": (first, second), "module": module,
+    yield {"pair": (first, second), "role": role, "module": module,
            "file": (module / "src/test/java/example/wxjava" / path.name).as_posix(),
            "class": DEFAULT_PACKAGE + "." + path.stem, "package": DEFAULT_PACKAGE, "methods": methods,
            "sources": (code, junit_test(code)), "fixture": "missing"}
@@ -558,7 +563,7 @@ def _compose(root, scenarios, part, specs):
       else:
         files[row["path"]] = row
   if part in ("all", "test"):
-    for _, _, flow in selected_flows(root, specs):
+    for _, _, flow, _ in selected_flows(root, specs):
       path = "src/test/java/example/wxjava/" + flow.name
       files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
   if settings:

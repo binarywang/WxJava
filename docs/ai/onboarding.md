@@ -207,7 +207,7 @@ mvn -f target/both-notices/pom.xml test
 python3 -B scripts/ai-docs/wxjava.py plan '支付和退款回调后发送公众号订阅通知' --project target/both-notices --review
 ```
 
-在 `pay-notify`、`pay-refund-notify` 两个步骤分别查看 `review.flowTest`，核对支付和退款各自的 4 个测试方法。两种事件共用发送服务，业务去重键应区分事件类型。用同一订单一次支付、两次部分退款及各自的重复回调做联调，确认产生一个支付任务和两个退款任务。
+在 `pay-notify`、`pay-refund-notify` 两个步骤分别查看 `review.flowTest`，核对支付和退款各自的 4 个测试方法。另看 `pay-notify` 的 `review.eventIsolationTest`，确认[共享事件表测试](templates/flows/PaymentEventIsolationTest.java)的 4 个方法都通过。两种事件共用发送服务，业务去重键应区分事件类型。用同一订单一次支付、两次部分退款及各自的重复回调做联调，确认产生一个支付任务和两个退款任务。
 
 参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。将支付回调或退款回调与小程序订阅消息、[公众号消息](workflows.md#支付或退款回调后发送公众号消息)或[企业微信应用消息](workflows.md#支付成功后发送企业微信通知)组合导出时，工程会附带从回调到消息发送的流程测试。仍需在业务项目中验证事务提交和事件传递。
 
@@ -1007,7 +1007,7 @@ MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。�
 
 - `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。支持[自定义业务包名](templates/README.md#使用业务项目包名)，按源码目录与实际全限定类名匹配。启动模块内存在多份同名流程测试时，`fixture` 为 `ambiguous`，需人工确认。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
 - `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。流程涉及的 Controller、Service 更新后都要重新测试。两种回调共用发送服务时，修改发送服务会使两份报告同时过期。
-- 增量快照在每个触发步骤分别记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
+- 增量快照在每个触发步骤分别记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。同时接入支付和退款回调时，支付步骤还记录 `gaps.eventIsolationTest` 和 `evidence.eventIsolationMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
 
 即使构建成功，Maven 的 `-DskipTests` 或 Gradle 的 `-x test` 也可能留下旧报告。以 `execution.status` 为准，`counts` 可能来自历史记录。若 Gradle 复用上次结果，可按项目实际任务执行 `./gradlew :app:test --rerun-tasks`。文件时间无法区分新跑出的报告和刚复制或从缓存恢复的旧报告，仍要核对构建日志。
 

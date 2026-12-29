@@ -622,7 +622,10 @@ class LoginTest {
       self.assertEqual(result["scenarios"], scenarios)
       self.assertEqual(list(result["integration"]), scenarios)
       self.assertEqual(result["starters"], ["wx-java-miniapp-spring-boot-starter", "wx-java-pay-spring-boot-starter"])
-      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 1)
+      isolation = "src/test/java/example/wxjava/PaymentEventIsolationTest.java"
+      self.assertEqual(result["paths"].count(isolation), 1)
+      self.assertTrue((destination / isolation).is_file())
+      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 2)
       self.assertEqual(len(list(destination.rglob("*Controller.java"))), len(scenarios))
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)

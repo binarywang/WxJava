@@ -251,6 +251,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     official = await self.call(session, "get_example", scenario="pay-notify", template="test",
                                include_scenarios=["pay-refund-notify", "mp-template", "mp-subscribe"],
                                java_package="com.shop.wechat", test_framework="junit5")
+    isolation, = (row for row in official["files"] if row["path"].endswith("/PaymentEventIsolationTest.java"))
+    self.assertEqual(isolation["content"].count("@Test"), 4)
+    self.assertIn("org.junit.jupiter.api.Test", isolation["content"])
     for prefix in ("Paid", "Refund"):
       for channel in ("Template", "Subscribe"):
         path = f"src/test/java/com/shop/wechat/{prefix}Mp{channel}Test.java"

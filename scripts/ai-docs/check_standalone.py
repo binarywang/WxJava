@@ -190,9 +190,14 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
         require(flow and flow["file"].endswith(f"/{test}.java") and flow["fixture"] == "matched"
                 and flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
                 f"{test}: incomplete flow evidence {flow}")
+    if {"pay-notify", "pay-refund-notify"} <= set(scenarios):
+      require(passed[f"{package}.PaymentEventIsolationTest"] == 4, "Missing shared event isolation tests")
     if scenarios == ["pay-notify", "pay-refund-notify", "miniapp-subscribe"]:
       combined = plan(ROOT, project, sdk, "支付和退款回调后发送小程序订阅消息", {}, review=True)
       require([step["scenario"] for step in combined["steps"]] == scenarios, "Missing callback in combined plan")
+      isolation = combined["steps"][0]["review"]["eventIsolationTest"]
+      require(isolation["execution"]["status"] == "passed" and isolation["passedMethods"] == 4,
+              "Missing shared event isolation report")
       for step, prefix in zip(combined["steps"], ("Paid", "Refund")):
         flow = step["review"]["flowTest"]
         require(flow["file"].endswith(f"/{prefix}MiniappMessageTest.java")

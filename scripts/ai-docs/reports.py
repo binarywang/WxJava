@@ -267,9 +267,11 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     result = flow_result(project, flow, matches, pair_sources, shared_timestamp)
     trigger = flow["pair"][0]
     review = reviews[trigger]
-    review["flowTest"] = result
+    review[flow["role"]] = result
     if result["execution"]["status"] != "passed":
-      if trigger == "cp-oauth":
+      if flow["role"] == "eventIsolationTest":
+        review["pending"].append("用同号订单和退款单核对共享事件表，验证多笔部分退款、乱序和重复回调")
+      elif trigger == "cp-oauth":
         review["pending"].append("核对企业微信网页登录到应用消息发送的流程测试。另验事件权限、应用切换和超时去重")
       elif trigger == "multi-tenant":
         review["pending"].append("核对多租户登录到手机号绑定的流程测试。另验跨租户请求、绑定变更和线程清理")

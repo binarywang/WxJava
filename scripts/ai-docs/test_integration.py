@@ -466,6 +466,50 @@ class IntegrationTests(unittest.TestCase):
       os.utime(shared, (later, later))
       check("stale", "stale")
 
+  def test_dual_callback_isolation_has_independent_evidence(self):
+    selection = ["pay-notify", "pay-refund-notify", "miniapp-subscribe"]
+    filename = "PaymentEventIsolationTest.java"
+    for names in (selection, selection[:2], selection[::-1]):
+      for framework in ("junit5", "testng"):
+        files = compose(ROOT, names, "test", test_framework=framework)["files"]
+        self.assertEqual(sum(row["path"].endswith(filename) for row in files), 1)
+    for names in (selection[1:], selection[::2]):
+      self.assertFalse(any(row["path"].endswith(filename) for row in compose(ROOT, names, "test")["files"]))
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      export_template(compose(ROOT, selection, maven_sdk="4.8.7.B", java_package="com.shop.notice",
+                              test_framework="junit5"), project)
+      source = project / "src/test/java/com/shop/notice" / filename
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", source.read_text())
+      self.assertEqual(len(methods), 4)
+      report = project / "target/surefire-reports/TEST-Isolation.xml"
+      report.parent.mkdir(parents=True)
+
+      def check(status):
+        result = plan(ROOT, project, None, "支付和退款回调后发送小程序订阅消息", {}, review=True, with_snapshot=True)
+        paid, refunded, delivery = result["steps"]
+        for step in (paid, refunded):
+          self.assertEqual(step["review"]["flowTest"]["execution"]["status"], "unknown")
+        self.assertNotIn("eventIsolationTest", delivery["review"])
+        self.assertEqual(paid["review"]["eventIsolationTest"]["execution"]["status"], status)
+        self.assertIn("eventIsolationTest", [item["role"] for item in paid["template"]["mergeChecks"]])
+        self.assertIn("支付与退款事件隔离", handoff(result)["markdown"])
+        metrics = result["snapshot"]["scenarios"]["pay-notify"]
+        self.assertEqual(metrics["gaps"]["eventIsolationTest"], int(status != "passed"))
+        self.assertEqual(metrics["evidence"]["eventIsolationMethodsPassed"], 4 if status == "passed" else 0)
+
+      check("unknown")
+      rows = "".join(f'<testcase classname="com.shop.notice.PaymentEventIsolationTest" name="{name}"/>' for name in methods)
+      report.write_text("<testsuite>" + rows + "</testsuite>")
+      check("passed")
+      later = report.stat().st_mtime + 60
+      os.utime(project / "src/main/java/com/shop/notice/MiniappSubscribeService.java", (later, later))
+      check("passed")
+      os.utime(project / "src/main/java/com/shop/notice/PayRefundNotifyService.java", (later, later))
+      check("stale")
+      source.write_text(source.read_text() + "// changed")
+      check("unknown")
+
   def test_resume_new_callback_delivery(self):
     for prefix, event, callback in (("处理支付回调后", "paid", "pay-notify"),
                                     ("接收微信支付 V3 退款成功通知后，", "refunded", "pay-refund-notify")):
