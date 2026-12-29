@@ -9,6 +9,16 @@ import me.chanjar.weixin.mp.bean.invoice.fiscal.BillCardCreateResult;
 import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertRequest;
 import me.chanjar.weixin.mp.bean.invoice.fiscal.BillInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.merchant.*;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePdfQueryResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePdfUploadResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformCardCreateRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformCardCreateResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUpdateStatusRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUrlResult;
+
+import java.io.File;
 
 /**
  * 商户电子发票相关的接口
@@ -196,5 +206,145 @@ public interface WxMpMerchantInvoiceService {
      */
     default BillInsertResult insertBill(BillInsertRequest request) throws WxErrorException {
         throw new UnsupportedOperationException("当前服务实现未提供财政电子票据插入用户卡包");
+    }
+
+    /**
+     * 获取开票平台识别码
+     * 开票平台可以通过此接口获得本开票平台的预开票 url，进而获取 s_pappid。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/seturl?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_setinvoiceurl.html
+     * </pre>
+     *
+     * @return 包含 s_pappid 的开票平台专用授权链接
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePlatformUrlResult getInvoiceSetUrl() throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供获取开票平台识别码");
+    }
+
+    /**
+     * 上传发票 PDF
+     * 商户或开票平台可以通过该接口上传 PDF，同时适用于财政电子票据 PDF 上传。
+     * 上传成功后获得的 {@code s_media_id} 有效期为 3 天。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/setpdf?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoiceplatformsetpdf.html
+     * </pre>
+     *
+     * @param pdfFile PDF 文件
+     * @return 上传结果（包含 s_media_id）
+     * @throws IllegalArgumentException 文件为空或不存在时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePdfUploadResult uploadInvoicePdf(File pdfFile) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供上传发票PDF");
+    }
+
+    /**
+     * 上传发票 PDF（字节数组）
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/setpdf?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoiceplatformsetpdf.html
+     * </pre>
+     *
+     * @param fileName 文件名（例如 invoice.pdf）
+     * @param pdfBytes PDF 文件字节内容
+     * @return 上传结果（包含 s_media_id）
+     * @throws IllegalArgumentException 文件名为空或字节数组为空时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePdfUploadResult uploadInvoicePdf(String fileName, byte[] pdfBytes) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供上传发票PDF");
+    }
+
+    /**
+     * 查询已上传的 PDF 文件
+     * 用于供发票或财政电子票据 PDF 的上传方查询已经上传的 PDF 临时访问链接。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/getpdf?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoiceplatformgetpdf.html
+     * </pre>
+     *
+     * @param sMediaId 发票或票据 PDF 上传返回的 s_media_id
+     * @return PDF 下载地址及过期时间
+     * @throws IllegalArgumentException sMediaId 为空时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePdfQueryResult getInvoicePdf(String sMediaId) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供查询已上传的PDF文件");
+    }
+
+    /**
+     * 更新发票卡券状态（开票平台）
+     * 发票平台或财政电子票据平台在获知发票状态变化（如被冲红、被报销）时，更新用户卡包中卡券状态。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/updatestatus?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoicekpupdatainvoicestatus.html
+     * </pre>
+     *
+     * @param request 状态更新请求参数
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default void updateInvoicePlatformStatus(InvoicePlatformUpdateStatusRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供更新发票卡券状态");
+    }
+
+    /**
+     * 更新发票卡券状态（开票平台）
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/updatestatus?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoicekpupdatainvoicestatus.html
+     * </pre>
+     *
+     * @param cardId          发票 id
+     * @param code            发票 code
+     * @param reimburseStatus 发票报销状态
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default void updateInvoicePlatformStatus(String cardId, String code, String reimburseStatus) throws WxErrorException {
+        updateInvoicePlatformStatus(InvoicePlatformUpdateStatusRequest.builder()
+            .cardId(cardId)
+            .code(code)
+            .reimburseStatus(reimburseStatus)
+            .build());
+    }
+
+    /**
+     * 创建发票卡券模板（开票平台）
+     * 通过本接口可以为商户创建一个发票卡券模板，并配置自定义栏位。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/platform/createcard?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoiceplatformcreatecard.html
+     * </pre>
+     *
+     * @param request 发票卡券模板请求参数
+     * @return 发票卡券模板编号（card_id）
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePlatformCardCreateResult createInvoicePlatformCard(InvoicePlatformCardCreateRequest request)
+        throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供创建发票卡券模板");
+    }
+
+    /**
+     * 将电子发票卡券插入用户卡包（开票平台）
+     * 对用户已经授权过的开票请求，开票平台或自建平台商户可以使用本接口将发票制成发票卡券放入用户微信卡包。
+     * 注意：数电发票场景下 {@code billing_code} 与 {@code check_code} 可传入空字符串 {@code ""}。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/insert?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_insertinvoice.html
+     * </pre>
+     *
+     * @param request 发票插卡请求参数
+     * @return 发票 code、用户 openid（及 unionid）
+     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoicePlatformInsertResult insertInvoice(InvoicePlatformInsertRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供将电子发票卡券插入用户卡包");
     }
 }

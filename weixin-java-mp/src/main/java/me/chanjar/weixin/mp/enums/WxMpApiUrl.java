@@ -1235,6 +1235,36 @@ public interface WxMpApiUrl {
      * 财政电子票据插入用户卡包
      */
     INSERT_BILL(API_DEFAULT_HOST_URL, "/nontax/insertbill"),
+
+    /**
+     * 获取开票平台识别码
+     */
+    SET_INVOICE_URL(API_DEFAULT_HOST_URL, "/card/invoice/seturl"),
+
+    /**
+     * 上传发票 PDF
+     */
+    SET_INVOICE_PDF(API_DEFAULT_HOST_URL, "/card/invoice/platform/setpdf"),
+
+    /**
+     * 查询已上传的 PDF 文件
+     */
+    GET_INVOICE_PDF(API_DEFAULT_HOST_URL, "/card/invoice/platform/getpdf"),
+
+    /**
+     * 更新发票卡券状态
+     */
+    UPDATE_INVOICE_PLATFORM_STATUS(API_DEFAULT_HOST_URL, "/card/invoice/platform/updatestatus"),
+
+    /**
+     * 创建发票卡券模板
+     */
+    CREATE_INVOICE_PLATFORM_CARD(API_DEFAULT_HOST_URL, "/card/invoice/platform/createcard"),
+
+    /**
+     * 将电子发票卡券插入用户卡包
+     */
+    INSERT_INVOICE(API_DEFAULT_HOST_URL, "/card/invoice/insert"),
     ;
     private final String prefix;
     private final String path;
