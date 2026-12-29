@@ -50,6 +50,24 @@ wx.mp.aes-key=${WX_MP_AES_KEY}
 - 有回复时用同一账号的 `toEncryptedXml` 返回加密 XML。无需回复时返回 `success`。关闭消息解析类的 DEBUG 日志，避免输出解密后的消息。不要记录原始请求、签名、密钥或用户标识。
 - 加密需求的 `plan --verify` 会预检 Controller 和 Service。在实际 SDK classpath 上用 `preflight mp-message --template all --mp-encrypted` 核对完整模板。单独预检本页的最小示例只覆盖明文。运行 [MockMvc 测试](../templates/mp-message/MpMessageTest.java)，确认加密回复能解密，错误签名、明文降级和目标账号不符均不触发业务。
 
+### 审查已有加密回调
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '公众号安全模式回调' --project target/mp-secure --review --save-snapshot target/mp-secure-before.json
+python3 -B scripts/ai-docs/wxjava.py plan '公众号安全模式回调' --project target/mp-secure --review --baseline target/mp-secure-before.json --fail-on-regression
+```
+
+在 `steps[].review.business.mpEncryption` 查看生产源码中的文件和行号。未定位时返回 `null`，快照中对应的 `gaps` 指标为 1。加密和明文使用不同的快照范围，升级后请重新生成加密基线。
+
+| 指标 | 静态检查的线索 |
+| --- | --- |
+| `mpDecrypt` | SDK 的 `WxMpXmlMessage.fromEncryptedXml` 调用 |
+| `mpEncryptReply` | 声明为 SDK 的 `WxMpXmlOutMessage` 的对象调用 `toEncryptedXml` |
+| `mpRequireEncryption` | 模板中 `requireEncryption()` 直接返回 `true` |
+| `mpRejectMissingKey` | 读取密钥的方法内，强制加密分支抛出异常 |
+
+这些位置用于人工追踪。封装方法、链式构造、其他实现或启动时校验可能无法识别。找到调用也不能证明线上入口实际走到该分支。请检查业务实现是否覆盖强制加密设置，并用实际回调入口测试缺失密钥、错误签名和明文请求。
+
 ## 关注后回复欢迎语
 
 上面的最小示例只处理文本。导出 [完整模板](../templates/mp-message/MpMessageService.java) 后，在已有的 `MpMessageService.Inbox` 实现中覆盖 `welcomeOnce(String account, String sender, long createTime)`，例如返回字符串 `"欢迎关注"`。默认实现返回 `null`，表示不回复。

@@ -10,6 +10,7 @@ from business import RULES
 from completeness import summarize_injections
 from handoff import handoff
 from plan import plan
+from templates import compose, export_template
 
 
 PAY_IMPORT = "import com.github.binarywang.wxpay.service.WxPayService;\n"
@@ -27,6 +28,65 @@ class BusinessTests(unittest.TestCase):
     result = plan(ROOT, self.root, None, scenario, {}, build="pom.xml", review=True)
     self.assertEqual(result["status"], "review")
     return result["steps"][0]["review"]
+
+  def test_secure_mp_callback_review_tracks_each_production_requirement(self):
+    project = self.root / "shop"
+    export_template(compose(ROOT, ["mp-message"], mp_encrypted=True, maven_sdk="4.8.7.B"), project)
+
+    def review(baseline=None):
+      return plan(ROOT, project, None, "公众号安全模式回调", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    original = review()
+    requirements = original["steps"][0]["review"]["business"]["mpEncryption"]
+    self.assertEqual(set(requirements), {"mpDecrypt", "mpEncryptReply", "mpRequireEncryption", "mpRejectMissingKey"})
+    for key, location in requirements.items():
+      self.assertGreater(location["line"], 0)
+      self.assertTrue((project / location["file"]).is_file())
+      self.assertEqual(original["snapshot"]["scenarios"]["mp-message"]["gaps"][key], 0)
+    for key, old, new in (
+        ("mpDecrypt", "WxMpXmlMessage.fromEncryptedXml(xml, encryption, timestamp, nonce, msgSignature)",
+         "WxMpXmlMessage.fromXml(xml)"),
+        ("mpEncryptReply", "out.toEncryptedXml(encryption)", "out.toXml()"),
+        ("mpRequireEncryption", "return true;", "return false;"),
+        ("mpRejectMissingKey", "throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);", "return null;")):
+      with self.subTest(key=key):
+        path = project / requirements[key]["file"]
+        before = path.read_text()
+        self.assertIn(old, before)
+        path.write_text(before.replace(old, new) + "\n// " + old + "\n")
+        broken = review(original["snapshot"])
+        self.assertIsNone(broken["steps"][0]["review"]["business"]["mpEncryption"][key])
+        self.assertIn(key, [item["metric"] for item in broken["incremental"]["regressions"]])
+        self.assertIn(key, handoff(broken)["markdown"])
+        path.write_text(before)
+        fixed = review(broken["snapshot"])
+        self.assertIn(key, [item["metric"] for item in fixed["incremental"]["improvements"]])
+    plain = plan(ROOT, project, None, "公众号明文回调", {}, review=True)
+    self.assertNotIn("mpEncryption", plain["steps"][0]["review"]["business"])
+    with self.assertRaisesRegex(ValueError, "范围不同"):
+      plan(ROOT, project, None, "公众号明文回调", {}, review=True, baseline=original["snapshot"])
+
+  def test_secure_mp_review_ignores_lookalikes_and_test_sources(self):
+    self.java.write_text("""
+      import example.other.WxMpXmlMessage;
+      import example.other.WxMpXmlOutMessage;
+      class Entry {
+        boolean requireEncryption() { return true; }
+        void handle(WxMpXmlOutMessage out) {
+          String ignored = "private-marker WxMpXmlMessage.fromEncryptedXml()";
+          WxMpXmlMessage.fromEncryptedXml(xml, config, time, nonce, signature);
+          out.toEncryptedXml(config);
+        }
+      }
+    """)
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    for name in ("MpMessageController", "MpMessageService"):
+      target = tests / (name + ".java")
+      target.write_bytes((ROOT / "docs/ai/templates/mp-message" / target.name).read_bytes())
+    report = self.review("公众号加密回调")
+    self.assertFalse(any(report["business"]["mpEncryption"].values()))
+    self.assertNotIn("private-marker", json.dumps(report))
 
   def test_real_guides(self):
     catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))

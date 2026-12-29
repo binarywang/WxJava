@@ -58,6 +58,8 @@ def metrics(step):
     gaps["messageIdUse"] = review.get("messageIdUseWarnings", 0)
   if step["scenario"] in NOTIFICATION_SCENARIOS:
     gaps["notificationClaim"] = review.get("notificationClaimWarnings", 0)
+  for key, location in business.get("mpEncryption", {}).items():
+    gaps[key] = int(location is None)
   if "authorization" in business:
     gaps["missingAuthorizationUrl"] = int(not business["authorization"]["sites"])
     if business["authorization"]["truncated"]:
@@ -79,6 +81,8 @@ def metrics(step):
 def snapshot(plan, builds, answers, verify, compare):
   scope = {"topic": plan["topic"], "answers": answers, "builds": list(builds),
            "verify": verify, "compareQualifiers": compare}
+  if any(step.get("template", {}).get("mpEncrypted") for step in plan["steps"]):
+    scope["mpEncrypted"] = True
   if "reportsAfterMs" in plan:
     scope["reportsAfterRunStart"] = True
   return {"format": 1, "scope": scope,

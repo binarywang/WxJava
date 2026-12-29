@@ -4,9 +4,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .reuse import CALL, CHANNELS, declarations, typed_calls
+  from .reuse import CALL, CHANNELS, IMPORT, declarations, typed_calls
 else:
-  from reuse import CALL, CHANNELS, declarations, typed_calls
+  from reuse import CALL, CHANNELS, IMPORT, declarations, typed_calls
 
 
 class Check(NamedTuple):
@@ -395,6 +395,48 @@ def account_cleanup(source, bounds, offset, holder):
       match = re.compile(expression(holder)).search(source, cleanup.end(), ends[cleanup.end()])
       if match:
         return source.count("\n", 0, match.start()) + 1
+
+
+MP_ENCRYPTION = {
+  "mpDecrypt": "核对 WxMpXmlMessage.fromEncryptedXml 的 msg_signature 和解密后的目标原始 ID",
+  "mpEncryptReply": "有回复时用同一公众号配置调用 toEncryptedXml",
+  "mpRequireEncryption": "确认 Inbox.requireEncryption() 返回 true 或等效的服务端强制加密策略",
+  "mpRejectMissingKey": "缺少密钥时停止处理，禁止回退明文，验证 POST 返回 503 或启动失败",
+}
+
+
+def mp_encryption_sites(source, ranges):
+  """Find SDK calls and explicit template guards in masked production methods only."""
+  package = "me.chanjar.weixin.mp.bean.message."
+  incoming = package + "WxMpXmlMessage"
+  outgoing = package + "WxMpXmlOutMessage"
+  imports = set(IMPORT.findall(source))
+  if "fromEncryptedXml" in source:
+    receiver = re.escape(incoming)
+    if incoming in imports:
+      receiver += "|WxMpXmlMessage"
+    call = re.compile(r"(?<![\w$.])(?:" + receiver + r")\s*\.\s*fromEncryptedXml\s*\(")
+    for method in ranges:
+      match = call.search(source, method.body, method.end)
+      if match:
+        yield "mpDecrypt", match.start()
+        break
+  if "toEncryptedXml" in source:
+    for _, chain, offset, _, method in typed_calls(source, declarations(source, {outgoing}), ranges):
+      if method and method.body <= offset and chain == "toEncryptedXml":
+        yield "mpEncryptReply", offset
+        break
+  if "requireEncryption" not in source or "getAesKey" not in source:
+    return
+  for method in ranges:
+    body = source[method.body:method.end]
+    if method.name == "requireEncryption" and re.fullmatch(r"\s*return\s+true\s*;\s*", body):
+      yield "mpRequireEncryption", method.declaration
+    if "getAesKey" in body:
+      guard = re.search(r"\bif\s*\(\s*(?:this\s*\.\s*)?\w+\s*\.\s*requireEncryption\s*\(\s*\)\s*\)"
+                        r"\s*\{?\s*throw\s+new\s+", body)
+      if guard:
+        yield "mpRejectMissingKey", method.body + guard.start()
 
 
 def sdk_calls(source, scenarios, ranges, *, review=False):

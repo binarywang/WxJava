@@ -3,11 +3,11 @@ from collections import Counter
 import re
 
 if __package__:
-  from .business import LAUNCH_PREFIX
+  from .business import LAUNCH_PREFIX, MP_ENCRYPTION
   from .reuse import CHANNELS
   from .doctor import configuration_keys, guide_placeholders
 else:
-  from business import LAUNCH_PREFIX
+  from business import LAUNCH_PREFIX, MP_ENCRYPTION
   from reuse import CHANNELS
   from doctor import configuration_keys, guide_placeholders
 
@@ -171,6 +171,9 @@ def handoff(result, *, env_checklist=False):
             lines.append(f"- 未定位 `{entry['key']}`，核对启动环境的外部配置与实际注入。")
       for check in review.get("configurationChecks", []):
         lines.append(f"- `{check['key']}` {check['next']}。")
+      for key, location in review.get("business", {}).get("mpEncryption", {}).items():
+        if not location:
+          lines.append(f"- 未定位 `{key}`。{MP_ENCRYPTION[key]}。")
       if review.get("paymentChannelWarnings"):
         lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")

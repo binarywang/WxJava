@@ -583,7 +583,8 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | multi-account、multi-tenant | 账号选择失败、线程复用和异常清理 |
 | miniapp-code、miniapp-logistics | 小程序码的环境与页面隔离、物流订单归属与多包裹运单 |
 | miniapp-content、miniapp-subscribe | 内容审核结果、用户订阅授权、模板字段和事件去重 |
-| mp-message、mp-js-sdk | 明文消息验签和收发方、页面域名与签名 URL |
+| mp-message | 明文验签和收发方、安全模式的解密与加密回复、缺少密钥时拒绝处理 |
+| mp-js-sdk | 页面域名与签名 URL |
 | mp-menu、mp-tags、mp-template、mp-subscribe | 菜单发布审批、标签分批失败、订阅授权与消息送达状态 |
 | cp-directory、cp-customers | 企业可见范围、部门增量同步和多成员客户关系 |
 | cp-message、cp-robot | 应用可见成员、无效收件人和机器人目标群 |

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 if __package__:
   from .business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                         MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
+                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, business_review, mp_encryption_sites, sites)
   from .doctor import configuration_entries
   from .preflight import MP_SERVICES, MULTI_SOLON
   from .reuse import CHANNELS, clean, method_ranges
@@ -16,7 +16,7 @@ if __package__:
                           fixed_keys, scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                        MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
+                        MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, business_review, mp_encryption_sites, sites)
   from doctor import configuration_entries
   from preflight import MP_SERVICES, MULTI_SOLON
   from reuse import CHANNELS, clean, method_ranges
@@ -186,6 +186,10 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
   if evidence["graph"] is not None:
     ranges = list(method_ranges(source))
     injected = evidence["graph"].add(relative.as_posix(), source, ranges)
+  if "mp-message" in scenarios:
+    for key, offset in mp_encryption_sites(source, ranges):
+      location = {"file": relative.as_posix(), "line": source.count("\n", 0, offset) + 1}
+      evidence.setdefault("mpEncryption", {}).setdefault(key, location)
   for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected, keyed):
     group = "business" if method is not None else "authorizations"
     if "channel" in site:
@@ -518,6 +522,12 @@ def summarize(step, dependency, evidence, resolved):
   if scenario in RULES:
     review["business"] = business_review(scenario, evidence["business"].get(scenario, []),
                                          evidence["graph"], evidence["targets"][scenario])
+    if step.get("template", {}).get("mpEncrypted"):
+      locations = evidence.get("mpEncryption", {})
+      review["business"]["mpEncryption"] = {key: locations.get(key) for key in MP_ENCRYPTION}
+      for key, advice in MP_ENCRYPTION.items():
+        if key not in locations:
+          pending.append(f"未定位 {key}，{advice}")
     if scenario == "multi-account":
       sites = review["business"]["sites"]
       ignored = sum(bool(site.get("switchResultIgnored")) for site in sites)
