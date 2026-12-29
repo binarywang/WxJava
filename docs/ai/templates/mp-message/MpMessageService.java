@@ -9,9 +9,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.regex.Pattern;
 
 @Service
 public class MpMessageService {
+  private static final Pattern ENCODING_AES_KEY = Pattern.compile("[A-Za-z0-9+/]{43}=?");
+
   public interface Inbox {
     /** Original public account ID, not the AppID. */
     String account();
@@ -40,7 +43,12 @@ public class MpMessageService {
 
   WxMpConfigStorage encryptionConfig() {
     WxMpConfigStorage config = wx.getWxMpConfigStorage();
-    if (config != null && !blank(config.getAesKey())) {
+    String key = config == null ? null : config.getAesKey();
+    if (!blank(key)) {
+      // WxMpCryptUtil strips ASCII spaces and accepts standard Base64 with or without padding.
+      if (!ENCODING_AES_KEY.matcher(key.replace(" ", "")).matches()) {
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+      }
       return config;
     }
     if (inbox.requireEncryption()) {

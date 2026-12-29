@@ -1130,6 +1130,33 @@ class IntegrationTests(unittest.TestCase):
       ready = plan(ROOT, folder, None, "公众号加密回调", {}, review=True, with_snapshot=True)
       self.assertEqual(ready["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 0)
 
+  def test_mp_encrypted_key_review_rejects_invalid_literals_without_echoing_values(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp) / "app"
+      export_template(compose(ROOT, ["mp-message"], maven_sdk="4.8.7.B", mp_encrypted=True), app)
+      config = app / "src/main/resources/application-wxjava.yaml"
+      template = config.read_text()
+
+      def review(value, baseline=None):
+        config.write_text(template.replace("${WX_MP_AES_KEY}", value))
+        return plan(ROOT, app, None, "公众号安全模式回调", {}, review=True, with_snapshot=True, baseline=baseline)
+
+      valid = "A" * 43
+      clean = review("${CUSTOM_AES_KEY}")["snapshot"]
+      for value in (valid, valid + "=", "A " + valid[1:], "${CUSTOM_KEY:}", "ENC(local-ciphertext)"):
+        self.assertNotIn("configurationChecks", review(value)["steps"][0]["review"])
+      for value in ("private-fixture", "B" * 42, "C" * 44, "D" * 42 + "!", "E" * 43 + "=="):
+        broken = review(value, clean)
+        issue, = broken["steps"][0]["review"]["configurationChecks"]
+        self.assertEqual((issue["key"], issue["code"]), ("wx.mp.aes-key", "invalidMpAesKey"))
+        self.assertIn("configurationChecks", [row["metric"] for row in broken["incremental"]["regressions"]])
+        report = handoff(broken)["markdown"]
+        self.assertIn("EncodingAESKey", report)
+        self.assertNotIn(value, json.dumps(broken) + report)
+      for value, code in (("${WX_MP_TOKEN}", "placeholderMismatch"), ("''", "emptySetting")):
+        issue, = review(value)["steps"][0]["review"]["configurationChecks"]
+        self.assertEqual(issue["code"], code)
+
   def test_mp_encrypted_export_uses_one_config_and_requires_encryption(self):
     for selection in (["mp-message"], ["mp-oauth", "mp-message"], ["mp-message", "mp-oauth"]):
       result = compose(ROOT, selection, maven_sdk="4.8.7.B", mp_encrypted=True, java_package="shop.chat")

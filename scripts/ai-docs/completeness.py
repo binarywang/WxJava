@@ -32,6 +32,7 @@ CONFIGURATION_ADVICE = {
   "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
   "invalidProxyPort": "代理端口应为 1 至 65535 的整数",
   "invalidProxyHost": "代理主机应只包含主机名或地址，去掉协议、认证信息、端口和路径",
+  "invalidMpAesKey": "核对公众号后台的 EncodingAESKey，标准 Base64 解码后应为 32 字节。通过环境变量注入，勿记录密钥",
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
   "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
@@ -62,6 +63,11 @@ def configuration_issue(key, value, bindings, agent_id_type=None):
     except ValueError:
       return "invalidWebsiteCallback"
   if expected and "${" not in value:
+    # Match WxMpCryptUtil's standard Base64 alphabet and removal of ASCII spaces.
+    # Leave encrypted properties, multiline YAML and external bindings to runtime validation.
+    if (key == "wx.mp.aeskey" and not value.startswith(("ENC(", "{cipher}", "|", ">", "#{", "@"))
+        and not re.fullmatch(r"[A-Za-z0-9+/]{43}=?", value.replace(" ", ""))):
+      return "invalidMpAesKey"
     if key == "wx.mp.configstorage.httpproxyport":
       digits = value.lstrip("0")
       if not re.fullmatch(r"[0-9]{1,5}", digits) or int(digits) > 65535:

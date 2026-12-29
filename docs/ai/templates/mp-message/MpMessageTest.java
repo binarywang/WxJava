@@ -85,6 +85,8 @@ public class MpMessageTest {
     assertEquals(reply.getFromUser(), "account");
     assertEquals(reply.getToUser(), "sender");
     mvc.perform(encrypted(crypt.encrypt(XML.replace("account", "other")))).andExpect(status().isBadRequest());
+    String padded = " " + config.getAesKey() + "=";
+    when(config.getAesKey()).thenReturn(padded);
     mvc.perform(encrypted(crypt.encrypt(FOLLOW))).andExpect(content().string("success"));
     verify(inbox).replyOnce(anyString(), anyLong(), anyString(), anyString());
     verify(inbox).welcomeOnce("account", "sender", 1700000000L);
@@ -102,6 +104,24 @@ public class MpMessageTest {
     mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isServiceUnavailable());
     when(config.getAesKey()).thenReturn("  ");
     mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isServiceUnavailable());
+    verify(mp, never()).checkSignature(anyString(), anyString(), anyString());
+    verify(inbox, never()).account();
+  }
+
+  @Test
+  public void malformedKeyRejectsRequestsBeforeProcessing() throws Exception {
+    WxMpService mp = mock(WxMpService.class);
+    WxMpConfigStorage config = config();
+    when(mp.getWxMpConfigStorage()).thenReturn(config);
+    MpMessageService.Inbox inbox = mock(MpMessageService.Inbox.class);
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new MpMessageController(new MpMessageService(mp, inbox))).build();
+    String envelope = new WxMpCryptUtil(config).encrypt(XML);
+    String key = config.getAesKey();
+    for (String invalid : new String[]{key.substring(1), key + "A", key.substring(1) + "!"}) {
+      when(config.getAesKey()).thenReturn(invalid);
+      mvc.perform(encrypted(envelope)).andExpect(status().isServiceUnavailable());
+      mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isServiceUnavailable());
+    }
     verify(mp, never()).checkSignature(anyString(), anyString(), anyString());
     verify(inbox, never()).account();
   }

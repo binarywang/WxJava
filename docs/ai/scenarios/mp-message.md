@@ -49,7 +49,7 @@ MCP 的 `get_example` 使用 `{"scenario":"mp-message","template":"all","mp_encr
 wx.mp.aes-key=${WX_MP_AES_KEY}
 ```
 
-- 从公众号后台取得对应的 EncodingAESKey，使用独立的环境变量注入。配置密钥后，模板只接收加密 POST。强制加密时若运行中的服务缺少密钥，POST 返回 HTTP 503。GET 校验仍使用 `signature`。
+- 从公众号后台取得对应的 EncodingAESKey，使用独立的环境变量注入。配置密钥后，模板只接收加密 POST。模板按 [WxMpCryptUtil](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/util/crypto/WxMpCryptUtil.java) 的处理方式忽略半角空格，检查标准 Base64 格式（32 字节对应 43 个字符，末尾可有一个 `=`）。非空密钥格式错误或强制加密时缺少密钥，POST 返回 HTTP 503，不回退到明文。格式正确仍须联调确认账号与密钥匹配。GET 校验仍使用 `signature`。
 - POST 要求 `encrypt_type=aes`，检查时间窗口后，向 `WxMpXmlMessage.fromEncryptedXml` 依次传入报文、当前配置、时间戳、nonce 和 `msg_signature`。兼容模式也只路由解密后的消息，核对目标原始 ID，验签或解密失败时拒绝请求。
 - 有回复时用同一账号的 `toEncryptedXml` 返回加密 XML。无需回复时返回 `success`。关闭消息解析类的 DEBUG 日志，避免输出解密后的消息。不要记录原始请求、签名、密钥或用户标识。
 - 加密需求的 `plan --verify` 会预检 Controller 和 Service。在实际 SDK classpath 上用 `preflight mp-message --template all --mp-encrypted` 核对完整模板。单独预检本页的最小示例只覆盖明文。运行 [MockMvc 测试](../templates/mp-message/MpMessageTest.java)，确认加密回复能解密，错误签名、明文降级和目标账号不符均不触发业务。
