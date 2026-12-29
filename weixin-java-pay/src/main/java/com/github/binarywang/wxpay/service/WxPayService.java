@@ -2084,4 +2084,12 @@ public interface WxPayService {
   default AiPayService getAiPayService() {
     return new com.github.binarywang.wxpay.service.impl.AiPayServiceImpl();
   }
+
+  /**
+   * @return 高速手机+免密支付服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default MobilePlusService getMobilePlusService() {
+    return new com.github.binarywang.wxpay.service.impl.MobilePlusServiceImpl(this);
+  }
 }

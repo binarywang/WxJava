@@ -498,7 +498,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       || path.contains("/apply-abnormal-refund")
       || path.contains("/v3/funds-to-oversea/")
       || path.contains("/v3/parking/reminders/")
-      || path.contains("/v3/compliance/inactive-merchant-identity-verification/");
+      || path.contains("/v3/compliance/inactive-merchant-identity-verification/")
+      || path.contains("/v3/mobileplus/");
   }
 
   private static String logUrl(String url) {
@@ -582,6 +583,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/compliance/inactive-merchant-identity-verification/")) {
       return "[inactive-merchant-identity]";
+    }
+    if (url.contains("/v3/mobileplus/")) {
+      return "[mobileplus]";
     }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;
