@@ -41,10 +41,14 @@ def flow_fields(name):
 def flow_selection(result, expected):
   """Reject ambiguous routes and plans that suggest a different or incomplete export."""
   steps = result.get("steps", [])
-  require([step["scenario"] for step in steps] == expected, f"Expected ordered flow {expected}")
+  require([step.get("scenario") for step in steps] == expected, f"Expected ordered flow {expected}")
   require(all(step.get("template", {}).get("scenarios") == expected for step in steps),
           f"Missing or inconsistent combined template for {expected}")
   return steps[0]["template"]["scenarios"]
+
+
+def plan_flow(name):
+  return flow_selection(plan(ROOT, None, None, FLOWS[name], {}), name.split("+"))
 
 
 def maven(project, profile, offline):
@@ -236,7 +240,7 @@ def isolated(scenarios, target, framework, offline, report):
     try:
       if scenario in FLOWS:
         row.update(flow_fields(scenario))
-        selection = flow_selection(plan(ROOT, None, None, FLOWS[scenario], {}), row["scenarios"])
+        selection = plan_flow(scenario)
       else:
         row["scenario"] = scenario
         selection = [scenario]
@@ -362,17 +366,31 @@ def audit(options):
           matrix[key] = status
   issues = []
   tests = 0
+  routes = {}
   for (target, framework, name), status in matrix.items():
     if status == "passed" or (status == "unverified" and not options.require_current):
-      tests += counts[name]
-      continue
+      # The export digest cannot detect a planner regression. Replay each built-in phrase once.
+      if name in FLOWS and name not in routes:
+        try:
+          plan_flow(name)
+        except ValueError:
+          routes[name] = False
+        else:
+          routes[name] = True
+      if routes.get(name, True):
+        tests += counts[name]
+        continue
+      status = "routing"
     flag, field = ("--flow", "flow") if name in FLOWS else ("--case", "scenario")
     command = ["python3", "-B", "scripts/ai-docs/check_standalone.py", "--isolated", flag, name,
                "--java-target", str(target), "--test-framework", framework]
     if options.offline:
       command.append("--offline")
-    issues.append({"reason": status, "javaTarget": target, "testFramework": framework,
-                   field: name, "retry": shlex.join(command)})
+    issue = {"reason": status, "javaTarget": target, "testFramework": framework,
+             field: name, "retry": shlex.join(command)}
+    if status == "routing":
+      issue["replay"] = shlex.join(["python3", "-B", "scripts/ai-docs/wxjava.py", "plan", FLOWS[name]])
+    issues.append(issue)
   return {"status": "failed" if issues or invalid else "passed", "sdkVersion": SDK,
           "expected": len(matrix), "passed": len(matrix) - len(issues), "tests": tests,
           "legacy": list(matrix.values()).count("unverified"), "issues": issues, "invalidRows": invalid}

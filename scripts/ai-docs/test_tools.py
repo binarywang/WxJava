@@ -560,6 +560,46 @@ class LoginTest {
       report.write_text(json.dumps(dict(row, javaTarget=17)))
       self.assertEqual(check_standalone.audit(options)["issues"][0]["reason"], "stale")
 
+  def test_audit_replays_current_routes_once_per_flow_without_maven(self):
+    name = "pay-notify+pay-refund-notify+cp-robot"
+    other = "miniapp-login+miniapp-phone"
+    with tempfile.TemporaryDirectory() as tmp:
+      report = Path(tmp) / "results.jsonl"
+      options = Namespace(case=None, flow=[name, other], java_target=8, test_framework=None,
+                          offline=True, audit=[report], require_current=True)
+      rows = []
+      for flow in options.flow:
+        for framework in ("testng", "junit5"):
+          rows.append(dict(check_standalone.flow_fields(flow), javaTarget=8, testFramework=framework,
+                           sdkVersion=check_standalone.SDK, status="passed", tests=check_standalone.expected_tests(flow),
+                           exportSha256=check_standalone.current_digest((8, framework, flow))))
+      report.write_text("".join(json.dumps(row) + "\n" for row in rows))
+      original = check_standalone.plan
+      self.assertEqual(check_standalone.audit(options)["passed"], 4)
+
+      def changed(root, project, sdk, phrase, answers):
+        if phrase != check_standalone.FLOWS[name]:
+          return original(root, project, sdk, phrase, answers)
+        if isinstance(bad, Exception):
+          raise bad
+        return bad
+
+      incomplete = original(ROOT, None, None, check_standalone.FLOWS[name], {})
+      incomplete["steps"][-1]["template"]["scenarios"] = ["cp-robot"]
+      for bad in ({"status": "question"}, incomplete, ValueError("private-detail")):
+        with patch.object(check_standalone, "plan", side_effect=changed) as replay, \
+            patch.object(check_standalone, "maven") as build:
+          summary = check_standalone.audit(options)
+        build.assert_not_called()
+        self.assertEqual(replay.call_count, 2)
+        self.assertEqual((summary["status"], summary["passed"]), ("failed", 2))
+        self.assertEqual(summary["tests"], 2 * check_standalone.expected_tests(other))
+        self.assertEqual([issue["reason"] for issue in summary["issues"]], ["routing", "routing"])
+        self.assertTrue(all("--flow " + name in issue["retry"] for issue in summary["issues"]))
+        command = "python3 -B scripts/ai-docs/wxjava.py plan '支付和退款回调后发送企业微信群机器人消息'"
+        self.assertTrue(all(issue["replay"] == command for issue in summary["issues"]))
+        self.assertNotIn("private-detail", json.dumps(summary))
+
   def test_audit_rejects_malformed_and_mismatched_flow_evidence(self):
     pair = ["multi-tenant", "miniapp-phone"]
     flow = "+".join(pair)
