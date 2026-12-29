@@ -20,13 +20,13 @@ public class WxCpCustomerAcquisitionInfo extends WxCpBaseResp implements Seriali
 
   private static final long serialVersionUID = -425354507473041229L;
   /**
-   * link_id列表
+   * 链接配置
    */
   @SerializedName("link")
   private Link link;
 
   /**
-   * 分页游标，在下次请求时填写以获取之后分页的记录
+   * 获客链接使用范围
    */
   @SerializedName("range")
   private Range range;
@@ -36,6 +36,32 @@ public class WxCpCustomerAcquisitionInfo extends WxCpBaseResp implements Seriali
    */
   @SerializedName("skip_verify")
   private Boolean skipVerify;
+
+  @SerializedName("priority_option")
+  private PriorityOption priorityOption;
+
+  /**
+   * 兼容历史顶层字段及当前链接对象中的免验证设置。
+   *
+   * @return 免验证设置，未返回时为null
+   */
+  public Boolean getSkipVerify() {
+    return skipVerify != null || link == null ? skipVerify : link.getSkipVerify();
+  }
+
+  /** 客户与成员关系绑定，仅部分经营类目支持。 */
+  @Data
+  public static class PriorityOption implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 1在全企业优先分配已有好友，2在指定成员中优先分配已有好友。 */
+    @SerializedName("priority_type")
+    private Integer priorityType;
+
+    /** 类型2时提供，最多1000人。 */
+    @SerializedName("priority_userid_list")
+    private List<String> priorityUserIdList;
+  }
 
   public static WxCpCustomerAcquisitionInfo fromJson(String json) {
     return WxCpGsonBuilder.create().fromJson(json, WxCpCustomerAcquisitionInfo.class);
@@ -69,6 +95,13 @@ public class WxCpCustomerAcquisitionInfo extends WxCpBaseResp implements Seriali
      */
     @SerializedName("create_time")
     private Long createTime;
+
+    @SerializedName("skip_verify")
+    private Boolean skipVerify;
+
+    /** 是否标记来源，仅营销获客应用生效。 */
+    @SerializedName("mark_source")
+    private Boolean markSource;
 
     public static Link fromJson(String json) {
       return WxCpGsonBuilder.create().fromJson(json, Link.class);

@@ -39,4 +39,21 @@ public class WxCpCustomerAcquisitionLinkTest {
     when(cp.post(url, json("{\"limit\":100,\"cursor\":\"001\"}"))).thenReturn("{\"link_id_list\":[]}");
     assertTrue(service.customerAcquisitionLinkList(100, first.getNextCursor()).getLinkIdList().isEmpty());
   }
+
+  @Test
+  public void customerAcquisitionLinkGet() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalcontact/customer_acquisition/get", json("{\"link_id\":\"link\"}")))
+      .thenReturn("{\"link\":{\"link_name\":\"a\",\"url\":\"https://example.test\","
+      + "\"skip_verify\":false,\"mark_source\":true,\"create_time\":3000000000},"
+      + "\"range\":{\"user_list\":[\"a\"],\"department_list\":[3]},"
+      + "\"priority_option\":{\"priority_type\":2,\"priority_userid_list\":[\"u\"]}}");
+    WxCpCustomerAcquisitionInfo result = service.customerAcquisitionLinkGet("link");
+    assertFalse(result.getSkipVerify());
+    assertTrue(result.getLink().getMarkSource());
+    assertEquals(result.getLink().getCreateTime().longValue(), 3000000000L);
+    assertEquals(result.getRange().getDepartmentList().get(0), "3");
+    assertEquals(result.getPriorityOption().getPriorityType().intValue(), 2);
+    assertEquals(result.getPriorityOption().getPriorityUserIdList().get(0), "u");
+    assertTrue(WxCpCustomerAcquisitionInfo.fromJson("{\"skip_verify\":true}").getSkipVerify());
+  }
 }
