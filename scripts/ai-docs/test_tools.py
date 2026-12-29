@@ -477,6 +477,60 @@ class LoginTest {
         with self.assertRaises(ValueError):
           check_standalone.run_isolated(args)
 
+  def test_audit_isolated_reports_without_build_tools(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/check_standalone.py"), "--isolated",
+               "--case", "miniapp-login", "--offline"]
+    with tempfile.TemporaryDirectory() as tmp:
+      files = [Path(tmp) / f"{name}.jsonl" for name in ("first", "second")]
+      row = dict(scenario="miniapp-login", sdkVersion=check_standalone.SDK, status="passed", tests=3)
+      for target, file in zip((8, 17), files):
+        file.write_text("".join(json.dumps(dict(row, javaTarget=target, testFramework=framework)) + "\n"
+                                for framework in ("junit5", "testng")))
+      args = [*command, "--audit", *files]
+      result = subprocess.run(args, capture_output=True, text=True, env={"PATH": ""}, check=True)
+      summary = json.loads(result.stdout)
+      self.assertEqual((summary["status"], summary["passed"], summary["tests"]), ("passed", 4, 12))
+      failed = dict(row, javaTarget=17, testFramework="junit5", status="failed", error="private-detail")
+      del failed["tests"]
+      files[1].write_text(json.dumps(failed) + "\n")
+      result = subprocess.run([*args, files[0]], capture_output=True, text=True)
+      self.assertEqual(result.returncode, 1)
+      self.assertNotIn("private-detail", result.stdout)
+      summary = json.loads(result.stdout)
+      self.assertEqual((summary["expected"], summary["passed"], summary["tests"]), (4, 0, 0))
+      self.assertCountEqual([issue["reason"] for issue in summary["issues"]],
+                            ["duplicate", "duplicate", "missing", "failed"])
+      self.assertTrue(all("--case miniapp-login" in issue["retry"] and "--offline" in issue["retry"]
+                          for issue in summary["issues"]))
+      self.assertEqual(subprocess.run([*args, "--report", files[1]], capture_output=True).returncode, 2)
+      self.assertEqual(json.loads(files[1].read_text()), failed)
+
+  def test_audit_rejects_malformed_and_mismatched_flow_evidence(self):
+    pair = ["multi-tenant", "miniapp-phone"]
+    flow = "+".join(pair)
+    row = dict(flow=flow, scenarios=pair, flowTest="MultiTenantLoginPhoneTest", sdkVersion=check_standalone.SDK,
+               javaTarget=8, testFramework="testng", status="passed", tests=11)
+    with tempfile.TemporaryDirectory() as tmp:
+      report = Path(tmp) / "report.jsonl"
+      options = Namespace(flow=[flow], case=None, java_target=8, test_framework="testng", audit=[report], offline=False)
+      report.write_bytes(b"")
+      missing, = check_standalone.audit(options)["issues"]
+      self.assertEqual(missing["reason"], "missing")
+      self.assertIn("--flow multi-tenant+miniapp-phone --java-target 8 --test-framework testng", missing["retry"])
+      changes = [dict(tests=10), dict(tests=True), dict(javaTarget=8.0), dict(javaTarget=17),
+                 dict(flowTest="MiniappLoginPhoneTest"), dict(scenarios=pair[::-1]), dict(sdkVersion="old"),
+                 dict(flow="private-input"), dict(status="unknown")]
+      lines = [json.dumps(dict(row, **change)) for change in changes]
+      lines.extend(['{"tests":1,"tests":2}', '["private-input"]', json.dumps(row), '{"partial":'])
+      report.write_bytes(("\n".join(lines) + "\n").encode() + b"\xff")
+      summary = check_standalone.audit(options)
+      self.assertEqual((summary["status"], summary["passed"]), ("failed", 1))
+      self.assertNotIn("private-input", json.dumps(summary))
+      self.assertEqual([item["reason"] for item in summary["invalidRows"]],
+                       ["tests", "tests", "environment", "selection", "flow", "flow", "sdkVersion", "selection",
+                        "status", "json", "object", "json", "json"])
+      self.assertEqual(summary["invalidRows"][-1]["line"], len(lines) + 1)
+
   def test_isolated_filters_require_explicit_mode(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/check_standalone.py")]
     for options in (["--isolated", "--case", "mp-menu", "--flow", "all"],

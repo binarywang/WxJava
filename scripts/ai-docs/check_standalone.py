@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 import json
 import os
+import shlex
 from pathlib import Path
 import subprocess
 import sys
@@ -121,6 +122,11 @@ def check_context(profile, offline):
     require(passed_tests(project)["example.StarterContextTest"] == 1, "Real Starter context test did not pass")
 
 
+def test_count(folder, test):
+  source = ROOT / f"docs/ai/templates/{folder}/{test}.java"
+  return sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
+
+
 def check(profile, offline, framework, scenarios, miniapp_mode=None, java_package=None):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
@@ -178,8 +184,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
       suffix = "Service" if native else "Controller"
       bytecode = project / "target/classes" / package.replace(".", "/") / f"{stem}{suffix}.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
-      source = ROOT / f"docs/ai/templates/{spec.folder}/{stem}Test.java"
-      expected = sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
+      expected = test_count(spec.folder, stem + "Test")
       require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect test count")
       step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
       if not native:
@@ -220,7 +225,7 @@ def isolated(scenarios, target, framework, offline, report):
   return failures
 
 
-def run_isolated(options):
+def isolated_selection(options):
   flows = options.flow
   if flows:
     require("all" not in flows or flows == ["all"], "Use --flow all alone")
@@ -230,6 +235,11 @@ def run_isolated(options):
   require(len(scenarios) == len(set(scenarios)), "Duplicate scenario or flow")
   targets = [options.java_target] if options.java_target else [8, 17]
   frameworks = [options.test_framework] if options.test_framework else ["testng", "junit5"]
+  return scenarios, targets, frameworks
+
+
+def run_isolated(options):
+  scenarios, targets, frameworks = isolated_selection(options)
   for target in targets:
     key = "JAVA_HOME" if target == 8 else "JAVA17_HOME"
     require(os.environ.get(key), f"Set {key} before verifying the standalone project")
@@ -243,6 +253,85 @@ def run_isolated(options):
   return 1 if failures else 0
 
 
+def expected_tests(name):
+  selection = list(FLOWS[name][:2]) if name in FLOWS else [name]
+  count = 0 if name in NATIVE_TEMPLATES else 1  # Starter assembly
+  for item in selection:
+    spec = template_spec(item, selection)
+    count += test_count(spec.folder, spec.stem + "Test")
+  if name in FLOWS:
+    count += test_count("flows", FLOWS[name][2])
+  return count
+
+
+def unique_fields(pairs):
+  row = dict(pairs)
+  require(len(row) == len(pairs), "Duplicate JSON field")
+  return row
+
+
+def audit_row(row, counts):
+  """Validate a runner record without echoing untrusted values into retry commands."""
+  require(isinstance(row, dict), "object")
+  target, framework = row.get("javaTarget"), row.get("testFramework")
+  require(type(target) is int and target in (8, 17) and framework in ("testng", "junit5"), "environment")
+  require(row.get("sdkVersion") == SDK, "sdkVersion")
+  name = row.get("flow", row.get("scenario"))
+  require(isinstance(name, str) and name in counts, "selection")
+  fields = {"javaTarget", "testFramework", "sdkVersion", "status"}
+  if name in FLOWS:
+    first, second, test, _ = FLOWS[name]
+    fields.update(("flow", "scenarios", "flowTest"))
+    require(row.get("scenarios") == [first, second] and row.get("flowTest") == test, "flow")
+  else:
+    fields.add("scenario")
+  if row.get("status") == "passed":
+    require(row.keys() == fields | {"tests"} and type(row["tests"]) is int and row["tests"] == counts[name], "tests")
+  else:
+    require(row.get("status") == "failed" and row.keys() == fields | {"error"}
+            and isinstance(row["error"], str) and row["error"], "status")
+  return (target, framework, name), row["status"]
+
+
+def audit(options):
+  """Check coverage against the requested matrix, never inferring scope from the input rows."""
+  scenarios, targets, frameworks = isolated_selection(options)
+  counts = {name: expected_tests(name) for name in scenarios}
+  matrix = {(target, framework, name): "missing" for target in targets for framework in frameworks for name in scenarios}
+  invalid = []
+  for index, path in enumerate(options.audit, 1):
+    with path.open("rb") as stream:
+      for number, line in enumerate(stream, 1):
+        try:
+          row = json.loads(line.decode("utf-8"), object_pairs_hook=unique_fields)
+        except (ValueError, RecursionError):
+          invalid.append({"input": index, "line": number, "reason": "json"})
+          continue
+        try:
+          key, status = audit_row(row, counts)
+          require(key in matrix, "selection")
+        except ValueError as error:
+          invalid.append({"input": index, "line": number, "reason": str(error)})
+        else:
+          matrix[key] = status if matrix[key] == "missing" else "duplicate"
+  issues = []
+  tests = 0
+  for (target, framework, name), status in matrix.items():
+    if status == "passed":
+      tests += counts[name]
+      continue
+    flag, field = ("--flow", "flow") if name in FLOWS else ("--case", "scenario")
+    command = ["python3", "-B", "scripts/ai-docs/check_standalone.py", "--isolated", flag, name,
+               "--java-target", str(target), "--test-framework", framework]
+    if options.offline:
+      command.append("--offline")
+    issues.append({"reason": status, "javaTarget": target, "testFramework": framework,
+                   field: name, "retry": shlex.join(command)})
+  return {"status": "failed" if issues or invalid else "passed", "sdkVersion": SDK,
+          "expected": len(matrix), "passed": len(matrix) - len(issues), "tests": tests,
+          "issues": issues, "invalidRows": invalid}
+
+
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   parser.add_argument("--offline", action="store_true", help="Use only the local Maven cache")
@@ -253,15 +342,21 @@ if __name__ == "__main__":
   group.add_argument("--flow", choices=["all", *sorted(FLOWS)], action="append",
                      help="Check a registered scenario pair per project (repeatable), or all pairs")
   parser.add_argument("--java-target", choices=(8, 17), type=int, help="Limit isolated checks to one bytecode target")
-  parser.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")
+  output = parser.add_mutually_exclusive_group()
+  output.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")
+  output.add_argument("--audit", type=Path, nargs="+", help="Check existing JSON Lines reports without running Maven")
   options = parser.parse_args()
   if options.isolated:
     try:
+      if options.audit:
+        result = audit(options)
+        print(json.dumps(result))
+        sys.exit(0 if result["status"] == "passed" else 1)
       sys.exit(run_isolated(options))
     except (ValueError, OSError) as error:
       parser.error(str(error))
-  if options.case or options.flow or options.java_target or options.report:
-    parser.error("--case, --flow, --java-target and --report require --isolated")
+  if options.case or options.flow or options.java_target or options.report or options.audit:
+    parser.error("--case, --flow, --java-target, --report and --audit require --isolated")
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["website-login"])

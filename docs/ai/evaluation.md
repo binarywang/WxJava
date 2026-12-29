@@ -154,7 +154,24 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated \
 - 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息，以及 8 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 11 行，两个选项都省略时应得到 44 行。
 - 组合报告用 `flow`、有序的 `scenarios` 和参考测试类名 `flowTest` 标识流程。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括两个入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
-此报告衡量仓库示例的可运行性。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
+### 核对独立工程报告
+
+在仓库根目录用 `--audit` 读取一份或多份 JSON Lines 报告。核对过程不执行 Maven，不需要配置 JDK，也不写入报告。沿用生成报告时的 `--case` 或 `--flow`、`--java-target` 和 `--test-framework` 来指定预期范围，不能同时使用 `--report`。
+
+```shell
+python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 8 --test-framework testng \
+  --audit target/isolated-8-testng.jsonl
+python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all --java-target 8 --test-framework testng \
+  --audit target/flows-8-testng.jsonl
+```
+
+省略 Java 目标和框架会要求两种目标与两种框架的全部组合。可在 `--audit` 后依次列出分批生成的文件。只合并同一代码版本、范围互不重叠的原始报告。
+
+- 退出码 0 表示预期项各有一条通过记录，SDK 版本、组合顺序、测试类和测试数量与当前模板一致。查看 JSON 的 `expected`、`passed` 和 `tests`。测试总数仅统计唯一通过的项。
+- 退出码 1 时，`issues` 标记 `missing`、`duplicate` 或 `failed`。先排除输入文件重复，再按 `retry` 复测。可在复测命令后追加 `--report` 和新文件名。重复项不会按最后一行覆盖，已有失败记录时请分别保留首次结果和复测结果。
+- `invalidRows` 用从 1 开始的输入文件序号和行号定位残缺 JSON、范围外记录、SDK 版本不符等问题。无效行不计入通过数，即使其他行覆盖全部预期项也会返回 1。退出码 2 表示参数或文件读取错误。
+
+核对结果只能说明报告与当前模板清单一致。报告没有源码提交号，不能证明构建来源或时效。请保留构建日志和对应提交号。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
 
 ## 小程序登录
 
