@@ -1416,4 +1416,17 @@ public interface WxCpExternalContactService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持按自然日查询客户群统计");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/100130">获取成员多次收消息详情</a>。
+   *
+   * @param chatKey 成员多次收消息事件的ChatKey，回调后30分钟内有效
+   * @return 成员、客户、收消息次数及获客链接信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCustomerAcquisitionChatInfo customerAcquisitionGetChatInfo(String chatKey)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取成员多次收消息详情");
+  }
 }

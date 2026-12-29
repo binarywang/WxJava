@@ -2041,6 +2041,9 @@ public interface WxCpApiPathConsts {
      * 查询链接使用详情
      */
     String CUSTOMER_ACQUISITION_STATISTIC = "/cgi-bin/externalcontact/customer_acquisition/statistic";
+
+    /** 获取成员多次收消息详情。 */
+    String CUSTOMER_ACQUISITION_GET_CHAT_INFO = "/cgi-bin/externalcontact/customer_acquisition/get_chat_info";
   }
 
   /**

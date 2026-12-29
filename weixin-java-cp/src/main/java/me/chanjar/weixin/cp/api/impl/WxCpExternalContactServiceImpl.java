@@ -938,4 +938,16 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     String url = mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_STATISTIC_BY_DAY);
     return WxCpUserExternalGroupChatStatistic.fromJson(mainService.post(url, request.toString()));
   }
+
+  @Override
+  public WxCpCustomerAcquisitionChatInfo customerAcquisitionGetChatInfo(String chatKey)
+    throws WxErrorException {
+    if (StringUtils.isBlank(chatKey)) {
+      throw new IllegalArgumentException("会话凭据不能为空");
+    }
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_GET_CHAT_INFO);
+    JsonObject body = new JsonObject();
+    body.addProperty("chat_key", chatKey);
+    return GSON.fromJson(mainService.post(url, body.toString()), WxCpCustomerAcquisitionChatInfo.class);
+  }
 }

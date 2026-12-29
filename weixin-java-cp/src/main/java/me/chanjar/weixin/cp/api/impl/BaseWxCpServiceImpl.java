@@ -404,6 +404,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/wedoc/vip/")
       || uri.contains("/cgi-bin/wedrive/vip/")
       || uri.contains("/cgi-bin/meeting/")
+      || uri.contains("/cgi-bin/externalcontact/customer_acquisition/get_chat_info")
       || uri.contains("/cgi-bin/wedrive/file_secure_setting")
       || uri.contains("/cgi-bin/school/living/get_unwatch_stat_v2")
       || uri.contains("/cgi-bin/school/living/get_watch_stat_v2")

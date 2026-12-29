@@ -238,4 +238,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideFileSecureSetting() throws Exception {
     assertSensitiveLogs("wedrive/file_secure_setting", "wedrive/file_secure_setting");
   }
+
+  @Test
+  public void shouldHideCustomerAcquisitionGetChatInfo() throws Exception {
+    assertSensitiveLogs("externalcontact/customer_acquisition/get_chat_info", "externalcontact/customer_acquisition/get_chat_info");
+  }
 }
