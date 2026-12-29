@@ -294,7 +294,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                  include_scenarios=["pay-notify"], maven_sdk="4.8.7.B", test_framework="junit5")
     self.assertEqual(standalone["testFramework"], "junit5")
     self.assertIn("junit-jupiter", standalone["files"][-1]["content"])
-    self.assertEqual(sum("org.junit.jupiter.api.Test" in row["content"] for row in standalone["files"]), 3)
+    self.assertEqual(sum("org.junit.jupiter.api.Test" in row["content"] for row in standalone["files"]), 4)
     self.assertEqual(standalone["maven"]["starterTest"], "example.starter.WxJavaStarterTest")
     startup, = [row for row in standalone["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
     self.assertIn("WxPayService.class", startup["content"])
@@ -329,6 +329,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     exported = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
                                template="all", maven_sdk="4.8.7.B")
     self.assertEqual(len(exported["starters"]), 1)
+    self.assertEqual([Path(row["path"]).name for row in exported["files"] if row["path"].endswith("CheckoutTest.java")],
+                     ["BoundCheckoutTest.java"])
     checkout_tests = await self.call(session, "get_example", scenario=selected[0], template="test",
                                      include_scenarios=selected[1:], test_framework="junit5")
     flow_test, = [row for row in checkout_tests["files"] if row["path"].endswith("/MpCheckoutTest.java")]

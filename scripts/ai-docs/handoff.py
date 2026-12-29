@@ -256,6 +256,8 @@ def handoff(result, *, env_checklist=False):
         flow = review[key]
         if key == "checkoutTest" and step["scenario"] == "mp-oauth":
           label, cases = "公众号网页授权到 JSAPI 下单及通知入账", "浏览器会话轮换、state 重放和跨应用支付"
+        elif key == "checkoutTest" and step["scenario"] == "pay-jsapi":
+          label, cases = "已有 OpenID 的 JSAPI 下单及通知入账", "跨应用绑定、订单归属、金额核对和并发去重"
         elif key == "checkoutTest":
           label, cases = "登录到 JSAPI 下单及通知入账", "跨应用身份、订单归属、金额核对和重复通知"
         elif key == "eventIsolationTest":

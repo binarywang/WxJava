@@ -18,6 +18,8 @@ python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付，境�
 
 公众号项目同时导出 `mp-oauth`、`pay-jsapi` 和 `pay-notify` 时会带上 [MpCheckoutTest](templates/flows/MpCheckoutTest.java)。它验证旧浏览器会话不能下单，其他浏览器和其他公众号不能消费本次 state，重复回调不能再次兑换授权码。支付 AppID 与登录绑定不一致时不创建预支付单，其他 AppID 的支付通知不得入账。在 `mp-oauth` 步骤查看 `review.checkoutTest`，联调时还需确认集群共享的一次性 state 存储、过期时间和会话轮换。
 
+单独组合 `pay-jsapi` 和 `pay-notify` 时，[BoundCheckoutTest](templates/flows/BoundCheckoutTest.java) 从 SDK 下单请求构造模拟通知，检查已有 OpenID 绑定、订单归属、预支付不入账、金额与商户匹配、重复通知和交易号冲突。加入公众号授权或小程序登录后，导出对应的登录收款测试。内存账本和模拟验签结果只用于离线测试，联调时还要验证真实签名、数据库事务和并发去重。
+
 同时导出 `miniapp-login`、`pay-jsapi` 和 `pay-notify` 时会带上 [MiniappCheckoutTest](templates/flows/MiniappCheckoutTest.java)。它用同一笔模拟订单检查登录绑定、跨应用与跨用户拒绝、预支付不入账、通知金额和重复交易。宿主用内存模拟，实际项目还需验证数据库并发、事务回滚和微信通知验签。用上述命令追加 `--project <工程目录> --review`，在登录步骤查看 `review.checkoutTest`。三个步骤中任一服务更新后都应重跑。新快照记录 `gaps.checkoutTest` 和 `evidence.checkoutMethodsPassed`。
 
 ```sh

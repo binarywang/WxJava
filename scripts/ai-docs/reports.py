@@ -271,6 +271,8 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     if result["execution"]["status"] != "passed":
       if flow["role"] == "checkoutTest" and trigger == "mp-oauth":
         review["pending"].append("核对公众号授权、JSAPI 下单和通知入账测试，另验跨浏览器授权、state 重放和支付 AppID")
+      elif flow["role"] == "checkoutTest" and trigger == "pay-jsapi":
+        review["pending"].append("核对已有 OpenID 的 JSAPI 下单和通知入账测试，另验绑定归属和并发去重")
       elif flow["role"] == "checkoutTest":
         review["pending"].append("核对登录、JSAPI 下单和通知入账测试，另验跨应用身份、订单归属和并发去重")
       elif flow["role"] == "eventIsolationTest":

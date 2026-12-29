@@ -18,6 +18,7 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
+  (("pay-jsapi", "pay-notify"), "BoundCheckoutTest", "已有公众号 OpenID，只接 JSAPI 下单和支付通知，普通商户 V3，只收款"),
   (("mp-oauth", "pay-jsapi", "pay-notify"), "MpCheckoutTest", "公众号网页授权后下单支付，境内普通商户 V3，只收款"),
   (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付，境内普通商户 V3，不退款，不分账"),
   (("pay-notify", "pay-refund-notify"), "PaymentEventIsolationTest", "接收支付和退款回调"),
@@ -31,8 +32,18 @@ FLOW_CASES = (
 )
 
 
+def matching_flows(scenarios):
+  selected = set(scenarios)
+  for required, name, _ in FLOW_CASES:
+    # Login flows establish their own binding and exercise both payment steps.
+    if name == "BoundCheckoutTest" and selected.intersection(("mp-oauth", "miniapp-login")):
+      continue
+    if selected.issuperset(required):
+      yield required, name
+
+
 def flow_role(name):
-  if name in ("MpCheckoutTest", "MiniappCheckoutTest"):
+  if name in ("MpCheckoutTest", "MiniappCheckoutTest", "BoundCheckoutTest"):
     return "checkoutTest"
   # Isolation and delivery reports can both belong to the payment step.
   return "eventIsolationTest" if name == "PaymentEventIsolationTest" else "flowTest"
@@ -411,11 +422,10 @@ def relocate(result, package):
 
 
 def selected_flows(root, scenarios):
-  for required, name, _ in FLOW_CASES:
-    if all(item in scenarios for item in required):
-      path = root / "docs/ai/templates/flows" / (name + ".java")
-      if path.is_file() and not path.is_symlink():
-        yield required, path, flow_role(name)
+  for required, name in matching_flows(scenarios):
+    path = root / "docs/ai/templates/flows" / (name + ".java")
+    if path.is_file() and not path.is_symlink():
+      yield required, path, flow_role(name)
 
 
 def flow_references(root, scenarios, module):

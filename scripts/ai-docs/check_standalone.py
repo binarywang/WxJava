@@ -17,7 +17,7 @@ from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
 from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, PAYMENT_DELIVERIES, SINGLE_ACCOUNT_TEMPLATES
-from templates import compose, export_template, flow_role, template_spec
+from templates import compose, export_template, flow_role, matching_flows, template_spec
 
 SDK = "4.8.7.B"
 ISOLATED_PACKAGE = "com.shop.wechat"
@@ -27,8 +27,7 @@ FLOWS.update({f"pay-notify+pay-refund-notify+{delivery}": f"支付和退款回�
 
 
 def flow_tests(selection):
-  selected = set(selection)
-  return [(required[0], test) for required, test, _ in FLOW_CASES if selected.issuperset(required)]
+  return [(required[0], test) for required, test in matching_flows(selection)]
 
 
 def flow_fields(name):
@@ -203,9 +202,10 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
+    exported_tests = set(flow_tests(scenarios))
     for name, phrase in FLOWS.items():
       expected = name.split("+")
-      if not set(expected) <= set(scenarios):
+      if not set(expected) <= set(scenarios) or not exported_tests.issuperset(flow_tests(expected)):
         continue
       # Each callback/delivery pair is already checked separately in larger exports.
       if len(flow_tests(expected)) > 1 and expected != scenarios:

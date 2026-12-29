@@ -969,15 +969,19 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(identity=identity):
         self.check_checkout_report(identity, login_stem, test_class, phrase)
 
+  def test_bound_checkout_report_tracks_both_payment_services(self):
+    self.check_checkout_report("pay-jsapi", None, "BoundCheckoutTest", "已有公众号 OpenID，只接 JSAPI 下单和支付通知")
+
   def check_checkout_report(self, identity, login_stem, test_class, phrase):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "shop"
-      scenarios = [identity, "pay-jsapi", "pay-notify"]
+      scenarios = ([identity] if login_stem else []) + ["pay-jsapi", "pay-notify"]
       for missing in scenarios:
         partial = compose(ROOT, [item for item in scenarios if item != missing])
         self.assertFalse(any(row["path"].endswith(test_class + ".java") for row in partial["files"]))
       export_template(compose(ROOT, scenarios, maven_sdk="4.8.7.B"), project)
       test = project / f"src/test/java/example/wxjava/{test_class}.java"
+      self.assertEqual(list(test.parent.glob("*CheckoutTest.java")), [test])
       methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
       self.assertEqual(len(methods), 4)
       xml = project / "target/surefire-reports/TEST-Checkout.xml"
@@ -993,7 +997,9 @@ class IntegrationTests(unittest.TestCase):
       result = review()
       self.assertIn("JSAPI 下单及通知入账", handoff(result)["markdown"])
       self.assertEqual(result["snapshot"]["scenarios"][identity]["evidence"]["checkoutMethodsPassed"], 4)
-      for stem in (login_stem, "PayJsapi", "PayNotify"):
+      if not login_stem:
+        self.assertIn("已有 OpenID 的 JSAPI 下单及通知入账", handoff(result)["markdown"])
+      for stem in ([login_stem] if login_stem else []) + ["PayJsapi", "PayNotify"]:
         service = project / f"src/main/java/example/wxjava/{stem}Service.java"
         before = service.stat().st_mtime_ns
         later = xml.stat().st_mtime_ns + 1000000000
