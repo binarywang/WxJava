@@ -8,6 +8,7 @@ import cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.bean.WxNetCheckResult;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -91,5 +92,28 @@ public class WxMaOpenApiServiceImpl implements WxMaOpenApiService {
     String body = wxMaService.post(WxMaApiUrlConstants.OpenApi.CLEAR_API_QUOTA, params.toString());
     parseErrorResponse(body);
     return true;
+  }
+
+  @Override
+  public String[] getCallbackIp() throws WxErrorException {
+    String body = wxMaService.get(WxMaApiUrlConstants.OpenApi.GET_CALLBACK_IP, null);
+    JsonObject response = GsonParser.parse(body);
+    if (response.has(ERR_CODE)) {
+      parseErrorResponse(body);
+    }
+    return WxMaGsonBuilder.create().fromJson(response.get("ip_list"), String[].class);
+  }
+
+  @Override
+  public WxNetCheckResult netCheck(String action, String checkOperator) throws WxErrorException {
+    JsonObject params = new JsonObject();
+    params.addProperty("action", action);
+    params.addProperty("check_operator", checkOperator);
+    String body = wxMaService.post(WxMaApiUrlConstants.OpenApi.CALLBACK_CHECK, params.toString());
+    JsonObject response = GsonParser.parse(body);
+    if (response.has(ERR_CODE)) {
+      parseErrorResponse(body);
+    }
+    return WxNetCheckResult.fromJson(body);
   }
 }

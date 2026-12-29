@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api;
 
 import cn.binarywang.wx.miniapp.bean.openapi.WxMiniGetApiQuotaResult;
 import cn.binarywang.wx.miniapp.bean.openapi.WxMiniGetRidInfoResult;
+import me.chanjar.weixin.common.bean.WxNetCheckResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -82,5 +83,29 @@ public interface WxMaOpenApiService {
    */
   default boolean clearApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_getcallbackip.html">获取微信推送服务器 IP</a>。
+   *
+   * @return 微信服务器 IP 地址列表
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default String[] getCallbackIp() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供获取微信推送服务器 IP");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_callbackcheck.html">网络通信检测</a>。
+   *
+   * @param action        检测动作：dns / ping / all
+   * @param checkOperator 检测运营商：CHINANET / UNICOM / CAP / DEFAULT
+   * @return DNS 解析和 PING 检测结果
+   * @throws WxErrorException 微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default WxNetCheckResult netCheck(String action, String checkOperator) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供网络通信检测");
   }
 }

@@ -23,6 +23,7 @@ import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.util.Map;
 import java.util.function.Function;
+import me.chanjar.weixin.common.bean.WxNetCheckResult;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
@@ -822,5 +823,31 @@ public interface WxMaService extends WxService {
    */
   default WxMaElderMedicalService getElderMedicalService() {
     return new WxMaElderMedicalServiceImpl(this);
+  }
+
+  /**
+   * 获取微信推送服务器 IP 地址列表.
+   *
+   * <p>详情请见：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_getcallbackip.html">获取微信推送服务器IP</a>
+   *
+   * @return 微信服务器 IP 地址数组
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default String[] getCallbackIP() throws WxErrorException {
+    return getWxMaOpenApiService().getCallbackIp();
+  }
+
+  /**
+   * 网络通信检测.
+   *
+   * <p>详情请见：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/openApi-mgnt/api_callbackcheck.html">网络通信检测</a>
+   *
+   * @param action   检测动作：dns / ping / all
+   * @param operator 检测运营商：CHINANET / UNICOM / CAP / DEFAULT
+   * @return DNS 解析与 PING 检测结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxNetCheckResult netCheck(String action, String operator) throws WxErrorException {
+    return getWxMaOpenApiService().netCheck(action, operator);
   }
 }
