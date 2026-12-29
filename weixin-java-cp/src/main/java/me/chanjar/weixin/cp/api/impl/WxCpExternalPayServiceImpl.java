@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.api.WxCpExternalPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayFundFlows;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -102,5 +103,15 @@ public class WxCpExternalPayServiceImpl implements WxCpExternalPayService {
     JsonObject body = new JsonObject();
     body.addProperty("payment_id", paymentId);
     return post(GET_PAYMENT_INFO, body, WxCpExternalPayPaymentInfo.class);
+  }
+
+  @Override
+  public WxCpExternalPayFundFlows listFundFlows(
+    long beginTime, long endTime, String mchId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject body = page(beginTime, endTime, cursor, limit, 200);
+    if (mchId != null) {
+      addMerchant(body, mchId);
+    }
+    return post(LIST_FUND_FLOWS, body, WxCpExternalPayFundFlows.class);
   }
 }

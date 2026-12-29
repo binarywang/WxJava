@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayFundFlows;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 
@@ -56,4 +57,21 @@ public interface WxCpExternalPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpExternalPayPaymentInfo getPaymentInfo(String paymentId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98100">获取资金流水</a>。
+   * 仅自建应用可查在企业微信开通的商户号。次日上午11点后生成，最长保留3年。
+   * 按可见范围过滤后可能不足一页，须根据 next_cursor 续查。
+   *
+   * @param beginTime 开始时间戳，单位秒，不早于2022年12月1日
+   * @param endTime 结束时间戳，单位秒，跨度不超过31天
+   * @param mchId 商户号，传null查询所有商户号
+   * @param cursor 上一页游标，首次传null
+   * @param limit 每页条数，传null默认100，最多200
+   * @return 资金流水及下一页游标
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpExternalPayFundFlows listFundFlows(
+    long beginTime, long endTime, String mchId, String cursor, Integer limit) throws WxErrorException;
 }

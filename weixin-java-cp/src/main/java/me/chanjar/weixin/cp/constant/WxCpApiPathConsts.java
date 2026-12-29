@@ -2626,5 +2626,8 @@ public interface WxCpApiPathConsts {
 
     /** 获取收款项目的商户单号。 */
     String GET_PAYMENT_INFO = "/cgi-bin/externalpay/get_payment_info";
+
+    /** 获取资金流水。 */
+    String LIST_FUND_FLOWS = "/cgi-bin/externalpay/get_fund_flow";
   }
 }

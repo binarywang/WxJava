@@ -5,6 +5,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpExternalPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayFundFlows;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -139,5 +140,43 @@ public class WxCpExternalPayTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void requiresPaymentId() throws Exception {
     service.getPaymentInfo(" ");
+  }
+
+  @Test
+  public void readsFundFlowsAndRuleGroups() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalpay/get_fund_flow",
+      "{\"begin_time\":1700000000,\"end_time\":1702678400,\"cursor\":\"01\","
+      + "\"limit\":200,\"mch_id\":\"002\"}")).thenReturn(
+      "{\"errcode\":0,\"next_cursor\":\"02\","
+      + "\"fund_flow_list\":[{\"timestamp\":1701000000,\"request_no\":\"001\","
+      + "\"transaction_type\":2,\"fund_flow_type\":2,\"transaction_amount\":25,"
+      + "\"account_balance\":5000000000,\"out_trade_no\":\"trade\","
+      + "\"mch_id\":\"002\",\"operator_userid\":\"u\","
+      + "\"group_list\":[{\"group_name\":\"a\"},{\"group_name\":\"b\"}],\"remark\":\"test\"}]}");
+    WxCpExternalPayFundFlows result = service.listFundFlows(1700000000, 1702678400, "002", "01", 200);
+    assertEquals(result.getNextCursor(), "02");
+    WxCpExternalPayFundFlows.Flow flow = result.getFundFlowList().get(0);
+    assertEquals(flow.getRequestNo(), "001");
+    assertEquals(flow.getTransactionAmount().longValue(), 25L);
+    assertEquals(flow.getAccountBalance().longValue(), 5000000000L);
+    assertEquals(flow.getOperatorUserId(), "u");
+    assertEquals(flow.getGroupList().get(1).getGroupName(), "b");
+  }
+
+  @Test
+  public void omitsOptionalFundFlowParameters() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalpay/get_fund_flow",
+      "{\"begin_time\":1700000000,\"end_time\":1700000001}")).thenReturn("{\"errcode\":0,\"fund_flow_list\":[]}");
+    assertNull(service.listFundFlows(1700000000, 1700000001, null, null, null).getNextCursor());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsOversizedFlowPage() throws Exception {
+    service.listFundFlows(1700000000, 1700000001, null, null, 201);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsMoreThan31Days() throws Exception {
+    service.listFundFlows(1700000000, 1702678401, null, null, null);
   }
 }
