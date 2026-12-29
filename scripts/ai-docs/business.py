@@ -70,6 +70,11 @@ RULES = {
           "跟踪通知和查单的共同入账路径，核对交易号唯一约束、条件更新与提交后的成功应答。",
           "重复通知与查单并发到达仅入账和发货一次。模拟事务回滚后重试。"),
   )),
+  "pay-profit-sharing-query": ("profitSharingQueryV3", (
+    Check("sharing_owner", ("getMchId", "findAuthorized", "getOutOrderNo", "getTransactionId", "getOrderId", "getState"),
+          "按当前用户和商户授权，核对分账单号、交易号及已知微信分账单号，只返回单据状态。",
+          "未授权不查微信，标识不符不返回结果，FINISHED 不代表每个接收方成功。"),
+  )),
   "pay-refund-query": ("refundQueryV3", (
     Check("refund_owner", ("getMchId", "getOutRefundNo", "getOutTradeNo", "getTransactionId", "getRefundId"),
           "按当前用户、商户和本地退款记录授权查询，核对返回的订单、交易和退款标识。",

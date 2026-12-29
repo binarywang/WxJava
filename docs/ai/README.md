@@ -50,6 +50,7 @@
 | [微信支付 V3 只读查单](scenarios/pay-order-query.md) | pay | `WxPayService` | `queryOrderV3` |
 | [微信支付 V3 支付成功回调](scenarios/pay-notify.md) | pay | `WxPayService` | `parseOrderNotifyV3Result` |
 | [微信支付 V3 申请退款与确认](scenarios/pay-refund.md) | pay | `WxPayService` | `refundV3 / refundQueryV3` |
+| [微信支付 V3 只读分账查询](scenarios/pay-profit-sharing-query.md) | pay | `WxPayService` | `getProfitSharingService().profitSharingQueryV3` |
 | [微信支付 V3 只读退款查询](scenarios/pay-refund-query.md) | pay | `WxPayService` | `refundQueryV3` |
 | [微信支付 V3 退款结果通知](scenarios/pay-refund-notify.md) | pay | `WxPayService` | `parseRefundNotifyV3Result` |
 

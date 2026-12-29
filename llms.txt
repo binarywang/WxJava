@@ -63,6 +63,7 @@
 - [微信支付 V3 只读查单](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-order-query.md)
 - [微信支付 V3 支付成功回调](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-notify.md)
 - [微信支付 V3 退款](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund.md)
+- [微信支付 V3 只读分账查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-profit-sharing-query.md)
 - [微信支付 V3 单笔退款查询](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund-query.md)
 - [微信支付 V3 退款结果通知](https://github.com/binarywang/WxJava/blob/develop/docs/ai/scenarios/pay-refund-notify.md)
 

@@ -4,9 +4,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
+  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
 else:
-  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
+  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
 
 PAYMENT_DELIVERIES = (
   ("cp-message", "CpMessage", "企业微信应用消息"),
@@ -76,6 +76,7 @@ TEMPLATES = {
   "pay-order-query": ("pay", "PayOrderQuery", "实现 Orders.findAuthorized，按用户、商户和应用读取获授权的订单，只返回核对后的支付状态"),
   "pay-notify": ("pay", "PayNotify", "用订单仓储实现 Ledger，在事务内校验并幂等入账，提交后才能应答"),
   "pay-refund": ("pay", "PayRefund", "用退款仓储实现 Refunds，校验权限并锁定已审批额度，按原退款单号查询和幂等确认"),
+  "pay-profit-sharing-query": ("pay", "PaySharingQuery", "用 Records 按用户和商户读取分账单及交易号，只返回核对后的单据状态"),
   "pay-refund-query": ("pay", "PayRefundQuery", "用 Records 按用户和商户查已授权退款，只返回核对后的状态"),
   "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
@@ -559,6 +560,10 @@ def add_maven(result, specs, maven_sdk, local):
     issue = code_api_issue(local, sources, maven_sdk)
     if issue:
       raise ValueError(issue + "。请选择支持页面检查和正式版环境的实现后重新预检")
+  if "pay-profit-sharing-query" in specs:
+    issue = sharing_query_issue(local, maven_sdk)
+    if issue:
+      raise ValueError(issue + "。请核对依赖后重新预检，勿改用支付查单")
   if "mp-subscribe" in specs:
     issue = mp_subscription_issue(local, maven_sdk)
     if issue:

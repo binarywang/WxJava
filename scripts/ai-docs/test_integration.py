@@ -94,6 +94,30 @@ class IntegrationTests(unittest.TestCase):
                    "小程序登录后仅接收支付通知", "小程序登录后下单", "小程序登录后支付成功发送订阅消息"):
       self.assertNotIn("channelHint", search(phrase))
 
+  def test_profit_sharing_query_only_uses_existing_records(self):
+    from wxjava import search
+    for phrase in ("微信支付查询分账结果", "小程序支付分账单查询", "已有订单只查分账状态", "分账结果怎么查",
+                   "查询单笔分账", "不用重新下单，只查分账结果", "profitSharingQueryV3"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        step, = result["steps"]
+        self.assertEqual(step["scenario"], "pay-profit-sharing-query")
+        self.assertIn(".profitSharingQueryV3(", step["examples"][0])
+        self.assertNotIn("notify-url", handoff(result)["markdown"])
+    with self.assertRaisesRegex(ValueError, "profitSharingQueryV3"):
+      compose(ROOT, ["pay-profit-sharing-query"], maven_sdk="4.1.0")
+    self.assertIn("maven", compose(ROOT, ["pay-profit-sharing-query"], maven_sdk="4.8.0"))
+    for phrase in ("微信支付服务商分账查询", "V2 分账查询", "子商户查询分账结果", "查询分账回退结果",
+                   "分账回退查询", "查询分账剩余待分金额", "查询分账账单", "不需要查询分账结果"):
+      with self.assertRaisesRegex(ValueError, "分账"):
+        search(phrase)
+    with tempfile.TemporaryDirectory() as tmp:
+      catalog = Path(tmp) / "docs/ai/capabilities.json"
+      catalog.parent.mkdir(parents=True)
+      catalog.write_text('{"capabilities": []}')
+      with self.assertRaisesRegex(ValueError, "缺少分账查询"):
+        search("微信支付查询分账结果", Path(tmp))
+
   def test_profit_sharing_checkout_uses_server_order_template(self):
     for channel, scenario in (("miniapp", "pay-jsapi"), ("wechat", "pay-jsapi"), ("native", "pay-native"),
                               ("h5", "pay-h5"), ("app", "pay-app")):
@@ -4106,7 +4130,7 @@ class SendTest {
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
                              "mp-menu", "cp-directory", "store-product", "store-after-sale", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
-          elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
+          elif scenario in ("pay-order-query", "pay-refund-query", "pay-profit-sharing-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
           else:
             self.assertIn("stub", kinds)
@@ -4447,6 +4471,7 @@ class LoginTest {
              "pay-transfer": "PayTransferService.Ledger",
              "pay-bill": "PayBillService.Imports",
              "pay-order-query": "PayOrderQueryService.Orders",
+             "pay-profit-sharing-query": "PaySharingQueryService.Records",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}
     self.assertEqual(set(ports), set(TEMPLATES))

@@ -45,6 +45,23 @@ def code_api_issue(sdk, sources, version=None):
   return None
 
 
+def sharing_query_issue(sdk, version=None):
+  """The ordinary merchant query takes two strings, unlike the partner overload."""
+  service = "com.github.binarywang.wxpay.service."
+  if sdk is not None:
+    try:
+      if (sdk.check(service + "WxPayService", "getProfitSharingService", [])["available"]
+          and sdk.check(service + "ProfitSharingService", "profitSharingQueryV3",
+                        ["java.lang.String", "java.lang.String"])["available"]):
+        return None
+      return "实际 JAR 缺少普通商户 profitSharingQueryV3(String, String) 调用链"
+    except ValueError:
+      pass  # An unreadable signature still needs a compile check.
+  if version == "4.1.0":
+    return "已发布的 WxJava 4.1.0 缺少普通商户 profitSharingQueryV3(String, String)"
+  return None
+
+
 def mp_subscription_issue(sdk, version=None):
   """The standalone tests need a message ID, unlike the adapted void guide."""
   if sdk is not None:

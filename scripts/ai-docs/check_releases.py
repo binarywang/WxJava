@@ -184,6 +184,12 @@ class Subscription {
         step, = result["steps"]
         self.assertEqual(step["scenario"], scenario)
         strategy = step["compatibility"]
+        if scenario == "pay-profit-sharing-query":
+          if scenario in failures:
+            with self.assertRaisesRegex(ValueError, "profitSharingQueryV3"):
+              compose(ROOT, [scenario], maven_sdk="auto", local=sdk)
+          else:
+            self.assertIn("maven", compose(ROOT, [scenario], maven_sdk="auto", local=sdk))
         if scenario in ("miniapp-code", "open-miniapp"):
           if scenario in failures:
             self.assertIn("checkPath", step["preflight"]["next"])
@@ -228,6 +234,7 @@ class Subscription {
         "miniapp-content": ("adapt", "getSecurityService"),
         "pay-transfer": ("adapt", "transferBills"),
         "pay-bill": ("adapt", "applyTradeBill"),
+        "pay-profit-sharing-query": ("adapt", "profitSharingQueryV3"),
         "mp-subscribe": ("adapt", "send 返回 void"),
         "pay-notify": ("adapt", "WxPayOrderNotifyV3Result"),
         "pay-refund-notify": ("adapt", "getRefund() 返回 String")})

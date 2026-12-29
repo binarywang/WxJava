@@ -51,6 +51,7 @@
 | [pay-order-query](../scenarios/pay-order-query.md) | [GET /wechat/pay/orders/{orderNo}/status](pay-order-query/PayOrderQueryController.java) | [PayOrderQueryService.Orders](pay-order-query/PayOrderQueryService.java) 按用户、商户和应用读取已授权订单，提供原单总额和已知交易号 |
 | [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
 | [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
+| [pay-profit-sharing-query](../scenarios/pay-profit-sharing-query.md) | [GET /wechat/pay/profit-sharing/{sharingNo}/status](pay-profit-sharing-query/PaySharingQueryController.java) | [PaySharingQueryService.Records](pay-profit-sharing-query/PaySharingQueryService.java) 按用户和商户授权查询已有分账单 |
 | [pay-refund-query](../scenarios/pay-refund-query.md) | [GET /wechat/pay/refunds/{refundNo}/status](pay-refund-query/PayRefundQueryController.java) | [PayRefundQueryService.Records](pay-refund-query/PayRefundQueryService.java) 按用户和商户授权读取退款记录，只返回核对后的状态 |
 | [pay-refund-notify](../scenarios/pay-refund-notify.md) | [POST /wechat/pay/refunds/notify](pay-refund-notify/PayRefundNotifyController.java) | [PayRefundNotifyService.Inbox](pay-refund-notify/PayRefundNotifyService.java) 按商户和退款单核对通知，幂等落库并异步处理 |
 

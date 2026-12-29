@@ -131,7 +131,8 @@ def examples(work, cp):
     if module == "pay":
       for scenario, expected in (("pay-jsapi", "payment"), ("pay-native", "payment"), ("pay-h5", "payment"),
                                  ("pay-app", "payment"), ("pay-refund-notify", "refund"),
-                                 ("pay-order-query", "none"), ("pay-refund-query", "none")):
+                                 ("pay-order-query", "none"), ("pay-refund-query", "none"),
+                                 ("pay-profit-sharing-query", "none")):
         config = work / (scenario + ".yaml")
         config.write_text(compose(Path("."), [scenario], "config")["files"][0]["content"], encoding="utf-8")
         subprocess.run(["java", "-cp", cp, "Bind", properties, "wx.pay", config, expected], check=True)

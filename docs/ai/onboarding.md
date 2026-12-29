@@ -91,6 +91,8 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 `review.business.sites[].paymentChannel` 逐次记录 `createOrderV3` 的渠道。值为 `unknown` 时，按文件和行号追踪首参来源。共用下单方法时，对每个入口分别用 Mockito 验证渠道和返回值。例如 Native 返回二维码链接，H5 返回跳转地址，两者都是字符串，编译无法区分。保留正确的动态路由。
 
+已有分账单时，直接用“微信支付查询分账结果”或 `pay-profit-sharing-query` 进入[只读分账查询](scenarios/pay-profit-sharing-query.md)。从本地授权记录读取商户分账单号和微信支付订单号。查支付订单、查分账回退和查剩余待分金额各用不同接口。
+
 选择“需要分账”并开启 `review` 后，查看下单步骤的 `review.business.sites[].profitSharing`。工具在同一方法内按调用顺序核对 `createOrderV3` 的请求变量、`setSettleInfo` 和 `setProfitSharing`。能定位标记时，`line` 指向设置标记的位置。
 
 - `literalTrue` 表示找到了直接传入的 `true` 或 `Boolean.TRUE`。仍需验证只有服务端核准的订单进入该分支。
@@ -598,7 +600,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --review
 ```
 
-查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 41 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
+查看 `steps[].review.business`。多步骤方案按场景分别审查。当前 42 个场景均有专项检查，旧版或自定义指南缺少规则时依照通用检查和场景验收项复核。
 
 | 场景 ID | 核查重点 |
 |---|---|

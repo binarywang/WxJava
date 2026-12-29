@@ -618,6 +618,19 @@ def search(query, root=ROOT):
       or (re.search(r"正向代理|http代理|出站代理|出口代理", original)
           and re.search(r"小程序|企业微信|微信支付|微信小店", original))):
     return {"matches": []}
+  if re.search(r"查(?:询)?(?:已有|单笔)?分账|分账(?:单号?|结果|状态|进度)?(?:怎么)?查|分账(?:状态|进度)"
+               r"|分账(?:回退|退回|剩余待分金额|账单)查询|profitsharingqueryv3", original):
+    if re.search(r"服务商|子商户|submchid|v2|境外|跨境|全球支付|电商平台|微信小店", original):
+      raise ValueError("请核对商户模式和协议。服务商查询分账需核对子商户和带 subMchId 的重载，普通商户模板不适用")
+    scope = EXCLUDED_PAY_OPTIONS.sub("", original)
+    scope = re.sub(r"(?:不需要|无需|不用|不要|不)(?:重新)?(?:下单|发起分账|申请分账)", "", scope)
+    if re.search(r"回退|退回|剩余|待分|分账账单|比例|接收方|解冻|回调|通知|退款|发起分账|申请分账|下单"
+                 r"|(?:不需要|无需|不用|不要|不)(?:查询?|分账)", scope):
+      raise ValueError("请区分分账单查询与其他操作，仅查询已有普通商户 V3 分账单时使用 pay-profit-sharing-query")
+    rows = [row for row in data["capabilities"] if row["id"] == "pay-profit-sharing-query"]
+    if not rows:
+      raise ValueError("所选版本缺少分账查询指南，请核对 profitSharingQueryV3，勿重新下单")
+    return {"matches": rows}
   checkout = checkout_intent(original, data["capabilities"])
   if checkout:
     return checkout

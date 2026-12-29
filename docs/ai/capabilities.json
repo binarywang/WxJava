@@ -271,6 +271,22 @@
       "guide": "scenarios/pay-refund.md"
     },
     {
+      "id": "pay-profit-sharing-query",
+      "title": "微信支付 V3 只读分账查询",
+      "module": "pay",
+      "aliases": [
+        "查询分账结果",
+        "查询分账单",
+        "分账查询",
+        "分账状态",
+        "分账进度",
+        "分账结果查询",
+        "profitSharingQueryV3"
+      ],
+      "requires": "境内普通商户 V3 已有分账记录，获授权的商户分账单号和微信支付订单号",
+      "guide": "scenarios/pay-profit-sharing-query.md"
+    },
+    {
       "id": "pay-refund-query",
       "title": "微信支付 V3 单笔退款查询",
       "module": "pay",

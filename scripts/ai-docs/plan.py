@@ -12,7 +12,7 @@ if __package__:
   from .call_paths import CallGraph
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
-  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
+  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from .preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
@@ -30,7 +30,7 @@ else:
   from call_paths import CallGraph
   from completeness import collect, summarize, summarize_injections
   from guide import guide
-  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
+  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
@@ -302,6 +302,10 @@ def missing_guide_api(local, name, examples):
           missing(ma + "api.WxMaSecurityService", "checkMessage", ma + "bean.security.WxMaMsgSecCheckCheckRequest")):
         return ("实际 JAR 缺少 getSecurityService 或文本审核请求对象重载。保留 OpenID、场景和审核建议，"
                 "旧版布尔结果无法区分复核与风险")
+    if name == "pay-profit-sharing-query" and "getProfitSharingService().profitSharingQueryV3(" in code:
+      issue = sharing_query_issue(local)
+      if issue:
+        return issue + "。请核对 SDK 版本，勿改用支付查单"
     if name == "pay-transfer" and "getTransferService().transferBills(" in code:
       if (missing(pay + "service.WxPayService", "getTransferService") or
           missing(pay + "service.TransferService", "transferBills", pay + "bean.transfer.TransferBillsRequest") or

@@ -270,6 +270,12 @@ public class WxJavaStarterTest {
       return mock(PayRefundService.Refunds.class);
     }
     // </pay-refund>
+    // <pay-profit-sharing-query>
+    @Bean
+    public PaySharingQueryService.Records sharingRecords() {
+      return mock(PaySharingQueryService.Records.class);
+    }
+    // </pay-profit-sharing-query>
     // <pay-refund-query>
     @Bean
     public PayRefundQueryService.Records records() {
@@ -534,6 +540,9 @@ public class WxJavaStarterTest {
       assertEquals(pay.getRefundNotifyUrl(), "https://example.invalid/refund/notify");
       assertNotNull(context.getBean(PayRefundController.class));
       // </pay-refund>
+      // <pay-profit-sharing-query>
+      assertNotNull(context.getBean(PaySharingQueryController.class));
+      // </pay-profit-sharing-query>
       // <pay-refund-query>
       assertNotNull(context.getBean(PayRefundQueryController.class));
       // </pay-refund-query>

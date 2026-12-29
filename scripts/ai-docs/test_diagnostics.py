@@ -1206,7 +1206,10 @@ dependencies {
     self.assertNotIn(case, CASES)
     trial = self.root.parent / "trial"
     prepare(trial, cases=[case])
-    self.assertEqual({p.name for p in trial.rglob("*") if p.is_file()}, {"TASK.md", "pom.xml", component + ".java"})
+    files = {"TASK.md", "pom.xml"}
+    if component:
+      files.add(component + ".java")
+    self.assertEqual({p.name for p in trial.rglob("*") if p.is_file()}, files)
     solved = self.root.parent / "solved"
     prepare(solved, True, [case])
     adapter = solved / case / JAVA / (name + "Adapter.java")
@@ -1849,6 +1852,16 @@ dependencies {
         ("return fields;", 'fields.put("extra", order.orderNo); return fields;'),
         ("return fields;", "order.credit(result.getPrepayId()); return fields;"),
         ("AppResult result =", "pay.createOrderV3(TradeTypeEnum.APP, request); AppResult result =")])
+
+  def test_profit_sharing_query_is_read_only(self):
+    self.assertEqual([row["case"] for row in catalog(query="微信支付查询分账结果")["cases"]],
+                     ["pay-profit-sharing-query"])
+    self.assert_optional_exercise("pay-profit-sharing-query", "SharingQuery", None, "分账", [
+        ("profitSharingQueryV3(sharingNo, transactionId)", "profitSharingQueryV3(transactionId, sharingNo)"),
+        ("!transactionId.equals(row.getTransactionId())", "false"),
+        ("!orderId.equals(row.getOrderId())", "false"),
+        ("return state;", 'return "FINISHED";'),
+        ("return state;", "pay.getProfitSharingService().profitSharingQueryV3(sharingNo, transactionId); return state;")])
 
   def test_payment_order_query_is_read_only(self):
     self.assert_optional_exercise("pay-order-query", "OrderQuery", "Order", "查单", [

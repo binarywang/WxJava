@@ -532,6 +532,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                      ("退款成功后给用户发小程序订阅消息", "miniapp-subscribe", "sendSubscribeMsg"),
                                      ("小程序支付退款通知", "pay-refund-notify", "parseRefundNotifyV3Result"),
                                      ("收到微信退款的回调", "pay-refund-notify", "parseRefundNotifyV3Result"),
+                                     ("微信支付查询分账结果", "pay-profit-sharing-query", "profitSharingQueryV3"),
                                      ("小程序支付退款查询", "pay-refund-query", "refundQueryV3"),
                                      ("微信支付退款单查询", "pay-refund-query", "refundQueryV3")):
       matched = await self.call(session, "search_capability", query=phrase)

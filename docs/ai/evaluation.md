@@ -61,9 +61,9 @@ python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario mp
 
 检查会对照本地父 POM 推断值与 Maven 实际解析结果，使用真实 JAR 编译指南。4.1.0 用例的父项目使用固定版本，4.8.0 用例使用 `${revision}${sha1}${changelist}`。两组都由父项目管理依赖，小程序、公众号和企业微信 SDK 取 `${wx.version}`，支付 SDK 取子模块的 `${project.version}`。AI docs 工作流会运行这项检查，结果与下方 Agent 首次接入成功率分开统计。
 
-脚本按[能力索引](capabilities.json)验证全部 41 个场景，共 78 组场景与版本组合。每组都要选对场景、复用预期依赖并识别实际版本。新增模块未指定验证版本时，覆盖检查会失败。
+脚本按[能力索引](capabilities.json)验证全部 42 个场景，共 80 组场景与版本组合。每组都要选对场景、复用预期依赖并识别实际版本。新增模块未指定验证版本时，覆盖检查会失败。
 
-下表列出小程序、公众号、企业微信和支付四个 SDK 模块下的 33 个场景。
+下表列出小程序、公众号、企业微信和支付四个 SDK 模块下的 34 个场景。
 
 | 场景 | 4.1.0 | 4.8.0 |
 |---|---|---|
@@ -76,6 +76,7 @@ python3 -B scripts/ai-docs/evaluate.py catalog --scenario mp-oauth --scenario mp
 | [小程序码](scenarios/miniapp-code.md) | 缺少指定页面校验和环境的八参数重载 | 示例可编译 |
 | [小程序文本审核](scenarios/miniapp-content.md) | 缺少请求对象和审核建议 | 示例可编译 |
 | [新版商家转账](scenarios/pay-transfer.md)、[V3 交易账单](scenarios/pay-bill.md) | 缺少对应调用链 | 示例可编译 |
+| [只读分账查询](scenarios/pay-profit-sharing-query.md) | 缺少普通商户双参数 `profitSharingQueryV3` | 示例可编译 |
 | [支付成功回调](scenarios/pay-notify.md) | 提示旧返回类型，替换后重新编译验证 | 示例可编译 |
 | [退款结果通知](scenarios/pay-refund-notify.md) | 提示字符串金额，校验并转换为整数分后重新编译验证 | 示例可编译 |
 | 其余 14 项，包括小程序物流、公众号消息和菜单、企业微信通讯录和其他支付渠道 | 示例可编译 | 示例可编译 |
@@ -508,6 +509,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp
 | [pay-native](scenarios/pay-native.md)（扩展用例） | weixin-java-pay | 从本地订单出码，校验通知地址和金额，不传付款人。链接缺失或 SDK 抛错时不重试，出码不入账 |
 | [pay-app](scenarios/pay-app.md)（扩展用例） | weixin-java-pay | 使用移动应用 AppID，核对商户号和七个调起字段，预支付不入账，失败不重试 |
 | [pay-h5](scenarios/pay-h5.md)（扩展用例） | weixin-java-pay | 微信外 Wap 场景使用真实传入的 IPv4 或 IPv6，校验订单和 HTTPS 跳转地址。跳转不入账，失败不重试 |
+| [pay-profit-sharing-query](scenarios/pay-profit-sharing-query.md)（扩展用例） | weixin-java-pay | [只读查询分账单](../../scripts/ai-docs/evaluation/SharingQuery.md)，核对两个请求标识、返回的微信分账单号和状态，验证异常与调用次数 |
 | [pay-order-query](scenarios/pay-order-query.md)（扩展用例） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
 | [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
@@ -646,7 +648,7 @@ baseline 在临时目录生成参考答案并运行验收。通过只表示参�
 
 ### 全量回归
 
-在完成上述构建后，使用 `--all` 按目录顺序运行全部用例。当前 46 个用例覆盖 41 个场景。一个场景可以有多种工程练习，一个练习也可覆盖多个场景。报告按用例计分，不能从参考实现通过率推断 Agent 的首次接入成功率。
+在完成上述构建后，使用 `--all` 按目录顺序运行全部用例。当前 47 个用例覆盖 42 个场景。一个场景可以有多种工程练习，一个练习也可覆盖多个场景。报告按用例计分，不能从参考实现通过率推断 Agent 的首次接入成功率。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py baseline --all --report target/reference-all.json
