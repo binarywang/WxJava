@@ -49,8 +49,7 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public String invokeCloudFunction(String env, String name, String body) throws WxErrorException {
-    String cloudEnv = this.wxMaService.getWxMaConfig().getCloudEnv();
-    final String response = this.wxMaService.post(String.format(INVOKE_CLOUD_FUNCTION_URL, cloudEnv, name), body);
+    final String response = this.wxMaService.post(String.format(INVOKE_CLOUD_FUNCTION_URL, env, name), body);
     return GsonParser.parse(response).get("resp_data").getAsString();
   }
 
