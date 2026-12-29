@@ -142,4 +142,9 @@ public class WxCpSchoolServiceImpl implements WxCpSchoolService {
   public WxCpSchoolWatchStatV2 getWatchStatV2(String livingId, String nextCursor) throws WxErrorException {
     return livingStatV2(GET_WATCH_STAT_V2, livingId, nextCursor, WxCpSchoolWatchStatV2.class);
   }
+
+  @Override
+  public WxCpSchoolUnwatchStatV2 getUnwatchStatV2(String livingId, String nextCursor) throws WxErrorException {
+    return livingStatV2(GET_UNWATCH_STAT_V2, livingId, nextCursor, WxCpSchoolUnwatchStatV2.class);
+  }
 }

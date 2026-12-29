@@ -228,4 +228,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideGetWatchStatV2() throws Exception {
     assertSensitiveLogs("school/living/get_watch_stat_v2", "school/living/get_watch_stat_v2");
   }
+
+  @Test
+  public void shouldHideGetUnwatchStatV2() throws Exception {
+    assertSensitiveLogs("school/living/get_unwatch_stat_v2", "school/living/get_unwatch_stat_v2");
+  }
 }

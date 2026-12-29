@@ -157,4 +157,17 @@ public interface WxCpSchoolService {
   default WxCpSchoolWatchStatV2 getWatchStatV2(String livingId, String nextCursor) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现获取观看直播统计V2");
   }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95795">获取未观看直播统计V2</a>。
+   *
+   * @param livingId 直播ID
+   * @param nextCursor 上页返回的游标，首次可传null或"0"
+   * @return 未观看的学生和家长统计，仅包含已关注学校通知的用户，仅当has_more为1时继续翻页
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpSchoolUnwatchStatV2 getUnwatchStatV2(String livingId, String nextCursor) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取未观看直播统计V2");
+  }
 }
