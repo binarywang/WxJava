@@ -127,4 +127,18 @@ public class WxCpMiniAppPayTest {
     assertNull(unpaid.getAmount());
     assertEquals(unpaid.getSceneInfo().getDeviceId(), "d");
   }
+
+  @Test
+  public void closeOrder() throws Exception {
+    String url = HOST + "/cgi-bin/miniapppay/close_order";
+    String request = "{\"mchid\":\"001\",\"out_trade_no\":\"order1\"}";
+    when(cp.post(url, request)).thenReturn("{\"errcode\":0}");
+    service.closeOrder("001", "order1");
+    verify(cp).post(url, request);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsShortOrderId() throws Exception {
+    service.closeOrder("001", "short");
+  }
 }

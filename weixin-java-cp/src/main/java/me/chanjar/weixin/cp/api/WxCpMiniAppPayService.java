@@ -46,4 +46,15 @@ public interface WxCpMiniAppPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMiniAppPayOrder getOrder(String mchId, String outTradeNo) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97324">关闭订单</a>。
+   * 订单生成至少5分钟后才能关单。超时或状态不明时应先查询支付状态。
+   *
+   * @param mchId 二级商户号
+   * @param outTradeNo 待关闭的商户订单号
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  void closeOrder(String mchId, String outTradeNo) throws WxErrorException;
 }

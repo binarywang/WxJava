@@ -116,4 +116,9 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
   public WxCpMiniAppPayOrder getOrder(String mchId, String outTradeNo) throws WxErrorException {
     return post(GET_ORDER, orderKey(mchId, outTradeNo), WxCpMiniAppPayOrder.class);
   }
+
+  @Override
+  public void closeOrder(String mchId, String outTradeNo) throws WxErrorException {
+    post(CLOSE_ORDER, orderKey(mchId, outTradeNo), WxCpBaseResp.class);
+  }
 }

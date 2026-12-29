@@ -2641,5 +2641,8 @@ public interface WxCpApiPathConsts {
 
     /** 查询订单。 */
     String GET_ORDER = "/cgi-bin/miniapppay/get_order";
+
+    /** 关闭订单。 */
+    String CLOSE_ORDER = "/cgi-bin/miniapppay/close_order";
   }
 }
