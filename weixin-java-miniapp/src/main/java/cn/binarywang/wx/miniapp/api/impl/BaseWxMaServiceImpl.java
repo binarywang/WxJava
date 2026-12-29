@@ -170,6 +170,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaSearchService searchService = new WxMaSearchServiceImpl(this);
   private final WxMaRedPacketCoverService redPacketCoverService = new WxMaRedPacketCoverServiceImpl(this);
   private final WxMaStudentService studentService = new WxMaStudentServiceImpl(this);
+  private final WxMaB2bStoreAssistantService b2bStoreAssistantService = new WxMaB2bStoreAssistantServiceImpl(this);
   private final WxMaServiceMarketService serviceMarketService = new WxMaServiceMarketServiceImpl(this);
   private final WxMaTradeGuaranteeService tradeGuaranteeService = new WxMaTradeGuaranteeServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
@@ -499,6 +500,12 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/wxa/getvoipsign?")
       || uri.endsWith("/tcb/describesmsrecords")
       || uri.endsWith("/tcb/describeextensionuploadinfo")
+      || uri.endsWith("/wxa/business/retailbusinessapply")
+      || uri.endsWith("/wxa/business/batchcreateretail")
+      || uri.endsWith("/wxa/business/getretailinfo")
+      || uri.endsWith("/wxa/business/getretailopenidlist")
+      || uri.endsWith("/wxa/business/retailnotifybusiness")
+      || uri.endsWith("/wxa/business/getretailmessagelist")
       || uri.contains("/xpay/query_subscribe_contract?")
       || uri.contains("/xpay/send_subscribe_pre_payment?")
       || uri.contains("/xpay/submit_subscribe_pay_order?")
@@ -1243,5 +1250,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaStudentService getStudentService() {
     return studentService;
+  }
+
+  @Override
+  public WxMaB2bStoreAssistantService getB2bStoreAssistantService() {
+    return b2bStoreAssistantService;
   }
 }

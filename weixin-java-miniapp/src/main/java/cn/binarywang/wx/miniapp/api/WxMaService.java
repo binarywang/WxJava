@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaNearbyPoiServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaServiceMarketServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaTradeGuaranteeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaB2bStoreAssistantServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaRedPacketCoverServiceImpl;
@@ -798,5 +799,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaStudentService getStudentService() {
     return new WxMaStudentServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序 B2b 门店助手与消息通知服务
+   */
+  default WxMaB2bStoreAssistantService getB2bStoreAssistantService() {
+    return new WxMaB2bStoreAssistantServiceImpl(this);
   }
 }

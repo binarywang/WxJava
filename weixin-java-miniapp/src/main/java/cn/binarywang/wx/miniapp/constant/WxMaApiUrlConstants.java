@@ -1458,4 +1458,29 @@ public class WxMaApiUrlConstants {
     String QUICK_CHECK_STUDENT_IDENTITY_URL =
         "https://api.weixin.qq.com/intp/quickcheckstudentidentity";
   }
+
+  /** 小程序 B2b 门店助手服务。 */
+  public interface B2bStoreAssistant {
+    /** 申请开通门店助手功能权限。 */
+    String RETAIL_BUSINESS_APPLY_URL =
+        "https://api.weixin.qq.com/wxa/business/retailbusinessapply";
+
+    /** 预录入门店信息。 */
+    String BATCH_CREATE_RETAIL_URL = "https://api.weixin.qq.com/wxa/business/batchcreateretail";
+
+    /** 查询门店信息。 */
+    String GET_RETAIL_INFO_URL = "https://api.weixin.qq.com/wxa/business/getretailinfo";
+
+    /** 全量授权门店查询。 */
+    String GET_RETAIL_OPENID_LIST_URL =
+        "https://api.weixin.qq.com/wxa/business/getretailopenidlist";
+
+    /** 下发门店助手模板消息。 */
+    String RETAIL_NOTIFY_BUSINESS_URL =
+        "https://api.weixin.qq.com/wxa/business/retailnotifybusiness";
+
+    /** 消息效果数据查询。 */
+    String GET_RETAIL_MESSAGE_LIST_URL =
+        "https://api.weixin.qq.com/wxa/business/getretailmessagelist";
+  }
 }
