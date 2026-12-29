@@ -18,7 +18,7 @@ jobs:
   verify:
     if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -45,6 +45,32 @@ jobs:
         run: python3 -B scripts/ai-docs/check_releases.py
       - name: Run exported MockMvc projects on Spring Boot 2 and 3
         run: python3 -B scripts/ai-docs/check_standalone.py
+      - name: Verify isolated exports and audit their build inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p target/isolated
+          failed=0
+          verify_exports() {
+            local prefix="target/isolated/$1"
+            shift
+            local command=(python3 -B scripts/ai-docs/check_standalone.py --isolated "$@")
+            "${command[@]}" --report "$prefix.jsonl" || failed=1
+            "${command[@]}" --require-current --audit "$prefix.jsonl" | tee "$prefix.json" || failed=1
+          }
+          verify_exports flows-8-testng --java-target 8 --test-framework testng \
+            --flow multi-tenant+miniapp-phone --flow pay-refund-notify+mp-subscribe
+          verify_exports cases-17-junit5 --java-target 17 --test-framework junit5 \
+            --case miniapp-login --case shared-redis
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('target/isolated/*.jsonl') != ''
+        with:
+          name: wxjava-isolated-evaluation
+          path: |
+            target/isolated/*.jsonl
+            target/isolated/*.json
+          if-no-files-found: error
       - name: Verify all reference integrations and scenario coverage
         run: python3 -B scripts/ai-docs/evaluate.py baseline --all --report-dir target
       - uses: actions/upload-artifact@v4

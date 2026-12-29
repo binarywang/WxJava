@@ -138,6 +138,17 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 17 --tes
 - 每轮检查实际依赖、自动选择版本后的导出内容、编译预检、字节码目标、Surefire 测试数量和接入审查结果。Spring MVC 模板还要求 Starter 装配测试执行一次。原生配置模板不引入 Spring Boot。
 - `--report` 指向已有目录下的新文件，每完成一项写入一行 JSON。用 `scenario`、`javaTarget`、`testFramework` 定位组合。成功行含测试数量，失败行含异常类别，详细原因查对应的控制台输出。单项失败后继续其他场景，最终以非零状态退出。中断时未写入的组合仍待验证。复跑时换用新文件名，保留原始记录。
 
+#### 在 CI 中定位独立工程失败
+
+[AI docs 工作流](../../.github/workflows/ai-docs-check.yml)在合并工程检查通过后，额外构建下列 4 个独立工程。这样可以发现单独导出时缺少依赖、配置或测试文件的问题。该抽查不代表全部场景的回归结果。
+
+| 报告文件名前缀 | 环境 | 独立工程 |
+| --- | --- | --- |
+| `flows-8-testng` | Java 8、TestNG | 多租户登录后绑定手机号、退款回调后发送公众号订阅通知 |
+| `cases-17-junit5` | Java 17、JUnit 5 | 小程序登录、原生 Java 用 Redis 共享公众号令牌 |
+
+下载构件 `wxjava-isolated-evaluation`，查看同名前缀的 `.jsonl` 构建记录和 `.json` 严格核对结果。第一组失败后仍会尝试第二组，任一组构建或核对失败都会使该步骤失败。按 [核对独立工程报告](#核对独立工程报告) 中的 `issues[].retry` 单独复测。若步骤在写出记录前中断，请查看工作流日志。
+
 ### 逐条验证组合流程
 
 用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和两步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对 `review.flowTest` 对应的测试类、源码及 4 个方法的执行记录。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
