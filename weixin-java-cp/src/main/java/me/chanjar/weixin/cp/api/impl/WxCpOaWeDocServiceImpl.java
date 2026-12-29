@@ -509,29 +509,39 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   @Override
   public WxCpDocSmartSheetWebhookResult smartSheetWebhookAddRecords(
       String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
-    if (StringUtils.isBlank(webhookUrl)) {
-      throw new IllegalArgumentException("webhookUrl 不能为空");
-    }
-    String trimmedUrl = webhookUrl.trim();
-    if (!trimmedUrl.startsWith("https://") && !trimmedUrl.startsWith("http://")) {
-      throw new IllegalArgumentException("webhookUrl 格式不合法");
-    }
     if (request == null || request.getAddRecords() == null || request.getAddRecords().isEmpty()) {
       throw new IllegalArgumentException("add_records 不能为空");
     }
-    try {
-      String responseContent = this.cpService.postWithoutToken(trimmedUrl, request.toJson());
-      return WxCpDocSmartSheetWebhookResult.fromJson(responseContent);
-    } catch (WxErrorException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    } catch (RuntimeException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    }
+    return executeSmartSheetWebhook(webhookUrl, request);
   }
 
   @Override
   public WxCpDocSmartSheetWebhookResult smartSheetWebhookAddRecordsByKey(
       String key, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    return smartSheetWebhookAddRecords(buildSmartSheetWebhookUrlByKey(key), request);
+  }
+
+  @Override
+  public WxCpDocSmartSheetWebhookResult smartSheetWebhookUpdateRecords(
+      String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    if (request == null || request.getUpdateRecords() == null || request.getUpdateRecords().isEmpty()) {
+      throw new IllegalArgumentException("update_records 不能为空");
+    }
+    for (WxCpDocSmartSheetWebhookRequest.UpdateRecord record : request.getUpdateRecords()) {
+      if (record == null || StringUtils.isBlank(record.getRecordId())) {
+        throw new IllegalArgumentException("update_records.record_id 不能为空");
+      }
+    }
+    return executeSmartSheetWebhook(webhookUrl, request);
+  }
+
+  @Override
+  public WxCpDocSmartSheetWebhookResult smartSheetWebhookUpdateRecordsByKey(
+      String key, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    return smartSheetWebhookUpdateRecords(buildSmartSheetWebhookUrlByKey(key), request);
+  }
+
+  private String buildSmartSheetWebhookUrlByKey(String key) {
     if (StringUtils.isBlank(key)) {
       throw new IllegalArgumentException("webhook key 不能为空");
     }
@@ -542,7 +552,25 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
       throw new IllegalStateException("UTF-8 编码不可用", e);
     }
     String baseUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_WEBHOOK);
-    String webhookUrl = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "key=" + encodedKey;
-    return smartSheetWebhookAddRecords(webhookUrl, request);
+    return baseUrl + (baseUrl.contains("?") ? "&" : "?") + "key=" + encodedKey;
+  }
+
+  private WxCpDocSmartSheetWebhookResult executeSmartSheetWebhook(
+      String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(webhookUrl)) {
+      throw new IllegalArgumentException("webhookUrl 不能为空");
+    }
+    String trimmedUrl = webhookUrl.trim();
+    if (!trimmedUrl.startsWith("https://") && !trimmedUrl.startsWith("http://")) {
+      throw new IllegalArgumentException("webhookUrl 格式不合法");
+    }
+    try {
+      String responseContent = this.cpService.postWithoutToken(trimmedUrl, request.toJson());
+      return WxCpDocSmartSheetWebhookResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

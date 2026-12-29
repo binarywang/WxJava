@@ -11,8 +11,8 @@ import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 /**
- * 智能表格工作表 Webhook 添加记录请求（/cgi-bin/wedoc/smartsheet/webhook）.
- * 官方文档: https://developer.work.weixin.qq.com/document/path/101240
+ * 智能表格工作表 Webhook 添加/更新记录请求（/cgi-bin/wedoc/smartsheet/webhook）.
+ * 官方文档: https://developer.work.weixin.qq.com/document/path/101240, https://developer.work.weixin.qq.com/document/path/101241
  *
  * @author Binary Wang
  */
@@ -23,10 +23,16 @@ public class WxCpDocSmartSheetWebhookRequest implements Serializable {
   private static final long serialVersionUID = 1L;
 
   /**
-   * 需要添加的记录的具体内容组成的列表，必填.
+   * 需要添加的记录的具体内容组成的列表（添加记录时必填）.
    */
   @SerializedName("add_records")
   private List<AddRecord> addRecords;
+
+  /**
+   * 需要更新的记录组成的列表（更新记录时必填）.
+   */
+  @SerializedName("update_records")
+  private List<UpdateRecord> updateRecords;
 
   /**
    * 序列化为 JSON 字符串.
@@ -60,6 +66,43 @@ public class WxCpDocSmartSheetWebhookRequest implements Serializable {
      * @return 当前 AddRecord 实例
      */
     public AddRecord putValue(String fieldId, Object value) {
+      if (this.values == null) {
+        this.values = new LinkedHashMap<>();
+      }
+      this.values.put(fieldId, value);
+      return this;
+    }
+  }
+
+  /**
+   * 单条待更新记录.
+   */
+  @Getter
+  @Setter
+  @Accessors(chain = true)
+  public static class UpdateRecord implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 记录 ID，必填.
+     */
+    @SerializedName("record_id")
+    private String recordId;
+
+    /**
+     * 记录的具体内容，key 为字段 ID，value 对应各类字段单元格值.
+     */
+    @SerializedName("values")
+    private Map<String, Object> values;
+
+    /**
+     * 设置指定字段 ID 的单元格值.
+     *
+     * @param fieldId 字段 ID
+     * @param value   单元格值（String / Double / Boolean / List 等官方支持格式）
+     * @return 当前 UpdateRecord 实例
+     */
+    public UpdateRecord putValue(String fieldId, Object value) {
       if (this.values == null) {
         this.values = new LinkedHashMap<>();
       }

@@ -778,4 +778,34 @@ public interface WxCpOaWeDocService {
       String key, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持通过 Webhook Key 向智能表格添加记录");
   }
+
+  /**
+   * 通过工作表 Webhook 地址更新智能表格记录（无需 access_token）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101241">智能表格工作表Webhook-更新记录</a></p>
+   *
+   * @param webhookUrl 工作表开启「接收外部数据」获取到的完整 Webhook 地址
+   * @param request    待更新记录请求参数（须含 update_records 与非空 record_id）
+   * @return 更新成功的记录结果
+   * @throws IllegalArgumentException webhookUrl 或 request 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败或网络异常
+   */
+  default WxCpDocSmartSheetWebhookResult smartSheetWebhookUpdateRecords(
+      String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持通过 Webhook 更新智能表格记录");
+  }
+
+  /**
+   * 通过工作表 Webhook Key 更新智能表格记录（无需 access_token）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101241">智能表格工作表Webhook-更新记录</a></p>
+   *
+   * @param key     工作表 Webhook 地址中的 key 参数
+   * @param request 待更新记录请求参数（须含 update_records 与非空 record_id）
+   * @return 更新成功的记录结果
+   * @throws IllegalArgumentException key 或 request 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败或网络异常
+   */
+  default WxCpDocSmartSheetWebhookResult smartSheetWebhookUpdateRecordsByKey(
+      String key, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持通过 Webhook Key 更新智能表格记录");
+  }
 }

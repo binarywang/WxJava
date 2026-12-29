@@ -12,8 +12,8 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 /**
- * 智能表格工作表 Webhook 添加记录响应（/cgi-bin/wedoc/smartsheet/webhook）.
- * 官方文档: https://developer.work.weixin.qq.com/document/path/101240
+ * 智能表格工作表 Webhook 添加/更新记录响应（/cgi-bin/wedoc/smartsheet/webhook）.
+ * 官方文档: https://developer.work.weixin.qq.com/document/path/101240, https://developer.work.weixin.qq.com/document/path/101241
  *
  * @author Binary Wang
  */
@@ -28,6 +28,12 @@ public class WxCpDocSmartSheetWebhookResult extends WxCpBaseResp implements Seri
    */
   @SerializedName("add_records")
   private List<CommonRecord> addRecords;
+
+  /**
+   * 更新成功的记录详情列表.
+   */
+  @SerializedName("update_records")
+  private List<CommonRecord> updateRecords;
 
   public static WxCpDocSmartSheetWebhookResult fromJson(String json) {
     return WxCpGsonBuilder.create().fromJson(json, WxCpDocSmartSheetWebhookResult.class);

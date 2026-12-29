@@ -130,4 +130,60 @@ public class WxCpSmartSheetWebhookTest {
       assertFalse(e.getMessage().contains("SECRET_KEY_002"));
     }
   }
+
+  @Test
+  public void shouldUpdateRecordsViaWebhookUrlAndByKey() throws Exception {
+    String webhookUrl = "https://qyapi.weixin.qq.com/cgi-bin/wedoc/smartsheet/webhook?key=WEBHOOK_KEY_UPD";
+    String mockResponse = "{"
+      + "\"errcode\":0,\"errmsg\":\"ok\","
+      + "\"update_records\":[{"
+      + "  \"record_id\":\"REC_UPD_1\","
+      + "  \"values\":{\"FIELD_TEXT\":[{\"type\":\"text\",\"text\":\"更新后内容\"}]}"
+      + "}]"
+      + "}";
+    when(cp.postWithoutToken(eq(webhookUrl), anyString())).thenReturn(mockResponse);
+
+    WxCpDocSmartSheetWebhookRequest request = new WxCpDocSmartSheetWebhookRequest()
+      .setUpdateRecords(Collections.singletonList(
+        new WxCpDocSmartSheetWebhookRequest.UpdateRecord()
+          .setRecordId("REC_UPD_1")
+          .putValue("FIELD_TEXT", Collections.singletonList(
+            new WxCpDocSmartSheetWebhookRequest.CellTextValue()
+              .setType(WxCpDocSmartSheetWebhookRequest.CellTextValue.TYPE_TEXT)
+              .setText("更新后内容")))));
+
+    WxCpDocSmartSheetWebhookResult result = new WxCpOaWeDocServiceImpl(cp)
+      .smartSheetWebhookUpdateRecords(webhookUrl, request);
+
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(cp).postWithoutToken(eq(webhookUrl), bodyCaptor.capture());
+    JsonObject sent = GsonParser.parse(bodyCaptor.getValue());
+    JsonArray sentRecords = sent.getAsJsonArray("update_records");
+    assertEquals(sentRecords.size(), 1);
+    assertEquals(sentRecords.get(0).getAsJsonObject().get("record_id").getAsString(), "REC_UPD_1");
+    assertEquals(sentRecords.get(0).getAsJsonObject().getAsJsonObject("values")
+      .getAsJsonArray("FIELD_TEXT").get(0).getAsJsonObject().get("text").getAsString(), "更新后内容");
+    assertTrue(result.success());
+    assertEquals(result.getUpdateRecords().size(), 1);
+    assertEquals(result.getUpdateRecords().get(0).getRecordId(), "REC_UPD_1");
+
+    String expectedByKeyUrl = "https://api.test/cgi-bin/wedoc/smartsheet/webhook?key=k%3D2";
+    when(cp.postWithoutToken(eq(expectedByKeyUrl), anyString()))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"update_records\":[]}");
+    WxCpDocSmartSheetWebhookResult byKeyResult = new WxCpOaWeDocServiceImpl(cp)
+      .smartSheetWebhookUpdateRecordsByKey("k=2", request);
+    verify(cp).postWithoutToken(eq(expectedByKeyUrl), anyString());
+    assertTrue(byKeyResult.success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void shouldRejectUpdateRecordWithoutRecordId() throws Exception {
+    WxCpDocSmartSheetWebhookRequest badRequest = new WxCpDocSmartSheetWebhookRequest()
+      .setUpdateRecords(Collections.singletonList(
+        new WxCpDocSmartSheetWebhookRequest.UpdateRecord()
+          .setRecordId("  ")
+          .putValue("FIELD_1", "v")));
+    new WxCpOaWeDocServiceImpl(cp).smartSheetWebhookUpdateRecords(
+      "https://qyapi.weixin.qq.com/cgi-bin/wedoc/smartsheet/webhook?key=K1", badRequest);
+  }
 }
