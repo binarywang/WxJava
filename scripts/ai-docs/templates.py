@@ -18,6 +18,7 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
+  (("pay-order-query", "pay-notify"), "PaymentStatusTest", "已有扫码支付，只接查单和通知"),
   (("pay-jsapi", "pay-notify"), "BoundCheckoutTest", "已有公众号 OpenID，只接 JSAPI 下单和支付通知，普通商户 V3，只收款"),
   (("mp-oauth", "pay-jsapi", "pay-notify"), "MpCheckoutTest", "公众号网页授权后下单支付，境内普通商户 V3，只收款"),
   (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付，境内普通商户 V3，不退款，不分账"),

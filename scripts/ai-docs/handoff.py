@@ -262,6 +262,8 @@ def handoff(result, *, env_checklist=False):
           label, cases = "登录到 JSAPI 下单及通知入账", "跨应用身份、订单归属、金额核对和重复通知"
         elif key == "eventIsolationTest":
           label, cases = "支付与退款事件隔离", "同号单据、多笔部分退款、乱序和重复回调"
+        elif step["scenario"] == "pay-order-query":
+          label, cases = "只读查单与通知入账", "订单权限、延迟通知、交易号冲突和并发去重"
         elif step["scenario"] == "cp-oauth":
           label, cases = "企业微信网页授权到应用消息发送", "跨会话授权、应用切换和重复发送"
         elif step["scenario"] == "multi-tenant":

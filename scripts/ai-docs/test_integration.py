@@ -458,6 +458,37 @@ class IntegrationTests(unittest.TestCase):
           with self.assertRaisesRegex(ValueError, "所选版本缺少支付"):
             plan(root, None, None, topic, selected)
 
+  def test_jsapi_query_and_payment_reports_track_their_own_services(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      scenarios = ["pay-jsapi", "pay-order-query", "pay-notify"]
+      export_template(compose(ROOT, scenarios, maven_sdk="4.8.7.B"), project)
+      xml = project / "target/surefire-reports/TEST-Payment.xml"
+      xml.parent.mkdir(parents=True)
+      cases = []
+      for name in ("BoundCheckoutTest", "PaymentStatusTest"):
+        test = project / f"src/test/java/example/wxjava/{name}.java"
+        methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
+        self.assertEqual(len(methods), 4)
+        cases.extend(f'<testcase classname="example.wxjava.{name}" name="{method}"/>' for method in methods)
+      xml.write_text("<testsuite>" + "".join(cases) + "</testsuite>")
+
+      def review():
+        answers = dict(merchant="direct", channel="jsapi-query", refund="no", sharing="no")
+        result = plan(ROOT, project, None, "payment", answers, review=True, with_snapshot=True)
+        self.assertIn("只读查单与通知入账", handoff(result)["markdown"])
+        gaps = result["snapshot"]["scenarios"]
+        return gaps["pay-jsapi"]["gaps"]["checkoutTest"], gaps["pay-order-query"]["gaps"]["flowTest"]
+
+      self.assertEqual(review(), (0, 0))
+      for stem, expected in (("PayJsapi", (1, 0)), ("PayOrderQuery", (0, 1)), ("PayNotify", (1, 1))):
+        service = project / f"src/main/java/example/wxjava/{stem}Service.java"
+        before = service.stat().st_mtime_ns
+        later = xml.stat().st_mtime_ns + 1000000000
+        os.utime(service, ns=(later, later))
+        self.assertEqual(review(), expected, stem)
+        os.utime(service, ns=(before, before))
+
   def test_existing_scan_checkout_followups_do_not_create_a_new_order(self):
     for operation, phrases in {
         "pay-order-query": ("已有 Native 扫码支付，只查订单状态", "扫码支付已经下单，只需要查单",

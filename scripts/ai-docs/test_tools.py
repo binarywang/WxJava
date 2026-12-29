@@ -442,7 +442,7 @@ class LoginTest {
     pairs = {tuple(item for item in option[1:] if not item.startswith("!")) for option in login.values()}
     expected = {pair for pair in pairs if len(pair) == 2}
     payment = json.loads((decisions / "payment.json").read_text())["steps"]
-    for channel in ("miniapp", "wechat", "jsapi-bound"):
+    for channel in ("miniapp", "wechat", "jsapi-bound", "existing"):
       steps = payment["channel"]["options"][channel][1:]
       expected.add((*[step for step in steps if not step.startswith("!")], "pay-notify"))
     callbacks = payment["merchant"]["options"]["direct-callbacks"]
@@ -694,7 +694,8 @@ class LoginTest {
       self.assertEqual(result["paths"].count(isolation), 1)
       self.assertTrue((destination / isolation).is_file())
       self.assertIn("src/test/java/example/wxjava/MiniappCheckoutTest.java", result["paths"])
-      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 3)
+      self.assertIn("src/test/java/example/wxjava/PaymentStatusTest.java", result["paths"])
+      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 4)
       self.assertEqual(len(list(destination.rglob("*Controller.java"))), len(scenarios))
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)

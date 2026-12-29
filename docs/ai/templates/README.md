@@ -129,7 +129,7 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-order-que
   pay-refund-query pay-refund-notify --dest target/checkout-example
 ```
 
-MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-order-query","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 21 个场景 Java 文件、2 个组合测试文件（小程序收款和支付退款事件隔离）和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
+MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-order-query","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 21 个场景 Java 文件、3 个组合测试文件（小程序收款、只读查单与通知入账、支付退款事件隔离）和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
 同时选择 `cp-oauth` 和 `cp-message` 时，`all` 和 `test` 附带 [CpOauthMessageTest](flows/CpOauthMessageTest.java)。按[企业微信组合流程](../workflows.md#企业微信网页授权后发送应用消息)分别验证登录身份与发送权限。
 

@@ -186,6 +186,8 @@ python3 -B scripts/ai-docs/wxjava.py template pay-order-query pay-notify \
 mvn -f target/payment-status/pom.xml test
 ```
 
+[PaymentStatusTest](templates/flows/PaymentStatusTest.java) 用同一笔订单验证查单与通知。先查到 `SUCCESS` 时，账本仍应等待金额匹配的通知。通知先到时，后续查单必须核对已记录的交易号。重复通知只能入账一次，其他用户不能读取已支付订单。测试使用模拟的 SDK 响应和内存账本，联调时另验真实签名、数据库并发去重和通知丢失时的对账流程。
+
 MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":"direct","channel":"existing","refund":"no","sharing":"no"}}`。两个步骤共用一个支付 Starter。只读查单先核对当前用户的订单权限，通知通过核验后幂等入账。导出的工程不创建订单，通知 URL 仍由原下单系统指定，需要确认网关能把通知转发到新接口。
 
 ### 区分支付回调和用户通知

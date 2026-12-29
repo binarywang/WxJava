@@ -526,6 +526,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     followups = await self.call(session, "get_example", scenario=selection[0], include_scenarios=selection[1:],
                                 template="all", maven_sdk="4.8.7.B")
     self.assertEqual(followups["scenarios"], pair)
+    flow, = [row for row in followups["files"] if row["path"].endswith("/PaymentStatusTest.java")]
+    self.assertEqual(flow["content"].count("@Test"), 4)
     self.assertEqual(followups["starters"], ["wx-java-pay-spring-boot-starter"])
     main = "".join(row["content"] for row in followups["files"] if row["path"].startswith("src/main/"))
     self.assertNotIn("createOrderV3", main)
