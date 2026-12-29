@@ -34,6 +34,7 @@ CONFIGURATION_ADVICE = {
   "invalidProxyHost": "代理主机应只包含主机名或地址，去掉协议、认证信息、端口和路径",
   "invalidMpAesKey": "核对公众号后台的 EncodingAESKey，标准 Base64 解码后应为 32 字节。通过环境变量注入，勿记录密钥",
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
+  "checkoutAppIdMismatch": "核对生效配置，按支付 AppID 读取当前用户的 OpenID，勿跨应用复用",
   "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
@@ -111,6 +112,30 @@ def collect_flow(flow, relative, raw):
                "fixture": "matched" if matched else "modified"})
 
 
+def checkout_login_key(scenarios, bindings):
+  if "pay-jsapi" not in scenarios or "wx.pay.appid" not in bindings:
+    return None
+  for identity, key in (("miniapp-login", "wx.miniapp.appid"), ("mp-oauth", "wx.mp.app-id")):
+    if identity in scenarios and key.replace("-", "") in bindings:
+      return key
+  return None
+
+
+def compare_checkout_ids(documents, login_key, relative, evidence):
+  for entries in documents.values():
+    payment = entries.get("wx.pay.appid")
+    login = entries.get(login_key.replace("-", ""))
+    if not payment or not login:
+      continue
+    if not all(value and re.fullmatch(r"[A-Za-z0-9_-]+", value) for value in (payment[0], login[0])):
+      continue
+    if payment[0] != login[0]:
+      evidence.setdefault("checkoutMismatch", {
+        "key": "wx.pay.app-id", "code": "checkoutAppIdMismatch", "scope": payment[2],
+        "file": relative.as_posix(), "line": payment[1], "relatedKey": login_key, "relatedLine": login[1]})
+      return
+
+
 def collect(path, relative, scenarios, evidence, startup, is_test):
   if path.suffix != ".java":
     if path.name == "lombok.config" and not is_test:
@@ -120,12 +145,18 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
       try:
         # Keep comparisons local to this file. Never put account names or scalar values in the report.
         tenant_ids = {}
+        login_key = checkout_login_key(scenarios, evidence["guideBindings"]) if startup else None
+        checkout_ids = {}
         for key, line, value, scope, document in configuration_entries(path):
           if not key.startswith("wx."):
             continue
           location = {"file": relative.as_posix(), "line": line}
           if startup and re.fullmatch(r"wx\.(?:ma|mp)\.apps\.[^.]+\.appid", key):
             tenant_ids[document, key] = (value, line, scope)
+          if login_key and key in ("wx.pay.appid", login_key.replace("-", "")):
+            entries = checkout_ids.setdefault(document, {})
+            # Duplicate declarations have ambiguous precedence.
+            entries[key] = None if key in entries else (value, line, scope)
           # The startup module is visited before all included builds.
           if not startup and key in evidence["keys"]:
             continue
@@ -135,6 +166,8 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
           if code:
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
+        if login_key:
+          compare_checkout_ids(checkout_ids, login_key, relative, evidence)
         seen = {}
         for (document, key), (value, line, scope) in tenant_ids.items():
           if not value or not re.fullmatch(r"[a-zA-Z0-9_-]+|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}", value):
@@ -515,6 +548,10 @@ def summarize(step, dependency, evidence, resolved):
       if check["code"] == "invalidAgentId" and dependency.get("agentIdType"):
         advice = f"实际 Starter 元数据类型为 {dependency['agentIdType']}，核对应用 AgentId 的十进制数值范围"
       checks.append({"key": name, **check, "next": advice})
+  if step["scenario"] == "pay-jsapi" and "checkoutMismatch" in evidence and "wx.pay.app-id" in relevant:
+    mismatch = evidence["checkoutMismatch"]
+    advice = CONFIGURATION_ADVICE[mismatch["code"]]
+    checks.append({**mismatch, "next": f"与同一文档的 {mismatch['relatedKey']} 不一致。{advice}"})
   if checks:
     review["configurationChecks"] = checks
     pending.append("按 configurationChecks 核实配置来源与属性绑定，修正后重跑启动测试")

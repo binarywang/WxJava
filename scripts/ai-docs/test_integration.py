@@ -3478,6 +3478,61 @@ public class DeliveryTest {
         config.write_text("wx.cp.corpId=private-value\nwx.cp.corpSecret=private-value\nwx.cp.agentId=" + value)
         self.assertEqual(bool(run()["steps"][0]["review"].get("configurationChecks")), bad)
 
+  def test_checkout_app_ids_match_within_one_startup_document(self):
+    for channel, identity, login_key in (("miniapp", "miniapp-login", "wx.miniapp.appid"),
+                                         ("wechat", "mp-oauth", "wx.mp.app-id")):
+      with self.subTest(channel=channel), tempfile.TemporaryDirectory() as tmp:
+        app = Path(tmp) / "shop"
+        export_template(compose(ROOT, [identity, "pay-jsapi", "pay-notify"], maven_sdk="4.8.7.B"), app)
+        config = app / "src/main/resources/application-wxjava.yaml"
+        sample = config.read_text()
+        answers = dict(merchant="direct", channel=channel, refund="no", sharing="no")
+
+        def review(baseline=None):
+          result = plan(ROOT, app, None, "payment", answers, review=True, with_snapshot=True, baseline=baseline)
+          for private in ("privateLogin", "privatePay"):
+            self.assertNotIn(private, json.dumps(result) + handoff(result)["markdown"])
+          return result
+
+        initial = review()
+        self.assertNotIn("configurationChecks", initial["steps"][1]["review"])
+        login_var = "${WX_MA_APP_ID}" if channel == "miniapp" else "${WX_MP_APP_ID}"
+        config.write_text(sample.replace(login_var, "'privateLogin'").replace("${WX_PAY_APP_ID}", "privatePay"))
+        broken = review(initial["snapshot"])
+        login, order, notice = broken["steps"]
+        self.assertNotIn("configurationChecks", login["review"])
+        self.assertNotIn("configurationChecks", notice["review"])
+        issue, = order["review"]["configurationChecks"]
+        self.assertEqual((issue["code"], issue["key"], issue["relatedKey"]),
+                         ("checkoutAppIdMismatch", "wx.pay.app-id", login_key))
+        self.assertEqual(issue["scope"], "profile")
+        lines = config.read_text().splitlines()
+        self.assertIn("privatePay", lines[issue["line"] - 1])
+        self.assertIn("privateLogin", lines[issue["relatedLine"] - 1])
+        self.assertIn(login_key + " 不一致", handoff(broken)["markdown"])
+        self.assertIn("configurationChecks", [r["metric"] for r in broken["incremental"]["regressions"]])
+        single = plan(ROOT, app, None, "pay-jsapi", {}, review=True)
+        self.assertNotIn("configurationChecks", single["steps"][0]["review"])
+        config.write_text(config.read_text().replace("privatePay", "privateLogin"))
+        fixed = review(broken["snapshot"])
+        self.assertIn("configurationChecks", [r["metric"] for r in fixed["incremental"]["improvements"]])
+        config.unlink()
+        config = app / "src/main/resources/application.properties"
+        alias = login_key.replace("app-id", "appId")
+        for text in (f"wx.pay.appId=privatePay\n#---\n{alias}=privateLogin",
+                     f"wx.pay.appId=privatePay\n{alias}=${{CUSTOM_APP}}",
+                     f"wx.pay.appId=privatePay\n{alias}=privateLogin\n{alias}=privatePay"):
+          config.write_text(text)
+          self.assertNotIn("configurationChecks", review()["steps"][1]["review"])
+        separate = config.with_name("application-stage.yml")
+        separate.write_text(f"{alias}: privateLogin")
+        config.write_text("wx.pay.appId=privatePay")
+        self.assertNotIn("configurationChecks", review()["steps"][1]["review"])
+        separate.unlink()
+        config.write_text(f"wx.pay.appId=privatePay\n{alias}=privateLogin")
+        issue, = review()["steps"][1]["review"]["configurationChecks"]
+        self.assertEqual((issue["scope"], issue["line"], issue["relatedLine"]), ("project", 1, 2))
+
   def test_multi_tenant_app_ids_are_checked_per_document_without_disclosure(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
