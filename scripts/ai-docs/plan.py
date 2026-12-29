@@ -441,6 +441,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   # A scenario ID pins a guide. Only infer the account mode for unqualified login requests.
   infer_login = topic not in catalog and not re.search(
     r"单账号|单租户|单个小程序|(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)", normalized(topic))
+  encrypted_mp = bool(re.search(r"安全模式|兼容模式|加密|加解密|解密|msgsignature|encodingaeskey", normalized(topic)))
   topic = route(root, topic, catalog)
   if isinstance(topic, dict):
     if "answers" not in topic:
@@ -544,6 +545,16 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       module = "ma"
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
+      if name == "mp-message" and encrypted_mp:
+        source = docs / "templates/mp-message/MpMessageService.java"
+        if not available(root, name) or "requireEncryption()" not in source.read_text(encoding="utf-8"):
+          raise ValueError("所选版本没有公众号加密回调模板，勿套用明文示例")
+        notes.append("在 Inbox 中覆盖 requireEncryption() 返回 true。配置公众号 token 和 EncodingAESKey，"
+                     "加密 POST 使用 msg_signature，校验解密后的目标原始 ID，禁止回退明文。")
+        item = dependencies[module]
+        if item.get("configurationExample"):
+          item["configurationExample"] = item["configurationExample"].replace(
+            "    token: ${WX_MP_TOKEN}", "    token: ${WX_MP_TOKEN}\n    aes-key: ${WX_MP_AES_KEY}")
       if name == "http-proxy" and dependencies[module]["artifact"] == starter_for("mp"):
         proxy_page = (docs / "scenarios/http-proxy.md").read_text(encoding="utf-8")
         proxy = re.search(r"^```yaml\n(wx:\n  mp:\n.*?)^```$", proxy_page, re.M | re.S)
@@ -581,7 +592,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       page = tenant_guide(page, item["artifact"])
     elif name == "multi-account":
       page = account_guide(page, item["artifact"])
-    test = (preflight(root, local, name, tenant_artifact=item["artifact"] or "")
+    template = "main" if name == "mp-message" and encrypted_mp else ""
+    test = (preflight(root, local, name, template=template, tenant_artifact=item["artifact"] or "")
             if verify and local else {"status": "unchecked"})
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
     strategy = compatibility(local, version, item, name, test, examples)
@@ -636,6 +648,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if name in specs or (name in NATIVE_TEMPLATES and available(root, name)
                          and (item["artifact"] == "weixin-java-mp" or registry)):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
+      if name == "mp-message" and encrypted_mp:
+        step["template"]["integration"] += "。覆盖 requireEncryption() 返回 true，单账号 Starter 追加 wx.mp.aes-key"
+        step["examples"] = []  # The guide's minimal snippet handles only plaintext.
       if name == "website-login":
         step["template"]["configurationExample"] = website_config
       package = evidence.get("packageSelection", {}).get("javaPackage")

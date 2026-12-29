@@ -552,6 +552,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("WxMpService", startup["content"])
     self.assertEqual(standalone["maven"]["sdkVersion"], (ROOT / "target/ai-reference/version.txt").read_text().strip())
     self.assertIn("wx-java-miniapp-spring-boot-starter", standalone["files"][-1]["content"])
+    secure = await self.call(session, "plan_integration", topic="公众号安全模式回调", answers={})
+    self.assertFalse(secure["steps"][0]["examples"])
+    self.assertIn("requireEncryption", secure["steps"][0]["template"]["integration"])
     welcome = await self.call(session, "plan_integration", topic="公众号关注后自动回复", answers={})
     self.assertIn("welcomeOnce", welcome["steps"][0]["template"]["integration"])
     request = "给公众号粉丝发送消息"

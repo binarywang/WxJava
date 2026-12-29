@@ -1038,6 +1038,33 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase), self.assertRaises(ValueError):
         plan(ROOT, None, None, phrase, {})
 
+  def test_mp_encrypted_callbacks_require_aes_key_and_hide_plain_example(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      folder = Path(tmp) / "app"
+      export_template(compose(ROOT, ["mp-message"], maven_sdk="4.8.7.B"), folder)
+      for phrase in ("公众号安全模式回调", "公众号加密消息", "公众号回调使用安全模式", "公众号安全模式自动回复",
+                     "公众号兼容模式回调", "公众号消息加解密", "公众号加密模式关注后自动回复"):
+        with self.subTest(phrase=phrase):
+          result = plan(ROOT, folder, None, phrase, {}, review=True, with_snapshot=True)
+          step, = result["steps"]
+          self.assertEqual(step["scenario"], "mp-message")
+          self.assertEqual(step["examples"], [])
+          self.assertIn("requireEncryption", step["template"]["integration"])
+          self.assertIn("aes-key: ${WX_MP_AES_KEY}", result["dependencies"][0]["configurationExample"])
+          self.assertIn("wx.mp.aes-key", handoff(result)["markdown"])
+          self.assertEqual(result["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 1)
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      with patch("plan.preflight", return_value={"status": "failed"}) as compile_check:
+        plan(ROOT, folder, sdk, "公众号安全模式回调", {}, verify=True)
+        self.assertEqual(compile_check.call_args.kwargs["template"], "main")
+      plain = plan(ROOT, folder, None, "公众号明文回调", {})
+      self.assertIn("checkSignature", plain["steps"][0]["examples"][0])
+      self.assertNotIn("WX_MP_AES_KEY", plain["dependencies"][0]["configurationExample"])
+      config = folder / "src/main/resources/application-wxjava.yaml"
+      config.write_text(config.read_text().replace("    token:", "    aes-key: ${WX_MP_AES_KEY}\n    token:"))
+      ready = plan(ROOT, folder, None, "公众号加密回调", {}, review=True, with_snapshot=True)
+      self.assertEqual(ready["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 0)
+
   def test_mp_token_is_scoped_to_message_callbacks(self):
     def config(*scenarios):
       return compose(ROOT, list(scenarios), "config")["files"][0]["content"]

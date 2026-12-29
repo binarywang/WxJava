@@ -1,5 +1,8 @@
 package example.wxjava;
 
+import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
+import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -29,18 +32,35 @@ public class MpMessageController {
 
   @PostMapping("/wechat/mp/message")
   public ResponseEntity<String> reply(@RequestParam("timestamp") String timestamp, @RequestParam("nonce") String nonce,
-      @RequestParam("signature") String signature, @RequestParam(value = "encrypt_type", required = false) String type,
+      @RequestParam(value = "signature", required = false) String signature,
+      @RequestParam(value = "encrypt_type", required = false) String type,
+      @RequestParam(value = "msg_signature", required = false) String msgSignature,
       @RequestBody byte[] raw) {
-    if (type != null && !"raw".equals(type)) {
-      return ResponseEntity.badRequest().build();
-    }
-    if (!messages.valid(timestamp, nonce, signature)) {
-      return ResponseEntity.status(403).build();
-    }
     if (raw.length > 1024 * 1024) {
       return ResponseEntity.status(413).build();
     }
-    String reply = messages.reply(new String(raw, StandardCharsets.UTF_8));
+    WxMpConfigStorage encryption = messages.encryptionConfig();
+    WxMpXmlMessage in;
+    String xml = new String(raw, StandardCharsets.UTF_8);
+    if (encryption != null) {
+      if (!"aes".equals(type) || !messages.timely(timestamp, nonce, msgSignature)) {
+        return ResponseEntity.status(403).build();
+      }
+      try {
+        in = WxMpXmlMessage.fromEncryptedXml(xml, encryption, timestamp, nonce, msgSignature);
+      } catch (WxRuntimeException rejected) {
+        return ResponseEntity.status(403).build();
+      }
+    } else {
+      if (msgSignature != null || (type != null && !"raw".equals(type))) {
+        return ResponseEntity.badRequest().build();
+      }
+      if (!messages.valid(timestamp, nonce, signature)) {
+        return ResponseEntity.status(403).build();
+      }
+      in = WxMpXmlMessage.fromXml(xml);
+    }
+    String reply = messages.reply(in, encryption);
     if (reply == null) {
       return ResponseEntity.badRequest().build();
     }

@@ -2,7 +2,7 @@
 
 [接入准备](../README.md) · [单账号配置](../configuration.md#mp) · [WxMpService](../../../weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpService.java)
 
-本例仅适用于后台选择明文模式的公众号。配置服务器 URL 和一致的 token。GET 验证时用 checkSignature(timestamp, nonce, signature) 校验，通过才原样返回 echostr。加密或兼容模式需单独处理 msg_signature、解密和加密回复。
+下方最小示例仅适用于明文模式。加密推送请用[完整回调模板](../templates/mp-message/MpMessageController.java)。配置服务器 URL 和一致的 token。GET 验证时用 checkSignature(timestamp, nonce, signature) 校验，通过才原样返回 echostr。加密或兼容模式需单独处理 msg_signature、解密和加密回复。
 
 ## 服务端调用
 
@@ -28,6 +28,19 @@ class MpMessage {
 ```
 
 POST 入口限制报文大小，检查必要参数、时间窗口和目标原始 ID（解析后、回复前），拒绝非法请求。文本回复按 UTF-8 输出 XML。接入业务写操作前按账号和消息 ID 去重，事件另设去重键。已有 WxMpMessageRouter 时复用路由。
+
+## 安全模式与兼容模式
+
+使用 `plan '公众号安全模式回调'` 获取接入计划。通用 `mp-message` 工程默认提供明文配置。使用单账号 Starter 时，将下面的属性合并到现有配置，并在 [Inbox](../templates/mp-message/MpMessageService.java) 实现中覆盖 `requireEncryption()` 返回 `true`。原生 SDK 项目核对当前 `WxMpConfigStorage` 的 AppID、token 和 AES 密钥。
+
+```properties
+wx.mp.aes-key=${WX_MP_AES_KEY}
+```
+
+- 从公众号后台取得对应的 EncodingAESKey，使用独立的环境变量注入。配置密钥后，模板只接收加密 POST。强制加密时缺少密钥会报配置错误。GET 校验仍使用 `signature`。
+- POST 要求 `encrypt_type=aes`，检查时间窗口后，向 `WxMpXmlMessage.fromEncryptedXml` 依次传入报文、当前配置、时间戳、nonce 和 `msg_signature`。兼容模式也只路由解密后的消息，核对目标原始 ID，验签或解密失败时拒绝请求。
+- 有回复时用同一账号的 `toEncryptedXml` 返回加密 XML。无需回复时返回 `success`。关闭消息解析类的 DEBUG 日志，避免输出解密后的消息。不要记录原始请求、签名、密钥或用户标识。
+- 加密需求的 `plan --verify` 会预检 Controller 和 Service。在实际 SDK classpath 上用 `preflight mp-message --template all` 核对完整模板。单独预检本页的最小示例只覆盖明文。运行 [MockMvc 测试](../templates/mp-message/MpMessageTest.java)，确认加密回复能解密，错误签名、明文降级和目标账号不符均不触发业务。
 
 ## 关注后回复欢迎语
 

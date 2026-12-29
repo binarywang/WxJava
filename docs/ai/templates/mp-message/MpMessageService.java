@@ -3,6 +3,7 @@ package example.wxjava;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
+import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -12,6 +13,11 @@ public class MpMessageService {
   public interface Inbox {
     /** Original public account ID, not the AppID. */
     String account();
+
+    /** Override for secure deployments so missing configuration cannot enable plaintext. */
+    default boolean requireEncryption() {
+      return false;
+    }
 
     /** Deduplicate by account and message ID. Return the stored reply for retries or null for no reply. */
     String replyOnce(String account, long messageId, String sender, String text);
@@ -30,17 +36,31 @@ public class MpMessageService {
     this.inbox = inbox;
   }
 
+  WxMpConfigStorage encryptionConfig() {
+    WxMpConfigStorage config = wx.getWxMpConfigStorage();
+    if (config != null && !blank(config.getAesKey())) {
+      return config;
+    }
+    if (inbox.requireEncryption()) {
+      throw new IllegalStateException("Missing wx.mp.aes-key");
+    }
+    return null;
+  }
+
   boolean valid(String timestamp, String nonce, String signature) {
+    return timely(timestamp, nonce, signature) && wx.checkSignature(timestamp, nonce, signature);
+  }
+
+  boolean timely(String timestamp, String nonce, String signature) {
     if (timestamp == null || !timestamp.matches("[0-9]{1,12}") || blank(nonce) || blank(signature)) {
       return false;
     }
     long now = Instant.now().getEpochSecond();
     long time = Long.parseLong(timestamp);
-    return time >= now - 300 && time <= now + 300 && wx.checkSignature(timestamp, nonce, signature);
+    return time >= now - 300 && time <= now + 300;
   }
 
-  String reply(String xml) {
-    WxMpXmlMessage in = WxMpXmlMessage.fromXml(xml);
+  String reply(WxMpXmlMessage in, WxMpConfigStorage encryption) {
     if (in == null || blank(in.getToUser()) || !in.getToUser().equals(inbox.account()) || blank(in.getFromUser())
         || blank(in.getMsgType())) {
       return null;
@@ -62,7 +82,9 @@ public class MpMessageService {
     if (blank(text)) {
       return "success";
     }
-    return WxMpXmlOutMessage.TEXT().content(text).fromUser(in.getToUser()).toUser(in.getFromUser()).build().toXml();
+    WxMpXmlOutMessage out = WxMpXmlOutMessage.TEXT().content(text)
+        .fromUser(in.getToUser()).toUser(in.getFromUser()).build();
+    return encryption == null ? out.toXml() : out.toEncryptedXml(encryption);
   }
 
   private static boolean blank(String value) {

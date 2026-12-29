@@ -1,13 +1,18 @@
 package example.wxjava;
 
+import me.chanjar.weixin.common.util.XmlUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
+import me.chanjar.weixin.mp.config.WxMpConfigStorage;
+import me.chanjar.weixin.mp.util.crypto.WxMpCryptUtil;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.testng.annotations.Test;
 
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -39,6 +44,78 @@ public class MpMessageTest {
     mvc.perform(signed(get(URL)).param("echostr", "challenge")).andExpect(status().isOk())
         .andExpect(content().string("challenge"));
     mvc.perform(signed(post(URL)).param("encrypt_type", "aes").content(XML)).andExpect(status().isBadRequest());
+    verify(inbox, never()).account();
+    verify(inbox, never()).replyOnce(anyString(), anyLong(), anyString(), anyString());
+  }
+
+  private WxMpConfigStorage config() {
+    WxMpConfigStorage config = mock(WxMpConfigStorage.class);
+    byte[] key = new byte[32];
+    new SecureRandom().nextBytes(key);
+    when(config.getAesKey()).thenReturn(Base64.getEncoder().withoutPadding().encodeToString(key));
+    when(config.getAppId()).thenReturn("test-app");
+    when(config.getToken()).thenReturn("test-token");
+    return config;
+  }
+
+  private MockHttpServletRequestBuilder encrypted(String xml) {
+    Map<String, Object> fields = XmlUtils.xml2Map(xml);
+    return post(URL).param("encrypt_type", "aes").param("timestamp", (String) fields.get("TimeStamp"))
+        .param("nonce", (String) fields.get("Nonce")).param("msg_signature", (String) fields.get("MsgSignature"))
+        .content(xml);
+  }
+
+  @Test
+  public void encryptedReplyUsesVerifiedInnerMessage() throws Exception {
+    WxMpService mp = mock(WxMpService.class);
+    WxMpConfigStorage config = config();
+    when(mp.getWxMpConfigStorage()).thenReturn(config);
+    MpMessageService.Inbox inbox = mock(MpMessageService.Inbox.class);
+    when(inbox.account()).thenReturn("account");
+    when(inbox.replyOnce("account", 123L, "sender", "你好")).thenReturn("已收到");
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new MpMessageController(new MpMessageService(mp, inbox))).build();
+    WxMpCryptUtil crypt = new WxMpCryptUtil(config);
+    String body = mvc.perform(encrypted(crypt.encrypt(XML))).andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    assertFalse(body.contains("已收到"));
+    Map<String, Object> fields = XmlUtils.xml2Map(body);
+    WxMpXmlMessage reply = WxMpXmlMessage.fromEncryptedXml(body, config, (String) fields.get("TimeStamp"),
+        (String) fields.get("Nonce"), (String) fields.get("MsgSignature"));
+    assertEquals(reply.getContent(), "已收到");
+    assertEquals(reply.getFromUser(), "account");
+    assertEquals(reply.getToUser(), "sender");
+    mvc.perform(encrypted(crypt.encrypt(XML.replace("account", "other")))).andExpect(status().isBadRequest());
+    mvc.perform(encrypted(crypt.encrypt(FOLLOW))).andExpect(content().string("success"));
+    verify(inbox).replyOnce(anyString(), anyLong(), anyString(), anyString());
+    verify(inbox).welcomeOnce("account", "sender", 1700000000L);
+  }
+
+  @Test
+  public void secureDeploymentRequiresKeyEvenForPlainRequests() {
+    WxMpService mp = mock(WxMpService.class);
+    WxMpConfigStorage config = mock(WxMpConfigStorage.class);
+    when(mp.getWxMpConfigStorage()).thenReturn(config);
+    MpMessageService.Inbox inbox = mock(MpMessageService.Inbox.class);
+    when(inbox.requireEncryption()).thenReturn(true);
+    MpMessageService service = new MpMessageService(mp, inbox);
+    assertThrows(IllegalStateException.class, service::encryptionConfig);
+    when(config.getAesKey()).thenReturn("  ");
+    assertThrows(IllegalStateException.class, service::encryptionConfig);
+  }
+
+  @Test
+  public void encryptedModeRejectsPlaintextOrUnverifiedInput() throws Exception {
+    WxMpService mp = mock(WxMpService.class);
+    when(mp.checkSignature(timestamp, "nonce", "mock")).thenReturn(true);
+    WxMpConfigStorage config = config();
+    when(mp.getWxMpConfigStorage()).thenReturn(config);
+    MpMessageService.Inbox inbox = mock(MpMessageService.Inbox.class);
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new MpMessageController(new MpMessageService(mp, inbox))).build();
+    mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isForbidden());
+    mvc.perform(signed(post(URL)).param("encrypt_type", "aes").content(XML)).andExpect(status().isForbidden());
+    String envelope = new WxMpCryptUtil(config).encrypt(XML);
+    mvc.perform(signed(post(URL)).param("encrypt_type", "aes").param("msg_signature", "invalid")
+        .content(envelope)).andExpect(status().isForbidden());
     verifyNoInteractions(inbox);
   }
 

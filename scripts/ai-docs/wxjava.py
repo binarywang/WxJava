@@ -534,6 +534,7 @@ def search(query, root=ROOT):
   if excluded and not original.strip("，,。；;"):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}
   original = re.sub(r"(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)(?:切换)?", "", original)
+  original = re.sub(r"公众号(?:安全模式|兼容模式|明文(?:模式)?|加密(?:模式)?)(?=回调|自动回复|消息接收|关注)", "公众号", original)
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):
     return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",

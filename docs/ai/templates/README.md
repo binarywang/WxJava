@@ -29,7 +29,7 @@
 | [mp-menu](../scenarios/mp-menu.md) | [GET /wechat/mp/menu/{changeId}/preview 和 POST /wechat/mp/menu/{changeId}/publish](mp-menu/MpMenuController.java) | [MpMenuService.Changes](mp-menu/MpMenuService.java) 核对审批版本、备份原菜单、记录发布结果 |
 | [mp-tags](../scenarios/mp-tags.md) | [POST /wechat/mp/tag-tasks/{taskId}/assign](mp-tags/MpTagsController.java) | [MpTagsService.Tasks](mp-tags/MpTagsService.java) 按公众号授权领取任务，逐批记录打标结果 |
 | [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
-| [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
+| [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和消息路由，安全模式需启用强制加密 |
 | [store-product](../scenarios/store-product.md) | [GET /wechat/store/items/{localId}/price-difference](store-product/StoreProductController.java) | [StoreProductService.Catalog](store-product/StoreProductService.java) 核对店铺、权限和货品映射，按平台 SKU ID 比较草稿价与线上价 |
 | [store-delivery](../scenarios/store-delivery.md) | [POST /wechat/store/shipments/{batchId}/send](store-delivery/StoreDeliveryController.java) | [StoreDeliveryService.Shipments](store-delivery/StoreDeliveryService.java) 核对拆包数量与售后状态，原子预留后提交自寄批次 |
 | [store-after-sale](../scenarios/store-after-sale.md) | [POST /wechat/store/after-sales/{localId}/refresh](store-after-sale/StoreAfterSaleController.java) | [StoreAfterSaleService.Cases](store-after-sale/StoreAfterSaleService.java) 按售后单核对归属、更新状态，未知值登记核查 |
@@ -295,7 +295,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [普通菜单测试](mp-menu/MpMenuTest.java) 核对只读预览、无权限拒绝、备份顺序、子菜单回读差异及超时处理。
 - [批量打标签测试](mp-tags/MpTagsTest.java) 覆盖跨公众号拒绝、去重、分批失败与核对后续跑。
 - [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
-- [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。关注事件没有消息 ID 时，按[关注欢迎语指南](../scenarios/mp-message.md#关注后回复欢迎语)覆盖 `welcomeOnce`。默认不发欢迎语，其他非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
+- [消息测试](mp-message/MpMessageTest.java) 覆盖明文和加密模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。关注事件没有消息 ID 时，按[关注欢迎语指南](../scenarios/mp-message.md#关注后回复欢迎语)覆盖 `welcomeOnce`。默认不发欢迎语，其他非文本消息返回 success。[安全模式与兼容模式](../scenarios/mp-message.md#安全模式与兼容模式)需另配 `wx.mp.aes-key`，覆盖 `requireEncryption()` 返回 `true`，只处理加密报文。
 - [小店商品比价测试](store-product/StoreProductTest.java) 覆盖大商品编号、SKU 乱序、同价、缺失或重复 SKU、异常价格和撤权。
 - [小店发货测试](store-delivery/StoreDeliveryTest.java) 覆盖跨包累计、重复运单、售后限制、并发冲突、超时和结果登记失败。
 - [小店售后测试](store-after-sale/StoreAfterSaleTest.java) 覆盖同一订单多笔售后、跨店访问、超出 int 的时间戳、未知状态、过期响应和写入冲突。
