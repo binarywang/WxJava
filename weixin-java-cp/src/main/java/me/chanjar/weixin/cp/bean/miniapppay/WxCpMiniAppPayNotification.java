@@ -30,4 +30,7 @@ public class WxCpMiniAppPayNotification implements Serializable {
 
   /** 普通支付成功通知中的交易信息。 */
   private WxCpMiniAppPayOrder payment;
+
+  /** 退款通知中的退款结果。 */
+  private WxCpMiniAppPayRefundNotification refund;
 }

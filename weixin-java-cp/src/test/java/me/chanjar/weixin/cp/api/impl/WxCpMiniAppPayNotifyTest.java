@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayNotification;
 import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 import me.chanjar.weixin.cp.util.crypto.WxCpCryptUtil;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import javax.crypto.Cipher;
@@ -112,5 +113,29 @@ public class WxCpMiniAppPayNotifyTest {
   @Test(expectedExceptions = WxRuntimeException.class)
   public void rejectsStaleRequest() {
     service.parseNotification("{}", "signature", "1", "nonce");
+  }
+
+  @DataProvider
+  public Object[][] refundStates() {
+    return new Object[][] {{"SUCCESS"}, {"ABNORMAL"}, {"CLOSED"}};
+  }
+
+  @Test(dataProvider = "refundStates")
+  public void readsRefundOutcome(String status) throws Exception {
+    String message = "{\"mchid\":\"001\",\"out_trade_no\":\"order1\",\"refund_id\":\"002\","
+      + "\"out_refund_no\":\"refund@1\",\"refund_status\":\"STATUS\","
+      + "\"amount\":{\"total\":101,\"refund\":51,\"payer_total\":91,\"payer_refund\":50}}";
+    WxCpMiniAppPayNotification event = jsonEvent("REFUND", "REFUND." + status,
+      message.replace("STATUS", status), false);
+    assertNull(event.getPayment());
+    assertEquals(event.getRefund().getRefundStatus(), status);
+    assertEquals(event.getRefund().getMchId(), "001");
+    assertEquals(event.getRefund().getOutRefundNo(), "refund@1");
+    assertEquals(event.getRefund().getAmount().getPayerRefund().intValue(), 50);
+  }
+
+  @Test(expectedExceptions = WxRuntimeException.class)
+  public void rejectsMismatchedRefundState() throws Exception {
+    jsonEvent("REFUND", "REFUND.SUCCESS", "{\"refund_status\":\"CLOSED\"}", false);
   }
 }

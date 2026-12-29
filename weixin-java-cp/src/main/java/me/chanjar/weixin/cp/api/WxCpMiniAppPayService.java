@@ -106,7 +106,8 @@ public interface WxCpMiniAppPayService {
   /**
    * 验签并解密<a href="https://developer.work.weixin.qq.com/document/path/97478">小程序收款回调</a>。
    * <a href="https://developer.work.weixin.qq.com/document/path/97335">普通支付通知</a>使用对外收款应用的
-   * Token 和 EncodingAESKey。仅接受时间偏差不超过5分钟的请求，业务方须按通知ID去重并核对订单和金额。
+   * Token 和 EncodingAESKey，亦支持<a href="https://developer.work.weixin.qq.com/document/path/97338">退款通知</a>。
+   * 仅接受时间偏差不超过5分钟的请求，业务方须按通知ID去重并核对订单和金额。
    *
    * @param body 原始XML或JSON请求体
    * @param signature 回调查询参数msg_signature

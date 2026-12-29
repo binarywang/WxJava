@@ -57,6 +57,10 @@ final class WxCpMiniAppPayNotifyParser {
       if ("NORMALPAY".equals(type) && "TRANSACTION.SUCCESS".equals(eventType)
         && "SUCCESS".equals(detail.get("trade_state").getAsString())) {
         event.add("payment", detail);
+      } else if ("REFUND".equals(type) && ("REFUND.SUCCESS".equals(eventType)
+        || "REFUND.ABNORMAL".equals(eventType) || "REFUND.CLOSED".equals(eventType))
+        && eventType.equals("REFUND." + detail.get("refund_status").getAsString())) {
+        event.add("refund", detail);
       } else {
         throw new IllegalArgumentException("不支持的通知或状态不匹配");
       }
