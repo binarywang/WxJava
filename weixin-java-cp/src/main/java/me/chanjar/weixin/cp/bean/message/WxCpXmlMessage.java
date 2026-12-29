@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.bean.message;
 
+import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
@@ -288,11 +289,19 @@ public class WxCpXmlMessage implements Serializable {
   private String authDelOpenKfId;
 
   /**
-   * 失效的获客链接ID
+   * 获客助手事件关联的获客链接ID
    */
   @WxXmlAlias("LinkId")
   @WxXmlCData
   private String linkId;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97299">获客助手成员多次收消息事件</a>
+   * 的查询凭据，回调后30分钟内有效。通过获客助手查询详情获取成员、客户和收消息次数。
+   */
+  @WxXmlAlias("ChatKey")
+  @WxXmlCData
+  private String chatKey;
 
   /**
    * 智能机器人ID
@@ -728,7 +737,16 @@ public class WxCpXmlMessage implements Serializable {
 
   @Override
   public String toString() {
-    return WxCpGsonBuilder.create().toJson(this);
+    if (chatKey == null && (allFieldsMap == null || !allFieldsMap.containsKey("ChatKey"))) {
+      return WxCpGsonBuilder.create().toJson(this);
+    }
+    JsonObject copy = WxCpGsonBuilder.create().toJsonTree(this).getAsJsonObject();
+    copy.remove("chatKey");
+
+    if (copy.has("allFieldsMap")) {
+      copy.getAsJsonObject("allFieldsMap").remove("ChatKey");
+    }
+    return copy.toString();
   }
 
   /**

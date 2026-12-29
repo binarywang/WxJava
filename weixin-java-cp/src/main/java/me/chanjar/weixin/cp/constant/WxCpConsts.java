@@ -265,6 +265,9 @@ public class WxCpConsts {
      */
     public static final String CUSTOMER_START_CHAT = "customer_start_chat";
 
+    /** 成员多次收消息事件。 */
+    public static final String MESSAGE_FROM_CUSTOMER = "message_from_customer";
+
     /**
      * 删除获客链接事件
      */
