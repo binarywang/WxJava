@@ -1050,6 +1050,8 @@ class IntegrationTests(unittest.TestCase):
           self.assertEqual(step["scenario"], "mp-message")
           self.assertEqual(step["examples"], [])
           self.assertIn("requireEncryption", step["template"]["integration"])
+          self.assertTrue(step["template"]["mpEncrypted"])
+          self.assertIn("--mp-encrypted", handoff(result)["markdown"])
           self.assertIn("aes-key: ${WX_MP_AES_KEY}", result["dependencies"][0]["configurationExample"])
           self.assertIn("wx.mp.aes-key", handoff(result)["markdown"])
           self.assertEqual(result["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 1)
@@ -1057,6 +1059,7 @@ class IntegrationTests(unittest.TestCase):
       with patch("plan.preflight", return_value={"status": "failed"}) as compile_check:
         plan(ROOT, folder, sdk, "公众号安全模式回调", {}, verify=True)
         self.assertEqual(compile_check.call_args.kwargs["template"], "main")
+        self.assertTrue(compile_check.call_args.kwargs["mp_encrypted"])
       plain = plan(ROOT, folder, None, "公众号明文回调", {})
       self.assertIn("checkSignature", plain["steps"][0]["examples"][0])
       self.assertNotIn("WX_MP_AES_KEY", plain["dependencies"][0]["configurationExample"])
@@ -1064,6 +1067,25 @@ class IntegrationTests(unittest.TestCase):
       config.write_text(config.read_text().replace("    token:", "    aes-key: ${WX_MP_AES_KEY}\n    token:"))
       ready = plan(ROOT, folder, None, "公众号加密回调", {}, review=True, with_snapshot=True)
       self.assertEqual(ready["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 0)
+
+  def test_mp_encrypted_export_uses_one_config_and_requires_encryption(self):
+    for selection in (["mp-message"], ["mp-oauth", "mp-message"], ["mp-message", "mp-oauth"]):
+      result = compose(ROOT, selection, maven_sdk="4.8.7.B", mp_encrypted=True, java_package="shop.chat")
+      self.assertTrue(result["mpEncrypted"])
+      config, = [f["content"] for f in result["files"] if f["role"] == "config"]
+      self.assertEqual(config.count("    aes-key: ${WX_MP_AES_KEY}"), 1)
+      service, = [f for f in result["files"] if f["path"].endswith("/MpMessageService.java")]
+      self.assertIn("shop/chat/", service["path"])
+      self.assertIn("boolean requireEncryption() {\n      return true;", service["content"])
+      starter, = [f for f in result["files"] if f["path"].endswith("/WxJavaStarterTest.java")]
+      self.assertIn("getAesKey()", starter["content"])
+      self.assertIn("requireEncryption()", starter["content"])
+      default = compose(ROOT, selection, "config")["files"][0]["content"]
+      self.assertNotIn("WX_MP_AES_KEY", default)
+    with self.assertRaisesRegex(ValueError, "mp-message"):
+      compose(ROOT, ["mp-oauth"], mp_encrypted=True)
+    with self.assertRaisesRegex(ValueError, "mp-message"):
+      preflight(ROOT, None, "mp-message", mp_encrypted=True)
 
   def test_mp_token_is_scoped_to_message_callbacks(self):
     def config(*scenarios):
@@ -3763,7 +3785,7 @@ class SendTest {
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
           elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
             self.assertEqual(kinds, {"never"})
-          elif scenario in ("miniapp-code", "open-miniapp", "store-delivery") and method in candidate["methods"][1:3]:
+          elif scenario in ("miniapp-code", "open-miniapp", "store-delivery", "mp-message") and method in candidate["methods"][1:3]:
             self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.

@@ -96,12 +96,13 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   @server.tool(annotations=hints)
   def get_example(scenario: str, template: str = "", include_scenarios: Optional[list[str]] = None,
                   maven_sdk: Optional[str] = None, test_framework: Optional[str] = None,
-                  miniapp_mode: Optional[str] = None, java_package: Optional[str] = None) -> dict:
+                  miniapp_mode: Optional[str] = None, java_package: Optional[str] = None, mp_encrypted: bool = False) -> dict:
     """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取模板。Java 配置模板仅支持 all、service 或 test，单独导出。
     multi-account 按 classpath 复用公众号多账号组件，未提供清单时使用原生 SDK。Spring MVC 模板
     取 all、controller、service、test 或 config。include_scenarios 可追加共用同一产品账号的模板。
     若有 template.scenarios，首项用作 scenario，其余作为 include_scenarios。已有多租户登录时只选 miniapp-phone，
     miniapp_mode 取 template.miniappMode（single 或 multi），省略时按实际 Starter 判断，无依据时默认单账号。
+    若 template.mpEncrypted 为 true，导出与预检均传 mp_encrypted=true。
     源码模板可用 java_package 指定业务包名，默认 example.wxjava。
     组合模板按产品合并配置，按 integration 对接现有业务组件。all 或 test 可指定 test_framework 为
     junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架），请与预检保持一致。
@@ -112,7 +113,9 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     if template:
       return {"version": index.version, **compose(root, [scenario, *(include_scenarios or [])], template,
                                                  maven_sdk=maven_sdk, local=local, test_framework=test_framework,
-                                                 miniapp_mode=miniapp_mode, java_package=java_package)}
+                                                 miniapp_mode=miniapp_mode, java_package=java_package, mp_encrypted=mp_encrypted)}
+    if mp_encrypted:
+      raise ValueError("加密回调需要 mp-message 模板")
     if java_package is not None:
       raise ValueError("指定 Java 包名需要源码模板")
     if miniapp_mode is not None:
@@ -208,12 +211,12 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   @server.tool(annotations=hints)
   def preflight_scenario(scenario: str, template: str = "", test_framework: Optional[str] = None,
                          include_scenarios: Optional[list[str]] = None, miniapp_mode: Optional[str] = None,
-                         java_package: Optional[str] = None) -> dict:
+                         java_package: Optional[str] = None, mp_encrypted: bool = False) -> dict:
     """用实际 JAR 编译指南或模板。template=main 编译 Controller 和 Service，all 包含测试。
-    模板可传与 get_example 相同的 include_scenarios、java_package 和 miniapp_mode，在同一模块内一起编译多个场景。
+    模板可传与 get_example 相同的 include_scenarios、java_package、mp_encrypted 和 miniapp_mode，在同一模块内一起编译多个场景。
     all 可指定 test_framework 为 junit5、testng（默认）或 auto（从测试 classpath 确认唯一框架）。仅编译，不执行。"""
     return preflight(root, sdk(), scenario, template, test_framework=test_framework,
-                     include_scenarios=include_scenarios, miniapp_mode=miniapp_mode, java_package=java_package)
+                     include_scenarios=include_scenarios, miniapp_mode=miniapp_mode, java_package=java_package, mp_encrypted=mp_encrypted)
 
   @server.tool(annotations=hints)
   def plan_integration(topic: str, answers: dict[str, str], build: str = "", verify: bool = False,

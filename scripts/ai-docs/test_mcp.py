@@ -555,6 +555,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     secure = await self.call(session, "plan_integration", topic="公众号安全模式回调", answers={})
     self.assertFalse(secure["steps"][0]["examples"])
     self.assertIn("requireEncryption", secure["steps"][0]["template"]["integration"])
+    encrypted = await self.call(session, "get_example", scenario="mp-message", template="all",
+                                mp_encrypted=secure["steps"][0]["template"]["mpEncrypted"])
+    self.assertTrue(encrypted["mpEncrypted"])
+    config, = [f for f in encrypted["files"] if f["role"] == "config"]
+    self.assertIn("aes-key: ${WX_MP_AES_KEY}", config["content"])
+    self.assertTrue((await session.call_tool("get_example", {"scenario": "mp-oauth", "template": "all",
+                                                             "mp_encrypted": True})).isError)
     welcome = await self.call(session, "plan_integration", topic="公众号关注后自动回复", answers={})
     self.assertIn("welcomeOnce", welcome["steps"][0]["template"]["integration"])
     request = "给公众号粉丝发送消息"

@@ -426,8 +426,25 @@ def flow_references(root, scenarios, module):
            "sources": (code, junit_test(code)), "fixture": "missing"}
 
 
+def encrypted_mp_config(content):
+  token = "    token: ${WX_MP_TOKEN}"
+  if content.splitlines().count(token) != 1 or re.search(r"(?m)^    aes-key:", content):
+    raise ValueError("请核对公众号 token 和 aes-key 配置，无法自动生成加密回调配置")
+  return content.replace(token, token + "\n    aes-key: ${WX_MP_AES_KEY}")
+
+
+def encrypted_mp_service(root):
+  source = root / "docs/ai/templates/mp-message/MpMessageService.java"
+  if available(root, "mp-message"):
+    code = source.read_text(encoding="utf-8")
+    default = "default boolean requireEncryption() {\n      return false;"
+    if code.count(default) == 1 and "if (inbox.requireEncryption())" in code:
+      return code.replace(default, default.replace("false", "true"))
+  raise ValueError("所选版本没有公众号加密回调模板，勿套用明文示例")
+
+
 def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None,
-            java_package=None):
+            java_package=None, mp_encrypted=False):
   """Optionally add a standalone Maven build without running it or reading a project's POM."""
   if java_package is not None and (part == "config" or not valid_package(java_package)):
     raise ValueError("Java 包名仅适用于源码模板，请用点分隔合法英文标识符，避开 java 命名空间和 example.starter")
@@ -440,12 +457,22 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
     raise ValueError("原生 Java 配置模板请单独导出，避免与自动配置重复初始化")
   if any(name not in ALL_TEMPLATES for name in scenarios):
     raise ValueError("可用模板为 " + ", ".join(ALL_TEMPLATES))
+  if mp_encrypted and "mp-message" not in scenarios:
+    raise ValueError("加密回调选项需要 mp-message 模板")
   mode = phone_mode(scenarios, miniapp_mode, local)
   specs = {name: template_spec(name, scenarios, mode) for name in scenarios}
   if "multi-account" in specs:
     result = template(root, "multi-account", part, registry=account_registry(local))
   else:
     result = _compose(root, scenarios, part, specs)
+  if mp_encrypted:
+    service = encrypted_mp_service(root)
+    result["mpEncrypted"] = True
+    for row in result["files"]:
+      if row["role"] == "config":
+        row["content"] = encrypted_mp_config(row["content"])
+      elif row["path"].endswith("/MpMessageService.java"):
+        row["content"] = service
   if part in ("all", "test"):
     result["testFramework"] = framework
     if framework == "junit5":
@@ -473,6 +500,10 @@ def add_starter_test(root, result, specs):
   pattern = r"(?ms)^ *// <([a-z0-9-]+)>\n(.*?)^ *// </\1>\n"
   if not selected <= {match[1] for match in re.finditer(pattern, code)}:
     return  # A cached version may support only a subset of the requested Starters.
+  if result.get("mpEncrypted"):
+    if "// <mp-encrypted>" not in code:
+      raise ValueError("所选版本缺少公众号加密配置装配测试")
+    selected.add("mp-encrypted")
   if PAY_CHECKOUT.intersection(selected):
     selected.add("pay-checkout")
   code = re.sub(pattern, lambda match: match[2] if match[1] in selected else "", code)

@@ -4,7 +4,9 @@ import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlMessage;
 import me.chanjar.weixin.mp.bean.message.WxMpXmlOutMessage;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 
@@ -42,7 +44,7 @@ public class MpMessageService {
       return config;
     }
     if (inbox.requireEncryption()) {
-      throw new IllegalStateException("Missing wx.mp.aes-key");
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
     }
     return null;
   }

@@ -43,7 +43,9 @@ def tenant_guide(page, artifact=None, sdk=None):
 
 
 def preflight(root, sdk, scenario, template="", test_framework=None, *, include_scenarios=None,
-              miniapp_mode=None, java_package=None, tenant_artifact=None):
+              miniapp_mode=None, java_package=None, tenant_artifact=None, mp_encrypted=False):
+  if mp_encrypted and not template:
+    raise ValueError("加密回调需要预检 mp-message 模板 main 或 all")
   if include_scenarios and not template:
     raise ValueError("组合预检仅支持模板，请选择 --template main 或 all")
   scenarios = [scenario, *(include_scenarios or [])]
@@ -70,7 +72,7 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
     for role in roles:
       selection = compose(root, scenarios, role, test_framework=framework if role == "test" else None,
                           local=None if sdk.missing or sdk.duplicates else sdk, miniapp_mode=miniapp_mode,
-                          java_package=java_package)
+                          java_package=java_package, mp_encrypted=mp_encrypted)
       for row in selection["files"]:
         sources[Path(row["path"]).name] = (row["content"], 0)
   else:
@@ -87,6 +89,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
             "status": "blocked", "diagnostics": []}
   if template:
     report["template"] = template
+    if mp_encrypted:
+      report["mpEncrypted"] = True
     if java_package is not None:
       report["javaPackage"] = java_package
     if include_scenarios:

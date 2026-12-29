@@ -295,7 +295,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [普通菜单测试](mp-menu/MpMenuTest.java) 核对只读预览、无权限拒绝、备份顺序、子菜单回读差异及超时处理。
 - [批量打标签测试](mp-tags/MpTagsTest.java) 覆盖跨公众号拒绝、去重、分批失败与核对后续跑。
 - [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
-- [消息测试](mp-message/MpMessageTest.java) 覆盖明文和加密模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。关注事件没有消息 ID 时，按[关注欢迎语指南](../scenarios/mp-message.md#关注后回复欢迎语)覆盖 `welcomeOnce`。默认不发欢迎语，其他非文本消息返回 success。[安全模式与兼容模式](../scenarios/mp-message.md#安全模式与兼容模式)需另配 `wx.mp.aes-key`，覆盖 `requireEncryption()` 返回 `true`，只处理加密报文。
+- [消息测试](mp-message/MpMessageTest.java) 覆盖明文和加密模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。关注事件没有消息 ID 时，按[关注欢迎语指南](../scenarios/mp-message.md#关注后回复欢迎语)覆盖 `welcomeOnce`。默认不发欢迎语，其他非文本消息返回 success。[安全模式与兼容模式](../scenarios/mp-message.md#安全模式与兼容模式)导出时加 `--mp-encrypted`，通过 `WX_MP_AES_KEY` 注入密钥。保持 `requireEncryption()` 返回 `true`，只处理加密报文。
 - [小店商品比价测试](store-product/StoreProductTest.java) 覆盖大商品编号、SKU 乱序、同价、缺失或重复 SKU、异常价格和撤权。
 - [小店发货测试](store-delivery/StoreDeliveryTest.java) 覆盖跨包累计、重复运单、售后限制、并发冲突、超时和结果登记失败。
 - [小店售后测试](store-after-sale/StoreAfterSaleTest.java) 覆盖同一订单多笔售后、跨店访问、超出 int 的时间戳、未知状态、过期响应和写入冲突。

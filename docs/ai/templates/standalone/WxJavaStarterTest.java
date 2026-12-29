@@ -310,6 +310,9 @@ public class WxJavaStarterTest {
         // <mp-message>
         "--WX_MP_TOKEN=mock-callback",
         // </mp-message>
+        // <mp-encrypted>
+        "--WX_MP_AES_KEY=mock-binding-only",
+        // </mp-encrypted>
         // <store>
         "--WX_STORE_APP_ID=mock-store", "--WX_STORE_SECRET=mock-only",
         // </store>
@@ -359,6 +362,10 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertTrue("mock-callback".equals(mp.getWxMpConfigStorage().getToken()));
       // </mp-message>
+      // <mp-encrypted>
+      assertTrue("mock-binding-only".equals(mp.getWxMpConfigStorage().getAesKey()));
+      assertTrue(mock(MpMessageService.Inbox.class, org.mockito.Mockito.CALLS_REAL_METHODS).requireEncryption());
+      // </mp-encrypted>
       // <store>
       WxStoreService store = context.getBean(WxStoreService.class);
       assertTrue(store instanceof WxStoreServiceHttpClientImpl);

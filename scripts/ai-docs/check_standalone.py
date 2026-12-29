@@ -153,7 +153,7 @@ def export_digest(files, target, framework):
   return hashlib.sha256(data.encode("utf-8")).hexdigest()
 
 
-def check(profile, offline, framework, scenarios, miniapp_mode=None, java_package=None):
+def check(profile, offline, framework, scenarios, miniapp_mode=None, java_package=None, mp_encrypted=False):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
     project = Path(tmp) / "mockmvc"
@@ -161,6 +161,8 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     command = [*cli, "template", *scenarios, "--maven-sdk", SDK, "--test-framework", framework, "--dest", project]
     package = java_package or "example.wxjava"
     package_args = ["--java-package", package] if java_package else []
+    if mp_encrypted:
+      package_args.append("--mp-encrypted")
     command.extend(package_args)
     if miniapp_mode:
       command.extend(["--miniapp-mode", miniapp_mode])
@@ -193,6 +195,8 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
                                                 cwd=ROOT, env=env))
     require(report.get("scenarios", [report["scenario"]]) == scenarios, "Preflight did not cover the exported selection")
     require(report["status"] == "compiled" and report["testFramework"] == framework, "Wrong preflight selection")
+    if mp_encrypted:
+      require(all(row.get("mpEncrypted") for row in (export, preview, report)), "Missing encrypted mode")
     if java_package:
       require(export["javaPackage"] == preview["javaPackage"] == report["javaPackage"] == package, "Package mismatch")
     passed = passed_tests(project)
@@ -219,7 +223,11 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
       expected = test_count(spec.folder, stem + "Test")
       require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect test count")
-      step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
+      secure_callback = mp_encrypted and name == "mp-message"
+      request = "公众号安全模式回调" if secure_callback else name
+      step, = plan(ROOT, project, sdk, request, {}, review=True)["steps"]
+      if secure_callback:
+        require(step["template"].get("mpEncrypted") and not step["examples"], "Unexpected plaintext guidance")
       if not native:
         require(step["review"]["starterTest"]["execution"]["status"] == "passed",
                 f"{name}: missing combined Starter execution evidence")
@@ -439,6 +447,7 @@ if __name__ == "__main__":
       for scenario in NATIVE_TEMPLATES:
         check(boot3, options.offline, selected, [scenario], java_package="com.shop.wechat")
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
+      check(boot3, options.offline, selected, ["mp-message"], mp_encrypted=True, java_package="com.shop.wechat")
       check(boot3, options.offline, selected, ["multi-tenant", "miniapp-phone"])
       check(boot3, options.offline, selected, ["miniapp-phone"], miniapp_mode="multi")
       check(boot3, options.offline, selected, ["pay-notify", "pay-refund-notify", "miniapp-subscribe"],

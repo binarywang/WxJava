@@ -88,19 +88,22 @@ public class MpMessageTest {
     mvc.perform(encrypted(crypt.encrypt(FOLLOW))).andExpect(content().string("success"));
     verify(inbox).replyOnce(anyString(), anyLong(), anyString(), anyString());
     verify(inbox).welcomeOnce("account", "sender", 1700000000L);
+    verify(mp, never()).checkSignature(anyString(), anyString(), anyString());
   }
 
   @Test
-  public void secureDeploymentRequiresKeyEvenForPlainRequests() {
+  public void secureDeploymentRequiresKeyEvenForPlainRequests() throws Exception {
     WxMpService mp = mock(WxMpService.class);
     WxMpConfigStorage config = mock(WxMpConfigStorage.class);
     when(mp.getWxMpConfigStorage()).thenReturn(config);
     MpMessageService.Inbox inbox = mock(MpMessageService.Inbox.class);
     when(inbox.requireEncryption()).thenReturn(true);
-    MpMessageService service = new MpMessageService(mp, inbox);
-    assertThrows(IllegalStateException.class, service::encryptionConfig);
+    MockMvc mvc = MockMvcBuilders.standaloneSetup(new MpMessageController(new MpMessageService(mp, inbox))).build();
+    mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isServiceUnavailable());
     when(config.getAesKey()).thenReturn("  ");
-    assertThrows(IllegalStateException.class, service::encryptionConfig);
+    mvc.perform(signed(post(URL)).content(XML)).andExpect(status().isServiceUnavailable());
+    verify(mp, never()).checkSignature(anyString(), anyString(), anyString());
+    verify(inbox, never()).account();
   }
 
   @Test

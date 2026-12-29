@@ -31,16 +31,24 @@ POST 入口限制报文大小，检查必要参数、时间窗口和目标原始
 
 ## 安全模式与兼容模式
 
-使用 `plan '公众号安全模式回调'` 获取接入计划。通用 `mp-message` 工程默认提供明文配置。使用单账号 Starter 时，将下面的属性合并到现有配置，并在 [Inbox](../templates/mp-message/MpMessageService.java) 实现中覆盖 `requireEncryption()` 返回 `true`。原生 SDK 项目核对当前 `WxMpConfigStorage` 的 AppID、token 和 AES 密钥。
+使用原始需求获取接入计划。若 `template.mpEncrypted` 为 `true`，导出和预检均使用 `--mp-encrypted`。该选项会为单账号 Starter 增加密钥占位符，并将 [Inbox](../templates/mp-message/MpMessageService.java) 的 `requireEncryption()` 默认值设为 `true`。直接导出通用 `mp-message` 模板仍使用明文配置。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '公众号安全模式回调'
+python3 -B scripts/ai-docs/wxjava.py template mp-message --mp-encrypted --maven-sdk 4.8.7.B --dest target/mp-secure
+mvn -f target/mp-secure/pom.xml test
+```
+
+MCP 的 `get_example` 使用 `{"scenario":"mp-message","template":"all","mp_encrypted":true}`。配置好实际 classpath 后，向 `preflight_scenario` 传入相同参数。已有项目合并时保留强制加密设置并核对下列属性，原生 SDK 项目核对当前 `WxMpConfigStorage` 的 AppID、token 和 AES 密钥。
 
 ```properties
 wx.mp.aes-key=${WX_MP_AES_KEY}
 ```
 
-- 从公众号后台取得对应的 EncodingAESKey，使用独立的环境变量注入。配置密钥后，模板只接收加密 POST。强制加密时缺少密钥会报配置错误。GET 校验仍使用 `signature`。
+- 从公众号后台取得对应的 EncodingAESKey，使用独立的环境变量注入。配置密钥后，模板只接收加密 POST。强制加密时若运行中的服务缺少密钥，POST 返回 HTTP 503。GET 校验仍使用 `signature`。
 - POST 要求 `encrypt_type=aes`，检查时间窗口后，向 `WxMpXmlMessage.fromEncryptedXml` 依次传入报文、当前配置、时间戳、nonce 和 `msg_signature`。兼容模式也只路由解密后的消息，核对目标原始 ID，验签或解密失败时拒绝请求。
 - 有回复时用同一账号的 `toEncryptedXml` 返回加密 XML。无需回复时返回 `success`。关闭消息解析类的 DEBUG 日志，避免输出解密后的消息。不要记录原始请求、签名、密钥或用户标识。
-- 加密需求的 `plan --verify` 会预检 Controller 和 Service。在实际 SDK classpath 上用 `preflight mp-message --template all` 核对完整模板。单独预检本页的最小示例只覆盖明文。运行 [MockMvc 测试](../templates/mp-message/MpMessageTest.java)，确认加密回复能解密，错误签名、明文降级和目标账号不符均不触发业务。
+- 加密需求的 `plan --verify` 会预检 Controller 和 Service。在实际 SDK classpath 上用 `preflight mp-message --template all --mp-encrypted` 核对完整模板。单独预检本页的最小示例只覆盖明文。运行 [MockMvc 测试](../templates/mp-message/MpMessageTest.java)，确认加密回复能解密，错误签名、明文降级和目标账号不符均不触发业务。
 
 ## 关注后回复欢迎语
 
