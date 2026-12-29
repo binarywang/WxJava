@@ -10,7 +10,7 @@
     ```
 2. 添加配置(app.properties)
     ```properties
-    # 公众号配置(必填)
+    # 小程序配置
     wx.miniapp.appid = appId
     wx.miniapp.secret = @secret
     wx.miniapp.token = @token
@@ -23,7 +23,8 @@
     wx.miniapp.config-storage.redis.host = 127.0.0.1
     wx.miniapp.config-storage.redis.port = 6379
     # http客户端配置
-    wx.miniapp.config-storage.http-client-type=HttpClient      # http客户端类型: HttpClient(默认), OkHttp, JoddHttp
+    # HTTP 客户端可选 HttpComponents（默认）、HttpClient、OkHttp、JoddHttp。以下使用 Apache HttpClient 4.x
+    wx.miniapp.config-storage.http-client-type=HttpClient
     wx.miniapp.config-storage.http-proxy-host=
     wx.miniapp.config-storage.http-proxy-port=
     wx.miniapp.config-storage.http-proxy-username=

@@ -21,7 +21,24 @@
 </dependency>
 ```
 
-Starter 已引入对应 SDK，直接构造器注入场景表中的服务。原生 Java 参照[手动初始化](../../README.md#2-最小示例)。Solon 项目查看[对应插件](../../solon-plugins)，多账号项目查看[对应 multi Starter](../../spring-boot-starters) 的配置和账号选择方式，不套用下方单账号配置。多节点部署共享令牌存储，按应用隔离缓存。
+Starter 已引入对应 SDK，直接构造器注入场景表中的服务。原生 Java 参照[手动初始化](../../README.md#2-最小示例)。Solon 项目查看[插件坐标与配置前缀](#solon)，多账号项目查看[对应 multi Starter](../../spring-boot-starters) 的配置和账号选择方式，不套用下方单账号配置。多节点部署共享令牌存储，按应用隔离缓存。
+
+## Solon
+
+在启动模块中使用 `com.github.binarywang` 下对应的插件。下表列出 [Solon 父 POM](../../solon-plugins/pom.xml) 中的 artifactId 和配置前缀。沿用项目已确认的 SDK 版本，使用 [wx-java-bom](../../wx-java-bom/pom.xml) 时先确认实际版本管理了该坐标。表中的“无”表示当前仓库没有独立的多账号插件。
+
+| 产品 | 单账号插件与前缀 | 多账号插件与前缀 |
+|---|---|---|
+| 小程序 | `wx-java-miniapp-solon-plugin` · `wx.miniapp` | `wx-java-miniapp-multi-solon-plugin` · `wx.ma` |
+| 公众号 | `wx-java-mp-solon-plugin` · `wx.mp` | `wx-java-mp-multi-solon-plugin` · `wx.mp` |
+| 微信支付 | `wx-java-pay-solon-plugin` · `wx.pay` | 无 |
+| 企业微信 | `wx-java-cp-solon-plugin` · `wx.cp` | `wx-java-cp-multi-solon-plugin` · `wx.cp` |
+| 开放平台 | `wx-java-open-solon-plugin` · `wx.open` | 无 |
+| 微信小店 | `wx-java-store-solon-plugin` · `wx.store` | `wx-java-store-multi-solon-plugin` · `wx.store` |
+| 视频号 | `wx-java-channel-solon-plugin` · `wx.channel` | `wx-java-channel-multi-solon-plugin` · `wx.channel` |
+| 企点 | `wx-java-qidian-solon-plugin` · `wx.qidian` | 无 |
+
+例如[小程序登录](scenarios/miniapp-login.md)，单账号在 `app.properties` 中配置 `wx.miniapp.appid` 和 `wx.miniapp.secret`，复用插件装配的 `WxMaService`。4.8.7.B 的 [WxMaProperties](../../solon-plugins/wx-java-miniapp-solon-plugin/src/main/java/com/binarywang/solon/wxjava/miniapp/properties/WxMaProperties.java) 默认选择 `HttpComponents`。运行时仅有 Apache HttpClient 4.x 时，显式设置 `wx.miniapp.config-storage.http-client-type=HttpClient`。多个小程序按[多租户指南](scenarios/multi-tenant.md)选择服务。其他产品即使前缀相同，也要按实际插件核对单账号与多账号的配置结构。
 
 ## 单账号 Starter 的 HTTP 客户端
 

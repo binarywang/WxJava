@@ -1,6 +1,6 @@
 # 小程序登录
 
-[接入准备](../README.md) · [单账号配置](../configuration.md#miniapp) · [WxMaService](../../../weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaService.java)
+[接入准备](../README.md) · [单账号配置](../configuration.md#miniapp) · [Solon 插件](../configuration.md#solon) · [WxMaService](../../../weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaService.java)
 
 小程序用 wx.login 获取临时 code，通过 HTTPS 交给登录接口。服务端按可信应用配置选择账号。不要接受客户端自报的 OpenID。
 

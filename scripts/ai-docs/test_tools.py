@@ -21,6 +21,24 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_solon_coordinates_and_prefixes_match_plugins(self):
+    plugins = ROOT / "solon-plugins"
+    modules = ET.parse(plugins / "pom.xml").findall("{*}modules/{*}module")
+    managed = ET.parse(ROOT / "wx-java-bom/pom.xml").findall(
+        "{*}dependencyManagement/{*}dependencies/{*}dependency/{*}artifactId")
+    guide = (ROOT / "docs/ai/configuration.md").read_text().split("## Solon\n")[1].split("\n## ")[0]
+    entries = re.findall(r"`(wx-java-[a-z-]+-solon-plugin)` · `(wx\.[a-z]+)`", guide)
+    self.assertCountEqual([name for name, _ in entries], [module.text for module in modules])
+    for name, prefix in entries:
+      with self.subTest(plugin=name):
+        plugin = plugins / name
+        self.assertEqual(ET.parse(plugin / "pom.xml").findtext("{*}artifactId"), name)
+        self.assertIn(name, {item.text for item in managed})
+        sources = (plugin / "src/main/java").rglob("*Properties.java")
+        properties = "\n".join(source.read_text() for source in sources)
+        self.assertTrue(f'String PREFIX = "{prefix}"' in properties or
+                        '@Inject("${' + prefix + '}")' in properties, name)
+
   def test_template_checker_resolves_missing_matching_jackson_core(self):
     from check_templates import complete_jackson_classpath
     with tempfile.TemporaryDirectory() as tmp:
