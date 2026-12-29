@@ -12,6 +12,7 @@ import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbFileService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbStaticStoreService;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
 import me.chanjar.weixin.open.api.WxOpenPcService;
 import me.chanjar.weixin.open.api.WxOpenService;
@@ -126,6 +127,8 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenComponentTcbFileService.API_UPLOAD_FILE + "?")
       || uri.equals(WxOpenComponentTcbFileService.API_BATCH_DOWNLOAD_FILE)
       || uri.startsWith(WxOpenComponentTcbFileService.API_BATCH_DOWNLOAD_FILE + "?")
+      || uri.equals(WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE)
+      || uri.startsWith(WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }

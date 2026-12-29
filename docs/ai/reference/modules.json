@@ -227,6 +227,7 @@
     "me.chanjar.weixin.open.api.WxOpenComponentTcbFileService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbFileService.java",
     "me.chanjar.weixin.open.api.WxOpenComponentTcbScfService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbScfService.java",
     "me.chanjar.weixin.open.api.WxOpenComponentTcbService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbService.java",
+    "me.chanjar.weixin.open.api.WxOpenComponentTcbStaticStoreService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbStaticStoreService.java",
     "me.chanjar.weixin.open.api.WxOpenFastMaService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenFastMaService.java",
     "me.chanjar.weixin.open.api.WxOpenMaAuthAndIcpService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaAuthAndIcpService.java",
     "me.chanjar.weixin.open.api.WxOpenMaAuthService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaAuthService.java",

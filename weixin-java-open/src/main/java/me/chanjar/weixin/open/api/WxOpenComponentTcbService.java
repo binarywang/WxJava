@@ -238,4 +238,13 @@ public interface WxOpenComponentTcbService {
   default WxOpenComponentTcbFileService getFileService() {
     throw new UnsupportedOperationException("当前服务实现不支持文件存储批量管理服务");
   }
+
+  /**
+   * 获取第三方平台批量代云开发静态网站管理服务.
+   *
+   * @return 静态网站批量管理服务
+   */
+  default WxOpenComponentTcbStaticStoreService getStaticStoreService() {
+    throw new UnsupportedOperationException("当前服务实现不支持静态网站批量管理服务");
+  }
 }

@@ -8,6 +8,7 @@ import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbFileService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbStaticStoreService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvRequest;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvResponse;
@@ -36,12 +37,14 @@ public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService 
   private final WxOpenComponentTcbScfService scfService;
   private final WxOpenComponentTcbDbService dbService;
   private final WxOpenComponentTcbFileService fileService;
+  private final WxOpenComponentTcbStaticStoreService staticStoreService;
 
   public WxOpenComponentTcbServiceImpl(WxOpenComponentService wxOpenComponentService) {
     this.wxOpenComponentService = wxOpenComponentService;
     this.scfService = new WxOpenComponentTcbScfServiceImpl(wxOpenComponentService);
     this.dbService = new WxOpenComponentTcbDbServiceImpl(wxOpenComponentService);
     this.fileService = new WxOpenComponentTcbFileServiceImpl(wxOpenComponentService);
+    this.staticStoreService = new WxOpenComponentTcbStaticStoreServiceImpl(wxOpenComponentService);
   }
 
   @Override
@@ -57,6 +60,11 @@ public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService 
   @Override
   public WxOpenComponentTcbFileService getFileService() {
     return fileService;
+  }
+
+  @Override
+  public WxOpenComponentTcbStaticStoreService getStaticStoreService() {
+    return staticStoreService;
   }
 
   @Override
