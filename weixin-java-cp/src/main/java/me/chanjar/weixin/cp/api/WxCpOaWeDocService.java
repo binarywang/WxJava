@@ -735,4 +735,17 @@ public interface WxCpOaWeDocService {
   default WxCpWeDocVipPage listVipUsers(String cursor, Integer limit) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持文档分页查询高级功能账号");
   }
+
+  /**
+   * 获取文档数据（新版结构化文档树）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101161">获取文档数据</a></p>
+   *
+   * @param docId 文档的 docid，不能为空
+   * @return 文档版本与树形内容根节点
+   * @throws IllegalArgumentException docId 为空
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpDocDocumentGetResult documentGet(String docId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取文档数据");
+  }
 }

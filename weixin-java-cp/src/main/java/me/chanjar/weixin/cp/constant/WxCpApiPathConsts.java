@@ -995,6 +995,12 @@ public interface WxCpApiPathConsts {
     String WEDOC_GET_DOC_DATA = "/cgi-bin/wedoc/get_doc_data";
 
     /**
+     * 获取文档数据（新版结构化文档树接口）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101161
+     */
+    String WEDOC_DOCUMENT_GET = "/cgi-bin/wedoc/document/get";
+
+    /**
      * The constant WEDOC_MOD_DOC.
      */
     String WEDOC_MOD_DOC = "/cgi-bin/wedoc/mod_doc";

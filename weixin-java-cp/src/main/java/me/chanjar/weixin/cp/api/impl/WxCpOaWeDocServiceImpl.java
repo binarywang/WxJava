@@ -491,4 +491,15 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     String url = cpService.getWxCpConfigStorage().getApiUrl(WEDOC_VIP_LIST);
     return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDocVipPage.class);
   }
+
+  @Override
+  public WxCpDocDocumentGetResult documentGet(String docId) throws WxErrorException {
+    if (StringUtils.isBlank(docId)) {
+      throw new IllegalArgumentException("docId 不能为空");
+    }
+    JsonObject request = new JsonObject();
+    request.addProperty("docid", docId);
+    String url = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_DOCUMENT_GET);
+    return WxCpDocDocumentGetResult.fromJson(this.cpService.post(url, request.toString()));
+  }
 }
