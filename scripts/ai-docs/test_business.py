@@ -1283,6 +1283,63 @@ class Entry {
     site, = self.review("pay-profit-sharing-query")["business"]["sites"]
     self.assertEqual(site["sharingQueryIssues"], ["transactionId"])
 
+  def test_request_callback_source_tracks_each_submission_and_hides_variables(self):
+    self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void submit(WxPayService pay) {
+    refund.setNotifyUrl(pay.getConfig().getNotifyUrl());
+    pay.refundV3(refund);
+    String privateUrl = pay.getConfig().getRefundNotifyUrl();
+    order.setNotifyUrl(privateUrl);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, order);
+    privateUrl = other.getConfig().getRefundNotifyUrl();
+    order.setNotifyUrl(privateUrl);
+    pay.createOrderV3(TradeTypeEnum.NATIVE, order);
+    refund.setNotifyUrl(pay.getConfig().getRefundNotifyUrl());
+    pay.refundV3(refund);
+    order.setNotifyUrl(pay.getConfig().getRefundNotifyUrl());
+    order = new WxPayUnifiedOrderV3Request();
+    pay.createOrderV3(TradeTypeEnum.NATIVE, order);
+    // order.setNotifyUrl(pay.getConfig().getRefundNotifyUrl());
+    order.setNotifyUrl("private-literal");
+    pay.createOrderV3(TradeTypeEnum.NATIVE, order);
+  }
+}""")
+    answers = dict(merchant="direct", channel="native", refund="yes", sharing="no")
+    result = plan(ROOT, self.root, None, "payment", answers, review=True, with_snapshot=True)
+    order, notification, refund = [step["review"] for step in result["steps"]]
+    self.assertNotIn("callbackSourceWarnings", notification)
+    self.assertEqual((order["callbackSourceWarnings"], refund["callbackSourceWarnings"]), (1, 1))
+    sites = order["business"]["sites"]
+    self.assertEqual([site["observed"].get("setNotifyUrl") for site in sites], [8, 11, None, 19])
+    self.assertEqual(sites[0]["callbackSourceMismatch"], {"line": 8, "getterLine": 7, "getter": "getRefundNotifyUrl"})
+    self.assertEqual(refund["business"]["sites"][0]["callbackSourceMismatch"],
+                     {"line": 5, "getterLine": 5, "getter": "getNotifyUrl"})
+    markdown = handoff(result)["markdown"]
+    for getter in ("getNotifyUrl", "getRefundNotifyUrl"):
+      self.assertIn("应使用 " + getter, markdown)
+    for private in ("privateUrl", "private-literal"):
+      self.assertNotIn(private, json.dumps(result) + markdown)
+
+  def test_request_callback_source_regressions_in_generated_orders(self):
+    project = self.root / "shop"
+    export_template(compose(ROOT, ["pay-jsapi", "pay-native", "pay-app", "pay-h5"], maven_sdk="4.8.7.B"), project)
+    for name in ("pay-jsapi", "pay-native", "pay-app", "pay-h5"):
+      with self.subTest(name=name):
+        def inspect(baseline=None):
+          return plan(ROOT, project, None, name, {}, review=True, with_snapshot=True, baseline=baseline)
+
+        initial = inspect()
+        site, = initial["steps"][0]["review"]["business"]["sites"]
+        path = project / site["file"]
+        original = path.read_text()
+        path.write_text(original.replace("pay.getConfig().getNotifyUrl()", "pay.getConfig().getRefundNotifyUrl()"))
+        broken = inspect(initial["snapshot"])
+        self.assertEqual([r["metric"] for r in broken["incremental"]["regressions"]], ["callbackSource"])
+        path.write_text(original)
+        fixed = inspect(broken["snapshot"])
+        self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["callbackSource"])
+
   def test_profit_sharing_payment_review_tracks_checkout_request(self):
     project = self.root / "shop"
     export_template(compose(ROOT, ["pay-jsapi", "pay-native", "pay-app", "pay-h5"], maven_sdk="4.8.7.B"), project)

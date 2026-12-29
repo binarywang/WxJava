@@ -710,6 +710,46 @@ def launch_issues(name, keyed, bounds, offset):
   return list(issues.values())
 
 
+CALLBACK_WRITE = re.compile(
+    r"(?<![\w$.])([\w$]+)\s*(?:(=(?!=)|\+=)|\.\s*setNotifyUrl\s*\()\s*")
+CALLBACK_GETTER = re.compile(
+    r"(?:this\s*\.\s*)?([\w$]+)\s*\.\s*getConfig\s*\(\s*\)\s*\.\s*(getRefundNotifyUrl|getNotifyUrl)\s*\(\s*\)")
+
+
+def callback_write(source, bounds, offset, channel, refund):
+  """Bind the last visible setter to this request. Keep no user identifiers in the result."""
+  call = CALL.match(source, offset)
+  if not call or not (refund or channel):
+    return None
+  arg = re.match(r"\s*([\w$]+)\s*\)", source[call.end() if refund else channel.end():bounds.end])
+  if not arg:
+    return None
+  request = arg[1]
+  wrong = "getNotifyUrl" if refund else "getRefundNotifyUrl"
+  variables = {}
+  setter = None
+  for write in CALLBACK_WRITE.finditer(source, bounds.body, offset):
+    name, assignment = write.groups()
+    if not assignment and name != request:
+      continue
+    getter = CALLBACK_GETTER.match(source, write.end(), offset)
+    end = r"\s*;" if assignment else r"\s*\)"
+    value = None
+    if getter and getter[1] == call[1] and getter[2] == wrong and re.match(end, source[getter.end():offset]):
+      value = source.count("\n", 0, getter.start()) + 1
+    if assignment:
+      variables[name] = value if assignment == "=" else None
+      if name == request:
+        setter = None
+    else:
+      local = re.match(r"([\w$]+)\s*\)", source[write.end():offset])
+      setter = {"line": source.count("\n", 0, write.start()) + 1}
+      origin = variables.get(local[1]) if local else value
+      if origin:
+        setter.update(getter=wrong, getterLine=origin)
+  return setter
+
+
 SHARING_WRITE = re.compile(
     r"(?<![\w$.])([\w$]+)\s*(?:=(?!=)|\.\s*(setSettleInfo|setProfitSharing)\s*\(\s*(?:(Boolean\.(?:TRUE|FALSE)|[\w$]+)\s*\))?)")
 
@@ -769,6 +809,14 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sha
       observed["TradeTypeEnum." + CHANNELS[name]] = source.count("\n", 0, channel.start("channel")) + 1
     rule = rule_for(name, scenarios[name])
     observed.update(observations(source, bounds, rule[1]))
+    if name in CHANNELS or name == "pay-refund":
+      setter = callback_write(source, bounds, offset, channel, name == "pay-refund")
+      if name in CHANNELS:
+        observed.pop("setNotifyUrl", None)
+        if setter:
+          observed["setNotifyUrl"] = setter["line"]
+      if setter and "getter" in setter:
+        site["callbackSourceMismatch"] = setter
     if name in ("multi-tenant", "multi-account"):
       observed.pop("cleanupInFinally", None)
       holder = "WxMaConfigHolder.remove" if name == "multi-tenant" else "WxMpConfigStorageHolder.remove"

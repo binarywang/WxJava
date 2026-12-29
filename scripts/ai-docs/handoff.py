@@ -201,6 +201,10 @@ def handoff(result, *, env_checklist=False):
         issues = {code for site in review["business"]["sites"] for code in site.get("sharingQueryIssues", [])}
         advice = [text for key, text in SHARING_QUERY_ADVICE.items() if key in issues]
         lines.append("- `profitSharingQueryV3` 需核实。" + "。".join(advice) + "。用不同编号模拟串单并验证拒绝返回。")
+      if review.get("callbackSourceWarnings"):
+        getter = "getRefundNotifyUrl" if step["scenario"] == "pay-refund" else "getNotifyUrl"
+        lines.append(f"- {review['callbackSourceWarnings']} 处请求疑似使用了另一类通知地址。"
+                     f"核对 setNotifyUrl 的来源，应使用 {getter}() 对应的地址。用 Mock 捕获请求并核对实际通知路径。")
       if review.get("profitSharingWarnings"):
         lines.append(f"- {review['profitSharingWarnings']} 处下单需核对分账标记。"
                      "检查 setProfitSharing 和 setSettleInfo 是否作用于同一笔请求，"

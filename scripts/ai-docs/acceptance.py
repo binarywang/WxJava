@@ -41,6 +41,8 @@ def metrics(step):
     "injectionWarnings": sum(row["reason"] not in ("singleMatch", "noCandidates")
                              for row in review.get("injectionChecks", [])),
   }
+  if step["scenario"] in CHANNELS or step["scenario"] == "pay-refund":
+    gaps["callbackSource"] = review.get("callbackSourceWarnings", 0)
   if step["scenario"] in CHANNELS:
     gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
     if step.get("template", {}).get("profitSharing"):

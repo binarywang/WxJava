@@ -705,6 +705,11 @@ def summarize(step, dependency, evidence, resolved):
         pending.append(f"未定位 {CHANNELS[scenario]} 下单，请按 otherPaymentChannels 核对已有渠道和调用入口")
       else:
         pending.append("未定位专项调用，请按 business.anchor 追踪封装或其他重载")
+    if scenario in CHANNELS or scenario == "pay-refund":
+      warnings = sum("callbackSourceMismatch" in site for site in review["business"]["sites"])
+      if warnings:
+        review["callbackSourceWarnings"] = warnings
+        pending.append("按 business.sites 的 callbackSourceMismatch 核对请求覆盖的通知地址及配置来源")
     if scenario in CHANNELS:
       warnings = sum(site["paymentChannel"] == "unknown" for site in review["business"]["sites"])
       if warnings:

@@ -638,6 +638,10 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | callbackRouteMismatch | 下单或申请退款时，启动模块中的 HTTP(S) 通知地址以另一类通知模板的 POST 路径结尾。按 `file` 和 `line` 核对两个地址是否填反。检查使用所选版本的 Controller 路径，忽略查询串和末尾斜杠。自定义网关改写、环境变量和请求内覆盖的地址需另验实际转发 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
 
+配置正确时也要核对请求上的 `setNotifyUrl`。普通商户 V3 下单和申请退款在请求地址为空时才使用 SDK 配置。下单使用 `getNotifyUrl()`，退款使用 `getRefundNotifyUrl()`。如果请求取了另一类地址，`review.business.sites[].callbackSourceMismatch` 的 `getterLine` 标出取值行，`line` 标出赋值行。用 Mock 捕获 `createOrderV3` 的第二个参数或 `refundV3` 的请求，分别核对支付和退款入口。
+
+审查只跟踪同一方法内传给 SDK 的简单请求变量，识别同名服务的 `getConfig()` 直接取值或经一个局部变量传入的写法。下单需能识别交易类型。自定义构造器、跨方法赋值和分支实际执行情况需另验。每个步骤的 `gaps.callbackSource` 统计已列出的可疑调用，旧快照缺少该指标时需重新生成。
+
 [网站扫码登录模板](scenarios/website-login.md#website)仅核对启动模块中与 `buildQrConnectUrl` 同文件、由 `@Value` 直接引用的模板键。未找到的键计入 `missingKeys`，请核对外部配置。自定义绑定、含占位符的回调地址和生效后的 URI 仍需启动验证。
 
 空值检查覆盖 properties 空值、YAML 空白字符串、空节点和未加引号的 `null` 或 `~`。多行内容和 `${NAME:}` 等占位符需要在运行时核实。可选的退款通知地址允许留空。
