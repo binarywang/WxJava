@@ -1388,7 +1388,8 @@ public interface WxCpExternalContactService {
 
   /**
    * 查询链接使用详情
-   * 服务商可通过此接口查询指定组件授权的获客链接在指定时间范围内的访问情况。
+   * 按日统计指定获客链接的访问情况，包含起止日。仅可查询最近180天，起止时间相差不超过30天。
+   * <a href="https://developer.work.weixin.qq.com/document/path/97375">官方文档</a>
    *
    * 请求方式：POST（HTTPS）
    * 请求地址：https://qyapi.weixin.qq.com/cgi-bin/externalcontact/customer_acquisition/statistic?access_token=ACCESS_TOKEN

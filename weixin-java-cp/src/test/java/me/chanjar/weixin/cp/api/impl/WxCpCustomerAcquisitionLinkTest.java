@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.util.Collections;
+import java.util.Date;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.external.acquisition.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -132,5 +133,16 @@ public class WxCpCustomerAcquisitionLinkTest {
     assertEquals(quota.getBalance().intValue(), 23);
     assertEquals(quota.getQuotaList().get(0).getExpireDate().longValue(), 3000000000L);
     assertEquals(quota.getQuotaList().get(1).getBalance().intValue(), 10);
+  }
+
+  @Test
+  public void customerAcquisitionStatistic() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalcontact/customer_acquisition/statistic",
+      json("{\"link_id\":\"link\",\"start_time\":1800000000,\"end_time\":1800086400}")))
+      .thenReturn("{\"click_link_customer_cnt\":7,\"new_customer_cnt\":2}");
+    WxCpCustomerAcquisitionStatistic stats = service.customerAcquisitionStatistic("link",
+      new Date(1800000000123L), new Date(1800086400456L));
+    assertEquals(stats.getClickLinkCustomerCnt().intValue(), 7);
+    assertEquals(stats.getNewCustomerCnt().intValue(), 2);
   }
 }
