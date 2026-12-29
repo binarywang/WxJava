@@ -565,6 +565,16 @@ def search(query, root=ROOT):
   original = re.sub(rf"公众号(?:消息)?(?:{MP_NEGATION})?{MP_MODE}(?:(?:还是|或者?|和|、){MP_MODE})?"
                     r"(?=回调|自动回复|消息接收|消息回调|关注)", "公众号", callback_request)
   original = original.replace("公众号消息回调", "公众号回调")
+  checkout = re.fullmatch(
+    r"(?:请|帮我|请帮我|我要)?(?:接入|实现)?(?P<identity>(?:微信)?小程序(?:静默)?登录|公众号网页授权)"
+    r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:再)?(?:接入|发起|调起|实现)?"
+    r"(?:(?:微信)?(?:jsapi)?(?:下单)?支付(?:下单)?|jsapi下单)"
+    r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:通知|回调))?[。！!]?", original)
+  if checkout:
+    channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
+    return {"topic": "payment", "channelHint": channel, "id": "merchant",
+            "question": "登录后发起支付，使用哪种商户模式和协议？",
+            "candidates": ["miniapp-login" if channel == "miniapp" else "mp-oauth", "pay-jsapi", "pay-notify"]}
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):
     return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",

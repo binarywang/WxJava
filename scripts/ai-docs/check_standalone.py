@@ -202,6 +202,12 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
+    for identity, phrase in (("miniapp-login", "小程序登录后下单支付"), ("mp-oauth", "公众号网页授权后下单支付")):
+      checkout = [identity, "pay-jsapi", "pay-notify"]
+      if not set(checkout) <= set(scenarios):
+        continue
+      answers = {"merchant": "direct", "refund": "no", "sharing": "no"}
+      flow_selection(plan(ROOT, project, sdk, phrase, answers, review=True), checkout)
     for name, phrase in FLOWS.items():
       expected = name.split("+")
       if not set(expected) <= set(scenarios) or (len(expected) > 2 and expected != scenarios):

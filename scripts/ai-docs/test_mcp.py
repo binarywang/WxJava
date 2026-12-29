@@ -300,6 +300,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("WX_PAY_REFUND_NOTIFY_URL", startup["content"])
     self.assertEqual(standalone["files"][-1]["content"].count("wx-java-pay-spring-boot-starter"), 1)
     self.assertEqual(standalone["maven"]["java17"], "mvn -Pboot3 test")
+    phrase = "公众号网页授权后下单支付"
+    hint = await self.call(session, "search_capability", query=phrase)
+    self.assertEqual(hint["channelHint"], "wechat")
+    refund = await self.call(session, "plan_integration", topic=phrase, answers={"merchant": "direct"})
+    self.assertEqual(refund["id"], "refund")
+    checkout_plan = await self.call(session, "plan_integration", topic=phrase,
+                                    answers=dict(refund["answers"], refund="no", sharing="no"))
+    self.assertEqual(checkout_plan["steps"][0]["template"]["scenarios"], ["mp-oauth", "pay-jsapi", "pay-notify"])
     native = await self.call(session, "plan_integration", topic="PC 网站扫码支付", answers={})
     checkout, = native["steps"]
     self.assertEqual(checkout["template"]["path"], "templates/pay-native")

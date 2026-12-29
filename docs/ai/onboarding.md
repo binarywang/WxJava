@@ -6,6 +6,14 @@
 
 调用 guide_integration 时从 `{"topic":"payment","answers":{}}` 开始。每轮将返回的 id 和选中的 choices 键追加到 answers。上述需求对应 `{"merchant":"direct","channel":"miniapp","refund":"yes","sharing":"no"}`，依次查看 miniapp-login、pay-jsapi、pay-notify、pay-refund。已有登录时先检查能否复用。ready 表示可以选取示例，review 表示需要核实 notes，不能直接套用其他渠道。
 
+对“小程序登录后下单支付”和“公众号网页授权后下单支付”，`search_capability` 返回的 `channelHint` 分别是 `miniapp` 和 `wechat`。调用 `plan_integration` 时保留原始需求作为 `topic`，首轮传 `answers={}`。确认境内普通商户 V3 后传 `{"merchant":"direct"}`，工具会带上对应渠道，再询问退款和分账。后续每次保留返回的 `answers` 并补充新选择。仅收款时可直接运行以下命令。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付' --answers '{"merchant":"direct","refund":"no","sharing":"no"}'
+```
+
+按 `template.scenarios` [导出并运行组合测试](templates/README.md#独立运行-mockmvc-测试)。公众号入口的首项是 `mp-oauth`，小程序入口的首项是 `miniapp-login`，随后均为 `pay-jsapi` 和 `pay-notify`。核实登录 AppID 与支付 AppID 一致，服务端按当前用户和 AppID 读取 OpenID。预支付成功不能作为入账依据。
+
 要一起接入退款查询和退款通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。

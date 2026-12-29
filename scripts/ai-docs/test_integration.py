@@ -63,6 +63,57 @@ class IntegrationTests(unittest.TestCase):
     self.assertEqual(guide(ROOT, "payment", dict(answers, refund="full"))["scenarios"][-3:],
                      ["pay-refund", "pay-refund-query", "pay-refund-notify"])
 
+  def test_login_checkout_preserves_channel_until_merchant_is_confirmed(self):
+    from wxjava import search
+    for phrase, channel, identity in (
+        ("小程序登录后下单支付", "miniapp", "miniapp-login"),
+        ("小程序登录成功后，发起微信支付", "miniapp", "miniapp-login"),
+        ("小程序登录后 JSAPI 支付", "miniapp", "miniapp-login"),
+        ("公众号网页授权后下单支付", "wechat", "mp-oauth"),
+        ("公众号网页授权后支付并接收支付回调", "wechat", "mp-oauth")):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(search(phrase)["channelHint"], channel)
+        first = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(first["id"], "merchant")
+        self.assertNotIn("direct-callbacks", first["choices"])
+        self.assertFalse(plan(ROOT, None, None, phrase, {"merchant": "partner"})["scenarios"])
+        second = plan(ROOT, None, None, phrase, {"merchant": "direct"})
+        self.assertEqual(second["id"], "refund")
+        self.assertEqual(second["answers"], {"merchant": "direct", "channel": channel})
+        third = plan(ROOT, None, None, phrase, dict(second["answers"], refund="no"))
+        self.assertEqual(third["id"], "sharing")
+        answers = dict(third["answers"], sharing="no")
+        result = plan(ROOT, None, None, phrase, answers)
+        self.assertEqual(result, plan(ROOT, None, None, "payment", answers))
+        expected = [identity, "pay-jsapi", "pay-notify"]
+        self.assertEqual([s["scenario"] for s in result["steps"]], expected)
+        self.assertTrue(all(s["template"]["scenarios"] == expected for s in result["steps"]))
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, phrase, dict(answers, channel="native"))
+    for phrase in ("小程序登录后不需要支付", "小程序登录后查单", "小程序登录后支付回调", "公众号网页授权后查询支付状态",
+                   "小程序登录后仅接收支付通知", "小程序登录后下单", "小程序登录后支付成功发送订阅消息"):
+      self.assertNotIn("channelHint", search(phrase))
+
+  def test_login_checkout_respects_refunds_account_mode_and_catalog(self):
+    phrase = "小程序登录后微信支付"
+    answers = dict(merchant="direct", refund="full", sharing="no")
+    full = plan(ROOT, None, None, phrase, answers)
+    expected = ["miniapp-login", "pay-jsapi", "pay-notify", "pay-refund", "pay-refund-query", "pay-refund-notify"]
+    self.assertTrue(all(step["template"]["scenarios"] == expected for step in full["steps"]))
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      export_template(compose(ROOT, ["multi-tenant"], maven_sdk="4.8.7.B"), root / "shop")
+      result = plan(ROOT, root / "shop", None, phrase, answers)
+      self.assertEqual(result["steps"][0]["scenario"], "multi-tenant")
+      self.assertTrue(all("scenarios" not in step.get("template", {}) for step in result["steps"]))
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-notify"]
+      (docs / "capabilities.json").write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少"):
+        plan(root, None, None, phrase, answers)
+
   def test_payment_status_is_not_a_new_order(self):
     for phrase in ("小程序支付订单查询", "查询微信支付订单", "微信支付 V3 查单", "微信支付查询订单状态",
                    "只查 JSAPI 支付状态", "查询微信支付结果", "APP 支付结果查询", "公众号支付订单状态",
