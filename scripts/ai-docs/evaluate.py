@@ -334,6 +334,9 @@ def diagnostic(stage, name, stderr):
   source = name + "Acceptance.java"
   if name in ("MpLogin", "WebsiteLogin") and "(BrowserLoginChecks.java:" in stderr:
     source = "BrowserLoginChecks.java"
+  if name in ("Notify", "RefundFollowup") and "(NotificationChecks.java:" in stderr:
+    source = "NotificationChecks.java"
+    result["next"] = "每次通知都用本次原文及四个请求头解析一次，保留 SDK 异常，禁止额外写请求。空白参数应在调用 SDK 前拒绝"
   match = re.search(r"\(" + re.escape(source) + r":(\d{1,7})\)", stderr)
   if match:
     result.update(file=source, line=int(match[1]))
@@ -436,6 +439,8 @@ def grade(folder, case, java_home):
     java = Path(java_home) / "bin"
     cp = classpath(artifact)
     support = [TEMPLATES / (component + ".java")] if component else []
+    if name in ("Notify", "RefundFollowup"):
+      support.append(TEMPLATES / "NotificationChecks.java")
     if component == "BrowserSessions":
       support.append(TEMPLATES / "BrowserLoginChecks.java")
     if case in PROPERTIES:

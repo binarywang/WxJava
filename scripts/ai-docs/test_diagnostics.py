@@ -1940,6 +1940,31 @@ dependencies {
          "for (int i = 0; i < 2; i++) wx.getSubscribeService().sendSubscribeMsg(message);"),
         ("Outcome.UNKNOWN", "Outcome.ACCEPTED")])
 
+  def test_notifications_check_every_delivery_at_the_sdk_boundary(self):
+    for case, name, mistakes in (
+        ("pay-notify", "Notify", [
+          ("return order.credit(tx);", "pay.closeOrderV3(order.orderNo); return order.credit(tx);"),
+          ("header.setSerial(serial);", "header.setSerial(order.transaction() == null ? serial : nonce);")]),
+        ("pay-refund-followup", "RefundFollowup", [
+          ("return refund.confirm();", "pay.parseRefundNotifyV3Result(raw, header); return refund.confirm();"),
+          ("header.setNonce(nonce);", "header.setNonce(refund.confirmed() ? serial : nonce);"),
+          ("require(refundId, refund.refundNo, raw,", "if (refund.confirmed()) return false; require(refundId, refund.refundNo, raw,")])):
+      adapter = self.root / case / JAVA / (name + "Adapter.java")
+      source = adapter.read_text()
+      reference = grade(self.root, case, os.environ["JAVA_HOME"])
+      self.assertEqual(reference["behavior"], "pass", reference)
+      for correct, broken in mistakes:
+        with self.subTest(case=case, change=broken):
+          self.assertIn(correct, source)
+          adapter.write_text(source.replace(correct, broken, 1))
+          result = grade(self.root, case, os.environ["JAVA_HOME"])
+          self.assertEqual(result["compile"], "pass", result)
+          self.assertEqual(result["behavior"], "fail", result)
+          detail, = result["diagnostics"]
+          self.assertEqual(detail["file"], "NotificationChecks.java")
+          self.assertIn("四个请求头", detail["next"])
+          self.assertNotIn("mock-signature", str(detail))
+
   def test_business_exercises_reject_compilable_mistakes(self):
     mistakes = [
       ("pay-jsapi", "Checkout", "amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),

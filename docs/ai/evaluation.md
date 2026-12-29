@@ -511,9 +511,9 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp
 | [pay-h5](scenarios/pay-h5.md)（扩展用例） | weixin-java-pay | 微信外 Wap 场景使用真实传入的 IPv4 或 IPv6，校验订单和 HTTPS 跳转地址。跳转不入账，失败不重试 |
 | [pay-profit-sharing-query](scenarios/pay-profit-sharing-query.md)（扩展用例） | weixin-java-pay | [只读查询分账单](../../scripts/ai-docs/evaluation/SharingQuery.md)，核对两个请求标识、返回的微信分账单号和状态，验证异常与调用次数 |
 | [pay-order-query](scenarios/pay-order-query.md)（扩展用例） | weixin-java-pay | 按商户订单号只查一次，核对订单归属、已知交易号、原单总额和币种。查询不入账 |
-| [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 原始正文、四个请求头、SDK 拒绝、商户和金额核对、重复通知与交易号冲突 |
+| [pay-notify](scenarios/pay-notify.md) | weixin-java-pay | 逐次核对原文和四个请求头、SDK 异常、商户和金额、重复投递时重新验签与交易号冲突 |
 | [pay-refund](scenarios/pay-refund.md) | weixin-java-pay | 部分退款金额、固定退款单号、查询核对、处理中和重复成功 |
-| pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)先校验退款单号，每次只发一个查询请求，异常或结果不符时也不重试，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得关单或申请退款 |
+| pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)先校验退款单号，每次只发一个查询请求，异常或结果不符时也不重试，[通知](scenarios/pay-refund-notify.md)每次投递验签一次，核对单号、退款额和状态，重复成功只确认一次，两条路径均不得关单或申请退款 |
 | [mp-subscribe](scenarios/mp-subscribe.md)（扩展用例） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
 | [mp-template](scenarios/mp-template.md)（扩展用例） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
 | [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、强制加密配置装配、加密消息往返和拒绝明文降级、目标账号、文本回复、关注事件去重和取消关注不回复 |
