@@ -345,6 +345,23 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(question["id"], "topic")
       self.assertNotIn("steps", question)
 
+  def test_message_recipient_distinguishes_welcome_push_and_member_delivery(self):
+    for phrase in ("公众号关注后回复消息", "公众号关注后自动回复欢迎语", "公众号被动回复"):
+      step, = plan(ROOT, None, None, phrase, {})["steps"]
+      self.assertEqual(step["scenario"], "mp-message")
+      self.assertIn("welcomeOnce", step["template"]["integration"])
+    for phrase in ("给公众号粉丝发送消息", "公众号向用户主动推送通知", "公众号主动发送消息"):
+      question = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(question["id"], "direction")
+      self.assertEqual(set(question["choices"]), {"push", "subscribe"})
+      for answer, expected in (("push", "mp-template"), ("subscribe", "mp-subscribe")):
+        step, = plan(ROOT, None, None, phrase, {"direction": answer})["steps"]
+        self.assertEqual(step["scenario"], expected)
+      with self.assertRaisesRegex(ValueError, "冲突"):
+        plan(ROOT, None, None, phrase, {"direction": "reply"})
+    for phrase in ("企业微信给员工推送消息", "企微给成员发消息"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "cp-message")
+
   def test_user_messages_after_payment_do_not_trigger_merchant_operations(self):
     for scenario, method, phrases in (
         ("miniapp-subscribe", "sendSubscribeMsg",

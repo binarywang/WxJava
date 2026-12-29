@@ -561,6 +561,12 @@ def search(query, root=ROOT):
               "entries": [entry + "-only", entry],
               "candidates": ["multi-tenant" if multi else "miniapp-login", "miniapp-phone"]}
     return {"question": question, "candidates": ["miniapp-login", "miniapp-phone"]}
+  if re.fullmatch(r"(?:请|帮我|我要)?(?:主动)?(?:(?:给|向)公众号(?:粉丝|用户|关注者)(?:主动)?(?:发送|推送|发)"
+                  r"|公众号(?:给|向)(?:粉丝|用户|关注者)(?:主动)?(?:发送|推送|发)|公众号(?:主动)?(?:发送|推送))"
+                  r"(?:消息|通知)[。！!]?", original):
+    return {"topic": "messaging", "id": "direction", "answers": {"recipient": "follower"},
+            "question": "公众号主动通知使用模板消息，还是用户已订阅的通知？",
+            "entries": ["push", "subscribe"], "candidates": ["mp-template", "mp-subscribe"]}
   original, web_conflict = web_payment_terms(original)
   original = identity_terms(web_login_terms(message_terms(original)))
   original, cp_flow = cp_login_message_terms(original)

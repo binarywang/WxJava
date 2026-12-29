@@ -15,6 +15,11 @@ public class MpMessageService {
 
     /** Deduplicate by account and message ID. Return the stored reply for retries or null for no reply. */
     String replyOnce(String account, long messageId, String sender, String text);
+
+    /** Deduplicate subscribe events by account, sender and CreateTime. Return null to skip the welcome. */
+    default String welcomeOnce(String account, String sender, long createTime) {
+      return null;
+    }
   }
 
   private final WxMpService wx;
@@ -40,13 +45,20 @@ public class MpMessageService {
         || blank(in.getMsgType())) {
       return null;
     }
-    if (!"text".equals(in.getMsgType())) {
+    String text;
+    if ("event".equals(in.getMsgType()) && "subscribe".equals(in.getEvent())) {
+      if (in.getCreateTime() == null || in.getCreateTime() <= 0) {
+        return null;
+      }
+      text = inbox.welcomeOnce(in.getToUser(), in.getFromUser(), in.getCreateTime());
+    } else if ("text".equals(in.getMsgType())) {
+      if (in.getMsgId() == null || in.getContent() == null) {
+        return null;
+      }
+      text = inbox.replyOnce(in.getToUser(), in.getMsgId(), in.getFromUser(), in.getContent());
+    } else {
       return "success";
     }
-    if (in.getMsgId() == null || in.getContent() == null) {
-      return null;
-    }
-    String text = inbox.replyOnce(in.getToUser(), in.getMsgId(), in.getFromUser(), in.getContent());
     if (blank(text)) {
       return "success";
     }

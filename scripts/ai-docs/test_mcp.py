@@ -552,6 +552,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("WxMpService", startup["content"])
     self.assertEqual(standalone["maven"]["sdkVersion"], (ROOT / "target/ai-reference/version.txt").read_text().strip())
     self.assertIn("wx-java-miniapp-spring-boot-starter", standalone["files"][-1]["content"])
+    welcome = await self.call(session, "plan_integration", topic="公众号关注后自动回复", answers={})
+    self.assertIn("welcomeOnce", welcome["steps"][0]["template"]["integration"])
+    request = "给公众号粉丝发送消息"
+    question = await self.call(session, "plan_integration", topic=request, answers={})
+    self.assertEqual(set(question["choices"]), {"push", "subscribe"})
+    push = await self.call(session, "plan_integration", topic=request, answers={question["id"]: "subscribe"})
+    self.assertEqual(push["steps"][0]["scenario"], "mp-subscribe")
     single = await self.call(session, "get_example", scenario="mp-message", template="controller")
     self.assertEqual(len(single["files"]), 1)
     self.assertIn("@RestController", single["files"][0]["content"])

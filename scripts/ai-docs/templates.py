@@ -50,7 +50,7 @@ TEMPLATES = {
   "mp-menu": ("mp", "MpMenu", "实现 Changes，按管理员与公众号串行领取已审批的普通菜单版本，备份后发布并回读核对"),
   "mp-tags": ("mp", "MpTags", "实现 Tasks，按公众号和操作人原子领取已审批任务，逐批确认进度，异常后先核对再恢复"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
-  "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
+  "mp-message": ("mp", "MpMessage", "用现有路由实现 Inbox，核对原始 ID。文本按 MsgId 去重，关注欢迎语需覆盖 welcomeOnce，按账号、发送者和事件时间去重"),
   "store-product": ("store", "StoreProduct", "实现 Catalog，核对操作人和店铺的草稿读取权限，按平台 SKU ID 比较线上与草稿售价，返回分差前复核映射版本"),
   "store-delivery": ("store", "StoreDelivery", "实现 Shipments，按店铺和操作人加载自寄批次，原子预留可发量和运单，结果不明时保留预留并回查"),
   "store-after-sale": ("store", "StoreAfterSale", "实现 Cases，按店铺和操作人授权，核对售后单与原订单，仅保存更新的状态，未知值登记核查，不触发退款或入库"),

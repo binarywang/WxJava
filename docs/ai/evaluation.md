@@ -514,7 +514,7 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)只读，[通知](scenarios/pay-refund-notify.md)核对单号、退款额和状态，重复成功只确认一次，两条路径均不得申请退款 |
 | [mp-subscribe](scenarios/mp-subscribe.md)（扩展用例） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
 | [mp-template](scenarios/mp-template.md)（扩展用例） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
-| [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息 |
+| [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复、关注事件去重和取消关注不回复 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
 `multi` 的调用方已选好小程序服务。`multi-account` 要求适配器自行选择并清理公众号账号。

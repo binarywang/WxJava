@@ -130,6 +130,14 @@ MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":
 
 ### 区分支付回调和用户通知
 
+“公众号关注后自动回复”使用 [mp-message](scenarios/mp-message.md#关注后回复欢迎语)，在回调里被动回复。若要主动通知粉丝，先确认模板或订阅授权。CLI 和 MCP 的 `plan_integration` 可在原需求上补充 `direction=push` 或 `direction=subscribe`。企业自建应用向单个员工发消息使用 [cp-message](scenarios/cp-message.md)。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '公众号关注后自动回复'
+python3 -B scripts/ai-docs/wxjava.py plan '给公众号粉丝发送消息' --answers '{"direction":"subscribe"}'
+python3 -B scripts/ai-docs/wxjava.py plan '企业微信给员工推送消息'
+```
+
 从原始需求确认通知的发送方和接收方。下列短语可直接传给 `plan` 或 MCP 的 `plan_integration`。
 
 | 需求 | 处理方式 |

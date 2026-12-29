@@ -389,8 +389,8 @@ def route(root, topic, catalog):
   if "answers" in intent:
     if "question" in intent:
       if "entries" in intent:
-        entries = guide(ROOT, "login", {})["choices"]
-        choices = {key: entries[key] for key in intent["entries"]}
+        node = guide(ROOT, intent["topic"], intent["answers"])
+        choices = {key: node["choices"][key] for key in intent["entries"] if key in node["choices"]}
       else:
         choices = {name: catalog[name]["title"] for name in intent["candidates"] if name in catalog}
       if not choices:
@@ -480,6 +480,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     payment_flow = decision["scenarios"] if callbacks_only else list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
+  if topic == "messaging" and answers.get("recipient") == "follower" and not set(decision["scenarios"]) <= catalog.keys():
+    raise ValueError("所选版本缺少对应公众号消息指南，请核对实际 JAR")
   if topic == "messaging" and answers.get("recipient") in ("payment-event", "existing-event"):
     if not set(decision["scenarios"]) <= catalog.keys():
       raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
