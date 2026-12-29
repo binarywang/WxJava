@@ -511,11 +511,10 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
-  if "miniapp-content" in keys:
-    other_product = "小程序" not in original and re.search(r"公众号|企业微信|微信小店", original)
-    media_only = re.search(r"图片|音频|视频", original) and not re.search(r"文本|文字|msgseccheck", original)
-    if other_product or media_only:
-      keys.remove("miniapp-content")
+  if "小程序" not in original and re.search(r"公众号|企业微信|微信小店", original):
+    keys.difference_update({"miniapp-content", "miniapp-logistics"})
+  if re.search(r"图片|音频|视频", original) and not re.search(r"文本|文字|msgseccheck", original):
+    keys.discard("miniapp-content")
   if web_conflict and keys.intersection({"pay-jsapi", "pay-h5"}):
     return {"topic": "payment", "question": "请先确认付款人实际打开页面的客户端和支付渠道。",
             "candidates": ["pay-jsapi", "pay-h5"]}

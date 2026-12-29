@@ -788,6 +788,15 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_miniapp_tracking_routing(self):
+    for topic in ("小程序查询物流轨迹", "微信小程序查物流", "小程序订单物流查询", "小程序查询快递轨迹", "小程序查快递"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/miniapp-logistics")
+    for topic in ("微信小店查快递", "公众号查轨迹"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_miniapp_text_moderation_routing(self):
     for topic in ("小程序文本检测", "小程序敏感词检测", "小程序评论审核", "小程序评论文本检测", "微信小程序发帖前检测敏感词", "小程序文本审核"):
       with self.subTest(topic=topic):
@@ -1393,7 +1402,7 @@ class AccountTrial {{
       with self.assertRaisesRegex(ValueError, "实际小程序 Starter"):
         preflight(ROOT, sdk, "miniapp-phone", "main", miniapp_mode="multi")
       with self.assertRaises(ValueError):
-        preflight(ROOT, sdk, "miniapp-logistics", "main")
+        preflight(ROOT, sdk, "shared-redis", "main")
       for part in ("main", "all"):
         report = preflight(ROOT, sdk, "miniapp-login", part)
         self.assertEqual(report["status"], "failed")
@@ -1434,7 +1443,7 @@ class AccountTrial {{
                       for row in export["files"] if row["role"] in roles}
           self.assertEqual(compiler.call_args.args[1], expected)
         self.assertEqual(compiler.call_count, 2)
-        for mode, extra in (("", "pay-jsapi"), ("main", "miniapp-login"), ("all", "miniapp-logistics"),
+        for mode, extra in (("", "pay-jsapi"), ("main", "miniapp-login"), ("all", "shared-redis"),
                             ("main", "../configuration")):
           with self.assertRaises(ValueError):
             preflight(ROOT, sdk, "miniapp-login", mode, include_scenarios=[extra])
@@ -2903,7 +2912,8 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif scenario in ("miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]:
+          elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template",
+                             "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -2913,6 +2923,8 @@ class SendTest {
         checks = {key for method in candidate["methods"] for item in method["assertions"] for key in item["checks"]}
         if scenario == "miniapp-subscribe":
           self.assertIn("subscribe_consent", checks)
+        if scenario == "miniapp-logistics":
+          self.assertIn("parcel_owner", checks)
         if scenario == "miniapp-content":
           self.assertIn("content_decision", checks)
         if scenario == "miniapp-code":
@@ -3078,7 +3090,7 @@ class LoginTest {
       self.assertEqual(result["dependencies"][0]["resolvedVersion"], version)
       self.assertEqual(result["steps"][0]["template"]["status"], "review")
       self.assertEqual(plan(ROOT, None, None, "miniapp-login", {})["steps"][0]["template"]["status"], "review")
-      self.assertNotIn("template", plan(ROOT, None, None, "miniapp-logistics", {})["steps"][0])
+      self.assertNotIn("template", plan(ROOT, None, None, "shared-redis", {})["steps"][0])
       code = plan(ROOT, project, LocalSdk(cp), "生成小程序码", {}, verify=True)["steps"][0]
       self.assertEqual(code["template"]["path"], "templates/miniapp-code")
       self.assertEqual(code["template"]["status"], "review")
@@ -3188,6 +3200,7 @@ class LoginTest {
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",
              "multi-tenant": "MultiTenantService.Sessions",
+             "miniapp-logistics": "MiniappLogisticsService.Parcels",
              "miniapp-content": "MiniappContentService.Drafts",
              "miniapp-code": "MiniappCodeService.Store",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",

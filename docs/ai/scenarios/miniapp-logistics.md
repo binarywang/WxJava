@@ -51,6 +51,14 @@ class MiniappLogistics {
 
 按[请求对象说明](../../../weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/bean/express/request/WxMaExpressGetOrderRequest.java)，`add_source=2` 时可以不传 OpenID。这类运单需要单独核对本地买家授权和运单归属，不能直接套用示例中的 OpenID 比较。
 
+## Spring MVC 接入
+
+运行 `python3 scripts/ai-docs/wxjava.py template miniapp-logistics` 查看[完整模板](../templates/README.md)。模板面向小程序物流助手，微信小店的发货流程请查看[小店发货指南](store-delivery.md)。
+
+- 由单账号 Starter 注入 `WxMaService`，将已登录的买家映射到 `Principal`。注册实现 `MiniappLogisticsService.Parcels` 的 Spring Bean，用 `find` 同时限定 AppID、用户、订单和包裹。没有访问权限时返回 null。
+- 客户端调用 `GET /wechat/miniapp/orders/{orderId}/parcels/{parcelId}/track`，两个编号都来自业务系统。服务端从授权记录读取物流助手订单号、买家 OpenID、快递公司 ID 和运单号。
+- 成功时只返回 `time` 和 `type` 组成的节点数组，保留原始顺序和重复节点。空数组表示暂无轨迹。未登录返回 401，找不到授权运单或记录不完整返回 404，微信接口异常、运单不匹配或节点不完整返回 502。不要记录微信原始响应。
+
 ## 验收
 
 用[物流助手离线评测](../evaluation.md#小程序物流助手查轨迹)检查同一订单的两个包裹、非买家查询、空轨迹、返回信息不符和超时。联调时逐包核对实际轨迹和页面展示。
