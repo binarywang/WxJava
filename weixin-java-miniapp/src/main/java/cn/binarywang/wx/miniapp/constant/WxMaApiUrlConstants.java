@@ -1503,4 +1503,28 @@ public class WxMaApiUrlConstants {
     /** 就医助手消息推送接口。 */
     String SEND_CHANNEL_MSG_URL = "https://api.weixin.qq.com/cityservice/sendchannelmsg";
   }
+
+  /** 小程序城市服务长辈就医服务。 */
+  public interface ElderMedical {
+    /** 查询老年患者实名信息。 */
+    String GET_MED_REAL_NAME_URL = "https://api.weixin.qq.com/cityservice/getmedrealname";
+
+    /** 检查用户长辈就医开通状态。 */
+    String GET_MSG_RELATION_URL = "https://api.weixin.qq.com/cityservice/getmsgrelation";
+
+    /** 查询医院所有公告。 */
+    String GET_HOSP_NOTICE_LIST_URL =
+        "https://api.weixin.qq.com/intp/eldermedical/gethospnoticelist";
+
+    /** 医院公告草稿预览设置。 */
+    String PREVIEW_HOPS_NOTICE_URL =
+        "https://api.weixin.qq.com/intp/eldermedical/previewhopsnotice";
+
+    /** 正式发布医院公告。 */
+    String PUBLIC_HOPS_NOTICE_URL =
+        "https://api.weixin.qq.com/intp/eldermedical/publichopsnotice";
+
+    /** 添加或修改医院公告草稿。 */
+    String SET_HOPS_NOTICE_URL = "https://api.weixin.qq.com/intp/eldermedical/sethopsnotice";
+  }
 }

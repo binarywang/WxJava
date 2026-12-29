@@ -8,6 +8,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bStoreAssistantServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCityServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaElderMedicalServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaRedPacketCoverServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaSearchServiceImpl;
@@ -814,5 +815,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaCityService getCityService() {
     return new WxMaCityServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序城市服务长辈就医服务
+   */
+  default WxMaElderMedicalService getElderMedicalService() {
+    return new WxMaElderMedicalServiceImpl(this);
   }
 }

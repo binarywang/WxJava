@@ -172,6 +172,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaStudentService studentService = new WxMaStudentServiceImpl(this);
   private final WxMaB2bStoreAssistantService b2bStoreAssistantService = new WxMaB2bStoreAssistantServiceImpl(this);
   private final WxMaCityService cityService = new WxMaCityServiceImpl(this);
+  private final WxMaElderMedicalService elderMedicalService = new WxMaElderMedicalServiceImpl(this);
   private final WxMaServiceMarketService serviceMarketService = new WxMaServiceMarketServiceImpl(this);
   private final WxMaTradeGuaranteeService tradeGuaranteeService = new WxMaTradeGuaranteeServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
@@ -515,6 +516,12 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/intp/realname/checkrealnameinfo")
       || uri.endsWith("/intp/transportcode/getbusinessview")
       || uri.endsWith("/cityservice/sendchannelmsg")
+      || uri.endsWith("/cityservice/getmedrealname")
+      || uri.endsWith("/cityservice/getmsgrelation")
+      || uri.endsWith("/intp/eldermedical/gethospnoticelist")
+      || uri.endsWith("/intp/eldermedical/previewhopsnotice")
+      || uri.endsWith("/intp/eldermedical/publichopsnotice")
+      || uri.endsWith("/intp/eldermedical/sethopsnotice")
       || uri.contains("/xpay/query_subscribe_contract?")
       || uri.contains("/xpay/send_subscribe_pre_payment?")
       || uri.contains("/xpay/submit_subscribe_pay_order?")
@@ -1269,5 +1276,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaCityService getCityService() {
     return cityService;
+  }
+
+  @Override
+  public WxMaElderMedicalService getElderMedicalService() {
+    return elderMedicalService;
   }
 }

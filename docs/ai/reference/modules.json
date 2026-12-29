@@ -128,6 +128,7 @@
     "cn.binarywang.wx.miniapp.api.WxMaComplaintService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaComplaintService.java",
     "cn.binarywang.wx.miniapp.api.WxMaCustomserviceWorkService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaCustomserviceWorkService.java",
     "cn.binarywang.wx.miniapp.api.WxMaDeviceSubscribeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaDeviceSubscribeService.java",
+    "cn.binarywang.wx.miniapp.api.WxMaElderMedicalService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaElderMedicalService.java",
     "cn.binarywang.wx.miniapp.api.WxMaEmployeeRelationService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaEmployeeRelationService.java",
     "cn.binarywang.wx.miniapp.api.WxMaExpressDeliveryReturnService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaExpressDeliveryReturnService.java",
     "cn.binarywang.wx.miniapp.api.WxMaExpressService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaExpressService.java",
