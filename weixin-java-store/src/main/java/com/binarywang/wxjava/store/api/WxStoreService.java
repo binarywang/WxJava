@@ -219,4 +219,13 @@ public interface WxStoreService extends BaseWxStoreService {
     throw new UnsupportedOperationException("当前 WxStoreService 实现不支持电子面单服务");
   }
 
+  /**
+   * 国补管理服务
+   *
+   * @return 国补管理服务
+   */
+  default WxStoreSubsidyService getSubsidyService() {
+    throw new UnsupportedOperationException("当前 WxStoreService 实现不支持国补管理服务");
+  }
+
 }

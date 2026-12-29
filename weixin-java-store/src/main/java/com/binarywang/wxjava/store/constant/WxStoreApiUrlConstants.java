@@ -790,4 +790,14 @@ public class WxStoreApiUrlConstants {
     /** 上传资料 */
     String UPLOAD_URL = "https://api.weixin.qq.com/channels/ec/open/upload";
   }
+
+  /** 国补管理发票相关接口 */
+  public interface Subsidy {
+    /** 获取国补订单开票信息 */
+    String QUERY_INVOICING_INFO_URL = "https://api.weixin.qq.com/channels/ec/subsidy/query_invoicing_info";
+    /** 上传国补订单发票信息 */
+    String UPLOAD_INVOICE_INFO_URL = "https://api.weixin.qq.com/channels/ec/subsidy/upload_invoice_info";
+    /** 上传国补订单发票文件 */
+    String UPLOAD_INVOICE_FILE_URL = "https://api.weixin.qq.com/channels/ec/subsidy/upload_invoice_file";
+  }
 }

@@ -337,6 +337,7 @@
     "com.binarywang.wxjava.store.api.WxStoreQicService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreQicService.java",
     "com.binarywang.wxjava.store.api.WxStoreService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreService.java",
     "com.binarywang.wxjava.store.api.WxStoreSharerService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreSharerService.java",
+    "com.binarywang.wxjava.store.api.WxStoreSubsidyService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreSubsidyService.java",
     "com.binarywang.wxjava.store.api.WxStoreSupplierService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreSupplierService.java",
     "com.binarywang.wxjava.store.api.WxStoreVipService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreVipService.java",
     "com.binarywang.wxjava.store.api.WxStoreWarehouseService": "weixin-java-store/src/main/java/com/binarywang/wxjava/store/api/WxStoreWarehouseService.java",

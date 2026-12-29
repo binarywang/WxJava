@@ -69,6 +69,7 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
   private WxStoreFavoriteService favoriteService = null;
   private WxStoreEwaybillService ewaybillService = null;
   private WxStoreKfService kfService = null;
+  private WxStoreSubsidyService subsidyService = null;
 
   protected WxStoreConfig config;
   private int retrySleepMillis = 1000;
@@ -503,6 +504,14 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
       kfService = new WxStoreKfServiceImpl(this);
     }
     return kfService;
+  }
+
+  @Override
+  public synchronized WxStoreSubsidyService getSubsidyService() {
+    if (subsidyService == null) {
+      subsidyService = new WxStoreSubsidyServiceImpl(this);
+    }
+    return subsidyService;
   }
 
 }
