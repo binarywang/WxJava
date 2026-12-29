@@ -120,6 +120,22 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 默认和 TestNG 模式还会分别用 Boot 2、Boot 3 加载小程序登录与公众号消息的组合模板，接入评测项目的会话组件。除验证实际 HTTP 客户端、AppID 和两个 Controller 的装配外，还从 Maven 单独导出运行时清单，检查接入规划对两个客户端的判断。测试不监听端口或请求微信。
 
+### 逐个运行独立工程
+
+需要确认一个场景在没有其他模块补充依赖的情况下也能运行时，使用 `--isolated`。在已生成方法索引的仓库根目录运行。每个场景导出到新的临时目录，使用独立 POM、`com.shop.wechat` 包名和固定的 WxJava 4.8.7.B。脚本只运行仓库模板，不运行用户项目或 Agent 提交的代码。
+
+```shell
+python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 8 --test-framework testng --report target/isolated-8-testng.jsonl
+python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 17 --test-framework junit5 --case mp-menu --case http-proxy
+```
+
+- `--case` 可多次指定，每次只选一个场景，省略时逐个运行全部场景。需要验证组合装配时，运行本节开头的默认命令。
+- `--java-target 8` 使用 `JAVA_HOME`，`--java-target 17` 使用 `JAVA17_HOME`。省略目标或测试框架时分别遍历两个选项。全部省略时，每个场景会运行四次。已有 Maven 缓存时可加 `--offline`。
+- 每轮检查实际依赖、自动选择版本后的导出内容、编译预检、字节码目标、Surefire 测试数量和接入审查结果。Spring MVC 模板还要求 Starter 装配测试执行一次。原生配置模板不引入 Spring Boot。
+- `--report` 指向已有目录下的新文件，每完成一项写入一行 JSON。用 `scenario`、`javaTarget`、`testFramework` 定位组合。成功行含测试数量，失败行含异常类别，详细原因查对应的控制台输出。单项失败后继续其他场景，最终以非零状态退出。中断时未写入的组合仍待验证。复跑时换用新文件名，保留原始记录。
+
+此报告衡量仓库示例的可运行性。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
+
 ## 小程序登录
 
 | 用例 | 项目声明 | 预期依赖 |

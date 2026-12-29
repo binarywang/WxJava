@@ -13,7 +13,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
+from templates import ALL_TEMPLATES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
 
@@ -176,13 +176,63 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     platform = "Native Java" if native else f"Spring Boot {boot}"
     print(f"{platform}, WxJava {SDK}, {framework}: {len(scenarios)} templates, "
           f"{sum(passed.values())} tests OK", flush=True)
+    return sum(passed.values())
+
+
+def isolated(scenarios, target, framework, offline, report):
+  """Run each CLI export in a fresh project. Keep partial results if interrupted."""
+  failures = 0
+  for scenario in scenarios:
+    print(f"Checking {scenario} (Java {target}, {framework})", flush=True)
+    row = {"scenario": scenario, "javaTarget": target, "testFramework": framework, "sdkVersion": SDK}
+    try:
+      count = check(target == 17, offline, framework, [scenario], java_package="com.shop.wechat")
+    except (OSError, ValueError, subprocess.SubprocessError, ET.ParseError) as error:
+      failures += 1
+      print(f"{scenario}: {error}", file=sys.stderr, flush=True)
+      row.update(status="failed", error=type(error).__name__)
+    else:
+      row.update(status="passed", tests=count)
+    if report:
+      print(json.dumps(row), file=report, flush=True)
+  print(f"Java {target}, {framework}: {len(scenarios) - failures}/{len(scenarios)} isolated projects passed")
+  return failures
+
+
+def run_isolated(options):
+  scenarios = options.case or list(ALL_TEMPLATES)
+  require(len(scenarios) == len(set(scenarios)), "Duplicate scenario")
+  targets = [options.java_target] if options.java_target else [8, 17]
+  frameworks = [options.test_framework] if options.test_framework else ["testng", "junit5"]
+  for target in targets:
+    key = "JAVA_HOME" if target == 8 else "JAVA17_HOME"
+    require(os.environ.get(key), f"Set {key} before verifying the standalone project")
+  report = options.report.open("x", encoding="utf-8") if options.report else None
+  try:
+    failures = sum(isolated(scenarios, target, framework, options.offline, report)
+                   for target in targets for framework in frameworks)
+  finally:
+    if report:
+      report.close()
+  return 1 if failures else 0
 
 
 if __name__ == "__main__":
   parser = argparse.ArgumentParser()
   parser.add_argument("--offline", action="store_true", help="Use only the local Maven cache")
   parser.add_argument("--test-framework", choices=("testng", "junit5"), help="Limit to one framework")
+  parser.add_argument("--isolated", action="store_true", help="Check each scenario in its own Maven project")
+  parser.add_argument("--case", choices=sorted(ALL_TEMPLATES), action="append", help="Limit isolated checks (repeatable)")
+  parser.add_argument("--java-target", choices=(8, 17), type=int, help="Limit isolated checks to one bytecode target")
+  parser.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")
   options = parser.parse_args()
+  if options.isolated:
+    try:
+      sys.exit(run_isolated(options))
+    except (ValueError, OSError) as error:
+      parser.error(str(error))
+  if options.case or options.java_target or options.report:
+    parser.error("--case, --java-target and --report require --isolated")
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["website-login"])

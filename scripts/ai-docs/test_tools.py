@@ -1,3 +1,6 @@
+from argparse import Namespace
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import re
@@ -10,6 +13,7 @@ from unittest.mock import patch
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
+import check_standalone
 from bundle import bundle, render, version_for
 from check import publish_index, validate_links
 from doctor import deprecations, index_version
@@ -362,6 +366,55 @@ class LoginTest {
       self.assertEqual(checklist.count("WX_PAY_API_V3_KEY"), 1)
       for term in (tmp, "WX_PRIVATE_PROJECT_NAME", "never-print-this", "${", "WX_PAY_FULL_PUBLIC_KEY_MODEL"):
         self.assertNotIn(term, checklist)
+
+  def test_isolated_reports_continue_after_failure_and_never_overwrite(self):
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA_HOME": tmp}):
+      report = Path(tmp) / "results.jsonl"
+      args = Namespace(case=["mp-menu", "miniapp-login", "http-proxy"], java_target=8, test_framework="testng",
+                       offline=True, report=report)
+      with patch.object(check_standalone, "check", side_effect=[4, ValueError("private-path"), 3]) as run:
+        with redirect_stderr(StringIO()), redirect_stdout(StringIO()):
+          self.assertEqual(check_standalone.run_isolated(args), 1)
+        self.assertEqual([call.args for call in run.call_args_list],
+                         [(False, True, "testng", [name]) for name in args.case])
+        output = report.read_text()
+        self.assertNotIn("private-path", output)
+        rows = [json.loads(line) for line in output.splitlines()]
+        self.assertEqual([(row["scenario"], row["status"], row.get("tests")) for row in rows],
+                         [("mp-menu", "passed", 4), ("miniapp-login", "failed", None), ("http-proxy", "passed", 3)])
+        self.assertEqual(rows[1]["error"], "ValueError")
+        with self.assertRaises(FileExistsError):
+          check_standalone.run_isolated(args)
+        self.assertEqual(report.read_text(), output)
+        self.assertEqual(run.call_count, 3)
+
+  def test_isolated_matrix_covers_the_catalog_once_per_combination(self):
+    args = Namespace(case=None, java_target=None, test_framework=None, offline=False, report=None)
+    catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text())["capabilities"]
+    with patch.dict(check_standalone.os.environ, {"JAVA_HOME": "jdk8", "JAVA17_HOME": "jdk17"}), \
+        patch.object(check_standalone, "check", return_value=3) as run, redirect_stdout(StringIO()):
+      self.assertEqual(check_standalone.run_isolated(args), 0)
+      expected = [(profile, False, framework, row["id"]) for profile in (False, True)
+                  for framework in ("testng", "junit5") for row in catalog]
+      actual = []
+      for call in run.call_args_list:
+        profile, offline, framework, scenarios = call.args
+        name, = scenarios
+        actual.append((profile, offline, framework, name))
+        self.assertEqual(call.kwargs["java_package"], "com.shop.wechat")
+      self.assertCountEqual(actual, expected)
+      run.reset_mock()
+      args.case = ["mp-menu", "mp-menu"]
+      with self.assertRaisesRegex(ValueError, "Duplicate"):
+        check_standalone.run_isolated(args)
+      run.assert_not_called()
+
+  def test_isolated_filters_require_explicit_mode(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/check_standalone.py")]
+    for options in (["--case", "mp-menu"], ["--java-target", "8"], ["--report", "unused"]):
+      result = subprocess.run(command + options, capture_output=True, text=True)
+      self.assertEqual(result.returncode, 2)
+      self.assertIn("require --isolated", result.stderr)
 
   def test_template_export_and_selection(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
