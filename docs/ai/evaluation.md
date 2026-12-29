@@ -133,10 +133,26 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 8 --test
 python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 17 --test-framework junit5 --case mp-menu --case http-proxy
 ```
 
-- `--case` 可多次指定，每次只选一个场景，省略时逐个运行全部场景。需要验证组合装配时，运行本节开头的默认命令。
+- `--case` 可多次指定，每次只选一个场景。同时省略 `--case` 和 `--flow` 时逐个运行全部单场景。
 - `--java-target 8` 使用 `JAVA_HOME`，`--java-target 17` 使用 `JAVA17_HOME`。省略目标或测试框架时分别遍历两个选项。全部省略时，每个场景会运行四次。已有 Maven 缓存时可加 `--offline`。
 - 每轮检查实际依赖、自动选择版本后的导出内容、编译预检、字节码目标、Surefire 测试数量和接入审查结果。Spring MVC 模板还要求 Starter 装配测试执行一次。原生配置模板不引入 Spring Boot。
 - `--report` 指向已有目录下的新文件，每完成一项写入一行 JSON。用 `scenario`、`javaTarget`、`testFramework` 定位组合。成功行含测试数量，失败行含异常类别，详细原因查对应的控制台输出。单项失败后继续其他场景，最终以非零状态退出。中断时未写入的组合仍待验证。复跑时换用新文件名，保留原始记录。
+
+### 逐条验证组合流程
+
+用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和两步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对 `review.flowTest` 对应的测试类、源码及 4 个方法的执行记录。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
+
+```shell
+python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all \
+  --java-target 8 --test-framework testng --report target/flows-8-testng.jsonl
+python3 -B scripts/ai-docs/check_standalone.py --isolated \
+  --flow miniapp-login+miniapp-phone --flow pay-refund-notify+mp-subscribe \
+  --java-target 17 --test-framework junit5 --report target/flows-selected.jsonl
+```
+
+- `--flow` 使用 `第一步场景ID+第二步场景ID`，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
+- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息，以及 8 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 11 行，两个选项都省略时应得到 44 行。
+- 组合报告用 `flow`、有序的 `scenarios` 和参考测试类名 `flowTest` 标识流程。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括两个入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
 此报告衡量仓库示例的可运行性。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
 

@@ -396,7 +396,7 @@ class LoginTest {
   def test_isolated_reports_continue_after_failure_and_never_overwrite(self):
     with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA_HOME": tmp}):
       report = Path(tmp) / "results.jsonl"
-      args = Namespace(case=["mp-menu", "miniapp-login", "http-proxy"], java_target=8, test_framework="testng",
+      args = Namespace(flow=None, case=["mp-menu", "miniapp-login", "http-proxy"], java_target=8, test_framework="testng",
                        offline=True, report=report)
       with patch.object(check_standalone, "check", side_effect=[4, ValueError("private-path"), 3]) as run:
         with redirect_stderr(StringIO()), redirect_stdout(StringIO()):
@@ -415,7 +415,7 @@ class LoginTest {
         self.assertEqual(run.call_count, 3)
 
   def test_isolated_matrix_covers_the_catalog_once_per_combination(self):
-    args = Namespace(case=None, java_target=None, test_framework=None, offline=False, report=None)
+    args = Namespace(flow=None, case=None, java_target=None, test_framework=None, offline=False, report=None)
     catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text())["capabilities"]
     with patch.dict(check_standalone.os.environ, {"JAVA_HOME": "jdk8", "JAVA17_HOME": "jdk17"}), \
         patch.object(check_standalone, "check", return_value=3) as run, redirect_stdout(StringIO()):
@@ -435,9 +435,54 @@ class LoginTest {
         check_standalone.run_isolated(args)
       run.assert_not_called()
 
+  def test_isolated_flows_cover_login_and_every_payment_delivery(self):
+    decisions = ROOT / "docs/ai/decisions"
+    login = json.loads((decisions / "login.json").read_text())["steps"]["entry"]["options"]
+    messaging = json.loads((decisions / "messaging.json").read_text())["steps"]
+    pairs = {tuple(item for item in option[1:] if not item.startswith("!")) for option in login.values()}
+    expected = {pair for pair in pairs if len(pair) == 2}
+    expected.update((event[1], delivery[1]) for event in messaging["event"]["options"].values()
+                    for delivery in messaging["delivery"]["options"].values())
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA17_HOME": tmp}):
+      args = Namespace(case=None, flow=["all"], java_target=17, test_framework="junit5", offline=True,
+                       report=Path(tmp) / "results.jsonl")
+      with patch.object(check_standalone, "check", return_value=11) as run, redirect_stdout(StringIO()):
+        self.assertEqual(check_standalone.run_isolated(args), 0)
+      self.assertCountEqual([tuple(call.args[3]) for call in run.call_args_list], expected)
+      rows = [json.loads(line) for line in args.report.read_text().splitlines()]
+      self.assertCountEqual([row["flow"] for row in rows], ["+".join(pair) for pair in expected])
+      for row in rows:
+        self.assertEqual(row["flow"], "+".join(row["scenarios"]))
+        self.assertEqual((row["status"], row["tests"]), ("passed", 11))
+        self.assertTrue((ROOT / "docs/ai/templates/flows" / (row["flowTest"] + ".java")).is_file())
+
+  def test_isolated_flow_rejects_wrong_route_before_maven_and_continues(self):
+    flows = ["pay-notify+mp-template", "pay-notify+mp-subscribe", "miniapp-login+miniapp-phone"]
+    incomplete = {"steps": [{"scenario": name, "template": {"scenarios": [name]}}
+                            for name in flows[1].split("+")]}
+    valid = check_standalone.plan(ROOT, None, None, "小程序登录后绑定手机号", {})
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA_HOME": tmp}):
+      args = Namespace(case=None, flow=flows, java_target=8, test_framework="testng", offline=True,
+                       report=Path(tmp) / "results.jsonl")
+      with patch.object(check_standalone, "plan", side_effect=[{"status": "question"}, incomplete, valid]), \
+          patch.object(check_standalone, "check", return_value=10) as run, \
+          redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+        self.assertEqual(check_standalone.run_isolated(args), 1)
+      run.assert_called_once_with(False, True, "testng", flows[2].split("+"), java_package="com.shop.wechat")
+      rows = [json.loads(line) for line in args.report.read_text().splitlines()]
+      self.assertEqual([row["status"] for row in rows], ["failed", "failed", "passed"])
+      self.assertEqual([row["flow"] for row in rows], flows)
+      for invalid in (["all", flows[0]], [flows[1], flows[1]]):
+        args.flow = invalid
+        with self.assertRaises(ValueError):
+          check_standalone.run_isolated(args)
+
   def test_isolated_filters_require_explicit_mode(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/check_standalone.py")]
-    for options in (["--case", "mp-menu"], ["--java-target", "8"], ["--report", "unused"]):
+    for options in (["--isolated", "--case", "mp-menu", "--flow", "all"],
+                    ["--isolated", "--flow", "pay-notify+mp-menu"]):
+      self.assertEqual(subprocess.run(command + options, capture_output=True).returncode, 2)
+    for options in (["--case", "mp-menu"], ["--flow", "all"], ["--java-target", "8"], ["--report", "unused"]):
       result = subprocess.run(command + options, capture_output=True, text=True)
       self.assertEqual(result.returncode, 2)
       self.assertIn("require --isolated", result.stderr)

@@ -16,6 +16,18 @@ from plan import ROOT, plan
 from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
+FLOWS = {f"{first}+{second}": (first, second, test, phrase) for first, second, test, phrase in FLOW_CASES}
+
+
+def flow_selection(result, first, second):
+  """Reject ambiguous routes and plans that suggest a different or incomplete export."""
+  steps = result.get("steps", [])
+  expected = [first, second]
+  require([step["scenario"] for step in steps] == expected, f"Expected ordered flow {expected}")
+  selected = steps[0].get("template", {}).get("scenarios")
+  require(selected == expected and steps[1].get("template", {}).get("scenarios") == selected,
+          f"Missing or inconsistent combined template for {expected}")
+  return selected
 
 
 def maven(project, profile, offline):
@@ -155,9 +167,11 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
       if {name, second} <= set(scenarios):
         require(passed[f"{package}.{test}"] == 4, f"{name}: missing flow tests")
         result = plan(ROOT, project, sdk, phrase, {}, review=True)
-        flow = result["steps"][0]["review"]["flowTest"]
-        require(flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
-                f"{name}: incomplete flow evidence {flow}")
+        flow_selection(result, name, second)
+        flow = result["steps"][0]["review"].get("flowTest")
+        require(flow and flow["file"].endswith(f"/{test}.java") and flow["fixture"] == "matched"
+                and flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
+                f"{test}: incomplete flow evidence {flow}")
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem
@@ -184,9 +198,16 @@ def isolated(scenarios, target, framework, offline, report):
   failures = 0
   for scenario in scenarios:
     print(f"Checking {scenario} (Java {target}, {framework})", flush=True)
-    row = {"scenario": scenario, "javaTarget": target, "testFramework": framework, "sdkVersion": SDK}
+    row = {"javaTarget": target, "testFramework": framework, "sdkVersion": SDK}
     try:
-      count = check(target == 17, offline, framework, [scenario], java_package="com.shop.wechat")
+      if scenario in FLOWS:
+        first, second, test, phrase = FLOWS[scenario]
+        row.update(flow=scenario, scenarios=[first, second], flowTest=test)
+        selection = flow_selection(plan(ROOT, None, None, phrase, {}), first, second)
+      else:
+        row["scenario"] = scenario
+        selection = [scenario]
+      count = check(target == 17, offline, framework, selection, java_package="com.shop.wechat")
     except (OSError, ValueError, subprocess.SubprocessError, ET.ParseError) as error:
       failures += 1
       print(f"{scenario}: {error}", file=sys.stderr, flush=True)
@@ -200,8 +221,13 @@ def isolated(scenarios, target, framework, offline, report):
 
 
 def run_isolated(options):
-  scenarios = options.case or list(ALL_TEMPLATES)
-  require(len(scenarios) == len(set(scenarios)), "Duplicate scenario")
+  flows = options.flow
+  if flows:
+    require("all" not in flows or flows == ["all"], "Use --flow all alone")
+    scenarios = list(FLOWS) if flows == ["all"] else flows
+  else:
+    scenarios = options.case or list(ALL_TEMPLATES)
+  require(len(scenarios) == len(set(scenarios)), "Duplicate scenario or flow")
   targets = [options.java_target] if options.java_target else [8, 17]
   frameworks = [options.test_framework] if options.test_framework else ["testng", "junit5"]
   for target in targets:
@@ -222,7 +248,10 @@ if __name__ == "__main__":
   parser.add_argument("--offline", action="store_true", help="Use only the local Maven cache")
   parser.add_argument("--test-framework", choices=("testng", "junit5"), help="Limit to one framework")
   parser.add_argument("--isolated", action="store_true", help="Check each scenario in its own Maven project")
-  parser.add_argument("--case", choices=sorted(ALL_TEMPLATES), action="append", help="Limit isolated checks (repeatable)")
+  group = parser.add_mutually_exclusive_group()
+  group.add_argument("--case", choices=sorted(ALL_TEMPLATES), action="append", help="Limit isolated checks (repeatable)")
+  group.add_argument("--flow", choices=["all", *sorted(FLOWS)], action="append",
+                     help="Check a registered scenario pair per project (repeatable), or all pairs")
   parser.add_argument("--java-target", choices=(8, 17), type=int, help="Limit isolated checks to one bytecode target")
   parser.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")
   options = parser.parse_args()
@@ -231,8 +260,8 @@ if __name__ == "__main__":
       sys.exit(run_isolated(options))
     except (ValueError, OSError) as error:
       parser.error(str(error))
-  if options.case or options.java_target or options.report:
-    parser.error("--case, --java-target and --report require --isolated")
+  if options.case or options.flow or options.java_target or options.report:
+    parser.error("--case, --flow, --java-target and --report require --isolated")
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
     check_exported_context(False, options.offline, "testng", selection=["website-login"])
