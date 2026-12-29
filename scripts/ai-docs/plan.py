@@ -387,6 +387,12 @@ def route(root, topic, catalog):
   if "topics" in intent:
     return {"status": "question", "id": "topic", "question": intent["question"], "choices": intent["topics"]}
   if "answers" in intent:
+    if "question" in intent:
+      choices = {name: catalog[name]["title"] for name in intent["candidates"] if name in catalog}
+      if not choices:
+        raise ValueError("所选版本缺少对应消息指南，请核对实际 JAR")
+      return {"status": "question", "id": intent["id"], "question": intent["question"], "choices": choices,
+              "topic": intent["topic"], "answers": intent["answers"]}
     return {"topic": intent["topic"], "answers": intent["answers"]}
   candidates = intent.get("candidates", [item["id"] for item in intent.get("matches", [])])
   if intent.get("topic") in ("payment", "login", "account-mode"):
@@ -435,9 +441,21 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if isinstance(topic, dict):
     if "answers" not in topic:
       return topic
-    if answers and answers != topic["answers"]:
+    inferred = topic["answers"]
+    if "choices" in topic:
+      key = topic["id"]
+      if any(inferred.get(k) != v for k, v in answers.items() if k != key):
+        raise ValueError("需求与向导答案冲突，请核对业务场景及所需功能")
+      if key not in answers:
+        return topic
+      if answers[key] not in topic["choices"]:
+        raise ValueError("选择与原需求冲突，请从给出的候选项中选择")
+      answers = {**inferred, **answers}
+    elif answers and answers != inferred:
       raise ValueError("需求与向导答案冲突，请核对业务场景及所需功能")
-    topic, answers = topic["topic"], topic["answers"]
+    else:
+      answers = inferred
+    topic = topic["topic"]
   if topic in catalog:
     if answers:
       raise ValueError("直接指定场景时无需决策答案")

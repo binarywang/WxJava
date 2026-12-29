@@ -40,7 +40,12 @@
       }
     },
     "delivery": {
-      "question": "用户在哪个应用接收消息？",
+      "question": "消息发送到哪里？",
+      "optionsAfter": {
+        "source": {
+          "cp-robot": ["已配置机器人的企业微信群", "cp-robot", "!仅向已授权的内部业务群发送脱敏提醒。由服务端按商户和群选择 Webhook，按企业、群和事件去重，禁止向群发送付款人身份、订单明细或凭据。"]
+        }
+      },
       "options": {
         "miniapp-subscribe": ["小程序订阅消息", "miniapp-subscribe"],
         "mp-subscribe": ["公众号订阅通知", "mp-subscribe"],

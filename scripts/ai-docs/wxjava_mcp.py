@@ -223,6 +223,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
                        env_checklist: bool = False, reports_after_ms: Optional[int] = None) -> dict:
     """按中文业务短语、向导主题或场景 ID 生成接入方案。歧义时先回答问题，id=topic 时改传选中的场景 ID。
     reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+    追问带 answers 时保留原始需求作为 topic，用问题 id 和候选 ID 补充 answers 后再调用。
     template.routeChecks 提供同方法和路径的 Spring MVC 映射线索，按 matches[].constantSources 核对路径常量及实际注册。
     合并源码前检查 template.mergeChecks，核对推荐路径已有文件和其他同名文件，避免覆盖实现或重复注册。
     若步骤提供 template.javaPackage，先核对业务组件扫描范围，再将该值作为 get_example 和 preflight_scenario 的 java_package。

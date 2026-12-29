@@ -174,6 +174,13 @@ def message_terms(text):
   return text
 
 
+def delivery_scenario(message):
+  for group, scenario in (("member", "cp-message"), ("mini", "miniapp-subscribe"), ("template", "mp-template")):
+    if message[group]:
+      return scenario
+  return "mp-subscribe"
+
+
 def callback_scope(text, capabilities):
   """Only select a single side of a callback flow when the other side is explicitly out of scope."""
   flow = CALLBACK_MESSAGE.fullmatch(text)
@@ -182,25 +189,36 @@ def callback_scope(text, capabilities):
   send = None
   if existing and (existing["prior"] or existing["ready"]):
     request = text[existing.end():]
-    send = re.fullmatch(DELIVERY, request)
-    if not send and re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
-                                 r"(?:企微|企业微信|公众号|订阅|模板)?(?:消息|通知)[。！!]?", request):
+    message = re.fullmatch(DELIVERY, request)
+    if message:
+      send = delivery_scenario(message)
+    elif re.fullmatch(r"(?:(?:发送|推送|发)(?:企微|企业微信)群机器人|(?:给|向|通过)(?:企微|企业微信)群机器人(?:发送|推送|发))"
+                      r"(?:消息|通知|提醒)[。！!]?", request):
+      send = "cp-robot"
+    elif re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
+                      r"(?:企微|企业微信|公众号|订阅|模板)?(?:消息|通知)[。！!]?", request):
       if re.search(r"企微|企业微信", request):
         choices = ["cp-message", "cp-robot"]
       elif "公众号" in request:
         choices = ["mp-subscribe", "mp-template"]
       elif "订阅" in request:
         choices = ["miniapp-subscribe", "mp-subscribe"]
+      elif "模板" in request:
+        choices = ["mp-template"]
       else:
-        choices = ["miniapp-subscribe", "mp-subscribe", "mp-template", "cp-message", "cp-robot"]
-      return {"question": "已有商户回调，请确认收件产品和消息类型。", "candidates": choices}
+        choices = ["miniapp-subscribe", "mp-subscribe", "mp-template"]
+        if not re.search(RECIPIENT, request):
+          choices.extend(("cp-message", "cp-robot"))
+      return {"topic": "messaging", "id": "delivery", "candidates": choices,
+              "question": "已有商户回调，请确认收件产品和消息类型。",
+              "answers": {"recipient": "existing-event", "source": "refunded" if existing["refund"] else "paid"}}
   selected = []
   if flow or receive:
     selected.append("pay-refund-notify" if (flow or receive)["refund"] else "pay-notify")
-  if flow or send:
-    message = flow or send
-    selected.append(next((scenario for group, scenario in (("member", "cp-message"), ("mini", "miniapp-subscribe"),
-                                                          ("template", "mp-template")) if message[group]), "mp-subscribe"))
+  if flow:
+    selected.append(delivery_scenario(flow))
+  elif send:
+    selected.append(send)
   if not selected:
     return None
   catalog = {row["id"]: row for row in capabilities}

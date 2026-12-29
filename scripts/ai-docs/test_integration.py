@@ -403,6 +403,43 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
+  def test_resume_existing_event_delivery(self):
+    for event, source in (("支付", "paid"), ("退款", "refunded")):
+      initial = dict(recipient="existing-event", source=source)
+      for request, choices in (("订阅消息", {"miniapp-subscribe", "mp-subscribe"}),
+                               ("公众号消息", {"mp-template", "mp-subscribe"}),
+                               ("企业微信通知", {"cp-message", "cp-robot"})):
+        phrase = f"已有{event}回调，只发{request}"
+        with self.subTest(phrase=phrase):
+          question = plan(ROOT, None, None, phrase, {})
+          self.assertEqual((question["status"], question["id"]), ("question", "delivery"))
+          self.assertEqual(question["answers"], initial)
+          self.assertEqual(set(question["choices"]), choices)
+          for choice in choices:
+            result = plan(ROOT, None, None, phrase, {"delivery": choice})
+            answers = dict(initial, delivery=choice)
+            self.assertEqual(result, plan(ROOT, None, None, phrase, answers))
+            self.assertEqual(result, plan(ROOT, None, None, question["topic"], answers))
+            self.assertEqual([step["scenario"] for step in result["steps"]], [choice])
+            checklist = handoff(result)["markdown"]
+            self.assertIn("首次入账" if source == "paid" else "ABNORMAL", checklist)
+            if choice == "cp-robot":
+              self.assertIn("Webhook", checklist)
+              self.assertIn("脱敏", checklist)
+    for request in ("发企业微信群机器人消息", "向企微群机器人发通知"):
+      result = plan(ROOT, None, None, "已有退款回调，只" + request, {})
+      self.assertEqual(result, plan(ROOT, None, None, "已有退款回调，只发企业微信通知", {"delivery": "cp-robot"}))
+    customer = plan(ROOT, None, None, "已有支付回调，只给买家发通知", {})
+    self.assertEqual(set(customer["choices"]), {"miniapp-subscribe", "mp-subscribe", "mp-template"})
+    phrase = "已有退款回调，只发订阅消息"
+    for wrong in (dict(delivery="cp-message"), dict(delivery="mp-template"), dict(source="paid"),
+                  dict(recipient="payment-event"), dict(event="paid")):
+      with self.assertRaisesRegex(ValueError, "冲突"):
+        plan(ROOT, None, None, phrase, wrong)
+    with self.assertRaisesRegex(ValueError, "无效"):
+      guide(ROOT, "messaging", dict(recipient="payment-event", event="paid", delivery="cp-robot"))
+    self.assertNotIn("cp-robot", guide(ROOT, "messaging", dict(recipient="payment-event", event="paid"))["choices"])
+
   def test_existing_event_guide_keeps_the_source_separate_from_new_callbacks(self):
     answers = dict(recipient="existing-event")
     self.assertEqual(guide(ROOT, "messaging", answers)["id"], "source")

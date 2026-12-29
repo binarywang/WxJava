@@ -156,7 +156,20 @@ python3 -B scripts/ai-docs/wxjava.py plan messaging \
   --answers '{"recipient":"existing-event","source":"refunded","delivery":"mp-template"}' --handoff
 ```
 
-用 MCP 时，将 `search_capability` 返回的 `topic` 和 `answers` 一起传给 `plan_integration`，并设置 `handoff=true`。
+用 MCP 时，收件方式明确后，将 `search_capability` 返回的 `topic` 和 `answers` 一起传给 `plan_integration`，并设置 `handoff=true`。
+
+#### 补充收件方式
+
+用户只说“已有退款回调，只发订阅消息”时，先用原句获取方案。返回的 `id=delivery` 表示还需选择收件方式，`choices` 列出小程序和公众号的场景 ID。确认用户在公众号订阅后，保留原句，补充本次答案。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '已有退款回调，只发订阅消息'
+python3 -B scripts/ai-docs/wxjava.py plan '已有退款回调，只发订阅消息' --answers '{"delivery":"mp-subscribe"}' --handoff
+```
+
+MCP 的 `plan_integration` 同样保留原句作为 `topic`。将追问返回的 `answers` 补全为 `{"recipient":"existing-event","source":"refunded","delivery":"mp-subscribe"}` 再调用。只传场景 ID 会丢失退款事件约束。
+
+内部企业微信群提醒可在复用已有回调时选 `cp-robot`。先核实群授权和服务端 Webhook 映射，消息只含脱敏提醒。新增商户回调的组合模板不含群机器人。
 
 ### 商户回调后向用户发送消息
 
