@@ -3,8 +3,12 @@ package example.wxjava;
 import com.github.binarywang.wxpay.bean.request.WxPayRefundV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundQueryV3Result;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundV3Result;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.service.impl.BaseWxPayServiceImpl;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -54,6 +58,37 @@ public class PayRefundTest {
     assertEquals(request.getValue().getAmount().getCurrency(), "CNY");
     verify(refunds).record("merchant", "r1", "wx1", "PROCESSING");
     verify(refunds, never()).confirm(anyString(), any(), anyString());
+  }
+
+  @Test
+  public void refundUsesOnlyTheRefundCallback() throws Exception {
+    String callback = "https://example.org/wechat/pay/refunds/notify";
+    for (String configured : new String[]{callback, null}) {
+      // Run the SDK's fallback and serialization, but never send an HTTP request.
+      BaseWxPayServiceImpl pay = mock(BaseWxPayServiceImpl.class);
+      WxPayConfig config = new WxPayConfig();
+      config.setMchId("merchant");
+      config.setNotifyUrl("https://example.org/wechat/pay/notify");
+      config.setRefundNotifyUrl(configured);
+      when(pay.getConfig()).thenReturn(config);
+      when(pay.getPayBaseUrl()).thenReturn("https://example.org");
+      when(pay.refundV3(any())).thenCallRealMethod();
+      when(pay.postV3WithWechatpaySerial(anyString(), anyString())).thenReturn(
+          "{\"out_refund_no\":\"r1\",\"refund_id\":\"wx1\",\"out_trade_no\":\"order\",\"transaction_id\":\"tx\","
+          + "\"status\":\"PROCESSING\",\"amount\":{\"total\":1000,\"refund\":300,\"currency\":\"CNY\"}}");
+      PayRefundService.Refunds refunds = mock(PayRefundService.Refunds.class);
+      when(refunds.claim("operator", "merchant", "r1")).thenReturn(REFUND);
+      PayRefundService.State state = new PayRefundService(pay, refunds).submit("operator", "r1");
+      assertSame(state, PayRefundService.State.PENDING);
+      ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+      verify(pay).postV3WithWechatpaySerial(eq("https://example.org/v3/refund/domestic/refunds"), body.capture());
+      JsonObject json = new Gson().fromJson(body.getValue(), JsonObject.class);
+      if (configured == null) {
+        assertFalse(json.has("notify_url"));
+      } else {
+        assertEquals(json.get("notify_url").getAsString(), configured);
+      }
+    }
   }
 
   @Test

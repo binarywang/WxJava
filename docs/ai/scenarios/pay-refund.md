@@ -33,8 +33,10 @@ class PayRefund {
 }
 ```
 
+模板没有给请求设置通知地址。SDK 在请求地址为空时读取 `WxPayConfig.getRefundNotifyUrl()`。可在 [支付配置](../configuration.md#pay) 设置 `wx.pay.refund-notify-url`，不要复用支付成功通知的 `wx.pay.notify-url`。若商户平台已配置退款通知地址，核实请求没有意外覆盖它。
+
 受理后保存微信退款单号和状态。用 pay.refundQueryV3(refundNo) 查询结果，成功后才更新已退款金额。处理中继续对账，异常或关闭进入核查。超时先查原单，同一次重试复用退款单号，新的部分退款另建单号。
 
 ## 验收
 
-Mock 原单 1000 分、部分退款 300 分，断言 total 仍为 1000。覆盖并发超额、超时重试、处理中转成功和重复成功，余额只扣一次。
+运行[退款测试](../templates/pay-refund/PayRefundTest.java)，用不同的支付和退款地址核对实际序列化的 `notify_url`。Mock 原单 1000 分、部分退款 300 分，断言 total 仍为 1000。覆盖并发超额、超时重试、处理中转成功和重复成功，余额只扣一次。
