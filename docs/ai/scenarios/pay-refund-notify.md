@@ -44,7 +44,9 @@ class PayRefundNotify {
 
 核对 `getRawData().getEventType()` 与 `getResult().getRefundStatus()` 的对应关系。按商户和商户退款单号查本地记录，逐项核对微信退款单号、原订单号、交易号及金额。境内人民币场景按整数分比对 `total` 与 `refund`。使用优惠券时，用户收到的现金 `payer_refund` 可能与本次退款金额不同。4.1.0 的通知金额 `getRefund()` 返回 String，需严格校验并转为整数分后再比较，4.8.0 返回 Integer。
 
-按[微信支付退款结果通知说明](https://pay.wechatpay.cn/doc/v3/merchant/4013071196)，在 5 秒内完成验签和应答。[通知模板](../templates/pay-refund-notify/PayRefundNotifyService.java)先可靠保存通过校验的事件，提交后或确认相同事件已保存时返回 204。失败返回 4xx 或 5xx。后台异步消费，与[主动查询](pay-refund-query.md)共用状态转换。只有 `REFUND.SUCCESS` 对应的成功结果才能确认已退款，`REFUND.ABNORMAL` 和 `REFUND.CLOSED` 留给核查流程，迟到的事件不得回退成功状态。
+按[微信支付退款结果通知说明](https://pay.wechatpay.cn/doc/v3/merchant/4013071196)，在 5 秒内完成验签和应答。[通知模板](../templates/pay-refund-notify/PayRefundNotifyService.java)先可靠保存通过校验的事件，提交后或确认相同事件已保存时返回 204。失败返回 4xx 或 5xx。后台异步消费，与[操作员主动对账](pay-refund.md)共用幂等确认逻辑。只有 `REFUND.SUCCESS` 对应的成功结果才能确认已退款，`REFUND.ABNORMAL` 和 `REFUND.CLOSED` 留给核查流程，迟到的事件不得回退成功状态。
+
+通知早于受理记录，或申请超时导致本地缺少微信退款单号时，模板返回 503。保留原退款预留，由后台按原商户退款单号触发对账。待本地事务提交后，重投的通知才能核对微信退款单号并入库。不要直接从通知补绑单号，也不要依赖通知重试来发起新的退款。
 
 ## 验收
 

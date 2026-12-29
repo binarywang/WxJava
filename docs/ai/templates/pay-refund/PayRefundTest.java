@@ -141,10 +141,18 @@ public class PayRefundTest {
     verify(refunds, never()).confirm(any(), any(), any());
     refreshOnce(mvc, pay, 409);
     when(result.getAmount().getRefund()).thenReturn(300);
+    when(result.getStatus()).thenReturn("UNKNOWN");
+    refreshOnce(mvc, pay, 409);
+    verify(refunds, never()).record(any(), any(), any(), any());
     when(result.getStatus()).thenReturn("PROCESSING");
     refreshOnce(mvc, pay, 202);
+    verify(refunds).record("merchant", "r1", "wx1", "PROCESSING");
+    when(result.getStatus()).thenReturn("ABNORMAL");
+    refreshOnce(mvc, pay, 409);
+    verify(refunds).record("merchant", "r1", "wx1", "ABNORMAL");
     when(result.getStatus()).thenReturn("CLOSED");
     refreshOnce(mvc, pay, 409);
+    verify(refunds).record("merchant", "r1", "wx1", "CLOSED");
     verify(refunds, never()).confirm(anyString(), any(), anyString());
     when(result.getStatus()).thenReturn("SUCCESS");
     when(refunds.confirm("merchant", REFUND, "wx1")).thenReturn(true);

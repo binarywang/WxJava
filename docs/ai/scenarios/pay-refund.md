@@ -37,6 +37,8 @@ class PayRefund {
 
 受理后保存微信退款单号和状态。用 pay.refundQueryV3(refundNo) 查询结果，成功后才更新已退款金额。处理中继续对账，异常或关闭进入核查。超时先查原单，同一次重试复用退款单号，新的部分退款另建单号。
 
+申请超时后，用有权限的操作员调用模板的 `refresh` 对账。核对单号、交易号、金额和币种后，`PROCESSING`、`ABNORMAL`、`CLOSED` 通过 `Refunds.record` 补记微信退款单号和状态，不更新已退款金额。若首次查询已是 `SUCCESS`，`Refunds.confirm` 在同一事务中绑定或核对微信退款单号并幂等记账。两种写入都必须拒绝覆盖已绑定的不同单号，迟到的响应不得回退已确认状态。[用户查询](pay-refund-query.md)只读，无法代替此对账操作。
+
 ## 验收
 
 运行[退款测试](../templates/pay-refund/PayRefundTest.java)，用不同的支付和退款地址核对实际序列化的 `notify_url`。Mock 原单 1000 分、部分退款 300 分，断言 total 仍为 1000。申请和查询超时均返回 502，不自动重试。每次刷新只查一次原退款单，金额不符、处理中和关闭均不确认。重复成功会再次调用 confirm。

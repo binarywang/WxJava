@@ -20,10 +20,14 @@ public class PayRefundService {
     /** Load the original reservation only if this operator can reconcile this merchant's refund. */
     Refund find(String operator, String merchant, String refundNo);
 
-    /** Persist the SDK response for reconciliation. Do not mark the order refunded here. */
+    /** Bind the WeChat refund ID atomically on acceptance or reconciliation after a timeout.
+     * Reject conflicting IDs, tolerate repeats and never downgrade a confirmed refund or credit it here.
+     */
     void record(String merchant, String refundNo, String refundId, String status);
 
-    /** Commit once after rechecking the reservation. Return true also for an identical prior confirmation. */
+    /** Recheck the reservation, bind or verify the WeChat refund ID and credit once in one transaction.
+     * Return true also for an identical prior confirmation. Reject a conflicting ID.
+     */
     boolean confirm(String merchant, Refund refund, String refundId);
   }
 
@@ -95,11 +99,13 @@ public class PayRefundService {
         || !matches(refund, result.getAmount().getTotal(), result.getAmount().getRefund(), result.getAmount().getCurrency())) {
       return State.REVIEW;
     }
-    if ("PROCESSING".equals(result.getStatus())) {
-      return State.PENDING;
+    String status = result.getStatus();
+    if ("SUCCESS".equals(status)) {
+      return refunds.confirm(merchant, refund, result.getRefundId()) ? State.CONFIRMED : State.REVIEW;
     }
-    if ("SUCCESS".equals(result.getStatus()) && refunds.confirm(merchant, refund, result.getRefundId())) {
-      return State.CONFIRMED;
+    if ("PROCESSING".equals(status) || "ABNORMAL".equals(status) || "CLOSED".equals(status)) {
+      refunds.record(merchant, refundNo, result.getRefundId(), status);
+      return "PROCESSING".equals(status) ? State.PENDING : State.REVIEW;
     }
     return State.REVIEW;
   }
