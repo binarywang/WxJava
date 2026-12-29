@@ -78,7 +78,7 @@ def outer_method_bodies(source, stem):
 
 
 def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
-  if "Wx" not in source or not TEST.search(source):
+  if not TEST.search(source):
     return
   file = relative.as_posix()
   ranges = list(method_ranges(source))

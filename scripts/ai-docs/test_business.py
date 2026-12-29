@@ -284,6 +284,33 @@ class Entry {
           self.assertEqual(site["messageIdUse"], "assigned")
         self.assertNotIn("messageIdUseWarnings", review)
 
+  def test_direct_pay_subservice_without_wx_prefix(self):
+    for scenario, service, method, args in (
+        ("pay-profit-sharing-query", "ProfitSharingService", "profitSharingQueryV3", "sharingNo, transactionId"),
+        ("pay-transfer", "TransferService", "transferBills", "request")):
+      with self.subTest(service=service):
+        header = f"import com.github.binarywang.wxpay.service.{service};\n"
+        self.java.write_text(header + f"""class Entry {{
+  void invoke({service} sdk) {{
+    sdk.{method}({args});
+  }}
+}}""")
+        tests = self.root / "src/test/java"
+        tests.mkdir(parents=True, exist_ok=True)
+        (tests / "EntryTest.java").write_text(header + f"""class EntryTest {{
+  @Test void check({service} sdk) {{
+    verify(sdk).{method}({args});
+  }}
+}}""")
+        step, = plan(ROOT, self.root, None, scenario, {}, review=True)["steps"]
+        hit, = step["reuseEvidence"]
+        self.assertEqual((hit["kind"], hit["method"], hit["line"]), ("call", method, 4))
+        self.assertEqual([site["line"] for site in step["review"]["business"]["sites"]], [4])
+        candidate, = step["review"]["testCandidates"]
+        self.assertEqual(candidate["methods"][0]["calls"][0]["kind"], "verify")
+        self.java.write_text(self.java.read_text().replace("com.github.binarywang.wxpay.service", "example"))
+        self.assertFalse(self.review(scenario)["business"]["sites"])
+
   def test_typed_message_subservices_stay_separate(self):
     self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpSubscribeMsgService;

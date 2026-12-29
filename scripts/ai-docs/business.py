@@ -447,7 +447,7 @@ def mp_encryption_sites(source, ranges):
 def sdk_calls(source, scenarios, ranges, *, review=False):
   """Match only typed SDK receivers. Keep separate calls and separate methods distinct."""
   active = {name: target for name, target in scenarios.items() if name in RULES}
-  if not active or "Wx" not in source:
+  if not active:
     return
   types = {sdk for target in active.values() for sdk in target}
   declared = declarations(source, types)

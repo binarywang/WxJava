@@ -200,14 +200,13 @@ def inspect_java(path, relative, scenarios, *, applications=None, routes=None):
   if routes is not None:
     routes.collect(raw, relative)
   boot = applications is not None and "SpringBootApplication" in raw
-  if not boot and "Wx" not in raw:
+  types = {name for target in scenarios.values() for name in target}
+  # A directly injected subservice such as ProfitSharingService may have no Wx prefix.
+  if not boot and not any(name in raw for name in types):
     return
   source = clean(raw)
   if boot:
     inspect_boot(source, relative, applications)
-  if "Wx" not in raw:
-    return
-  types = {name for target in scenarios.values() for name in target}
   declared = list(declarations(source, types))
   if not declared:
     return

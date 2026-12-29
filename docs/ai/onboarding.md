@@ -93,6 +93,8 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 已有分账单时，直接用“微信支付查询分账结果”或 `pay-profit-sharing-query` 进入[只读分账查询](scenarios/pay-profit-sharing-query.md)。从本地授权记录读取商户分账单号和微信支付订单号。查支付订单、查分账回退和查剩余待分金额各用不同接口。
 
+在同版 API 索引可用时，复用检查和测试审查也能识别直接注入的 `ProfitSharingService` 与 `TransferService`。保留现有注入方式，用明确的 SDK 类型导入或全限定类名帮助定位调用。
+
 审查查询代码时，按 `review.business.sites[].sharingQueryIssues` 定位 `profitSharingQueryV3` 的调用行。工具在同一方法内比对双参数调用和返回对象的 `equals` 或 `Objects.equals` 检查。首参应与 `getOutOrderNo()` 对应，第二个参数应与 `getTransactionId()` 对应。
 
 - `reversed` 表示两个比对关系与参数顺序相反，`duplicate` 表示两个实参使用了同一变量或字段。
