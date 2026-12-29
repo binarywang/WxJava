@@ -196,6 +196,13 @@ public class BaseWxCpServiceImplLogTest {
   }
 
   @Test
+  public void shouldHideSecurityData() throws Exception {
+    assertSensitiveLogs("security/get_server_domain_ip", "security/get_server_domain_ip");
+    assertSensitiveLogs("security/get_file_oper_record", "security/get_screen_oper_record");
+    assertSensitiveLogs("security/member_oper_log/list", "security/admin_oper_log/list");
+  }
+
+  @Test
   @SuppressWarnings("unchecked")
   public void shouldKeepWebhookUploadPayloadsAndKeysOutOfLogs() throws Exception {
     WxCpServiceImpl service = new WxCpServiceImpl();

@@ -2417,6 +2417,24 @@ public interface WxCpApiPathConsts {
 
   }
 
+  /** 安全管理与审计日志。 */
+  interface Security {
+    /** 获取企业微信域名IP信息。 */
+    String GET_SERVER_DOMAIN_IP = "/cgi-bin/security/get_server_domain_ip";
+
+    /** 查询文件操作记录。 */
+    String GET_FILE_OPER_RECORD = "/cgi-bin/security/get_file_oper_record";
+
+    /** 查询截屏/录屏操作记录。 */
+    String GET_SCREEN_OPER_RECORD = "/cgi-bin/security/get_screen_oper_record";
+
+    /** 获取成员操作记录。 */
+    String MEMBER_OPER_LOG_LIST = "/cgi-bin/security/member_oper_log/list";
+
+    /** 获取管理端操作日志。 */
+    String ADMIN_OPER_LOG_LIST = "/cgi-bin/security/admin_oper_log/list";
+  }
+
   /** 客户联系、客户朋友圈规则组及其标签。 */
   interface ExternalContactStrategy {
     /** 删除规则组下的客户标签或标签组。 */

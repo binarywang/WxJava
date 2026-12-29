@@ -16,6 +16,7 @@ import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpMiniAppPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpOMailServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpSecurityServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
@@ -708,6 +709,13 @@ public interface WxCpService extends WxService {
    */
   default WxCpSmartDocService getSmartDocService() {
     return new WxCpSmartDocServiceImpl(this);
+  }
+
+  /**
+   * @return 安全管理与审计日志服务
+   */
+  default WxCpSecurityService getSecurityService() {
+    return new WxCpSecurityServiceImpl(this);
   }
 
   /**

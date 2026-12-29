@@ -88,6 +88,7 @@
     "me.chanjar.weixin.cp.api.WxCpSchoolHealthService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSchoolHealthService.java",
     "me.chanjar.weixin.cp.api.WxCpSchoolService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSchoolService.java",
     "me.chanjar.weixin.cp.api.WxCpSchoolUserService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSchoolUserService.java",
+    "me.chanjar.weixin.cp.api.WxCpSecurityService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSecurityService.java",
     "me.chanjar.weixin.cp.api.WxCpSecurityVipService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSecurityVipService.java",
     "me.chanjar.weixin.cp.api.WxCpService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpService.java",
     "me.chanjar.weixin.cp.api.WxCpSmartDocService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSmartDocService.java",

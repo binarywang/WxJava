@@ -64,6 +64,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaWeDriveService oaWeDriveService = new WxCpOaWeDriveServiceImpl(this);
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
   private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
+  private final WxCpSecurityService securityService = new WxCpSecurityServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
@@ -427,7 +428,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/groupchat/statistic_group_by_day")
       || uri.contains("/cgi-bin/agent/get_workbench_data")
       || uri.contains("/cgi-bin/corpgroup/")
-      || uri.contains("/cgi-bin/security/vip/")
+      || uri.contains("/cgi-bin/security/")
       || uri.contains("/cgi-bin/wedoc/vip/")
       || uri.contains("/cgi-bin/wedrive/vip/")
       || uri.contains("/cgi-bin/meeting/")
@@ -838,6 +839,11 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpSmartDocService getSmartDocService() {
     return smartDocService;
+  }
+
+  @Override
+  public WxCpSecurityService getSecurityService() {
+    return securityService;
   }
 
   @Override
