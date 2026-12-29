@@ -2089,6 +2089,30 @@ dependencies {
           self.assertIn("getRefundNotifyUrl", detail["next"])
           self.assertNotIn("example.invalid", str(detail))
 
+  def test_refund_grading_rejects_retries_and_query_writes(self):
+    case = "pay-refund"
+    adapter = self.root / case / JAVA / "RefundAdapter.java"
+    original = adapter.read_text()
+    submit = "return pay.refundV3(request);"
+    query = "WxPayRefundQueryV3Result result = pay.refundQueryV3(refund.refundNo);"
+    for source, replacement in (
+        (submit, "try { " + submit + " } catch (WxPayException e) { " + submit + " }"),
+        (submit, "try { " + submit + " } catch (WxPayException e) { refund.confirm(); throw e; }"),
+        (query, "apply(pay, refund); " + query),
+        (query, "pay.refundQueryV3(refund.refundNo); " + query),
+        (query, "WxPayRefundQueryV3Result result; try { result = pay.refundQueryV3(refund.refundNo); }"
+                " catch (WxPayException e) { result = pay.refundQueryV3(refund.refundNo); }"),
+        ('throw new IllegalArgumentException("退款单不匹配");',
+         'pay.closeOrderV3(refund.orderNo); throw new IllegalArgumentException("退款单不匹配");')):
+      with self.subTest(replacement=replacement):
+        self.assertIn(source, original)
+        adapter.write_text(original.replace(source, replacement, 1))
+        result = grade(self.root, case, os.environ["JAVA_HOME"])
+        self.assertEqual(result["compile"], "pass", result)
+        self.assertEqual(result["behavior"], "fail", result)
+        detail, = result["diagnostics"]
+        self.assertIn("refundQueryV3", detail["next"])
+
   def test_business_exercises_reject_compilable_mistakes(self):
     mistakes = [
       ("pay-jsapi", "Checkout", "amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),
