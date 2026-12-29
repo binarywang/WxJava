@@ -10,11 +10,13 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybi
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_DELIVERY_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_ORDER_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_PRINT_CONTENT_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_SERVICE_RESULT_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_TEMPLATE_BY_ID_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_TEMPLATE_CONFIG_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.GET_TEMPLATE_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.PRE_CREATE_ORDER_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.PRINT_ORDER_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.UPDATE_COLLECTION_INFO_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Ewaybill.UPDATE_TEMPLATE_URL;
 
 import java.util.List;
@@ -26,6 +28,9 @@ import com.binarywang.wxjava.store.bean.ewaybill.CreateOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.CreateOrderResponse;
 import com.binarywang.wxjava.store.bean.ewaybill.DeliveryListResponse;
 import com.binarywang.wxjava.store.bean.ewaybill.EwaybillOrderIdParam;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillServiceResultParam;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillServiceResultResponse;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillUpdateCollectionInfoRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.PrintOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.BatchPrintOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.OrderDetailResponse;
@@ -45,7 +50,9 @@ import com.binarywang.wxjava.store.bean.ewaybill.WaybillIdsParam;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店电子面单服务实现。
@@ -158,8 +165,44 @@ public class WxStoreEwaybillServiceImpl implements WxStoreEwaybillService {
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
+  @Override
+  public EwaybillServiceResultResponse getServiceResult(EwaybillServiceResultParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getWaybillId())) {
+      throw new IllegalArgumentException("param与waybillId不能为空");
+    }
+    return postSensitive(GET_SERVICE_RESULT_URL, param, EwaybillServiceResultResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse updateCollectionInfo(EwaybillUpdateCollectionInfoRequest req) throws WxErrorException {
+    if (req == null || StringUtils.isBlank(req.getWaybillId())
+      || req.getOrderId() == null || req.getOrderId() <= 0L
+      || StringUtils.isBlank(req.getSnCode())) {
+      throw new IllegalArgumentException("req、waybillId、正整数orderId与snCode不能为空");
+    }
+    if ((req.getProductId() != null && req.getProductId() <= 0L)
+      || (req.getSkuId() != null && req.getSkuId() <= 0L)) {
+      throw new IllegalArgumentException("productId与skuId若传入则必须为正整数");
+    }
+    return postSensitive(UPDATE_COLLECTION_INFO_URL, req, WxStoreBaseResponse.class);
+  }
+
   private String post(String url, Object request) throws WxErrorException {
     return shopService.executeWithoutLog(
       SimplePostRequestExecutor.create(shopService), url, JsonUtils.encode(request));
+  }
+
+  private <T extends WxStoreBaseResponse> T postSensitive(String url, Object request, Class<T> type)
+    throws WxErrorException {
+    try {
+      String resJson = shopService.executeWithoutLog(
+        SimplePostRequestExecutor.create(shopService), url, JsonUtils.encode(request));
+      T decoded = JsonUtils.decodeWithoutLog(resJson, type);
+      return decoded == null ? ResponseUtils.internalError(type) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

@@ -7,6 +7,9 @@ import com.binarywang.wxjava.store.bean.ewaybill.AddSubOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.CreateOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.CreateOrderResponse;
 import com.binarywang.wxjava.store.bean.ewaybill.DeliveryListResponse;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillServiceResultParam;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillServiceResultResponse;
+import com.binarywang.wxjava.store.bean.ewaybill.EwaybillUpdateCollectionInfoRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.PrintOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.BatchPrintOrderRequest;
 import com.binarywang.wxjava.store.bean.ewaybill.OrderDetailResponse;
@@ -75,4 +78,50 @@ public interface WxStoreEwaybillService {
 
   /** 批量通知运单打印成功。 @param waybillIds 运单 ID 列表 @return 操作结果 @throws WxErrorException 调用失败 */
   WxStoreBaseResponse batchPrintOrder(BatchPrintOrderRequest req) throws WxErrorException;
+
+  /**
+   * 查询电子面单使用的物流服务.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-delivery/ewaybill/api_getserviceresult.html">查询电子面单使用的物流服务</a>
+   * </p>
+   *
+   * @param param 查询参数
+   * @return 电子面单物流服务结果
+   * @throws WxErrorException 调用失败
+   */
+  default EwaybillServiceResultResponse getServiceResult(EwaybillServiceResultParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getServiceResult is not implemented");
+  }
+
+  /**
+   * 查询电子面单使用的物流服务.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-delivery/ewaybill/api_getserviceresult.html">查询电子面单使用的物流服务</a>
+   * </p>
+   *
+   * @param waybillId  运单号（必填）
+   * @param deliveryId 快递公司 ID（选填）
+   * @return 电子面单物流服务结果
+   * @throws WxErrorException 调用失败
+   */
+  default EwaybillServiceResultResponse getServiceResult(String waybillId, String deliveryId) throws WxErrorException {
+    EwaybillServiceResultParam param = new EwaybillServiceResultParam();
+    param.setWaybillId(waybillId);
+    param.setDeliveryId(deliveryId);
+    return getServiceResult(param);
+  }
+
+  /**
+   * 修改当面激活服务核验码.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-delivery/ewaybill/api_ewaybill_update_collection_info.html">修改当面激活服务核验码</a>
+   * </p>
+   *
+   * @param req 更新核验码请求参数
+   * @return 操作结果
+   * @throws WxErrorException 调用失败
+   */
+  default WxStoreBaseResponse updateCollectionInfo(EwaybillUpdateCollectionInfoRequest req) throws WxErrorException {
+    throw new UnsupportedOperationException("updateCollectionInfo is not implemented");
+  }
 }

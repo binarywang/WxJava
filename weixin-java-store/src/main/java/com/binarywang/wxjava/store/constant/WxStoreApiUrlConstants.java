@@ -486,6 +486,10 @@ public class WxStoreApiUrlConstants {
     String PRINT_ORDER_URL = "https://api.weixin.qq.com/channels/ec/logistics/ewaybill/biz/order/print";
     /** 批量打印通知 */
     String BATCH_PRINT_ORDER_URL = "https://api.weixin.qq.com/channels/ec/logistics/ewaybill/biz/order/batchprint";
+    /** 查询电子面单使用的物流服务 */
+    String GET_SERVICE_RESULT_URL = "https://api.weixin.qq.com/channels/ec/logistics/ewaybill/service/get";
+    /** 修改当面激活服务核验码 */
+    String UPDATE_COLLECTION_INFO_URL = "https://api.weixin.qq.com/channels/ec/logistics/ewaybill/collection/update";
   }
 
   /** 运费模板相关接口 */
