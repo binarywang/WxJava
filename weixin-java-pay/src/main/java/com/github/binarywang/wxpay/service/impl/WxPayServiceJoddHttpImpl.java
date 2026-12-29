@@ -16,6 +16,7 @@ import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
 import com.github.binarywang.wxpay.service.GlobalRefundService;
 import com.github.binarywang.wxpay.service.GlobalTransactionService;
+import com.github.binarywang.wxpay.service.InactiveMerchantIdentityService;
 import com.github.binarywang.wxpay.service.MarketingPartnershipService;
 import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
 import com.github.binarywang.wxpay.service.MerchantViolationService;
@@ -369,5 +370,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public VehicleParkingService getVehicleParkingService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 微信支付分停车服务，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public InactiveMerchantIdentityService getInactiveMerchantIdentityService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 不活跃商户身份核实，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

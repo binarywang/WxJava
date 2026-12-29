@@ -260,6 +260,7 @@
     "com.github.binarywang.wxpay.service.GlobalRefundService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GlobalRefundService.java",
     "com.github.binarywang.wxpay.service.GlobalTransactionService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GlobalTransactionService.java",
     "com.github.binarywang.wxpay.service.GoldPlanService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GoldPlanService.java",
+    "com.github.binarywang.wxpay.service.InactiveMerchantIdentityService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/InactiveMerchantIdentityService.java",
     "com.github.binarywang.wxpay.service.MarketingBusiFavorService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MarketingBusiFavorService.java",
     "com.github.binarywang.wxpay.service.MarketingFavorService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MarketingFavorService.java",
     "com.github.binarywang.wxpay.service.MarketingMediaService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/MarketingMediaService.java",

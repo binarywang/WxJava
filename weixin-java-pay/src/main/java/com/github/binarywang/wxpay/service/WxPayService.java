@@ -2052,4 +2052,12 @@ public interface WxPayService {
   default VehicleParkingService getVehicleParkingService() {
     return new com.github.binarywang.wxpay.service.impl.VehicleParkingServiceImpl(this);
   }
+
+  /**
+   * @return 不活跃商户身份核实服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default InactiveMerchantIdentityService getInactiveMerchantIdentityService() {
+    return new com.github.binarywang.wxpay.service.impl.InactiveMerchantIdentityServiceImpl(this);
+  }
 }
