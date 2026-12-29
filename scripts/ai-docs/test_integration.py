@@ -1315,7 +1315,10 @@ class IntegrationTests(unittest.TestCase):
     for phrase in ("发起部分退款", "申请微信支付退款", "微信支付 V3 申请退款", "提交退款", "pay-refund"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "pay-refund")
     self.assertEqual(plan(ROOT, None, None, "申请退款并接收退款通知", {})["id"], "topic")
-    self.assertEqual(plan(ROOT, None, None, "退款查询与退款结果回调", {})["id"], "topic")
+    combined = plan(ROOT, None, None, "退款查询与退款结果回调", {})
+    self.assertEqual([step["scenario"] for step in combined["steps"]], ["pay-refund-query", "pay-refund-notify"])
+    for step in combined["steps"]:
+      self.assertNotIn(".refundV3(", step["examples"][0])
     for phrase in ("已申请退款", "禁止重新提交微信支付退款", "不要发起退款", "无需再次申请部分退款"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
@@ -1623,6 +1626,19 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
     with self.assertRaisesRegex(ValueError, "冲突"):
       plan(ROOT, None, None, "退款查询和回调", {"merchant": "direct-callbacks"})
+
+  def test_refund_followup_handoff_identifies_missing_inbox_coverage(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      export_template(compose(ROOT, ["pay-refund-query", "pay-refund-notify"], maven_sdk="4.8.7.B"), project)
+      (project / "src/test/java/example/wxjava/RefundStatusTest.java").unlink()
+      result = plan(ROOT, project, None, "退款查询和回调", {}, review=True, with_snapshot=True)
+      query, notice = result["steps"]
+      self.assertEqual(query["review"]["flowTest"]["fixture"], "missing")
+      self.assertNotIn("flowTest", notice["review"])
+      self.assertEqual(result["snapshot"]["scenarios"]["pay-refund-query"]["gaps"]["flowTest"], 1)
+      self.assertIn("只读退款查询与通知存储", handoff(result)["markdown"])
+      self.assertIn("部分退款隔离", handoff(result)["markdown"])
 
   def test_older_guide_cannot_turn_a_refund_followup_into_submission(self):
     with tempfile.TemporaryDirectory() as tmp:

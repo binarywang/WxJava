@@ -277,6 +277,8 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
         review["pending"].append("核对登录、JSAPI 下单和通知入账测试，另验跨应用身份、订单归属和并发去重")
       elif flow["role"] == "eventIsolationTest":
         review["pending"].append("用同号订单和退款单核对共享事件表，验证多笔部分退款、乱序和重复回调")
+      elif trigger == "pay-refund-query":
+        review["pending"].append("核对只读退款查询与通知存储测试，另验多笔部分退款、乱序和并发去重")
       elif trigger == "pay-order-query":
         review["pending"].append("核对只读查单和通知入账测试，另验延迟通知、交易号冲突和并发去重")
       elif trigger == "cp-oauth":

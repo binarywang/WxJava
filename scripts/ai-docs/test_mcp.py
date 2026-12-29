@@ -540,6 +540,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual([row["id"] for row in intent["matches"]], pair)
     followup = await self.call(session, "plan_integration", topic=intent["topic"], answers=intent["answers"])
     self.assertEqual(followup["steps"][0]["template"]["scenarios"], pair)
+    refund_tests = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
+                                   template="test", test_framework="junit5")
+    status_test, = [row for row in refund_tests["files"] if row["path"].endswith("/RefundStatusTest.java")]
+    self.assertEqual(status_test["content"].count("@Test"), 4)
+    self.assertIn("org.junit.jupiter.api.Test", status_test["content"])
     refund = await self.call(session, "plan_integration", topic="按商户订单号查询退款", answers={})
     self.assertIn("out_refund_no", refund["question"])
     self.assertEqual(list(refund["choices"]), ["pay-refund-query"])

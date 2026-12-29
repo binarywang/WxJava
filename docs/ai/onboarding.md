@@ -28,6 +28,14 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --flow miniapp-login+p
 
 申请退款并接入查询和通知时，将上例的 `refund` 设为 `full`。已有境内普通商户 V3 退款单时，可直接说“退款查询和回调”，或在 MCP 中传入 `{"topic":"payment","answers":{"merchant":"direct-refund-followup"}}`。组合计划仅包含 `pay-refund-query` 和 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
 
+组合导出时，[RefundStatusTest](templates/flows/RefundStatusTest.java) 模拟同一订单下的两笔部分退款。查询成功不写入通知事件。通知早于本地退款记录时应允许重试，重复通知保留首条事件，不同退款单或状态分别存储。联调时还需验证真实验签、数据库唯一约束和后续消费者的状态变更。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-refund-query pay-refund-notify \
+  --maven-sdk 4.8.7.B --dest target/refund-status
+mvn -f target/refund-status/pom.xml test
+```
+
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 
 ### 多账号先确认产品和凭据归属
