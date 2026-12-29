@@ -243,4 +243,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideCustomerAcquisitionGetChatInfo() throws Exception {
     assertSensitiveLogs("externalcontact/customer_acquisition/get_chat_info", "externalcontact/customer_acquisition/get_chat_info");
   }
+
+  @Test
+  public void shouldHideAcquisitionLinkAndQuota() throws Exception {
+    assertSensitiveLogs("externalcontact/customer_acquisition/list_link", "externalcontact/customer_acquisition_quota");
+  }
 }

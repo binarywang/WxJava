@@ -1281,9 +1281,9 @@ public interface WxCpExternalContactService {
    *
    * <a href="https://developer.work.weixin.qq.com/document/path/97297#%E8%8E%B7%E5%8F%96%E8%8E%B7%E5%AE%A2%E9%93%BE%E6%8E%A5%E5%88%97%E8%A1%A8">文档地址</a>
    * </pre>
-   * @param limit 商品id
-   * @param cursor 商品id
-   * @return 获客链接列表
+   * @param limit 每页记录数，最大100，允许省略
+   * @param cursor 上一页返回的游标，首次可传null
+   * @return 获客链接列表及下一页游标
    * @throws WxErrorException the wx error exception
    */
   WxCpCustomerAcquisitionList customerAcquisitionLinkList(Integer limit, String cursor) throws WxErrorException;
