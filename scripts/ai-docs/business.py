@@ -471,6 +471,54 @@ def sdk_calls(source, scenarios, ranges, *, review=False):
         yield name, sdk, chain, offset, channel, bounds
 
 
+SHARING_QUERY_ADVICE = {
+  "reversed": "响应比对与入参顺序相反，请核对商户分账单号在前、微信交易号在后",
+  "duplicate": "两个参数使用了同一个值，请分别从授权记录读取分账单号和交易号",
+  "outOrderNo": "核对首参与同一响应的 getOutOrderNo()",
+  "transactionId": "核对第二个参数与同一响应的 getTransactionId()",
+  "unconfirmed": "追踪封装或重载，确认普通商户双参数查询及响应标识校验",
+}
+
+SHARING_REFERENCE = r"[a-zA-Z_$][\w$]*(?:\s*\.\s*[\w$]+)*"
+SHARING_ARGUMENTS = re.compile(rf"\s*({SHARING_REFERENCE})\s*,\s*({SHARING_REFERENCE})\s*\)\s*;")
+
+
+def sharing_query_issues(source, offset, bounds):
+  """Match direct two-argument queries against comparisons on the assigned result only."""
+  start = CALL.match(source, offset).end()
+  args = SHARING_ARGUMENTS.match(source, start, min(bounds.end, start + 1024))
+  if not args or "null" in args.groups():
+    return ["unconfirmed"]
+  first, second = (re.sub(r"\s+", "", value) for value in args.groups())
+  if first == second:
+    return ["duplicate"]
+  assigned = re.search(r"(?<![\w$.])([\w$]+)\s*=$", statement_prefix(source, offset, bounds) or "")
+  if not assigned:
+    return ["unconfirmed"]
+  result = re.escape(assigned[1])
+  tail = source[args.end():min(bounds.end, args.end() + 4096)]
+  tail = re.sub(r"\s*([.,()])\s*", r"\1", tail)
+  tracked = {assigned[1], first, second, first.split(".")[0], second.split(".")[0]}
+  variables = "|".join(re.escape(name) for name in sorted(tracked))
+  stop = re.search(rf"(?<![\w$.])(?:{variables})\s*=(?!=)|\bprofitSharingQueryV3\(", tail)
+  if stop:
+    tail = tail[:stop.start()]
+
+  def compared(argument, getter):
+    arg = re.escape(argument)
+    returned = rf"{result}\.{getter}\(\)"
+    pattern = (rf"(?<![\w$.])(?:{arg}\.equals\({returned}\)|{returned}\.equals\({arg}\)"
+               rf"|(?:java\.util\.)?Objects\.equals\((?:{arg},{returned}|{returned},{arg})\))")
+    # Ignore standalone comparisons whose boolean result is discarded.
+    return any(not re.search(r"(?:^|[;{}])\s*$", tail[:match.start()]) for match in re.finditer(pattern, tail))
+
+  if compared(second, "getOutOrderNo") and compared(first, "getTransactionId"):
+    return ["reversed"]
+  return [key for key, argument, getter in (("outOrderNo", first, "getOutOrderNo"),
+                                           ("transactionId", second, "getTransactionId"))
+          if not compared(argument, getter)]
+
+
 def phone_openid(source, offset, end):
   """Inspect the masked getPhoneNumber call only. Never infer identity from nearby variables."""
   start = CALL.match(source, offset).end()
@@ -707,6 +755,10 @@ def sites(source, relative, scenarios, ranges, injected=None, keyed=None, *, sha
       issues = launch_issues(name, keyed, bounds, offset)
       if issues:
         site[LAUNCH_PREFIX[name] + "Issues"] = issues
+    if name == "pay-profit-sharing-query":
+      issues = sharing_query_issues(source, offset, bounds)
+      if issues:
+        site["sharingQueryIssues"] = issues
     if name == "miniapp-phone":
       site["phoneOpenId"] = phone_openid(source, offset, bounds.end)
     if name in MESSAGE_ID_SCENARIOS:

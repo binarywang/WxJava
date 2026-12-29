@@ -3,12 +3,12 @@ from collections import Counter
 import re
 
 if __package__:
-  from .business import LAUNCH_PREFIX, MP_ENCRYPTION
+  from .business import LAUNCH_PREFIX, MP_ENCRYPTION, SHARING_QUERY_ADVICE
   from .reuse import CHANNELS
   from .doctor import configuration_keys, guide_placeholders
   from .templates import checkout_login_key
 else:
-  from business import LAUNCH_PREFIX, MP_ENCRYPTION
+  from business import LAUNCH_PREFIX, MP_ENCRYPTION, SHARING_QUERY_ADVICE
   from reuse import CHANNELS
   from doctor import configuration_keys, guide_placeholders
   from templates import checkout_login_key
@@ -187,6 +187,10 @@ def handoff(result, *, env_checklist=False):
       if review.get("paymentChannelWarnings"):
         lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
+      if review.get("sharingQueryWarnings"):
+        issues = {code for site in review["business"]["sites"] for code in site.get("sharingQueryIssues", [])}
+        advice = [text for key, text in SHARING_QUERY_ADVICE.items() if key in issues]
+        lines.append("- `profitSharingQueryV3` 需核实。" + "。".join(advice) + "。用不同编号模拟串单并验证拒绝返回。")
       if review.get("profitSharingWarnings"):
         lines.append(f"- {review['profitSharingWarnings']} 处下单需核对分账标记。"
                      "检查 setProfitSharing 和 setSettleInfo 是否作用于同一笔请求，"

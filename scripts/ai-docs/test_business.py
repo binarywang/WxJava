@@ -1104,6 +1104,72 @@ class Entry {
     self.assertTrue(other["truncated"])
     self.assertEqual(len(other["sites"]), 5)
 
+  def test_sharing_query_review_compares_each_request_with_its_response(self):
+    project = self.root / "shop"
+    scenario = "pay-profit-sharing-query"
+    export_template(compose(ROOT, [scenario], maven_sdk="4.8.7.B"), project)
+    path, = project.rglob("PaySharingQueryService.java")
+    source = path.read_text()
+
+    def inspect(baseline=None):
+      return plan(ROOT, project, None, "微信支付查询分账结果", {}, review=True, with_snapshot=True, baseline=baseline)
+
+    original = inspect()
+    self.assertEqual(original["snapshot"]["scenarios"][scenario]["gaps"]["sharingQuery"], 0)
+    for old, new, issue in (
+        ("profitSharingQueryV3(local.sharingNo, local.transactionId)", "profitSharingQueryV3(local.transactionId, local.sharingNo)", "reversed"),
+        ("profitSharingQueryV3(local.sharingNo, local.transactionId)", "profitSharingQueryV3(local.sharingNo, local.sharingNo)", "duplicate"),
+        ("!local.transactionId.equals(result.getTransactionId())", "blank(result.getTransactionId())", "transactionId"),
+        ("result.getOutOrderNo()", "result.getOrderId()", "outOrderNo")):
+      with self.subTest(issue=issue):
+        self.assertIn(old, source)
+        path.write_text(source.replace(old, new))
+        broken = inspect(original["snapshot"])
+        review = broken["steps"][0]["review"]
+        self.assertEqual(review["business"]["sites"][0]["sharingQueryIssues"], [issue])
+        self.assertEqual(review["sharingQueryWarnings"], 1)
+        self.assertEqual([x["metric"] for x in broken["incremental"]["regressions"]], ["sharingQuery"])
+        self.assertIn("profitSharingQueryV3", handoff(broken)["markdown"])
+        path.write_text(source)
+        fixed = inspect(broken["snapshot"])
+        self.assertEqual([x["metric"] for x in fixed["incremental"]["improvements"]], ["sharingQuery"])
+
+  def test_sharing_query_review_limits_evidence_to_the_call(self):
+    self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void check(WxPayService pay) {
+    Result first = pay.getProfitSharingService().profitSharingQueryV3(a, b);
+    // b.equals(first.getTransactionId());
+    b.equals(first.getTransactionId());
+    if (!a.equals(first.getOutOrderNo())) throw new IllegalArgumentException();
+    Result second = pay.getProfitSharingService().profitSharingQueryV3(a, b);
+    if (!Objects.equals(second.getTransactionId(), b) || !second.getOutOrderNo().equals(a)) return;
+    Result third = pay.getProfitSharingService().profitSharingQueryV3(a, b);
+    third = second;
+    if (!b.equals(third.getTransactionId()) || !a.equals(third.getOutOrderNo())) return;
+    pay.getProfitSharingService().profitSharingQueryV3("private-number", privateTransaction);
+    pay.getProfitSharingService().profitSharingQueryV3(request);
+  }
+}""")
+    review = self.review("pay-profit-sharing-query")
+    self.assertEqual([s.get("sharingQueryIssues", []) for s in review["business"]["sites"]],
+                     [["transactionId"], [], ["outOrderNo", "transactionId"], ["unconfirmed"], ["unconfirmed"]])
+    self.assertNotIn("privateTransaction", json.dumps(review))
+    self.assertNotIn("private-number", json.dumps(review))
+
+  def test_sharing_query_does_not_credit_reassigned_inputs(self):
+    self.java.write_text(PAY_IMPORT + """
+class Entry {
+  void check(WxPayService pay) {
+    Result row = pay.getProfitSharingService().profitSharingQueryV3(record.sharingNo, record.transactionId);
+    if (!record.sharingNo.equals(row.getOutOrderNo())) return;
+    record = other;
+    if (!record.transactionId.equals(row.getTransactionId())) return;
+  }
+}""")
+    site, = self.review("pay-profit-sharing-query")["business"]["sites"]
+    self.assertEqual(site["sharingQueryIssues"], ["transactionId"])
+
   def test_profit_sharing_payment_review_tracks_checkout_request(self):
     project = self.root / "shop"
     export_template(compose(ROOT, ["pay-jsapi", "pay-native", "pay-app", "pay-h5"], maven_sdk="4.8.7.B"), project)

@@ -615,6 +615,11 @@ def summarize(step, dependency, evidence, resolved):
         if missing:
           review["profitSharingWarnings"] = missing
           pending.append("按 business.sites 的 profitSharing 核对下单前的分账标记及服务端订单来源")
+    if scenario == "pay-profit-sharing-query":
+      warnings = sum(len(site.get("sharingQueryIssues", [])) for site in review["business"]["sites"])
+      if warnings:
+        review["sharingQueryWarnings"] = warnings
+        pending.append("按 business.sites 的 sharingQueryIssues 核对 profitSharingQueryV3 参数顺序和响应归属")
     if scenario in LAUNCH_PREFIX:
       prefix = LAUNCH_PREFIX[scenario]
       warnings = sum(len(site.get(prefix + "Issues", [])) for site in review["business"]["sites"])

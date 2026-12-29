@@ -93,6 +93,14 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 已有分账单时，直接用“微信支付查询分账结果”或 `pay-profit-sharing-query` 进入[只读分账查询](scenarios/pay-profit-sharing-query.md)。从本地授权记录读取商户分账单号和微信支付订单号。查支付订单、查分账回退和查剩余待分金额各用不同接口。
 
+审查查询代码时，按 `review.business.sites[].sharingQueryIssues` 定位 `profitSharingQueryV3` 的调用行。工具在同一方法内比对双参数调用和返回对象的 `equals` 或 `Objects.equals` 检查。首参应与 `getOutOrderNo()` 对应，第二个参数应与 `getTransactionId()` 对应。
+
+- `reversed` 表示两个比对关系与参数顺序相反，`duplicate` 表示两个实参使用了同一变量或字段。
+- `outOrderNo` 和 `transactionId` 表示未找到对应比对。对象重新赋值或再次发起查询后，不继续采信后面的比对。
+- `unconfirmed` 表示重载或封装方式需要人工追踪。工具不会执行代码，也不能证明比对失败时业务一定拒绝返回。用不同编号模拟串单，核实调用顺序和拒绝路径。
+
+`gaps.sharingQuery` 汇总已列出的分账查询检查项数量。旧快照缺少该指标时，用同版工具重建该场景基线。
+
 选择“需要分账”并开启 `review` 后，查看下单步骤的 `review.business.sites[].profitSharing`。工具在同一方法内按调用顺序核对 `createOrderV3` 的请求变量、`setSettleInfo` 和 `setProfitSharing`。能定位标记时，`line` 指向设置标记的位置。
 
 - `literalTrue` 表示找到了直接传入的 `true` 或 `Boolean.TRUE`。仍需验证只有服务端核准的订单进入该分支。

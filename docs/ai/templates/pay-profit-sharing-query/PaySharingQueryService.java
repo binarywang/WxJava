@@ -46,7 +46,8 @@ public class PaySharingQueryService {
       return null;
     }
     ProfitSharingV3Result result = pay.getProfitSharingService().profitSharingQueryV3(local.sharingNo, local.transactionId);
-    if (result == null || !sharingNo.equals(result.getOutOrderNo()) || !local.transactionId.equals(result.getTransactionId())
+    if (result == null || !local.sharingNo.equals(result.getOutOrderNo())
+        || !local.transactionId.equals(result.getTransactionId())
         || !blank(result.getSubMchId()) || blank(result.getOrderId())
         || (local.orderId != null && !local.orderId.equals(result.getOrderId()))) {
       throw new WxPayException("分账查询结果与原记录不符");
