@@ -9,11 +9,18 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfig;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfigResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCheckMobileResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCodeSecretResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCreateEnvResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbDownloadFunctionResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbEnvInfoResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFuncConfigResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
 import org.testng.annotations.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -289,6 +296,143 @@ public class WxOpenMaTcbServiceImplTest {
       fail("预期抛出脱敏后的 WxRuntimeException");
     } catch (WxRuntimeException e) {
       assertFalse(e.getMessage().contains("/secret-echo-path"));
+      assertNull(e.getCause());
+    }
+  }
+
+  @Test
+  public void testCreateFunctionAndListFunctions() throws Exception {
+    WxOpenMaServiceImpl maService = mock(WxOpenMaServiceImpl.class, CALLS_REAL_METHODS);
+    assertFalse(maService.isSensitiveRequest(WxOpenMaTcbService.API_CREATE_FUNCTION));
+    assertFalse(maService.isSensitiveRequest(WxOpenMaTcbService.API_LIST_FUNCTIONS + "?access_token=auth-token"));
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .when(maService).post(WxOpenMaTcbService.API_CREATE_FUNCTION,
+        "{\"env\":\"test-777bb9\",\"function_name\":\"function1\"}");
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"total_count\":1,\"functions\":[{\"mod_time\":\"2019-06-21 15:23:54\","
+      + "\"add_time\":\"2019-02-27 15:34:59\",\"runtime\":\"Nodejs8.9\",\"name\":\"login\",\"status\":\"Active\"}]}")
+      .when(maService).post(WxOpenMaTcbService.API_LIST_FUNCTIONS,
+        "{\"env\":\"test-777bb9\",\"limit\":20,\"offset\":0}");
+
+    WxOpenMaTcbService tcbService = new WxOpenMaTcbServiceImpl(maService);
+    assertTrue(tcbService.createFunction("test-777bb9", "function1").isSuccess());
+
+    WxOpenMaTcbFunctionListResult listResult = tcbService.listFunctions("test-777bb9");
+    assertTrue(listResult.isSuccess());
+    assertEquals(listResult.getTotalCount(), Long.valueOf(1L));
+    assertEquals(listResult.getFunctions().size(), 1);
+    assertEquals(listResult.getFunctions().get(0).getName(), "login");
+    assertEquals(listResult.getFunctions().get(0).getRuntime(), "Nodejs8.9");
+    assertEquals(listResult.getFunctions().get(0).getStatus(), "Active");
+  }
+
+  @Test
+  public void testCodeSecretSignatureDownloadAndFuncConfigSanitization() throws Exception {
+    WxOpenMaServiceImpl maService = mock(WxOpenMaServiceImpl.class, CALLS_REAL_METHODS);
+    for (String sensitiveUrl : Arrays.asList(
+      WxOpenMaTcbService.API_GET_CODE_SECRET,
+      WxOpenMaTcbService.API_GET_UPLOAD_SIGNATURE,
+      WxOpenMaTcbService.API_DOWNLOAD_FUNCTION,
+      WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG,
+      WxOpenMaTcbService.API_GET_FUNC_CONFIG
+    )) {
+      assertTrue(maService.isSensitiveRequest(sensitiveUrl));
+      assertTrue(maService.isSensitiveRequest(sensitiveUrl + "?access_token=auth-token"));
+    }
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"codesecret\":\"secret-code-key\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad secret-code-key")))
+      .doThrow(new WxRuntimeException("runtime secret-code-key"))
+      .when(maService).post(WxOpenMaTcbService.API_GET_CODE_SECRET, "{}");
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"headers\":\"Authorization:TC3-HMAC-SHA256 secret-tc3-token\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad secret-tc3-token")))
+      .doThrow(new WxRuntimeException("runtime secret-tc3-token"))
+      .when(maService).post(WxOpenMaTcbService.API_GET_UPLOAD_SIGNATURE, "{\"hashed_payload\":\"abc123\"}");
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"url\":\"https://cos.example.com/fn.zip?sign=secret-fn-dl\","
+      + "\"checksum\":\"sha256-val\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad secret-fn-dl")))
+      .doThrow(new WxRuntimeException("runtime secret-fn-dl"))
+      .when(maService).post(WxOpenMaTcbService.API_DOWNLOAD_FUNCTION,
+        "{\"env\":\"test-777bb9\",\"function_name\":\"login\"}");
+
+    String uploadCfgBody = "{\"type\":3,\"env\":\"env-1\",\"function_name\":\"func\","
+      + "\"config\":\"{\\\"timeout\\\":5,\\\"environment\\\":[{\\\"key\\\":\\\"K\\\",\\\"value\\\":\\\"secret-env-v\\\"}]}\"}";
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad secret-env-v")))
+      .doThrow(new WxRuntimeException("runtime secret-env-v"))
+      .when(maService).post(WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG, uploadCfgBody);
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"config\":\"{\\\"environment\\\":[{\\\"value\\\":\\\"secret-env-v\\\"}]}\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad secret-env-v")))
+      .doThrow(new WxRuntimeException("runtime secret-env-v"))
+      .when(maService).post(WxOpenMaTcbService.API_GET_FUNC_CONFIG,
+        "{\"type\":3,\"env\":\"env-1\",\"function_name\":\"func\"}");
+
+    WxOpenMaTcbService tcbService = new WxOpenMaTcbServiceImpl(maService);
+
+    WxOpenMaTcbCodeSecretResult secretRes = tcbService.getCodeSecret();
+    assertEquals(secretRes.getCodeSecret(), "secret-code-key");
+    assertFalse(secretRes.toString().contains("secret-code-key"));
+    assertWxAndRuntimeSanitized(() -> tcbService.getCodeSecret(), "secret-code-key");
+
+    WxOpenMaTcbUploadSignatureResult sigRes = tcbService.getUploadSignature("abc123");
+    assertTrue(sigRes.getHeaders().contains("secret-tc3-token"));
+    assertFalse(sigRes.toString().contains("secret-tc3-token"));
+    assertWxAndRuntimeSanitized(() -> tcbService.getUploadSignature("abc123"), "secret-tc3-token");
+
+    WxOpenMaTcbDownloadFunctionResult dlRes = tcbService.downloadFunction("test-777bb9", "login");
+    assertTrue(dlRes.getUrl().contains("secret-fn-dl"));
+    assertEquals(dlRes.getChecksum(), "sha256-val");
+    assertFalse(dlRes.toString().contains("secret-fn-dl"));
+    assertWxAndRuntimeSanitized(() -> tcbService.downloadFunction("test-777bb9", "login"), "secret-fn-dl");
+
+    WxOpenMaTcbUploadFuncConfigRequest cfgReq = WxOpenMaTcbUploadFuncConfigRequest.builder()
+      .type(3)
+      .env("env-1")
+      .functionName("func")
+      .config("{\"timeout\":5,\"environment\":[{\"key\":\"K\",\"value\":\"secret-env-v\"}]}")
+      .build();
+    assertFalse(cfgReq.toString().contains("secret-env-v"));
+    assertTrue(tcbService.uploadFuncConfig(cfgReq).isSuccess());
+    assertWxAndRuntimeSanitized(() -> tcbService.uploadFuncConfig(cfgReq), "secret-env-v");
+
+    WxOpenMaTcbFuncConfigResult cfgRes = tcbService.getFuncConfig(3, "env-1", "func");
+    assertTrue(cfgRes.getConfig().contains("secret-env-v"));
+    assertFalse(cfgRes.toString().contains("secret-env-v"));
+    assertWxAndRuntimeSanitized(() -> tcbService.getFuncConfig(3, "env-1", "func"), "secret-env-v");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testUploadFuncConfigRejectsInvalidType() throws Exception {
+    new WxOpenMaTcbServiceImpl(mock(WxOpenMaServiceImpl.class))
+      .uploadFuncConfig(9, "env-1", "func", "{}");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testGetFuncConfigRejectsInvalidType() throws Exception {
+    new WxOpenMaTcbServiceImpl(mock(WxOpenMaServiceImpl.class))
+      .getFuncConfig(0, "env-1", "func");
+  }
+
+  @FunctionalInterface
+  private interface ThrowingCall {
+    void run() throws Exception;
+  }
+
+  private void assertWxAndRuntimeSanitized(ThrowingCall call, String secret) throws Exception {
+    try {
+      call.run();
+      fail("预期抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains(secret));
+    }
+    try {
+      call.run();
+      fail("预期抛出脱敏后的 WxRuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains(secret));
       assertNull(e.getCause());
     }
   }

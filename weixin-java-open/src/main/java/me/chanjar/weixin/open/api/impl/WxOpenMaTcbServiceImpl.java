@@ -10,13 +10,23 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfig;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfigResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCheckMobileResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCodeSecretResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCreateEnvResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbDownloadFunctionResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbEnvInfoResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFuncConfigResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 微信开放平台代授权小程序云开发接口实现.
@@ -26,6 +36,10 @@ import java.util.List;
 @AllArgsConstructor
 public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
   private static final String DEFAULT_CREATE_ENV_TYPE = "CreatePostpayPackage";
+  private static final int DEFAULT_LIST_LIMIT = 20;
+  private static final int DEFAULT_LIST_OFFSET = 0;
+  private static final Set<Integer> VALID_FUNC_CONFIG_TYPES = Collections.unmodifiableSet(
+    new HashSet<Integer>(Arrays.asList(1, 2, 3)));
   private final WxMaService wxMaService;
 
   @Override
@@ -158,6 +172,104 @@ public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
   public WxOpenMaTcbCallbackConfigResult getCallbackConfig() throws WxErrorException {
     String response = postSensitive(API_GET_CALLBACK_CONFIG, new JsonObject().toString());
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbCallbackConfigResult.class);
+  }
+
+  @Override
+  public WxOpenResult createFunction(String env, String functionName) throws WxErrorException {
+    if (StringUtils.isBlank(env) || StringUtils.isBlank(functionName)) {
+      throw new IllegalArgumentException("请提供有效的云环境 ID 和云函数名称");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("env", env);
+    body.addProperty("function_name", functionName);
+    String response = wxMaService.post(API_CREATE_FUNCTION, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbCodeSecretResult getCodeSecret() throws WxErrorException {
+    String response = postSensitive(API_GET_CODE_SECRET, new JsonObject().toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbCodeSecretResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbUploadSignatureResult getUploadSignature(String hashedPayload) throws WxErrorException {
+    if (StringUtils.isBlank(hashedPayload)) {
+      throw new IllegalArgumentException("请提供有效的 hashed_payload");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("hashed_payload", hashedPayload);
+    String response = postSensitive(API_GET_UPLOAD_SIGNATURE, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbUploadSignatureResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbFunctionListResult listFunctions(String env) throws WxErrorException {
+    return listFunctions(env, DEFAULT_LIST_OFFSET, DEFAULT_LIST_LIMIT);
+  }
+
+  @Override
+  public WxOpenMaTcbFunctionListResult listFunctions(String env, Integer offset, Integer limit)
+    throws WxErrorException {
+    if (StringUtils.isBlank(env) || offset == null || limit == null || offset < 0 || limit <= 0) {
+      throw new IllegalArgumentException("请提供有效的云环境 ID、非负偏移量 offset 和正整数数量限制 limit");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("env", env);
+    body.addProperty("limit", limit);
+    body.addProperty("offset", offset);
+    String response = wxMaService.post(API_LIST_FUNCTIONS, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbFunctionListResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbDownloadFunctionResult downloadFunction(String env, String functionName)
+    throws WxErrorException {
+    if (StringUtils.isBlank(env) || StringUtils.isBlank(functionName)) {
+      throw new IllegalArgumentException("请提供有效的云环境 ID 和云函数名称");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("env", env);
+    body.addProperty("function_name", functionName);
+    String response = postSensitive(API_DOWNLOAD_FUNCTION, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbDownloadFunctionResult.class);
+  }
+
+  @Override
+  public WxOpenResult uploadFuncConfig(Integer type, String env, String functionName, String config)
+    throws WxErrorException {
+    return uploadFuncConfig(WxOpenMaTcbUploadFuncConfigRequest.builder()
+      .type(type)
+      .env(env)
+      .functionName(functionName)
+      .config(config)
+      .build());
+  }
+
+  @Override
+  public WxOpenResult uploadFuncConfig(WxOpenMaTcbUploadFuncConfigRequest request) throws WxErrorException {
+    if (request == null || !VALID_FUNC_CONFIG_TYPES.contains(request.getType())
+      || StringUtils.isBlank(request.getEnv())
+      || StringUtils.isBlank(request.getFunctionName())
+      || StringUtils.isBlank(request.getConfig())) {
+      throw new IllegalArgumentException("请提供有效的配置类型(1/2/3)、云环境 ID、函数名和配置 JSON");
+    }
+    String response = postSensitive(API_UPLOAD_FUNC_CONFIG, WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbFuncConfigResult getFuncConfig(Integer type, String env, String functionName)
+    throws WxErrorException {
+    if (!VALID_FUNC_CONFIG_TYPES.contains(type) || StringUtils.isBlank(env) || StringUtils.isBlank(functionName)) {
+      throw new IllegalArgumentException("请提供有效的配置类型(1/2/3)、云环境 ID 和函数名");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("type", type);
+    body.addProperty("env", env);
+    body.addProperty("function_name", functionName);
+    String response = postSensitive(API_GET_FUNC_CONFIG, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbFuncConfigResult.class);
   }
 
   protected String postSensitive(String url, String postData) throws WxErrorException {

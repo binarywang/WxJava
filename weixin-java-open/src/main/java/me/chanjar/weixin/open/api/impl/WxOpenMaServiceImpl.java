@@ -586,7 +586,17 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || WxOpenMaTcbService.API_SET_CALLBACK_CONFIG.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_SET_CALLBACK_CONFIG + "?")
       || WxOpenMaTcbService.API_GET_CALLBACK_CONFIG.equals(uri)
-      || uri.startsWith(WxOpenMaTcbService.API_GET_CALLBACK_CONFIG + "?");
+      || uri.startsWith(WxOpenMaTcbService.API_GET_CALLBACK_CONFIG + "?")
+      || WxOpenMaTcbService.API_GET_CODE_SECRET.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_GET_CODE_SECRET + "?")
+      || WxOpenMaTcbService.API_GET_UPLOAD_SIGNATURE.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_GET_UPLOAD_SIGNATURE + "?")
+      || WxOpenMaTcbService.API_DOWNLOAD_FUNCTION.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_DOWNLOAD_FUNCTION + "?")
+      || WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG + "?")
+      || WxOpenMaTcbService.API_GET_FUNC_CONFIG.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_GET_FUNC_CONFIG + "?");
   }
 
   private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)

@@ -5,8 +5,14 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfig;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCallbackConfigResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCheckMobileResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCodeSecretResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbCreateEnvResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbDownloadFunctionResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbEnvInfoResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFuncConfigResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
 
 import java.util.List;
@@ -57,6 +63,41 @@ public interface WxOpenMaTcbService {
    * 获取消息推送配置接口地址.
    */
   String API_GET_CALLBACK_CONFIG = "https://api.weixin.qq.com/tcb/getcallbackconfig";
+
+  /**
+   * 创建云函数接口地址.
+   */
+  String API_CREATE_FUNCTION = "https://api.weixin.qq.com/tcb/createfunction";
+
+  /**
+   * 获取代码保护密钥接口地址.
+   */
+  String API_GET_CODE_SECRET = "https://api.weixin.qq.com/tcb/getcodesecret";
+
+  /**
+   * 获取上传凭证接口地址.
+   */
+  String API_GET_UPLOAD_SIGNATURE = "https://api.weixin.qq.com/tcb/getuploadsignature";
+
+  /**
+   * 获取云函数列表接口地址.
+   */
+  String API_LIST_FUNCTIONS = "https://api.weixin.qq.com/tcb/listfunctions";
+
+  /**
+   * 获取云函数下载地址接口地址.
+   */
+  String API_DOWNLOAD_FUNCTION = "https://api.weixin.qq.com/tcb/downloadfunction";
+
+  /**
+   * 上传云函数配置接口地址.
+   */
+  String API_UPLOAD_FUNC_CONFIG = "https://api.weixin.qq.com/tcb/uploadfuncconfig";
+
+  /**
+   * 获取云函数配置接口地址.
+   */
+  String API_GET_FUNC_CONFIG = "https://api.weixin.qq.com/tcb/getfuncconfig";
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/env-mgnt/api_setcloudaccesstoken.html">查询微信令牌（cloudbase_access_token）使用权限配置</a>。
@@ -187,4 +228,118 @@ public interface WxOpenMaTcbService {
    * @throws WxErrorException 微信接口调用失败
    */
   WxOpenMaTcbCallbackConfigResult getCallbackConfig() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_createfunction.html">创建云函数</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param env          云环境 ID
+   * @param functionName 云函数名称
+   * @return 微信操作结果
+   * @throws IllegalArgumentException 必填参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult createFunction(String env, String functionName) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getcodesecret.html">获取代码保护密钥</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 返回数据包含代码保护密钥，失败异常将进行脱敏。</p>
+   *
+   * @return 代码保护密钥结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbCodeSecretResult getCodeSecret() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getyploadsignature.html">获取上传凭证</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 返回数据包含带签名 headers，失败异常将进行脱敏。</p>
+   *
+   * @param hashedPayload 上传云函数 POST 数据的 SHA256 hex 签名
+   * @return 带签名的上传 headers
+   * @throws IllegalArgumentException 参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbUploadSignatureResult getUploadSignature(String hashedPayload) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getfuntionlist.html">获取云函数列表</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}），默认 {@code offset=0, limit=20}。</p>
+   *
+   * @param env 云环境 ID
+   * @return 云函数总数与列表详情
+   * @throws IllegalArgumentException env 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbFunctionListResult listFunctions(String env) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getfuntionlist.html">获取云函数列表</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param env    云环境 ID
+   * @param offset 偏移量（必填）
+   * @param limit  获取数量限制（必填）
+   * @return 云函数总数与列表详情
+   * @throws IllegalArgumentException 必填参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbFunctionListResult listFunctions(String env, Integer offset, Integer limit) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getfuntionlink.html">获取云函数下载地址</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 返回数据包含临时下载地址，失败异常将进行脱敏。</p>
+   *
+   * @param env          云环境 ID
+   * @param functionName 云函数名称
+   * @return 下载地址与 SHA256 校验和
+   * @throws IllegalArgumentException 必填参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbDownloadFunctionResult downloadFunction(String env, String functionName) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getuploadfuntionconfig.html">上传云函数配置</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 配置内容可能包含环境变量密钥，失败异常将进行脱敏。</p>
+   *
+   * @param type         配置类型：1 云调用配置，2 定时触发器配置，3 环境配置
+   * @param env          云环境 ID
+   * @param functionName 云函数名称
+   * @param config       配置的 JSON 字符串
+   * @return 微信操作结果
+   * @throws IllegalArgumentException 参数缺失或配置类型非法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult uploadFuncConfig(Integer type, String env, String functionName, String config)
+    throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getuploadfuntionconfig.html">上传云函数配置</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 配置内容可能包含环境变量密钥，失败异常将进行脱敏。</p>
+   *
+   * @param request 上传云函数配置请求参数
+   * @return 微信操作结果
+   * @throws IllegalArgumentException 参数缺失或配置类型非法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult uploadFuncConfig(WxOpenMaTcbUploadFuncConfigRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/scf-management/api_getfuntionconfig.html">获取云函数配置</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 返回数据可能包含环境变量密钥，失败异常将进行脱敏。</p>
+   *
+   * @param type         配置类型：1 云调用配置，2 定时触发器配置，3 环境配置
+   * @param env          云环境 ID
+   * @param functionName 云函数名称
+   * @return 配置的 JSON 字符串结果
+   * @throws IllegalArgumentException 参数缺失或配置类型非法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenMaTcbFuncConfigResult getFuncConfig(Integer type, String env, String functionName)
+    throws WxErrorException;
 }
