@@ -582,9 +582,12 @@
       "module": "open",
       "aliases": [
         "第三方平台授权",
-        "代运营授权"
+        "代运营授权",
+        "第三方平台接入授权",
+        "getPreAuthUrl",
+        "getQueryAuth"
       ],
-      "requires": "已有第三方平台及有效票据",
+      "requires": "已有第三方平台及有效票据，由管理员浏览器回调换码",
       "guide": "scenarios/open-authorize.md"
     },
     {

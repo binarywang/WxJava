@@ -512,6 +512,8 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if "open-authorize" in keys and re.search(r"事件|推送|取消授权|撤权|verifyticket|updateauthorized|unauthorized", original):
+    raise ValueError("请按开放平台事件流程验签和处理推送，浏览器授权回调模板不接收平台事件，避免重复换码")
   if ("pay-transfer" in keys and re.search(r"旧版|批量|企业付款|佣金|授权|免确认|无需确认|撤销|回调|afterauthorization|withauthorization", original)):
     raise ValueError("请核对转账产品、场景与收款授权方式，活动奖励逐笔确认模板不适用")
   if re.search(r"企业微信|企微|微信小店|资金账单|资金流水|分账账单|电商平台", original):

@@ -49,11 +49,12 @@ class BusinessTests(unittest.TestCase):
           self.assertEqual(len(business["sites"]), 1)
         site = business["sites"][0]
         self.assertIn(business["anchor"], source.splitlines()[site["line"] - 1])
-        if name in ("cp-oauth", "mp-oauth", "website-login"):
+        if name in ("cp-oauth", "mp-oauth", "website-login", "open-authorize"):
           self.assertEqual(site["oauthState"], "before")
-          self.assertIn("states.consume(", source.splitlines()[site["oauthStateLine"] - 1])
+          self.assertIn("approvals.consume(" if name == "open-authorize" else "states.consume(", source.splitlines()[site["oauthStateLine"] - 1])
           authorization = business["authorization"]
-          self.assertEqual(authorization["method"], "buildQrConnectUrl" if name == "website-login" else "buildAuthorizationUrl")
+          entry = {"website-login": "buildQrConnectUrl", "open-authorize": "getPreAuthUrl"}
+          self.assertEqual(authorization["method"], entry.get(name, "buildAuthorizationUrl"))
           start, = authorization["sites"]
           self.assertIn(authorization["method"], source.splitlines()[start["line"] - 1])
         else:
@@ -70,6 +71,19 @@ class BusinessTests(unittest.TestCase):
           self.assertNotIn("getTotal", site["observed"])
         if name == "cp-message":
           self.assertIn("toUser", site["observed"])
+
+  def test_open_authorization_requires_entry_and_consumption_before_exchange(self):
+    self.java.write_text("""import me.chanjar.weixin.open.api.WxOpenService;
+class Entry {
+  void callback(WxOpenService open, String state, String code) {
+    open.getWxOpenComponentService().getQueryAuth(code);
+    approvals.consume(component, session, state);
+  }
+}""")
+    review = self.review("open-authorize")
+    self.assertEqual(review["business"]["authorization"]["sites"], [])
+    self.assertEqual(review["business"]["sites"][0]["oauthState"], "after")
+    self.assertEqual(review["oauthStateWarnings"], 1)
 
   def test_messaging_rules_do_not_cross_products_or_collect_literals(self):
     self.java.write_text("""import me.chanjar.weixin.cp.api.WxCpService;

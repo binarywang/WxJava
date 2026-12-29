@@ -505,9 +505,9 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 
 交付清单和验收快照分别统计原生登录缺少直接映射线索的调用数（`gaps.tenantLookup`）和多租户调用缺少对应清理线索的调用数（`gaps.tenantCleanup`）。只统计 `business.sites` 列出的调用。多租户场景的 `cleanupInFinally` 要求调用位于普通 `try` 块中，且对应 `finally` 中出现 `WxMaConfigHolder.remove()`。外层过滤器、带资源的 try 或封装方法需要人工核对，仍要验证异常和嵌套路径。旧版多租户快照缺少这些指标时，请用同版工具重建基线。
 
-审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录时，分两处核对。
+审查[公众号](scenarios/mp-oauth.md)、[网站扫码](scenarios/website-login.md)或[企业微信](scenarios/cp-oauth.md)网页登录，以及[第三方平台授权](scenarios/open-authorize.md)时，分两处核对。
 
-1. `business.authorization` 列出授权入口的方法名和最多 5 处生产代码位置。网站使用 `buildQrConnectUrl`，公众号和企业微信各自的授权服务使用 `buildAuthorizationUrl`。找不到对应调用时，交付清单提示复核，快照的 `gaps.missingAuthorizationUrl` 为 1。若由网关或其他模块生成地址，沿实际调用链核对。
+1. `business.authorization` 列出授权入口的方法名和最多 5 处生产代码位置。第三方平台使用 `getPreAuthUrl`，网站使用 `buildQrConnectUrl`，公众号和企业微信各自的授权服务使用 `buildAuthorizationUrl`。找不到对应调用时，交付清单提示复核，快照的 `gaps.missingAuthorizationUrl` 为 1。若由网关或其他模块生成地址，沿实际调用链核对。
 2. `business.sites` 列出授权码兑换调用。核实它与入口使用相同的应用、回调地址和状态存储。即使项目同时命中两种方法，也需确认两处属于同一业务流程。入口和兑换各自的 `truncated` 表示还有其他位置未列出。
 
 `observed.state` 可能只命中了判空代码。逐处查看 `business.sites[].oauthState`，对照授权码兑换行 `line` 和消费调用行 `oauthStateLine`。
@@ -518,9 +518,9 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | after | 只在兑换后看到消费调用。检查是否已提前请求微信，用过期和重复回调验证请求次数为零 |
 | unknown | 同一方法中未识别到直接消费。沿调用链检查拦截器、业务封装和会话存储 |
 
-工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。
+工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume`、`approvals.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。
 
-兑换前单独成句的消费调用（如 `states.consume(appId, browser, state);`）标记为 `oauthStateStandalone: true`。布尔接口应在返回 false 时立即停止兑换。若接口以异常表示失败，核实异常会中断回调。赋值给局部变量时仍需人工确认后续判断。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after`、`unknown` 以及上述单独成句的 `before`。含 `mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少上述指标时，用同版工具重建基线。
+兑换前单独成句的消费调用（如 `states.consume(appId, browser, state);`）标记为 `oauthStateStandalone: true`。布尔接口应在返回 false 时立即停止兑换。若接口以异常表示失败，核实异常会中断回调。赋值给局部变量时仍需人工确认后续判断。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after`、`unknown` 以及上述单独成句的 `before`。含 `open-authorize`、`mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少上述指标时，用同版工具重建基线。
 
 审查[公众号订阅通知](scenarios/mp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md)和[小程序订阅消息](scenarios/miniapp-subscribe.md)时，对照每处发送的 `line`、`notificationClaim` 和可选的 `notificationClaimLine`。即使 `observed.conditionalWrite` 有值，条件写入也可能发生在发送之后。
 

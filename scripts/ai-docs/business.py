@@ -40,7 +40,7 @@ STATE = Check("oauth_state", ("state",),
               "换取身份前校验 state 的会话归属、有效期和一次性消费。",
               "过期、跨会话及重复 state 均不触发换取身份。")
 AUTHORIZATION_METHODS = {"mp-oauth": "buildAuthorizationUrl", "cp-oauth": "buildAuthorizationUrl",
-                         "website-login": "buildQrConnectUrl"}
+                         "website-login": "buildQrConnectUrl", "open-authorize": "getPreAuthUrl"}
 ORDER = Check("order_amount", ("setOutTradeNo", "setTotal", "setNotifyUrl"),
               "核实订单归属和待支付状态，从本地订单读取整数分金额及订单号，使用服务端通知地址。",
               "客户端价格变化不影响下单金额，客户端回跳不会直接触发发货。")
@@ -495,7 +495,7 @@ def notification_claim(source, offset, claims):
 
 
 STATE_CONSUMPTION = re.compile(
-    r"\b(?:consumeState|(?:states|sessions)\s*\.\s*consume)\s*\(([^(){};]{0,512})\)")
+    r"\b(?:consumeState|(?:states|sessions|approvals)\s*\.\s*consume)\s*\(([^(){};]{0,512})\)")
 
 
 def oauth_state(source, offset, bounds):

@@ -788,6 +788,16 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_open_authorize_routing(self):
+    for topic in ("第三方平台授权回调", "第三方平台接入授权", "getPreAuthUrl", "getQueryAuth"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/open-authorize")
+        self.assertIn("浏览器", step["requires"])
+    for topic in ("第三方平台授权事件推送", "第三方平台授权的取消授权事件", "第三方平台授权 component_verify_ticket"):
+      with self.subTest(topic=topic), self.assertRaisesRegex(ValueError, "事件"):
+        plan(ROOT, None, None, topic, {})
+
   def test_reward_transfer_routing(self):
     for topic in ("微信支付商家转账", "给用户打款", "给用户发放活动奖励", "transferBills"):
       with self.subTest(topic=topic):
@@ -3083,7 +3093,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3381,6 +3391,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "open-authorize": "OpenAuthorizeService.Approvals",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-customers": "CpCustomersService.Relations",
              "cp-directory": "CpDirectoryService.Departments",
@@ -3411,7 +3422,7 @@ class LoginTest {
           self.assertEqual(port in source, name in selection)
         self.assertEqual("WxMaMultiServices" in source, "multi-tenant" in selection)
         for prefix, sdk in (("miniapp", "WxMaServiceHttpClientImpl"), ("mp", "WxMpService"),
-                            ("cp", "WxCpService"), ("pay", "WxPayService")):
+                            ("open", "WxOpenService"), ("cp", "WxCpService"), ("pay", "WxPayService")):
           self.assertEqual(sdk in source, any(name.startswith(prefix + "-") for name in selection))
     self.assertEqual(len(compose(ROOT, ["miniapp-login"])["files"]), 4)
 

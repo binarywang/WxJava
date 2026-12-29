@@ -4,7 +4,6 @@
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [第三方平台授权](scenarios/open-authorize.md) | [open](configuration.md#open) | `getPreAuthUrl / getQueryAuth` |
 | [代公众号读取菜单](scenarios/open-mp.md) | [open](configuration.md#open) | `getWxMpServiceByAppid` |
 | [代小程序生成小程序码](scenarios/open-miniapp.md) | [open](configuration.md#open) | `getWxMaServiceByAppid` |
 | [微信小店商品管理](scenarios/store-product.md) | [store](configuration.md#store) | `getProductService().getProduct` |

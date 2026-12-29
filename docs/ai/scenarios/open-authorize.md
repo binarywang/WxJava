@@ -1,6 +1,6 @@
 # 第三方平台授权
 
-[场景索引](../business.md) · [依赖与配置](../configuration.md#open) · `WxOpenService`
+[场景索引](../README.md) · [依赖与配置](../configuration.md#open) · `WxOpenService`
 
 按[模块说明](../../../weixin-java-open/README.md)验证平台事件并更新 `component_verify_ticket`。从服务端登录会话确定租户和平台，先检查操作人有权管理授权。本例由浏览器回调负责换码，`state` 是业务回调地址中的一次性关联标识。
 
@@ -74,6 +74,19 @@ class OpenAuthorize {
 
 - `getQueryAuth` 返回前已将响应中非空的访问和刷新凭据写入 SDK 配置存储。业务绑定失败不会回滚这次写入。按平台隔离并保护配置存储，代调用前检查业务授权，禁止记录回调地址、授权码或完整响应。
 - `route` 处理 `authorized` 和 `updateauthorized` 事件时也会调用 `getQueryAuth`。接入事件和浏览器回调时应统一协调换码，避免同一授权码被消费两次。收到已验证的取消授权事件后停用绑定、缓存和后台任务。
+
+## 接入 Spring MVC
+
+```shell
+python3 scripts/ai-docs/wxjava.py template open-authorize --maven-sdk 4.8.7.B --dest /tmp/wxjava-platform
+```
+
+按应用实际版本导出并运行[模板测试](../templates/open-authorize/OpenAuthorizeTest.java)。[控制器](../templates/open-authorize/OpenAuthorizeController.java)使用当前浏览器会话，业务系统实现 [Approvals](../templates/open-authorize/OpenAuthorizeService.java) 时需将会话映射到已登录的管理员和当前租户。
+
+1. 给 `POST /wechat/open/authorize` 配置管理员权限与 CSRF 防护。将白名单中的完整 HTTPS 地址交给 `callback()`，路径指向 `/wechat/open/callback`，不要根据请求头拼接。模板将上例的 `begin` 拆为固定地址和一次性 state，后者用至少 16 个安全随机字节生成，采用无填充 Base64URL，长度 22 至 128。
+2. 确保跨站返回的 GET 请求能携带原会话。平台返回的 `auth_code` 和原地址内的 `state` 必须同时存在。拒绝过期、跨会话和已消费的申请，换码失败时从头发起。回调成功后跳往固定的 `/account`，合入时替换为内部管理页。网关与应用访问日志须过滤查询串。
+3. 单独部署平台事件接收入口。验签后维护票据和撤权状态，按平台隔离存储。若浏览器负责换码，避免再让事件路由消费同一授权码。多实例部署需共享票据、会话关联与绑定记录，并用真实存储验证并发消费。
+4. 使用 `plan open-authorize --project <项目目录> --review` 检查授权入口与换码前的 state 消费位置。静态检查无法证明跨实例原子性或权限符合业务要求。
 
 ## 验收
 

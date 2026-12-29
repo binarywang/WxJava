@@ -13,6 +13,10 @@ import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.service.WxPayService;
 // </pay>
 import example.wxjava.*;
+// <open>
+import me.chanjar.weixin.open.api.WxOpenConfigStorage;
+import me.chanjar.weixin.open.api.WxOpenService;
+// </open>
 // <cp>
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -136,6 +140,12 @@ public class WxJavaStarterTest {
       return mock(MpMessageService.Inbox.class);
     }
     // </mp-message>
+    // <open-authorize>
+    @Bean
+    public OpenAuthorizeService.Approvals approvals() {
+      return mock(OpenAuthorizeService.Approvals.class);
+    }
+    // </open-authorize>
     // <cp-oauth>
     @Bean
     public CpOauthService.Sessions cpSessions() {
@@ -260,6 +270,10 @@ public class WxJavaStarterTest {
         // <mp-message>
         "--WX_MP_TOKEN=mock-callback",
         // </mp-message>
+        // <open>
+        "--WX_OPEN_APP_ID=mock-open", "--WX_OPEN_SECRET=mock-only",
+        "--WX_OPEN_TOKEN=mock-token", "--WX_OPEN_AES_KEY=mock-key",
+        // </open>
         // <cp>
         "--WX_CP_CORP_ID=mock-corp", "--WX_CP_CORP_SECRET=mock-only", "--WX_CP_AGENT_ID=123",
         // </cp>
@@ -302,6 +316,13 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertTrue("mock-callback".equals(mp.getWxMpConfigStorage().getToken()));
       // </mp-message>
+      // <open>
+      WxOpenConfigStorage open = context.getBean(WxOpenService.class).getWxOpenConfigStorage();
+      assertEquals(open.getComponentAppId(), "mock-open");
+      assertTrue("mock-only".equals(open.getComponentAppSecret()));
+      assertTrue("mock-token".equals(open.getComponentToken()));
+      assertTrue("mock-key".equals(open.getComponentAesKey()));
+      // </open>
       // <cp>
       WxCpConfigStorage cp = context.getBean(WxCpService.class).getWxCpConfigStorage();
       assertEquals(cp.getCorpId(), "mock-corp");
@@ -369,6 +390,9 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>
+      // <open-authorize>
+      assertNotNull(context.getBean(OpenAuthorizeController.class));
+      // </open-authorize>
       // <cp-oauth>
       assertNotNull(context.getBean(CpOauthController.class));
       // </cp-oauth>
