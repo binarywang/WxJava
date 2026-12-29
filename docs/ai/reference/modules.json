@@ -61,6 +61,7 @@
     "me.chanjar.weixin.cp.api.WxCpExportService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpExportService.java",
     "me.chanjar.weixin.cp.api.WxCpExternalContactService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpExternalContactService.java",
     "me.chanjar.weixin.cp.api.WxCpExternalContactStrategyService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpExternalContactStrategyService.java",
+    "me.chanjar.weixin.cp.api.WxCpExternalPayService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpExternalPayService.java",
     "me.chanjar.weixin.cp.api.WxCpGridReportService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpGridReportService.java",
     "me.chanjar.weixin.cp.api.WxCpGridService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpGridService.java",
     "me.chanjar.weixin.cp.api.WxCpGroupRobotService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpGroupRobotService.java",

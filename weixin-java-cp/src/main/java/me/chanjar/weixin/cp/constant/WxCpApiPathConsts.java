@@ -2612,4 +2612,10 @@ public interface WxCpApiPathConsts {
     String EXMAIL_APP_GET_MAIL_LIST = "/cgi-bin/exmail/app/get_mail_list";
 
   }
+
+  /** 企业微信对外收款。 */
+  interface ExternalPay {
+    /** 查询商户号详情。 */
+    String GET_MERCHANT = "/cgi-bin/externalpay/getmerchant";
+  }
 }

@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpExternalPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpOMailServiceImpl;
@@ -735,5 +736,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpOaMailService getOaMailService() {
     return new WxCpOMailServiceImpl(this);
+  }
+
+  /**
+   * @return 企业微信对外收款服务
+   */
+  default WxCpExternalPayService getExternalPayService() {
+    return new WxCpExternalPayServiceImpl(this);
   }
 }

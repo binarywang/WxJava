@@ -248,4 +248,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideAcquisitionLinkAndQuota() throws Exception {
     assertSensitiveLogs("externalcontact/customer_acquisition/list_link", "externalcontact/customer_acquisition_quota");
   }
+
+  @Test
+  public void shouldHideExternalPayData() throws Exception {
+    assertSensitiveLogs("externalpay/getmerchant", "externalpay/getmerchant");
+  }
 }
