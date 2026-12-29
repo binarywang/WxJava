@@ -19,6 +19,7 @@ import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbWxPayListResult;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -40,6 +41,8 @@ public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
   private static final int DEFAULT_LIST_OFFSET = 0;
   private static final Set<Integer> VALID_FUNC_CONFIG_TYPES = Collections.unmodifiableSet(
     new HashSet<Integer>(Arrays.asList(1, 2, 3)));
+  private static final Set<String> VALID_WXPAY_AUTH_ACTIONS = Collections.unmodifiableSet(
+    new HashSet<String>(Arrays.asList("bind", "openjsapi", "openrefund")));
   private final WxMaService wxMaService;
 
   @Override
@@ -270,6 +273,24 @@ public class WxOpenMaTcbServiceImpl implements WxOpenMaTcbService {
     body.addProperty("function_name", functionName);
     String response = postSensitive(API_GET_FUNC_CONFIG, body.toString());
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbFuncConfigResult.class);
+  }
+
+  @Override
+  public WxOpenMaTcbWxPayListResult getWxPayList() throws WxErrorException {
+    String response = postSensitive(API_WX_PAY_LIST, new JsonObject().toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaTcbWxPayListResult.class);
+  }
+
+  @Override
+  public WxOpenResult wxPayOpenAuth(String action, String merchantCode) throws WxErrorException {
+    if (!VALID_WXPAY_AUTH_ACTIONS.contains(action) || StringUtils.isBlank(merchantCode)) {
+      throw new IllegalArgumentException("请提供有效的授权动作(bind/openjsapi/openrefund)和商户号");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("action", action);
+    body.addProperty("merchant_code", merchantCode);
+    String response = postSensitive(API_WX_PAY_OPEN_AUTH, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
 
   protected String postSensitive(String url, String postData) throws WxErrorException {

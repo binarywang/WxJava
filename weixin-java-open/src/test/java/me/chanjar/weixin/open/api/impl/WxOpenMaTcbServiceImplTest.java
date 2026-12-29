@@ -18,6 +18,7 @@ import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbWxPayListResult;
 import org.testng.annotations.Test;
 
 import java.util.Arrays;
@@ -435,5 +436,52 @@ public class WxOpenMaTcbServiceImplTest {
       assertFalse(e.getMessage().contains(secret));
       assertNull(e.getCause());
     }
+  }
+
+  @Test
+  public void testWxPayListAndOpenAuthAndSanitization() throws Exception {
+    WxOpenMaServiceImpl maService = mock(WxOpenMaServiceImpl.class, CALLS_REAL_METHODS);
+    assertTrue(maService.isSensitiveRequest(WxOpenMaTcbService.API_WX_PAY_LIST));
+    assertTrue(maService.isSensitiveRequest(WxOpenMaTcbService.API_WX_PAY_LIST + "?access_token=auth-token"));
+    assertTrue(maService.isSensitiveRequest(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH));
+    assertTrue(maService.isSensitiveRequest(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH + "?access_token=auth-token"));
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"list\":[{\"merchant_code\":\"1900006511\","
+      + "\"merchant_name\":\"测试商户名称\",\"company_name\":\"测试主体公司\",\"mch_relation_state\":\"RELATION_BINDED\","
+      + "\"jsapi_auth_state\":\"AUTH_AUTHORIZED\",\"refund_auth_state\":\"AUTH_AUTHORIZED\"}]}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad 1900006511")))
+      .doThrow(new WxRuntimeException("runtime 1900006511"))
+      .when(maService).post(WxOpenMaTcbService.API_WX_PAY_LIST, "{}");
+
+    doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .doThrow(new WxErrorException(new WxError(40097, "bad 1900006511")))
+      .doThrow(new WxRuntimeException("runtime 1900006511"))
+      .when(maService).post(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH,
+        "{\"action\":\"bind\",\"merchant_code\":\"1900006511\"}");
+
+    WxOpenMaTcbService tcbService = new WxOpenMaTcbServiceImpl(maService);
+    WxOpenMaTcbWxPayListResult payList = tcbService.getWxPayList();
+    assertTrue(payList.isSuccess());
+    assertEquals(payList.getList().size(), 1);
+    assertEquals(payList.getList().get(0).getMerchantCode(), "1900006511");
+    assertEquals(payList.getList().get(0).getMerchantName(), "测试商户名称");
+    assertEquals(payList.getList().get(0).getCompanyName(), "测试主体公司");
+    assertEquals(payList.getList().get(0).getMchRelationState(), "RELATION_BINDED");
+    assertEquals(payList.getList().get(0).getJsapiAuthState(), "AUTH_AUTHORIZED");
+    assertEquals(payList.getList().get(0).getRefundAuthState(), "AUTH_AUTHORIZED");
+    assertFalse(payList.toString().contains("1900006511"));
+    assertFalse(payList.toString().contains("测试商户名称"));
+    assertFalse(payList.getList().get(0).toString().contains("1900006511"));
+    assertFalse(payList.getList().get(0).toString().contains("测试主体公司"));
+    assertWxAndRuntimeSanitized(() -> tcbService.getWxPayList(), "1900006511");
+
+    WxOpenResult authRes = tcbService.wxPayOpenAuth("bind", "1900006511");
+    assertTrue(authRes.isSuccess());
+    assertWxAndRuntimeSanitized(() -> tcbService.wxPayOpenAuth("bind", "1900006511"), "1900006511");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testWxPayOpenAuthRejectsInvalidAction() throws Exception {
+    new WxOpenMaTcbServiceImpl(mock(WxOpenMaServiceImpl.class)).wxPayOpenAuth("invalid", "1900006511");
   }
 }

@@ -596,7 +596,11 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_UPLOAD_FUNC_CONFIG + "?")
       || WxOpenMaTcbService.API_GET_FUNC_CONFIG.equals(uri)
-      || uri.startsWith(WxOpenMaTcbService.API_GET_FUNC_CONFIG + "?");
+      || uri.startsWith(WxOpenMaTcbService.API_GET_FUNC_CONFIG + "?")
+      || WxOpenMaTcbService.API_WX_PAY_LIST.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_WX_PAY_LIST + "?")
+      || WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH.equals(uri)
+      || uri.startsWith(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH + "?");
   }
 
   private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)

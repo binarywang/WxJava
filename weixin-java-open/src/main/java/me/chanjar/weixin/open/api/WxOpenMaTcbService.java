@@ -14,6 +14,7 @@ import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbFunctionListResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadFuncConfigRequest;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUploadSignatureResult;
 import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbUseCloudAccessTokenResult;
+import me.chanjar.weixin.open.bean.tcb.WxOpenMaTcbWxPayListResult;
 
 import java.util.List;
 
@@ -98,6 +99,16 @@ public interface WxOpenMaTcbService {
    * 获取云函数配置接口地址.
    */
   String API_GET_FUNC_CONFIG = "https://api.weixin.qq.com/tcb/getfuncconfig";
+
+  /**
+   * 获取授权绑定的商户号列表接口地址.
+   */
+  String API_WX_PAY_LIST = "https://api.weixin.qq.com/tcb/wxpaylist";
+
+  /**
+   * 申请商户号授权接口地址.
+   */
+  String API_WX_PAY_OPEN_AUTH = "https://api.weixin.qq.com/tcb/wxpayopenauth";
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/env-mgnt/api_setcloudaccesstoken.html">查询微信令牌（cloudbase_access_token）使用权限配置</a>。
@@ -342,4 +353,27 @@ public interface WxOpenMaTcbService {
    */
   WxOpenMaTcbFuncConfigResult getFuncConfig(Integer type, String env, String functionName)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/wechatpay/api_getwechatpaylist.html">获取授权绑定的商户号列表</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 返回数据包含商户号及主体名称，失败异常将进行脱敏。</p>
+   *
+   * @return 已绑定商户号列表及授权状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  WxOpenMaTcbWxPayListResult getWxPayList() throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-common/wechatpay/api_getwechatpayauth.html">申请商户号授权</a>。
+   * <p>使用授权小程序 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 请求包含商户号，失败异常将进行脱敏。</p>
+   *
+   * @param action       授权动作：{@code bind}、{@code openjsapi}、{@code openrefund}
+   * @param merchantCode 商户号
+   * @return 微信操作结果
+   * @throws IllegalArgumentException action 非法或参数缺失时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  WxOpenResult wxPayOpenAuth(String action, String merchantCode) throws WxErrorException;
 }
