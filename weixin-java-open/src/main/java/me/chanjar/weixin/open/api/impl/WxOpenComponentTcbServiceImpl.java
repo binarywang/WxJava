@@ -3,11 +3,24 @@ package me.chanjar.weixin.open.api.impl;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
+import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvRequest;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvResponse;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCloudRunEnvsResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCloudRunServerVersionResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCreateCloudRunEnvRequest;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCreateCloudRunEnvResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCreateCloudRunServerVersionRequest;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenCreateTcbEnvResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenDeleteCloudRunServerVersionRequest;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenDeleteCloudRunServerVersionResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenEstablishCloudRunServerRequest;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenReleaseCloudRunVersionRequest;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenReleaseCloudRunVersionResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenRollUpdateCloudRunServerVersionRequest;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -54,6 +67,108 @@ public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService 
     }
     String response = postWithAccessTokenKey(API_BATCH_UNSHARE_ENV, WxOpenGsonBuilder.create().toJson(request));
     return WxOpenGsonBuilder.create().fromJson(response, ShareCloudBaseEnvResponse.class);
+  }
+
+  @Override
+  public WxOpenCloudRunEnvsResult describeCloudBaseRunEnvs() throws WxErrorException {
+    String response = postWithAccessTokenKey(API_DESCRIBE_CLOUD_BASE_RUN_ENVS, "{}");
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenCloudRunEnvsResult.class);
+  }
+
+  @Override
+  public WxOpenCreateCloudRunEnvResult createCloudBaseRunEnv(String alias) throws WxErrorException {
+    return createCloudBaseRunEnv(WxOpenCreateCloudRunEnvRequest.builder().alias(alias).build());
+  }
+
+  @Override
+  public WxOpenCreateCloudRunEnvResult createCloudBaseRunEnv(WxOpenCreateCloudRunEnvRequest request)
+    throws WxErrorException {
+    String body = request == null ? "{}" : WxOpenGsonBuilder.create().toJson(request);
+    String response = postWithAccessTokenKey(API_CREATE_CLOUD_BASE_RUN_ENV, body);
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenCreateCloudRunEnvResult.class);
+  }
+
+  @Override
+  public WxOpenResult establishCloudBaseRunServer(WxOpenEstablishCloudRunServerRequest request)
+    throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEnvId())
+      || StringUtils.isBlank(request.getServiceName()) || request.getIsPublic() == null) {
+      throw new IllegalArgumentException("请提供有效的 envId、serviceName 和 isPublic");
+    }
+    String response = postSensitiveWithAccessTokenKey(API_ESTABLISH_CLOUD_BASE_RUN_SERVER,
+      WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenCloudRunServerVersionResult createCloudBaseRunServerVersion(
+    WxOpenCreateCloudRunServerVersionRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEnvId()) || StringUtils.isBlank(request.getUploadType())
+      || request.getFlowRatio() == null || request.getCpu() == null || request.getMem() == null
+      || request.getMinNum() == null || request.getMaxNum() == null
+      || StringUtils.isBlank(request.getPolicyType()) || request.getPolicyThreshold() == null
+      || request.getContainerPort() == null) {
+      throw new IllegalArgumentException("请提供完整的创建云托管服务版本必填参数");
+    }
+    String response = postSensitiveWithAccessTokenKey(API_CREATE_CLOUD_BASE_RUN_SERVER_VERSION,
+      WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenCloudRunServerVersionResult.class);
+  }
+
+  @Override
+  public WxOpenCloudRunServerVersionResult rollUpdateCloudBaseRunServerVersion(
+    WxOpenRollUpdateCloudRunServerVersionRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEnvId())
+      || StringUtils.isBlank(request.getVersionName())) {
+      throw new IllegalArgumentException("请提供有效的 envId 和 versionName");
+    }
+    String response = postSensitiveWithAccessTokenKey(API_ROLL_UPDATE_CLOUD_BASE_RUN_SERVER_VERSION,
+      WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenCloudRunServerVersionResult.class);
+  }
+
+  @Override
+  public WxOpenDeleteCloudRunServerVersionResult deleteCloudBaseRunServerVersion(
+    WxOpenDeleteCloudRunServerVersionRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEnvId())
+      || StringUtils.isBlank(request.getServerName()) || StringUtils.isBlank(request.getVersionName())) {
+      throw new IllegalArgumentException("请提供有效的 envId、serverName 和 versionName");
+    }
+    String response = postWithAccessTokenKey(API_DELETE_CLOUD_BASE_RUN_SERVER_VERSION,
+      WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenDeleteCloudRunServerVersionResult.class);
+  }
+
+  @Override
+  public WxOpenReleaseCloudRunVersionResult releaseCloudBaseRunVersion(String envId, String serverName,
+                                                                       String releaseVersion) throws WxErrorException {
+    return releaseCloudBaseRunVersion(WxOpenReleaseCloudRunVersionRequest.builder()
+      .envId(envId)
+      .serverName(serverName)
+      .releaseVersion(releaseVersion)
+      .build());
+  }
+
+  @Override
+  public WxOpenReleaseCloudRunVersionResult releaseCloudBaseRunVersion(WxOpenReleaseCloudRunVersionRequest request)
+    throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getEnvId())
+      || StringUtils.isBlank(request.getServerName()) || StringUtils.isBlank(request.getReleaseVersion())) {
+      throw new IllegalArgumentException("请提供有效的 envId、serverName 和 releaseVersion");
+    }
+    String response = postWithAccessTokenKey(API_RELEASE_CLOUD_BASE_RUN_VERSION,
+      WxOpenGsonBuilder.create().toJson(request));
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenReleaseCloudRunVersionResult.class);
+  }
+
+  private String postSensitiveWithAccessTokenKey(String url, String postData) throws WxErrorException {
+    try {
+      return postWithAccessTokenKey(url, postData);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private String postWithAccessTokenKey(String url, String postData) throws WxErrorException {

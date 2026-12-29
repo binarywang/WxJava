@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
 import me.chanjar.weixin.open.api.WxOpenPcService;
 import me.chanjar.weixin.open.api.WxOpenService;
@@ -94,6 +95,12 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenWmpfService.API_RUNTIME_ADD_DEVICE + "?")
       || uri.equals(WxOpenWmpfService.API_RUNTIME_PUSH_APP_MSG)
       || uri.startsWith(WxOpenWmpfService.API_RUNTIME_PUSH_APP_MSG + "?")
+      || uri.equals(WxOpenComponentTcbService.API_ESTABLISH_CLOUD_BASE_RUN_SERVER)
+      || uri.startsWith(WxOpenComponentTcbService.API_ESTABLISH_CLOUD_BASE_RUN_SERVER + "?")
+      || uri.equals(WxOpenComponentTcbService.API_CREATE_CLOUD_BASE_RUN_SERVER_VERSION)
+      || uri.startsWith(WxOpenComponentTcbService.API_CREATE_CLOUD_BASE_RUN_SERVER_VERSION + "?")
+      || uri.equals(WxOpenComponentTcbService.API_ROLL_UPDATE_CLOUD_BASE_RUN_SERVER_VERSION)
+      || uri.startsWith(WxOpenComponentTcbService.API_ROLL_UPDATE_CLOUD_BASE_RUN_SERVER_VERSION + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }
