@@ -23,6 +23,28 @@ def types(descriptor):
   return values
 
 
+def code_api_issue(sdk, sources, version=None):
+  """Retain page validation and explicit environment in both QR code templates."""
+  invocation = r'\bcreateWxaCodeUnlimitBytes\s*\(\s*[\w.]+,\s*[\w.]+,\s*true,\s*(?:"release"|ENVIRONMENT),'
+  if not any(re.search(invocation, source) for source in sources):
+    return None
+  ma = "cn.binarywang.wx.miniapp."
+  text = "java.lang.String"
+  if sdk is not None:
+    try:
+      method = sdk.check(ma + "api.WxMaQrcodeService", "createWxaCodeUnlimitBytes",
+                         [text, text, "boolean", text, "int", "boolean", ma + "bean.WxMaCodeLineColor", "boolean"])
+    except ValueError:
+      method = None
+    if method is not None:
+      if method["available"]:
+        return None
+      return "实际 JAR 缺少支持 checkPath 和 envVersion 的八参数 createWxaCodeUnlimitBytes"
+  if version == "4.1.0":
+    return "已发布的 WxJava 4.1.0 缺少支持 checkPath 和 envVersion 的八参数 createWxaCodeUnlimitBytes"
+  return None
+
+
 def mp_subscription_issue(sdk, version=None):
   """The standalone tests need a message ID, unlike the adapted void guide."""
   if sdk is not None:

@@ -23,6 +23,7 @@
 | [小程序物流助手查轨迹](scenarios/miniapp-logistics.md) | miniapp | `WxMaService` | `getExpressService().getPath` |
 | [第三方平台授权](scenarios/open-authorize.md) | open | `WxOpenService` | `getPreAuthUrl / getQueryAuth` |
 | [代公众号读取菜单](scenarios/open-mp.md) | open | `WxOpenService` | `getWxMpServiceByAppid / menuGet` |
+| [代小程序生成小程序码](scenarios/open-miniapp.md) | open | `WxOpenService` | `getWxMaServiceByAppid / createWxaCodeUnlimitBytes` |
 | [网站应用微信扫码登录](scenarios/website-login.md) | mp（原生 SDK） | `WxMpService` | `buildQrConnectUrl / getOAuth2Service().getAccessToken` |
 | [公众号网页授权登录](scenarios/mp-oauth.md) | mp | `WxMpService` | `getOAuth2Service().buildAuthorizationUrl / getAccessToken` |
 | [公众号 JS-SDK 签名](scenarios/mp-js-sdk.md) | mp | `WxMpService` | `createJsapiSignature` |

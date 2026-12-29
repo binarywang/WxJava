@@ -140,6 +140,12 @@ public class WxJavaStarterTest {
       return mock(MpMessageService.Inbox.class);
     }
     // </mp-message>
+    // <open-miniapp>
+    @Bean
+    public OpenMiniappService.Grants codeGrants() {
+      return mock(OpenMiniappService.Grants.class);
+    }
+    // </open-miniapp>
     // <open-mp>
     @Bean
     public OpenMpService.Directory menuDirectory() {
@@ -396,6 +402,9 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>
+      // <open-miniapp>
+      assertNotNull(context.getBean(OpenMiniappController.class));
+      // </open-miniapp>
       // <open-mp>
       assertNotNull(context.getBean(OpenMpController.class));
       // </open-mp>

@@ -8,11 +8,11 @@ import tempfile
 
 if __package__:
   from .doctor import index_version
-  from .local_sdk import mp_subscription_issue, phone_api_issue
+  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
   from .templates import compose, select_test_framework
 else:
   from doctor import index_version
-  from local_sdk import mp_subscription_issue, phone_api_issue
+  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
   from templates import compose, select_test_framework
 
 
@@ -124,6 +124,10 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
     if template == "all":
       report["testFramework"] = framework
   result = _compile(sdk, sources, report, template)
+  if result["status"] == "failed" and {"miniapp-code", "open-miniapp"}.intersection(scenarios):
+    issue = code_api_issue(sdk, (source for source, _ in sources.values()))
+    if issue:
+      result["next"] = issue + "。请保留页面检查与正式版环境。" + result["next"]
   if template and "mp-subscribe" in scenarios and result["status"] == "failed":
     issue = mp_subscription_issue(sdk)
     if issue:

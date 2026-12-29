@@ -530,6 +530,14 @@ def search(query, root=ROOT):
       or (not re.search(r"企业微信|企微", original) and re.search(r"公众号|小程序|微信小店|手机通讯录", original))
       or re.search(r"(?:删除|创建|新建|解散|移除).{0,6}部门", original)):
     keys.discard("cp-directory")
+  if re.search(r"第三方平台|代小程序|授权小程序|授权方小程序", original):
+    if re.search(r"小程序码|小程序二维码|无限码|小程序.{0,8}生成(?:二维)?码|createwxacodeunlimitbytes", original):
+      if not any(row["id"] == "open-miniapp" for row in data["capabilities"]):
+        raise ValueError("所选版本缺少代小程序生成码指南，勿回退到自有小程序")
+      keys.discard("miniapp-code")
+      keys.add("open-miniapp")
+    else:
+      keys.discard("open-miniapp")
   if re.search(r"代公众号|授权公众号|第三方平台.{0,12}公众号", original):
     if re.search(r"客服消息|模板消息|订阅通知|用户标签", original):
       raise ValueError("代公众号调用需要按授权方选择服务，不能使用自有公众号模板。请核对授权范围和具体接口")
@@ -603,8 +611,10 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
-  if keys == {"open-authorize", "open-mp"} and re.search(r"(?:第三方平台|代运营)授权(?:成功)?(?:后|并|再|然后)", original):
-    result.update(topic="authorization", answers={"subject": "platform", "product": "mp"})
+  if "open-authorize" in keys and re.search(r"(?:第三方平台|代运营)授权(?:成功)?(?:后|并|再|然后)", original):
+    for product, operations in (("mp", {"open-mp"}), ("miniapp", {"open-miniapp"}), ("both", {"open-mp", "open-miniapp"})):
+      if keys == {"open-authorize"} | operations:
+        result.update(topic="authorization", answers={"subject": "platform", "product": product})
   if (status_channel and not re.search(r"或|还是|退款|分账", original)
       and not re.search(CHECKOUT, re.sub(SKIP_CREATE + CHECKOUT, "", text))):
     if keys == set(operations):

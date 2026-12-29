@@ -4,9 +4,9 @@ import re
 from typing import NamedTuple
 
 if __package__:
-  from .local_sdk import mp_subscription_issue, phone_api_issue
+  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
 else:
-  from local_sdk import mp_subscription_issue, phone_api_issue
+  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
 
 FLOW_TESTS = (
   ({"pay-notify", "miniapp-subscribe"}, "PaidMiniappMessageTest.java"),
@@ -30,6 +30,7 @@ TEMPLATES = {
   "mp-tags": ("mp", "MpTags", "实现 Tasks，按公众号和操作人原子领取已审批任务，逐批确认进度，异常后先核对再恢复"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
+  "open-miniapp": ("open", "OpenMiniapp", "实现 Grants，按会话和业务链接选择授权小程序，按映射版本隔离正式版码缓存，读写时复核租户和生成权限"),
   "open-mp": ("open", "OpenMp", "实现 Directory，按登录会话核对平台、租户和公众号菜单读取权限，查询后再次检查授权版本，只展示按钮名称"),
   "open-authorize": ("open", "OpenAuthorize", "实现 Approvals，校验管理员与租户，配置固定回调地址，跨实例消费一次性 state，复核授权范围和归属后绑定"),
   "cp-oauth": ("cp", "CpOauth", "实现 Sessions，按企业、应用和浏览器绑定一次性 state，核实成员访问权限并轮换会话"),
@@ -376,6 +377,11 @@ def add_maven(result, specs, maven_sdk, local):
       raise ValueError("Maven 测试版本与已加载的 WxJava 依赖不符，请核对实际版本")
   if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:\.B)?", maven_sdk):
     raise ValueError("Maven 测试需要明确的 WxJava 版本 X.Y.Z、X.Y.Z.B 或 auto")
+  if {"open-miniapp", "miniapp-code"}.intersection(specs):
+    sources = (row["content"] for row in result["files"] if row["role"] == "service")
+    issue = code_api_issue(local, sources, maven_sdk)
+    if issue:
+      raise ValueError(issue + "。请选择支持页面检查和正式版环境的实现后重新预检")
   if "mp-subscribe" in specs:
     issue = mp_subscription_issue(local, maven_sdk)
     if issue:

@@ -184,6 +184,13 @@ class Subscription {
         step, = result["steps"]
         self.assertEqual(step["scenario"], scenario)
         strategy = step["compatibility"]
+        if scenario in ("miniapp-code", "open-miniapp"):
+          if scenario in failures:
+            self.assertIn("checkPath", step["preflight"]["next"])
+            with self.assertRaisesRegex(ValueError, "envVersion"):
+              compose(ROOT, [scenario], maven_sdk="auto", local=sdk)
+          else:
+            self.assertIn("maven", compose(ROOT, [scenario], maven_sdk="auto", local=sdk))
         if scenario not in failures:
           self.assertEqual(step["preflight"]["status"], "compiled", step["preflight"])
           expected = "sameVersion" if result["indexVersion"] == version else "compiledFallback"

@@ -12,7 +12,7 @@ if __package__:
   from .call_paths import CallGraph
   from .completeness import collect, summarize, summarize_injections
   from .guide import guide
-  from .local_sdk import mp_subscription_issue, phone_api_issue
+  from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
   from .preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
@@ -29,7 +29,7 @@ else:
   from call_paths import CallGraph
   from completeness import collect, summarize, summarize_injections
   from guide import guide
-  from local_sdk import mp_subscription_issue, phone_api_issue
+  from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
   from preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
@@ -291,11 +291,10 @@ def missing_guide_api(local, name, examples):
 
   code = "".join(examples)
   try:
-    if name in ("miniapp-code", "open-miniapp") and 'createWxaCodeUnlimitBytes(scene, page, true, "release",' in code:
-      if missing(ma + "api.WxMaQrcodeService", "createWxaCodeUnlimitBytes", text, text, "boolean", text,
-                 "int", "boolean", ma + "bean.WxMaCodeLineColor", "boolean"):
-        return ("实际 JAR 缺少支持 checkPath 和 envVersion 的八参数 createWxaCodeUnlimitBytes。"
-                "核对页面检查与发布环境，保留这两项要求后重新预检")
+    if name in ("miniapp-code", "open-miniapp"):
+      issue = code_api_issue(local, examples)
+      if issue:
+        return issue + "。核对页面检查与发布环境，保留这两项要求后重新预检"
     if name == "miniapp-content" and "getSecurityService().checkMessage(request)" in code:
       if (missing(ma + "api.WxMaService", "getSecurityService") or
           missing(ma + "api.WxMaSecurityService", "checkMessage", ma + "bean.security.WxMaMsgSecCheckCheckRequest")):

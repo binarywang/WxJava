@@ -22,6 +22,7 @@
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
 | [open-authorize](../scenarios/open-authorize.md) | [POST /wechat/open/authorize 和 GET /wechat/open/callback](open-authorize/OpenAuthorizeController.java) | [OpenAuthorizeService.Approvals](open-authorize/OpenAuthorizeService.java) 从会话识别租户和管理员，原子消费 state，核对权限后绑定 |
 | [open-mp](../scenarios/open-mp.md) | [GET /wechat/open/mp/menu](open-mp/OpenMpController.java) | [OpenMpService.Directory](open-mp/OpenMpService.java) 依据会话选择授权公众号，复核权限和版本后显示普通菜单和个性化菜单的按钮名称 |
+| [open-miniapp](../scenarios/open-miniapp.md) | [POST /wechat/open/miniapp/links/{link}/code](open-miniapp/OpenMiniappController.java) | [OpenMiniappService.Grants](open-miniapp/OpenMiniappService.java) 按平台、租户和链接取得授权方，读写缓存时复核映射版本 |
 | [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
 | [cp-customers](../scenarios/cp-customers.md) | [POST /wechat/cp/customer-links/members/{memberRef}/refresh 和 POST /wechat/cp/customer-links/events/{eventId}/unlink](cp-customers/CpCustomersController.java) | [CpCustomersService.Relations](cp-customers/CpCustomersService.java) 授权查询跟进成员，按已确认事件解除单条本地关系 |
 | [cp-directory](../scenarios/cp-directory.md) | [POST /wechat/cp/departments/sync](cp-directory/CpDirectoryController.java) | [CpDirectoryService.Departments](cp-directory/CpDirectoryService.java) 按企业和应用读取可见部门，复核授权版本后一次合并 |
@@ -207,6 +208,7 @@ python3 -B scripts/ai-docs/wxjava.py template pay-refund-query pay-refund-notify
 
 - `--sdk-version` 选择本地指南，指定 `--sdk-version auto` 时从清单读取唯一版本，需已备好同版索引。`--maven-sdk` 写入测试工程的 WxJava 版本。只有完整模板支持生成 POM。未指定 `--maven-sdk` 时保持原来的文件清单。
 - `auto` 要求所选产品的 SDK 均在清单内，且版本一致、无缺失 JAR 和重复 SDK 类。生成工程不会复制用户的路径、配置或依赖代码。仍需验证对应 Starter 和模板调用能否在目标项目中编译。
+- `miniapp-code` 与 `open-miniapp` 均使用八参数 `createWxaCodeUnlimitBytes`。导出 Maven 工程时优先检查实际 JAR。无法读取签名时会拦截已验证不兼容的 4.1.0。不要为兼容旧版而丢弃页面检查或环境选择。
 - 为 `miniapp-phone` 生成独立 Maven 工程时，如果提供了 classpath，工具会用 JDK 的 `javap` 核对 `getPhoneNumber(String, String)`。确认缺少该重载时会在写入文件前停止。没有可读签名时，仅对已回归的 4.1.0 和 4.8.0 使用已知的不兼容结论。工具不会据此推断其他版本兼容。
 - 遇到这个提示时，可先单独导出 `miniapp-login` 或 `multi-tenant` 验证登录。查看手机号服务代码时省略 `--maven-sdk`，再用实际项目的 [classpath 预检](#用业务项目的依赖预检)。不要删除 OpenID 参数。即使签名匹配，仍需核实[实际实现是否传递 openid](../scenarios/miniapp-phone.md)。
 - MCP 的 `get_example` 可传 `{"scenario":"pay-refund-query","include_scenarios":["pay-refund-notify"],"template":"all","maven_sdk":"auto"}`，启动时指定 classpath。工具返回包含 `pom.xml` 的 `files` 和 `maven` 测试命令。由 Agent 在新的测试目录写入并执行。
@@ -268,6 +270,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [第三方平台授权测试](open-authorize/OpenAuthorizeTest.java) 覆盖票据未就绪、会话不匹配、重复回调、权限不足、绑定冲突和换码失败。
 - [代公众号读取菜单测试](open-mp/OpenMpTest.java) 交替读取两个租户，检查菜单字段、空菜单、调用异常和查询期间的撤权或换绑。
+- [代小程序生成码测试](open-miniapp/OpenMiniappTest.java) 核对授权方隔离、缓存命中、撤权、生成期间换绑、空响应及异常。
 - [企业微信登录测试](cp-oauth/CpOauthTest.java) 只使用服务端配置的 HTTPS 回调。按企业、应用和浏览器会话保存 state，300 秒内原子消费一次。登录前检查成员 UserID 和业务访问权限。将 `/account` 替换成固定站内页面，过滤网关和应用日志中的回调查询参数。
 - [客户联系测试](cp-customers/CpCustomersTest.java) 覆盖跨企业和跨应用拒绝、权限失效、空结果保护及共享客户的单条关系解除。
 - [部门同步测试](cp-directory/CpDirectoryTest.java) 验证授权根去重、子树越界、跨根冲突、环路、授权失效和中途超时。

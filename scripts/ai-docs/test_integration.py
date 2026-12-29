@@ -788,6 +788,24 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_delegated_code_routing_and_versions(self):
+    for phrase in ("代小程序生成小程序码", "第三方平台生成小程序码", "第三方平台代小程序生成无限码",
+                   "已授权小程序生成二维码", "给授权小程序生成小程序码", "代小程序调用生成码"):
+      with self.subTest(phrase=phrase):
+        step, = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/open-miniapp")
+    with self.assertRaises(ValueError):
+      plan(ROOT, None, None, "代小程序调用", {})
+    for phrase, selection in (("第三方平台授权后代小程序生成小程序码", ["open-authorize", "open-miniapp"]),
+                              ("第三方平台授权后代公众号读取菜单并代小程序生成码", ["open-authorize", "open-mp", "open-miniapp"])):
+      flow = plan(ROOT, None, None, phrase, {})
+      self.assertEqual([step["scenario"] for step in flow["steps"]], selection)
+      self.assertEqual(flow["steps"][0]["template"]["scenarios"], selection)
+    for name in ("miniapp-code", "open-miniapp"):
+      with self.assertRaisesRegex(ValueError, "checkPath"):
+        compose(ROOT, [name], maven_sdk="4.1.0")
+      compose(ROOT, [name], maven_sdk="4.8.0")
+
   def test_open_authorize_routing(self):
     for topic in ("第三方平台授权回调", "第三方平台接入授权", "getPreAuthUrl", "getQueryAuth"):
       with self.subTest(topic=topic):
@@ -3106,7 +3124,7 @@ class SendTest {
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
           elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
             self.assertEqual(kinds, {"never"})
-          elif scenario == "miniapp-code" and method in candidate["methods"][1:3]:
+          elif scenario in ("miniapp-code", "open-miniapp") and method in candidate["methods"][1:3]:
             self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
@@ -3410,6 +3428,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "open-miniapp": "OpenMiniappService.Grants",
              "open-mp": "OpenMpService.Directory",
              "open-authorize": "OpenAuthorizeService.Approvals",
              "cp-oauth": "CpOauthService.Sessions",
