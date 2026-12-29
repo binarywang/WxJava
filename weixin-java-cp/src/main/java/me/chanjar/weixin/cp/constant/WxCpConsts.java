@@ -268,6 +268,9 @@ public class WxCpConsts {
     /** 成员多次收消息事件。 */
     public static final String MESSAGE_FROM_CUSTOMER = "message_from_customer";
 
+    /** 微信客户打开获客链接事件。 */
+    public static final String OPEN_PROFILE = "open_profile";
+
     /** 获客额度即将过期事件。 */
     public static final String QUOTA_EXPIRE_SOON = "quota_expire_soon";
 

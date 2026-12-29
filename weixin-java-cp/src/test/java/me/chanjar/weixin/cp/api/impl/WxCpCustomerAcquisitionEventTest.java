@@ -44,4 +44,13 @@ public class WxCpCustomerAcquisitionEventTest {
     assertEquals(event.getExpireTime().longValue(), 3000000000L);
     assertEquals(event.getExpireQuotaNum().longValue(), 20L);
   }
+
+  @Test
+  public void parsesOpenProfile() {
+    WxCpXmlMessage event = parse("open_profile",
+      "<LinkId>link</LinkId><State>source</State>");
+    assertEquals(event.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.OPEN_PROFILE);
+    assertEquals(event.getLinkId(), "link");
+    assertEquals(event.getState(), "source");
+  }
 }
