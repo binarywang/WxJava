@@ -56,6 +56,7 @@ TEMPLATES = {
 }
 # Native startup code has no HTTP route, YAML or Starter context.
 NATIVE_TEMPLATES = {
+  "multi-account": ("mp", "MultiAccount", "根据已授权业务账号映射配置键，顶层任务逐次选择公众号，失败立即中止并清理线程选择"),
   "shared-redis": ("mp", "SharedRedis", "在首次使用公众号服务前注入宿主管理的 WxRedisOps，同环境共享前缀，核实跨进程锁和过期行为"),
 }
 ALL_TEMPLATES = {**TEMPLATES, **NATIVE_TEMPLATES}
@@ -84,6 +85,51 @@ JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
 TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
 TEMPLATE_FILES.update(filename for _, filename in FLOW_TESTS)
+
+
+MP_SERVICES = {
+  "wx-java-mp-multi-spring-boot-starter": "com.binarywang.spring.starter.wxjava.mp.service",
+  "wx-java-mp-multi-solon-plugin": "com.binarywang.solon.wxjava.mp_multi.service",
+}
+
+
+def account_guide(page, artifact=None, sdk=None):
+  """Use the configured account registry, including its null result for unknown accounts."""
+  if artifact is None and sdk and not sdk.missing and not sdk.duplicates:
+    wrappers = {row["artifact"] for row in sdk.artifacts if row["artifact"].startswith("wx-java-mp-")}
+    if len(wrappers) == 1:
+      artifact = next(iter(wrappers))
+  if artifact not in MP_SERVICES:
+    return page
+  signature = "read(WxMpService mp, String account)"
+  selection = " || !mp.switchover(account)"
+  read = "      return mp.getMenuService().menuGet();"
+  if any(page.count(marker) != 1 for marker in (signature, selection, read)):
+    raise ValueError("当前版本的公众号指南无法适配多账号组件，请核对 WxMpMultiServices 和实际 JAR")
+  return (page.replace("适用于原生 Java 已用 setMultiConfigStorages 注册多个公众号的顶层任务。",
+                       f"使用 `{artifact}` 的顶层任务按 `wx.mp.apps` 配置键选择服务。")
+          .replace("import me.chanjar.weixin.mp.api.WxMpService;",
+                   f"import {MP_SERVICES[artifact]}.WxMpMultiServices;\nimport me.chanjar.weixin.mp.api.WxMpService;")
+          .replace(signature, "read(WxMpMultiServices services, String account)")
+          .replace(selection, "")
+          .replace(read, """      WxMpService mp = services.getWxMpService(account);
+      if (mp == null) {
+        throw new IllegalArgumentException("未知公众号");
+      }
+""" + read))
+
+
+def account_registry(local):
+  if not local:
+    return None
+  if local.missing or local.duplicates:
+    raise ValueError("请补齐公众号 classpath 并排除重复类后再选择多账号实现")
+  wrappers = {row["artifact"] for row in local.artifacts if row["artifact"].startswith("wx-java-mp-")}
+  if not wrappers:
+    return None
+  if len(wrappers) != 1 or not wrappers.issubset(MP_SERVICES):
+    raise ValueError("请确认公众号多账号组件，单账号或多个组件不能自动选择服务")
+  return next(iter(wrappers))
 
 
 def template_spec(scenario, selection=(), miniapp_mode=None):
@@ -177,9 +223,15 @@ def available(root, scenario, selection=(), miniapp_mode=None):
 
 def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
   folder, module, _, integration = template_spec(scenario, selection, miniapp_mode)
+  if scenario == "multi-account" and dependency["artifact"] in MP_SERVICES:
+    return {"status": "review", "registry": dependency["artifact"], "framework": "Java",
+            "path": "templates/" + folder, "integration": integration,
+            "next": "导出与预检时使用同一份 --classpath-file，复用 WxMpMultiServices 和 wx.mp.apps 配置键"}
   if scenario in NATIVE_TEMPLATES:
+    action = ("复用已注册多账号的 WxMpService，按已授权配置键选择，顶层任务结束时清理线程上下文"
+              if scenario == "multi-account" else "仅用于原生 SDK 初始化，复用已有服务和存储，合并前预检实际依赖")
     return {"status": "review", "sdk": "weixin-java-mp", "framework": "Java", "integration": integration,
-            "path": "templates/" + folder, "next": "仅用于原生 SDK 初始化，复用已有服务和存储，合并前预检实际依赖"}
+            "path": "templates/" + folder, "next": action}
   if module == "website":
     return {"status": "review", "sdk": "weixin-java-mp", "integration": integration,
             "path": "templates/" + folder, "next": "核对网站应用凭据与回调域，已有网站专用服务时复用该实例"}
@@ -223,7 +275,7 @@ def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
   return result
 
 
-def template(root, scenario, part="all", *, selection=None, spec=None):
+def template(root, scenario, part="all", *, selection=None, spec=None, registry=None):
   if scenario not in ALL_TEMPLATES:
     raise ValueError("可用模板为 " + ", ".join(ALL_TEMPLATES))
   if part != "all" and part not in PARTS:
@@ -249,13 +301,23 @@ def template(root, scenario, part="all", *, selection=None, spec=None):
     else:
       name = stem + role.capitalize() + ".java"
       source = docs / "templates" / folder / name
-      if not source.is_file() or source.is_symlink():
+      if registry and role == "test":
+        source = source.parent / "registry" / name
+      if not source.is_file() or source.is_symlink() or (registry and role == "test" and source.parent.is_symlink()):
         raise ValueError("此版本未提供对应模板，请使用该版本场景指南并执行预检")
       content = source.read_text(encoding="utf-8")
+      if registry and role == "service":
+        content = account_guide(content, registry)
+      elif registry:
+        content = content.replace("com.binarywang.spring.starter.wxjava.mp.service.WxMpMultiServices",
+                                  MP_SERVICES[registry] + ".WxMpMultiServices")
       scope = "test" if role == "test" else "main"
       path = f"src/{scope}/java/example/wxjava/{name}"
     files.append({"role": role, "path": path, "content": content})
   dependencies = {"starters": [], "sdks": ["weixin-java-mp"]} if native or module == "website" else {"starter": starter_for(module)}
+  if registry:
+    dependencies["registry"] = registry
+    dependencies["starters" if registry.endswith("-starter") else "plugins"] = [registry]
   return {"scenario": scenario, **dependencies,
           "framework": "Java" if native else "Spring MVC", "integration": integration, "files": files}
 
@@ -342,7 +404,10 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
     raise ValueError("可用模板为 " + ", ".join(ALL_TEMPLATES))
   mode = phone_mode(scenarios, miniapp_mode, local)
   specs = {name: template_spec(name, scenarios, mode) for name in scenarios}
-  result = _compose(root, scenarios, part, specs)
+  if "multi-account" in specs:
+    result = template(root, "multi-account", part, registry=account_registry(local))
+  else:
+    result = _compose(root, scenarios, part, specs)
   if part in ("all", "test"):
     result["testFramework"] = framework
     if framework == "junit5":
@@ -419,7 +484,7 @@ def add_maven(result, specs, maven_sdk, local):
       <groupId>com.github.binarywang</groupId>
       <artifactId>{starter}</artifactId>
       <version>${{wxjava.version}}</version>
-    </dependency>""" for starter in starters + result.get("sdks", []))
+    </dependency>""" for starter in starters + result.get("plugins", []) + result.get("sdks", []))
   # The build instructions always come from the installed tool, even with a different guide cache.
   pom = Path(__file__).with_name("standalone-pom.xml").read_text(encoding="utf-8")
   if result.get("framework") == "Java":

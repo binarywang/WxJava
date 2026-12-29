@@ -1,6 +1,8 @@
 # Java 接入模板
 
-## 原生 Java 配置
+## Java 配置与账号选择
+
+[公众号多账号](../scenarios/multi-account.md)按实际依赖导出[菜单读取服务](multi-account/MultiAccountService.java)及[原生 SDK 测试](multi-account/MultiAccountTest.java)或[组件测试](multi-account/registry/MultiAccountTest.java)。`multi-account` 单独导出，复用宿主已有服务。使用多账号 Starter 或 Solon 时必须提供对应依赖清单，不能将原生切换代码套到组件返回的服务上。
 
 [Redis 共享公众号令牌](../scenarios/shared-redis.md)提供[初始化代码](shared-redis/SharedRedisService.java)和[离线测试](shared-redis/SharedRedisTest.java)。用 `template shared-redis` 单独导出，支持 `all`、`service`、`test`。可指定 Java 包名、TestNG 或 JUnit 5。独立 Maven 工程沿用测试依赖版本管理，只引入公众号 SDK 和测试依赖，无需启动 Spring、Redis 或访问微信。
 

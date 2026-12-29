@@ -37,6 +37,20 @@ class MultiAccount {
 
 运行 `python3 -B scripts/ai-docs/wxjava.py plan multi-account --project /absolute/app --classpath-file /absolute/app/target/wxjava-classpath.txt --verify`，按所选模块的实际依赖获取对应代码并编译预检。单账号组件无法直接提供上述多账号服务。
 
+## 按实际依赖导出
+
+在文档包或仓库根目录执行以下命令。使用同一个业务模块的[依赖清单](../onboarding.md)导出和预检。以下示例使用包含 TestNG 和 Mockito 的测试类路径，已有 JUnit 5 时两条命令都加 `--test-framework junit5`。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template multi-account --classpath-file /absolute/app/target/wxjava-classpath.txt --maven-sdk auto --dest target/mp-accounts
+python3 scripts/ai-docs/wxjava.py preflight multi-account --classpath-file /absolute/app/target/wxjava-classpath.txt --template all
+mvn -f target/mp-accounts/pom.xml test
+```
+
+- 原生 SDK 可省略依赖清单，导出时改用明确版本，如 `--maven-sdk 4.8.7.B`。在启动时注册账号，明确默认键。调用 [MultiAccountService.read](../templates/multi-account/MultiAccountService.java) 前先校验业务账号权限，禁止直接信任客户端提供的配置键。
+- 清单含唯一多账号组件时，核对导出结果中的 `registry` 与项目一致。注入现有 `WxMpMultiServices`，传入服务端配置键。单账号组件或混用多种组件时先核对启动模块依赖。
+- 模板只读取菜单，未知账号抛出 `IllegalArgumentException`，平台异常向调用方传递。由宿主转换错误并避免回显配置。线程复用时，每次顶层调用都要重新选择。不要把已选中的共享服务缓存后传给其他线程。
+
 ## 验收
 
 参见[离线用例](../examples/business/BusinessScenariosTest.java)。在同一线程按 A、空白账号、未知账号、B 调用。空白账号不能触发账号切换，未知账号不得读取 A 的菜单。模拟异常并确认上下文清理。

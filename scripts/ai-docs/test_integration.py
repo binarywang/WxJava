@@ -1299,6 +1299,38 @@ class AccountTrial {{
         path = os.pathsep.join([str(project), *map(str, jars), deps])
         subprocess.run(["javac", "-encoding", "UTF-8", "-proc:none", "-cp", path, source, runner], check=True)
         subprocess.run(["java", "-cp", path, "AccountTrial"], check=True)
+        from check_templates import run_tests
+        self.assertEqual(step["template"]["registry"], artifact)
+        self.assertNotIn("template", initial["steps"][0])
+        native = project / "native.txt"
+        native.write_text("\n".join(map(str, jars[:-1])))
+        mismatch = plan(ROOT, project, LocalSdk(native), "multi-account", {})
+        self.assertNotIn("template", mismatch["steps"][0])
+        self.assertTrue(any("WxMpMultiServices" in note for note in mismatch["notes"]))
+        sdk = LocalSdk(cp)
+        exported = compose(ROOT, ["multi-account"], local=sdk, maven_sdk="auto")
+        self.assertEqual(exported["registry"], artifact)
+        service, test, pom = exported["files"]
+        self.assertIn(f"import com.binarywang.{package}.service.WxMpMultiServices;", test["content"])
+        self.assertIn(f"import com.binarywang.{package}.service.WxMpMultiServices;", service["content"])
+        self.assertNotIn(".switchover(", service["content"])
+        self.assertIn(f"<artifactId>{artifact}</artifactId>", pom["content"])
+        folder = project / "export"
+        export_template(exported, folder)
+        run_tests(folder, path.split(os.pathsep), reports=True)
+        (folder / "target/junitreports").rename(folder / "target/surefire-reports")
+        report = plan(ROOT, folder, sdk, "multi-account", {}, review=True)["steps"][0]["review"]
+        self.assertEqual(report["business"]["anchor"], "getWxMpService")
+        candidate, = report["testCandidates"]
+        self.assertEqual([method["execution"]["status"] for method in candidate["methods"]], ["passed"] * 3)
+        self.assertEqual(preflight(ROOT, sdk, "multi-account", "main")["status"], "compiled")
+        single = {"artifact": "wx-java-mp-spring-boot-starter"}
+        with patch.object(sdk, "artifacts", [single]):
+          with self.assertRaisesRegex(ValueError, "单账号"):
+            compose(ROOT, ["multi-account"], local=sdk)
+        with patch.object(sdk, "artifacts", [*sdk.artifacts, single]):
+          with self.assertRaisesRegex(ValueError, "单账号"):
+            compose(ROOT, ["multi-account"], local=sdk)
 
   def test_tenant_login_preserves_native_and_solon_services(self):
     version = (ROOT / "target/ai-reference/version.txt").read_text().strip()

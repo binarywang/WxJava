@@ -689,10 +689,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
           guide = await self.call(session, "get_example", scenario="multi-account")
           plan = await self.call(session, "plan_integration", topic="公众号多账号", answers={})
           self.assertEqual(plan["dependencies"][0]["artifact"], mp)
+          self.assertEqual(plan["steps"][0]["template"]["registry"], mp)
           self.assertIn(plan["steps"][0]["examples"][0], guide["guide"])
           self.assertIn("services.getWxMpService(account)", guide["guide"])
-          report = await self.call(session, "preflight_scenario", scenario="multi-account")
-          self.assertEqual(report["status"], "compiled")
+          exported = await self.call(session, "get_example", scenario="multi-account", template="all")
+          self.assertEqual(exported["registry"], mp)
+          self.assertIn("services.getWxMpService(account)", exported["files"][0]["content"])
+          self.assertIn("WxMpMultiServices", exported["files"][1]["content"])
+          for options in ({}, {"template": "main"}):
+            report = await self.call(session, "preflight_scenario", scenario="multi-account", **options)
+            self.assertEqual(report["status"], "compiled")
 
   async def test_bundle(self):
     with tempfile.TemporaryDirectory() as tmp:

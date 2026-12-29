@@ -589,7 +589,13 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     name = step["scenario"]
     item = step_dependencies[name]
     mode = modes.get(name)
-    if name in specs or (name in NATIVE_TEMPLATES and item["artifact"] == "weixin-java-mp" and available(root, name)):
+    registry = name == "multi-account" and item["artifact"] in MP_SERVICES
+    if registry and (not local or local.missing or local.duplicates or
+                     item["artifact"] not in {row["artifact"] for row in local.artifacts}):
+      notes.append("导出公众号多账号模板需要包含对应组件的完整 --classpath-file，确保使用当前项目的 WxMpMultiServices")
+      registry = False
+    if name in specs or (name in NATIVE_TEMPLATES and available(root, name)
+                         and (item["artifact"] == "weixin-java-mp" or registry)):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
       if name == "website-login":
         step["template"]["configurationExample"] = website_config

@@ -85,7 +85,7 @@ python3 -m venv .venv-wxjava
 
 `get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
-读取 `multi-account` 指南时，若启动依赖清单中有唯一的公众号多账号 Starter 或 Solon 多账号插件，`get_example` 和 `preflight_scenario` 会使用相应包下的 `WxMpMultiServices`。未提供清单时返回原生 SDK 的切换示例。
+读取 `multi-account` 指南时，若启动依赖清单中有唯一的公众号多账号 Starter 或 Solon 多账号插件，`get_example` 和 `preflight_scenario` 会使用相应包下的 `WxMpMultiServices`。传入 `template="all"` 时会同时导出服务和测试。核对返回的 `registry` 与项目组件一致。未提供清单时返回原生 SDK 的切换示例。
 
 原生配置可用 `get_example` 传入 `{"scenario":"shared-redis","template":"all"}`。返回的 `framework` 为 `Java`，只提供服务和测试，单独预检和导出。独立工程运行 Maven 测试后核对测试报告，无需查找 Starter 启动测试。
 

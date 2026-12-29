@@ -793,8 +793,8 @@ def main():
     from local_sdk import LocalSdk
     from templates import ALL_TEMPLATES, available, compose, export_template
     if (args.classpath_file and args.maven_sdk is None and not args.test_framework and args.sdk_version != "auto"
-        and "miniapp-phone" not in args.scenarios):
-      parser.error("--classpath-file 需配合 --maven-sdk、--test-framework、--sdk-version auto 或 miniapp-phone 使用")
+        and not {"miniapp-phone", "multi-account"}.intersection(args.scenarios)):
+      parser.error("--classpath-file 需配合 --maven-sdk、--test-framework、--sdk-version auto 或 miniapp-phone、multi-account 使用")
     if not args.scenarios and (args.dest or args.part != "all" or args.maven_sdk is not None
                                or args.test_framework or args.miniapp_mode or args.java_package is not None):
       parser.error("请指定模板场景")

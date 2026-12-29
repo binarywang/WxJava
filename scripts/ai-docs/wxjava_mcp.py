@@ -97,7 +97,8 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   def get_example(scenario: str, template: str = "", include_scenarios: Optional[list[str]] = None,
                   maven_sdk: Optional[str] = None, test_framework: Optional[str] = None,
                   miniapp_mode: Optional[str] = None, java_package: Optional[str] = None) -> dict:
-    """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取模板。原生 Java 配置仅支持 all、service 或 test，单独导出。Spring MVC 模板
+    """按场景 ID 读取指南。plan_integration 步骤含 template 时可用 template 参数读取模板。Java 配置模板仅支持 all、service 或 test，单独导出。
+    multi-account 按 classpath 复用公众号多账号组件，未提供清单时使用原生 SDK。Spring MVC 模板
     取 all、controller、service、test 或 config。include_scenarios 可追加共用同一产品账号的模板。
     若有 template.scenarios，首项用作 scenario，其余作为 include_scenarios。已有多租户登录时只选 miniapp-phone，
     miniapp_mode 取 template.miniappMode（single 或 multi），省略时按实际 Starter 判断，无依据时默认单账号。
