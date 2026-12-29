@@ -541,7 +541,8 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop \
 
 1. 先看 `incremental.regressions`，按 `at` 回到当前审查结果。新增空 catch、预检失败、测试失效、断言线索减少或扫描范围截断等都会触发提示。显式启用 `--fail-on-regression` 后，发现指标退步返回 1，参数或快照无效返回 2。
 2. 查看 `improvements` 和 `remaining`，区分已经改善的指标与仍待核对的问题。版本变化见 `sdkChanges` 和 `indexChanged`，需另行复核。场景、答案、构建模块及顺序、预检和限定值选项要一致。
-3. 指标按场景计数。同一场景内增减可能抵消，封装、重构和测试展示名变化可能改变计数。仅比较同一项目和可信快照，`noRegression` 只表示已比较的指标没有退步。仍需核实关键断言及实际执行记录。
+3. 公众号打标签、授权小程序选择、企微客户关系和部门同步会识别对应 SDK 调用的 Mockito `verify` 交互。请复核参数是否精确，使用 `any()` 也可能产生交互线索。
+4. 指标按场景计数。同一场景内增减可能抵消，封装、重构和测试展示名变化可能改变计数。仅比较同一项目和可信快照，`noRegression` 只表示已比较的指标没有退步。仍需核实关键断言及实际执行记录。
 
 ### 生成交付清单
 

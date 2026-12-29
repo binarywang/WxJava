@@ -35,6 +35,15 @@ def mentions(fragment, signal):
   return signal not in ("cleanupInFinally", "serviceMapLookup") and re.search(expression(signal), fragment)
 
 
+# These checks use the verified SDK argument (tag, authorizer, member or department).
+VERIFIED_ARGUMENTS = {
+  "mp-tags": "tag_batch",
+  "open-miniapp": "authorizer_miniapp",
+  "cp-customers": "external_relation",
+  "cp-directory": "directory_scope",
+}
+
+
 def assertion_rows(source, bounds, checks):
   for match in ASSERT.finditer(source, bounds.body, bounds.end):
     kind = ASSERTIONS[match[1]]
@@ -55,7 +64,7 @@ def assertion_rows(source, bounds, checks):
     if kind == "matcher" and "," not in fragment and not re.search(r"\)\s*\.\s*(is|has|contains|does)", fragment):
       continue
     observed = [check.id for check in checks if any(mentions(fragment, signal) for signal in check.signals)]
-    yield {"kind": kind, "line": source.count("\n", 0, match.start()) + 1, "checks": observed}
+    yield match.start(), {"kind": kind, "line": source.count("\n", 0, match.start()) + 1, "checks": observed}
 
 
 def outer_method_bodies(source, stem):
@@ -87,12 +96,13 @@ def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
   def unwrap(match):
     # Keep offsets unchanged so declarations and annotations refer to the original positions.
     mode = re.sub(r"\s", "", match[2] or "")
-    verified[match.start(1)] = "never" if mode in ("never()", "times(0)") else "verify"
+    kind = "never" if mode in ("never()", "times(0)") else "verify"
+    verified[match.start(1)] = kind, match.start()
     return re.sub(r"[^\n]", " ", source[match.start():match.start(1)]) + match[1] + re.sub(
       r"[^\n]", " ", source[match.end(1):match.end()])
 
   unwrapped = VERIFY.sub(unwrap, source)
-  candidates, methods = {}, {}
+  candidates, methods, assertions = {}, {}, {}
   for name, sdk, chain, offset, channel, bounds in sdk_calls(unwrapped, scenarios, ranges):
     if bounds.name == wiring_method:
       continue
@@ -115,18 +125,23 @@ def collect_tests(source, relative, scenarios, evidence, *, wiring_method=None):
       row = {"line": source.count("\n", 0, bounds.declaration) + 1, "calls": [], "assertions": []}
       methods[key] = row
       hit["methods"].append(row)
-      for assertion in assertion_rows(source, bounds, rule_for(name, scenarios[name])[1]):
+      for start, assertion in assertion_rows(source, bounds, rule_for(name, scenarios[name])[1]):
         if len(row["assertions"]) >= 16:
           hit["truncated"] = True
           break
         row["assertions"].append(assertion)
+        assertions[name, start] = assertion
     calls = methods[key]["calls"]
     if len(calls) >= 8:
       hit["truncated"] = True
       continue
     kind = "direct"
     if offset in verified:
-      kind = verified[offset]
+      kind, start = verified[offset]
+      check = VERIFIED_ARGUMENTS.get(name)
+      assertion = assertions.get((name, start))
+      if kind == "verify" and check and assertion and check not in assertion["checks"]:
+        assertion["checks"].append(check)
     elif re.search(r"\b(?:when|given)\s*\(\s*$", source[max(bounds.body, offset - 128):offset]):
       kind = "stub"
     calls.append({"line": line, "kind": kind})

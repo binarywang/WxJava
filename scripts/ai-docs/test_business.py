@@ -1072,6 +1072,20 @@ class Entry {
     self.assertNotIn("mpSwitchIgnoredWarnings", review)
     self.assertEqual(review["mpCleanupWarnings"], 2)
 
+  def test_department_verification_is_bound_to_the_typed_sdk_call(self):
+    tests = self.root / "src/test/java"
+    tests.mkdir(parents=True)
+    (tests / "EntryTest.java").write_text("""import me.chanjar.weixin.cp.api.WxCpService;
+class EntryTest {
+  @Test void sync(WxCpService wx) {
+    when(wx.getDepartmentService().list(8L)).thenReturn(items);
+    verify(other).list(8L); verify(wx.getDepartmentService()).list(8L);
+    verify(wx.getDepartmentService(), never()).list(1L);
+  }
+}""")
+    method = self.review("cp-directory")["testCandidates"][0]["methods"][0]
+    self.assertEqual([a["checks"] for a in method["assertions"]], [[], ["directory_scope"], []])
+
   def test_static_trade_import_scopes_payment_calls_and_assertions(self):
     tests = self.root / "src/test/java"
     tests.mkdir(parents=True)
