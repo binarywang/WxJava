@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundDetail;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -150,5 +151,15 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
       throw new IllegalArgumentException("仅支持指定可用余额账户");
     }
     return post(REFUND, WxCpGsonBuilder.create().toJsonTree(request).getAsJsonObject(), WxCpMiniAppPayRefund.class);
+  }
+
+  @Override
+  public WxCpMiniAppPayRefundDetail getRefundDetail(String mchId, String outRefundNo) throws WxErrorException {
+    require(mchId, 32, "mchid");
+    checkRefundNo(outRefundNo);
+    JsonObject body = new JsonObject();
+    body.addProperty("mchid", mchId);
+    body.addProperty("out_refund_no", outRefundNo);
+    return post(GET_REFUND_DETAIL, body, WxCpMiniAppPayRefundDetail.class);
   }
 }

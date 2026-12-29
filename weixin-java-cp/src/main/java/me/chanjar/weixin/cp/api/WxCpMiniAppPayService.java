@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundDetail;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 
@@ -71,4 +72,16 @@ public interface WxCpMiniAppPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMiniAppPayRefund refund(WxCpMiniAppPayRefundRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97352">查询退款</a>。
+   * 退款受理后到账有延迟，处理中可稍后重查。
+   *
+   * @param mchId 二级商户号
+   * @param outRefundNo 申请退款时使用的商户退款单号
+   * @return 退款状态、入账信息及优惠退款明细
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayRefundDetail getRefundDetail(String mchId, String outRefundNo) throws WxErrorException;
 }

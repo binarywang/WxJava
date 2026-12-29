@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundDetail;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -172,5 +173,32 @@ public class WxCpMiniAppPayTest {
     WxCpMiniAppPayRefundRequest request = refundRequest();
     request.getAmount().setRefund(102);
     service.refund(request);
+  }
+
+  @Test
+  public void getRefundDetailAfterAcceptance() throws Exception {
+    when(cp.post(eq(HOST + "/cgi-bin/miniapppay/refund"), anyString()))
+      .thenReturn("{\"errcode\":0,\"out_refund_no\":\"refund@1\"}");
+    String no = service.refund(refundRequest()).getOutRefundNo();
+    when(cp.post(HOST + "/cgi-bin/miniapppay/get_refund_detail",
+      "{\"mchid\":\"001\",\"out_refund_no\":\"refund@1\"}"))
+      .thenReturn("{\"errcode\":0,\"status\":\"PROCESSING\"}")
+      .thenReturn("{\"errcode\":0,\"status\":\"SUCCESS\",\"refund_id\":\"001\","
+      + "\"transaction_id\":\"002\",\"amount\":{\"refund\":51,\"currency\":\"CNY\"},"
+      + "\"success_time\":\"2025-01-02T00:00:00+08:00\"}");
+    WxCpMiniAppPayRefundDetail first = service.getRefundDetail("001", no);
+    assertEquals(first.getStatus(), "PROCESSING");
+    assertNull(first.getSuccessTime());
+    WxCpMiniAppPayRefundDetail last = service.getRefundDetail("001", no);
+    assertEquals(last.getStatus(), "SUCCESS");
+    assertEquals(last.getRefundId(), "001");
+    assertEquals(last.getTransactionId(), "002");
+    assertEquals(last.getAmount().getRefund().intValue(), 51);
+    assertEquals(last.getSuccessTime(), "2025-01-02T00:00:00+08:00");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsMissingRefundNo() throws Exception {
+    service.getRefundDetail("001", "");
   }
 }
