@@ -90,6 +90,8 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenPcService.API_CGI_BIN_TOKEN + "?")
       || uri.equals(WxOpenPcService.API_PC_OPEN_SDK_TICKET)
       || uri.startsWith(WxOpenPcService.API_PC_OPEN_SDK_TICKET + "?")
+      || uri.equals(WxOpenWmpfService.API_RUNTIME_ADD_DEVICE)
+      || uri.startsWith(WxOpenWmpfService.API_RUNTIME_ADD_DEVICE + "?")
       || uri.equals(WxOpenWmpfService.API_RUNTIME_PUSH_APP_MSG)
       || uri.startsWith(WxOpenWmpfService.API_RUNTIME_PUSH_APP_MSG + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")

@@ -7,6 +7,16 @@ import me.chanjar.weixin.open.api.WxOpenService;
 import me.chanjar.weixin.open.bean.result.WxOpenPcTicketResult;
 import org.testng.annotations.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -111,5 +121,58 @@ public class WxOpenPcServiceImplTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testRejectsBlankExternalAccessToken() throws Exception {
     new WxOpenPcServiceImpl(mock(WxOpenService.class)).getTicket(" ");
+  }
+
+  @Test
+  public void testConcurrentExpiredTokenRefreshesOnlyOnce() throws Exception {
+    final int threads = 4;
+    WxOpenService openService = mock(WxOpenService.class);
+    when(openService.getWxOpenConfigStorage()).thenReturn(new WxOpenInMemoryConfigStorage());
+
+    final AtomicInteger tokenCalls = new AtomicInteger(0);
+    when(openService.get(TOKEN_URL, null)).thenAnswer(invocation -> {
+      int count = tokenCalls.incrementAndGet();
+      return count == 1
+        ? "{\"access_token\":\"token-1\",\"expires_in\":7200}"
+        : "{\"access_token\":\"token-2\",\"expires_in\":7200}";
+    });
+
+    final CountDownLatch allHitExpiredToken = new CountDownLatch(threads);
+    when(openService.post(TICKET_URL_1, TICKET_BODY)).thenAnswer(invocation -> {
+      allHitExpiredToken.countDown();
+      assertTrue(allHitExpiredToken.await(5, TimeUnit.SECONDS));
+      throw new WxErrorException(new WxError(40001, "invalid credential"));
+    });
+    when(openService.post(TICKET_URL_2, TICKET_BODY))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"ticket\":\"concurrent-ticket\"}");
+
+    final WxOpenPcService pcService = new WxOpenPcServiceImpl("web-app", "web+secret", openService);
+    ExecutorService executor = Executors.newFixedThreadPool(threads);
+    try {
+      final CountDownLatch startGate = new CountDownLatch(1);
+      List<Future<WxOpenPcTicketResult>> futures = new ArrayList<>();
+      for (int i = 0; i < threads; i++) {
+        futures.add(executor.submit(new Callable<WxOpenPcTicketResult>() {
+          @Override
+          public WxOpenPcTicketResult call() throws Exception {
+            assertTrue(startGate.await(5, TimeUnit.SECONDS));
+            return pcService.getTicket();
+          }
+        }));
+      }
+      startGate.countDown();
+      for (Future<WxOpenPcTicketResult> future : futures) {
+        WxOpenPcTicketResult result = future.get(10, TimeUnit.SECONDS);
+        assertTrue(result.isSuccess());
+        assertEquals(result.getTicket(), "concurrent-ticket");
+      }
+    } finally {
+      executor.shutdownNow();
+    }
+
+    assertEquals(tokenCalls.get(), 2);
+    verify(openService, times(2)).get(TOKEN_URL, null);
+    verify(openService, times(threads)).post(TICKET_URL_1, TICKET_BODY);
+    verify(openService, times(threads)).post(TICKET_URL_2, TICKET_BODY);
   }
 }

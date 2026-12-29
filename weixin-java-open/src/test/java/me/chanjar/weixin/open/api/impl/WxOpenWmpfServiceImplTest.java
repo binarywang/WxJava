@@ -2,6 +2,7 @@ package me.chanjar.weixin.open.api.impl;
 
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.open.api.WxOpenService;
 import me.chanjar.weixin.open.api.WxOpenWmpfService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
@@ -56,14 +57,16 @@ public class WxOpenWmpfServiceImplTest {
     assertTrue(result.isSuccess());
     verify(openService, times(1)).get(TOKEN_URL, null);
     verify(openService, times(1)).post(ADD_DEVICE_URL, ADD_DEVICE_BODY);
+    assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(ADD_DEVICE_URL));
   }
 
   @Test
-  public void testAddDeviceWithExternalTokenAndErrorCode() throws Exception {
+  public void testAddDeviceWithExternalTokenAndSanitizesFailures() throws Exception {
     WxOpenService openService = mock(WxOpenService.class);
     String url = "https://api.weixin.qq.com/wxa/business/runtime/adddevice?access_token=ext-token";
     when(openService.post(url, ADD_DEVICE_BODY))
-      .thenThrow(new WxErrorException(new WxError(50093, "hostappid error")));
+      .thenThrow(new WxErrorException(new WxError(50093, "hostappid error ext-token")))
+      .thenThrow(new WxRuntimeException("transport failed ext-token"));
 
     WxOpenWmpfService wmpfService = new WxOpenWmpfServiceImpl(openService);
     WxOpenWmpfAddDeviceRequest request = new WxOpenWmpfAddDeviceRequest()
@@ -76,7 +79,36 @@ public class WxOpenWmpfServiceImplTest {
       fail("Expected hostappid error");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 50093);
+      assertFalse(e.getMessage().contains("ext-token"));
+      assertNull(e.getCause());
     }
+
+    try {
+      wmpfService.addDevice("ext-token", request);
+      fail("Expected sanitized runtime exception");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("ext-token"));
+      assertNull(e.getCause());
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testAddDeviceRejectsNullProductId() throws Exception {
+    WxOpenWmpfService wmpfService = new WxOpenWmpfServiceImpl(mock(WxOpenService.class));
+    wmpfService.addDevice("ext-token", WxOpenWmpfAddDeviceRequest.builder()
+      .deviceIdList(Arrays.asList("deviceid_1"))
+      .modelName("YOUR_MODEL_NAME")
+      .build());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testAddDeviceRejectsBlankModelName() throws Exception {
+    WxOpenWmpfService wmpfService = new WxOpenWmpfServiceImpl(mock(WxOpenService.class));
+    wmpfService.addDevice("ext-token", WxOpenWmpfAddDeviceRequest.builder()
+      .productId(100000L)
+      .deviceIdList(Arrays.asList("deviceid_1"))
+      .modelName("  ")
+      .build());
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)
@@ -135,6 +167,20 @@ public class WxOpenWmpfServiceImplTest {
     StringBuilder sb = new StringBuilder();
     for (int i = 0; i < 5121; i++) {
       sb.append('a');
+    }
+    WxOpenWmpfService wmpfService = new WxOpenWmpfServiceImpl(mock(WxOpenService.class));
+    wmpfService.pushAppMsg("ext-token", WxOpenWmpfPushAppMsgRequest.builder()
+      .msg(sb.toString())
+      .pushToken("secret-push-token")
+      .build());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testPushAppMsgRejectsOversizedMultiByteUtf8Message() throws Exception {
+    // 每个中文字符占 3 个 UTF-8 字节，1707 个字符共 5121 字节，超过 5 KB 限制
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < 1707; i++) {
+      sb.append('中');
     }
     WxOpenWmpfService wmpfService = new WxOpenWmpfServiceImpl(mock(WxOpenService.class));
     wmpfService.pushAppMsg("ext-token", WxOpenWmpfPushAppMsgRequest.builder()

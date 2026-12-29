@@ -24,8 +24,17 @@ public abstract class BaseWxOpenAppServiceImpl {
   private final String appId;
   private final String appSecret;
   private final Lock accessTokenLock = new ReentrantLock();
-  private volatile String accessToken;
-  private volatile long expiresTime;
+  private volatile TokenState tokenState;
+
+  private static final class TokenState {
+    private final String token;
+    private final long expiresTime;
+
+    private TokenState(String token, long expiresTime) {
+      this.token = token;
+      this.expiresTime = expiresTime;
+    }
+  }
 
   protected BaseWxOpenAppServiceImpl(WxOpenService wxOpenService) {
     this.wxOpenService = Objects.requireNonNull(wxOpenService, "wxOpenService");
@@ -63,51 +72,67 @@ public abstract class BaseWxOpenAppServiceImpl {
     if (StringUtils.isBlank(appId) || StringUtils.isBlank(appSecret)) {
       throw new IllegalStateException("未配置应用 AppID 和 AppSecret，请使用传入 accessToken 的重载方法");
     }
-    if (!forceRefresh && !isAccessTokenExpired()) {
-      return accessToken;
+    if (!forceRefresh) {
+      String currentToken = getCurrentValidToken();
+      if (currentToken != null) {
+        return currentToken;
+      }
     }
     accessTokenLock.lock();
     try {
-      if (!forceRefresh && !isAccessTokenExpired()) {
-        return accessToken;
+      if (!forceRefresh) {
+        String currentToken = getCurrentValidToken();
+        if (currentToken != null) {
+          return currentToken;
+        }
       }
-      String url = WxOpenPcService.API_CGI_BIN_TOKEN
-        + "?grant_type=client_credential&appid=" + SensitiveRequestUtils.encodeQueryValue(appId)
-        + "&secret=" + SensitiveRequestUtils.encodeQueryValue(appSecret);
-      String response;
-      try {
-        response = wxOpenService.get(url, null);
-      } catch (WxErrorException e) {
-        throw SensitiveRequestUtils.sanitize(e);
-      } catch (RuntimeException e) {
-        throw SensitiveRequestUtils.sanitize(e);
-      }
-      WxAccessToken token = WxAccessToken.fromJson(response);
-      if (token == null || StringUtils.isBlank(token.getAccessToken())) {
-        throw new WxErrorException(new WxError(-1, "获取普通 access_token 失败"));
-      }
-      this.accessToken = token.getAccessToken();
-      int expiresIn = token.getExpiresIn();
-      this.expiresTime = expiresIn > 0
-        ? System.currentTimeMillis() + Math.max(expiresIn - 200, 0) * 1000L
-        : Long.MAX_VALUE;
-      return this.accessToken;
+      return refreshAccessTokenLocked();
     } finally {
       accessTokenLock.unlock();
     }
   }
 
-  private boolean isAccessTokenExpired() {
-    return StringUtils.isBlank(accessToken) || System.currentTimeMillis() > expiresTime;
+  private String getCurrentValidToken() {
+    TokenState state = this.tokenState;
+    if (state != null && StringUtils.isNotBlank(state.token) && System.currentTimeMillis() <= state.expiresTime) {
+      return state.token;
+    }
+    return null;
   }
 
-  private void expireAccessTokenIfEquals(String expectedToken) {
+  private String refreshAccessTokenLocked() throws WxErrorException {
+    String url = WxOpenPcService.API_CGI_BIN_TOKEN
+      + "?grant_type=client_credential&appid=" + SensitiveRequestUtils.encodeQueryValue(appId)
+      + "&secret=" + SensitiveRequestUtils.encodeQueryValue(appSecret);
+    String response;
+    try {
+      response = wxOpenService.get(url, null);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+    WxAccessToken token = WxAccessToken.fromJson(response);
+    if (token == null || StringUtils.isBlank(token.getAccessToken())) {
+      throw new WxErrorException(new WxError(-1, "获取普通 access_token 失败"));
+    }
+    int expiresIn = token.getExpiresIn();
+    long expiresAt = expiresIn > 0
+      ? System.currentTimeMillis() + Math.max(expiresIn - 200, 0) * 1000L
+      : Long.MAX_VALUE;
+    this.tokenState = new TokenState(token.getAccessToken(), expiresAt);
+    return token.getAccessToken();
+  }
+
+  private String refreshAccessTokenIfEquals(String expiredToken) throws WxErrorException {
     accessTokenLock.lock();
     try {
-      if (StringUtils.equals(expectedToken, this.accessToken)) {
-        this.accessToken = null;
-        this.expiresTime = 0L;
+      String currentToken = getCurrentValidToken();
+      if (currentToken != null && !StringUtils.equals(expiredToken, currentToken)) {
+        return currentToken;
       }
+      this.tokenState = null;
+      return refreshAccessTokenLocked();
     } finally {
       accessTokenLock.unlock();
     }
@@ -124,8 +149,7 @@ public abstract class BaseWxOpenAppServiceImpl {
       return postWithAccessToken(url, token, postData);
     } catch (WxErrorException e) {
       if (WxConsts.ACCESS_TOKEN_ERROR_CODES.contains(e.getError().getErrorCode()) && autoRefreshTokenEnabled()) {
-        expireAccessTokenIfEquals(token);
-        String refreshedToken = getAccessToken(true);
+        String refreshedToken = refreshAccessTokenIfEquals(token);
         return postWithAccessToken(url, refreshedToken, postData);
       }
       throw e;

@@ -44,16 +44,24 @@ public class WxOpenWmpfServiceImpl extends BaseWxOpenAppServiceImpl implements W
   @Override
   public WxOpenResult addDevice(WxOpenWmpfAddDeviceRequest request) throws WxErrorException {
     validateAddDeviceRequest(request);
-    String response = postWithToken(API_RUNTIME_ADD_DEVICE, WxOpenGsonBuilder.create().toJson(request));
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    try {
+      String response = postWithToken(API_RUNTIME_ADD_DEVICE, WxOpenGsonBuilder.create().toJson(request));
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxOpenResult addDevice(String accessToken, WxOpenWmpfAddDeviceRequest request) throws WxErrorException {
     validateAddDeviceRequest(request);
-    String response = postWithAccessToken(API_RUNTIME_ADD_DEVICE, accessToken,
-      WxOpenGsonBuilder.create().toJson(request));
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    try {
+      String response = postWithAccessToken(API_RUNTIME_ADD_DEVICE, accessToken,
+        WxOpenGsonBuilder.create().toJson(request));
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private void validateAddDeviceRequest(WxOpenWmpfAddDeviceRequest request) {
