@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import java.time.LocalDate;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayNotification;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
@@ -101,4 +102,18 @@ public interface WxCpMiniAppPayService {
    */
   WxCpMiniAppPayBill getBill(
     String mchId, LocalDate billDate, String billType, String tarType) throws WxErrorException;
+
+  /**
+   * 验签并解密<a href="https://developer.work.weixin.qq.com/document/path/97478">小程序收款回调</a>。
+   * <a href="https://developer.work.weixin.qq.com/document/path/97335">普通支付通知</a>使用对外收款应用的
+   * Token 和 EncodingAESKey。仅接受时间偏差不超过5分钟的请求，业务方须按通知ID去重并核对订单和金额。
+   *
+   * @param body 原始XML或JSON请求体
+   * @param signature 回调查询参数msg_signature
+   * @param timestamp 回调查询参数timestamp，单位秒
+   * @param nonce 回调查询参数nonce
+   * @return 验证后的通知及业务信息
+   * @throws me.chanjar.weixin.common.error.WxRuntimeException 验签、解密、格式或类型校验失败
+   */
+  WxCpMiniAppPayNotification parseNotification(String body, String signature, String timestamp, String nonce);
 }

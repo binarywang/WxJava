@@ -11,6 +11,7 @@ import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayNotification;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
@@ -188,5 +189,10 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
       body.addProperty("tar_type", tarType);
     }
     return post(GET_BILL, body, WxCpMiniAppPayBill.class);
+  }
+
+  @Override
+  public WxCpMiniAppPayNotification parseNotification(String body, String signature, String timestamp, String nonce) {
+    return WxCpMiniAppPayNotifyParser.parse(cpService.getWxCpConfigStorage(), body, signature, timestamp, nonce);
   }
 }
