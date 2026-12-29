@@ -93,6 +93,12 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 python3 -B scripts/ai-docs/wxjava.py plan '微信内 H5 网页获取 OpenID 后发起支付，普通商户 V3，只收款'
 ```
 
+已有小程序或公众号登录，且能从服务端按用户和支付 AppID 取得对应 OpenID 时，可说“已有公众号 OpenID，只接 JSAPI 下单和支付通知”。`channelHint=jsapi-bound` 会复用这份绑定。普通商户 V3 只收款时，导出清单只有 `pay-jsapi` 和 `pay-notify`。在 `Orders.claim` 中校验订单归属并读取绑定，不要接受客户端指定的 OpenID。若还要主动查单，使用下方的 `jsapi-query`。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '已有小程序 OpenID，只接 JSAPI 下单和支付通知，普通商户 V3，只收款'
+```
+
 已有项目可用 `plan --review` 检查渠道。若只找到其他渠道的下单调用，`review.otherPaymentChannels` 会给出目标渠道和最多五处相关调用位置。例如已有 H5 的项目新增 Native 时，先沿调用位置核对订单和支付配置，保留原有 H5 入口。其他渠道的调用和测试不计入 Native 验收。动态渠道需要另行追踪运行时取值。
 
 `review.business.sites[].paymentChannel` 逐次记录 `createOrderV3` 的渠道。值为 `unknown` 时，按文件和行号追踪首参来源。共用下单方法时，对每个入口分别用 Mockito 验证渠道和返回值。例如 Native 返回二维码链接，H5 返回跳转地址，两者都是字符串，编译无法区分。保留正确的动态路由。

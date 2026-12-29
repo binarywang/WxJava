@@ -142,6 +142,59 @@ class IntegrationTests(unittest.TestCase):
       plan(ROOT, None, sdk, "小程序登录后支付，普通商户 V3，不退款，需要分账", {}, verify=True)
       self.assertEqual([c.args[2] for c in check.call_args_list if c.kwargs["template"] == "main"], ["pay-jsapi"])
 
+  def test_existing_openid_checkout_reuses_binding_without_login_or_query(self):
+    from wxjava import search
+    expected = ["pay-jsapi", "pay-notify"]
+    phrase = "已有公众号 OpenID，只接 JSAPI 下单和支付通知"
+    for request in (phrase, "微信内 H5 已有 OpenID，直接支付", "小程序已有openid，接入小程序支付",
+                    "已有小程序 OpenID，只接下单和回调", "微信内 H5 已有 OpenID，接入公众号支付",
+                    "已有 OpenID，JSAPI 支付并处理支付回调", "已有小程序登录，接入支付和回调",
+                    "已有公众号网页授权，只接微信支付", "小程序已登录，已有 OpenID，需要支付",
+                    "已有小程序 OpenID，只需要 JSAPI 下单和支付成功通知"):
+      with self.subTest(request=request):
+        intent = search(request)
+        self.assertEqual(intent.get("channelHint"), "jsapi-bound")
+        self.assertEqual(intent["candidates"], expected)
+        self.assertEqual(plan(ROOT, None, None, request, {})["id"], "merchant")
+        refund = plan(ROOT, None, None, request, {"merchant": "direct"})
+        self.assertEqual(refund["answers"]["channel"], "jsapi-bound")
+        result = plan(ROOT, None, None, request + "，普通商户 V3，只收款", {})
+        self.assertEqual(result, plan(ROOT, None, None, "payment",
+                                     dict(merchant="direct", channel="jsapi-bound", refund="no", sharing="no")))
+        self.assertEqual([s["scenario"] for s in result["steps"]], expected)
+        self.assertTrue(all(s["template"]["scenarios"] == expected for s in result["steps"]))
+        self.assertIn("OpenID", str(result["notes"]))
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, phrase, {"merchant": "direct", "channel": "wechat"})
+    self.assertFalse(plan(ROOT, None, None, phrase, {"merchant": "partner"})["scenarios"])
+    full = plan(ROOT, None, None, phrase + "，普通商户 V3，申请退款、查询退款和退款通知，需要分账", {})
+    self.assertEqual(full["steps"][0]["template"]["scenarios"],
+                     expected + ["pay-refund", "pay-refund-query", "pay-refund-notify"])
+    self.assertTrue(full["steps"][0]["template"]["profitSharing"])
+    for request in ("已有 OpenID，直接支付", "已有微信 OpenID，直接支付", "已有小程序 OpenID，接入公众号支付",
+                    "微信内 H5 已有 OpenID，接入小程序支付"):
+      self.assertEqual(plan(ROOT, None, None, request, {})["id"], "topic")
+    for request in ("微信外 H5 已有 OpenID，直接支付",
+                    "小程序已有 OpenID，只查支付状态", "已有公众号 OpenID，只接支付回调",
+                    "小程序已有 OpenID，不需要支付", "已有公众号 OpenID，只查退款"):
+      self.assertNotIn("channelHint", search(request))
+
+  def test_bound_checkout_export_keeps_only_payment_and_existing_binding(self):
+    request = "微信内 H5 已有 OpenID，直接支付，普通商户 V3，只收款"
+    result = plan(ROOT, None, None, request, {})
+    selected = result["steps"][0]["template"]["scenarios"]
+    files = compose(ROOT, selected, maven_sdk="4.8.7.B")
+    self.assertEqual(len(files["starters"]), 1)
+    self.assertEqual(sum(row["role"] == "controller" for row in files["files"]), 2)
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp) / "shop"
+      export_template(files, root)
+      review = plan(ROOT, root, None, request, {}, review=True, with_snapshot=True)
+      self.assertEqual([step["scenario"] for step in review["steps"]], ["pay-jsapi", "pay-notify"])
+      self.assertIn("复用服务端已有身份绑定", handoff(review)["markdown"])
+      self.assertNotIn("wx.mp.app-id", str(review))
+      self.assertNotIn("wx.miniapp.appid", str(review))
+
   def test_openid_then_checkout_retains_the_app_and_merchant_choices(self):
     from wxjava import search
     for channel, identity, phrases in (

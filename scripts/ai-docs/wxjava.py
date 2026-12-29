@@ -619,9 +619,17 @@ CHECKOUT_ACTION = (r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:�
                    r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:成功|结果|异步)?(?:通知|回调))?")
 
 
+BOUND_CHECKOUT = re.compile(
+  r"(?P<binding>已有(?:微信)?(?:小程序登录|公众号网页授权|小程序openid|公众号openid|openid)"
+  rf"|(?:微信)?小程序(?:已登录[，,]?)?已有openid|{MP_CHECKOUT_PAGE}已有openid)"
+  r"[，,]?(?:只需要|需要|只接入|只接|接入|直接|发起|调起)?"
+  r"(?P<product>小程序|公众号)?(?:微信)?(?P<jsapi>jsapi)?(?:下单支付|支付下单|下单|支付)"
+  r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:支付)?(?:成功|结果|异步)?(?:通知|回调))?")
+
+
 def checkout_intent(text, capabilities):
   """Only consume complete trailing choices, never a refund lookup or notification fragment."""
-  if "支付" not in text and "jsapi" not in text:
+  if "支付" not in text and "jsapi" not in text and not ("已有" in text and "下单" in text):
     return None
   clauses = re.split(r"[，,；;]", text.rstrip("。！!"))
   options = []
@@ -637,13 +645,23 @@ def checkout_intent(text, capabilities):
     rf"{CHECKOUT_ACTION}", request)
   if not checkout and options:
     checkout = re.fullmatch(r"(?:请|帮我|请帮我|我要)?(?:给(?:现有|已有)?(?:商城|系统|项目))?(?:接入|实现)?(?P<identity>小程序|公众号)(?:jsapi)?支付", request)
-  if not checkout:
+  bound = BOUND_CHECKOUT.fullmatch(request)
+  if bound:
+    binding, product = bound["binding"], bound["product"]
+    unknown_app = binding in ("已有openid", "已有微信openid")
+    mismatch = product and (product == "小程序") != ("小程序" in binding)
+    if (unknown_app and (product or not bound["jsapi"])) or mismatch:
+      return {"question": "已有 OpenID 属于哪个应用？请核对支付 AppID 和登录应用，再选择支付入口。",
+              "topics": {"payment": "核对支付入口", "login": "核对已有登录应用"}, "candidates": []}
+    channel = "jsapi-bound"
+  elif checkout:
+    channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
+  else:
     # Do not collapse a mixed client or an unresolved merchant clause into a login-only plan.
     if "openid" in request and re.search(rf"{CHECKOUT_OPENID}{CHECKOUT_ACTION}(?=，|$)", request):
       return {"question": "请确认 OpenID 所属应用、支付入口及商户模式，再核对下单和回调需求。",
               "topics": {"payment": "选择支付入口和商户模式", "login": "确认登录身份"}, "candidates": []}
     return None
-  channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
   answers = {}
   for choice in options:
     if any(key in answers and answers[key] != value for key, value in choice.items()):
@@ -660,8 +678,11 @@ def checkout_intent(text, capabilities):
   if decision["status"] == "question":
     choices = decision["choices"]
     choices.pop("direct-callbacks", None)
+    candidates = ["pay-jsapi", "pay-notify"]
+    if not bound:
+      candidates.insert(0, "miniapp-login" if channel == "miniapp" else "mp-oauth")
     return {**result, "id": decision["id"], "question": decision["question"], "choices": choices,
-            "candidates": ["miniapp-login" if channel == "miniapp" else "mp-oauth", "pay-jsapi", "pay-notify"]}
+            "candidates": candidates}
   catalog = {item["id"]: item for item in capabilities}
   if not set(decision["scenarios"]) <= catalog.keys():
     raise ValueError("所选版本缺少登录、支付或退款流程指南，请按当前应用和实际 JAR 核对")

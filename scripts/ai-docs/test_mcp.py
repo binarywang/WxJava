@@ -320,6 +320,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(web_intent["channelHint"], "wechat")
     web_plan = await self.call(session, "plan_integration", topic=web + "，普通商户 V3，只收款", answers={})
     self.assertEqual(web_plan, checkout_plan)
+    bound = "已有公众号 OpenID，只接 JSAPI 下单和支付通知"
+    existing = await self.call(session, "search_capability", query=bound)
+    self.assertEqual(existing["channelHint"], "jsapi-bound")
+    pay_only = await self.call(session, "plan_integration", topic=bound + "，普通商户 V3，只收款", answers={})
+    pair = pay_only["steps"][0]["template"]["scenarios"]
+    self.assertEqual(pair, ["pay-jsapi", "pay-notify"])
+    exported = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
+                               template="all", maven_sdk="4.8.7.B")
+    self.assertEqual(len(exported["starters"]), 1)
     checkout_tests = await self.call(session, "get_example", scenario=selected[0], template="test",
                                      include_scenarios=selected[1:], test_framework="junit5")
     flow_test, = [row for row in checkout_tests["files"] if row["path"].endswith("/MpCheckoutTest.java")]

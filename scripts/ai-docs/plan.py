@@ -511,7 +511,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   callbacks_only = topic == "payment" and answers.get("merchant") == "direct-callbacks"
   sharing = topic == "payment" and answers.get("sharing") == "yes"
   identity_checkout = topic == "payment" and answers.get("channel") in ("miniapp", "wechat")
-  if identity_checkout:
+  bound_checkout = topic == "payment" and answers.get("channel") == "jsapi-bound"
+  if identity_checkout or bound_checkout:
     payment_flow = decision["scenarios"]
     if not set(decision["scenarios"]) <= catalog.keys():
       raise ValueError("所选版本缺少登录、支付或退款流程指南，请按当前应用和实际 JAR 核对")
@@ -685,6 +686,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if identity_checkout:
     notes.append("按支付 AppID 和当前用户查找登录时绑定的 OpenID，不能跨应用复用。服务端核对订单归属与金额，"
                  "预支付成功不入账，支付通知验签解密并核对原单后幂等入账")
+  if identity_checkout or bound_checkout:
     if not set(payment_flow) <= specs.keys() or any(
         step["compatibility"]["strategy"] in ("adapt", "bindingRequired") for step in steps):
       notes.append("登录或支付组件需要适配，请单独核对账号装配及实际 SDK，勿直接合并单账号收款模板")

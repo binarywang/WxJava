@@ -568,6 +568,13 @@ class EvaluationCatalogTest(unittest.TestCase):
       self.assertEqual(select("other", "--query", "JDK 17 公众号安全模式接收文本消息")["status"], "no_exercise")
       self.assertEqual(select("other")["status"], "matched")
 
+  def test_bound_openid_exercises_skip_identity_and_order_lookup(self):
+    phrase = "已有小程序 OpenID，只接 JSAPI 下单和支付通知"
+    self.assertEqual(catalog(query=phrase)["status"], "clarify")
+    self.assertEqual(catalog(query=phrase + "，普通商户 V3，只收款"), catalog(["pay-jsapi", "pay-notify"]))
+    self.assertEqual(catalog(query="小程序已有 OpenID，只查支付状态"), catalog(["pay-order-query"]))
+    self.assertEqual(catalog(query="已有公众号 OpenID，只接支付回调"), catalog(["pay-notify"]))
+
   def test_openid_checkout_exercises_follow_the_selected_client(self):
     for phrase, identity in (("微信内 H5 网页获取 OpenID 后发起支付", "mp-oauth"),
                              ("小程序登录获取 OpenID 后调起微信支付", "miniapp-login")):
