@@ -80,11 +80,19 @@ RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 CP_DELIVERY = (r"(?:(?:(?:给|向)(?:员工|成员|财务))?(?:发送|推送|发)(?:企微|企业微信)应用消息"
                r"|(?:给|向)员工(?:发送|推送|发)通知)")
-CALLBACK_MESSAGE = re.compile(
-  rf"(?:接收|接入|处理|监听|收到)?(?:商户|服务端)?(?:(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
-  rf"的?(?:成功|结果)?(?:异步)?(?:回调|通知)(?:之?后|时)[，,]?(?:再)?"
+MERCHANT_CALLBACK = (
+  rf"(?:商户|服务端)?(?:(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
+  r"的?(?:成功|结果)?(?:异步)?(?:回调|通知)")
+DELIVERY = (
   rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
   r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息))))[。！!]?")
+RECEIVE = r"(?:接收|接入|处理|监听|收到)"
+CALLBACK_MESSAGE = re.compile(rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)[，,]?(?:再)?{DELIVERY}")
+CALLBACK_ONLY = re.compile(
+  rf"(?:{ONLY})?{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不){DELIVERY}")
+EXISTING_CALLBACK = re.compile(
+  rf"(?P<prior>已经?(?:有|接入|实现|完成))?{MERCHANT_CALLBACK}(?P<ready>已经?(?:接好|完成|实现|接入))?"
+  rf"[，,]?{ONLY}")
 PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
 # Consume only an event qualifying an outbound message. Explicit operations remain separate choices.
 MESSAGE_CONTEXT = re.compile(
@@ -164,6 +172,46 @@ def message_terms(text):
   if len(products) == 1:
     text = re.sub(r"(?<!小程序)(?<!公众号)订阅(?:通知|消息)", products[0] + "订阅消息", text)
   return text
+
+
+def callback_scope(text, capabilities):
+  """Only select a single side of a callback flow when the other side is explicitly out of scope."""
+  flow = CALLBACK_MESSAGE.fullmatch(text)
+  receive = CALLBACK_ONLY.fullmatch(text)
+  existing = EXISTING_CALLBACK.match(text)
+  send = None
+  if existing and (existing["prior"] or existing["ready"]):
+    request = text[existing.end():]
+    send = re.fullmatch(DELIVERY, request)
+    if not send and re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
+                                 r"(?:企微|企业微信|公众号|订阅|模板)?(?:消息|通知)[。！!]?", request):
+      if re.search(r"企微|企业微信", request):
+        choices = ["cp-message", "cp-robot"]
+      elif "公众号" in request:
+        choices = ["mp-subscribe", "mp-template"]
+      elif "订阅" in request:
+        choices = ["miniapp-subscribe", "mp-subscribe"]
+      else:
+        choices = ["miniapp-subscribe", "mp-subscribe", "mp-template", "cp-message", "cp-robot"]
+      return {"question": "已有商户回调，请确认收件产品和消息类型。", "candidates": choices}
+  selected = []
+  if flow or receive:
+    selected.append("pay-refund-notify" if (flow or receive)["refund"] else "pay-notify")
+  if flow or send:
+    message = flow or send
+    selected.append(next((scenario for group, scenario in (("member", "cp-message"), ("mini", "miniapp-subscribe"),
+                                                          ("template", "mp-template")) if message[group]), "mp-subscribe"))
+  if not selected:
+    return None
+  catalog = {row["id"]: row for row in capabilities}
+  if any(name not in catalog for name in selected):
+    raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
+  result = {"matches": [catalog[name] for name in selected]}
+  if flow:
+    result.update(topic="messaging", answers={"recipient": "payment-event",
+                                              "event": "refunded" if flow["refund"] else "paid",
+                                              "delivery": selected[1]})
+  return result
 
 
 def cp_login_message_terms(text):
@@ -501,7 +549,13 @@ def search(query, root=ROOT):
     return {"topic": "payment", "question": "请确认境内外交易、商户模式和支付协议，避免误用境内普通商户 V3 示例。",
             "candidates": []}
   client_callback = re.search(rf"{PAY_CONTEXT}的?(?:前端|客户端)(?:的)?(?:支付)?(?:成功|结果)?回调", original)
-  if "支付回调" in text or client_callback:
+  if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
+    return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
+            "candidates": ["pay-notify"]}
+  scope = callback_scope(original, data["capabilities"])
+  if scope:
+    return scope
+  if "支付回调" in text:
     if status_channel and status_channel != "existing":
       if re.search(SKIP_CREATE + CHECKOUT, text):
         return {"topic": "payment", "question": "要新增下单，还是复用原下单系统，只接查单和支付通知？",
@@ -510,9 +564,6 @@ def search(query, root=ROOT):
         raise ValueError(f"所选版本缺少 {operations[0]} 下单指南，请核对实际 JAR 和支付渠道")
     if not any(row["id"] == "pay-notify" for row in data["capabilities"]):
       raise ValueError("所选版本缺少支付通知指南，请核对实际 JAR，勿改用下单示例")
-    if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
-      return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
-              "candidates": ["pay-notify"]}
     if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):
       return {"topic": "payment", "question": "下单和支付通知使用哪种商户模式与支付协议？", "candidates": []}
   if re.fullmatch(rf"{PAY_EVENT}(?:之?后|时)[，,]?(?:再)?{CP_DELIVERY}[。！!]?", original):
@@ -524,17 +575,6 @@ def search(query, root=ROOT):
                   r"(?:发送|推送|发)(?:企微|企业微信)(?:通知|消息)[。！!]?", original):
     return {"question": "企业微信通知发给单个应用成员，还是发到已配置机器人的群？",
             "candidates": ["cp-message", "cp-robot"]}
-  flow = CALLBACK_MESSAGE.fullmatch(original)
-  if flow:
-    callback = "pay-refund-notify" if flow["refund"] else "pay-notify"
-    delivery = next((scenario for group, scenario in (("member", "cp-message"), ("mini", "miniapp-subscribe"),
-                                                      ("template", "mp-template")) if flow[group]), "mp-subscribe")
-    catalog = {row["id"]: row for row in data["capabilities"]}
-    if callback not in catalog or delivery not in catalog:
-      raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
-    return {"topic": "messaging", "matches": [catalog[callback], catalog[delivery]],
-            "answers": {"recipient": "payment-event", "event": "refunded" if flow["refund"] else "paid",
-                        "delivery": delivery}}
   notice = USER_NOTICE.search(original)
   if notice or ("支付回调" in text and (re.search(rf"通知给?{RECIPIENT}", original)
                                      or re.search(rf"{SEND_TO}支付回调", text))):

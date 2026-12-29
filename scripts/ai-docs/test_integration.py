@@ -362,6 +362,31 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase):
         self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), {other, "miniapp-subscribe"})
 
+  def test_callback_and_delivery_respect_requested_scope(self):
+    for callback, event in (("pay-notify", "支付回调"), ("pay-refund-notify", "退款成功通知")):
+      for delivery, label in (("miniapp-subscribe", "小程序订阅消息"), ("mp-subscribe", "公众号订阅通知"),
+                              ("mp-template", "公众号模板消息"), ("cp-message", "企业微信应用消息")):
+        for phrase, selected in ((f"已有{event}，只需要发送{label}", delivery),
+                                 (f"{event}已经接好，仅推送{label}", delivery),
+                                 (f"处理{event}后暂不发{label}", callback),
+                                 (f"只接收{event}，不要发送{label}", callback)):
+          with self.subTest(phrase=phrase):
+            self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, selected, {}))
+    for phrase, selected in (("已接入微信支付 V3 退款回调，只给财务发企微应用消息", "cp-message"),
+                             ("小程序支付回调已实现，只给公众号用户发订阅消息", "mp-subscribe"),
+                             ("收到支付回调后，无需给用户推送小程序订阅通知", "pay-notify")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, selected, {}), phrase)
+    for phrase, choices in (("已有支付回调，只发企业微信通知", {"cp-message", "cp-robot"}),
+                            ("退款回调已接好，只发公众号消息", {"mp-subscribe", "mp-template"}),
+                            ("已有支付回调，只发订阅消息", {"miniapp-subscribe", "mp-subscribe"})):
+      self.assertEqual(set(plan(ROOT, None, None, phrase, {})["choices"]), choices)
+    for phrase in ("已有前端支付回调，只发公众号模板消息", "已有服务商支付回调，只发公众号模板消息",
+                   "已有微信支付 V2 回调，只发送企业微信应用消息", "支付回调后不发送小程序订阅消息，改发公众号模板消息",
+                   "支付回调后发公众号模板消息还是小程序订阅消息", "已有支付回调，只给用户发通知",
+                   "支付回调和退款回调后发送小程序订阅消息"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
   def test_explicit_callback_then_customer_message(self):
     for event, callback, prefix in (("paid", "pay-notify", "处理支付回调后"),
                                     ("refunded", "pay-refund-notify", "接收微信支付 V3 退款成功通知后，给用户")):
@@ -618,7 +643,8 @@ class IntegrationTests(unittest.TestCase):
       for missing in ("pay-refund-notify", "mp-template"):
         rows = [row for row in catalog["capabilities"] if row["id"] != missing]
         (docs / "capabilities.json").write_text(json.dumps({"capabilities": rows}))
-        for topic, answers in (("退款回调后发送公众号模板消息", {}),
+        single = "已有退款回调，只发送公众号模板消息" if missing == "mp-template" else "退款回调后不要发公众号模板消息"
+        for topic, answers in (("退款回调后发送公众号模板消息", {}), (single, {}),
                                ("messaging", dict(recipient="payment-event", event="refunded", delivery="mp-template"))):
           with self.assertRaisesRegex(ValueError, "所选版本缺少"):
             plan(root, None, None, topic, answers)

@@ -209,6 +209,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     member = await self.call(session, "search_capability", query="接收支付回调后发送企微应用消息")
     combined = await self.call(session, "plan_integration", topic=member["topic"], answers=member["answers"])
     self.assertEqual(combined["steps"][0]["template"]["scenarios"], ["pay-notify", "cp-message"])
+    for request, scenario in (("已有支付回调，只发企业微信应用消息", "cp-message"),
+                              ("退款回调后不发送公众号订阅通知", "pay-refund-notify")):
+      partial = await self.call(session, "plan_integration", topic=request, answers={})
+      self.assertEqual([step["scenario"] for step in partial["steps"]], [scenario])
     phrase = "处理退款回调后推送公众号订阅通知"
     flow = await self.call(session, "search_capability", query=phrase)
     expected = ["pay-refund-notify", "mp-subscribe"]
