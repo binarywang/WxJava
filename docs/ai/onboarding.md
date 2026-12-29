@@ -241,7 +241,7 @@ python3 -B scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/shop \
 
 ### 核对单账号 Starter 的 HTTP 客户端
 
-小程序和公众号示例即使通过编译，启动时仍可能缺少 HTTP 客户端类。请提供[启动模块的运行时清单](#核对实际版本)，在 `dependencies[].httpClient` 查看配置键 `key`、来源 `source` 和检查结果 `status`。只检查对应的单账号 Spring Boot Starter。
+小程序、公众号和微信小店示例即使通过编译，启动时仍可能缺少 HTTP 客户端类。请提供[启动模块的运行时清单](#核对实际版本)，在 `dependencies[].httpClient` 查看配置键 `key`、来源 `source` 和检查结果 `status`。只检查对应的单账号 Spring Boot Starter。
 
 - `starterDefault` 表示未发现显式设置。工具用 JDK 的 `javap` 读取实际 Starter 无参构造器中的直接枚举赋值，能确认时才返回同名字段 `starterDefault`。不会加载业务类。
 - `project` 表示在启动模块找到一个候选设置，`profile` 表示它可能受环境或多文档配置影响。请确认部署时的覆盖顺序。工具只识别常见 YAML 和 properties 写法，不回显项目配置值，不解析外部配置中心、环境变量或自定义 Bean。

@@ -313,6 +313,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       login = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
       self.assertEqual(login["steps"][0]["template"]["path"], "templates/" + expected)
+    order = await self.call(session, "plan_integration", topic="查询小店订单", answers={})
+    self.assertEqual(order["steps"][0]["template"]["path"], "templates/store-order")
+    config = await self.call(session, "get_example", scenario="store-order", template="config")
+    self.assertIn("http-client-type: HttpClient", config["files"][0]["content"])
     delegated = await self.call(session, "plan_integration", topic="第三方平台授权后代公众号读取菜单", answers={})
     sequence = delegated["steps"][0]["template"]["scenarios"]
     self.assertEqual(sequence, ["open-authorize", "open-mp"])

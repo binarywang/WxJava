@@ -8,6 +8,10 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaServiceHttpClientImpl;
 import cn.binarywang.wx.miniapp.util.WxMaConfigHolder;
 import com.binarywang.spring.starter.wxjava.miniapp.service.WxMaMultiServices;
 // </ma>
+// <store>
+import com.binarywang.wxjava.store.api.WxStoreService;
+import com.binarywang.wxjava.store.api.impl.WxStoreServiceHttpClientImpl;
+// </store>
 // <pay>
 import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -140,6 +144,12 @@ public class WxJavaStarterTest {
       return mock(MpMessageService.Inbox.class);
     }
     // </mp-message>
+    // <store-order>
+    @Bean
+    public StoreOrderService.Snapshots storeSnapshots() {
+      return mock(StoreOrderService.Snapshots.class);
+    }
+    // </store-order>
     // <open-miniapp>
     @Bean
     public OpenMiniappService.Grants codeGrants() {
@@ -282,6 +292,9 @@ public class WxJavaStarterTest {
         // <mp-message>
         "--WX_MP_TOKEN=mock-callback",
         // </mp-message>
+        // <store>
+        "--WX_STORE_APP_ID=mock-store", "--WX_STORE_SECRET=mock-only",
+        // </store>
         // <open>
         "--WX_OPEN_APP_ID=mock-open", "--WX_OPEN_SECRET=mock-only",
         "--WX_OPEN_TOKEN=mock-token", "--WX_OPEN_AES_KEY=mock-key",
@@ -328,6 +341,12 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertTrue("mock-callback".equals(mp.getWxMpConfigStorage().getToken()));
       // </mp-message>
+      // <store>
+      WxStoreService store = context.getBean(WxStoreService.class);
+      assertTrue(store instanceof WxStoreServiceHttpClientImpl);
+      assertEquals(store.getConfig().getAppid(), "mock-store");
+      assertTrue("mock-only".equals(store.getConfig().getSecret()));
+      // </store>
       // <open>
       WxOpenConfigStorage open = context.getBean(WxOpenService.class).getWxOpenConfigStorage();
       assertEquals(open.getComponentAppId(), "mock-open");
@@ -402,6 +421,9 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>
+      // <store-order>
+      assertNotNull(context.getBean(StoreOrderController.class));
+      // </store-order>
       // <open-miniapp>
       assertNotNull(context.getBean(OpenMiniappController.class));
       // </open-miniapp>

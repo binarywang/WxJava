@@ -23,9 +23,9 @@
 
 Starter 已引入对应 SDK，直接构造器注入场景表中的服务。原生 Java 参照[手动初始化](../../README.md#2-最小示例)。Solon 项目查看[对应插件](../../solon-plugins)，多账号项目查看[对应 multi Starter](../../spring-boot-starters) 的配置和账号选择方式，不套用下方单账号配置。多节点部署共享令牌存储，按应用隔离缓存。
 
-## 小程序和公众号的 HTTP 客户端
+## 单账号 Starter 的 HTTP 客户端
 
-4.8.7.B 的小程序和公众号单账号 Starter 默认选择 `HttpComponents`，需要运行时提供兼容的 Apache HttpClient 5 和 HttpCore 5。仅引入这两个 Starter 时，独立示例工程解析到了 HttpClient 4，未引入 5。因此下面的示例显式选择 `HttpClient`，复用已有的 4.x 依赖。
+4.8.7.B 的小程序、公众号和微信小店单账号 Starter 默认选择 `HttpComponents`，需要运行时提供兼容的 Apache HttpClient 5 和 HttpCore 5。分别单独引入这些 Starter 时，独立示例工程解析到了 HttpClient 4，未引入 5。因此下面的示例显式选择 `HttpClient`，复用已有的 4.x 依赖。
 
 合并至现有应用时先核对启动模块的运行时类路径。已有可用客户端时保留原配置。使用 5.x 的项目可省略示例中的 `config-storage.http-client-type`，确保客户端与核心库的版本兼容。遇到 `org/apache/hc/core5` 缺类时参见[启动排查](troubleshooting/spring-boot.md)。
 
@@ -111,6 +111,8 @@ wx:
   store:
     appid: ${WX_STORE_APP_ID}
     secret: ${WX_STORE_SECRET}
+    config-storage:
+      http-client-type: HttpClient
 ```
 
 ## ma

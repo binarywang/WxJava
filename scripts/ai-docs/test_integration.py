@@ -788,6 +788,38 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_store_order_query_routing(self):
+    for phrase in ("查询微信小店订单状态", "查询小店订单", "小店订单详情", "微信小店查询订单状态", "小店查单"):
+      with self.subTest(phrase=phrase):
+        step, = plan(ROOT, None, None, phrase, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/store-order")
+    for phrase in ("微信小店订单列表", "微信小店订单回调", "取消微信小店订单", "微信小店订单批量导出"):
+      with self.subTest(phrase=phrase), self.assertRaises(ValueError):
+        plan(ROOT, None, None, phrase, {})
+    for phrase, name in (("微信小店订单发货", "store-delivery"), ("微信小店订单售后查询", "store-after-sale")):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["steps"][0]["scenario"], name)
+
+  def test_store_order_missing_default_http_client_and_explicit_repair(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      starter = "wx-java-store-spring-boot-starter"
+      (root / "build.gradle").write_text(f"implementation 'com.github.binarywang:{starter}:{version}'")
+      cp = root / "classpath.txt"
+      jars = [ROOT / module / "target" / f"{Path(module).name}-{version}.jar"
+              for module in ("weixin-java-store", "spring-boot-starters/" + starter)]
+      libs = (ROOT / "weixin-java-store/target/ai-classpath.txt").read_text().strip().split(os.pathsep)
+      client = [j for j in libs if Path(j).name.startswith(("httpclient-4.", "httpcore-4."))]
+      cp.write_text("\n".join([str(j) for j in jars] + client))
+      sdk = LocalSdk(cp)
+      missing, = plan(ROOT, root, sdk, "store-order", {})["dependencies"]
+      self.assertEqual(missing["httpClient"]["status"], "missingClasses")
+      self.assertIn("org.apache.hc.core5.http.io.HttpClientResponseHandler", missing["httpClient"]["missingClasses"])
+      self.assertIn("wx.store.config-storage.http-client-type=HttpClient", missing["configurationReview"])
+      (root / "application.properties").write_text("wx.store.config-storage.http-client-type=HttpClient")
+      fixed, = plan(ROOT, root, sdk, "store-order", {})["dependencies"]
+      self.assertEqual(fixed["httpClient"]["status"], "classesFound")
+
   def test_delegated_code_routing_and_versions(self):
     for phrase in ("代小程序生成小程序码", "第三方平台生成小程序码", "第三方平台代小程序生成无限码",
                    "已授权小程序生成二维码", "给授权小程序生成小程序码", "代小程序调用生成码"):
@@ -1820,13 +1852,14 @@ class AccountTrial {{
   def test_standalone_client_is_not_a_required_project_setting(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)
-      for scenario, module in (("miniapp-login", "miniapp"), ("mp-message", "mp")):
+      for scenario, module in (("miniapp-login", "miniapp"), ("mp-message", "mp"), ("store-order", "store")):
         with self.subTest(scenario=scenario):
           config = compose(ROOT, [scenario], "config")["files"][0]["content"]
           self.assertIn("    config-storage:\n      http-client-type: HttpClient\n", config)
           (project / "build.gradle").write_text(
             f"implementation 'com.github.binarywang:wx-java-{module}-spring-boot-starter:4.8.7.B'")
-          (project / "application.properties").write_text(f"wx.{module}.config-storage.http-client-type=OkHttp")
+          client = "HttpComponents" if module == "store" else "OkHttp"
+          (project / "application.properties").write_text(f"wx.{module}.config-storage.http-client-type={client}")
           dependency, = plan(ROOT, project, None, scenario, {})["dependencies"]
           self.assertNotIn("config-storage", dependency["configurationExample"])
           self.assertIn(f"wx.{module}.config-storage.http-client-type", dependency["configurationReview"])
@@ -3130,7 +3163,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "store-order", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3157,6 +3190,8 @@ class SendTest {
         if scenario in ("pay-native", "pay-h5", "pay-app"):
           self.assertTrue({"pay_channel", "order_amount"} <= checks)
           self.assertNotIn("jsapi_payer", checks)
+        if scenario == "store-order":
+          self.assertIn("store_order", checks)
         if scenario == "pay-order-query":
           self.assertTrue({"query_order", "query_status"} <= checks)
         if scenario == "pay-refund":
@@ -3428,6 +3463,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "store-order": "StoreOrderService.Snapshots",
              "open-miniapp": "OpenMiniappService.Grants",
              "open-mp": "OpenMpService.Directory",
              "open-authorize": "OpenAuthorizeService.Approvals",
@@ -3461,7 +3497,7 @@ class LoginTest {
           self.assertEqual(port in source, name in selection)
         self.assertEqual("WxMaMultiServices" in source, "multi-tenant" in selection)
         for prefix, sdk in (("miniapp", "WxMaServiceHttpClientImpl"), ("mp", "WxMpService"),
-                            ("open", "WxOpenService"), ("cp", "WxCpService"), ("pay", "WxPayService")):
+                            ("store", "WxStoreService"), ("open", "WxOpenService"), ("cp", "WxCpService"), ("pay", "WxPayService")):
           self.assertEqual(sdk in source, any(name.startswith(prefix + "-") for name in selection))
     self.assertEqual(len(compose(ROOT, ["miniapp-login"])["files"]), 4)
 

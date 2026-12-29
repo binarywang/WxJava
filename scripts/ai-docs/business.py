@@ -230,7 +230,7 @@ RULES = {
           "同一商品线上与草稿价格不同时不串用，线上数据缺失不删除草稿。"),
   )),
   "store-order": ("getOrder", (
-    Check("store_order", ("storeOrderId", "getStatus", "isSuccess", "getErrCode"),
+    Check("store_order", ("storeOrderId", "getStatus", "getUpdateTime", "saveIfNewer", "isSuccess", "getErrCode"),
           "校验店铺权限、字符串订单号和响应归属，检查状态更新顺序及返回字段。",
           "其他店铺不能查单，重复查询和晚到的历史快照不覆盖最新状态。"),
   )),
@@ -330,7 +330,7 @@ SPECIAL = {
   "tagId": r"\b(?:tagId|getTagId)\b",
   "productId": r"\b(?:productId|getProductId)\b",
   "dataType": r"\b(?:dataType|getDataType)\b",
-  "storeOrderId": r"\b(?:orderId|getOrderId)\b",
+  "storeOrderId": r"\b(?:storeOrderId|orderId|getOrderId)\b",
   "afterSaleId": r"\b(?:afterSaleId|getAfterSaleId)\b",
   "redisPrefix": r"\b(?:prefix|keyPrefix|getKeyPrefix)\b",
   "appId": r"\b(?:appId|appid|getAppId|getAppid)\b",

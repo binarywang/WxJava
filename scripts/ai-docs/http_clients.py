@@ -11,7 +11,8 @@ else:
   from doctor import configuration_entries
 
 
-STARTERS = {"miniapp": ("WxMa", "cn.binarywang.wx.miniapp"), "mp": ("WxMp", "me.chanjar.weixin.mp")}
+STARTERS = {"miniapp": ("WxMa", "cn.binarywang.wx.miniapp"), "mp": ("WxMp", "me.chanjar.weixin.mp"),
+            "store": ("WxStore", "com.binarywang.wxjava.store")}
 MARKERS = {
   "HttpComponents": ("org.apache.hc.client5.http.impl.classic.CloseableHttpClient",
                      "org.apache.hc.core5.http.HttpEntity", "org.apache.hc.core5.http.io.HttpClientResponseHandler"),

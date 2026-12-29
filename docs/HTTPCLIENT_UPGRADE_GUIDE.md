@@ -42,7 +42,7 @@
 - 4.8.7.B 的小程序、公众号单账号 Starter 默认选择 `HttpComponents`。SDK 将 `httpclient5` 声明为 `provided`，使用方需要确认运行时已提供相关依赖。详见[启动排查](ai/troubleshooting/spring-boot.md)。
 
 ### 对现有项目
-- 保留已验证的客户端和版本管理。使用 4.x 时确认运行时已有 `httpclient` 等所需依赖。4.8.7.B 的 mp、miniapp 模块已声明 4.x，未排除时可[显式选择 HttpClient](ai/configuration.md#小程序和公众号的-http-客户端)，无需重复引入。
+- 保留已验证的客户端和版本管理。使用 4.x 时确认运行时已有 `httpclient` 等所需依赖。4.8.7.B 的 mp、miniapp、store 模块已声明 4.x，未排除时可[显式选择 HttpClient](ai/configuration.md#单账号-starter-的-http-客户端)，无需重复引入。
 
 ## 迁移步骤
 

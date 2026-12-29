@@ -22,6 +22,6 @@ python3 scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop/ap
   --classpath-file /absolute/shop/app/target/wxjava-classpath.txt --review --verify
 ```
 
-4.8.7.B 小程序和公众号单账号 Starter 默认使用 `HttpComponents`。使用 5.x 时核对 `httpclient5`、`httpcore5` 的版本管理及排除项。已包含 4.x 且要沿用时，按产品配置 `wx.miniapp.config-storage.http-client-type=HttpClient` 或 `wx.mp.config-storage.http-client-type=HttpClient`。不要将该配置套到多账号 Starter。详见[客户端配置](../configuration.md#小程序和公众号的-http-客户端)。
+4.8.7.B 小程序、公众号和微信小店单账号 Starter 默认使用 `HttpComponents`。使用 5.x 时核对 `httpclient5`、`httpcore5` 的版本管理及排除项。已包含 4.x 且要沿用时，按产品配置 `wx.miniapp.config-storage.http-client-type=HttpClient`、`wx.mp.config-storage.http-client-type=HttpClient` 或 `wx.store.config-storage.http-client-type=HttpClient`。不要将该配置套到多账号 Starter。详见[客户端配置](../configuration.md#单账号-starter-的-http-客户端)。
 
 验证时以测试配置启动最小上下文，断言预期服务数量、配置对象及存储类型。切换 profile 再验证。参见[配置样例](../configuration.md)、[自动装配测试](https://github.com/binarywang/WxJava/commit/f778a1a83)和[历史问题 #2177](https://github.com/binarywang/WxJava/issues/2177)。

@@ -20,6 +20,7 @@
 | [mp-tags](../scenarios/mp-tags.md) | [POST /wechat/mp/tag-tasks/{taskId}/assign](mp-tags/MpTagsController.java) | [MpTagsService.Tasks](mp-tags/MpTagsService.java) 按公众号授权领取任务，逐批记录打标结果 |
 | [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
+| [store-order](../scenarios/store-order.md) | [POST /wechat/store/orders/{localId}/refresh](store-order/StoreOrderController.java) | [StoreOrderService.Snapshots](store-order/StoreOrderService.java) 核对店铺归属，脱敏查单，仅写入更新的状态 |
 | [open-authorize](../scenarios/open-authorize.md) | [POST /wechat/open/authorize 和 GET /wechat/open/callback](open-authorize/OpenAuthorizeController.java) | [OpenAuthorizeService.Approvals](open-authorize/OpenAuthorizeService.java) 从会话识别租户和管理员，原子消费 state，核对权限后绑定 |
 | [open-mp](../scenarios/open-mp.md) | [GET /wechat/open/mp/menu](open-mp/OpenMpController.java) | [OpenMpService.Directory](open-mp/OpenMpService.java) 依据会话选择授权公众号，复核权限和版本后显示普通菜单和个性化菜单的按钮名称 |
 | [open-miniapp](../scenarios/open-miniapp.md) | [POST /wechat/open/miniapp/links/{link}/code](open-miniapp/OpenMiniappController.java) | [OpenMiniappService.Grants](open-miniapp/OpenMiniappService.java) 按平台、租户和链接取得授权方，读写缓存时复核映射版本 |
@@ -169,7 +170,7 @@ mvn test
 
 首次运行需能解析指定版本、插件和依赖。缓存准备好后，沿用相同的 Maven、仓库设置与 profile，分别用 `mvn -o test` 或 `mvn -o -Pboot3 test` 离线复测。若出现 `present, but unavailable`，先核对 Maven Wrapper 与本机 Maven 使用的仓库 ID 和镜像，并用实际要离线运行的工具在线完成一次测试。
 
-小程序和公众号单账号模板显式使用示例工程已有的 Apache HttpClient 4。合并到业务项目时保留已验证的客户端，先[核对运行时依赖](../configuration.md#小程序和公众号的-http-客户端)。
+小程序、公众号和微信小店单账号模板显式使用示例工程已有的 Apache HttpClient 4。合并到业务项目时保留已验证的客户端，先[核对运行时依赖](../configuration.md#单账号-starter-的-http-客户端)。
 
 ### 验证真实 Starter 装配
 
@@ -268,6 +269,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [批量打标签测试](mp-tags/MpTagsTest.java) 覆盖跨公众号拒绝、去重、分批失败与核对后续跑。
 - [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
+- [小店订单测试](store-order/StoreOrderTest.java) 覆盖跨店访问、字符串订单号、脱敏选项、未知状态、响应乱序和并发写入冲突。
 - [第三方平台授权测试](open-authorize/OpenAuthorizeTest.java) 覆盖票据未就绪、会话不匹配、重复回调、权限不足、绑定冲突和换码失败。
 - [代公众号读取菜单测试](open-mp/OpenMpTest.java) 交替读取两个租户，检查菜单字段、空菜单、调用异常和查询期间的撤权或换绑。
 - [代小程序生成码测试](open-miniapp/OpenMiniappTest.java) 核对授权方隔离、缓存命中、撤权、生成期间换绑、空响应及异常。

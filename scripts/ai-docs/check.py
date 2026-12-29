@@ -100,7 +100,7 @@ def examples(work, cp):
     for line in matches[0].splitlines():
       if ": " in line:
         optional_refund_url = module == "pay" and line == "    refund-notify-url: ${WX_PAY_REFUND_NOTIFY_URL:}"
-        client = module in ("miniapp", "mp") and line == "      http-client-type: HttpClient"
+        client = module in ("miniapp", "mp", "store") and line == "      http-client-type: HttpClient"
         require(optional_refund_url or client or
                 re.fullmatch(r"(?:  ){2,}[a-z0-9-]+: (\$\{WX_[A-Z0-9_]+\}|true|false)", line),
                 f"{module}: use environment placeholders")

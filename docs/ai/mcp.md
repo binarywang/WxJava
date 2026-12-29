@@ -6,7 +6,7 @@
 
 需要[增量验收](onboarding.md#增量验收)时，给 `plan_integration` 传 `review=true` 和 `with_snapshot=true`，保存返回的 `snapshot`。完成修改、编译和测试后，将该对象作为 `baseline` 传入同范围的审查。服务端不读写快照文件。若只验收[本次测试报告](onboarding.md#核对测试执行记录)，在运行构建前记录 13 位 Unix 毫秒时间戳，完成后通过 `reports_after_ms` 传入。比较两次快照时均需启用此选项，并分别记录当次起点。
 
-接入小程序或公众号单账号 Starter 时，查看 `dependencies[].httpClient` [核对运行时依赖](onboarding.md#核对单账号-starter-的-http-客户端)。变更依赖后重新导出启动模块的运行时清单并重启 MCP 服务，再比较快照。
+接入小程序、公众号或微信小店单账号 Starter 时，查看 `dependencies[].httpClient` [核对运行时依赖](onboarding.md#核对单账号-starter-的-http-客户端)。变更依赖后重新导出启动模块的运行时清单并重启 MCP 服务，再比较快照。
 
 要单独验证示例装配，可调用 `get_example` 并传入 `{"scenario":"miniapp-login","template":"all","maven_sdk":"4.8.7.B"}`。将全部文件写入新的测试目录，运行返回的 Maven 命令，按 `maven.starterTest` [核对启动测试](templates/README.md#验证真实-starter-装配)。
 

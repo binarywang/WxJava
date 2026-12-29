@@ -227,7 +227,7 @@ def check_configuration(dependency, local, notes, scenarios):
   module = dependency["module"]
   if "configurationExample" in dependency:
     example = scoped_configuration(module, dependency["configurationExample"], scenarios).strip()
-    if module in ("miniapp", "mp") and "      http-client-type: HttpClient" in example:
+    if module in ("miniapp", "mp", "store") and "      http-client-type: HttpClient" in example:
       example = scoped_configuration(module, example, scenarios, required_only=True).strip()
       dependency["configurationReview"] = (
         f"保留已验证的 HTTP 客户端。核对 wx.{module}.config-storage.http-client-type 和运行时依赖。"

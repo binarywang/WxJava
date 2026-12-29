@@ -30,6 +30,7 @@ TEMPLATES = {
   "mp-tags": ("mp", "MpTags", "实现 Tasks，按公众号和操作人原子领取已审批任务，逐批确认进度，异常后先核对再恢复"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
+  "store-order": ("store", "StoreOrder", "实现 Snapshots，从店铺授权记录取得字符串订单号，请求脱敏，事务内复核归属并仅保存更新的订单状态"),
   "open-miniapp": ("open", "OpenMiniapp", "实现 Grants，按会话和业务链接选择授权小程序，按映射版本隔离正式版码缓存，读写时复核租户和生成权限"),
   "open-mp": ("open", "OpenMp", "实现 Directory，按登录会话核对平台、租户和公众号菜单读取权限，查询后再次检查授权版本，只展示按钮名称"),
   "open-authorize": ("open", "OpenAuthorize", "实现 Approvals，校验管理员与租户，配置固定回调地址，跨实例消费一次性 state，复核授权范围和归属后绑定"),
@@ -141,7 +142,7 @@ def scoped_configuration(module, content, scenarios, *, required_only=False):
   """Scope callback settings and keep standalone client choices out of required settings."""
   if module == "mp" and "mp-message" not in scenarios:
     content = re.sub(r"(?m)^    token: .*\n?", "", content)
-  if required_only and module in ("miniapp", "mp"):
+  if required_only and module in ("miniapp", "mp", "store"):
     return re.sub(r"(?m)^    config-storage:\n      http-client-type: HttpClient$\n?", "", content)
   if module != "pay":
     return content

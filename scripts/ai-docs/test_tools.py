@@ -403,7 +403,7 @@ class LoginTest {
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
     with tempfile.TemporaryDirectory() as tmp:
       destination = Path(tmp) / "checkout"
-      for extra in ("miniapp-login", "store-order", "../pay"):
+      for extra in ("miniapp-login", "unknown-scenario", "../pay"):
         failed = subprocess.run([*command, "miniapp-login", extra, "--dest", str(destination)], capture_output=True)
         self.assertEqual(failed.returncode, 2)
         self.assertFalse(destination.exists())
