@@ -1,5 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.github.binarywang.wxpay.bean.compliance.InactiveMerchantIdentityVerificationCreateResult;
 import com.github.binarywang.wxpay.bean.compliance.InactiveMerchantIdentityVerificationResult;
 import com.github.binarywang.wxpay.config.WxPayConfig;
@@ -17,6 +20,7 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.message.BasicHttpResponse;
 import org.apache.http.protocol.HttpContext;
 import org.apache.http.util.EntityUtils;
+import org.slf4j.LoggerFactory;
 import org.testng.annotations.Test;
 
 import java.io.IOException;
@@ -102,6 +106,37 @@ public class InactiveMerchantIdentityServiceImplTest {
       fail("非法 verificationId 应被拒绝");
     } catch (WxPayException expected) {
       assertNotNull(expected.getMessage());
+    }
+  }
+
+  @Test
+  public void requestLoggingMasksInactiveMerchantIdentityPathAndPayloads() throws Exception {
+    String respJson = "{\"verification_id\":\"VID_SECRET_999\"}";
+    for (WxPayService service : new WxPayService[]{new WxPayServiceApacheHttpImpl(), new WxPayServiceHttpComponentsImpl()}) {
+      AtomicReference<String> methodRef = new AtomicReference<>();
+      AtomicReference<String> uriRef = new AtomicReference<>();
+      AtomicReference<String> bodyRef = new AtomicReference<>();
+      configureMock(service, respJson, methodRef, uriRef, bodyRef);
+
+      Logger logger = (Logger) LoggerFactory.getLogger(service.getClass());
+      ListAppender<ILoggingEvent> appender = new ListAppender<>();
+      appender.start();
+      logger.addAppender(appender);
+      try {
+        service.getInactiveMerchantIdentityService().createVerification("1900000000");
+        service.getInactiveMerchantIdentityService().queryVerification("1900000000", "VID_SECRET_999");
+
+        StringBuilder allLogs = new StringBuilder();
+        for (ILoggingEvent event : appender.list) {
+          allLogs.append(event.getFormattedMessage()).append('\n');
+        }
+        String logs = allLogs.toString();
+        assertTrue(logs.contains("[inactive-merchant-identity]"));
+        assertFalse(logs.contains("1900000000"));
+        assertFalse(logs.contains("VID_SECRET_999"));
+      } finally {
+        logger.detachAppender(appender);
+      }
     }
   }
 
