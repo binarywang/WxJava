@@ -462,6 +462,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     else:
       answers = inferred
     topic = topic["topic"]
+  if topic == "mp-message" and answers:
+    if answers.get("recipient", "follower") != "follower" or answers.get("direction") not in ("reply", "encrypted-reply"):
+      raise ValueError("公众号回调只能选择明文或加密回复")
+    topic, answers = "messaging", {"recipient": "follower", **answers}
   if topic in catalog:
     if answers:
       raise ValueError("直接指定场景时无需决策答案")
@@ -513,6 +517,16 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if not isinstance(other, str) or other not in builds or Path(other).parent in selected:
       raise ValueError("附加模块应使用诊断结果中与已选模块目录不同的构建文件")
     selected[Path(other).parent] = other
+  if decision["scenarios"] == ["mp-message"] and any(builds[b].get("mpAesKeyDeclared") for b in selected.values()):
+    if topic == "mp-message":
+      answers = {"recipient": "follower"}
+      options = guide(ROOT, "messaging", answers)["choices"]
+      return {"status": "question", "topic": "messaging", "id": "direction", "answers": answers,
+              "question": "所选模块声明了 wx.mp.aes-key。请核对生效配置和公众号后台，本次接入明文还是加密回调？",
+              "choices": {key: options[key] for key in ("reply", "encrypted-reply")}}
+    if not encrypted_mp:
+      notes.append("所选模块声明了 wx.mp.aes-key。模板在运行时密钥非空时使用加密链路，"
+                   "请先核对生效的配置、账号和公众号后台模式，勿直接移除已有密钥")
   if include_builds:
     scope["includedProjects"] = [builds[other] for other in include_builds]
     notes.append("已合并指定模块的源码线索，请核实模块依赖、配置加载与实际运行范围。依赖方案以启动模块为准")

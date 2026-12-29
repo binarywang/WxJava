@@ -363,7 +363,9 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
         if key.startswith(other):
           report("miniapp_prefix_mismatch", path, line, expected)
           break
-  return {"build": build.relative_to(root).as_posix(), "java": java if re.fullmatch(r"[0-9.]+", java) else None,
+  mp_aes = any(re.sub("[-_]", "", key.lower()) == "wx.mp.aeskey" for key, _, _ in keys)
+  return {**({"mpAesKeyDeclared": True} if mp_aes else {}),
+          "build": build.relative_to(root).as_posix(), "java": java if re.fullmatch(r"[0-9.]+", java) else None,
           **({"mavenParents": [p.relative_to(root).as_posix() for p in parents]} if parents else {}),
           **({"gradleCatalog": catalog.path.relative_to(root).as_posix()} if catalog and catalog.path else {}),
           "frameworks": frameworks, "dependencies": artifacts,

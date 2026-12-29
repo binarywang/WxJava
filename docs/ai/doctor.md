@@ -13,6 +13,7 @@ python3 scripts/ai-docs/wxjava.py doctor /path/to/my-app
 - analysis 为 declared-only。java 和 frameworks 来自构建声明。null 表示没有识别出具体版本，不代表依赖不存在。运行版本按[兼容性指南](compatibility.md)核实。
 - `indexVersion` 表示本次检查弃用方法所用的索引版本。为 `null` 时未加载索引，不能据此判断项目没有使用弃用接口。生成索引期间若发生目录切换，诊断会丢弃本轮结果并重新读取。若反复切换导致读取失败，请在构建结束后重试。
 - modules 中 sdk 表示直接依赖核心模块，single 和 multi 表示单账号与多账号的 Starter 或插件。
+- `mpAesKeyDeclared: true` 表示模块配置中声明了 `wx.mp.aes-key`，包括空值和未激活的 profile。诊断不读取运行时绑定结果。未出现该字段时，仍需核对外部配置和手动装配。参见[公众号回调模式确认](scenarios/mp-message.md#安全模式与兼容模式)。
 - findings 提供相对文件、行号和提示。发现候选问题时命令仍成功退出。没有可识别的 Maven 或 Gradle 构建文件时退出并给出错误。
 - indexVersion 为 null 时不会检查弃用调用。源码仓库先运行 scripts/ai-docs/check.sh 生成索引。文档包自带索引，若版本与业务应用不同，请按实际版本确认。
 

@@ -1060,6 +1060,43 @@ class IntegrationTests(unittest.TestCase):
       with self.assertRaisesRegex(ValueError, "冲突"):
         plan(ROOT, None, None, phrase, {"direction": "push"})
 
+  def test_mp_callback_mode_checks_selected_project_configuration(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for module in ("app", "other"):
+        (root / module).mkdir()
+        (root / module / "build.gradle").touch()
+      config = root / "other/application-prod.properties"
+      config.write_text("wx.mp.aesKey=PRIVATE_FIXTURE_VALUE")
+      tests = root / "app/src/test/resources"
+      tests.mkdir(parents=True)
+      (tests / "application.yaml").write_text("wx:\n  mp:\n    aes-key: ignored")
+      build = "app/build.gradle"
+      included = ["other/build.gradle"]
+      self.assertEqual(plan(ROOT, root, None, "公众号回调", {})["id"], "build")
+      self.assertTrue(plan(ROOT, root, None, "公众号回调", {}, build)["steps"])
+      for phrase in ("mp-message", "公众号消息回调", "公众号自动回复"):
+        question = plan(ROOT, root, None, phrase, {}, build, include_builds=included)
+        self.assertEqual(question["id"], "direction")
+        self.assertEqual(set(question["choices"]), {"reply", "encrypted-reply"})
+        self.assertNotIn("PRIVATE_FIXTURE_VALUE", str(question))
+        for direction in question["choices"]:
+          answers = {**question["answers"], "direction": direction}
+          result = plan(ROOT, root, None, phrase, answers, build, include_builds=included)
+          self.assertNotIn("PRIVATE_FIXTURE_VALUE", str(result))
+          step, = result["steps"]
+          self.assertEqual(step["template"].get("mpEncrypted", False), direction == "encrypted-reply")
+          if direction == "reply":
+            self.assertIn("wx.mp.aes-key", str(result["notes"]))
+        with self.assertRaises(ValueError):
+          plan(ROOT, root, None, phrase, {"direction": "push"}, build, include_builds=included)
+      config.unlink()
+      (root / "app/application.yml").write_text("wx:\n  mp:\n    aes-key: ${WX_MP_AES_KEY}")
+      self.assertEqual(plan(ROOT, root, None, "公众号回调", {}, build)["id"], "direction")
+      plain = plan(ROOT, root, None, "公众号明文回调", {}, build)
+      self.assertIn("wx.mp.aes-key", str(plain["notes"]))
+      self.assertTrue(plan(ROOT, root, None, "公众号安全模式回调", {}, build)["steps"][0]["template"]["mpEncrypted"])
+
   def test_mp_encrypted_callbacks_require_aes_key_and_hide_plain_example(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp) / "app"

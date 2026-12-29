@@ -224,8 +224,13 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
       expected = test_count(spec.folder, stem + "Test")
       require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect test count")
       secure_callback = mp_encrypted and name == "mp-message"
-      request = "公众号安全模式回调" if secure_callback else name
-      step, = plan(ROOT, project, sdk, request, {}, review=True)["steps"]
+      answers = {}
+      if secure_callback:
+        question = plan(ROOT, project, sdk, name, {})
+        require(question.get("id") == "direction" and set(question["choices"]) == {"reply", "encrypted-reply"},
+                "Expected callback mode clarification for existing AES configuration")
+        answers = {**question["answers"], question["id"]: "encrypted-reply"}
+      step, = plan(ROOT, project, sdk, name, answers, review=True)["steps"]
       if secure_callback:
         require(step["template"].get("mpEncrypted") and not step["examples"], "Unexpected plaintext guidance")
       if not native:

@@ -33,6 +33,8 @@ POST 入口限制报文大小，检查必要参数、时间窗口和目标原始
 
 使用原始需求获取接入计划。若同时提到明文和加密，先核对公众号后台设置，再用原始需求和 `--answers '{"direction":"encrypted-reply"}'` 续答加密回调，或选 `reply` 续答明文回调。
 
+若启动模块或显式附加模块声明了 `wx.mp.aes-key`，未指定模式的需求（包括 `mp-message`）也会触发追问。保留原需求、启动模块及附加模块，按后台设置续答。模板在运行时密钥非空时走加密链路，选择明文并不会覆盖项目的配置。不要为了套用明文示例删除已有密钥。
+
 若 `template.mpEncrypted` 为 `true`，导出和预检均使用 `--mp-encrypted`。该选项会为单账号 Starter 增加密钥占位符，并将 [Inbox](../templates/mp-message/MpMessageService.java) 的 `requireEncryption()` 默认值设为 `true`。直接导出通用 `mp-message` 模板仍使用明文配置。
 
 ```sh
