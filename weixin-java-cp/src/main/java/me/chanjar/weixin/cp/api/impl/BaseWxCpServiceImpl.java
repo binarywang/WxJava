@@ -65,6 +65,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpOaWeDocService oaWeDocService = new WxCpOaWeDocServiceImpl(this);
   private final WxCpSmartDocService smartDocService = new WxCpSmartDocServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
+  private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
   private final WxCpReimburseInvoiceService reimburseInvoiceService = new WxCpReimburseInvoiceServiceImpl(this);
   private final WxCpMsgAuditService msgAuditService = new WxCpMsgAuditServiceImpl(this);
@@ -405,6 +406,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/wedoc/vip/")
       || uri.contains("/cgi-bin/wedrive/vip/")
       || uri.contains("/cgi-bin/meeting/")
+      || uri.contains("/cgi-bin/miniapppay/")
       || uri.contains("/cgi-bin/externalpay/")
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition/")
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition_quota")
@@ -845,5 +847,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpExternalPayService getExternalPayService() {
     return externalPayService;
+  }
+
+  @Override
+  public WxCpMiniAppPayService getMiniAppPayService() {
+    return miniAppPayService;
   }
 }

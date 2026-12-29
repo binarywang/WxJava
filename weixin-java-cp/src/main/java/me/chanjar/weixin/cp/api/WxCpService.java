@@ -12,6 +12,7 @@ import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpMiniAppPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpOMailServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
@@ -743,5 +744,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpExternalPayService getExternalPayService() {
     return new WxCpExternalPayServiceImpl(this);
+  }
+
+  /**
+   * @return 企业微信小程序收款服务
+   */
+  default WxCpMiniAppPayService getMiniAppPayService() {
+    return new WxCpMiniAppPayServiceImpl(this);
   }
 }

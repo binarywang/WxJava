@@ -2630,4 +2630,10 @@ public interface WxCpApiPathConsts {
     /** 获取资金流水。 */
     String LIST_FUND_FLOWS = "/cgi-bin/externalpay/get_fund_flow";
   }
+
+  /** 企业微信小程序收款。 */
+  interface MiniAppPay {
+    /** 小程序下单。 */
+    String CREATE_ORDER = "/cgi-bin/miniapppay/create_order";
+  }
 }

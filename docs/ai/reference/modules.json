@@ -73,6 +73,7 @@
     "me.chanjar.weixin.cp.api.WxCpMeetingService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpMeetingService.java",
     "me.chanjar.weixin.cp.api.WxCpMenuService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpMenuService.java",
     "me.chanjar.weixin.cp.api.WxCpMessageService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpMessageService.java",
+    "me.chanjar.weixin.cp.api.WxCpMiniAppPayService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpMiniAppPayService.java",
     "me.chanjar.weixin.cp.api.WxCpMsgAuditService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpMsgAuditService.java",
     "me.chanjar.weixin.cp.api.WxCpOAuth2Service": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOAuth2Service.java",
     "me.chanjar.weixin.cp.api.WxCpOaAgentService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaAgentService.java",

@@ -1,0 +1,87 @@
+package me.chanjar.weixin.cp.api.impl;
+
+import com.google.gson.JsonObject;
+import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
+import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
+
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.MiniAppPay.*;
+
+@RequiredArgsConstructor
+public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
+  private final WxCpService cpService;
+
+  private <T extends WxCpBaseResp> T post(String path, JsonObject request, Class<T> type) throws WxErrorException {
+    try {
+      String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+      String response = cpService.post(url, request.toString());
+      WxError error = WxError.fromJson(response, WxType.CP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
+      return WxCpGsonBuilder.create().fromJson(response, type);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private void require(String value, int max, String field) {
+    if (StringUtils.isBlank(value) || value.codePointCount(0, value.length()) > max) {
+      throw new IllegalArgumentException(field + "不能为空且长度不能超过" + max);
+    }
+  }
+
+  private void checkOrder(String mchId, String outTradeNo) {
+    require(mchId, 32, "mchid");
+    if (outTradeNo == null || !outTradeNo.matches("[A-Za-z0-9_|*-]{6,32}")) {
+      throw new IllegalArgumentException("商户订单号格式不正确");
+    }
+  }
+
+  private void checkAmount(Integer total, String currency) {
+    if (total == null || total <= 0 || !"CNY".equals(currency)) {
+      throw new IllegalArgumentException("订单总金额必须为正整数分，币种为CNY");
+    }
+  }
+
+  private void checkDetail(WxCpMiniAppPayOrderRequest.Detail detail) {
+    if (detail == null || detail.getGoodsDetail() == null) {
+      return;
+    }
+    for (WxCpMiniAppPayOrderRequest.Goods goods : detail.getGoodsDetail()) {
+      if (goods == null || goods.getQuantity() == null || goods.getQuantity() <= 0
+        || goods.getUnitPrice() == null || goods.getUnitPrice() < 0) {
+        throw new IllegalArgumentException("商品数量或单价无效");
+      }
+      require(goods.getMerchantGoodsId(), 32, "merchant_goods_id");
+    }
+  }
+
+  @Override
+  public WxCpMiniAppPayPrepay createOrder(WxCpMiniAppPayOrderRequest order) throws WxErrorException {
+    if (order == null || order.getAmount() == null || order.getPayer() == null
+      || order.getSceneInfo() == null || order.getSceneInfo().getStoreInfo() == null) {
+      throw new IllegalArgumentException("下单须指定金额、支付者、终端和门店信息");
+    }
+    checkOrder(order.getMchId(), order.getOutTradeNo());
+    require(order.getAppId(), 32, "appid");
+    require(order.getDescription(), 127, "description");
+    require(order.getPayer().getOpenId(), 128, "openid");
+    require(order.getSceneInfo().getPayerClientIp(), 45, "payer_client_ip");
+    require(order.getSceneInfo().getStoreInfo().getId(), 32, "store_info.id");
+    checkAmount(order.getAmount().getTotal(), order.getAmount().getCurrency());
+    checkDetail(order.getDetail());
+    return post(CREATE_ORDER, WxCpGsonBuilder.create().toJsonTree(order).getAsJsonObject(), WxCpMiniAppPayPrepay.class);
+  }
+}

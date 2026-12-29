@@ -253,4 +253,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideExternalPayData() throws Exception {
     assertSensitiveLogs("externalpay/getmerchant", "externalpay/getmerchant");
   }
+
+  @Test
+  public void shouldHideMiniAppPayData() throws Exception {
+    assertSensitiveLogs("miniapppay/create_order", "miniapppay/get_sign");
+  }
 }
