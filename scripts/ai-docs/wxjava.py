@@ -33,6 +33,14 @@ PAY_NOTICE = re.compile(
 READ = r"(?:查(?:询|看|一下|下)?|补查)"
 LOOKUP = rf"(?:{READ}|确认|核对)"
 REFUND_QUERY = rf"{READ}(?:单笔|部分)?退款"
+REFUND_LOOKUP = rf"(?:{REFUND_QUERY}(?:状态|结果|进度)?|(?:部分)?退款(?:单|状态|结果|进度)?查询)"
+REFUND_NOTICE = r"(?:接收|处理|监听)?(?:退款(?:结果|状态|成功)?)?(?:异步)?(?:通知|回调)"
+REFUND_JOIN = r"(?:和|与|及|以及|并且?|、|[+]|或者?|还是)"
+REFUND_FOLLOWUP = re.compile(
+  rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?P<existing>已有退款单?[，,]?)?"
+  rf"(?:只需|只要|只)?(?:接入|接|实现|支持)?"
+  rf"(?:(?(existing)(?:{REFUND_LOOKUP}|查询)|{REFUND_LOOKUP})(?P<join>{REFUND_JOIN}){REFUND_NOTICE}"
+  rf"|(?:接收|处理)?退款(?:结果|状态)?(?:异步)?(?:通知|回调)(?P<reverse>{REFUND_JOIN})(?:{REFUND_LOOKUP}|查询))[。！!？?]?")
 BY_NUMBER = rf"(?:{PAY_CONTEXT}(?:按|用|通过|根据))?"
 REFUND_BY_NUMBER = re.compile(rf"{BY_NUMBER}(?:商户退款单号|outrefundno)(?:查询|查单)")
 REFUND_WRONG_ID = re.compile(
@@ -678,6 +686,7 @@ def checkout_intent(text, capabilities):
   if decision["status"] == "question":
     choices = decision["choices"]
     choices.pop("direct-callbacks", None)
+    choices.pop("direct-refund-followup", None)
     candidates = ["pay-jsapi", "pay-notify"]
     if not bound:
       candidates.insert(0, "miniapp-login" if channel == "miniapp" else "mp-oauth")
@@ -802,6 +811,15 @@ def search(query, root=ROOT):
   if client_callback or re.search(r"(?:前端|客户端)(?:的)?(?:微信)?支付回调", text):
     return {"question": "要处理客户端支付结果，还是接收微信发给商户服务端的支付通知？客户端回调不能作为入账依据。",
             "candidates": ["pay-notify"]}
+  followup = REFUND_FOLLOWUP.fullmatch(original)
+  if followup:
+    catalog = {row["id"]: row for row in data["capabilities"]}
+    if not set(REFUND_OPERATIONS[1:]) <= catalog.keys():
+      raise ValueError("所选版本缺少退款查询或通知指南，请核对实际 JAR，勿改用申请退款示例")
+    if (followup["join"] or followup["reverse"]) in ("或", "或者", "还是"):
+      return {"question": "要查询已有退款单，还是接收退款结果通知？", "candidates": list(REFUND_OPERATIONS[1:])}
+    return {"topic": "payment", "answers": {"merchant": "direct-refund-followup"},
+            "matches": [catalog[key] for key in REFUND_OPERATIONS[1:]]}
   scope = callback_scope(original, data["capabilities"])
   if scope:
     return scope

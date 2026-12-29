@@ -26,7 +26,7 @@ python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付，境�
 python3 -B scripts/ai-docs/check_standalone.py --isolated --flow miniapp-login+pay-jsapi+pay-notify --flow mp-oauth+pay-jsapi+pay-notify --java-target 8 --test-framework testng
 ```
 
-要一起接入退款查询和退款通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
+申请退款并接入查询和通知时，将上例的 `refund` 设为 `full`。已有境内普通商户 V3 退款单时，可直接说“退款查询和回调”，或在 MCP 中传入 `{"topic":"payment","answers":{"merchant":"direct-refund-followup"}}`。组合计划仅包含 `pay-refund-query` 和 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。
 

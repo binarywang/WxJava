@@ -456,7 +456,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if any(key in answers and answers[key] != value for key, value in inferred.items()):
       raise ValueError("登录后支付需求与向导答案冲突，请核对商户模式、退款和分账选择")
     answers = {**inferred, **answers}
-    if answers.get("merchant") == "direct-callbacks" or answers.get("channel", checkout_channel) != checkout_channel:
+    if (answers.get("merchant") in ("direct-callbacks", "direct-refund-followup")
+        or answers.get("channel", checkout_channel) != checkout_channel):
       raise ValueError("支付入口与登录后下单需求冲突，请核对登录应用和支付渠道")
     if answers.get("merchant") == "direct":
       answers["channel"] = checkout_channel
@@ -499,6 +500,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         decision.update(answers=answers, channelHint=checkout_channel)
         if decision["id"] == "merchant":
           decision["choices"].pop("direct-callbacks", None)
+          decision["choices"].pop("direct-refund-followup", None)
       return decision
   if not decision["scenarios"]:
     return decision
@@ -508,7 +510,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if not set(authorization_flow) <= catalog.keys():
     raise ValueError("所选版本缺少第三方平台授权或代调用指南，请核对实际 JAR 和授权方服务")
   payment_flow = []
-  callbacks_only = topic == "payment" and answers.get("merchant") == "direct-callbacks"
+  followup_only = topic == "payment" and answers.get("merchant") in ("direct-callbacks", "direct-refund-followup")
   sharing = topic == "payment" and answers.get("sharing") == "yes"
   identity_checkout = topic == "payment" and answers.get("channel") in ("miniapp", "wechat")
   bound_checkout = topic == "payment" and answers.get("channel") == "jsapi-bound"
@@ -516,8 +518,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     payment_flow = decision["scenarios"]
     if not set(decision["scenarios"]) <= catalog.keys():
       raise ValueError("所选版本缺少登录、支付或退款流程指南，请按当前应用和实际 JAR 核对")
-  elif callbacks_only or (topic == "payment" and answers.get("channel") in STATUS_FLOWS):
-    payment_flow = decision["scenarios"] if callbacks_only else list(STATUS_FLOWS[answers["channel"]])
+  elif followup_only or (topic == "payment" and answers.get("channel") in STATUS_FLOWS):
+    payment_flow = decision["scenarios"] if followup_only else list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
   if topic == "messaging" and answers.get("recipient") == "follower" and not set(decision["scenarios"]) <= catalog.keys():
@@ -691,8 +693,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         step["compatibility"]["strategy"] in ("adapt", "bindingRequired") for step in steps):
       notes.append("登录或支付组件需要适配，请单独核对账号装配及实际 SDK，勿直接合并单账号收款模板")
       payment_flow = []
-  if (callbacks_only or topic == "messaging") and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
-    scope = "支付和退款回调" if callbacks_only else "商户回调和用户消息"
+  if (followup_only or topic == "messaging") and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
+    scope = {"direct-callbacks": "支付和退款回调", "direct-refund-followup": "退款查询和退款通知"}.get(
+      answers.get("merchant"), "商户回调和用户消息")
     notes.append(f"所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证{scope}")
     payment_flow = []
   if not all(available(root, name) for name in payment_flow):

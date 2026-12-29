@@ -534,6 +534,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertNotIn("WX_PAY_NOTIFY_URL", main)
     query_test, = [row for row in followups["files"] if row["path"].endswith("/PayOrderQueryTest.java")]
     self.assertIn("verify(pay, never()).createOrderV3", query_test["content"])
+    intent = await self.call(session, "search_capability", query="退款查询和回调")
+    self.assertEqual(intent["answers"], {"merchant": "direct-refund-followup"})
+    pair = ["pay-refund-query", "pay-refund-notify"]
+    self.assertEqual([row["id"] for row in intent["matches"]], pair)
+    followup = await self.call(session, "plan_integration", topic=intent["topic"], answers=intent["answers"])
+    self.assertEqual(followup["steps"][0]["template"]["scenarios"], pair)
     refund = await self.call(session, "plan_integration", topic="按商户订单号查询退款", answers={})
     self.assertIn("out_refund_no", refund["question"])
     self.assertEqual(list(refund["choices"]), ["pay-refund-query"])

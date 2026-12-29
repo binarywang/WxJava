@@ -1603,6 +1603,27 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("configurationExample", item)
       self.assertEqual(item["unconfirmedKeys"], ["wx.pay.notify-url"])
 
+  def test_existing_refund_query_and_notification_skip_submission(self):
+    expected = ["pay-refund-query", "pay-refund-notify"]
+    explicit = plan(ROOT, None, None, "payment", {"merchant": "direct-refund-followup"})
+    for phrase in ("退款查询和回调", "查退款和退款通知", "已有退款，只接查询和退款通知",
+                   "已有退款，只查退款和接收退款通知", "微信支付 V3 退款通知与退款状态查询", "查询退款进度并接收退款结果通知"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertEqual(result, explicit)
+        self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+        for step in result["steps"]:
+          self.assertEqual(step["template"]["scenarios"], expected)
+    for phrase in ("退款查询或退款通知", "退款查询还是回调？", "退款通知或者查询"):
+      self.assertEqual(list(plan(ROOT, None, None, phrase, {})["choices"]), expected)
+    for phrase in ("退款查询和通知用户", "申请退款、查询退款和退款通知",
+                   "小店退款查询和退款通知", "不需要退款查询和退款通知"):
+      self.assertNotEqual(plan(ROOT, None, None, phrase, {}), explicit)
+    for phrase in ("服务商退款查询和通知", "V2 退款查询和回调"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "退款查询和回调", {"merchant": "direct-callbacks"})
+
   def test_older_guide_cannot_turn_a_refund_followup_into_submission(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
@@ -1613,7 +1634,7 @@ class IntegrationTests(unittest.TestCase):
       next(row for row in data["capabilities"] if row["id"] == "pay-refund")["aliases"].append("微信退款")
       data["clarifications"] = [row for row in data["clarifications"] if "退款" not in row["aliases"]]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for topic in ("微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query",
+      for topic in ("退款查询和回调", "微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query",
                     "小程序支付退款查询", "按商户订单号查询退款", "按 out_refund_no 查询"):
         with self.assertRaisesRegex(ValueError, "所选版本"):
           plan(root, None, None, topic, {})
