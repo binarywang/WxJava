@@ -4,7 +4,6 @@
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [微信小店订单发货](scenarios/store-delivery.md) | [store](configuration.md#store) | `getOrderService().deliveryOrder` |
 | [微信小店售后查询](scenarios/store-after-sale.md) | [store](configuration.md#store) | `getAfterSaleService().get` |
 | [Redis 共享公众号令牌](scenarios/shared-redis.md) | [mp](configuration.md#mp) | `WxMpRedisConfigImpl` |
 | [公众号多账号选择](scenarios/multi-account.md) | [mp](configuration.md#mp) | `setMultiConfigStorages / switchover` |

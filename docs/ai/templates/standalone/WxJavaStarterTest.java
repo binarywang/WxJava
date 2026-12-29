@@ -150,6 +150,12 @@ public class WxJavaStarterTest {
       return mock(StoreProductService.Catalog.class);
     }
     // </store-product>
+    // <store-delivery>
+    @Bean
+    public StoreDeliveryService.Shipments storeShipments() {
+      return mock(StoreDeliveryService.Shipments.class);
+    }
+    // </store-delivery>
     // <store-order>
     @Bean
     public StoreOrderService.Snapshots storeSnapshots() {
@@ -430,6 +436,9 @@ public class WxJavaStarterTest {
       // <store-product>
       assertNotNull(context.getBean(StoreProductController.class));
       // </store-product>
+      // <store-delivery>
+      assertNotNull(context.getBean(StoreDeliveryController.class));
+      // </store-delivery>
       // <store-order>
       assertNotNull(context.getBean(StoreOrderController.class));
       // </store-order>

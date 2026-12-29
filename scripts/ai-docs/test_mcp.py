@@ -316,7 +316,7 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     product = await self.call(session, "plan_integration", topic="小店 SKU 比价", answers={})
     self.assertEqual(product["steps"][0]["template"]["path"], "templates/store-product")
     combined_store = await self.call(session, "get_example", scenario="store-product",
-                                     include_scenarios=["store-order"], template="all")
+                                     include_scenarios=["store-order", "store-delivery"], template="all")
     self.assertEqual(combined_store["starters"], ["wx-java-store-spring-boot-starter"])
     self.assertEqual(sum(row["role"] == "config" for row in combined_store["files"]), 1)
     order = await self.call(session, "plan_integration", topic="查询小店订单", answers={})

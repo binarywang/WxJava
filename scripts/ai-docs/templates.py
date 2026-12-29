@@ -31,6 +31,7 @@ TEMPLATES = {
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
   "store-product": ("store", "StoreProduct", "实现 Catalog，核对操作人和店铺的草稿读取权限，按平台 SKU ID 比较线上与草稿售价，返回分差前复核映射版本"),
+  "store-delivery": ("store", "StoreDelivery", "实现 Shipments，按店铺和操作人加载自寄批次，原子预留可发量和运单，结果不明时保留预留并回查"),
   "store-order": ("store", "StoreOrder", "实现 Snapshots，从店铺授权记录取得字符串订单号，请求脱敏，事务内复核归属并仅保存更新的订单状态"),
   "open-miniapp": ("open", "OpenMiniapp", "实现 Grants，按会话和业务链接选择授权小程序，按映射版本隔离正式版码缓存，读写时复核租户和生成权限"),
   "open-mp": ("open", "OpenMp", "实现 Directory，按登录会话核对平台、租户和公众号菜单读取权限，查询后再次检查授权版本，只展示按钮名称"),

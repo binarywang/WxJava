@@ -655,9 +655,10 @@
       "module": "store",
       "aliases": [
         "微信小店发货",
-        "小店订单发货"
+        "小店订单发货",
+        "小店自寄发货"
       ],
-      "requires": "小店订单可发货且有包裹明细",
+      "requires": "小店自寄快递，需具备发货权限、包裹明细、可发量和持久化预留",
       "guide": "scenarios/store-delivery.md"
     },
     {

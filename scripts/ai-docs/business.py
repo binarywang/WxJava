@@ -236,7 +236,8 @@ RULES = {
           "其他店铺不能查单，重复查询和晚到的历史快照不覆盖最新状态。"),
   )),
   "store-delivery": ("deliveryOrder", (
-    Check("delivery_limit", ("getOrder", "storeOrderId", "setDeliveryId", "setWaybillId", "setProductInfos"),
+    Check("delivery_limit", ("getOrder", "storeOrderId", "setDeliveryId", "setWaybillId", "setProductInfos",
+                             "getProductCnt", "getOnAfterSaleOrderCnt", "reserve"),
           "按订单和售后状态核对可发数量，逐包关联商品、物流公司和运单，记录已提交批次。",
           "两次部分发货的累计数量不超过可发数量，重复点击不重复提交。"),
   )),

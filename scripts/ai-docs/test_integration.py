@@ -808,6 +808,12 @@ class IntegrationTests(unittest.TestCase):
     for phrase in ("微信小店订单列表", "微信小店订单回调", "取消微信小店订单", "微信小店订单批量导出"):
       with self.subTest(phrase=phrase), self.assertRaises(ValueError):
         plan(ROOT, None, None, phrase, {})
+    for phrase in ("微信小店订单发货", "微信小店自寄发货"):
+      step, = plan(ROOT, None, None, phrase, {})["steps"]
+      self.assertEqual(step["template"]["path"], "templates/store-delivery")
+    for phrase in ("取消微信小店订单发货", "微信小店发货通知", "微信小店发货无需物流"):
+      with self.subTest(phrase=phrase), self.assertRaises(ValueError):
+        plan(ROOT, None, None, phrase, {})
     for phrase, name in (("微信小店订单发货", "store-delivery"), ("微信小店订单售后查询", "store-after-sale")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["steps"][0]["scenario"], name)
 
@@ -3169,7 +3175,7 @@ class SendTest {
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
           elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
             self.assertEqual(kinds, {"never"})
-          elif scenario in ("miniapp-code", "open-miniapp") and method in candidate["methods"][1:3]:
+          elif scenario in ("miniapp-code", "open-miniapp", "store-delivery") and method in candidate["methods"][1:3]:
             self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
@@ -3202,6 +3208,8 @@ class SendTest {
         if scenario in ("pay-native", "pay-h5", "pay-app"):
           self.assertTrue({"pay_channel", "order_amount"} <= checks)
           self.assertNotIn("jsapi_payer", checks)
+        if scenario == "store-delivery":
+          self.assertIn("delivery_limit", checks)
         if scenario == "store-product":
           self.assertIn("product_snapshot", checks)
         if scenario == "store-order":
@@ -3477,6 +3485,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "store-delivery": "StoreDeliveryService.Shipments",
              "store-product": "StoreProductService.Catalog",
              "store-order": "StoreOrderService.Snapshots",
              "open-miniapp": "OpenMiniappService.Grants",
