@@ -14,6 +14,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.G
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.GET_SUB_BANK_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.GET_WITHDRAW_DETAIL_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.GET_WITHDRAW_LIST_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.LIST_ORDER_FLOW_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.SET_BANK_ACCOUNT_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Fund.WITHDRAW_URL;
 
@@ -27,6 +28,8 @@ import com.binarywang.wxjava.store.bean.fund.BalanceInfoResponse;
 import com.binarywang.wxjava.store.bean.fund.FlowListResponse;
 import com.binarywang.wxjava.store.bean.fund.FundsFlowResponse;
 import com.binarywang.wxjava.store.bean.fund.FundsListParam;
+import com.binarywang.wxjava.store.bean.fund.OrderFlowListParam;
+import com.binarywang.wxjava.store.bean.fund.OrderFlowListResponse;
 import com.binarywang.wxjava.store.bean.fund.WithdrawDetailResponse;
 import com.binarywang.wxjava.store.bean.fund.WithdrawListParam;
 import com.binarywang.wxjava.store.bean.fund.WithdrawListResponse;
@@ -41,8 +44,11 @@ import com.binarywang.wxjava.store.bean.fund.bank.BranchInfoResponse;
 import com.binarywang.wxjava.store.bean.fund.bank.BranchSearchParam;
 import com.binarywang.wxjava.store.bean.fund.qrcode.QrCheckResponse;
 import com.binarywang.wxjava.store.bean.fund.qrcode.QrCodeResponse;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 
 /**
@@ -164,5 +170,44 @@ public class WxStoreFundServiceImpl implements WxStoreFundService {
     String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", String.valueOf(qrcodeTicket)).toString();
     String resJson = shopService.post(CHECK_QRCODE_URL, reqJson);
     return ResponseUtils.decode(resJson, QrCheckResponse.class);
+  }
+
+  @Override
+  public OrderFlowListResponse listOrderFlow(OrderFlowListParam param) throws WxErrorException {
+    if (param == null || param.getOrderSettleState() == null) {
+      throw new IllegalArgumentException("param与orderSettleState不能为空");
+    }
+    OrderFlowListParam.PaginationInfo page = param.getPaginationInfo();
+    if (page != null) {
+      if (page.getLimit() == null || page.getLimit() < 1 || page.getLimit() > 100) {
+        throw new IllegalArgumentException("paginationInfo.limit必须在1到100之间");
+      }
+      if (page.getOffset() != null && page.getOffset() < 0) {
+        throw new IllegalArgumentException("paginationInfo.offset不能为负数");
+      }
+    }
+    OrderFlowListParam.TimeRange timeRange = param.getOrderCreateTimeRange();
+    if (timeRange != null) {
+      if (timeRange.getBegin() != null && timeRange.getBegin() < 0L) {
+        throw new IllegalArgumentException("orderCreateTimeRange.begin不能为负数");
+      }
+      if (timeRange.getEnd() != null && timeRange.getEnd() < 0L) {
+        throw new IllegalArgumentException("orderCreateTimeRange.end不能为负数");
+      }
+      if (timeRange.getBegin() != null && timeRange.getEnd() != null && timeRange.getEnd() < timeRange.getBegin()) {
+        throw new IllegalArgumentException("orderCreateTimeRange.end不能小于begin");
+      }
+    }
+    try {
+      String reqJson = JsonUtils.encode(param);
+      String resJson = (String) shopService.executeWithoutLog(
+        SimplePostRequestExecutor.create(shopService), LIST_ORDER_FLOW_URL, reqJson);
+      OrderFlowListResponse decoded = JsonUtils.decodeWithoutLog(resJson, OrderFlowListResponse.class);
+      return decoded == null ? ResponseUtils.internalError(OrderFlowListResponse.class) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

@@ -597,6 +597,8 @@ public class WxStoreApiUrlConstants {
     String GET_QRCODE_URL = "https://api.weixin.qq.com/shop/funds/qrcode/get";
     /** 查询扫码状态 */
     String CHECK_QRCODE_URL = "https://api.weixin.qq.com/shop/funds/qrcode/check";
+    /** 查询订单流水列表 */
+    String LIST_ORDER_FLOW_URL = "https://api.weixin.qq.com/channels/ec/funds/listorderflow";
   }
 
   /** 代发管理相关接口 */

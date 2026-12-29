@@ -8,6 +8,8 @@ import com.binarywang.wxjava.store.bean.fund.BalanceInfoResponse;
 import com.binarywang.wxjava.store.bean.fund.FlowListResponse;
 import com.binarywang.wxjava.store.bean.fund.FundsFlowResponse;
 import com.binarywang.wxjava.store.bean.fund.FundsListParam;
+import com.binarywang.wxjava.store.bean.fund.OrderFlowListParam;
+import com.binarywang.wxjava.store.bean.fund.OrderFlowListResponse;
 import com.binarywang.wxjava.store.bean.fund.WithdrawDetailResponse;
 import com.binarywang.wxjava.store.bean.fund.WithdrawListResponse;
 import com.binarywang.wxjava.store.bean.fund.WithdrawSubmitResponse;
@@ -186,4 +188,18 @@ public interface WxStoreFundService {
    * @throws WxErrorException 异常
    */
   QrCheckResponse checkQrStatus(String qrcodeTicket) throws WxErrorException;
+
+  /**
+   * 查询订单流水列表.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/funds/funds/api_listorderflow.html">查询订单流水列表</a>
+   * </p>
+   *
+   * @param param 查询参数
+   * @return 订单流水列表响应
+   * @throws WxErrorException 异常
+   */
+  default OrderFlowListResponse listOrderFlow(OrderFlowListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("listOrderFlow is not implemented");
+  }
 }
