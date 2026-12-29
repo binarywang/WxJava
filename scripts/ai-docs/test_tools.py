@@ -21,6 +21,32 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_template_checker_resolves_missing_matching_jackson_core(self):
+    from check_templates import complete_jackson_classpath
+    with tempfile.TemporaryDirectory() as tmp:
+      cache = Path(tmp)
+      deps = ["/deps/jackson-databind-2.18.4.jar"]
+      core = cache / "jackson-core-2.18.4.jar"
+      def copy(*args, **kwargs):
+        core.touch()
+      with patch("check_templates.subprocess.run", side_effect=copy) as run:
+        self.assertEqual(complete_jackson_classpath(deps, cache, "mvn", "pom.xml", "5.3.39"),
+                         [*deps, str(core)])
+        self.assertIn("-Dartifact=com.fasterxml.jackson.core:jackson-core:2.18.4", run.call_args.args[0])
+        self.assertEqual(complete_jackson_classpath(deps, cache, "mvn", "pom.xml", "5.3.39"),
+                         [*deps, str(core)])
+        run.assert_called_once()
+
+  def test_template_checker_preserves_existing_jackson_core(self):
+    from check_templates import complete_jackson_classpath
+    with tempfile.TemporaryDirectory() as tmp:
+      cache = Path(tmp)
+      deps = ["/deps/jackson-databind-2.18.4.jar", "/deps/jackson-core-2.18.11.jar"]
+      with patch("check_templates.subprocess.run") as run:
+        self.assertEqual(complete_jackson_classpath(deps, cache, "mvn", "pom.xml", "5.3.39"), deps)
+        self.assertEqual(complete_jackson_classpath([], cache, "mvn", "pom.xml", "5.3.39"), [])
+        run.assert_not_called()
+
   def test_links_require_exact_directory_and_file_names(self):
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
       docs = Path(tmp).relative_to(ROOT)
