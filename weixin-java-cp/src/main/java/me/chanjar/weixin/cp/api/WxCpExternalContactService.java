@@ -1330,8 +1330,8 @@ public interface WxCpExternalContactService {
    * <a href="https://developer.work.weixin.qq.com/document/path/97297#%E7%BC%96%E8%BE%91%E8%8E%B7%E5%AE%A2%E9%93%BE%E6%8E%A5">文档地址</a>
    * </pre>
    *
-   * @param wxCpCustomerAcquisitionRequest 编辑链接请求
-   * @return 编辑链接详情
+   * @param wxCpCustomerAcquisitionRequest 须指定链接ID，传入的range和priority_option分别覆盖原配置
+   * @return 更新结果
    * @throws WxErrorException the wx error exception
    */
   WxCpBaseResp customerAcquisitionUpdate(WxCpCustomerAcquisitionRequest wxCpCustomerAcquisitionRequest) throws WxErrorException;

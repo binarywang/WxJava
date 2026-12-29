@@ -81,4 +81,20 @@ public class WxCpCustomerAcquisitionLinkTest {
     assertEquals(service.customerAcquisitionLinkCreate(request).getLink().getLinkId(), "new");
     assertEquals(range.getDepartmentList().get(0), "3");
   }
+
+  @Test
+  public void customerAcquisitionUpdate() throws Exception {
+    WxCpCustomerAcquisitionRequest request = new WxCpCustomerAcquisitionRequest();
+    request.setLinkId("link");
+    WxCpCustomerAcquisitionInfo.PriorityOption priority = new WxCpCustomerAcquisitionInfo.PriorityOption();
+    priority.setPriorityType(1);
+    request.setPriorityOption(priority);
+    request.setMarkSource(false);
+    when(cp.post(eq(HOST + "/cgi-bin/externalcontact/customer_acquisition/update_link"), anyString())).thenAnswer(call -> {
+      assertEquals(json(call.getArgument(1, String.class)), json(
+        "{\"link_id\":\"link\",\"priority_option\":{\"priority_type\":1},\"mark_source\":false}"));
+      return "{\"errcode\":0}";
+    });
+    assertEquals(service.customerAcquisitionUpdate(request).getErrcode().longValue(), 0L);
+  }
 }
