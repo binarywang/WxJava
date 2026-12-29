@@ -152,7 +152,9 @@ python3 -B scripts/ai-docs/wxjava.py plan '已有小程序 OpenID，只接 JSAPI
 
 境内普通商户 V3 要接入完整收款流程时，可直接说“PC 网站扫码支付，出码、查单和通知”。工具会按下单、只读查单、接收支付通知的顺序返回 `template.scenarios`，可按 [Native 组合示例](templates/README.md#native-扫码支付)一次导出。对应的向导参数是 `{"topic":"payment","answers":{"merchant":"direct","channel":"native-query","refund":"no","sharing":"no"}}`。已有下单系统时改用 `channel=existing`，保留原下单逻辑。
 
-需要退款时，用 `payment` 向导明确指定范围。`refund=yes` 在收款步骤后追加申请退款，`refund=full` 还追加退款查询和退款通知。各步骤的 `template.scenarios` 与核对单的“组合导出”列出同一份完整清单。例如下面的命令规划六个场景。换成 `channel=existing` 时省去下单，沿用原有支付通知地址。缺少模板、账号装配不匹配或接口需要适配时，先看 `notes` 和各步骤的 `compatibility`，逐项核对后再合并。
+需要退款时，可说“PC 网站扫码支付，出码、查单和通知，普通商户 V3，申请退款、查询退款和退款通知，不分账”。用逗号分隔附加选项。若省略“不分账”，工具会保留渠道和退款范围并询问是否分账。继续使用原需求，合并返回的 `answers` 和新答案。也可用 `payment` 向导明确指定范围。
+
+`refund=yes` 在收款步骤后追加申请退款，`refund=full` 还追加退款查询和退款通知。各步骤的 `template.scenarios` 与核对单的“组合导出”列出同一份完整清单。例如下面的命令规划六个场景。换成 `channel=existing` 时省去下单，沿用原有支付通知地址。缺少模板、账号装配不匹配或接口需要适配时，先看 `notes` 和各步骤的 `compatibility`，逐项核对后再合并。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py plan payment \

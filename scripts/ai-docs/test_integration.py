@@ -344,6 +344,39 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付交易结果通知", "pay-notify")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
 
+  def test_status_checkout_retains_declared_refund_and_sharing_choices(self):
+    from wxjava import search
+    for prefix, channel in (("Native 下单、查单和支付回调", "native-query"),
+                            ("微信 APP 支付，下单、查单和通知", "app-query"),
+                            ("微信外 H5 下单、查单和回调", "h5-query"),
+                            ("微信内 H5 支付，下单、查单和通知", "jsapi-query"),
+                            ("已有扫码支付，只接查单和通知", "existing")):
+      with self.subTest(channel=channel):
+        self.assertEqual(plan(ROOT, None, None, prefix + "，不退款，不分账", {}),
+                         plan(ROOT, None, None, prefix, {}))
+        request = prefix + "，申请退款、查询退款和退款通知"
+        question = plan(ROOT, None, None, request, {})
+        self.assertEqual(question["id"], "merchant")
+        self.assertEqual(question["channelHint"], channel)
+        self.assertEqual(question["answers"], {"refund": "full"})
+        pending = plan(ROOT, None, None, request, {"merchant": "direct"})
+        self.assertEqual(pending["id"], "sharing")
+        answers = dict(merchant="direct", channel=channel, refund="full", sharing="no")
+        self.assertEqual(pending["answers"], {k: v for k, v in answers.items() if k != "sharing"})
+        complete = request + "，普通商户 V3，不分账"
+        expected = plan(ROOT, None, None, "payment", answers)
+        self.assertEqual(plan(ROOT, None, None, complete, {}), expected)
+        self.assertEqual([row["id"] for row in search(complete)["matches"]],
+                         [step["scenario"] for step in expected["steps"]])
+        self.assertEqual(plan(ROOT, None, None, request, answers), expected)
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, request + "，不退款", {})
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, request, {"channel": "miniapp"})
+    for request in ("Native 下单、查单或通知", "服务商 Native 下单、查单和回调",
+                    "扫码支付出码、查单和通知用户", "Native 下单、查单和回调，退款查询"):
+      self.assertNotIn("channelHint", search(request + "，需要退款，不分账"))
+
   def test_payment_export_keeps_selected_refunds_across_channels(self):
     channels = {
       "native": ["pay-native"], "h5": ["pay-h5"], "app": ["pay-app"],

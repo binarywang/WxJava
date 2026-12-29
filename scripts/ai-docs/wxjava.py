@@ -635,9 +635,9 @@ BOUND_CHECKOUT = re.compile(
   r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:支付)?(?:成功|结果|异步)?(?:通知|回调))?")
 
 
-def checkout_intent(text, capabilities):
+def checkout_intent(text, capabilities, root):
   """Only consume complete trailing choices, never a refund lookup or notification fragment."""
-  if "支付" not in text and "jsapi" not in text and not ("已有" in text and "下单" in text):
+  if not re.search(r"支付|jsapi|下单|查单", text):
     return None
   clauses = re.split(r"[，,；;]", text.rstrip("。！!"))
   options = []
@@ -664,6 +664,16 @@ def checkout_intent(text, capabilities):
     channel = "jsapi-bound"
   elif checkout:
     channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
+  elif options and "查" in request and re.search(r"通知|回调", request):
+    # Reuse the status router on the prefix after removing every trailing option.
+    # Do not inherit its implicit no-refund and no-sharing defaults.
+    base = search(request, root, _skip_checkout=True)
+    channel = base.get("answers", {}).get("channel")
+    if channel not in STATUS_FLOWS:
+      return None
+    # Explicit exclusions alone preserve the plain collection-only plan.
+    if all(option and set(option.values()) == {"no"} for option in options):
+      return base
   else:
     # Do not collapse a mixed client or an unresolved merchant clause into a login-only plan.
     if "openid" in request and re.search(rf"{CHECKOUT_OPENID}{CHECKOUT_ACTION}(?=，|$)", request):
@@ -687,8 +697,8 @@ def checkout_intent(text, capabilities):
     choices = decision["choices"]
     choices.pop("direct-callbacks", None)
     choices.pop("direct-refund-followup", None)
-    candidates = ["pay-jsapi", "pay-notify"]
-    if not bound:
+    candidates = list(STATUS_FLOWS.get(channel, ("pay-jsapi", "pay-notify")))
+    if checkout and not bound:
       candidates.insert(0, "miniapp-login" if channel == "miniapp" else "mp-oauth")
     return {**result, "id": decision["id"], "question": decision["question"], "choices": choices,
             "candidates": candidates}
@@ -698,7 +708,7 @@ def checkout_intent(text, capabilities):
   return {**result, "matches": [catalog[name] for name in decision["scenarios"]]}
 
 
-def search(query, root=ROOT):
+def search(query, root=ROOT, *, _skip_checkout=False):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
   if (re.search(r"反向代理|入站代理|回调代理", original)
@@ -718,9 +728,10 @@ def search(query, root=ROOT):
     if not rows:
       raise ValueError("所选版本缺少分账查询指南，请核对 profitSharingQueryV3，勿重新下单")
     return {"matches": rows}
-  checkout = checkout_intent(original, data["capabilities"])
-  if checkout:
-    return checkout
+  if not _skip_checkout:
+    checkout = checkout_intent(original, data["capabilities"], root)
+    if checkout:
+      return checkout
   original, excluded = EXCLUDED_PAY_OPTIONS.subn("", original)
   if excluded and not original.strip("，,。；;"):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}

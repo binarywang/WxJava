@@ -454,11 +454,11 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if checkout_channel:
     inferred = topic["answers"]
     if any(key in answers and answers[key] != value for key, value in inferred.items()):
-      raise ValueError("登录后支付需求与向导答案冲突，请核对商户模式、退款和分账选择")
+      raise ValueError("支付需求与向导答案冲突，请核对商户模式、退款和分账选择")
     answers = {**inferred, **answers}
     if (answers.get("merchant") in ("direct-callbacks", "direct-refund-followup")
         or answers.get("channel", checkout_channel) != checkout_channel):
-      raise ValueError("支付入口与登录后下单需求冲突，请核对登录应用和支付渠道")
+      raise ValueError("支付入口与原需求冲突，请核对商户模式和支付渠道")
     if answers.get("merchant") == "direct":
       answers["channel"] = checkout_channel
     elif answers.get("merchant") in ("partner", "legacy", "global"):

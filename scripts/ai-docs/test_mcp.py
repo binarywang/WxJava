@@ -350,6 +350,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     files = {Path(item["path"]).name: item["content"] for item in native["files"]}
     self.assertIn("TradeTypeEnum.NATIVE", files["PayNativeService.java"])
     full = await self.call(session, "plan_integration", topic="payment", answers=dict(flow["answers"], refund="full"))
+    request = "PC 网站扫码支付，出码、查单和通知，申请退款、查询退款和退款通知，普通商户 V3"
+    pending = await self.call(session, "plan_integration", topic=request, answers={})
+    self.assertEqual(pending["id"], "sharing")
+    self.assertEqual(await self.call(session, "plan_integration", topic=request,
+                                     answers=dict(pending["answers"], sharing="no")), full)
     combined = full["steps"][0]["template"]["scenarios"]
     self.assertEqual(combined, expected + ["pay-refund", "pay-refund-query", "pay-refund-notify"])
     exported = await self.call(session, "get_example", scenario=combined[0], include_scenarios=combined[1:],
