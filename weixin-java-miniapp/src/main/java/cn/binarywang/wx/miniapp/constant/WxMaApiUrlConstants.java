@@ -1181,6 +1181,9 @@ public class WxMaApiUrlConstants {
     String CANCEL_ORDER = "https://api.weixin.qq.com/cgi-bin/express/intracity/cancelorder";
 
     String GET_CITY = "https://api.weixin.qq.com/cgi-bin/express/intracity/getcity";
+
+    /** 同城配送沙箱模拟回调接口。 */
+    String MOCK_NOTIFY = "https://api.weixin.qq.com/cgi-bin/express/intracity/mocknotify";
   }
 
   /**

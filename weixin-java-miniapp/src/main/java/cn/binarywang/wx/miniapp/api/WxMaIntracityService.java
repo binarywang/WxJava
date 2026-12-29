@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.intractiy.*;
 import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -83,4 +84,19 @@ public interface WxMaIntracityService {
    * @param serviceTransId 运力ID，传NULL则返回所有
    */
   List<WxMaTransCity> getCity(String serviceTransId) throws WxErrorException;
+
+  /**
+   * 沙箱环境模拟回调订单状态变化通知。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/weixin-express/same_city_distribution/api_intracity_mocknotify.html">模拟回调接口</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/intracity/mocknotify?access_token=ACCESS_TOKEN
+   *
+   * @param request 模拟回调请求参数（wxOrderId 或 wxStoreId + storeOrderId，及 orderStatus）
+   * @return 微信基础响应结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse mockNotify(WxMaIntracityMockNotifyRequest request)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持同城配送模拟回调接口");
+  }
 }

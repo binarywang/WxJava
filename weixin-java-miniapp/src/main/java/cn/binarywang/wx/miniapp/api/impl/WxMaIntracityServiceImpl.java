@@ -5,7 +5,9 @@ import static me.chanjar.weixin.common.api.WxConsts.ERR_CODE;
 
 import cn.binarywang.wx.miniapp.api.WxMaIntracityService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.intractiy.*;
+import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
@@ -273,5 +275,13 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
     JsonObject jsonObject = gson.fromJson(response, JsonObject.class);
     Type listType = new TypeToken<List<WxMaTransCity>>() {}.getType();
     return gson.fromJson(jsonObject.getAsJsonArray("support_list"), listType);
+  }
+
+  @Override
+  public WxMaBaseResponse mockNotify(WxMaIntracityMockNotifyRequest request)
+      throws WxErrorException {
+    String response = this.wxMaService.postWithSignature(Intracity.MOCK_NOTIFY, request);
+    checkStringResponse(response);
+    return WxMaGsonBuilder.create().fromJson(response, WxMaBaseResponse.class);
   }
 }
