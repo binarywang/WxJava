@@ -218,6 +218,7 @@
   },
   "weixin-java-open": {
     "me.chanjar.weixin.open.api.WxOpenComponentService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentService.java",
+    "me.chanjar.weixin.open.api.WxOpenComponentTcbService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbService.java",
     "me.chanjar.weixin.open.api.WxOpenFastMaService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenFastMaService.java",
     "me.chanjar.weixin.open.api.WxOpenMaAuthAndIcpService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaAuthAndIcpService.java",
     "me.chanjar.weixin.open.api.WxOpenMaAuthService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaAuthService.java",
@@ -227,6 +228,7 @@
     "me.chanjar.weixin.open.api.WxOpenMaPrivacyService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaPrivacyService.java",
     "me.chanjar.weixin.open.api.WxOpenMaService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaService.java",
     "me.chanjar.weixin.open.api.WxOpenMaShoppingOrdersService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaShoppingOrdersService.java",
+    "me.chanjar.weixin.open.api.WxOpenMaTcbService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaTcbService.java",
     "me.chanjar.weixin.open.api.WxOpenMinishopGoodsService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMinishopGoodsService.java",
     "me.chanjar.weixin.open.api.WxOpenMinishopService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMinishopService.java",
     "me.chanjar.weixin.open.api.WxOpenMpService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMpService.java",

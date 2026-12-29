@@ -63,6 +63,12 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   private static final Gson DEFAULT_GSON = new Gson();
   private final WxOpenService wxOpenService;
+  private final WxOpenComponentTcbService tcbService = new WxOpenComponentTcbServiceImpl(this);
+
+  @Override
+  public WxOpenComponentTcbService getTcbService() {
+    return tcbService;
+  }
 
   @Override
   public WxOpenMpService getWxMpServiceByAppid(String appId) {

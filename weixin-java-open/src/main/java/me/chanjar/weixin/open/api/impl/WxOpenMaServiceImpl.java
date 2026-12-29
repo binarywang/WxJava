@@ -62,6 +62,8 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   private final WxOpenMaEmbeddedService embeddedService;
   @Getter
   private final WxOpenMaAuthAndIcpService authAndIcpService;
+  @Getter
+  private final WxOpenMaTcbService tcbService;
 
   public WxOpenMaServiceImpl(WxOpenComponentService wxOpenComponentService, String appId, WxMaConfig wxMaConfig) {
     this.wxOpenComponentService = wxOpenComponentService;
@@ -74,6 +76,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     this.shoppingOrdersService = new WxOpenMaShoppingOrdersServiceImpl(this);
     this.embeddedService = new WxOpenMaEmbeddedServiceImpl(this);
     this.authAndIcpService = new WxOpenMaAuthAndIcpServiceImpl(this);
+    this.tcbService = new WxOpenMaTcbServiceImpl(this);
     initHttp();
   }
 

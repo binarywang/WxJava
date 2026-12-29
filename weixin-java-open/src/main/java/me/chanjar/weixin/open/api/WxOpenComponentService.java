@@ -1324,4 +1324,13 @@ public interface WxOpenComponentService {
   default WxOpenAmsShareRatioResult getDefaultAmsShareRatio(String appId) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持查询分账比例");
   }
+
+  /**
+   * 获取第三方平台批量代云开发与云托管批处理服务.
+   *
+   * @return 第三方平台云开发批处理服务
+   */
+  default WxOpenComponentTcbService getTcbService() {
+    throw new UnsupportedOperationException("当前服务实现不支持第三方平台云开发批处理服务");
+  }
 }

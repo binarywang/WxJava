@@ -902,6 +902,15 @@ public interface WxOpenMaService extends WxMaService {
   WxOpenMaShoppingOrdersService getShoppingOrdersService();
 
   /**
+   * 代授权小程序云开发服务.
+   *
+   * @return 云开发服务
+   */
+  default WxOpenMaTcbService getTcbService() {
+    throw new UnsupportedOperationException("当前服务实现不支持代授权小程序云开发服务");
+  }
+
+  /**
    * 小程序审核 提审素材上传接口
    *
    * @return 结果
