@@ -47,7 +47,7 @@ public class PayH5Test {
     String h5Url = result.getPayInfo(TradeTypeEnum.H5, null, null, null);
     when(pay.createOrderV3(eq(TradeTypeEnum.H5), any())).thenReturn(h5Url);
     String response = mvc.perform(post(URL).requestAttr("verifiedPayerIp", client()).principal(() -> "buyer")
-        .param("total", "1").param("openid", "other")
+        .param("profit_sharing", "true").param("total", "1").param("openid", "other")
         .param("notifyUrl", "https://example.org/ignored").param("description", "ignored"))
         .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
         .andReturn().getResponse().getContentAsString();
@@ -64,6 +64,7 @@ public class PayH5Test {
     assertEquals(request.getValue().getAmount().getTotal().intValue(), 1259);
     assertEquals(request.getValue().getAmount().getCurrency(), "CNY");
     assertEquals(request.getValue().getNotifyUrl(), CALLBACK);
+    assertNull(request.getValue().getSettleInfo());
     assertNull(request.getValue().getPayer());
     verify(orders).recordIssued("merchant", "shop-1");
   }
@@ -144,5 +145,21 @@ public class PayH5Test {
     }
     verify(pay, times(links.length)).createOrderV3(eq(TradeTypeEnum.H5), any());
     verify(orders, never()).recordIssued(anyString(), anyString());
+  }
+
+  @Test
+  public void markProfitSharingFromServerOrderOnly() throws Exception {
+    WxPayService pay = mock(WxPayService.class, RETURNS_DEEP_STUBS);
+    PayH5Service.Orders orders = mock(PayH5Service.Orders.class);
+    MockMvc mvc = endpoint(pay, orders);
+    when(orders.claim("buyer", "shop-1", "merchant", "app"))
+        .thenReturn(new PayH5Service.Order("shop-1", 1259, "order", true));
+    when(pay.createOrderV3(eq(TradeTypeEnum.H5), any())).thenReturn(LINK);
+    mvc.perform(post(URL).requestAttr("verifiedPayerIp", client()).principal(() -> "buyer").param("profit_sharing", "false"))
+        .andExpect(status().isOk());
+    ArgumentCaptor<WxPayUnifiedOrderV3Request> request = ArgumentCaptor.forClass(WxPayUnifiedOrderV3Request.class);
+    verify(pay).createOrderV3(eq(TradeTypeEnum.H5), request.capture());
+    JsonObject json = new Gson().toJsonTree(request.getValue()).getAsJsonObject();
+    assertTrue(json.getAsJsonObject("settle_info").get("profit_sharing").getAsBoolean());
   }
 }

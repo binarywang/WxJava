@@ -41,7 +41,7 @@ public class PayJsapiTest {
     when(orders.claim("buyer", "shop-1", "merchant", "app"))
         .thenReturn(new PayJsapiService.Order(1259, "buyer-open", "order")).thenReturn(null);
     when(pay.createOrderV3(eq(TradeTypeEnum.JSAPI), any())).thenReturn(launch());
-    mvc.perform(post(URL).principal(() -> "buyer").param("total", "1").param("openid", "other")
+    mvc.perform(post(URL).principal(() -> "buyer").param("profit_sharing", "true").param("total", "1").param("openid", "other")
         .param("notifyUrl", "http://example.org/ignored"))
         .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"));
     mvc.perform(post(URL).principal(() -> "buyer")).andExpect(status().isConflict());
@@ -54,6 +54,7 @@ public class PayJsapiTest {
     assertEquals(request.getValue().getOutTradeNo(), "shop-1");
     assertEquals(request.getValue().getPayer().getOpenid(), "buyer-open");
     assertEquals(request.getValue().getNotifyUrl(), CALLBACK);
+    assertNull(request.getValue().getSettleInfo());
     verify(orders).recordPrepay("merchant", "shop-1", "mock");
   }
 
@@ -115,5 +116,21 @@ public class PayJsapiTest {
     }
     verify(pay, times(invalid.length)).createOrderV3(eq(TradeTypeEnum.JSAPI), any());
     verify(orders, never()).recordPrepay(anyString(), anyString(), anyString());
+  }
+
+  @Test
+  public void markProfitSharingFromServerOrderOnly() throws Exception {
+    WxPayService pay = mock(WxPayService.class, RETURNS_DEEP_STUBS);
+    PayJsapiService.Orders orders = mock(PayJsapiService.Orders.class);
+    MockMvc mvc = endpoint(pay, orders);
+    when(orders.claim("buyer", "shop-1", "merchant", "app"))
+        .thenReturn(new PayJsapiService.Order(1259, "buyer-open", "order", true));
+    when(pay.createOrderV3(eq(TradeTypeEnum.JSAPI), any())).thenReturn(launch());
+    mvc.perform(post(URL).principal(() -> "buyer").param("profit_sharing", "false"))
+        .andExpect(status().isOk());
+    ArgumentCaptor<WxPayUnifiedOrderV3Request> request = ArgumentCaptor.forClass(WxPayUnifiedOrderV3Request.class);
+    verify(pay).createOrderV3(eq(TradeTypeEnum.JSAPI), request.capture());
+    JsonObject json = new Gson().toJsonTree(request.getValue()).getAsJsonObject();
+    assertTrue(json.getAsJsonObject("settle_info").get("profit_sharing").getAsBoolean());
   }
 }

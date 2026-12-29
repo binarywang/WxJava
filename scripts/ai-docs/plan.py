@@ -17,7 +17,7 @@ if __package__:
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
-  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
+  from .templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
@@ -35,7 +35,7 @@ else:
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
-  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
+  from templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
@@ -505,6 +505,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     raise ValueError("所选版本缺少第三方平台授权或代调用指南，请核对实际 JAR 和授权方服务")
   payment_flow = []
   callbacks_only = topic == "payment" and answers.get("merchant") == "direct-callbacks"
+  sharing = topic == "payment" and answers.get("sharing") == "yes"
   identity_checkout = topic == "payment" and answers.get("channel") in ("miniapp", "wechat")
   if identity_checkout:
     payment_flow = decision["scenarios"]
@@ -536,6 +537,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   build = build or next(iter(builds), "")
   context = builds.get(build, {})
   notes = decision["notes"]
+  if sharing and answers.get("channel") == "existing":
+    notes.append("核对已有订单的 settle_info.profit_sharing，勿为补充分账标记重新下单")
   selected = {Path(build).parent: build} if build else {}
   scope = {}
   if include_builds is not None and not isinstance(include_builds, list):
@@ -633,8 +636,13 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       page = tenant_guide(page, item["artifact"])
     elif name == "multi-account":
       page = account_guide(page, item["artifact"])
+    sharing_order = sharing and name in PAY_CHECKOUT
+    if sharing_order:
+      code = template(root, name, "service")["files"][0]["content"] if available(root, name) else ""
+      if "setProfitSharing(true)" not in code or "request.setSettleInfo(" not in code:
+        raise ValueError(f"所选版本缺少 {name} 分账下单模板，请核对实际 JAR 和下单参数")
     secure_callback = name == "mp-message" and encrypted_mp
-    test = (preflight(root, local, name, template="main" if secure_callback else "",
+    test = (preflight(root, local, name, template="main" if secure_callback or sharing_order else "",
                       tenant_artifact=item["artifact"] or "", mp_encrypted=secure_callback)
             if verify and local else {"status": "unchecked"})
     examples = re.findall(r"^```java\n(.*?)^```$", page, re.M | re.S)
@@ -701,6 +709,12 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         step["template"]["mpEncrypted"] = True
         step["template"]["integration"] += "。使用 --mp-encrypted，保持 requireEncryption() 返回 true 并配置 wx.mp.aes-key"
         step["examples"] = []  # The guide's minimal snippet handles only plaintext.
+      if sharing and name in PAY_CHECKOUT:
+        step["template"]["profitSharing"] = True
+        step["template"]["integration"] += (
+          "。实现 Orders.claim 时按服务端订单决定是否分账，符合条件时返回 Order(..., true)，"
+          "核对请求中的 settle_info.profit_sharing，忽略客户端标记")
+        step["examples"] = []
       if name == "website-login":
         step["template"]["configurationExample"] = website_config
       package = evidence.get("packageSelection", {}).get("javaPackage")

@@ -160,6 +160,8 @@ def handoff(result, *, env_checklist=False):
         lines.append("- 可选 Spring MVC 模板。" + template["next"] + "。" + template["integration"])
       else:
         lines.append("- 模板待核对。" + template["next"])
+        if template.get("profitSharing"):
+          lines.append("- " + template["integration"])
     lines.append("- " + PREFLIGHT[step["preflight"]["status"]] + "。" + step["compatibility"]["next"])
     retry = step["compatibility"].get("adaptation")
     if retry and retry["status"] == "compiled":

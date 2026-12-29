@@ -25,8 +25,15 @@ public class PayNativeService {
     public final String orderNo;
     public final int cents;
     public final String description;
+    public final boolean profitSharing;
 
     public Order(String orderNo, int cents, String description) {
+      this(orderNo, cents, description, false);
+    }
+
+    // 仅从服务端已核准的订单读取分账标记。
+    public Order(String orderNo, int cents, String description, boolean profitSharing) {
+      this.profitSharing = profitSharing;
       this.orderNo = orderNo;
       this.cents = cents;
       this.description = description;
@@ -70,6 +77,11 @@ public class PayNativeService {
     amount.setTotal(order.cents);
     amount.setCurrency("CNY");
     request.setAmount(amount);
+    if (order.profitSharing) {
+      WxPayUnifiedOrderV3Request.SettleInfo settleInfo = new WxPayUnifiedOrderV3Request.SettleInfo();
+      settleInfo.setProfitSharing(true);
+      request.setSettleInfo(settleInfo);
+    }
     String codeUrl = pay.createOrderV3(TradeTypeEnum.NATIVE, request);
     if (blank(codeUrl)) {
       throw new WxPayException("缺少 Native 二维码链接，请先查单");

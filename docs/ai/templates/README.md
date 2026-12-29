@@ -336,3 +336,9 @@ MVN=mvn python3 -B scripts/ai-docs/check_templates.py --case pay-notify
 ```
 
 测试不会连接微信。真实签名、证书、后台回调配置、事务与线上路由需在获授权的环境单独验证。
+
+## 分账订单
+
+境内普通商户 V3 的 JSAPI、APP、H5 和 Native 模板默认省略 `settle_info`。确认商户权限后，在 `Orders.claim` 中按已授权的服务端订单决定是否分账。例如 JSAPI 返回 `new PayJsapiService.Order(cents, openId, description, true)`，其他三个渠道使用 `new Order(orderNo, cents, description, true)`。不要从客户端读取该标记。
+
+运行导出工程的 `markProfitSharingFromServerOrderOnly` 测试，核对序列化后的 `settle_info.profit_sharing` 为 `true`。普通订单测试同时检查客户端无法开启分账。模板只负责下单标记，实际分账需另行接入 `WxPayService.getProfitSharingService().profitSharingV3(...)`。

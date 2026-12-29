@@ -12,7 +12,7 @@
 python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付，境内普通商户 V3，不退款，不分账'
 ```
 
-明确需要申请退款时可写“需要退款”，需要完整流程时写“申请退款、查询退款和退款通知”。只查询已有退款或接收退款结果时，分别使用 `pay-refund-query` 或 `pay-refund-notify`。选择“需要分账”会保留核对提示，生成的收款模板不含分账实现。
+明确需要申请退款时可写“需要退款”，需要完整流程时写“申请退款、查询退款和退款通知”。只查询已有退款或接收退款结果时，分别使用 `pay-refund-query` 或 `pay-refund-notify`。选择“需要分账”时，按[收款模板](templates/README.md#分账订单)从服务端订单读取分账标记。预检会编译下单模板。已有订单只核对原下单参数。
 
 按 `template.scenarios` [导出并运行组合测试](templates/README.md#独立运行-mockmvc-测试)。公众号入口的首项是 `mp-oauth`，小程序入口的首项是 `miniapp-login`，随后均为 `pay-jsapi` 和 `pay-notify`。核实登录 AppID 与支付 AppID 一致，服务端按当前用户和 AppID 读取 OpenID。预支付成功不能作为入账依据。
 

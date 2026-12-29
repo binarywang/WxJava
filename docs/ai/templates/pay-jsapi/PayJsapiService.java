@@ -28,8 +28,15 @@ public class PayJsapiService {
     public final int cents;
     public final String openId;
     public final String description;
+    public final boolean profitSharing;
 
     public Order(int cents, String openId, String description) {
+      this(cents, openId, description, false);
+    }
+
+    // 仅从服务端已核准的订单读取分账标记。
+    public Order(int cents, String openId, String description, boolean profitSharing) {
+      this.profitSharing = profitSharing;
       this.cents = cents;
       this.openId = openId;
       this.description = description;
@@ -73,6 +80,11 @@ public class PayJsapiService {
     amount.setTotal(order.cents);
     amount.setCurrency("CNY");
     request.setAmount(amount);
+    if (order.profitSharing) {
+      WxPayUnifiedOrderV3Request.SettleInfo settleInfo = new WxPayUnifiedOrderV3Request.SettleInfo();
+      settleInfo.setProfitSharing(true);
+      request.setSettleInfo(settleInfo);
+    }
     WxPayUnifiedOrderV3Request.Payer payer = new WxPayUnifiedOrderV3Request.Payer();
     payer.setOpenid(order.openId);
     request.setPayer(payer);

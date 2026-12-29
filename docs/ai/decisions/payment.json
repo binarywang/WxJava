@@ -36,7 +36,7 @@
     },
     "sharing": {
       "question": "是否需要分账？",
-      "options": {"yes": ["需要", "!另查对应商户模式的分账接口和下单参数，确认权限后再确定实现。"], "no": ["不需要"]}
+      "options": {"yes": ["需要", "!先核实商户分账权限。下单标记不执行分账，后续分账需单独核对 WxPayService.getProfitSharingService().profitSharingV3(...)。"], "no": ["不需要"]}
     }
   },
   "next": {"channel": "refund", "refund": "sharing"},

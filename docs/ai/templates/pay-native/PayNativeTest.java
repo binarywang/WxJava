@@ -40,7 +40,7 @@ public class PayNativeTest {
     result.setCodeUrl(QR);
     String codeUrl = result.getPayInfo(TradeTypeEnum.NATIVE, null, null, null);
     when(pay.createOrderV3(eq(TradeTypeEnum.NATIVE), any())).thenReturn(codeUrl);
-    String response = mvc.perform(post(URL).principal(() -> "buyer").param("total", "1").param("openid", "other")
+    String response = mvc.perform(post(URL).principal(() -> "buyer").param("profit_sharing", "true").param("total", "1").param("openid", "other")
         .param("notifyUrl", "https://example.org/ignored").param("description", "ignored"))
         .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
         .andReturn().getResponse().getContentAsString();
@@ -57,6 +57,7 @@ public class PayNativeTest {
     assertEquals(request.getValue().getAmount().getTotal().intValue(), 1259);
     assertEquals(request.getValue().getAmount().getCurrency(), "CNY");
     assertEquals(request.getValue().getNotifyUrl(), CALLBACK);
+    assertNull(request.getValue().getSettleInfo());
     assertNull(request.getValue().getPayer());
     verify(orders).recordIssued("merchant", "shop-1");
   }
@@ -94,5 +95,21 @@ public class PayNativeTest {
         .andExpect(status().isBadGateway()).andExpect(content().string(""));
     verify(pay, times(2)).createOrderV3(eq(TradeTypeEnum.NATIVE), any());
     verify(orders, never()).recordIssued(anyString(), anyString());
+  }
+
+  @Test
+  public void markProfitSharingFromServerOrderOnly() throws Exception {
+    WxPayService pay = mock(WxPayService.class, RETURNS_DEEP_STUBS);
+    PayNativeService.Orders orders = mock(PayNativeService.Orders.class);
+    MockMvc mvc = endpoint(pay, orders);
+    when(orders.claim("buyer", "shop-1", "merchant", "app"))
+        .thenReturn(new PayNativeService.Order("shop-1", 1259, "order", true));
+    when(pay.createOrderV3(eq(TradeTypeEnum.NATIVE), any())).thenReturn(QR);
+    mvc.perform(post(URL).principal(() -> "buyer").param("profit_sharing", "false"))
+        .andExpect(status().isOk());
+    ArgumentCaptor<WxPayUnifiedOrderV3Request> request = ArgumentCaptor.forClass(WxPayUnifiedOrderV3Request.class);
+    verify(pay).createOrderV3(eq(TradeTypeEnum.NATIVE), request.capture());
+    JsonObject json = new Gson().toJsonTree(request.getValue()).getAsJsonObject();
+    assertTrue(json.getAsJsonObject("settle_info").get("profit_sharing").getAsBoolean());
   }
 }

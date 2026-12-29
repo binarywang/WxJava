@@ -94,6 +94,30 @@ class IntegrationTests(unittest.TestCase):
                    "小程序登录后仅接收支付通知", "小程序登录后下单", "小程序登录后支付成功发送订阅消息"):
       self.assertNotIn("channelHint", search(phrase))
 
+  def test_profit_sharing_checkout_uses_server_order_template(self):
+    for channel, scenario in (("miniapp", "pay-jsapi"), ("wechat", "pay-jsapi"), ("native", "pay-native"),
+                              ("h5", "pay-h5"), ("app", "pay-app")):
+      with self.subTest(channel=channel):
+        answers = dict(merchant="direct", channel=channel, refund="no", sharing="yes")
+        result = plan(ROOT, None, None, "payment", answers)
+        step = next(s for s in result["steps"] if s["scenario"] == scenario)
+        self.assertEqual(step["examples"], [])
+        self.assertTrue(step["template"]["profitSharing"])
+        self.assertIn("Order(..., true)", step["template"]["integration"])
+        self.assertIn("settle_info.profit_sharing", handoff(result)["markdown"])
+        ordinary = plan(ROOT, None, None, "payment", dict(answers, sharing="no"))
+        self.assertTrue(next(s for s in ordinary["steps"] if s["scenario"] == scenario)["examples"])
+    existing = plan(ROOT, None, None, "payment", dict(answers, channel="existing"))
+    self.assertEqual([s["scenario"] for s in existing["steps"]], ["pay-order-query", "pay-notify"])
+    self.assertIn("勿为补充分账标记重新下单", handoff(existing)["markdown"])
+    with patch("plan.template", return_value={"files": [{"content": ""}]}):
+      with self.assertRaisesRegex(ValueError, "分账下单模板"):
+        plan(ROOT, None, None, "payment", answers)
+    with tempfile.TemporaryDirectory() as tmp, patch("plan.preflight", return_value={"status": "failed"}) as check:
+      sdk = LocalSdk(fixture_classpath(Path(tmp)))
+      plan(ROOT, None, sdk, "小程序登录后支付，普通商户 V3，不退款，需要分账", {}, verify=True)
+      self.assertEqual([c.args[2] for c in check.call_args_list if c.kwargs["template"] == "main"], ["pay-jsapi"])
+
   def test_checkout_keeps_declared_options_and_asks_only_for_missing_choices(self):
     from wxjava import search
     for phrase, channel, refund, sharing in (

@@ -10,6 +10,8 @@
 
 ## 服务端调用
 
+下方示例用于普通订单。需要分账时使用[分账订单模板](../templates/README.md#分账订单)，由服务端决定下单标记，后续分账另行处理。
+
 ```java
 import com.github.binarywang.wxpay.bean.request.WxPayUnifiedOrderV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayUnifiedOrderV3Result;
