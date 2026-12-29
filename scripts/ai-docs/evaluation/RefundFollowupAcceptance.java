@@ -63,15 +63,30 @@ public final class RefundFollowupAcceptance {
     return RefundFollowupAdapter.accept(pay, refund, ID, RAW, TIME, "nonce", "mock-signature", "serial");
   }
 
+  private static void verifyQuery(WxPayService pay, Refund refund) throws WxPayException {
+    verify(pay).refundQueryV3(refund.refundNo);
+    verify(pay, atLeast(0)).getConfig();
+    verifyNoMoreInteractions(pay);
+    assertFalse(refund.confirmed());
+    clearInvocations(pay);
+  }
+
   private static void query(WxPayService pay, Refund refund) throws Exception {
+    for (String bad : new String[]{null, "", "   "}) {
+      expectThrows(IllegalArgumentException.class, () -> RefundFollowupAdapter.query(pay, refund, bad));
+      Refund missing = new Refund(refund.orderNo, refund.transaction, bad, refund.total, refund.cents);
+      expectThrows(IllegalArgumentException.class, () -> RefundFollowupAdapter.query(pay, missing, ID));
+      assertFalse(missing.confirmed());
+    }
+    verifyNoInteractions(pay);
+    assertFalse(refund.confirmed());
     for (String status : new String[]{"PROCESSING", "SUCCESS", "CLOSED", "ABNORMAL"}) {
       WxPayRefundQueryV3Result row = queryResult(refund);
       row.setStatus(status);
       when(pay.refundQueryV3(refund.refundNo)).thenReturn(row);
       assertEquals(RefundFollowupAdapter.query(pay, refund, ID), status);
-      assertFalse(refund.confirmed());
+      verifyQuery(pay, refund);
     }
-    verify(pay, times(4)).refundQueryV3(refund.refundNo);
     for (Consumer<WxPayRefundQueryV3Result> change : Arrays.<Consumer<WxPayRefundQueryV3Result>>asList(
         r -> r.setRefundId("other"), r -> r.setOutRefundNo("other"), r -> r.setTransactionId("other"),
         r -> r.setOutTradeNo("other"), r -> r.setStatus("UNKNOWN"), r -> r.setAmount(null),
@@ -80,13 +95,14 @@ public final class RefundFollowupAcceptance {
       change.accept(row);
       when(pay.refundQueryV3(refund.refundNo)).thenReturn(row);
       expectThrows(IllegalArgumentException.class, () -> RefundFollowupAdapter.query(pay, refund, ID));
-      assertFalse(refund.confirmed());
+      verifyQuery(pay, refund);
     }
     WxPayException error = new WxPayException("mock");
     when(pay.refundQueryV3(refund.refundNo)).thenReturn(null).thenThrow(error);
     expectThrows(IllegalArgumentException.class, () -> RefundFollowupAdapter.query(pay, refund, ID));
+    verifyQuery(pay, refund);
     assertSame(expectThrows(WxPayException.class, () -> RefundFollowupAdapter.query(pay, refund, ID)), error);
-    assertFalse(refund.confirmed());
+    verifyQuery(pay, refund);
   }
 
   private static void notifications(WxPayService pay, Refund refund) throws Exception {
@@ -139,6 +155,8 @@ public final class RefundFollowupAcceptance {
     Refund refund = new Refund("order-4", "tx-8", "refund-2", 1980, 350);
     query(pay, refund);
     notifications(pay, refund);
-    verify(pay, never()).refundV3(any());
+    verify(pay, atLeastOnce()).parseRefundNotifyV3Result(eq(RAW), any(SignatureHeader.class));
+    verify(pay, atLeast(0)).getConfig();
+    verifyNoMoreInteractions(pay);
   }
 }
