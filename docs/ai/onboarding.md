@@ -514,7 +514,9 @@ python3 scripts/ai-docs/wxjava.py plan pay-notify --project /absolute/app --revi
 | after | 只在兑换后看到消费调用。检查是否已提前请求微信，用过期和重复回调验证请求次数为零 |
 | unknown | 同一方法中未识别到直接消费。沿调用链检查拦截器、业务封装和会话存储 |
 
-工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after` 和 `unknown`。含 `mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少上述指标时，用同版工具重建基线。
+工具按源码顺序定位同一方法内首次直接传入 `state` 的 `consumeState`、`states.consume` 或 `sessions.consume` 调用，只识别不含嵌套调用的简单参数。实际会话归属、有效期和原子性仍需验证。
+
+兑换前单独成句的消费调用（如 `states.consume(appId, browser, state);`）标记为 `oauthStateStandalone: true`。布尔接口应在返回 false 时立即停止兑换。若接口以异常表示失败，核实异常会中断回调。赋值给局部变量时仍需人工确认后续判断。交付清单和增量验收的 `gaps.oauthState` 统计已列出的 `after`、`unknown` 以及上述单独成句的 `before`。含 `mp-oauth`、`website-login` 或 `cp-oauth` 的旧快照缺少上述指标时，用同版工具重建基线。
 
 审查[公众号订阅通知](scenarios/mp-subscribe.md)、[公众号模板消息](scenarios/mp-template.md)和[小程序订阅消息](scenarios/miniapp-subscribe.md)时，对照每处发送的 `line`、`notificationClaim` 和可选的 `notificationClaimLine`。即使 `observed.conditionalWrite` 有值，条件写入也可能发生在发送之后。
 

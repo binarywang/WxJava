@@ -563,7 +563,8 @@ def summarize(step, dependency, evidence, resolved):
                                               "truncated": len(locations) > 5}
       if not locations:
         pending.append(f"未定位 {entry}，请核对授权入口、应用身份、回调地址及 state 的保存路径")
-      warnings = sum(site["oauthState"] != "before" for site in review["business"]["sites"])
+      warnings = sum(site["oauthState"] != "before" or site.get("oauthStateStandalone", False)
+                     for site in review["business"]["sites"])
       if warnings:
         review["oauthStateWarnings"] = warnings
         pending.append("按 business.sites 的 oauthState 核对兑换前是否一次性消费 state，失败时应停止兑换")

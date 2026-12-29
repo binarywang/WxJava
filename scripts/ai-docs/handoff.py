@@ -209,6 +209,8 @@ def handoff(result, *, env_checklist=False):
       if review.get("oauthStateWarnings"):
         lines.append(f"- {review['oauthStateWarnings']} 处授权码兑换前未确认一次性消费 `state`。"
                      "核对原浏览器会话和应用，模拟过期、跨会话与重复回调，确认均不请求微信。")
+        if any(site.get("oauthStateStandalone") for site in review["business"]["sites"]):
+          lines.append("- 发现单独成句的消费调用。若返回布尔值，失败时立即停止兑换。若失败时抛异常，核实异常不会被吞掉。")
       if "starterTest" in review:
         startup = review["starterTest"]["execution"]["status"]
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")

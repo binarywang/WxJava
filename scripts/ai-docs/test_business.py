@@ -333,6 +333,44 @@ class Entry {
     self.assertEqual(review["oauthStateWarnings"], 3)
     self.assertNotIn("privateValue", json.dumps(review))
 
+  def test_standalone_state_consumption_does_not_prove_a_successful_check(self):
+    for scenario, call in (("website-login", "states.consume(appId, browser, state)"),
+                           ("mp-oauth", "this.sessions.consumeState(appId, browser, state)"),
+                           ("cp-oauth", "consumeState(corpId, agentId, browser, state)")):
+      with self.subTest(scenario=scenario):
+        if scenario == "cp-oauth":
+          sdk = "me.chanjar.weixin.cp.api.WxCpService"
+          exchange = "wx.getOauth2Service().getUserInfo(code)"
+        else:
+          sdk = "me.chanjar.weixin.mp.api.WxMpService"
+          exchange = "wx.getOAuth2Service().getAccessToken(code)"
+
+        def run(code, baseline=None):
+          self.java.write_text(f"""import {sdk};
+class Entry {{
+  Object callback({sdk.split('.')[-1]} wx, String state, String code) throws Exception {{
+    {code}
+    return {exchange};
+  }}
+}}""")
+          return plan(ROOT, self.root, None, scenario, {}, review=True, with_snapshot=True, baseline=baseline)
+
+        source = f"if (!{call}) return null;"
+        checked = run(source)
+        unsafe = call + ";"
+        result = run(unsafe, checked["snapshot"])
+        review = result["steps"][0]["review"]
+        site, = review["business"]["sites"]
+        self.assertEqual(site["oauthState"], "before")
+        self.assertTrue(site.get("oauthStateStandalone"))
+        self.assertEqual(review["oauthStateWarnings"], 1)
+        self.assertIn("布尔", handoff(result)["markdown"])
+        self.assertEqual([r["metric"] for r in result["incremental"]["regressions"]], ["oauthState"])
+        fixed = run(source, result["snapshot"])
+        self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["oauthState"])
+        assigned = run(f"boolean ok = {call}; if (!ok) return null;")
+        self.assertNotIn("oauthStateWarnings", assigned["steps"][0]["review"])
+
   def test_state_consumption_review_tracks_fixes_and_regressions(self):
     def run(body, baseline=None):
       self.java.write_text("""import me.chanjar.weixin.mp.api.WxMpService;

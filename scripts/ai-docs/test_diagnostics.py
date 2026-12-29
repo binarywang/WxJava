@@ -1698,6 +1698,8 @@ dependencies {
       ("consume(appId, browser", 'consume("first", browser'),
       ("consume(appId, browser", 'consume(appId, "browser"'),
       ("!sessions.consume(appId, browser, state)", "false"),
+      ("|| !sessions.consume(appId, browser, state)) {\n      return false;\n    }",
+       ") { return false; }\n    sessions.consume(appId, browser, state);"),
       ("getAccessToken(code)", "getAccessToken(state)"),
       ("token != null && ", ""),
       ("!blank(token.getOpenId())", "true"),

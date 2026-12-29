@@ -446,14 +446,19 @@ MESSAGE_ASSIGNMENT = re.compile(
     r"(?:final\s+)?(?:(?:java\.lang\.String|String|var)\s+)?[\w$]+(?:\s*\.\s*[\w$]+)*\s*=")
 
 
-def call_result_use(source, offset, bounds):
-  """Classify a direct statement only. Masked arguments can contain nested builder calls."""
+def statement_prefix(source, offset, bounds):
+  """Return the text since a nearby statement boundary, or None when it is out of range."""
   start = max(bounds.body, offset - 512)
   boundary = max(source.rfind(token, start, offset) for token in ";{}")
   if boundary < start and start != bounds.body:
-    return "unknown"
-  prefix = source[max(start, boundary + 1):offset].strip()
-  if prefix and prefix != "return" and not MESSAGE_ASSIGNMENT.fullmatch(prefix):
+    return None
+  return source[max(start, boundary + 1):offset].strip()
+
+
+def call_result_use(source, offset, bounds):
+  """Classify a direct statement only. Masked arguments can contain nested builder calls."""
+  prefix = statement_prefix(source, offset, bounds)
+  if prefix is None or (prefix and prefix != "return" and not MESSAGE_ASSIGNMENT.fullmatch(prefix)):
     return "unknown"
   opening = CALL.match(source, offset).end()
   end = min(bounds.end, opening + 4096)
@@ -496,8 +501,15 @@ def oauth_state(source, offset, bounds):
   """Report lexical order only. Skip nested arguments and calls without a direct state argument."""
   for match in STATE_CONSUMPTION.finditer(source, bounds.body, bounds.end):
     if any(arg.strip() == "state" for arg in match[1].split(",")):
-      return {"oauthState": "before" if match.end() <= offset else "after",
-              "oauthStateLine": source.count("\n", 0, match.start()) + 1}
+      before = match.end() <= offset
+      result = {"oauthState": "before" if before else "after",
+                "oauthStateLine": source.count("\n", 0, match.start()) + 1}
+      if before and re.compile(r"\s*;").match(source, match.end(), bounds.end):
+        # A bare call may enforce failure by throwing. Flag it for review without assuming a return type.
+        prefix = statement_prefix(source, match.start(), bounds)
+        if prefix is not None and re.fullmatch(r"(?:[\w$]+\s*\.\s*)*", prefix):
+          result["oauthStateStandalone"] = True
+      return result
   return {"oauthState": "unknown"}
 
 
