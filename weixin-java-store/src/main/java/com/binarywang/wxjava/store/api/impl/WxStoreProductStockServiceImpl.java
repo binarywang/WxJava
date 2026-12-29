@@ -1,6 +1,7 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_GET_STOCK_BATCH_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_GET_STOCK_BATCH_V2_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_GET_STOCK_FLOW_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_GET_STOCK_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_UPDATE_STOCK_URL;
@@ -12,11 +13,13 @@ import com.binarywang.wxjava.store.bean.product.SkuStockBatchParam;
 import com.binarywang.wxjava.store.bean.product.SkuStockBatchResponse;
 import com.binarywang.wxjava.store.bean.product.SkuStockParam;
 import com.binarywang.wxjava.store.bean.product.SkuStockResponse;
+import com.binarywang.wxjava.store.bean.product.stock.StockBatchV2Response;
 import com.binarywang.wxjava.store.bean.product.stock.StockFlowParam;
 import com.binarywang.wxjava.store.bean.product.stock.StockFlowResponse;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店商品库存服务实现。
@@ -58,5 +61,21 @@ public class WxStoreProductStockServiceImpl implements WxStoreProductStockServic
     String reqJson = JsonUtils.encode(param);
     String resJson = shopService.post(SPU_GET_STOCK_FLOW_URL, reqJson);
     return ResponseUtils.decode(resJson, StockFlowResponse.class);
+  }
+
+  @Override
+  public StockBatchV2Response batchGetStockV2(List<String> productIds) throws WxErrorException {
+    if (productIds == null || productIds.isEmpty() || productIds.size() > 50) {
+      throw new IllegalArgumentException("商品ID列表不能为空且单次请求不能超过50个");
+    }
+    for (String productId : productIds) {
+      if (StringUtils.isBlank(productId)) {
+        throw new IllegalArgumentException("商品ID不能为空");
+      }
+    }
+    SkuStockBatchParam param = new SkuStockBatchParam(productIds);
+    String reqJson = JsonUtils.encode(param);
+    String resJson = shopService.post(SPU_GET_STOCK_BATCH_V2_URL, reqJson);
+    return ResponseUtils.decode(resJson, StockBatchV2Response.class);
   }
 }

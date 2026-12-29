@@ -231,6 +231,8 @@ public class WxStoreApiUrlConstants {
     String SPU_GET_STOCK_FLOW_URL = "https://api.weixin.qq.com/channels/ec/product/stock/getflow";
     /** 获取实时库存 */
     String SPU_GET_STOCK_BATCH_URL = "https://api.weixin.qq.com/channels/ec/product/stock/batchget";
+    /** 批量获取商品全量库存 */
+    String SPU_GET_STOCK_BATCH_V2_URL = "https://api.weixin.qq.com/channels/ec/product/stock/batchgetv2";
     /** 更新商品库存 */
     String SPU_UPDATE_STOCK_URL = "https://api.weixin.qq.com/channels/ec/product/stock/update";
     /** 添加非卖商品 */
@@ -274,6 +276,8 @@ public class WxStoreApiUrlConstants {
     String BEGIN_TIMING_SALE_URL = "https://api.weixin.qq.com/channels/ec/product/begintimingsale";
     /** 取消商品开售 */
     String CANCEL_TIMING_SALE_URL = "https://api.weixin.qq.com/channels/ec/product/canceltimingsale";
+    /** 获取商品受限场景信息 */
+    String GET_PRODUCT_RESTRICTED_INFO_URL = "https://api.weixin.qq.com/channels/ec/product/getproductrestrictedinfo";
   }
 
   /** 区域仓库 */

@@ -11,6 +11,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GI
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GIFT_PRODUCT_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GIFT_PRODUCT_ON_SALE_SET_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GIFT_PRODUCT_STOCK_UPDATE_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GET_PRODUCT_RESTRICTED_INFO_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.GIFT_PRODUCT_UPDATE_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.LIST_LIMIT_TASK_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Spu.SPU_ADD_PRODUCT_THIRD_PARTY_SOURCE_URL;
@@ -74,6 +75,8 @@ import com.binarywang.wxjava.store.bean.product.ProductCategoryClassifyParam;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryClassifyResponse;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryPreCheckParam;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryPreCheckResponse;
+import com.binarywang.wxjava.store.bean.product.ProductRestrictedInfoParam;
+import com.binarywang.wxjava.store.bean.product.ProductRestrictedInfoResponse;
 import com.binarywang.wxjava.store.bean.product.ProductSchemeParam;
 import com.binarywang.wxjava.store.bean.product.ProductSchemeResponse;
 import com.binarywang.wxjava.store.bean.product.ProductStockFlowParam;
@@ -410,5 +413,20 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
   @Override
   public WxStoreBaseResponse deleteLimitTask(String taskId) throws WxErrorException {
     return limitedDiscountService.deleteLimitTask(taskId);
+  }
+
+  @Override
+  public ProductRestrictedInfoResponse getProductRestrictedInfo(List<Long> productIds) throws WxErrorException {
+    if (productIds == null || productIds.isEmpty() || productIds.size() > 50) {
+      throw new IllegalArgumentException("商品ID列表不能为空且单次最多查询50个");
+    }
+    for (Long productId : productIds) {
+      if (productId == null || productId <= 0L) {
+        throw new IllegalArgumentException("商品ID必须为正整数");
+      }
+    }
+    String reqJson = JsonUtils.encode(new ProductRestrictedInfoParam(productIds));
+    String resJson = shopService.post(GET_PRODUCT_RESTRICTED_INFO_URL, reqJson);
+    return ResponseUtils.decode(resJson, ProductRestrictedInfoResponse.class);
   }
 }

@@ -28,6 +28,7 @@ import com.binarywang.wxjava.store.bean.product.ProductCategoryClassifyParam;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryClassifyResponse;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryPreCheckParam;
 import com.binarywang.wxjava.store.bean.product.ProductCategoryPreCheckResponse;
+import com.binarywang.wxjava.store.bean.product.ProductRestrictedInfoResponse;
 import com.binarywang.wxjava.store.bean.product.ProductSchemeParam;
 import com.binarywang.wxjava.store.bean.product.ProductSchemeResponse;
 import com.binarywang.wxjava.store.bean.product.ProductStockFlowParam;
@@ -477,4 +478,21 @@ public interface WxStoreProductService {
    * @throws WxErrorException 异常
    */
   WxStoreBaseResponse deleteLimitTask(String taskId) throws WxErrorException;
+
+  /**
+   * 获取商品受限场景信息.
+   * 用于查询小店商品在店铺首页/搜索/商品推荐等场景的受限情况，单次最多查询 50 个商品 ID。
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/product/getproductrestrictedinfo?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-product/shop/api_getproductrestrictedinfo.html
+   * </pre>
+   *
+   * @param productIds 商品 ID 列表，单次最多 50 个
+   * @return 商品受限场景信息列表
+   * @throws IllegalArgumentException 参数为空、超过 50 个或包含无效商品 ID 时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ProductRestrictedInfoResponse getProductRestrictedInfo(List<Long> productIds) throws WxErrorException {
+    throw new UnsupportedOperationException("Product restricted info is not supported by this implementation");
+  }
 }

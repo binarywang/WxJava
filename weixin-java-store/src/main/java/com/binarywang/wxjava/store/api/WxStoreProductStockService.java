@@ -4,6 +4,7 @@ import java.util.List;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.product.SkuStockBatchResponse;
 import com.binarywang.wxjava.store.bean.product.SkuStockResponse;
+import com.binarywang.wxjava.store.bean.product.stock.StockBatchV2Response;
 import com.binarywang.wxjava.store.bean.product.stock.StockFlowParam;
 import com.binarywang.wxjava.store.bean.product.stock.StockFlowResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -53,4 +54,21 @@ public interface WxStoreProductStockService {
    * @throws WxErrorException 异常
    */
   StockFlowResponse getStockFlow(StockFlowParam param) throws WxErrorException;
+
+  /**
+   * 批量获取商品全量库存.
+   * 根据商品 ID 列表获取商品全量库存，并按库存类型拆分返回（单次最多 50 个商品 ID）。
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/product/stock/batchgetv2?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-product/stock/api_batchgetstockv2.html
+   * </pre>
+   *
+   * @param productIds 商品 ID 列表，上限为 50
+   * @return 商品全量库存响应
+   * @throws IllegalArgumentException 参数为空、超过 50 个或包含空商品 ID 时抛出
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default StockBatchV2Response batchGetStockV2(List<String> productIds) throws WxErrorException {
+    throw new UnsupportedOperationException("Product stock batchgetv2 is not supported by this implementation");
+  }
 }
