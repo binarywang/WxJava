@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import me.chanjar.weixin.cp.bean.message.WxCpXmlMessage;
 import me.chanjar.weixin.cp.constant.WxCpConsts;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.*;
@@ -63,5 +64,36 @@ public class WxCpCustomerAcquisitionEventTest {
     assertEquals(event.getState(), "source");
     assertEquals(event.getUserId(), "u");
     assertEquals(event.getExternalUserId(), "e");
+  }
+
+  @DataProvider
+  public Object[][] existingEvents() {
+    return new Object[][] {
+      {"balance_low", WxCpConsts.CustomerAcquisitionChangeType.BALANCE_LOW},
+      {"balance_exhausted", WxCpConsts.CustomerAcquisitionChangeType.BALANCE_EXHAUSTED},
+      {"link_unavailable", WxCpConsts.CustomerAcquisitionChangeType.LINK_UNAVAILABLE},
+      {"delete_link", WxCpConsts.CustomerAcquisitionChangeType.DELETE_LINK},
+      {"friend_request", WxCpConsts.CustomerAcquisitionChangeType.friend_request},
+      {"customer_start_chat", WxCpConsts.CustomerAcquisitionChangeType.CUSTOMER_START_CHAT}
+    };
+  }
+
+  @Test(dataProvider = "existingEvents")
+  public void parsesExistingEvents(String change, String expected) {
+    String fields = change.startsWith("balance_") ? "" : "<LinkId>link</LinkId>";
+    if ("friend_request".equals(change)) {
+      fields += "<State>source</State>";
+    } else if ("customer_start_chat".equals(change)) {
+      fields += "<UserID>u</UserID><ExternalUserID>e</ExternalUserID>";
+    }
+    WxCpXmlMessage event = parse(change, fields);
+    assertEquals(event.getChangeType(), expected);
+    assertEquals(event.getLinkId(), change.startsWith("balance_") ? null : "link");
+    if ("friend_request".equals(change)) {
+      assertEquals(event.getState(), "source");
+    } else if ("customer_start_chat".equals(change)) {
+      assertEquals(event.getUserId(), "u");
+      assertEquals(event.getExternalUserId(), "e");
+    }
   }
 }
