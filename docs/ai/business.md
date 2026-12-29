@@ -5,7 +5,6 @@
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
 | [新版商家转账](scenarios/pay-transfer.md) | [pay](configuration.md#pay) | `getTransferService().transferBills / getBillsByOutBillNo` |
-| [V3 交易账单下载](scenarios/pay-bill.md) | [pay](configuration.md#pay) | `applyTradeBill / downloadBill` |
 | [第三方平台授权](scenarios/open-authorize.md) | [open](configuration.md#open) | `getPreAuthUrl / getQueryAuth` |
 | [代公众号读取菜单](scenarios/open-mp.md) | [open](configuration.md#open) | `getWxMpServiceByAppid` |
 | [代小程序生成小程序码](scenarios/open-miniapp.md) | [open](configuration.md#open) | `getWxMaServiceByAppid` |

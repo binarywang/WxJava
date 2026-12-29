@@ -512,6 +512,8 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if re.search(r"企业微信|企微|微信小店|资金账单|资金流水|分账账单|电商平台", original):
+    keys.discard("pay-bill")
   if re.search(r"markdown|图文|图片|文件|卡片|回调|接收消息|智能机器人|长连接|@所有人|@all", original):
     keys.discard("cp-robot")
   if (re.search(r"客户群|客户朋友圈|客户继承|在职继承|离职继承|群发|(?:客户|外部联系人)(?:的)?(?:标签|详情|备注|画像|转接|分配|统计)", original)
@@ -567,7 +569,7 @@ def search(query, root=ROOT):
         continue
       if refunds and word in ("微信支付", "退款"):
         continue
-      if "pay-order-query" in keys and word == "微信支付":
+      if keys.intersection({"pay-order-query", "pay-bill"}) and word == "微信支付":
         continue
       if word in text and not any(word in other and other != word for other, _ in matches):
         if word in ("订阅消息", "订阅通知") and keys:

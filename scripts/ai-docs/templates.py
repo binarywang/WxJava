@@ -39,6 +39,7 @@ TEMPLATES = {
   "pay-native": ("pay", "PayNative", "实现 Orders.claim 跨渠道锁定本人待支付订单，按服务端金额下单。recordIssued 只记录出码，超时先查单"),
   "pay-h5": ("pay", "PayH5", "微信外 Wap 页面使用服务端请求属性 verifiedPayerIp，类型 InetAddress。实现 Orders.claim 跨渠道锁单，跳转不入账"),
   "pay-app": ("pay", "PayApp", "使用移动应用绑定的 AppID，实现 Orders.claim 跨渠道锁单和 recordPrepay。客户端调起结果不能作为入账依据"),
+  "pay-bill": ("pay", "PayBill", "实现 Imports，从已授权的直连商户任务读取账单日、私有目录和字节上限，校验后按商户、日期及类型幂等导入"),
   "pay-order-query": ("pay", "PayOrderQuery", "实现 Orders.findAuthorized，按用户、商户和应用读取获授权的订单，只返回核对后的支付状态"),
   "pay-notify": ("pay", "PayNotify", "用订单仓储实现 Ledger，在事务内校验并幂等入账，提交后才能应答"),
   "pay-refund": ("pay", "PayRefund", "用退款仓储实现 Refunds，校验权限并锁定已审批额度，按原退款单号查询和幂等确认"),

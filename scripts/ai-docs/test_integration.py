@@ -788,6 +788,18 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_trade_bill_routing(self):
+    for topic in ("微信支付 V3 下载账单", "下载微信支付交易账单", "下载微信支付账单", "微信支付对账单", "applyTradeBill"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/pay-bill")
+        self.assertIn("直连商户", step["requires"])
+    for topic in ("服务商交易账单", "微信支付 V2 下载账单"):
+      self.assertEqual(plan(ROOT, None, None, topic, {})["id"], "merchant")
+    for topic in ("企业微信小程序收款交易账单", "微信小店交易账单", "下载资金账单"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_cp_robot_text_routing(self):
     for topic in ("企微群机器人", "企业微信群通知", "企微群 Webhook", "企业微信机器人 webhook", "给企微群发通知"):
       with self.subTest(topic=topic):
@@ -3058,7 +3070,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3362,6 +3374,7 @@ class LoginTest {
              "cp-robot": "CpRobotService.Outbox",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",
+             "pay-bill": "PayBillService.Imports",
              "pay-order-query": "PayOrderQueryService.Orders",
              "pay-notify": "PayNotifyService.Ledger", "pay-refund": "PayRefundService.Refunds",
              "pay-refund-query": "PayRefundQueryService.Records", "pay-refund-notify": "PayRefundNotifyService.Inbox"}

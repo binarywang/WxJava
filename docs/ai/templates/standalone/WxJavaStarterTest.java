@@ -190,6 +190,12 @@ public class WxJavaStarterTest {
       return mock(PayAppService.Orders.class);
     }
     // </pay-app>
+    // <pay-bill>
+    @Bean
+    public PayBillService.Imports billImports() {
+      return mock(PayBillService.Imports.class);
+    }
+    // </pay-bill>
     // <pay-order-query>
     @Bean
     public PayOrderQueryService.Orders queryOrders() {
@@ -387,6 +393,9 @@ public class WxJavaStarterTest {
       // <pay-app>
       assertNotNull(context.getBean(PayAppController.class));
       // </pay-app>
+      // <pay-bill>
+      assertNotNull(context.getBean(PayBillController.class));
+      // </pay-bill>
       // <pay-order-query>
       assertNotNull(context.getBean(PayOrderQueryController.class));
       // </pay-order-query>

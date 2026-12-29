@@ -565,10 +565,14 @@
       "module": "pay",
       "aliases": [
         "下载账单",
+        "微信支付账单",
+        "微信支付V3账单",
+        "商户账单下载",
+        "applyTradeBill",
         "交易账单",
         "对账单"
       ],
-      "requires": "已确认商户和对账日",
+      "requires": "直连商户 V3 未压缩 ALL 交易账单，核对账单日、下载流支持和临时目录容量",
       "guide": "scenarios/pay-bill.md"
     },
     {

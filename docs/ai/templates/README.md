@@ -29,6 +29,7 @@
 | [pay-native](../scenarios/pay-native.md) | [POST /wechat/pay/orders/{orderNo}/native](pay-native/PayNativeController.java) | [PayNativeService.Orders](pay-native/PayNativeService.java) 跨渠道锁定本人待支付订单，只记录出码 |
 | [pay-h5](../scenarios/pay-h5.md) | [POST /wechat/pay/orders/{orderNo}/h5](pay-h5/PayH5Controller.java) | 设置可信请求属性 `verifiedPayerIp`，[PayH5Service.Orders](pay-h5/PayH5Service.java) 锁定订单并记录跳转链接已签发 |
 | [pay-app](../scenarios/pay-app.md) | [POST /wechat/pay/orders/{orderNo}/app](pay-app/PayAppController.java) | [PayAppService.Orders](pay-app/PayAppService.java) 复核移动应用与订单归属，跨渠道锁定订单并记录预支付标识 |
+| [pay-bill](../scenarios/pay-bill.md) | [POST /wechat/pay/trade-bills/{jobId}/import](pay-bill/PayBillController.java) | [PayBillService.Imports](pay-bill/PayBillService.java) 读取已授权任务，限量下载并校验原始文件后幂等导入 |
 | [pay-order-query](../scenarios/pay-order-query.md) | [GET /wechat/pay/orders/{orderNo}/status](pay-order-query/PayOrderQueryController.java) | [PayOrderQueryService.Orders](pay-order-query/PayOrderQueryService.java) 按用户、商户和应用读取已授权订单，提供原单总额和已知交易号 |
 | [pay-notify](../scenarios/pay-notify.md) | [POST /wechat/pay/notify](pay-notify/PayNotifyController.java) | [PayNotifyService.Ledger](pay-notify/PayNotifyService.java) 查本地订单并在事务中幂等入账 |
 | [pay-refund](../scenarios/pay-refund.md) | [POST /wechat/pay/refunds/{refundNo}/submit 或 refresh](pay-refund/PayRefundController.java) | [PayRefundService.Refunds](pay-refund/PayRefundService.java) 核对操作权限、锁定退款余额、持久化受理记录和幂等确认 |
@@ -268,6 +269,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [群机器人测试](cp-robot/CpRobotTest.java) 验证固定目标、UTF-8 字节上限、不提醒成员、去重和异常结果隔离。
 - [企业微信应用消息测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
 - [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。按[六个调起字段](../scenarios/pay-jsapi.md#调起支付的-http-响应)检查 HTTP 响应，保留字符串类型。调起结果无效时返回空正文的 502，不记录预支付成功。
+- [交易账单测试](pay-bill/PayBillTest.java) 核对授权、分段下载、摘要、大小限制、重复导入和失败清理。
 - [查单测试](pay-order-query/PayOrderQueryTest.java) 验证未授权时不查微信、未支付时可缺交易号和金额、交易信息不符时不展示结果。接口只返回支付状态并禁止缓存。按用户和订单限流，补偿入账交给与支付通知共用的幂等事务。
 - [支付测试](pay-notify/PayNotifyTest.java) 使用模拟验签结果。接口必须保留正文和四个请求头，核对普通商户号、AppID、订单、交易号、成功状态、币种及整数分金额。实现 Ledger 时在同一事务内复核订单归属和状态、条件更新、约束交易号唯一、记录后续履约任务。仅在事务提交或确认相同交易已入账后返回 true。冲突返回 false，数据库异常向上抛出并映射到 5xx。另测并发通知、回滚重试与主动查单。
 - [退款测试](pay-refund/PayRefundTest.java) 从已审批的退款单开始。提交及查询均需校验操作权限。事务内按商户及退款单号预留可退余额，重复提交不得再次占用。提交成功仅返回 202，网络异常时保留预留并通过 refresh 查询原单。核对原交易、订单、币种和金额后，只有 SUCCESS 能确认，重复确认必须幂等。409 需核查，禁止自动释放额度或改号重试。补测并发超额、末态冲突和存储回滚。
