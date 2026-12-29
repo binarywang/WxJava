@@ -2068,4 +2068,12 @@ public interface WxPayService {
   default FundsToOverseaService getFundsToOverseaService() {
     return new com.github.binarywang.wxpay.service.impl.FundsToOverseaServiceImpl(this);
   }
+
+  /**
+   * @return 停车缴费提醒服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default ParkingReminderService getParkingReminderService() {
+    return new com.github.binarywang.wxpay.service.impl.ParkingReminderServiceImpl(this);
+  }
 }

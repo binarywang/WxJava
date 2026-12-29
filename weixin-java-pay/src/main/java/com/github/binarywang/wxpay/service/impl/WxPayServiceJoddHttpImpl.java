@@ -21,6 +21,7 @@ import com.github.binarywang.wxpay.service.InactiveMerchantIdentityService;
 import com.github.binarywang.wxpay.service.MarketingPartnershipService;
 import com.github.binarywang.wxpay.service.MerchantSubjectAlterService;
 import com.github.binarywang.wxpay.service.MerchantViolationService;
+import com.github.binarywang.wxpay.service.ParkingReminderService;
 import com.github.binarywang.wxpay.service.PayGiftActivityService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.SecurityService;
@@ -381,5 +382,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public FundsToOverseaService getFundsToOverseaService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 平台收付通跨境付款，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public ParkingReminderService getParkingReminderService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 停车缴费提醒服务，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }
