@@ -613,6 +613,8 @@ public class WxStoreApiUrlConstants {
   public interface Supplier {
     /** 获取供货商列表 */
     String GET_SUPPLIER_LIST_URL = "https://api.weixin.qq.com/channels/ec/supplier/relation/get_supplier_list";
+    /** 申请关联供货商 */
+    String INVITE_SUPPLIER_URL = "https://api.weixin.qq.com/channels/ec/supplier/relation/invite_supplier";
     /** 获取分配方式 */
     String GET_DISTRIBUTE_URL = "https://api.weixin.qq.com/channels/ec/supplier/relation/get_distribute";
     /** 设置全店订单手动分配 */
@@ -635,6 +637,12 @@ public class WxStoreApiUrlConstants {
     String GET_DROPSHIP_LIST_URL = "https://api.weixin.qq.com/channels/ec/order/dropship/list";
     /** 搜索代发单 */
     String SEARCH_DROPSHIP_URL = "https://api.weixin.qq.com/channels/ec/order/dropship/search";
+    /** 获取供货单列表 */
+    String LIST_SUPPLY_ORDER_URL = "https://api.weixin.qq.com/channels/ec/order/supplyorder/list";
+    /** 查询供货单详情 */
+    String GET_SUPPLY_ORDER_URL = "https://api.weixin.qq.com/channels/ec/order/supplyorder/get";
+    /** 搜索供货单 */
+    String SEARCH_SUPPLY_ORDER_URL = "https://api.weixin.qq.com/channels/ec/order/supplyorder/search";
   }
 
   /** 会员功能接口 */

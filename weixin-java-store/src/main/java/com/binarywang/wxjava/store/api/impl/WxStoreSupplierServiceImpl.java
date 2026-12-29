@@ -12,13 +12,22 @@ import com.binarywang.wxjava.store.bean.supplier.DropshipListRequest;
 import com.binarywang.wxjava.store.bean.supplier.DropshipListResponse;
 import com.binarywang.wxjava.store.bean.supplier.DropshipResponse;
 import com.binarywang.wxjava.store.bean.supplier.DropshipSearchRequest;
+import com.binarywang.wxjava.store.bean.supplier.InviteSupplierRequest;
 import com.binarywang.wxjava.store.bean.supplier.ProductDistributeRequest;
 import com.binarywang.wxjava.store.bean.supplier.ProductListResponse;
 import com.binarywang.wxjava.store.bean.supplier.SupplierInfoResponse;
 import com.binarywang.wxjava.store.bean.supplier.SupplierListResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderDetailResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderListRequest;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderListResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderSearchRequest;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.Collections;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.ASSIGN_DROPSHIP_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.CANCEL_DROPSHIP_URL;
@@ -28,7 +37,11 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Suppli
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.GET_PRODUCT_DEFAULT_DISTRIBUTE_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.GET_PRODUCT_LIST_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.GET_SUPPLIER_LIST_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.GET_SUPPLY_ORDER_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.INVITE_SUPPLIER_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.LIST_SUPPLY_ORDER_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.SEARCH_DROPSHIP_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.SEARCH_SUPPLY_ORDER_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.SET_ALL_DISTRIBUTION_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.SET_MANUALLY_DISTRIBUTE_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Supplier.SET_PRODUCT_DISTRIBUTE_URL;
@@ -128,5 +141,97 @@ public class WxStoreSupplierServiceImpl implements WxStoreSupplierService {
   public DropshipListResponse searchDropship(DropshipSearchRequest req) throws WxErrorException {
     String respJson = shopService.post(SEARCH_DROPSHIP_URL, req);
     return ResponseUtils.decode(respJson, DropshipListResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse inviteSupplier(InviteSupplierRequest req) throws WxErrorException {
+    if (req == null || StringUtils.isBlank(req.getSupplierAppid())) {
+      throw new IllegalArgumentException("req与supplierAppid不能为空");
+    }
+    if (req.getServiceId() != null && req.getServiceId() <= 0L) {
+      throw new IllegalArgumentException("serviceId若传入则必须为正整数");
+    }
+    return shopService.postSensitive(INVITE_SUPPLIER_URL, JsonUtils.encode(req), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public SupplyOrderListResponse listSupplyOrder(SupplyOrderListRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
+    if (StringUtils.isBlank(req.getOrderId())
+      && req.getCreateTimeRange() == null && req.getUpdateTimeRange() == null) {
+      throw new IllegalArgumentException("createTimeRange与updateTimeRange至少填写一个");
+    }
+    validateTimeRange(req.getCreateTimeRange(), "createTimeRange");
+    validateTimeRange(req.getUpdateTimeRange(), "updateTimeRange");
+    validatePageInfo(req.getPageInfo(), false);
+    return shopService.postSensitive(LIST_SUPPLY_ORDER_URL, JsonUtils.encode(req), SupplyOrderListResponse.class);
+  }
+
+  @Override
+  public SupplyOrderDetailResponse getSupplyOrder(String supplyOrderId) throws WxErrorException {
+    if (StringUtils.isBlank(supplyOrderId)) {
+      throw new IllegalArgumentException("supplyOrderId不能为空");
+    }
+    String reqJson = JsonUtils.encode(Collections.singletonMap("supply_order_id", supplyOrderId));
+    return shopService.postSensitive(GET_SUPPLY_ORDER_URL, reqJson, SupplyOrderDetailResponse.class);
+  }
+
+  @Override
+  public SupplyOrderListResponse searchSupplyOrder(SupplyOrderSearchRequest req) throws WxErrorException {
+    if (req == null || req.getSearchCondition() == null) {
+      throw new IllegalArgumentException("req与searchCondition不能为空");
+    }
+    SupplyOrderSearchRequest.SearchCondition cond = req.getSearchCondition();
+    boolean hasCondition = cond.getOrderId() != null
+      || StringUtils.isNotBlank(cond.getSupplierAppid())
+      || cond.getStatus() != null
+      || cond.getCreateTimeRange() != null
+      || StringUtils.isNotBlank(cond.getWaybillId())
+      || cond.getOrderCreateTimeRange() != null
+      || StringUtils.isNotBlank(cond.getProductCode())
+      || StringUtils.isNotBlank(cond.getSpuName())
+      || StringUtils.isNotBlank(cond.getTelLast4())
+      || StringUtils.isNotBlank(cond.getUserName())
+      || StringUtils.isNotBlank(cond.getSupplierAppname())
+      || StringUtils.isNotBlank(cond.getMerchantNotes())
+      || cond.getUpdateTimeRange() != null;
+    if (!hasCondition) {
+      throw new IllegalArgumentException("searchCondition至少需要设置一个查询字段");
+    }
+    validateTimeRange(cond.getCreateTimeRange(), "createTimeRange");
+    validateTimeRange(cond.getOrderCreateTimeRange(), "orderCreateTimeRange");
+    validateTimeRange(cond.getUpdateTimeRange(), "updateTimeRange");
+    validatePageInfo(req.getPageInfo(), true);
+    if (req.getPageInfo().getOffset() == null) {
+      throw new IllegalArgumentException("pageInfo.offset不能为空");
+    }
+    return shopService.postSensitive(SEARCH_SUPPLY_ORDER_URL, JsonUtils.encode(req), SupplyOrderListResponse.class);
+  }
+
+  static void validateTimeRange(SupplyOrderListRequest.TimeRange range, String name) {
+    if (range == null) {
+      return;
+    }
+    if (range.getStartTime() == null || range.getEndTime() == null
+      || range.getStartTime() < 0L || range.getEndTime() < 0L
+      || range.getEndTime() < range.getStartTime()
+      || range.getEndTime() - range.getStartTime() > 7L * 24 * 3600) {
+      throw new IllegalArgumentException(name + "起止时间非法或跨度超过7天");
+    }
+  }
+
+  static void validatePageInfo(SupplyOrderListRequest.PageInfo page, boolean required) {
+    if (page == null) {
+      if (required) {
+        throw new IllegalArgumentException("pageInfo不能为空");
+      }
+      return;
+    }
+    if (page.getLimit() == null || page.getLimit() <= 0
+      || (page.getOffset() != null && page.getOffset() < 0)) {
+      throw new IllegalArgumentException("pageInfo.limit必须为正整数且offset不能为负数");
+    }
   }
 }

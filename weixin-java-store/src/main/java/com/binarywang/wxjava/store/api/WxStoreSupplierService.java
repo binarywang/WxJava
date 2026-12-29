@@ -8,10 +8,15 @@ import com.binarywang.wxjava.store.bean.supplier.DropshipListRequest;
 import com.binarywang.wxjava.store.bean.supplier.DropshipListResponse;
 import com.binarywang.wxjava.store.bean.supplier.DropshipResponse;
 import com.binarywang.wxjava.store.bean.supplier.DropshipSearchRequest;
+import com.binarywang.wxjava.store.bean.supplier.InviteSupplierRequest;
 import com.binarywang.wxjava.store.bean.supplier.ProductDistributeRequest;
 import com.binarywang.wxjava.store.bean.supplier.ProductListResponse;
 import com.binarywang.wxjava.store.bean.supplier.SupplierInfoResponse;
 import com.binarywang.wxjava.store.bean.supplier.SupplierListResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderDetailResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderListRequest;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderListResponse;
+import com.binarywang.wxjava.store.bean.supplier.SupplyOrderSearchRequest;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -67,4 +72,64 @@ public interface WxStoreSupplierService {
 
   /** 搜索代发单。 */
   DropshipListResponse searchDropship(DropshipSearchRequest req) throws WxErrorException;
+
+  /**
+   * 申请关联供货商.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/supplier/relation/api_invite_supplier.html">申请关联供货商</a>
+   * </p>
+   *
+   * @param req 申请关联供货商请求参数
+   * @return 操作结果
+   * @throws IllegalArgumentException 请求参数为空、supplierAppid为空或serviceId非正整数时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxStoreBaseResponse inviteSupplier(InviteSupplierRequest req) throws WxErrorException {
+    throw new UnsupportedOperationException("inviteSupplier is not implemented");
+  }
+
+  /**
+   * 获取供货单列表.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/supply/api_supplyorder_list.html">获取供货单列表</a>
+   * </p>
+   *
+   * @param req 查询参数
+   * @return 供货单号列表及分页信息
+   * @throws IllegalArgumentException 参数缺失或时间范围/分页参数非法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default SupplyOrderListResponse listSupplyOrder(SupplyOrderListRequest req) throws WxErrorException {
+    throw new UnsupportedOperationException("listSupplyOrder is not implemented");
+  }
+
+  /**
+   * 查询供货单详情.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/supply/api_supplyorder_get.html">查询供货单详情</a>
+   * </p>
+   *
+   * @param supplyOrderId 供货单号（必填）
+   * @return 供货单详情响应
+   * @throws IllegalArgumentException supplyOrderId为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default SupplyOrderDetailResponse getSupplyOrder(String supplyOrderId) throws WxErrorException {
+    throw new UnsupportedOperationException("getSupplyOrder is not implemented");
+  }
+
+  /**
+   * 搜索供货单.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/supply/api_supplyorder_search.html">搜索供货单</a>
+   * </p>
+   *
+   * @param req 搜索请求参数（含 searchCondition 与 pageInfo）
+   * @return 供货单号列表及分页信息
+   * @throws IllegalArgumentException 搜索条件为空、分页参数缺失或时间范围非法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default SupplyOrderListResponse searchSupplyOrder(SupplyOrderSearchRequest req) throws WxErrorException {
+    throw new UnsupportedOperationException("searchSupplyOrder is not implemented");
+  }
 }
