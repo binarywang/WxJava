@@ -43,6 +43,103 @@ class Entry {
   """ + members + """
 }""")
 
+  def test_read_only_queries_follow_only_downstream_writes(self):
+    self.write("Writer.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Writer {
+  WxPayService pay;
+  void retry() { internalOnly(); }
+  void internalOnly() { pay.refundV3(privateValue); retry(); deeper(); }
+  void deeper() { pay.refundV3(other); }
+}""")
+    for scenario, query in (("pay-order-query", "queryOrderV3(null, no)"),
+                            ("pay-refund-query", "refundQueryV3(no)"),
+                            ("pay-profit-sharing-query", "getProfitSharingService().profitSharingQueryV3(no, tx)")):
+      with self.subTest(scenario=scenario):
+        def inspect(body, baseline=None):
+          self.write("Entry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Entry {
+  WxPayService pay;
+  Writer writer;
+  void read() { pay.""" + query + "; " + body + """ }
+  void caller() { read(); pay.refundV3(other); }
+}""")
+          return plan(ROOT, self.root, None, scenario, {}, review=True, with_snapshot=True, baseline=baseline)
+
+        clean = inspect("")
+        self.assertNotIn("queryWrites", clean["steps"][0]["review"])
+        report = inspect("writer.retry(); writer.retry();", clean["snapshot"])
+        writes = report["steps"][0]["review"]["queryWrites"]
+        self.assertEqual(writes, {"count": 1, "truncated": False, "sites": [
+          {"file": "Writer.java", "line": 6, "method": "refundV3",
+           "calls": [{"file": "Entry.java", "line": 6}, {"file": "Writer.java", "line": 5}]}]})
+        self.assertNotIn("internalOnly", json.dumps(report))
+        self.assertNotIn("privateValue", json.dumps(report))
+        self.assertEqual([row["metric"] for row in report["incremental"]["regressions"]], ["queryWrites"])
+
+  def test_query_writes_keep_direct_hits_beyond_trace_limit(self):
+    self.write("Entry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Entry {
+  WxPayService pay;
+  void read() { pay.queryOrderV3(null, no); sixth(); }
+  void more() {
+""" + "    pay.queryOrderV3(null, no);\n" * 4 + """  }
+  void sixth() { pay.queryOrderV3(null, no); pay.refundV3(req); retry(); }
+  void retry() { pay.refundV3(req); }
+}""")
+
+    def review():
+      return plan(ROOT, self.root, None, "pay-order-query", {}, review=True)["steps"][0]["review"]
+
+    result = review()
+    self.assertTrue(result["business"]["truncated"])
+    self.assertEqual(result["queryWrites"]["count"], 2)
+    self.assertNotIn("calls", result["queryWrites"]["sites"][0])
+    with patch("call_paths.MAX_VISITS", 2):
+      limited = review()
+    self.assertTrue(limited["business"]["traces"]["truncated"])
+    self.assertEqual(limited["queryWrites"]["count"], 1)
+
+  def test_query_write_requires_unambiguous_interface_dispatch(self):
+    self.write("Entry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Entry {
+  WxPayService pay;
+  Writer writer;
+  void read() { pay.refundQueryV3(no); writer.retry(); }
+}""")
+    self.write("Writer.java", "package shop; interface Writer { void retry(); }")
+    self.write("Retry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Retry implements Writer {
+  WxPayService pay;
+  public void retry() { pay.refundV3(req); }
+}""")
+
+    def review():
+      return plan(ROOT, self.root, None, "pay-refund-query", {}, review=True)["steps"][0]["review"]
+
+    self.assertEqual(review()["queryWrites"]["sites"][0]["file"], "Retry.java")
+    self.write("Other.java", "package shop; class Other implements Writer { public void retry() {} }")
+    self.assertNotIn("queryWrites", review())
+
+  def test_query_write_shared_by_multiple_paths_and_direct_queries(self):
+    self.write("Entry.java", """package shop;
+import com.github.binarywang.wxpay.service.WxPayService;
+class Entry {
+  WxPayService pay;
+  void read() { pay.queryOrderV3(null, no); retry(); shared(); }
+  void retry() { pay.queryOrderV3(null, no); pay.refundV3(req); shared(); }
+  void shared() { pay.getProfitSharingService().profitSharingV3(req); }
+}""")
+    report = plan(ROOT, self.root, None, "pay-order-query", {}, review=True)
+    writes = report["steps"][0]["review"]["queryWrites"]
+    self.assertEqual(writes["count"], 2)
+    self.assertNotIn("calls", writes["sites"][0])
+    self.assertEqual(writes["sites"][1]["calls"], [{"file": "Entry.java", "line": 5}])
+
   def test_caller_callee_scope_and_order(self):
     self.entry("this.checkAmount(); book.post();", """
   void checkAmount() { if (order.getTotal() != amount) return; }

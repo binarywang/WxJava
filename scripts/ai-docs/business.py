@@ -493,14 +493,13 @@ for service in ("ProfitSharingService", "TransferService"):
                                                 for method in PAY_WRITES[PAY_SERVICE + service])
 
 
-def query_writes(source, ranges, queries):
-  """Count each typed SDK write once per query scenario in the same production method."""
-  if not queries:
+def payment_writes(source, ranges, methods):
+  """Locate typed SDK writes in the selected production methods."""
+  if not methods:
     return
   for sdk, chain, offset, _, bounds in typed_calls(source, declarations(source, PAY_WRITES), ranges):
-    if bounds in queries and bounds.body <= offset and chain in PAY_WRITES[sdk]:
-      for scenario in queries[bounds]:
-        yield scenario, chain.split(".")[-1], source.count("\n", 0, offset) + 1
+    if bounds in methods and bounds.body <= offset and chain in PAY_WRITES[sdk]:
+      yield bounds, chain.split(".")[-1], source.count("\n", 0, offset) + 1
 
 
 SHARING_QUERY_ADVICE = {

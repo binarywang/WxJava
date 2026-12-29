@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 if __package__:
   from .business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                          MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
-                         mp_encryption_sites, query_writes, sites)
+                         mp_encryption_sites, payment_writes, sites)
   from .doctor import configuration_entries
   from .preflight import MP_SERVICES, MULTI_SOLON
   from .reuse import CHANNELS, clean, method_ranges
@@ -18,7 +18,7 @@ if __package__:
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
-                        mp_encryption_sites, query_writes, sites)
+                        mp_encryption_sites, payment_writes, sites)
   from doctor import configuration_entries
   from preflight import MP_SERVICES, MULTI_SOLON
   from reuse import CHANNELS, clean, method_ranges
@@ -236,17 +236,49 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
     entries.append((site, method))
     entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
     del entries[6:]
-  for scenario, operation, line in query_writes(source, ranges, queries):
-    writes = evidence.setdefault("queryWrites", {}).setdefault(scenario, {"count": 0, "sites": []})
-    writes["count"] += 1
-    writes["sites"].append({"file": relative.as_posix(), "line": line, "method": operation})
-    writes["sites"].sort(key=lambda site: (site["file"], site["line"]))
-    del writes["sites"][5:]
+  file = relative.as_posix()
+  if queries and file in evidence["graph"].sources:
+    for method, names in queries.items():
+      for name in names:
+        evidence.setdefault("queryMethods", {}).setdefault(name, set()).add((file, method))
+  for method, operation, line in payment_writes(source, ranges, queries):
+    for scenario in queries[method]:
+      writes = evidence.setdefault("queryWrites", {}).setdefault(scenario, {"count": 0, "sites": []})
+      record_write(writes, {"file": file, "line": line, "method": operation})
   for match in re.finditer(r"\b(catch\s*\([^)]*\)\s*\{|throws\s+[\w.]+)", source):
     marker = "throws" if match[1].startswith("throws") else "catch"
     if marker == "catch" and re.match(r"\s*}", source[match.end():]):
       marker = "emptyCatch"
     evidence["exceptions"].setdefault(relative.as_posix(), {}).setdefault(marker, source.count("\n", 0, match.start()) + 1)
+
+
+def record_write(writes, site):
+  writes["count"] += 1
+  writes["sites"].append(site)
+  writes["sites"].sort(key=lambda item: (item["file"], item["line"]))
+  del writes["sites"][5:]
+
+
+def review_query_writes(evidence, scenario, business):
+  direct = evidence.get("queryWrites", {}).get(scenario, {})
+  writes = {"count": direct.get("count", 0), "sites": list(direct.get("sites", []))}
+  graph = evidence["graph"]
+  roots = evidence.get("business", {}).get(scenario, [])[:5]
+  paths, limited = graph.callees((site["file"], method) for site, method in roots)
+  if limited:
+    business["traces"]["truncated"] = True
+  # A callee can itself contain a query outside the first five sites. Its writes were counted at collection.
+  counted = evidence.get("queryMethods", {}).get(scenario, ())
+  files = {}
+  for (file, method), calls in paths.items():
+    if (file, method) not in counted:
+      files.setdefault(file, {})[method] = calls
+  for file, methods in files.items():
+    source = graph.sources[file]
+    for method, operation, line in payment_writes(source, list(method_ranges(source)), methods):
+      record_write(writes, {"file": file, "line": line, "method": operation, "calls": methods[method]})
+  if writes["count"]:
+    return dict(writes, truncated=writes["count"] > len(writes["sites"]))
 
 
 def factory_bindings(graph, rows):
@@ -626,10 +658,11 @@ def summarize(step, dependency, evidence, resolved):
         if missing:
           review["profitSharingWarnings"] = missing
           pending.append("按 business.sites 的 profitSharing 核对下单前的分账标记及服务端订单来源")
-    writes = evidence.get("queryWrites", {}).get(scenario)
-    if writes:
-      review["queryWrites"] = dict(writes, truncated=writes["count"] > len(writes["sites"]))
-      pending.append("按 queryWrites 核对查询方法中的写操作，确认只读入口和失败分支不会触发写入")
+    if scenario in PAY_QUERIES:
+      writes = review_query_writes(evidence, scenario, review["business"])
+      if writes:
+        review["queryWrites"] = writes
+        pending.append("按 queryWrites 核对查询方法及其下游调用，确认只读入口和失败分支不会触发写入")
     if scenario == "pay-profit-sharing-query":
       warnings = sum(len(site.get("sharingQueryIssues", [])) for site in review["business"]["sites"])
       if warnings:

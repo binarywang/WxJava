@@ -269,6 +269,24 @@ class CallGraph:
         self.reverse[callee].append((caller, hop))
     self.edges.clear()
 
+  def callees(self, starts):
+    """Keep one shortest path per downstream method, independent of positive review signals."""
+    queue = deque(dict.fromkeys(starts))
+    visited = set(queue)
+    paths = {}
+    while queue:
+      node = queue.popleft()
+      for other, hop in self.forward.get(node, ()):
+        if other in visited:
+          continue
+        if len(visited) >= MAX_VISITS:
+          return paths, True
+        visited.add(other)
+        paths[other] = paths.get(node, []) + [{"file": hop["file"], "line": hop["line"]}]
+        if len(paths[other]) < 2:
+          queue.append(other)
+    return paths, self.limited
+
   def trace(self, selected, checks, observe):
     """Walk each direction separately. Never merge a related signal into direct evidence."""
     paths = []
