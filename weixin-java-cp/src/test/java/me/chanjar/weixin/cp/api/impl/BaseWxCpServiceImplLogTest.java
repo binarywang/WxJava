@@ -191,6 +191,11 @@ public class BaseWxCpServiceImplLogTest {
   }
 
   @Test
+  public void shouldHideUserTfaSuccCodeAndToken() throws Exception {
+    assertSensitiveLogs("user/tfa_succ", "user/tfa_succ");
+  }
+
+  @Test
   public void shouldHideGridMembersAndNames() throws Exception {
     assertSensitiveLogs("report/grid/get_user_grid_info", "report/grid/list_cata");
   }

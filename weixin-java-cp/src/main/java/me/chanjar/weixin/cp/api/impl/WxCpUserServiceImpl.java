@@ -19,6 +19,7 @@ import me.chanjar.weixin.cp.bean.external.contact.WxCpExternalContactInfo;
 import me.chanjar.weixin.cp.bean.user.WxCpContactRule;
 import me.chanjar.weixin.cp.bean.user.WxCpDeptUserResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.time.FastDateFormat;
 
 import java.text.Format;
@@ -45,6 +46,17 @@ public class WxCpUserServiceImpl implements WxCpUserService {
   @Override
   public void authenticate(String userId) throws WxErrorException {
     this.mainService.get(this.mainService.getWxCpConfigStorage().getApiUrl(USER_AUTHENTICATE + userId), null);
+  }
+
+  @Override
+  public void tfaSucc(String userId, String tfaCode) throws WxErrorException {
+    if (StringUtils.isBlank(userId) || StringUtils.isBlank(tfaCode)) {
+      throw new IllegalArgumentException("userid和tfa_code不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("userid", userId);
+    body.addProperty("tfa_code", tfaCode);
+    this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(USER_TFA_SUCC), body.toString());
   }
 
   @Override

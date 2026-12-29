@@ -36,6 +36,21 @@ public interface WxCpUserService {
   void authenticate(String userId) throws WxErrorException;
 
   /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/99500">登录二次验证</a>（新版POST接口）。
+   * <p>
+   * 仅「通讯录同步」或自建应用可调用；使用自建应用调用时，成员须在二次验证范围及应用可见范围内。
+   * {@code tfaCode} 五分钟内有效且只能使用一次。
+   *
+   * @param userId  用户的userid
+   * @param tfaCode 获取用户二次验证信息接口返回的tfa_code
+   * @throws IllegalArgumentException userId 或 tfaCode 为空白
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void tfaSucc(String userId, String tfaCode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供登录二次验证(tfa_succ)接口");
+  }
+
+  /**
    * <pre>
    * 获取部门成员详情
    * 请求方式：GET（HTTPS）

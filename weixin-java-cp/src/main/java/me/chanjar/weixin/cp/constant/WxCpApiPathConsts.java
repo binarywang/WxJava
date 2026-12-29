@@ -1605,6 +1605,10 @@ public interface WxCpApiPathConsts {
      */
     String USER_AUTHENTICATE = "/cgi-bin/user/authsucc?userid=";
     /**
+     * 登录二次验证（新版POST接口）.
+     */
+    String USER_TFA_SUCC = "/cgi-bin/user/tfa_succ";
+    /**
      * The constant USER_CREATE.
      */
     String USER_CREATE = "/cgi-bin/user/create";
