@@ -3925,7 +3925,10 @@ class SendTest {
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
           elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
             self.assertEqual(kinds, {"never"})
-          elif scenario in ("miniapp-code", "open-miniapp", "store-delivery", "mp-message") and method in candidate["methods"][1:3]:
+          elif scenario == "mp-message" and method in candidate["methods"][1:4]:
+            # Encrypted messages and missing or malformed keys never use plaintext signature verification.
+            self.assertEqual(kinds, {"never"})
+          elif scenario in ("miniapp-code", "open-miniapp", "store-delivery") and method in candidate["methods"][1:3]:
             self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
