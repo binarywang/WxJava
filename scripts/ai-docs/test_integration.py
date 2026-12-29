@@ -1741,7 +1741,11 @@ class IntegrationTests(unittest.TestCase):
   def test_refund_submission_with_callback(self):
     pair = ["pay-refund", "pay-refund-notify"]
     full = ["pay-refund", "pay-refund-query", "pay-refund-notify"]
-    for phrase, expected in (("申请退款和回调", pair), ("普通商户 V3 申请退款并接收退款通知", pair),
+    for phrase, expected in (("申请退款和退款查询", full[:2]), ("申请退款后查询退款状态", full[:2]),
+                             ("申请部分退款，然后查进度", full[:2]), ("微信支付退款申请和退款通知", pair),
+                             ("申请退款，并接收退款结果通知", pair), ("申请退款后查询结果并接收回调", full),
+                             ("接入退款申请、退款通知和退款查询", full),
+                             ("申请退款和回调", pair), ("普通商户 V3 申请退款并接收退款通知", pair),
                              ("发起部分退款及退款结果通知", pair), ("申请退款、查询退款和退款通知", full)):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase, {})
@@ -1749,6 +1753,8 @@ class IntegrationTests(unittest.TestCase):
         for step in result["steps"]:
           self.assertEqual(step["template"]["scenarios"], expected)
     self.assertEqual(list(plan(ROOT, None, None, "申请退款还是退款通知", {})["choices"]), pair)
+    for phrase in ("申请退款或查询退款状态", "申请退款、查询结果还是退款通知"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
     for phrase in ("服务商申请退款和回调", "V2 申请退款并接收退款通知"):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
     with tempfile.TemporaryDirectory() as tmp:
@@ -1785,7 +1791,7 @@ class IntegrationTests(unittest.TestCase):
       next(row for row in data["capabilities"] if row["id"] == "pay-refund")["aliases"].append("微信退款")
       data["clarifications"] = [row for row in data["clarifications"] if "退款" not in row["aliases"]]
       (docs / "capabilities.json").write_text(json.dumps(data))
-      for topic in ("退款查询和回调", "退款申请超时，怎么查进度", "已有退款申请，只接回调",
+      for topic in ("申请退款后查询退款状态", "退款查询和回调", "退款申请超时，怎么查进度", "已有退款申请，只接回调",
                     "申请退款已实现，现在只接查询和回调", "退款申请超时", "微信退款", "微信退款的回调", "微信退款回调", "微信支付退款查询", "pay-refund-notify", "pay-refund-query",
                     "小程序支付退款查询", "按商户订单号查询退款", "按 out_refund_no 查询"):
         with self.assertRaisesRegex(ValueError, "所选版本"):

@@ -549,6 +549,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("verify(pay, never()).createOrderV3", query_test["content"])
     intent = await self.call(session, "search_capability", query="退款查询和回调")
     self.assertEqual(intent["answers"], {"merchant": "direct-refund-followup"})
+    new_refund = await self.call(session, "plan_integration", topic="申请退款后查询退款状态", answers={})
+    self.assertEqual(new_refund["steps"][0]["template"]["scenarios"], ["pay-refund", "pay-refund-query"])
     prior = await self.call(session, "search_capability", query="申请退款已实现，现在只接查询和回调")
     self.assertEqual(prior["answers"], intent["answers"])
     timeout = await self.call(session, "plan_integration", topic="退款申请超时了，怎么查询结果", answers={})

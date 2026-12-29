@@ -17,6 +17,7 @@ RECEIPT = ".wxjava-installed.json"
 POST_PAYMENT_FLOWS = {
   "direct-callbacks": "支付和退款回调",
   "direct-refund-followup": "退款查询和退款通知",
+  "direct-refund-query": "申请退款和查询进度",
   "direct-refund-notify": "申请退款和退款通知",
   "direct-refund-full": "退款申请、查询和通知",
 }
@@ -48,14 +49,17 @@ REFUND_APPLY = rf"(?:(?:申请|发起|提交){REFUND_PRODUCT}|{REFUND_PRODUCT}�
 PRIOR_REFUND = re.compile(
   rf"(?:(?:(?:之前|此前|刚刚)(?:已经?)?|已经?|已有|不要|不用|不需要|无需|禁止|不能|不再|不|别|勿)(?:再次?|重复|重新|接入|实现)?{REFUND_APPLY}"
   rf"|{REFUND_APPLY}(?:已经?(?:完成|接入|实现|提交|发起)|(?:请求)?(?:一直|已|发生)?(?:超时|失败)了?))")
+REFUND_STEP = rf"(?:[，,]?(?:{REFUND_JOIN}|后[，,]?再?|然后)|[，,])"
+REFUND_PROGRESS = rf"(?:{REFUND_LOOKUP}|{READ}(?:状态|结果|进度|到账情况)?)"
 REFUND_SUBMISSION = re.compile(
   rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?:接入|实现|支持)?"
-  rf"(?:申请|发起|提交)(?:部分)?退款(?:[、，,和与及](?P<lookup>{REFUND_LOOKUP}|查询))?"
-  rf"(?P<join>{REFUND_JOIN}){REFUND_NOTICE}[。！!？?]?")
+  rf"{REFUND_APPLY}(?P<join>{REFUND_STEP})"
+  rf"(?:(?P<lookup>{REFUND_PROGRESS})(?:(?P<next>{REFUND_STEP}){REFUND_NOTICE})?"
+  rf"|{REFUND_NOTICE}(?:(?P<reverse>{REFUND_STEP}){REFUND_PROGRESS})?)[。！!？?]?")
 REFUND_FOLLOWUP = re.compile(
   rf"(?:请帮我|请)?(?:境内)?(?:普通商户v3[，,]?)?(?:{PAY_CONTEXT})?(?P<existing>(?:我们?)?已有退款单?了?[，,]?(?:现在|怎么|如何)?)?"
   rf"(?:只需要|只需|只要|只)?(?:接入|接|实现|支持)?"
-  rf"(?:(?(existing)(?:{REFUND_LOOKUP}|{READ}(?:状态|结果|进度)?)|{REFUND_LOOKUP})(?P<join>{REFUND_JOIN}){REFUND_NOTICE}"
+  rf"(?:(?(existing){REFUND_PROGRESS}|{REFUND_LOOKUP})(?P<join>{REFUND_JOIN}){REFUND_NOTICE}"
   rf"|(?:接收|处理)?退款(?:结果|状态)?(?:异步)?(?:通知|回调)(?P<reverse>{REFUND_JOIN})(?:{REFUND_LOOKUP}|查询))[。！!？?]?")
 BY_NUMBER = rf"(?:{PAY_CONTEXT}(?:按|用|通过|根据))?"
 REFUND_BY_NUMBER = re.compile(rf"{BY_NUMBER}(?:商户退款单号|outrefundno)(?:查询|查单)")
@@ -840,13 +844,17 @@ def search(query, root=ROOT, *, _skip_checkout=False):
             "candidates": ["pay-notify"]}
   submission = REFUND_SUBMISSION.fullmatch(original)
   if submission:
-    operations = REFUND_OPERATIONS if submission["lookup"] else ("pay-refund", "pay-refund-notify")
+    if submission["next"] or submission["reverse"]:
+      merchant, operations = "direct-refund-full", REFUND_OPERATIONS
+    elif submission["lookup"]:
+      merchant, operations = "direct-refund-query", REFUND_OPERATIONS[:2]
+    else:
+      merchant, operations = "direct-refund-notify", ("pay-refund", "pay-refund-notify")
     catalog = {row["id"]: row for row in data["capabilities"]}
     if not set(operations) <= catalog.keys():
       raise ValueError("所选版本缺少所需退款指南，请核对实际 JAR 和通知处理能力")
-    if submission["join"] in ("或", "或者", "还是"):
+    if re.search(r"或|还是", original):
       return {"question": "需要申请退款、查询进度还是接收通知？", "candidates": list(operations)}
-    merchant = "direct-refund-full" if submission["lookup"] else "direct-refund-notify"
     return {"topic": "payment", "answers": {"merchant": merchant}, "matches": [catalog[key] for key in operations]}
   followup = REFUND_FOLLOWUP.fullmatch(refund_request)
   if followup:
