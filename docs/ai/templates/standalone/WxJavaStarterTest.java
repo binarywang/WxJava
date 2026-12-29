@@ -154,6 +154,12 @@ public class WxJavaStarterTest {
       return mock(CpDirectoryService.Departments.class);
     }
     // </cp-directory>
+    // <cp-robot>
+    @Bean
+    public CpRobotService.Outbox robotOutbox() {
+      return mock(CpRobotService.Outbox.class);
+    }
+    // </cp-robot>
     // <cp-message>
     @Bean
     public CpMessageService.Deliveries deliveries() {
@@ -360,6 +366,9 @@ public class WxJavaStarterTest {
       // <cp-directory>
       assertNotNull(context.getBean(CpDirectoryController.class));
       // </cp-directory>
+      // <cp-robot>
+      assertNotNull(context.getBean(CpRobotController.class));
+      // </cp-robot>
       // <cp-message>
       assertNotNull(context.getBean(CpMessageController.class));
       // </cp-message>

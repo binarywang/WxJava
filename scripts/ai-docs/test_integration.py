@@ -788,6 +788,18 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_cp_robot_text_routing(self):
+    for topic in ("企微群机器人", "企业微信群通知", "企微群 Webhook", "企业微信机器人 webhook", "给企微群发通知"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/cp-robot")
+        self.assertIn("文本", step["requires"])
+    for topic in ("企业微信群机器人接收回调", "企业微信群机器人发图片", "企微群机器人发 Markdown", "企微群机器人@所有人"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+    self.assertIn("question", plan(ROOT, None, None, "微信群通知", {}))
+    self.assertEqual(plan(ROOT, None, None, "企业微信应用消息", {})["steps"][0]["scenario"], "cp-message")
+
   def test_cp_customer_links_routing(self):
     for topic in ("同步企微客户", "企业微信同步客户", "企业微信获取客户列表", "企微同步客户", "同步外部联系人", "listExternalContacts"):
       with self.subTest(topic=topic):
@@ -3036,7 +3048,7 @@ class SendTest {
         for method in candidate["methods"]:
           self.assertIn("http", [item["kind"] for item in method["assertions"]])
           kinds = {item["kind"] for item in method["calls"]}
-          if scenario == "miniapp-subscribe":
+          if scenario in ("miniapp-subscribe", "cp-robot"):
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
           elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
             self.assertEqual(kinds, {"never"})
@@ -3347,6 +3359,7 @@ class LoginTest {
              "cp-oauth": "CpOauthService.Sessions",
              "cp-customers": "CpCustomersService.Relations",
              "cp-directory": "CpDirectoryService.Departments",
+             "cp-robot": "CpRobotService.Outbox",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",

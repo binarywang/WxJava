@@ -512,6 +512,8 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if re.search(r"markdown|图文|图片|文件|卡片|回调|接收消息|智能机器人|长连接|@所有人|@all", original):
+    keys.discard("cp-robot")
   if (re.search(r"客户群|客户朋友圈|客户继承|在职继承|离职继承|群发|(?:客户|外部联系人)(?:的)?(?:标签|详情|备注|画像|转接|分配|统计)", original)
       or re.search(r"(?:删除|移除|添加).{0,8}(?:客户|外部联系人)|(?:客户|外部联系人)(?:删除|移除|添加)", original)
       or ("回调" in original and re.search(r"客户联系|外部联系人|企微客户|企业微信客户", original))

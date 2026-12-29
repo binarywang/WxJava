@@ -32,6 +32,7 @@
 | [企业微信网页授权](scenarios/cp-oauth.md) | cp | `WxCpService` | `getOauth2Service().buildAuthorizationUrl / getUserInfo` |
 | [企业微信通讯录同步（部门）](scenarios/cp-directory.md) | cp | `WxCpService` | `getDepartmentService().list` |
 | [企业微信客户联系](scenarios/cp-customers.md) | cp | `WxCpService` | `getExternalContactService().listExternalContacts` |
+| [企业微信群机器人](scenarios/cp-robot.md) | cp | `WxCpService` | `getGroupRobotService().sendText` |
 | [企业微信应用消息](scenarios/cp-message.md) | cp | `WxCpService` | `getMessageService().send` |
 | [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
 | [普通商户 V3 Native 扫码支付](scenarios/pay-native.md) | pay | `WxPayService` | `createOrderV3(NATIVE)` |

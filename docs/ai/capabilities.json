@@ -496,11 +496,17 @@
       "title": "企业微信群机器人",
       "module": "cp",
       "aliases": [
-        "企业微信群机器人",
+        "企微群机器人",
+        "企业微信群通知",
+        "企业微信群Webhook",
+        "企微群Webhook",
+        "企业微信机器人Webhook",
+        "企微机器人Webhook",
+        "企微群发通知",
         "企微群通知",
         "企业微信群发消息"
       ],
-      "requires": "已配置业务群机器人",
+      "requires": "已配置企业微信群机器人 Webhook，仅发送审核后的文本，不接收回调或提醒成员",
       "guide": "scenarios/cp-robot.md"
     },
     {
