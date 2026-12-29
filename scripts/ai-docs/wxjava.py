@@ -210,11 +210,14 @@ def identity_terms(text):
     return text
   text = re.sub(r"小程序(?:一键|静默|授权)?登录|小程序用code换(?:取)?openid", "小程序登录", text)
   text = re.sub(r"(?:获取|绑定|只绑|仅绑)(?:用户)?(?:电话号码|手机号(?:码)?)|手机号授权", "获取手机号", text)
-  text = re.sub(r"(?:不需要|不要|无需|不用)(?:再)?(?:小程序)?获取手机号", "", text)
+  # Remove only explicit exclusions. “不强制绑定” may still require an optional binding endpoint.
+  exclude = r"(?:不需要|不要|无需|不用|不)(?:再)?"
+  text = re.sub(exclude + r"(?:接入|接|调用)?(?:小程序)?(?:获取手机号|getphonenumber(?:获取手机号)?)", "", text)
   if "获取手机号" in text or "getphonenumber" in text:
     # Keep the product so account_intent can still resolve an existing tenant login.
-    text = re.sub(r"(?:已经?有|已接入|无需|不用|不需要)(?:微信)?小程序登录"
-                  r"|小程序登录已经?(?:接好|完成|实现|接入)", "小程序", text)
+    login = r"(?:(?:微信)?小程序登录|wx\.login|code2session)"
+    text = re.sub(rf"(?:已经?(?:有|接入|实现|完成)|{exclude}(?:接入|重复接入)?){login}"
+                  rf"|{login}已经?(?:接好|完成|实现|接入)", "小程序", text)
     text = re.sub(r"已经?(?:有|接入|完成|实现)?登录(?:态)?", "", text)
   return text
 
@@ -680,7 +683,8 @@ def search(query, root=ROOT):
       result["matches"].sort(key=lambda row: operations.index(row["id"]))
       result.update(topic="payment", answers={"merchant": "direct", "channel": status_channel,
                                               "refund": "no", "sharing": "no"})
-  if re.search(r"(?:小程序登录|wx\.login|code2session)[，,]?(?:后|并|和|及|再|同时|、|\+)", text):
+  if (re.search(r"(?:小程序登录|wx\.login|code2session)(?:成功|完成)?[，,]?(?:后|并|和|及|再|同时|、|\+)", text)
+      and not re.search(r"还是|或|二选一", text)):
     if keys in ({"miniapp-login", "miniapp-phone"}, {"multi-tenant", "miniapp-phone"}):
       result["matches"].sort(key=lambda row: row["id"] == "miniapp-phone")
       entry = "multi-tenant-phone" if "multi-tenant" in keys else "miniapp-phone"

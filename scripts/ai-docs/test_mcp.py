@@ -280,6 +280,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       "scenario": "pay-jsapi", "template": "test", "test_framework": "auto"})).isError)
     natural = await self.call(session, "plan_integration", topic="小程序手机号授权", answers={})
     self.assertEqual(natural["topic"], "miniapp-phone")
+    for phrase, expected in (("小程序登录后暂不绑定手机号", ["miniapp-login"]),
+                             ("已实现小程序登录，只需绑定手机号", ["miniapp-phone"]),
+                             ("小程序登录成功后绑定手机号", ["miniapp-login", "miniapp-phone"])):
+      planned = await self.call(session, "plan_integration", topic=phrase, answers={})
+      self.assertEqual([step["scenario"] for step in planned["steps"]], expected)
     accounts = await self.call(session, "search_capability", query="多账号切换")
     self.assertEqual(accounts["topic"], "account-mode")
     tenant = await self.call(session, "plan_integration", topic="多个小程序登录", answers={})

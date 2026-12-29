@@ -1502,7 +1502,8 @@ class AccountTrial {{
 
   def test_multi_tenant_login_and_phone_share_one_account_mapping(self):
     starter = "wx-java-miniapp-multi-spring-boot-starter"
-    for phrase in ("多个小程序登录并绑定手机号", "多租户 wx.login 后获取手机号", "多租户小程序一键登录并获取手机号"):
+    for phrase in ("多个小程序登录并绑定手机号", "多租户 wx.login 后获取手机号", "多租户小程序一键登录并获取手机号",
+                   "多个小程序登录成功后绑定手机号", "多租户 wx.login 成功后再调用 getPhoneNumber"):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase, {})
         self.assertEqual(result, plan(ROOT, None, None, "login", {"entry": "multi-tenant-phone"}))
@@ -1515,7 +1516,8 @@ class AccountTrial {{
         checklist = handoff(result)["markdown"]
         for hint in ("detail.code", "租户", "AppID", "OpenID", "WxMaConfigHolder.remove()"):
           self.assertIn(hint, checklist)
-    self.assertEqual(plan(ROOT, None, None, "多个小程序登录，无需绑定手机号", {})["topic"], "multi-tenant")
+    for phrase in ("多个小程序登录，无需绑定手机号", "多租户小程序登录成功后暂不绑定手机号"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "multi-tenant")
     self.assertEqual(plan(ROOT, None, None, "多租户小程序登录后绑定手机号再发订阅消息", {})["status"], "question")
     with self.assertRaisesRegex(ValueError, "冲突"):
       plan(ROOT, None, None, "多个小程序登录并绑定手机号", {"entry": "miniapp-phone"})
@@ -1538,7 +1540,8 @@ class AccountTrial {{
     starter = "wx-java-miniapp-multi-spring-boot-starter"
     for phrase in ("多个小程序已登录，只需要绑定手机号", "多租户小程序登录已接好，只获取手机号",
                    "多租户，已有小程序登录，只绑手机号", "多个小程序 getPhoneNumber", "多租户小程序获取手机号",
-                   "已有 WxMaMultiServices，只需绑定手机号"):
+                   "已有 WxMaMultiServices，只需绑定手机号", "多租户已实现小程序登录，现在需要获取手机号",
+                   "多租户已接入 wx.login，只需调用 getPhoneNumber"):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase, {})
         self.assertEqual([s["scenario"] for s in result.get("steps", [])], ["miniapp-phone"])
@@ -1737,7 +1740,9 @@ class AccountTrial {{
   def test_miniapp_login_and_phone_share_one_module(self):
     answers = {"entry": "miniapp-phone"}
     for phrase in ("微信小程序一键登录并获取手机号", "小程序登录并绑定手机号", "小程序登录和手机号授权",
-                   "小程序登录后获取用户手机号", "先 wx.login 再 getPhoneNumber", "小程序静默登录后绑定手机号码"):
+                   "小程序登录后获取用户手机号", "先 wx.login 再 getPhoneNumber", "小程序静默登录后绑定手机号码",
+                   "小程序登录成功后绑定手机号", "小程序登录完成后获取手机号", "小程序登录成功，再绑定手机号",
+                   "小程序登录后不强制绑定手机号，但支持用户主动绑定手机号"):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase + " private-text", {})
         self.assertEqual(result["topic"], "login")
@@ -1779,13 +1784,20 @@ class AccountTrial {{
 
   def test_miniapp_identity_requests_respect_existing_login(self):
     for phrase in ("小程序登录已接好，只需要绑定手机号", "小程序用户已登录，获取手机号", "小程序获取用户手机号",
-                   "小程序获取电话号码", "已有小程序登录，只接手机号授权"):
+                   "小程序获取电话号码", "已有小程序登录，只接手机号授权",
+                   "我们已经实现小程序登录，现在需要获取手机号", "已完成微信小程序登录，只要绑定手机号",
+                   "已接入 wx.login，再调用 getPhoneNumber", "小程序不要重复登录，只需要绑定手机号",
+                   "无需重复接入小程序登录，只需要绑定手机号"):
       with self.subTest(phrase=phrase):
         self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "miniapp-phone")
-    for phrase in ("小程序一键登录", "小程序静默登录", "小程序用 code 换 OpenID", "小程序登录，不需要获取手机号"):
+    for phrase in ("小程序一键登录", "小程序静默登录", "小程序用 code 换 OpenID", "小程序登录，不需要获取手机号",
+                   "小程序登录后不绑定手机号", "小程序登录后暂不获取用户手机号", "小程序登录后不要调用 getPhoneNumber",
+                   "小程序登录成功后先不接手机号授权", "小程序登录，无需再获取手机号码",
+                   "小程序登录后不调用 getPhoneNumber 获取手机号"):
       with self.subTest(phrase=phrase):
         self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], "miniapp-login")
-    for phrase in ("小程序登录还是获取手机号", "小程序登录和获取手机号再发订阅消息", "小程序手机号一键登录"):
+    for phrase in ("小程序登录还是获取手机号", "小程序登录和获取手机号再发订阅消息", "小程序手机号一键登录",
+                   "小程序登录成功后绑定手机号还是发订阅消息", "小程序登录后绑定手机号还是只登录"):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
