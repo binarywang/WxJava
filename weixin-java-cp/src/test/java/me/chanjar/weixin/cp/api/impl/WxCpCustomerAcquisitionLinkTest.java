@@ -121,4 +121,16 @@ public class WxCpCustomerAcquisitionLinkTest {
       .thenReturn("{\"customer_list\":[]}");
     assertTrue(service.customerAcquisitionCustomer("link", 1000, first.getNextCursor()).getCustomerList().isEmpty());
   }
+
+  @Test
+  public void customerAcquisitionQuota() throws Exception {
+    when(cp.get(HOST + "/cgi-bin/externalcontact/customer_acquisition_quota", null)).thenReturn(
+      "{\"total\":100,\"balance\":23,\"quota_list\":[{\"expire_date\":3000000000,"
+      + "\"balance\":13},{\"expire_date\":3000086400,\"balance\":10}]}");
+    WxCpCustomerAcquisitionQuota quota = service.customerAcquisitionQuota();
+    assertEquals(quota.getTotal().intValue(), 100);
+    assertEquals(quota.getBalance().intValue(), 23);
+    assertEquals(quota.getQuotaList().get(0).getExpireDate().longValue(), 3000000000L);
+    assertEquals(quota.getQuotaList().get(1).getBalance().intValue(), 10);
+  }
 }
