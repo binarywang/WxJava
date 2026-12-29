@@ -7,7 +7,8 @@ from urllib.parse import urlsplit
 
 if __package__:
   from .business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, business_review, mp_encryption_sites, sites)
+                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
+                         mp_encryption_sites, query_writes, sites)
   from .doctor import configuration_entries
   from .preflight import MP_SERVICES, MULTI_SOLON
   from .reuse import CHANNELS, clean, method_ranges
@@ -16,7 +17,8 @@ if __package__:
                           checkout_login_key, fixed_keys, scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
-                        MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, business_review, mp_encryption_sites, sites)
+                        MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, PAY_QUERIES, business_review,
+                        mp_encryption_sites, query_writes, sites)
   from doctor import configuration_entries
   from preflight import MP_SERVICES, MULTI_SOLON
   from reuse import CHANNELS, clean, method_ranges
@@ -222,8 +224,11 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
     for key, offset in mp_encryption_sites(source, ranges):
       location = {"file": relative.as_posix(), "line": source.count("\n", 0, offset) + 1}
       evidence.setdefault("mpEncryption", {}).setdefault(key, location)
+  queries = {}
   for name, site, method in sites(source, relative.as_posix(), scenarios, ranges, injected, keyed,
                                   sharing=evidence.get("profitSharing", False)):
+    if name in PAY_QUERIES and method is not None:
+      queries.setdefault(method, set()).add(name)
     group = "business" if method is not None else "authorizations"
     if "channel" in site:
       group = "otherPaymentChannels"
@@ -231,6 +236,12 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
     entries.append((site, method))
     entries.sort(key=lambda entry: (entry[0]["file"], entry[0]["line"]))
     del entries[6:]
+  for scenario, operation, line in query_writes(source, ranges, queries):
+    writes = evidence.setdefault("queryWrites", {}).setdefault(scenario, {"count": 0, "sites": []})
+    writes["count"] += 1
+    writes["sites"].append({"file": relative.as_posix(), "line": line, "method": operation})
+    writes["sites"].sort(key=lambda site: (site["file"], site["line"]))
+    del writes["sites"][5:]
   for match in re.finditer(r"\b(catch\s*\([^)]*\)\s*\{|throws\s+[\w.]+)", source):
     marker = "throws" if match[1].startswith("throws") else "catch"
     if marker == "catch" and re.match(r"\s*}", source[match.end():]):
@@ -615,6 +626,10 @@ def summarize(step, dependency, evidence, resolved):
         if missing:
           review["profitSharingWarnings"] = missing
           pending.append("按 business.sites 的 profitSharing 核对下单前的分账标记及服务端订单来源")
+    writes = evidence.get("queryWrites", {}).get(scenario)
+    if writes:
+      review["queryWrites"] = dict(writes, truncated=writes["count"] > len(writes["sites"]))
+      pending.append("按 queryWrites 核对查询方法中的写操作，确认只读入口和失败分支不会触发写入")
     if scenario == "pay-profit-sharing-query":
       warnings = sum(len(site.get("sharingQueryIssues", [])) for site in review["business"]["sites"])
       if warnings:

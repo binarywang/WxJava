@@ -6,10 +6,11 @@ import tempfile
 import unittest
 
 from bundle import ROOT
-from business import RULES
+from business import PAY_WRITES, RULES
 from completeness import summarize_injections
 from handoff import handoff
 from plan import plan
+from reuse import clean
 from templates import compose, export_template
 
 
@@ -1130,6 +1131,91 @@ class Entry {
     other = self.review("pay-app")["otherPaymentChannels"]
     self.assertTrue(other["truncated"])
     self.assertEqual(len(other["sites"]), 5)
+
+  def test_read_only_pay_queries_report_writes_in_the_same_method(self):
+    for scenario, query, write in (
+        ("pay-order-query", "queryOrderV3(null, no)", "createOrderV3(TradeTypeEnum.JSAPI, request)"),
+        ("pay-refund-query", "refundQueryV3(no)", "refundV3(request)"),
+        ("pay-profit-sharing-query", "getProfitSharingService().profitSharingQueryV3(no, tx)",
+         "getProfitSharingService().profitSharingV3(request)")):
+      with self.subTest(scenario=scenario):
+        def inspect(body, baseline=None):
+          self.java.write_text(PAY_IMPORT + f"""class Entry {{
+  void submit(WxPayService pay) {{ pay.refundV3(request); }}
+  void read(WxPayService pay) {{
+    pay.{query};
+    // pay.refundV3(request);
+    other.refundV3(request);
+    {body}
+    pay.{query};
+  }}
+}}""")
+          return plan(ROOT, self.root, None, scenario, {}, review=True, with_snapshot=True, baseline=baseline)
+
+        clean = inspect("")
+        self.assertNotIn("queryWrites", clean["steps"][0]["review"])
+        broken = inspect("pay." + write + ";", clean["snapshot"])
+        hit = broken["steps"][0]["review"]["queryWrites"]
+        method = write.rsplit(").", 1)[-1].split("(")[0]
+        self.assertEqual(hit, {"count": 1, "truncated": False,
+                               "sites": [{"method": method, "file": "Entry.java", "line": 8}]})
+        self.assertIn(method, handoff(broken)["markdown"])
+        self.assertEqual([r["metric"] for r in broken["incremental"]["regressions"]], ["queryWrites"])
+        fixed = inspect("", broken["snapshot"])
+        self.assertEqual([r["metric"] for r in fixed["incremental"]["improvements"]], ["queryWrites"])
+
+  def test_read_only_query_write_names_match_sdk(self):
+    for service, methods in PAY_WRITES.items():
+      path = ROOT / "weixin-java-pay/src/main/java" / (service.replace(".", "/") + ".java")
+      source = clean(path.read_text())
+      for chain in methods:
+        method = chain.split(".")[0]
+        self.assertRegex(source, rf"\b{method}\s*\(", chain)
+
+  def test_read_only_query_ignores_other_methods_and_test_code(self):
+    project = self.root / "shop"
+    scenarios = ["pay-order-query", "pay-refund", "pay-refund-query", "pay-profit-sharing-query"]
+    export_template(compose(ROOT, scenarios, maven_sdk="4.8.7.B"), project)
+    for scenario in scenarios:
+      step, = plan(ROOT, project, None, scenario, {}, review=True)["steps"]
+      self.assertTrue(step["review"]["business"]["sites"])
+      self.assertNotIn("queryWrites", step["review"])
+    tests = project / "src/test/java"
+    (tests / "ExtraTest.java").write_text(PAY_IMPORT + """
+class ExtraTest {
+  @Test void exercise(WxPayService pay) {
+    pay.refundQueryV3(no);
+    pay.refundV3(request);
+  }
+}""")
+    step, = plan(ROOT, project, None, "pay-refund-query", {}, review=True)["steps"]
+    self.assertNotIn("queryWrites", step["review"])
+
+  def test_read_only_query_writes_are_bounded_and_typed(self):
+    self.java.write_text(PAY_IMPORT + """
+import com.github.binarywang.wxpay.service.ProfitSharingService;
+import com.github.binarywang.wxpay.service.TransferService;
+class Entry {
+  void read(WxPayService pay, ProfitSharingService sharing, TransferService transfer) {
+    sharing.profitSharingReturnV3(privateValue);
+    sharing.profitSharingUnfreeze(request);
+    transfer.transferBills(request);
+    pay.getTransferService().transferBills(request);
+    pay.queryOrderV3(null, no);
+    pay.closeOrderV3(no);
+    pay.reverseOrderV3(no);
+    pay.getProfitSharingService().profitSharingQueryV3(no, tx);
+    pay.getConfig().refundV3(request);
+  }
+}""")
+    hit = self.review("pay-order-query")["queryWrites"]
+    self.assertEqual(hit["count"], 6)
+    self.assertTrue(hit["truncated"])
+    self.assertEqual([site["method"] for site in hit["sites"]], [
+        "profitSharingReturnV3", "profitSharingUnfreeze", "transferBills", "transferBills", "closeOrderV3"])
+    self.assertNotIn("privateValue", json.dumps(hit))
+    self.assertNotIn("queryWrites", self.review("pay-refund"))
+    self.assertNotIn("queryWrites", self.review("pay-refund-query"))
 
   def test_sharing_query_review_compares_each_request_with_its_response(self):
     project = self.root / "shop"

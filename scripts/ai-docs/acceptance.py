@@ -3,10 +3,10 @@ from collections import Counter
 import json
 
 if __package__:
-  from .business import LAUNCH_PREFIX, MESSAGE_ID_SCENARIOS, NOTIFICATION_SCENARIOS, RULES
+  from .business import LAUNCH_PREFIX, MESSAGE_ID_SCENARIOS, NOTIFICATION_SCENARIOS, PAY_QUERIES, RULES
   from .reuse import CHANNELS
 else:
-  from business import LAUNCH_PREFIX, MESSAGE_ID_SCENARIOS, NOTIFICATION_SCENARIOS, RULES
+  from business import LAUNCH_PREFIX, MESSAGE_ID_SCENARIOS, NOTIFICATION_SCENARIOS, PAY_QUERIES, RULES
   from reuse import CHANNELS
 
 
@@ -45,6 +45,8 @@ def metrics(step):
     gaps["paymentChannel"] = review.get("paymentChannelWarnings", 0)
     if step.get("template", {}).get("profitSharing"):
       gaps["profitSharing"] = review.get("profitSharingWarnings", 0)
+  if step["scenario"] in PAY_QUERIES:
+    gaps["queryWrites"] = review.get("queryWrites", {}).get("count", 0)
   if step["scenario"] == "pay-profit-sharing-query":
     gaps["sharingQuery"] = review.get("sharingQueryWarnings", 0)
   if step["scenario"] in LAUNCH_PREFIX:

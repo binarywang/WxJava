@@ -187,6 +187,11 @@ def handoff(result, *, env_checklist=False):
       if review.get("paymentChannelWarnings"):
         lines.append(f"- {review['paymentChannelWarnings']} 处下单渠道无法静态确认。"
                      "分别模拟各入口，捕获 createOrderV3 首参并断言渠道和返回值。")
+      if review.get("queryWrites"):
+        writes = review["queryWrites"]
+        methods = "、".join(sorted({site["method"] for site in writes["sites"]}))
+        lines.append(f"- 查询方法内发现 {writes['count']} 处 SDK 写调用，包括 {methods}。"
+                     "核对只读入口可达的分支，用 Mock 验证正常、超时和异常时均不触发写操作。")
       if review.get("sharingQueryWarnings"):
         issues = {code for site in review["business"]["sites"] for code in site.get("sharingQueryIssues", [])}
         advice = [text for key, text in SHARING_QUERY_ADVICE.items() if key in issues]

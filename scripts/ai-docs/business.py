@@ -471,6 +471,38 @@ def sdk_calls(source, scenarios, ranges, *, review=False):
         yield name, sdk, chain, offset, channel, bounds
 
 
+PAY_QUERIES = frozenset(("pay-order-query", "pay-refund-query", "pay-profit-sharing-query"))
+PAY_SERVICE = "com.github.binarywang.wxpay.service."
+PAY_WRITES = {
+  PAY_SERVICE + "WxPayService": {
+    "createOrder", "createOrderV3", "createPartnerOrderV3", "createOrderV3Global", "unifiedOrder",
+    "unifiedOrderV3", "unifiedPartnerOrderV3", "unifiedOrderV3Global", "micropay", "closeOrder", "closeOrderV3",
+    "closePartnerOrderV3", "reverseOrder", "reverseOrderV3", "refund", "refundV2", "refundV3",
+  },
+  PAY_SERVICE + "ProfitSharingService": {
+    "profitSharing", "multiProfitSharing", "profitSharingV3", "profitSharingFinish", "profitSharingReturn",
+    "profitSharingReturnV3", "profitSharingUnfreeze", "addReceiver", "removeReceiver", "addReceiverV3", "removeReceiverV3",
+  },
+  PAY_SERVICE + "TransferService": {
+    "transferBatches", "transferBills", "transferBillsWithAuthorization", "transferBillsAfterAuthorization",
+    "transformBillsCancel",
+  },
+}
+for service in ("ProfitSharingService", "TransferService"):
+  PAY_WRITES[PAY_SERVICE + "WxPayService"].update("get" + service + "." + method
+                                                for method in PAY_WRITES[PAY_SERVICE + service])
+
+
+def query_writes(source, ranges, queries):
+  """Count each typed SDK write once per query scenario in the same production method."""
+  if not queries:
+    return
+  for sdk, chain, offset, _, bounds in typed_calls(source, declarations(source, PAY_WRITES), ranges):
+    if bounds in queries and bounds.body <= offset and chain in PAY_WRITES[sdk]:
+      for scenario in queries[bounds]:
+        yield scenario, chain.split(".")[-1], source.count("\n", 0, offset) + 1
+
+
 SHARING_QUERY_ADVICE = {
   "reversed": "响应比对与入参顺序相反，请核对商户分账单号在前、微信交易号在后",
   "duplicate": "两个参数使用了同一个值，请分别从授权记录读取分账单号和交易号",
