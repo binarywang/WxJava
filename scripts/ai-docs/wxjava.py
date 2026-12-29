@@ -87,7 +87,7 @@ DELIVERY = (
   rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
   r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息))))[。！!]?")
 RECEIVE = r"(?:接收|接入|处理|监听|收到)"
-CALLBACK_MESSAGE = re.compile(rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)[，,]?(?:再)?{DELIVERY}")
+CALLBACK_THEN = re.compile(rf"{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)[，,]?(?:再)?")
 CALLBACK_ONLY = re.compile(
   rf"(?:{ONLY})?{RECEIVE}?{MERCHANT_CALLBACK}(?:之?后|时)?[，,]?(?:不需要|无需|不用|不要|暂不|不){DELIVERY}")
 EXISTING_CALLBACK = re.compile(
@@ -181,59 +181,68 @@ def delivery_scenario(message):
   return "mp-subscribe"
 
 
-def callback_scope(text, capabilities):
-  """Only select a single side of a callback flow when the other side is explicitly out of scope."""
-  flow = CALLBACK_MESSAGE.fullmatch(text)
-  receive = CALLBACK_ONLY.fullmatch(text)
-  existing = EXISTING_CALLBACK.match(text)
-  send = None
-  if existing and (existing["prior"] or existing["ready"]):
-    request = text[existing.end():]
-    message = re.fullmatch(DELIVERY, request)
-    if message:
-      send = delivery_scenario(message)
-    elif re.fullmatch(r"(?:(?:发送|推送|发)(?:企微|企业微信)群机器人|(?:给|向|通过)(?:企微|企业微信)群机器人(?:发送|推送|发))"
-                      r"(?:消息|通知|提醒)[。！!]?", request):
-      send = "cp-robot"
-    elif re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
+def delivery_choices(request, existing):
+  if not re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
                       r"(?:企微|企业微信|公众号|订阅|模板)?(?:消息|通知)[。！!]?", request):
-      if re.search(r"企微|企业微信", request):
-        choices = ["cp-message", "cp-robot"]
-      elif "公众号" in request:
-        choices = ["mp-subscribe", "mp-template"]
-      elif "订阅" in request:
-        choices = ["miniapp-subscribe", "mp-subscribe"]
-      elif "模板" in request:
-        choices = ["mp-template"]
-      else:
-        choices = ["miniapp-subscribe", "mp-subscribe", "mp-template"]
-        if not re.search(RECIPIENT, request):
-          choices.extend(("cp-message", "cp-robot"))
-      return {"topic": "messaging", "id": "delivery", "candidates": choices,
-              "question": "已有商户回调，请确认收件产品和消息类型。",
-              "answers": {"recipient": "existing-event", "source": "refunded" if existing["refund"] else "paid"}}
-  selected = []
-  if flow or receive:
-    selected.append("pay-refund-notify" if (flow or receive)["refund"] else "pay-notify")
-  if flow:
-    selected.append(delivery_scenario(flow))
-  elif send:
-    selected.append(send)
-  if not selected:
+    return []
+  if re.search(r"企微|企业微信", request):
+    # New callback templates support application members only. Keep the robot clarification separate.
+    return ["cp-message", "cp-robot"] if existing else []
+  if "公众号" in request:
+    return ["mp-subscribe", "mp-template"]
+  if "订阅" in request:
+    return ["miniapp-subscribe", "mp-subscribe"]
+  if "模板" in request:
+    return ["mp-template"]
+  choices = ["miniapp-subscribe", "mp-subscribe", "mp-template"]
+  if not re.search(RECIPIENT, request):
+    choices.append("cp-message")
+    if existing:
+      choices.append("cp-robot")
+  return choices
+
+
+def callback_scope(text, capabilities):
+  """Keep the confirmed merchant operation while resolving the delivery channel."""
+  receive = CALLBACK_ONLY.fullmatch(text)
+  flow = CALLBACK_THEN.match(text)
+  existing = EXISTING_CALLBACK.match(text)
+  if existing and not (existing["prior"] or existing["ready"]):
     return None
+  context = receive or flow or existing
+  if not context:
+    return None
+  event = "refunded" if context["refund"] else "paid"
+  callback = "pay-refund-notify" if context["refund"] else "pay-notify"
+  selected = [] if existing else [callback]
   catalog = {row["id"]: row for row in capabilities}
-  if any(name not in catalog for name in selected):
-    raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
-  result = {"matches": [catalog[name] for name in selected]}
-  if flow:
-    result.update(topic="messaging", answers={"recipient": "payment-event",
-                                              "event": "refunded" if flow["refund"] else "paid",
-                                              "delivery": selected[1]})
-  elif send:
-    result.update(topic="messaging", answers={"recipient": "existing-event",
-                                              "source": "refunded" if existing["refund"] else "paid",
-                                              "delivery": selected[0]})
-  return result
+  if selected and callback not in catalog:
+    raise ValueError("所选版本缺少商户回调指南，请核对实际 JAR")
+  if receive:
+    return {"matches": [catalog[callback]]}
+
+  answers = ({"recipient": "existing-event", "source": event} if existing else
+             {"recipient": "payment-event", "event": event})
+  request = text[context.end():]
+  message = re.fullmatch(DELIVERY, request)
+  if message:
+    delivery = delivery_scenario(message)
+  elif existing and re.fullmatch(
+      r"(?:(?:发送|推送|发)(?:企微|企业微信)群机器人|(?:给|向|通过)(?:企微|企业微信)群机器人(?:发送|推送|发))"
+      r"(?:消息|通知|提醒)[。！!]?", request):
+    delivery = "cp-robot"
+  else:
+    choices = delivery_choices(request, bool(existing))
+    if not choices:
+      return None
+    scope = "已有商户回调" if existing else "接收退款回调后" if context["refund"] else "接收支付回调后"
+    return {"topic": "messaging", "id": "delivery", "candidates": choices, "answers": answers,
+            "question": scope + "，请确认收件产品和消息类型。"}
+  if delivery not in catalog:
+    raise ValueError("所选版本缺少用户消息指南，请核对实际 JAR，勿自动替换接收产品")
+  selected.append(delivery)
+  return {"topic": "messaging", "answers": {**answers, "delivery": delivery},
+          "matches": [catalog[name] for name in selected]}
 
 
 def cp_login_message_terms(text):

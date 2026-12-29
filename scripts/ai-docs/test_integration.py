@@ -403,6 +403,36 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
 
+  def test_resume_new_callback_delivery(self):
+    for prefix, event, callback in (("处理支付回调后", "paid", "pay-notify"),
+                                    ("接收微信支付 V3 退款成功通知后，", "refunded", "pay-refund-notify")):
+      for request, choices in (("发送订阅消息", {"miniapp-subscribe", "mp-subscribe"}),
+                               ("推送公众号消息", {"mp-template", "mp-subscribe"}),
+                               ("给买家发通知", {"miniapp-subscribe", "mp-subscribe", "mp-template"}),
+                               ("发送消息", {"miniapp-subscribe", "mp-subscribe", "mp-template", "cp-message"})):
+        phrase = prefix + request
+        with self.subTest(phrase=phrase):
+          question = plan(ROOT, None, None, phrase, {})
+          self.assertEqual(question["id"], "delivery")
+          self.assertEqual(question["answers"], dict(recipient="payment-event", event=event))
+          self.assertEqual(set(question["choices"]), choices)
+          self.assertNotIn("steps", question)
+          for choice in choices:
+            result = plan(ROOT, None, None, phrase, {"delivery": choice})
+            answers = dict(question["answers"], delivery=choice)
+            self.assertEqual(result, plan(ROOT, None, None, "messaging", answers))
+            self.assertEqual([step["scenario"] for step in result["steps"]], [callback, choice])
+            self.assertEqual(result["steps"][0]["template"]["scenarios"], [callback, choice])
+            self.assertIn("ABNORMAL" if event == "refunded" else "首次入账", handoff(result)["markdown"])
+    for wrong in (dict(delivery="mp-template"), dict(delivery="cp-robot"), dict(recipient="existing-event"),
+                  dict(event="paid", delivery="mp-subscribe")):
+      with self.assertRaisesRegex(ValueError, "冲突"):
+        plan(ROOT, None, None, "退款回调后发送订阅消息", wrong)
+    for prefix in ("服务商支付回调后", "前端支付回调后", "微信支付 V2 回调后"):
+      question = plan(ROOT, None, None, prefix + "发送订阅消息", {})
+      self.assertNotEqual(question.get("id"), "delivery")
+      self.assertNotIn("steps", question)
+
   def test_resume_existing_event_delivery(self):
     for event, source in (("支付", "paid"), ("退款", "refunded")):
       initial = dict(recipient="existing-event", source=source)
@@ -734,7 +764,8 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(set(result["choices"]), {"miniapp-subscribe", "mp-subscribe"})
         self.assertNotIn("steps", result)
     result = plan(ROOT, None, None, "处理支付回调后发送订阅消息", {})
-    self.assertEqual(set(result["choices"]), {"pay-notify", "miniapp-subscribe", "mp-subscribe"})
+    self.assertEqual(result["answers"], {"recipient": "payment-event", "event": "paid"})
+    self.assertEqual(set(result["choices"]), {"miniapp-subscribe", "mp-subscribe"})
     for phrase, expected in (("小程序支付成功后给公众号用户发送订阅消息", "mp-subscribe"),
                              ("公众号支付成功后给小程序用户发送订阅通知", "miniapp-subscribe")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], expected)

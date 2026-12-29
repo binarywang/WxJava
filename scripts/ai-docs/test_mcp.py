@@ -235,7 +235,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(selection["scenarios"], expected)
     combined = await self.call(session, "plan_integration", topic=phrase, answers={})
     self.assertEqual(combined["steps"][0]["template"]["scenarios"], expected)
-    export = await self.call(session, "get_example", scenario=expected[0], include_scenarios=expected[1:],
+    incomplete = "接收退款成功通知后给用户发订阅通知"
+    question = await self.call(session, "plan_integration", topic=incomplete, answers={})
+    self.assertEqual(question["answers"], {"recipient": "payment-event", "event": "refunded"})
+    resumed = await self.call(session, "plan_integration", topic=incomplete, answers={question["id"]: "mp-subscribe"})
+    pair = resumed["steps"][0]["template"]["scenarios"]
+    self.assertEqual(pair, expected)
+    export = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:],
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], expected)
     self.assertTrue(any(row["path"].endswith("/RefundMpSubscribeTest.java") for row in export["files"]))

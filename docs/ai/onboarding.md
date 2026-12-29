@@ -169,6 +169,17 @@ python3 -B scripts/ai-docs/wxjava.py plan '已有退款回调，只发订阅消�
 
 MCP 的 `plan_integration` 同样保留原句作为 `topic`。将追问返回的 `answers` 补全为 `{"recipient":"existing-event","source":"refunded","delivery":"mp-subscribe"}` 再调用。只传场景 ID 会丢失退款事件约束。
 
+如果回调也要接入，说明“接收退款成功通知后给用户发订阅通知”。此时追问保留 `recipient=payment-event` 和 `event=refunded`。选定公众号后，检查两步的 `template.scenarios` 都是 `["pay-refund-notify","mp-subscribe"]`，按同一顺序导出。只导出收件场景会漏掉回调和组合测试。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '接收退款成功通知后给用户发订阅通知'
+python3 -B scripts/ai-docs/wxjava.py plan '接收退款成功通知后给用户发订阅通知' --answers '{"delivery":"mp-subscribe"}'
+python3 -B scripts/ai-docs/wxjava.py template pay-refund-notify mp-subscribe --maven-sdk 4.8.7.B --dest target/refund-subscribe
+mvn -f target/refund-subscribe/pom.xml test
+```
+
+检查 [RefundMpSubscribeTest](templates/flows/RefundMpSubscribeTest.java) 的执行记录，核对未确认退款、授权变化、重复投递和缺少消息 ID 的处理。支付成功时对应 `event=paid`，回调步骤为 `pay-notify`。
+
 内部企业微信群提醒可在复用已有回调时选 `cp-robot`。先核实群授权和服务端 Webhook 映射，消息只含脱敏提醒。新增商户回调的组合模板不含群机器人。
 
 ### 商户回调后向用户发送消息
