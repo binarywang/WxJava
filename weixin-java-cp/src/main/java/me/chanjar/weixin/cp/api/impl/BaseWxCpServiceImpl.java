@@ -309,7 +309,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
 
   @Override
   public String postWithoutToken(String url, String postData) throws WxErrorException {
-    return this.executeNormal(SimplePostRequestExecutor.create(this), url, postData);
+    return this.executeNormal("postWithoutToken", SimplePostRequestExecutor.create(this), url, postData);
   }
 
   @Override
@@ -319,7 +319,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
     // 拼接access_token参数
     String urlWithToken = url + (url.contains("?") ? "&" : "?") + "access_token=" + msgAuditAccessToken;
     // 使用executeNormal方法，不自动添加token
-    return this.executeNormal(SimplePostRequestExecutor.create(this), urlWithToken, postData);
+    return this.executeNormal("postForMsgAudit", SimplePostRequestExecutor.create(this), urlWithToken, postData);
   }
 
   @Override
@@ -332,7 +332,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       urlWithToken = urlWithToken + "&" + queryParam;
     }
     // 使用executeNormal方法，不自动添加token
-    return this.executeNormal(SimpleGetRequestExecutor.create(this), urlWithToken, null);
+    return this.executeNormal("getForContact", SimpleGetRequestExecutor.create(this), urlWithToken, null);
   }
 
   @Override
@@ -342,7 +342,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
     // 拼接access_token参数
     String urlWithToken = url + (url.contains("?") ? "&" : "?") + "access_token=" + contactAccessToken;
     // 使用executeNormal方法，不自动添加token
-    return this.executeNormal(SimplePostRequestExecutor.create(this), urlWithToken, postData);
+    return this.executeNormal("postForContact", SimplePostRequestExecutor.create(this), urlWithToken, postData);
   }
 
   /**
@@ -462,21 +462,22 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   /**
    * 普通请求，不自动带accessToken
    */
-  private <T, E> T executeNormal(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException {
-    String uriForLog = redactQueryString(uri);
+  private <T, E> T executeNormal(String operation, RequestExecutor<T, E> executor, String uri, E data)
+      throws WxErrorException {
+    // Webhook、临时回复地址及底层异常都可能包含凭据，只记录固定操作名和结果。
     try {
       T result = executor.execute(uri, data, WxType.CP);
-      log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriForLog, data, result);
+      log.debug("企业微信 {} 请求成功", operation);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
       if (error.getErrorCode() != 0) {
-        log.error("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriForLog, data, error);
+        log.error("企业微信 {} 请求失败，错误码 {}", operation, error.getErrorCode());
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
-      log.error("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriForLog, data, e.getMessage());
+      log.error("企业微信 {} 请求失败，异常类型 {}", operation, e.getClass().getSimpleName());
       throw new WxErrorException(e);
     }
   }

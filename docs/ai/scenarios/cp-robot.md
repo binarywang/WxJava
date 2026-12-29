@@ -67,7 +67,7 @@ class CpRobot {
 2. 模板使用[SDK 默认域名和路径](../../../weixin-java-cp/src/main/java/me/chanjar/weixin/cp/constant/WxCpApiPathConsts.java)。从服务端密钥存储读取该群的 `key` 参数值，传给 `Notice` 的 `webhookKey`。模板只接受字母、数字、下划线和连字符，不接收完整地址。正文来自已审核事件，按 UTF-8 字节数检查。
 3. `record` 只保存领取编号和状态。未登录返回 401，未领取或输入无效返回 409，受理返回 202，发送异常登记 `UNKNOWN` 并返回 502。受理不代表已读。未知结果或登记失败时保留领取记录，不按 HTTP 状态自动重发。
 
-上线前检查 [BaseWxCpServiceImpl.executeNormal](../../../weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/impl/BaseWxCpServiceImpl.java) 及 HTTP 客户端日志。当前实现会遮盖请求地址的查询串，但调试及错误日志仍可能包含正文和底层异常信息。对相关日志做过滤或关闭输出，用占位数据模拟失败并确认日志与追踪系统都不含密钥和正文。
+上线前检查 [BaseWxCpServiceImpl.executeNormal](../../../weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/impl/BaseWxCpServiceImpl.java) 及 HTTP 客户端日志。当前源码在这条请求路径只记录操作名和结果，失败时保留错误码或异常类型。请核对项目实际依赖版本，旧版可能输出正文。调用方收到的异常仍可能包含完整地址，避免直接打印异常链。用占位数据模拟成功、微信报错和超时，确认应用、代理及追踪系统都不含密钥和正文。
 
 ## 验收
 
