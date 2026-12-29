@@ -515,6 +515,9 @@ def search(query, root=ROOT):
     keys.difference_update({"miniapp-content", "miniapp-logistics"})
   if re.search(r"图片|音频|视频", original) and not re.search(r"文本|文字|msgseccheck", original):
     keys.discard("miniapp-content")
+  if (re.search(r"企业微信|企微|微信小店|小程序|第三方平台", original)
+      or re.search(r"(?:删除|移除|取消|清空|查询|查看|创建|新建|获取|修改|重命名|解绑).{0,10}标签|标签(?:列表|删除|查询)|untagging", original)):
+    keys.discard("mp-tags")
   if web_conflict and keys.intersection({"pay-jsapi", "pay-h5"}):
     return {"topic": "payment", "question": "请先确认付款人实际打开页面的客户端和支付渠道。",
             "candidates": ["pay-jsapi", "pay-h5"]}

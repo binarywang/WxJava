@@ -5,7 +5,6 @@
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
 | [公众号菜单管理](scenarios/mp-menu.md) | [mp](configuration.md#mp) | `getMenuService().menuGet / menuCreate` |
-| [公众号用户标签](scenarios/mp-tags.md) | [mp](configuration.md#mp) | `getUserTagService().batchTagging` |
 | [企业微信通讯录同步](scenarios/cp-directory.md) | [cp](configuration.md#cp) | `getDepartmentService().list` |
 | [企业微信客户联系](scenarios/cp-customers.md) | [cp](configuration.md#cp) | `getExternalContactService().listExternalContacts` |
 | [企业微信群机器人](scenarios/cp-robot.md) | [cp](configuration.md#cp) | `getGroupRobotService().sendText` |

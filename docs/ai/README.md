@@ -25,6 +25,7 @@
 | [公众号网页授权登录](scenarios/mp-oauth.md) | mp | `WxMpService` | `getOAuth2Service().buildAuthorizationUrl / getAccessToken` |
 | [公众号 JS-SDK 签名](scenarios/mp-js-sdk.md) | mp | `WxMpService` | `createJsapiSignature` |
 | [公众号订阅通知](scenarios/mp-subscribe.md) | mp | `WxMpService` | `getSubscribeMsgService().send` |
+| [公众号用户标签](scenarios/mp-tags.md) | mp | `WxMpService` | `getUserTagService().batchTagging` |
 | [公众号模板消息](scenarios/mp-template.md) | mp | `WxMpService` | `getTemplateMsgService().sendTemplateMsg` |
 | [公众号消息接收与回复](scenarios/mp-message.md) | mp | `WxMpService` | `checkSignature / WxMpXmlMessage.fromXml` |
 | [企业微信网页授权](scenarios/cp-oauth.md) | cp | `WxCpService` | `getOauth2Service().buildAuthorizationUrl / getUserInfo` |

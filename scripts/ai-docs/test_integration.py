@@ -788,6 +788,15 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_mp_tag_assignment_routing(self):
+    for topic in ("给公众号粉丝批量打标签", "公众号批量打标签", "给公众号用户打标签", "公众号粉丝打标签", "batchTagging"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/mp-tags")
+    for topic in ("企业微信用户打标签", "给小程序用户打标签", "公众号取消粉丝标签", "查询公众号用户标签", "公众号用户标签列表"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_miniapp_tracking_routing(self):
     for topic in ("小程序查询物流轨迹", "微信小程序查物流", "小程序订单物流查询", "小程序查询快递轨迹", "小程序查快递"):
       with self.subTest(topic=topic):
@@ -3003,7 +3012,7 @@ class SendTest {
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
-          elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template",
+          elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
                              "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
@@ -3296,6 +3305,7 @@ class LoginTest {
              "miniapp-code": "MiniappCodeService.Store",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-subscribe": "MpSubscribeService.Notifications",
+             "mp-tags": "MpTagsService.Tasks",
              "mp-template": "MpTemplateService.Notifications",
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
