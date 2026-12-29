@@ -1265,6 +1265,21 @@ public interface WxMpApiUrl {
      * 将电子发票卡券插入用户卡包
      */
     INSERT_INVOICE(API_DEFAULT_HOST_URL, "/card/invoice/insert"),
+
+    /**
+     * 录入抬头到用户微信
+     */
+    GET_USER_TITLE_URL(API_DEFAULT_HOST_URL, "/card/invoice/biz/getusertitleurl"),
+
+    /**
+     * 获取商户专属抬头链接
+     */
+    GET_SELECT_TITLE_URL(API_DEFAULT_HOST_URL, "/card/invoice/biz/getselecttitleurl"),
+
+    /**
+     * 解析扫描的抬头二维码
+     */
+    SCAN_TITLE(API_DEFAULT_HOST_URL, "/card/invoice/scantitle"),
     ;
     private final String prefix;
     private final String path;

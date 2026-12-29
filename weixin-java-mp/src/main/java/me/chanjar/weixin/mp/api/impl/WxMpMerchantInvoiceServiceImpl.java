@@ -27,6 +27,10 @@ import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUpdateStatusRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceScanTitleResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceSelectTitleUrlRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceTitleUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceUserTitleUrlRequest;
 
 import java.io.File;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
@@ -254,6 +258,45 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
       throw new IllegalArgumentException("发票金额、抬头、开票时间、号码、代码、不含税金额、税额、PDF媒体ID和校验码不能为空");
     }
     return this.doCommonInvoiceHttpPost(INSERT_INVOICE, request, InvoicePlatformInsertResult.class);
+  }
+
+  @Override
+  public InvoiceTitleUrlResult getUserTitleUrl(InvoiceUserTitleUrlRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new IllegalArgumentException("请求参数不能为空");
+    }
+    if (Integer.valueOf(0).equals(request.getUserFill()) && StringUtils.isBlank(request.getTitle())) {
+      throw new IllegalArgumentException("user_fill为0时发票抬头不能为空");
+    }
+    try {
+      return this.doCommonInvoiceHttpPost(GET_USER_TITLE_URL, request, InvoiceTitleUrlResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public InvoiceTitleUrlResult getSelectTitleUrl(InvoiceSelectTitleUrlRequest request) throws WxErrorException {
+    Object payload = request != null ? request : new JsonObject();
+    return this.doCommonInvoiceHttpPost(GET_SELECT_TITLE_URL, payload, InvoiceTitleUrlResult.class);
+  }
+
+  @Override
+  public InvoiceScanTitleResult scanTitle(String scanText) throws WxErrorException {
+    if (StringUtils.isBlank(scanText)) {
+      throw new IllegalArgumentException("scan_text 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("scan_text", scanText);
+    try {
+      return this.doCommonInvoiceHttpPost(SCAN_TITLE, body, InvoiceScanTitleResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**

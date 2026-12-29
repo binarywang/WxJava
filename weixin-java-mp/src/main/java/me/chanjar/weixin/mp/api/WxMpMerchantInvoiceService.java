@@ -17,6 +17,10 @@ import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUpdateStatusRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceScanTitleResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceSelectTitleUrlRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceTitleUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceUserTitleUrlRequest;
 
 import java.io.File;
 
@@ -346,5 +350,74 @@ public interface WxMpMerchantInvoiceService {
      */
     default InvoicePlatformInsertResult insertInvoice(InvoicePlatformInsertRequest request) throws WxErrorException {
         throw new UnsupportedOperationException("当前服务实现未提供将电子发票卡券插入用户卡包");
+    }
+
+    /**
+     * 录入抬头到用户微信
+     * 本接口用于获取添加存储发票抬头信息的链接，需将返回链接发送给用户确认。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/biz/getusertitleurl?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/name/api_invoicebizgetusertitleurl.html
+     * </pre>
+     *
+     * @param request 录入抬头请求参数
+     * @return 用户确认链接
+     * @throws IllegalArgumentException 参数不合法时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoiceTitleUrlResult getUserTitleUrl(InvoiceUserTitleUrlRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供录入抬头到用户微信");
+    }
+
+    /**
+     * 获取商户专属抬头链接
+     * 用于获取商户专属二维码链接用于用户选择抬头，需将链接转为二维码展示。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/biz/getselecttitleurl?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/name/api_invoicebizgetselecttitleurl.html
+     * </pre>
+     *
+     * @param request 专属抬头链接请求参数（允许传 null 表示空请求体）
+     * @return 专属抬头链接
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoiceTitleUrlResult getSelectTitleUrl(InvoiceSelectTitleUrlRequest request) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供获取商户专属抬头链接");
+    }
+
+    /**
+     * 获取商户专属抬头链接
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/biz/getselecttitleurl?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/name/api_invoicebizgetselecttitleurl.html
+     * </pre>
+     *
+     * @param attach  附加字段，用户提交发票时会发给商户（选填）
+     * @param bizName 展示给用户看的商户名称（选填）
+     * @return 专属抬头链接
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoiceTitleUrlResult getSelectTitleUrl(String attach, String bizName) throws WxErrorException {
+        return getSelectTitleUrl(InvoiceSelectTitleUrlRequest.builder()
+            .attach(attach)
+            .bizName(bizName)
+            .build());
+    }
+
+    /**
+     * 解析扫描的抬头二维码
+     * 商户扫用户微信“我的发票抬头”二维码后，通过调用本接口获取用户抬头信息。
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/card/invoice/scantitle?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/name/api_invoicescantitle.html
+     * </pre>
+     *
+     * @param scanText 扫码获取的原始数据
+     * @return 解析得到的抬头信息
+     * @throws IllegalArgumentException scanText 为空时抛出
+     * @throws WxErrorException 微信接口调用失败
+     */
+    default InvoiceScanTitleResult scanTitle(String scanText) throws WxErrorException {
+        throw new UnsupportedOperationException("当前服务实现未提供解析扫描的抬头二维码");
     }
 }

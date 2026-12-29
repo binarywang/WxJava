@@ -15,6 +15,10 @@ import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformInsertResult;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUpdateStatusRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoicePlatformUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceScanTitleResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceSelectTitleUrlRequest;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceTitleUrlResult;
+import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceUserTitleUrlRequest;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
@@ -270,5 +274,105 @@ public class WxMpInvoicePlatformServiceTest {
       .appid("appid")
       .cardExt(InvoicePlatformInsertRequest.CardExt.builder().build())
       .build());
+  }
+
+  @Test
+  public void testGetUserTitleUrl() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.post(any(WxMpApiUrl.class), anyString()))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"url\":\"https://mp.weixin.qq.com/intp/invoice/title?k=1\"}");
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    InvoiceUserTitleUrlRequest request = InvoiceUserTitleUrlRequest.builder()
+      .title("用户抬头")
+      .taxNo("1286715052")
+      .addr("abc")
+      .bankType("银行")
+      .bankNo("62220000")
+      .phone("123456")
+      .userFill(0)
+      .outTitleId("out_1")
+      .build();
+
+    InvoiceTitleUrlResult result = service.getUserTitleUrl(request);
+
+    ArgumentCaptor<WxMpApiUrl> urlCaptor = ArgumentCaptor.forClass(WxMpApiUrl.class);
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(mpService).post(urlCaptor.capture(), bodyCaptor.capture());
+
+    assertEquals(urlCaptor.getValue().getUrl(null), "https://api.weixin.qq.com/card/invoice/biz/getusertitleurl");
+    JsonObject body = GsonParser.parse(bodyCaptor.getValue());
+    assertEquals(body.get("title").getAsString(), "用户抬头");
+    assertEquals(body.get("tax_no").getAsString(), "1286715052");
+    assertEquals(body.get("bank_no").getAsString(), "62220000");
+    assertEquals(body.get("user_fill").getAsInt(), 0);
+    assertEquals(body.get("out_title_id").getAsString(), "out_1");
+    assertEquals(result.getUrl(), "https://mp.weixin.qq.com/intp/invoice/title?k=1");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testGetUserTitleUrlRejectsEmptyTitleWhenUserFillZero() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.getUserTitleUrl(InvoiceUserTitleUrlRequest.builder().userFill(0).build());
+  }
+
+  @Test
+  public void testGetSelectTitleUrl() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.post(any(WxMpApiUrl.class), anyString()))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"url\":\"https://mp.weixin.qq.com/intp/invoice/select?a=1\"}");
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    InvoiceTitleUrlResult result = service.getSelectTitleUrl("ext_data", "演示商户");
+
+    ArgumentCaptor<WxMpApiUrl> urlCaptor = ArgumentCaptor.forClass(WxMpApiUrl.class);
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(mpService).post(urlCaptor.capture(), bodyCaptor.capture());
+
+    assertEquals(urlCaptor.getValue().getUrl(null), "https://api.weixin.qq.com/card/invoice/biz/getselecttitleurl");
+    JsonObject body = GsonParser.parse(bodyCaptor.getValue());
+    assertEquals(body.get("attach").getAsString(), "ext_data");
+    assertEquals(body.get("biz_name").getAsString(), "演示商户");
+    assertEquals(result.getUrl(), "https://mp.weixin.qq.com/intp/invoice/select?a=1");
+
+    InvoiceTitleUrlResult emptyReqResult = service.getSelectTitleUrl((InvoiceSelectTitleUrlRequest) null);
+    assertEquals(emptyReqResult.getUrl(), "https://mp.weixin.qq.com/intp/invoice/select?a=1");
+  }
+
+  @Test
+  public void testScanTitle() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.post(any(WxMpApiUrl.class), anyString()))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"title_type\":0,\"tax_no\":\"1286715052\",\"addr\":\"abc\",\"title\":\"用户抬头\",\"bank_type\":\"银行\",\"bank_no\":\"62220001\",\"phone\":\"123456\"}");
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    InvoiceScanTitleResult result = service.scanTitle("https://mp.weixin.qq.com/intp/invoice/usertitlewxa?action=list_auth&invoice_key=abcd");
+
+    ArgumentCaptor<WxMpApiUrl> urlCaptor = ArgumentCaptor.forClass(WxMpApiUrl.class);
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(mpService).post(urlCaptor.capture(), bodyCaptor.capture());
+
+    assertEquals(urlCaptor.getValue().getUrl(null), "https://api.weixin.qq.com/card/invoice/scantitle");
+    JsonObject body = GsonParser.parse(bodyCaptor.getValue());
+    assertEquals(body.get("scan_text").getAsString(),
+      "https://mp.weixin.qq.com/intp/invoice/usertitlewxa?action=list_auth&invoice_key=abcd");
+    assertEquals(result.getTitleType(), Integer.valueOf(0));
+    assertEquals(result.getTitle(), "用户抬头");
+    assertEquals(result.getTaxNo(), "1286715052");
+    assertEquals(result.getBankType(), "银行");
+    assertEquals(result.getBankNo(), "62220001");
+    assertEquals(result.getPhone(), "123456");
+    assertEquals(result.getAddr(), "abc");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testScanTitleRejectsBlankScanText() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.scanTitle(" ");
   }
 }
