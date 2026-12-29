@@ -8,6 +8,14 @@ if __package__:
 else:
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
 
+PAYMENT_DELIVERIES = (
+  ("cp-message", "CpMessage", "企业微信应用消息"),
+  ("cp-robot", "CpRobot", "企业微信群机器人消息"),
+  ("miniapp-subscribe", "MiniappMessage", "小程序订阅消息"),
+  ("mp-template", "MpTemplate", "公众号模板消息"),
+  ("mp-subscribe", "MpSubscribe", "公众号订阅通知"),
+)
+
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
   ("pay-notify", "pay-refund-notify", "PaymentEventIsolationTest", "接收支付和退款回调"),
@@ -17,11 +25,7 @@ FLOW_CASES = (
 ) + tuple(
   (callback, delivery, prefix + suffix + "Test", f"处理{event}回调后发送{label}")
   for callback, prefix, event in (("pay-notify", "Paid", "支付"), ("pay-refund-notify", "Refund", "退款"))
-  for delivery, suffix, label in (("cp-message", "CpMessage", "企业微信应用消息"),
-                                  ("cp-robot", "CpRobot", "企业微信群机器人消息"),
-                                  ("miniapp-subscribe", "MiniappMessage", "小程序订阅消息"),
-                                  ("mp-template", "MpTemplate", "公众号模板消息"),
-                                  ("mp-subscribe", "MpSubscribe", "公众号订阅通知"))
+  for delivery, suffix, label in PAYMENT_DELIVERIES
 )
 
 

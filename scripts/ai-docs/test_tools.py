@@ -444,8 +444,9 @@ class LoginTest {
     payment = json.loads((decisions / "payment.json").read_text())["steps"]
     callbacks = payment["merchant"]["options"]["direct-callbacks"]
     expected.add(tuple(item for item in callbacks[1:] if not item.startswith("!")))
-    expected.update((event[1], delivery[1]) for event in messaging["event"]["options"].values()
-                    for delivery in messaging["delivery"]["options"].values())
+    for event in messaging["event"]["options"].values():
+      triggers = tuple(item for item in event[1:] if not item.startswith(("!", "@")))
+      expected.update((*triggers, delivery[1]) for delivery in messaging["delivery"]["options"].values())
     with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA17_HOME": tmp}):
       args = Namespace(case=None, flow=["all"], java_target=17, test_framework="junit5", offline=True,
                        report=Path(tmp) / "results.jsonl")
@@ -457,7 +458,28 @@ class LoginTest {
       for row in rows:
         self.assertEqual(row["flow"], "+".join(row["scenarios"]))
         self.assertEqual((row["status"], row["tests"]), ("passed", 11))
-        self.assertTrue((ROOT / "docs/ai/templates/flows" / (row["flowTest"] + ".java")).is_file())
+        tests = [row["flowTest"]] if len(row["scenarios"]) == 2 else row["flowTests"]
+        self.assertEqual(len(set(tests)), 1 if len(row["scenarios"]) == 2 else 3)
+        for test in tests:
+          self.assertTrue((ROOT / "docs/ai/templates/flows" / (test + ".java")).is_file())
+
+  def test_isolated_dual_callbacks_require_all_steps_and_reports(self):
+    name = "pay-notify+pay-refund-notify+cp-robot"
+    selection = name.split("+")
+    result = check_standalone.plan(ROOT, None, None, "支付和退款回调后发送企业微信群机器人消息", {})
+    self.assertEqual(check_standalone.flow_selection(result, selection), selection)
+    result["steps"][2]["template"]["scenarios"] = selection[1:]
+    with self.assertRaisesRegex(ValueError, "inconsistent combined template"):
+      check_standalone.flow_selection(result, selection)
+    tests = ["PaymentEventIsolationTest", "PaidCpRobotTest", "RefundCpRobotTest"]
+    row = dict(flow=name, scenarios=selection, flowTests=tests, sdkVersion=check_standalone.SDK,
+               javaTarget=17, testFramework="junit5", status="passed", tests=22)
+    counts = {name: check_standalone.expected_tests(name)}
+    self.assertEqual(check_standalone.audit_row(row, counts), ((17, "junit5", name), "passed"))
+    for changes in (dict(flowTests=tests[1:]), dict(flowTests=tests[:2] + tests[1:2]),
+                    dict(scenarios=selection[:2]), dict(tests=18)):
+      with self.assertRaises(ValueError):
+        check_standalone.audit_row(dict(row, **changes), counts)
 
   def test_isolated_flow_rejects_wrong_route_before_maven_and_continues(self):
     flows = ["pay-notify+mp-template", "pay-notify+mp-subscribe", "miniapp-login+miniapp-phone"]

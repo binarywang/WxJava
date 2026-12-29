@@ -59,7 +59,8 @@ jobs:
             "${command[@]}" --require-current --audit "$prefix.jsonl" | tee "$prefix.json" || failed=1
           }
           verify_exports flows-8-testng --java-target 8 --test-framework testng \
-            --flow multi-tenant+miniapp-phone --flow pay-refund-notify+mp-subscribe
+            --flow multi-tenant+miniapp-phone --flow pay-refund-notify+mp-subscribe \
+            --flow pay-notify+pay-refund-notify+cp-robot
           verify_exports cases-17-junit5 --java-target 17 --test-framework junit5 \
             --case miniapp-login --case shared-redis
           exit "$failed"

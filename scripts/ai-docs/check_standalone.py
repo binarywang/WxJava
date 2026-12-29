@@ -16,22 +16,35 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, flow_role, template_spec
+from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, PAYMENT_DELIVERIES, SINGLE_ACCOUNT_TEMPLATES
+from templates import compose, export_template, flow_role, template_spec
 
 SDK = "4.8.7.B"
 ISOLATED_PACKAGE = "com.shop.wechat"
-FLOWS = {f"{first}+{second}": (first, second, test, phrase) for first, second, test, phrase in FLOW_CASES}
+FLOWS = {f"{first}+{second}": phrase for first, second, _, phrase in FLOW_CASES}
+FLOWS.update({f"pay-notify+pay-refund-notify+{delivery}": f"支付和退款回调后发送{label}"
+              for delivery, _, label in PAYMENT_DELIVERIES})
 
 
-def flow_selection(result, first, second):
+def flow_tests(selection):
+  return [(first, test) for first, second, test, _ in FLOW_CASES if first in selection and second in selection]
+
+
+def flow_fields(name):
+  selection = name.split("+")
+  tests = [test for _, test in flow_tests(selection)]
+  # Preserve the original single-test field for two-step reports.
+  evidence = {"flowTest": tests[0]} if len(selection) == 2 else {"flowTests": tests}
+  return {"flow": name, "scenarios": selection, **evidence}
+
+
+def flow_selection(result, expected):
   """Reject ambiguous routes and plans that suggest a different or incomplete export."""
   steps = result.get("steps", [])
-  expected = [first, second]
   require([step["scenario"] for step in steps] == expected, f"Expected ordered flow {expected}")
-  selected = steps[0].get("template", {}).get("scenarios")
-  require(selected == expected and steps[1].get("template", {}).get("scenarios") == selected,
+  require(all(step.get("template", {}).get("scenarios") == expected for step in steps),
           f"Missing or inconsistent combined template for {expected}")
-  return selected
+  return steps[0]["template"]["scenarios"]
 
 
 def maven(project, profile, offline):
@@ -181,25 +194,19 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    for name, second, test, phrase in FLOW_CASES:
-      if {name, second} <= set(scenarios):
-        require(passed[f"{package}.{test}"] == 4, f"{name}: missing flow tests")
-        result = plan(ROOT, project, sdk, phrase, {}, review=True)
-        flow_selection(result, name, second)
-        flow = result["steps"][0]["review"].get(flow_role(test))
+    for name, phrase in FLOWS.items():
+      expected = name.split("+")
+      if not set(expected) <= set(scenarios) or (len(expected) > 2 and expected != scenarios):
+        continue
+      result = plan(ROOT, project, sdk, phrase, {}, review=True)
+      flow_selection(result, expected)
+      reviews = {step["scenario"]: step["review"] for step in result["steps"]}
+      for trigger, test in flow_tests(expected):
+        require(passed[f"{package}.{test}"] == 4, f"{name}: missing {test}")
+        flow = reviews[trigger].get(flow_role(test))
         require(flow and flow["file"].endswith(f"/{test}.java") and flow["fixture"] == "matched"
                 and flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
                 f"{test}: incomplete flow evidence {flow}")
-    if scenarios == ["pay-notify", "pay-refund-notify", "miniapp-subscribe"]:
-      combined = plan(ROOT, project, sdk, "支付和退款回调后发送小程序订阅消息", {}, review=True)
-      require([step["scenario"] for step in combined["steps"]] == scenarios, "Missing callback in combined plan")
-      isolation = combined["steps"][0]["review"]["eventIsolationTest"]
-      require(isolation["execution"]["status"] == "passed" and isolation["passedMethods"] == 4,
-              "Missing shared event isolation report")
-      for step, prefix in zip(combined["steps"], ("Paid", "Refund")):
-        flow = step["review"]["flowTest"]
-        require(flow["file"].endswith(f"/{prefix}MiniappMessageTest.java")
-                and flow["execution"]["status"] == "passed", "Missing callback-specific report")
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem
@@ -228,9 +235,8 @@ def isolated(scenarios, target, framework, offline, report):
     row = {"javaTarget": target, "testFramework": framework, "sdkVersion": SDK}
     try:
       if scenario in FLOWS:
-        first, second, test, phrase = FLOWS[scenario]
-        row.update(flow=scenario, scenarios=[first, second], flowTest=test)
-        selection = flow_selection(plan(ROOT, None, None, phrase, {}), first, second)
+        row.update(flow_fields(scenario))
+        selection = flow_selection(plan(ROOT, None, None, FLOWS[scenario], {}), row["scenarios"])
       else:
         row["scenario"] = scenario
         selection = [scenario]
@@ -276,13 +282,13 @@ def run_isolated(options):
 
 
 def expected_tests(name):
-  selection = list(FLOWS[name][:2]) if name in FLOWS else [name]
+  selection = name.split("+")
   count = 0 if name in NATIVE_TEMPLATES else 1  # Starter assembly
   for item in selection:
     spec = template_spec(item, selection)
     count += test_count(spec.folder, spec.stem + "Test")
-  if name in FLOWS:
-    count += test_count("flows", FLOWS[name][2])
+  for _, test in flow_tests(selection):
+    count += test_count("flows", test)
   return count
 
 
@@ -302,9 +308,9 @@ def audit_row(row, counts):
   require(isinstance(name, str) and name in counts, "selection")
   fields = {"javaTarget", "testFramework", "sdkVersion", "status"}
   if name in FLOWS:
-    first, second, test, _ = FLOWS[name]
-    fields.update(("flow", "scenarios", "flowTest"))
-    require(row.get("scenarios") == [first, second] and row.get("flowTest") == test, "flow")
+    expected = flow_fields(name)
+    fields.update(expected)
+    require(all(row.get(key) == value for key, value in expected.items()), "flow")
   else:
     fields.add("scenario")
   if row.get("status") == "passed":
@@ -321,7 +327,7 @@ def audit_row(row, counts):
 
 def current_digest(key):
   target, framework, name = key
-  selection = list(FLOWS[name][:2]) if name in FLOWS else [name]
+  selection = name.split("+")
   current = compose(ROOT, selection, maven_sdk=SDK, test_framework=framework, java_package=ISOLATED_PACKAGE)
   return export_digest(current["files"], target, framework)
 
@@ -380,7 +386,7 @@ if __name__ == "__main__":
   group = parser.add_mutually_exclusive_group()
   group.add_argument("--case", choices=sorted(ALL_TEMPLATES), action="append", help="Limit isolated checks (repeatable)")
   group.add_argument("--flow", choices=["all", *sorted(FLOWS)], action="append",
-                     help="Check a registered scenario pair per project (repeatable), or all pairs")
+                     help="Check a registered flow per project (repeatable), or all flows")
   parser.add_argument("--java-target", choices=(8, 17), type=int, help="Limit isolated checks to one bytecode target")
   output = parser.add_mutually_exclusive_group()
   output.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")

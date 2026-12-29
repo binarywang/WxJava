@@ -141,30 +141,30 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 17 --tes
 
 #### 在 CI 中定位独立工程失败
 
-[AI docs 工作流](../../.github/workflows/ai-docs-check.yml)在合并工程检查通过后，额外构建下列 4 个独立工程。这样可以发现单独导出时缺少依赖、配置或测试文件的问题。该抽查不代表全部场景的回归结果。
+[AI docs 工作流](../../.github/workflows/ai-docs-check.yml)在合并工程检查通过后，额外构建下列 5 个独立工程。这样可以发现单独导出时缺少依赖、配置或测试文件的问题。该抽查不代表全部场景的回归结果。
 
 | 报告文件名前缀 | 环境 | 独立工程 |
 | --- | --- | --- |
-| `flows-8-testng` | Java 8、TestNG | 多租户登录后绑定手机号、退款回调后发送公众号订阅通知 |
+| `flows-8-testng` | Java 8、TestNG | 多租户登录后绑定手机号、退款回调后发送公众号订阅通知、支付和退款回调后发送企业微信群机器人消息 |
 | `cases-17-junit5` | Java 17、JUnit 5 | 小程序登录、原生 Java 用 Redis 共享公众号令牌 |
 
 下载构件 `wxjava-isolated-evaluation`，查看同名前缀的 `.jsonl` 构建记录和 `.json` 严格核对结果。第一组失败后仍会尝试第二组，任一组构建或核对失败都会使该步骤失败。按 [核对独立工程报告](#核对独立工程报告) 中的 `issues[].retry` 单独复测。若步骤在写出记录前中断，请查看工作流日志。
 
 ### 逐条验证组合流程
 
-用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和两步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对 `review.flowTest`（仅接支付和退款回调时为 `review.eventIsolationTest`）对应的测试类、源码及 4 个方法的执行记录。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
+用 `--isolated --flow all` 检查每条流程是否能只靠所需的两个或三个场景完成接入。脚本从[组合清单](../../scripts/ai-docs/templates.py)读取自然语言需求，先检查规划返回的步骤顺序和每一步的 `template.scenarios`，再用规划结果导出新工程。测试后按实际 classpath 再次规划，核对每个触发步骤的 `review.flowTest`。同时接入两个回调时，还要核对支付步骤的 `review.eventIsolationTest`。只接两个回调时仅核对后者。每个组合测试类都须匹配参考源码并通过 4 个方法。规划只返回澄清问题或导出建议不完整时，该流程失败，跳过这次 Maven 构建并继续下一条。
 
 ```shell
 python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all \
   --java-target 8 --test-framework testng --report target/flows-8-testng.jsonl
 python3 -B scripts/ai-docs/check_standalone.py --isolated \
-  --flow miniapp-login+miniapp-phone --flow pay-refund-notify+mp-subscribe \
+  --flow miniapp-login+miniapp-phone --flow pay-notify+pay-refund-notify+cp-robot \
   --java-target 17 --test-framework junit5 --report target/flows-selected.jsonl
 ```
 
-- `--flow` 使用 `第一步场景ID+第二步场景ID`，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
-- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息、支付和退款回调共用事件表，以及 10 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 14 行，两个选项都省略时应得到 56 行。
-- 组合报告用 `flow`、有序的 `scenarios` 和参考测试类名 `flowTest` 标识流程。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括两个入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
+- `--flow` 用 `+` 连接两个或三个场景 ID，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
+- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息、支付和退款回调共用事件表，以及 10 种单回调与消息组合、5 种双回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 19 行，两个选项都省略时应得到 76 行。
+- 组合报告用 `flow` 和有序的 `scenarios` 标识流程。两步流程保留单个类名 `flowTest`。三步流程的 `flowTests` 依次记录事件隔离、支付后发送、退款后发送三个测试类名。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括各入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
 ### 核对独立工程报告
 
