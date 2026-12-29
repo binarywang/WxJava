@@ -159,6 +159,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Setter
   private volatile WxMpNontaxPayService nontaxPayService;
 
+  @Setter
+  private volatile WxMpCityService cityService;
+
   @Getter
   @Setter
   private Function<String, WxMpConfigStorage> configStorageFunction;
@@ -700,5 +703,17 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
       }
     }
     return this.nontaxPayService;
+  }
+
+  @Override
+  public WxMpCityService getCityService() {
+    if (this.cityService == null) {
+      synchronized (this) {
+        if (this.cityService == null) {
+          this.cityService = new WxMpCityServiceImpl(this);
+        }
+      }
+    }
+    return this.cityService;
   }
 }

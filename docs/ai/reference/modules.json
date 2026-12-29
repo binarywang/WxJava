@@ -190,6 +190,7 @@
   "weixin-java-mp": {
     "me.chanjar.weixin.mp.api.WxMpAiOpenService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpAiOpenService.java",
     "me.chanjar.weixin.mp.api.WxMpCardService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpCardService.java",
+    "me.chanjar.weixin.mp.api.WxMpCityService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpCityService.java",
     "me.chanjar.weixin.mp.api.WxMpCommentService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpCommentService.java",
     "me.chanjar.weixin.mp.api.WxMpDataCubeService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpDataCubeService.java",
     "me.chanjar.weixin.mp.api.WxMpDeviceService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpDeviceService.java",

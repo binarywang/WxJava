@@ -12,6 +12,7 @@ import me.chanjar.weixin.common.service.WxService;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.mp.api.impl.WxMpCityServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpMarketCodeServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpNontaxPayServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpStoreMiniProgramServiceImpl;
@@ -913,5 +914,14 @@ public interface WxMpService extends WxService {
    */
   default WxMpNontaxPayService getNontaxPayService() {
     return new WxMpNontaxPayServiceImpl(this);
+  }
+
+  /**
+   * 获取城市服务与微信就医助手服务接口.
+   *
+   * @return 城市服务与微信就医助手服务接口
+   */
+  default WxMpCityService getCityService() {
+    return new WxMpCityServiceImpl(this);
   }
 }

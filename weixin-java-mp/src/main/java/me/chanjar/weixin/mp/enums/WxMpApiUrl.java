@@ -1653,4 +1653,19 @@ public interface WxMpApiUrl {
     private final String prefix;
     private final String path;
   }
+
+  /**
+   * 城市服务与微信就医助手接口.
+   */
+  @Getter
+  @AllArgsConstructor
+  enum CityService implements WxMpApiUrl {
+    /**
+     * 就医助手消息推送接口
+     */
+    SEND_CHANNEL_MSG(API_DEFAULT_HOST_URL, "/cityservice/sendchannelmsg");
+
+    private final String prefix;
+    private final String path;
+  }
 }
