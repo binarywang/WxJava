@@ -93,6 +93,14 @@ public class WxMaApiUrlConstants {
     String DATABASE_DELETE_URL = "https://api.weixin.qq.com/tcb/databasedelete";
     String DATABASE_ADD_URL = "https://api.weixin.qq.com/tcb/databaseadd";
     String SEND_SMS_V2_URL = "https://api.weixin.qq.com/tcb/sendsmsv2";
+    /** 获取 cloudID 对应的开放数据。 */
+    String GET_OPEN_DATA_URL = "https://api.weixin.qq.com/wxa/getopendata";
+
+    /** 获取实时语音签名。 */
+    String GET_VOIP_SIGN_URL = "https://api.weixin.qq.com/wxa/getvoipsign";
+
+    /** 延时调用云函数。 */
+    String ADD_DELAYED_FUNCTION_TASK_URL = "https://api.weixin.qq.com/tcb/adddelayedfunctiontask";
   }
 
   public interface Kefu {

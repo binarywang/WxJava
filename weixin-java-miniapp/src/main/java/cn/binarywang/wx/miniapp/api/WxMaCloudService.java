@@ -1,5 +1,6 @@
 package cn.binarywang.wx.miniapp.api;
 
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.cloud.*;
 import cn.binarywang.wx.miniapp.bean.cloud.request.WxCloudSendSmsV2Request;
 import com.google.gson.JsonArray;
@@ -469,4 +470,73 @@ public interface WxMaCloudService {
    * @throws WxErrorException 发送失败时抛出
    */
   WxCloudSendSmsV2Result sendSmsV2(WxCloudSendSmsV2Request request) throws WxErrorException;
+
+  /**
+   * 换取 cloudID 对应的开放数据。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_getopendata.html">获取cloudID对应的数据</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/wxa/getopendata?access_token=ACCESS_TOKEN&amp;openid=OPENID
+   *
+   * @param cloudIdList CloudID 列表
+   * @param openid 用户 openid（可选，敏感信息需要传入）
+   * @return 开放数据列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudGetOpenDataResult getOpenData(List<String> cloudIdList, String openid)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 getOpenData");
+  }
+
+  /**
+   * 获取实时语音签名。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_getcloudbasevoipsign.html">获取实时语音签名</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/wxa/getvoipsign?access_token=ACCESS_TOKEN
+   *
+   * @param groupId 游戏房间的标识
+   * @param timestamp 生成随机字符串的 UNIX 时间戳（精确到秒）
+   * @param nonce 随机字符串，长度应小于 128
+   * @param openid 可选，指定用户 openid（传 null 时不在查询串附带）
+   * @return 实时语音签名响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudGetVoIPSignResult getVoIPSign(
+      String groupId, long timestamp, String nonce, String openid) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 getVoIPSign");
+  }
+
+  /**
+   * 延时调用云函数（使用默认配置中的云环境 ID）。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/functions/api_adddelayedfunctiontask.html">延时调用云函数</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/adddelayedfunctiontask?access_token=ACCESS_TOKEN
+   *
+   * @param functionName 云函数名称
+   * @param data 发送的数据包，格式必须为 JSONString
+   * @param delayTime 延迟时间，单位秒，合法范围：6 秒-30 天
+   * @return 微信基础响应结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse addDelayedFunctionTask(String functionName, String data, long delayTime)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 addDelayedFunctionTask");
+  }
+
+  /**
+   * 延时调用云函数。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/functions/api_adddelayedfunctiontask.html">延时调用云函数</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/adddelayedfunctiontask?access_token=ACCESS_TOKEN
+   *
+   * @param env 云开发环境 ID
+   * @param functionName 云函数名称
+   * @param data 发送的数据包，格式必须为 JSONString
+   * @param delayTime 延迟时间，单位秒，合法范围：6 秒-30 天
+   * @return 微信基础响应结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse addDelayedFunctionTask(
+      String env, String functionName, String data, long delayTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 addDelayedFunctionTask");
+  }
 }

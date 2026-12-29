@@ -2,6 +2,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 
 import cn.binarywang.wx.miniapp.api.WxMaCloudService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.cloud.*;
 import cn.binarywang.wx.miniapp.bean.cloud.request.WxCloudSendSmsV2Request;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
@@ -16,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -422,5 +424,50 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
     }
     String response = this.wxMaService.post(SEND_SMS_V2_URL, request);
     return WxGsonBuilder.create().fromJson(response, WxCloudSendSmsV2Result.class);
+  }
+
+  @Override
+  public WxCloudGetOpenDataResult getOpenData(List<String> cloudIdList, String openid)
+      throws WxErrorException {
+    String url = GET_OPEN_DATA_URL;
+    if (openid != null && !openid.isEmpty()) {
+      url = url + "?openid=" + SensitiveRequestUtils.encodeQueryValue(openid);
+    }
+    Map<String, Object> body = new HashMap<>(2);
+    body.put("cloudid_list", cloudIdList);
+    return WxMaSensitiveRequest.post(this.wxMaService, url, body, WxCloudGetOpenDataResult.class);
+  }
+
+  @Override
+  public WxCloudGetVoIPSignResult getVoIPSign(
+      String groupId, long timestamp, String nonce, String openid) throws WxErrorException {
+    String url = GET_VOIP_SIGN_URL;
+    if (openid != null && !openid.isEmpty()) {
+      url = url + "?openid=" + SensitiveRequestUtils.encodeQueryValue(openid);
+    }
+    Map<String, Object> body = new HashMap<>(4);
+    body.put("group_id", groupId);
+    body.put("timestamp", timestamp);
+    body.put("nonce", nonce);
+    return WxMaSensitiveRequest.post(this.wxMaService, url, body, WxCloudGetVoIPSignResult.class);
+  }
+
+  @Override
+  public WxMaBaseResponse addDelayedFunctionTask(String functionName, String data, long delayTime)
+      throws WxErrorException {
+    String cloudEnv = this.wxMaService.getWxMaConfig().getCloudEnv();
+    return addDelayedFunctionTask(cloudEnv, functionName, data, delayTime);
+  }
+
+  @Override
+  public WxMaBaseResponse addDelayedFunctionTask(
+      String env, String functionName, String data, long delayTime) throws WxErrorException {
+    Map<String, Object> body = new HashMap<>(8);
+    body.put("env", env);
+    body.put("function_name", functionName);
+    body.put("data", data);
+    body.put("delay_time", delayTime);
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, ADD_DELAYED_FUNCTION_TASK_URL, body, WxMaBaseResponse.class);
   }
 }
