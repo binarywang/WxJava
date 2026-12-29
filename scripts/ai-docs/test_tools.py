@@ -398,7 +398,7 @@ class LoginTest {
       report = Path(tmp) / "results.jsonl"
       args = Namespace(flow=None, case=["mp-menu", "miniapp-login", "http-proxy"], java_target=8, test_framework="testng",
                        offline=True, report=report)
-      with patch.object(check_standalone, "check", side_effect=[4, ValueError("private-path"), 3]) as run:
+      with patch.object(check_standalone, "check", side_effect=[(4, "a" * 64), ValueError("private-path"), (3, "b" * 64)]) as run:
         with redirect_stderr(StringIO()), redirect_stdout(StringIO()):
           self.assertEqual(check_standalone.run_isolated(args), 1)
         self.assertEqual([call.args for call in run.call_args_list],
@@ -418,7 +418,7 @@ class LoginTest {
     args = Namespace(flow=None, case=None, java_target=None, test_framework=None, offline=False, report=None)
     catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text())["capabilities"]
     with patch.dict(check_standalone.os.environ, {"JAVA_HOME": "jdk8", "JAVA17_HOME": "jdk17"}), \
-        patch.object(check_standalone, "check", return_value=3) as run, redirect_stdout(StringIO()):
+        patch.object(check_standalone, "check", return_value=(3, "a" * 64)) as run, redirect_stdout(StringIO()):
       self.assertEqual(check_standalone.run_isolated(args), 0)
       expected = [(profile, False, framework, row["id"]) for profile in (False, True)
                   for framework in ("testng", "junit5") for row in catalog]
@@ -446,7 +446,7 @@ class LoginTest {
     with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA17_HOME": tmp}):
       args = Namespace(case=None, flow=["all"], java_target=17, test_framework="junit5", offline=True,
                        report=Path(tmp) / "results.jsonl")
-      with patch.object(check_standalone, "check", return_value=11) as run, redirect_stdout(StringIO()):
+      with patch.object(check_standalone, "check", return_value=(11, "a" * 64)) as run, redirect_stdout(StringIO()):
         self.assertEqual(check_standalone.run_isolated(args), 0)
       self.assertCountEqual([tuple(call.args[3]) for call in run.call_args_list], expected)
       rows = [json.loads(line) for line in args.report.read_text().splitlines()]
@@ -465,7 +465,7 @@ class LoginTest {
       args = Namespace(case=None, flow=flows, java_target=8, test_framework="testng", offline=True,
                        report=Path(tmp) / "results.jsonl")
       with patch.object(check_standalone, "plan", side_effect=[{"status": "question"}, incomplete, valid]), \
-          patch.object(check_standalone, "check", return_value=10) as run, \
+          patch.object(check_standalone, "check", return_value=(10, "a" * 64)) as run, \
           redirect_stdout(StringIO()), redirect_stderr(StringIO()):
         self.assertEqual(check_standalone.run_isolated(args), 1)
       run.assert_called_once_with(False, True, "testng", flows[2].split("+"), java_package="com.shop.wechat")
@@ -490,6 +490,10 @@ class LoginTest {
       result = subprocess.run(args, capture_output=True, text=True, env={"PATH": ""}, check=True)
       summary = json.loads(result.stdout)
       self.assertEqual((summary["status"], summary["passed"], summary["tests"]), ("passed", 4, 12))
+      self.assertEqual(summary["legacy"], 4)
+      strict = subprocess.run([*args, "--require-current"], capture_output=True, text=True, env={"PATH": ""})
+      self.assertEqual(strict.returncode, 1)
+      self.assertEqual([issue["reason"] for issue in json.loads(strict.stdout)["issues"]], ["unverified"] * 4)
       failed = dict(row, javaTarget=17, testFramework="junit5", status="failed", error="private-detail")
       del failed["tests"]
       files[1].write_text(json.dumps(failed) + "\n")
@@ -505,6 +509,32 @@ class LoginTest {
       self.assertEqual(subprocess.run([*args, "--report", files[1]], capture_output=True).returncode, 2)
       self.assertEqual(json.loads(files[1].read_text()), failed)
 
+  def test_audit_detects_changed_export_with_same_test_count(self):
+    with tempfile.TemporaryDirectory() as tmp, patch.dict(check_standalone.os.environ, {"JAVA_HOME": tmp}):
+      report = Path(tmp) / "results.jsonl"
+      options = Namespace(case=None, flow=["multi-tenant+miniapp-phone"], java_target=8, test_framework="testng",
+                          offline=True, report=report, audit=[report], require_current=True)
+      files = check_standalone.compose(ROOT, options.flow[0].split("+"), maven_sdk=check_standalone.SDK,
+                                       test_framework="testng", java_package="com.shop.wechat")["files"]
+      digest = check_standalone.export_digest(reversed(files), 8, "testng")
+      with patch.object(check_standalone, "check", return_value=(11, digest)), redirect_stdout(StringIO()):
+        self.assertEqual(check_standalone.run_isolated(options), 0)
+      row = json.loads(report.read_text())
+      self.assertEqual(row["exportSha256"], digest)
+      self.assertEqual(check_standalone.audit(options)["status"], "passed")
+      for suffix, field in ((".java", "content"), (".yaml", "content"), ("pom.xml", "content"), (".java", "path")):
+        changed = [dict(file) for file in files]
+        next(file for file in changed if file["path"].endswith(suffix))[field] += " "
+        with patch.object(check_standalone, "compose", return_value={"files": changed}):
+          summary = check_standalone.audit(options)
+        self.assertEqual((summary["status"], summary["tests"]), ("failed", 0))
+        self.assertEqual(summary["issues"][0]["reason"], "stale")
+        self.assertIn("--flow multi-tenant+miniapp-phone", summary["issues"][0]["retry"])
+      options.require_current = False
+      options.java_target = 17
+      report.write_text(json.dumps(dict(row, javaTarget=17)))
+      self.assertEqual(check_standalone.audit(options)["issues"][0]["reason"], "stale")
+
   def test_audit_rejects_malformed_and_mismatched_flow_evidence(self):
     pair = ["multi-tenant", "miniapp-phone"]
     flow = "+".join(pair)
@@ -512,14 +542,15 @@ class LoginTest {
                javaTarget=8, testFramework="testng", status="passed", tests=11)
     with tempfile.TemporaryDirectory() as tmp:
       report = Path(tmp) / "report.jsonl"
-      options = Namespace(flow=[flow], case=None, java_target=8, test_framework="testng", audit=[report], offline=False)
+      options = Namespace(flow=[flow], case=None, java_target=8, test_framework="testng", audit=[report], offline=False,
+                          require_current=False)
       report.write_bytes(b"")
       missing, = check_standalone.audit(options)["issues"]
       self.assertEqual(missing["reason"], "missing")
       self.assertIn("--flow multi-tenant+miniapp-phone --java-target 8 --test-framework testng", missing["retry"])
       changes = [dict(tests=10), dict(tests=True), dict(javaTarget=8.0), dict(javaTarget=17),
                  dict(flowTest="MiniappLoginPhoneTest"), dict(scenarios=pair[::-1]), dict(sdkVersion="old"),
-                 dict(flow="private-input"), dict(status="unknown")]
+                 dict(flow="private-input"), dict(status="unknown"), dict(exportSha256="private-input")]
       lines = [json.dumps(dict(row, **change)) for change in changes]
       lines.extend(['{"tests":1,"tests":2}', '["private-input"]', json.dumps(row), '{"partial":'])
       report.write_bytes(("\n".join(lines) + "\n").encode() + b"\xff")
@@ -528,12 +559,12 @@ class LoginTest {
       self.assertNotIn("private-input", json.dumps(summary))
       self.assertEqual([item["reason"] for item in summary["invalidRows"]],
                        ["tests", "tests", "environment", "selection", "flow", "flow", "sdkVersion", "selection",
-                        "status", "json", "object", "json", "json"])
+                        "status", "exportSha256", "json", "object", "json", "json"])
       self.assertEqual(summary["invalidRows"][-1]["line"], len(lines) + 1)
 
   def test_isolated_filters_require_explicit_mode(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/check_standalone.py")]
-    for options in (["--isolated", "--case", "mp-menu", "--flow", "all"],
+    for options in (["--isolated", "--require-current"], ["--isolated", "--case", "mp-menu", "--flow", "all"],
                     ["--isolated", "--flow", "pay-notify+mp-menu"]):
       self.assertEqual(subprocess.run(command + options, capture_output=True).returncode, 2)
     for options in (["--case", "mp-menu"], ["--flow", "all"], ["--java-target", "8"], ["--report", "unused"]):

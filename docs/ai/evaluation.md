@@ -162,16 +162,20 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated \
 python3 -B scripts/ai-docs/check_standalone.py --isolated --java-target 8 --test-framework testng \
   --audit target/isolated-8-testng.jsonl
 python3 -B scripts/ai-docs/check_standalone.py --isolated --flow all --java-target 8 --test-framework testng \
-  --audit target/flows-8-testng.jsonl
+  --require-current --audit target/flows-8-testng.jsonl
 ```
 
 省略 Java 目标和框架会要求两种目标与两种框架的全部组合。可在 `--audit` 后依次列出分批生成的文件。只合并同一代码版本、范围互不重叠的原始报告。
 
+新报告为每条通过记录写入 `exportSha256`。运行器在 Maven 启动前读取独立工程中的文件，按相对路径排序，将路径、UTF-8 文本、SDK 版本、Java 目标及测试框架一起计算摘要。核对时从当前仓库重新生成相同选择的导出内容。即使测试数量没变，源码、测试、配置、POM 或文件路径变化也会触发 `stale`，需重新构建。
+
+建议在 CI 中使用 `--require-current`。旧报告缺少摘要，默认仍按原规则核对，`legacy` 统计其中唯一且通过其他检查的记录数。严格模式将这些记录列为 `unverified`，不计入通过数。两种模式都会拒绝格式错误或不匹配的摘要。
+
 - 退出码 0 表示预期项各有一条通过记录，SDK 版本、组合顺序、测试类和测试数量与当前模板一致。查看 JSON 的 `expected`、`passed` 和 `tests`。测试总数仅统计唯一通过的项。
-- 退出码 1 时，`issues` 标记 `missing`、`duplicate` 或 `failed`。先排除输入文件重复，再按 `retry` 复测。可在复测命令后追加 `--report` 和新文件名。重复项不会按最后一行覆盖，已有失败记录时请分别保留首次结果和复测结果。
+- 退出码 1 时，`issues` 标记 `missing`、`duplicate`、`failed`、`stale` 或 `unverified`。先排除输入文件重复，再按 `retry` 复测。可在复测命令后追加 `--report` 和新文件名。重复项不会按最后一行覆盖，已有失败记录时请分别保留首次结果和复测结果。
 - `invalidRows` 用从 1 开始的输入文件序号和行号定位残缺 JSON、范围外记录、SDK 版本不符等问题。无效行不计入通过数，即使其他行覆盖全部预期项也会返回 1。退出码 2 表示参数或文件读取错误。
 
-核对结果只能说明报告与当前模板清单一致。报告没有源码提交号，不能证明构建来源或时效。请保留构建日志和对应提交号。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
+摘要只覆盖导出工程和指定构建参数，无法证明报告来源、实际 JDK、依赖包内容或执行时间。请保留构建日志和对应提交号。评估实际 Agent 的交付质量请使用[实测流程](#测试实际-agent)。
 
 ## 小程序登录
 

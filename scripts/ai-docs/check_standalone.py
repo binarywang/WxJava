@@ -1,7 +1,9 @@
 """Exercise only this checkout's exported templates in fresh Maven projects with pinned releases."""
 import argparse
 from collections import Counter
+import hashlib
 import json
+import re
 import os
 import shlex
 from pathlib import Path
@@ -17,6 +19,7 @@ from plan import ROOT, plan
 from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
+ISOLATED_PACKAGE = "com.shop.wechat"
 FLOWS = {f"{first}+{second}": (first, second, test, phrase) for first, second, test, phrase in FLOW_CASES}
 
 
@@ -127,6 +130,12 @@ def test_count(folder, test):
   return sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
 
 
+def export_digest(files, target, framework):
+  inputs = sorted((row["path"], row["content"]) for row in files)
+  data = json.dumps([SDK, target, framework, inputs], ensure_ascii=False, separators=(",", ":"))
+  return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+
 def check(profile, offline, framework, scenarios, miniapp_mode=None, java_package=None):
   boot = "3.2.5" if profile else "2.5.15"
   with tempfile.TemporaryDirectory() as tmp:
@@ -139,6 +148,9 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     if miniapp_mode:
       command.extend(["--miniapp-mode", miniapp_mode])
     export = json.loads(subprocess.check_output(command, cwd=ROOT))
+    files = ({"path": path.relative_to(project).as_posix(), "content": path.read_text(encoding="utf-8")}
+             for path in project.rglob("*") if path.is_file())
+    digest = export_digest(files, 17 if profile else 8, framework)
     cp = project / "target/classpath.txt"
     args, env = maven(project, profile, offline)
     subprocess.run([*args, "test", "org.apache.maven.plugins:maven-dependency-plugin:3.6.1:build-classpath",
@@ -195,7 +207,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     platform = "Native Java" if native else f"Spring Boot {boot}"
     print(f"{platform}, WxJava {SDK}, {framework}: {len(scenarios)} templates, "
           f"{sum(passed.values())} tests OK", flush=True)
-    return sum(passed.values())
+    return sum(passed.values()), digest
 
 
 def isolated(scenarios, target, framework, offline, report):
@@ -212,13 +224,13 @@ def isolated(scenarios, target, framework, offline, report):
       else:
         row["scenario"] = scenario
         selection = [scenario]
-      count = check(target == 17, offline, framework, selection, java_package="com.shop.wechat")
+      count, digest = check(target == 17, offline, framework, selection, java_package=ISOLATED_PACKAGE)
     except (OSError, ValueError, subprocess.SubprocessError, ET.ParseError) as error:
       failures += 1
       print(f"{scenario}: {error}", file=sys.stderr, flush=True)
       row.update(status="failed", error=type(error).__name__)
     else:
-      row.update(status="passed", tests=count)
+      row.update(status="passed", tests=count, exportSha256=digest)
     if report:
       print(json.dumps(row), file=report, flush=True)
   print(f"Java {target}, {framework}: {len(scenarios) - failures}/{len(scenarios)} isolated projects passed")
@@ -286,11 +298,22 @@ def audit_row(row, counts):
   else:
     fields.add("scenario")
   if row.get("status") == "passed":
+    if "exportSha256" in row:
+      fields.add("exportSha256")
+      digest = row["exportSha256"]
+      require(isinstance(digest, str) and re.fullmatch("[0-9a-f]{64}", digest), "exportSha256")
     require(row.keys() == fields | {"tests"} and type(row["tests"]) is int and row["tests"] == counts[name], "tests")
   else:
     require(row.get("status") == "failed" and row.keys() == fields | {"error"}
             and isinstance(row["error"], str) and row["error"], "status")
   return (target, framework, name), row["status"]
+
+
+def current_digest(key):
+  target, framework, name = key
+  selection = list(FLOWS[name][:2]) if name in FLOWS else [name]
+  current = compose(ROOT, selection, maven_sdk=SDK, test_framework=framework, java_package=ISOLATED_PACKAGE)
+  return export_digest(current["files"], target, framework)
 
 
 def audit(options):
@@ -313,11 +336,18 @@ def audit(options):
         except ValueError as error:
           invalid.append({"input": index, "line": number, "reason": str(error)})
         else:
-          matrix[key] = status if matrix[key] == "missing" else "duplicate"
+          if matrix[key] != "missing":
+            status = "duplicate"
+          elif status == "passed":
+            if "exportSha256" not in row:
+              status = "unverified"
+            elif row["exportSha256"] != current_digest(key):
+              status = "stale"
+          matrix[key] = status
   issues = []
   tests = 0
   for (target, framework, name), status in matrix.items():
-    if status == "passed":
+    if status == "passed" or (status == "unverified" and not options.require_current):
       tests += counts[name]
       continue
     flag, field = ("--flow", "flow") if name in FLOWS else ("--case", "scenario")
@@ -329,7 +359,7 @@ def audit(options):
                    field: name, "retry": shlex.join(command)})
   return {"status": "failed" if issues or invalid else "passed", "sdkVersion": SDK,
           "expected": len(matrix), "passed": len(matrix) - len(issues), "tests": tests,
-          "issues": issues, "invalidRows": invalid}
+          "legacy": list(matrix.values()).count("unverified"), "issues": issues, "invalidRows": invalid}
 
 
 if __name__ == "__main__":
@@ -345,7 +375,10 @@ if __name__ == "__main__":
   output = parser.add_mutually_exclusive_group()
   output.add_argument("--report", type=Path, help="Write isolated results as JSON Lines to a new file")
   output.add_argument("--audit", type=Path, nargs="+", help="Check existing JSON Lines reports without running Maven")
+  parser.add_argument("--require-current", action="store_true", help="Reject reports without export digests")
   options = parser.parse_args()
+  if options.require_current and not options.audit:
+    parser.error("--require-current requires --audit")
   if options.isolated:
     try:
       if options.audit:
