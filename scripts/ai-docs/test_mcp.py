@@ -213,6 +213,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                               ("退款回调后不发送公众号订阅通知", "pay-refund-notify")):
       partial = await self.call(session, "plan_integration", topic=request, answers={})
       self.assertEqual([step["scenario"] for step in partial["steps"]], [scenario])
+    reuse = await self.call(session, "search_capability", query="已有退款回调，只发公众号模板消息")
+    self.assertEqual(reuse["answers"], dict(recipient="existing-event", source="refunded", delivery="mp-template"))
+    decision = await self.call(session, "guide_integration", topic=reuse["topic"], answers=reuse["answers"])
+    self.assertEqual(decision["scenarios"], ["mp-template"])
+    checklist = await self.call(session, "plan_integration", topic=reuse["topic"], answers=reuse["answers"], handoff=True)
+    self.assertIn("ABNORMAL", checklist["markdown"])
+    self.assertIn("回退时只暂停新增的发送任务", checklist["markdown"])
     phrase = "处理退款回调后推送公众号订阅通知"
     flow = await self.call(session, "search_capability", query=phrase)
     expected = ["pay-refund-notify", "mp-subscribe"]

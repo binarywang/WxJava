@@ -148,6 +148,16 @@ MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":
 
 复用已有回调时，先检查服务端是否完成验签、业务核对和幂等处理。只在事务提交后消费已确认的成功事件，按收件应用查找绑定身份。前端支付结果不能触发成功通知。
 
+需要把这些检查写进交付清单时，保留原始需求或使用 `recipient=existing-event`。用 `source=paid` 或 `source=refunded` 标明已有事件来源。只传消息场景 ID 时，工具无法判断触发事件。下面两条命令都只生成公众号模板消息方案，清单还会提示按退款单号去重、排除异常和关闭的退款。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '已有退款回调，只发公众号模板消息' --handoff
+python3 -B scripts/ai-docs/wxjava.py plan messaging \
+  --answers '{"recipient":"existing-event","source":"refunded","delivery":"mp-template"}' --handoff
+```
+
+用 MCP 时，将 `search_capability` 返回的 `topic` 和 `answers` 一起传给 `plan_integration`，并设置 `handoff=true`。
+
 ### 商户回调后向用户发送消息
 
 先确认是境内普通商户 V3，收件产品和授权方式明确后再组合接入。以下两种方式生成相同的计划。

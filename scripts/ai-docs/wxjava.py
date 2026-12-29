@@ -211,6 +211,10 @@ def callback_scope(text, capabilities):
     result.update(topic="messaging", answers={"recipient": "payment-event",
                                               "event": "refunded" if flow["refund"] else "paid",
                                               "delivery": selected[1]})
+  elif send:
+    result.update(topic="messaging", answers={"recipient": "existing-event",
+                                              "source": "refunded" if existing["refund"] else "paid",
+                                              "delivery": selected[0]})
   return result
 
 

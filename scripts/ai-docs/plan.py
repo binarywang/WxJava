@@ -457,10 +457,11 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     payment_flow = list(STATUS_FLOWS[answers["channel"]])
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
-  if topic == "messaging" and answers.get("recipient") == "payment-event":
-    payment_flow = decision["scenarios"]
-    if not set(payment_flow) <= catalog.keys():
+  if topic == "messaging" and answers.get("recipient") in ("payment-event", "existing-event"):
+    if not set(decision["scenarios"]) <= catalog.keys():
       raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
+    if answers["recipient"] == "payment-event":
+      payment_flow = decision["scenarios"]
   if topic == "login" and answers.get("entry") == "enterprise-message" and not set(decision["scenarios"]) <= catalog.keys():
     raise ValueError("所选版本缺少企业微信网页授权或应用消息指南，请核对实际 JAR")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():

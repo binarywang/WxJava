@@ -371,11 +371,27 @@ class IntegrationTests(unittest.TestCase):
                                  (f"处理{event}后暂不发{label}", callback),
                                  (f"只接收{event}，不要发送{label}", callback)):
           with self.subTest(phrase=phrase):
-            self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, selected, {}))
+            result = plan(ROOT, None, None, phrase, {})
+            direct = plan(ROOT, None, None, selected, {})
+            if selected == callback:
+              self.assertEqual(result, direct)
+              continue
+            self.assertEqual(result["steps"], direct["steps"])
+            self.assertEqual(result["dependencies"], direct["dependencies"])
+            source = "paid" if callback == "pay-notify" else "refunded"
+            answers = dict(recipient="existing-event", source=source, delivery=delivery)
+            self.assertEqual(result, plan(ROOT, None, None, "messaging", answers))
+            checklist = handoff(result)["markdown"]
+            for hint in ("复用已有", "事务提交后", "重复回调", "发送超时", "不能跨应用复用",
+                         "首次入账" if source == "paid" else "ABNORMAL"):
+              self.assertIn(hint, checklist)
+            if delivery == "cp-message":
+              self.assertIn("UserID", checklist)
+            self.assertNotIn("商户私钥", checklist)
     for phrase, selected in (("已接入微信支付 V3 退款回调，只给财务发企微应用消息", "cp-message"),
                              ("小程序支付回调已实现，只给公众号用户发订阅消息", "mp-subscribe"),
                              ("收到支付回调后，无需给用户推送小程序订阅通知", "pay-notify")):
-      self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, selected, {}), phrase)
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["steps"], plan(ROOT, None, None, selected, {})["steps"], phrase)
     for phrase, choices in (("已有支付回调，只发企业微信通知", {"cp-message", "cp-robot"}),
                             ("退款回调已接好，只发公众号消息", {"mp-subscribe", "mp-template"}),
                             ("已有支付回调，只发订阅消息", {"miniapp-subscribe", "mp-subscribe"})):
@@ -386,6 +402,25 @@ class IntegrationTests(unittest.TestCase):
                    "支付回调和退款回调后发送小程序订阅消息"):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
+  def test_existing_event_guide_keeps_the_source_separate_from_new_callbacks(self):
+    answers = dict(recipient="existing-event")
+    self.assertEqual(guide(ROOT, "messaging", answers)["id"], "source")
+    answers["source"] = "refunded"
+    self.assertEqual(guide(ROOT, "messaging", answers)["id"], "delivery")
+    answers["delivery"] = "mp-template"
+    self.assertEqual(guide(ROOT, "messaging", answers)["scenarios"], ["mp-template"])
+    with self.assertRaisesRegex(ValueError, "不属于"):
+      guide(ROOT, "messaging", dict(answers, event="paid"))
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, "已有支付回调，只发公众号模板消息", answers)
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      docs = root / "docs/ai"
+      docs.mkdir(parents=True)
+      (docs / "capabilities.json").write_text(json.dumps({"capabilities": []}))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少"):
+        plan(root, None, None, "messaging", answers)
 
   def test_explicit_callback_then_customer_message(self):
     for event, callback, prefix in (("paid", "pay-notify", "处理支付回调后"),
