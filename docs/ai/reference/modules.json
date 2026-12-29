@@ -175,6 +175,7 @@
     "cn.binarywang.wx.miniapp.api.WxMaShopRegisterService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaShopRegisterService.java",
     "cn.binarywang.wx.miniapp.api.WxMaShopSharerService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaShopSharerService.java",
     "cn.binarywang.wx.miniapp.api.WxMaShopSpuService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaShopSpuService.java",
+    "cn.binarywang.wx.miniapp.api.WxMaStudentService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaStudentService.java",
     "cn.binarywang.wx.miniapp.api.WxMaSubscribeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaSubscribeService.java",
     "cn.binarywang.wx.miniapp.api.WxMaTradeGuaranteeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaTradeGuaranteeService.java",
     "cn.binarywang.wx.miniapp.api.WxMaUserService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaUserService.java",

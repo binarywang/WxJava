@@ -487,6 +487,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/redpacketcover/wxapp/cover_url/get_by_token")
       || uri.endsWith("/wxa/business/push_message")
       || uri.endsWith("/wxa/business/get_wxa_followers")
+      || uri.endsWith("/intp/quickcheckstudentidentity")
       || uri.contains("/xpay/query_subscribe_contract?")
       || uri.contains("/xpay/send_subscribe_pre_payment?")
       || uri.contains("/xpay/submit_subscribe_pay_order?")

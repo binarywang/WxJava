@@ -9,6 +9,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaRedPacketCoverServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaSearchServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaStudentServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaNovelServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaFreightInsuranceServiceImpl;
 import cn.binarywang.wx.miniapp.bean.WxMaApiResponse;
@@ -790,5 +791,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaRedPacketCoverService getRedPacketCoverService() {
     return new WxMaRedPacketCoverServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序学生身份验证服务
+   */
+  default WxMaStudentService getStudentService() {
+    return new WxMaStudentServiceImpl(this);
   }
 }

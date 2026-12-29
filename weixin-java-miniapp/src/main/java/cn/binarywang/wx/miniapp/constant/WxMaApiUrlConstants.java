@@ -1389,4 +1389,11 @@ public class WxMaApiUrlConstants {
     String GET_RED_PACKET_COVER_URL =
         "https://api.weixin.qq.com/redpacketcover/wxapp/cover_url/get_by_token";
   }
+
+  /** 小程序学生身份验证服务。 */
+  public interface Student {
+    /** 快速获取学生身份。 */
+    String QUICK_CHECK_STUDENT_IDENTITY_URL =
+        "https://api.weixin.qq.com/intp/quickcheckstudentidentity";
+  }
 }
