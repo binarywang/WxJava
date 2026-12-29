@@ -3,6 +3,7 @@ package cn.binarywang.wx.miniapp.bean;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
+import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayAppleSubscriptionInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayGoodsInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayTeamInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayWeChatPayInfo;
@@ -563,6 +564,95 @@ public class WxMaMessage implements Serializable {
   @WxXmlAlias("provide_status")
   @WxXmlCData
   private String provideStatus;
+
+  /**
+   * 退款对应支付订单号.
+   * xpay_subscribe_ios_refund_query_notify
+   */
+  @SerializedName("pay_order_id")
+  @WxXmlAlias("pay_order_id")
+  @WxXmlCData
+  private String payOrderId;
+
+  // 虚拟支付会员订阅通知字段（安卓/鸿蒙与 iOS）
+
+  /**
+   * 虚拟支付环境配置，0：现网环境 1：沙箱环境.
+   * xpay_goods_deliver_notify, xpay_subscribe_pay_fail_notify
+   */
+  @SerializedName("Env")
+  @WxXmlAlias("Env")
+  private Integer env;
+
+  /**
+   * 虚拟支付订阅事件动作类型（contract_notify / cancel_contract_notify / unsubscribe）.
+   * xpay_subscribe_signing_result_notify, xpay_apple_subscribe_unsigning_result_notify
+   */
+  @SerializedName("Action")
+  @WxXmlAlias("Action")
+  @WxXmlCData
+  private String action;
+
+  /**
+   * 发起签约时的用户 openid.
+   * xpay_subscribe_signing_result_notify
+   */
+  @SerializedName("UserOpenid")
+  @WxXmlAlias("UserOpenid")
+  @WxXmlCData
+  private String userOpenid;
+
+  /**
+   * 签约/解约时间，Unix 秒级时间戳.
+   * xpay_subscribe_signing_result_notify
+   */
+  @SerializedName("OpenorcloseTime")
+  @WxXmlAlias("OpenorcloseTime")
+  private Long openorcloseTime;
+
+  /**
+   * 订阅道具 ID.
+   * xpay_subscribe_signing_result_notify
+   */
+  @SerializedName("ProductId")
+  @WxXmlAlias("ProductId")
+  @WxXmlCData
+  private String xpaySubscribeProductId;
+
+  /**
+   * 商户签约协议号.
+   * xpay_subscribe_signing_result_notify
+   */
+  @SerializedName("OutContractCode")
+  @WxXmlAlias("OutContractCode")
+  @WxXmlCData
+  private String outContractCode;
+
+  /**
+   * 签约小程序 appid.
+   * xpay_subscribe_signing_result_notify, xpay_subscribe_pay_fail_notify
+   */
+  @SerializedName("ContractWxAppid")
+  @WxXmlAlias("ContractWxAppid")
+  @WxXmlCData
+  private String contractWxAppid;
+
+  /**
+   * 签约时透传的 attach.
+   * xpay_apple_subscribe_signing_result_notify, xpay_apple_subscribe_unsigning_result_notify
+   */
+  @SerializedName("Attach")
+  @WxXmlAlias("Attach")
+  @WxXmlCData
+  private String attach;
+
+  /**
+   * 苹果订阅签约/发货/解约信息.
+   * xpay_apple_subscribe_signing_result_notify, xpay_goods_deliver_notify, xpay_apple_subscribe_unsigning_result_notify
+   */
+  @SerializedName("AppleSubscriptionInfo")
+  @WxXmlAlias("AppleSubscriptionInfo")
+  private WxMaXPayAppleSubscriptionInfo appleSubscriptionInfo;
 
   /**
    * 不要直接使用这个字段，

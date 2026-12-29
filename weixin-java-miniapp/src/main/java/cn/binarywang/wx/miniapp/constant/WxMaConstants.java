@@ -258,6 +258,8 @@ public class WxMaConstants {
     public static final int REFUNDED = 5;// 5-订单已经退款
     public static final int CLOSED = 6;// 6-订单已经关闭（不可再使用）
     public static final int REFUND_FAILED = 7;// 7-订单退款失败
+    /** 13-会员订阅自动扣款失败. */
+    public static final int PAY_FAILED = 13;
   }
   @UtilityClass
   public static final class XPayNotifyEvent {
@@ -265,6 +267,26 @@ public class WxMaConstants {
     public static final String GOODS_DELIVER = "xpay_goods_deliver_notify";
     public static final String REFUND = "xpay_refund_notify";
     public static final String COMPLAINT = "xpay_complaint_notify";
+    /**
+     * 虚拟支付安卓/鸿蒙会员订阅签约、解约结果通知.
+     * 文档：https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vips.html
+     */
+    public static final String SUBSCRIBE_SIGNING_RESULT = "xpay_subscribe_signing_result_notify";
+    /**
+     * 虚拟支付安卓/鸿蒙会员订阅扣款失败结果通知.
+     * 文档：https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vips.html
+     */
+    public static final String SUBSCRIBE_PAY_FAIL = "xpay_subscribe_pay_fail_notify";
+    /**
+     * 虚拟支付 iOS 会员订阅签约成功通知.
+     * 文档：https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vip.html
+     */
+    public static final String APPLE_SUBSCRIBE_SIGNING_RESULT = "xpay_apple_subscribe_signing_result_notify";
+    /**
+     * 虚拟支付 iOS 会员订阅解约通知.
+     * 文档：https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vip.html
+     */
+    public static final String APPLE_SUBSCRIBE_UNSIGNING_RESULT = "xpay_apple_subscribe_unsigning_result_notify";
     /**
      * 虚拟支付 iOS 退款查询通知.
      * 文档：https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/virtual-payment/ios.html
@@ -277,6 +299,15 @@ public class WxMaConstants {
     public static String COIN = "short_series_coin";
     public static String GOODS = "short_series_goods";
 
+  }
+
+  /**
+   * 虚拟支付会员订阅查询模式.
+   */
+  @UtilityClass
+  public static final class XPaySubscribeMode {
+    public static final String ANDROID = "android";
+    public static final String APPLE = "apple";
   }
 
   @UtilityClass
@@ -293,6 +324,8 @@ public class WxMaConstants {
   @UtilityClass
   public static final class XPayWxApiSigUri {
     public static String WXAPI = "requestVirtualPayment";
+    public static final String REQUEST_SUBSCRIBE_SIGN = "requestSubscribeSign";
+    public static final String REQUEST_APPLE_SUBSCRIBE_SIGN = "requestAppleSubscribeSign";
 
   }
 

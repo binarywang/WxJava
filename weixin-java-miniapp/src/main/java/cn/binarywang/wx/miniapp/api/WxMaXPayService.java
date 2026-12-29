@@ -92,6 +92,47 @@ public interface WxMaXPayService {
   }
 
   /**
+   * 生成调起 {@code wx.requestVirtualPayment} 所需的支付参数（支持指定支付模式及支付中签约参数）。
+   *
+   * @param request   虚拟支付及可选支付中签约参数
+   * @param sigParams 签名参数对象
+   * @param mode      支付类型，参见 {@link cn.binarywang.wx.miniapp.constant.WxMaConstants.XPayPaymentMode}
+   * @return 支付参数
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vips.html">会员订阅：安卓/鸿蒙</a>
+   */
+  default WxMaXPayRequestVirtualPaymentData createRequestVirtualPaymentData(WxMaXPayRequestVirtualPaymentRequest request,
+                                                                            WxMaXPaySigParams sigParams,
+                                                                            String mode) {
+    return request.createPayData(sigParams, mode);
+  }
+
+  /**
+   * 生成调起 {@code wx.requestSubscribeSign}（安卓/鸿蒙会员订阅纯签约）所需的签约参数及签名。
+   *
+   * @param request   纯签约请求参数
+   * @param sigParams 包含现网 AppKey 与用户 session_key 的签名参数
+   * @return 签约参数及签名
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vips.html">会员订阅：安卓/鸿蒙</a>
+   */
+  default WxMaXPaySubscribeSignData createRequestSubscribeSignData(WxMaXPayRequestSubscribeSignRequest request,
+                                                                   WxMaXPaySigParams sigParams) {
+    return request.createSignData(sigParams);
+  }
+
+  /**
+   * 生成调起 {@code wx.requestAppleSubscribeSign}（iOS 苹果订阅签约）所需的签约参数及签名。
+   *
+   * @param request   苹果订阅签约参数
+   * @param sigParams 包含现网 AppKey 与用户 session_key 的签名参数
+   * @return 苹果订阅签约参数及签名
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/platform-capabilities/business-capabilities/vip.html">会员订阅：iOS</a>
+   */
+  default WxMaXPaySubscribeSignData createRequestAppleSubscribeSignData(WxMaXPayRequestAppleSubscribeSignRequest request,
+                                                                        WxMaXPaySigParams sigParams) {
+    return request.createSignData(sigParams);
+  }
+
+  /**
    * 通知发货。
    *
    * @param request          通知发货请求对象
