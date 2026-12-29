@@ -59,6 +59,10 @@ public interface WxCpApiPathConsts {
    * The constant WEBHOOK_SEND.
    */
   String WEBHOOK_SEND = "/cgi-bin/webhook/send?key=";
+  /**
+   * 群机器人文件上传接口.
+   */
+  String WEBHOOK_UPLOAD_MEDIA = "/cgi-bin/webhook/upload_media";
 
   /** 第三方应用智慧硬件接口。 */
   interface DeviceData {

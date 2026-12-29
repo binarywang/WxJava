@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.api;
 
+import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.bean.WxJsapiSignature;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.service.WxService;
@@ -228,6 +229,18 @@ public interface WxCpService extends WxService {
    * @throws WxErrorException the wx error exception
    */
   String postWithoutToken(String url, String postData) throws WxErrorException;
+
+  /**
+   * 当不需要自动带accessToken的时候，可以用这个发起multipart文件上传请求
+   *
+   * @param url   接口地址
+   * @param param 通用文件上传参数
+   * @return 响应字符串
+   * @throws WxErrorException 微信错误异常
+   */
+  default String uploadWithoutToken(String url, CommonUploadParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供无token文件上传接口");
+  }
 
   /**
    * <pre>

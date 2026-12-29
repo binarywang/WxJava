@@ -196,6 +196,60 @@ public class BaseWxCpServiceImplLogTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  public void shouldKeepWebhookUploadPayloadsAndKeysOutOfLogs() throws Exception {
+    WxCpServiceImpl service = new WxCpServiceImpl();
+    RequestExecutor<String, CommonUploadParam> executor = mock(RequestExecutor.class);
+    String url = "https://example.invalid/cgi-bin/webhook/upload_media?key=private-webhook-key&type=file";
+    IOException timeout = new IOException("private-timeout " + url);
+    when(executor.execute(eq(url), any(CommonUploadParam.class), eq(WxType.CP)))
+      .thenReturn("{\"errcode\":0,\"media_id\":\"private-media\"}")
+      .thenThrow(new WxErrorException(new me.chanjar.weixin.common.error.WxError(40058, "private-error")))
+      .thenThrow(new WxErrorException("上传失败，服务器响应空 url:" + url))
+      .thenThrow(timeout);
+
+    Logger logger = (Logger) LoggerFactory.getLogger(BaseWxCpServiceImpl.class);
+    Level previous = logger.getLevel();
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    logger.setLevel(Level.DEBUG);
+    try {
+      CommonUploadParam param = CommonUploadParam.fromBytes("media", "private-file.txt", new byte[] {1, 2, 3, 4, 5, 6});
+      assertTrue(service.executeUploadWithoutToken(executor, url, param).contains("private-media"));
+      try {
+        service.executeUploadWithoutToken(executor, url, param);
+        fail("Expected WxErrorException");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40058);
+      }
+      try {
+        service.executeUploadWithoutToken(executor, url, param);
+        fail("Expected empty response WxErrorException");
+      } catch (WxErrorException e) {
+        assertFalse(e.getMessage().contains("private-webhook-key"));
+      }
+      try {
+        service.executeUploadWithoutToken(executor, url, param);
+        fail("Expected IOException wrapped WxErrorException");
+      } catch (WxErrorException e) {
+        assertSame(e.getCause(), timeout);
+        assertFalse(e.getMessage().contains("private-webhook-key"));
+      }
+      assertEquals(appender.list.size(), 4);
+      for (ILoggingEvent event : appender.list) {
+        assertTrue(event.getFormattedMessage().contains("uploadWithoutToken"));
+        assertFalse(event.getFormattedMessage().contains("private-"));
+        assertNull(event.getThrowableProxy());
+      }
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previous);
+      appender.stop();
+    }
+  }
+
+  @Test
   public void shouldHideGridMembersAndNames() throws Exception {
     assertSensitiveLogs("report/grid/get_user_grid_info", "report/grid/list_cata");
   }

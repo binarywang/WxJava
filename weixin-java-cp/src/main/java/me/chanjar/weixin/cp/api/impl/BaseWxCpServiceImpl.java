@@ -315,6 +315,31 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   }
 
   @Override
+  public String uploadWithoutToken(String url, CommonUploadParam param) throws WxErrorException {
+    return this.executeUploadWithoutToken(CommonUploadRequestExecutor.create(getRequestHttp()), url, param);
+  }
+
+  protected String executeUploadWithoutToken(RequestExecutor<String, CommonUploadParam> executor,
+                                             String url, CommonUploadParam param) throws WxErrorException {
+    try {
+      String result = executor.execute(url, param, WxType.CP);
+      log.debug("企业微信 uploadWithoutToken 请求成功");
+      return result;
+    } catch (WxErrorException e) {
+      WxError error = e.getError();
+      if (error != null && error.getErrorCode() != 0) {
+        log.error("企业微信 uploadWithoutToken 请求失败，错误码 {}", error.getErrorCode());
+      } else {
+        log.error("企业微信 uploadWithoutToken 请求失败，响应异常");
+      }
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (IOException e) {
+      log.error("企业微信 uploadWithoutToken 请求失败，异常类型 {}", e.getClass().getSimpleName());
+      throw new WxErrorException(new WxError(-1, "群机器人上传素材网络异常"), e);
+    }
+  }
+
+  @Override
   public String postForMsgAudit(String url, String postData) throws WxErrorException {
     // 获取会话存档专用的access token
     String msgAuditAccessToken = getMsgAuditAccessToken(false);
