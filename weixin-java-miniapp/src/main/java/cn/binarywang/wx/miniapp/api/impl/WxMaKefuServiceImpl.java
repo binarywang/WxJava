@@ -14,6 +14,7 @@ import cn.binarywang.wx.miniapp.api.WxMaKefuService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfInfo;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfList;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfOnlineList;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSession;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSessionList;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfAccountRequest;
@@ -135,6 +136,14 @@ public class WxMaKefuServiceImpl implements WxMaKefuService {
   @Override
   public WxMaKfListBusinessResponse listBusiness(int offset, int count) throws WxErrorException {
     return WxMaSensitiveRequest.post(this.service, LIST_BUSINESS_URL, businessPage(offset, count), WxMaKfListBusinessResponse.class);
+  }
+
+  @Override
+  public WxMaKfOnlineList kfOnlineList(String businessId) throws WxErrorException {
+    String query = businessId == null || businessId.isEmpty()
+        ? null
+        : "business_id=" + SensitiveRequestUtils.encodeQueryValue(businessId);
+    return WxMaSensitiveRequest.get(this.service, GET_ONLINE_KF_LIST_URL, query, WxMaKfOnlineList.class);
   }
 
   private String adminQuery(String openid, String businessId) {

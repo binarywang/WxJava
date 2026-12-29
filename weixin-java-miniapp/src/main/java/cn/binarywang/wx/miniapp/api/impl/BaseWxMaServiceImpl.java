@@ -468,6 +468,8 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/customservice/kfaccount/setadmin")
       || uri.contains("/customservice/kfaccount/canceladmin")
       || uri.contains("/cgi-bin/business/")
+      || uri.endsWith("/cgi-bin/customservice/getonlinekflist")
+      || uri.contains("/cgi-bin/customservice/getonlinekflist?")
       || uri.contains("/wxa/book/")
       || uri.contains("/wxa/business/novelreader/")
       || uri.contains("/cgi-bin/express/delivery/")

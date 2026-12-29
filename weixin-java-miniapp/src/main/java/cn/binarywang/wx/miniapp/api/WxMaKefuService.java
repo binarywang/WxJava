@@ -10,6 +10,7 @@ import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfTypingRequest;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfUpdateBusinessRequest;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfInfo;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfList;
+import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfOnlineList;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSession;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSessionList;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfAccountRequest;
@@ -225,5 +226,29 @@ public interface WxMaKefuService {
    */
   default WxMaKfListBusinessResponse listBusiness(int offset, int count) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 listBusiness");
+  }
+
+  /**
+   * 获取在线客服列表（普通小程序客服）.
+   *
+   * @return 在线客服列表
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_getonlinekflist.html">微信官方文档</a>
+   */
+  default WxMaKfOnlineList kfOnlineList() throws WxErrorException {
+    return kfOnlineList(null);
+  }
+
+  /**
+   * 获取在线客服列表（支持按客服子商户 ID 查询）.
+   *
+   * @param businessId 客服子商户的 business_id，普通小程序客服传 null
+   * @return 在线客服列表
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_getonlinekflist.html">微信官方文档</a>
+   */
+  default WxMaKfOnlineList kfOnlineList(String businessId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 kfOnlineList");
   }
 }

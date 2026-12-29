@@ -131,6 +131,8 @@ public class WxMaApiUrlConstants {
     String UPDATE_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/update";
     String GET_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/get";
     String LIST_BUSINESS_URL = "https://api.weixin.qq.com/cgi-bin/business/list";
+    /** 获取在线客服列表。 */
+    String GET_ONLINE_KF_LIST_URL = "https://api.weixin.qq.com/cgi-bin/customservice/getonlinekflist";
 
   }
 
