@@ -493,6 +493,10 @@ def select_exercises(data, scenarios=None, query=None, declared=None, path=None,
     wrappers = products.get("miniapp", set()) - {"weixin-java-miniapp"}
     if len(wrappers) == 1:
       declared = {**declared, "accounts": "multi" if "-multi-" in next(iter(wrappers)) else "single"}
+  if query is not None and scenarios == ["mp-message"]:
+    direction = match.get("answers", {}).get("direction")
+    if direction in ("reply", "encrypted-reply"):
+      constraints["mpEncrypted"] = direction == "encrypted-reply"
   if declared:
     if any(key in constraints and constraints[key] != value for key, value in declared.items()):
       return {**result, "status": "clarify", "declared": declared, "constraints": constraints,

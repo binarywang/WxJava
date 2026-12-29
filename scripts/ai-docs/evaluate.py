@@ -70,6 +70,7 @@ ALL_CASES = {
   "pay-h5": Exercise(8, "weixin-java-pay", name="WapCheckout", component="Order"),
   "pay-profit-sharing-query": Exercise(8, "weixin-java-pay", name="SharingQuery", component=None),
   "pay-order-query": Exercise(8, "weixin-java-pay", name="OrderQuery", component="Order"),
+  "mp-message-encrypted": Exercise(8, "weixin-java-mp", name="SecureMessage", component="SecureInbox"),
   "mp-subscribe": Exercise(8, "weixin-java-mp", name="MpSubscribe", component="SubscriptionQueue"),
   "mp-template": Exercise(8, "weixin-java-mp", name="MpTemplate", component="TemplateOutbox"),
   "miniapp-subscribe": Exercise(8, SDK, name="Subscribe", component="Notifications"),
@@ -114,7 +115,8 @@ def catalog(scenarios=None, query=None):
   data = json.loads((ROOT / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   titles = {row["id"]: row["title"] for row in data["capabilities"]}
   result = {"sdkVersion": version(), "cases": [], "scenarios": []}
-  combined = {"pay-refund-followup": ["pay-refund-query", "pay-refund-notify"],
+  combined = {"mp-message-encrypted": ["mp-message"],
+              "pay-refund-followup": ["pay-refund-query", "pay-refund-notify"],
               "miniapp-login-phone": ["miniapp-login", "miniapp-phone"]}
   for case, exercise in ALL_CASES.items():
     guides = ["miniapp-login"] if exercise.name in ("Login", "WebLogin") else combined.get(case, [case])
@@ -124,6 +126,8 @@ def catalog(scenarios=None, query=None):
       release = pom.findtext("./{*}properties/{*}spring-boot.version")
       framework = f"org.springframework.boot:spring-boot-starter:{release}"
     stack = {}
+    if guides == ["mp-message"]:
+      stack["mpEncrypted"] = case == "mp-message-encrypted"
     if framework:
       group, _, release = framework.split(":")
       stack["framework"] = "spring-boot" if group == "org.springframework.boot" else "solon"
@@ -339,6 +343,7 @@ def diagnostic(stage, name, stderr):
     "Notify": "核对原文、四个请求头、商户、分值和重复入账行为",
     "Refund": "核对原订单总额、退款额、固定退款单号和成功状态确认",
     "RefundFollowup": "核对退款单号、单次只读查询及异常分支，排除关单和重试，检查通知类型与状态、订单与退款金额和重复成功通知的处理",
+    "SecureMessage": "核对强制加密、msg_signature、目标原始 ID、回复加密和文本或关注事件去重键",
     "Message": "核对签名失败分支、目标账号及回复收发方",
     "MpSubscribe": "先校验公众号事件，再占用有效订阅额度。核对 bizsend 的 dataMap、受理消息 ID 和异常后禁止重发",
     "MpTemplate": "核对公众号事件领取、模板字段和受理消息 ID。异常或空 ID 应登记 UNKNOWN，写回失败后不可重发",

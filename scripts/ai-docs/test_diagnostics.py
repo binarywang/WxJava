@@ -515,6 +515,23 @@ class EvaluationCatalogTest(unittest.TestCase):
         reference_groups(root)
       self.assertEqual(existing.read_text(), "keep")
 
+  def test_mp_message_exercises_preserve_the_requested_mode(self):
+    for phrase, encrypted in (("公众号安全模式接收文本消息并自动回复", True),
+                              ("公众号消息回调需要 msg_signature", True),
+                              ("公众号兼容模式回调", True), ("公众号回调不加密", False)):
+      with self.subTest(phrase=phrase):
+        result = catalog(query=phrase)
+        case, = result["cases"]
+        self.assertEqual(case["case"], "mp-message-encrypted" if encrypted else "mp-message")
+        self.assertEqual(case["mpEncrypted"], encrypted)
+        self.assertEqual(result["constraints"]["mpEncrypted"], encrypted)
+    self.assertEqual([row["case"] for row in catalog(query="公众号接收文本消息")["cases"]],
+                     ["mp-message", "mp-message-encrypted"])
+    self.assertEqual(catalog(query="公众号收到消息后回复，明文还是安全模式")["status"], "clarify")
+    with patch.dict(ALL_CASES):
+      del ALL_CASES["mp-message-encrypted"]
+      self.assertEqual(catalog(query="公众号安全模式回调")["status"], "no_exercise")
+
   def test_callback_verification_catalog_keeps_both_exercises(self):
     for query in ("支付和退款回调，验签后处理", "退款和支付的异步通知都接入"):
       self.assertEqual(catalog(query=query), catalog(["pay-notify", "pay-refund-notify"]))
@@ -1918,6 +1935,16 @@ dependencies {
         ("queue.record(event, Outcome.ACCEPTED, messageId);",
          "try { queue.record(event, Outcome.ACCEPTED, messageId); }"
          " catch (RuntimeException e) { wx.getSubscribeMsgService().send(message); throw e; }")])
+
+  def test_encrypted_mp_reply_requires_verified_account_and_idempotent_delivery(self):
+    self.assert_optional_exercise("mp-message-encrypted", "SecureMessage", "SecureInbox", "加密", [
+        ('!"aes".equals(type)', "false"),
+        ("!in.getToUser().equals(inbox.account)", "false"),
+        ("config, timestamp, nonce, msgSignature", "config, timestamp, nonce, nonce"),
+        ("toEncryptedXml(config)", "toXml()"),
+        ("replyOnce(in.getMsgId(),", "replyOnce(in.getMsgId().intValue(),"),
+        ("in.getFromUser(), in.getCreateTime()", "in.getFromUser(), 1L"),
+        ('"subscribe".equals(in.getEvent())', 'true')])
 
   def test_mp_template_preserves_acceptance_id_and_unresolved_claims(self):
     self.assert_optional_exercise("mp-template", "MpTemplate", "TemplateOutbox", "受理消息 ID", [

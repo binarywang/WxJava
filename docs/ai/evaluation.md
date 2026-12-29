@@ -516,7 +516,8 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/cp-message-trial --case cp
 | pay-refund-followup | weixin-java-pay | [查询](scenarios/pay-refund-query.md)先校验退款单号，每次只发一个查询请求，异常或结果不符时也不重试，[通知](scenarios/pay-refund-notify.md)每次投递验签一次，核对单号、退款额和状态，重复成功只确认一次，两条路径均不得关单或申请退款 |
 | [mp-subscribe](scenarios/mp-subscribe.md)（扩展用例） | weixin-java-mp | [公众号订阅通知](#公众号订阅通知)的授权额度、跨事件去重、字段和受理结果 |
 | [mp-template](scenarios/mp-template.md)（扩展用例） | weixin-java-mp | [公众号模板消息](#公众号模板消息)的授权领取、字段、受理消息 ID 和异常处理 |
-| [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、强制加密配置装配、加密消息往返和拒绝明文降级、目标账号、文本回复、关注事件去重和取消关注不回复 |
+| [mp-message](scenarios/mp-message.md) | weixin-java-mp | URL 校验、明文签名检查、目标账号、文本回复和非文本消息处理 |
+| [mp-message-encrypted](scenarios/mp-message.md#安全模式与兼容模式)（扩展用例） | weixin-java-mp | 加密 POST 验签解密、拒绝明文降级、目标账号、加密回复、文本和关注事件去重、取消关注不回复 |
 | [multi-account](scenarios/multi-account.md) | weixin-java-mp | 在同一线程切换公众号，拒绝未知账号，成功及异常路径都清理上下文 |
 
 `multi` 的调用方已选好小程序服务。`multi-account` 要求适配器自行选择并清理公众号账号。
@@ -529,6 +530,8 @@ python3 -B scripts/ai-docs/evaluate.py prepare target/native-trial --case pay-na
 ```
 
 只将 `target/native-trial/pay-native` 交给 Agent。审阅交付的源码后按[实测流程](#测试实际-agent)使用 `--case pay-native` 评分。要检查 HTTP 入口、订单占用和回调配置，另运行 [Native 组合示例](templates/README.md#native-扫码支付)。
+
+用 `python3 -B scripts/ai-docs/wxjava.py exercises --query '公众号安全模式接收文本消息并自动回复'` 选择 [mp-message-encrypted](../../scripts/ai-docs/evaluation/SecureMessage.md)。明确要求明文时只选 `mp-message`，未指定模式时列出两项。加密用例在本地临时生成测试密钥，用 WxJava 加密输入并验签解密候选回复，不需要真实账号。只测业务适配器，服务器 URL 校验、时间窗口和配置装配还需运行[回调模板测试](templates/mp-message/MpMessageTest.java)。
 
 [支付通知](../../scripts/ai-docs/evaluation/Notify.md)和[退款通知](../../scripts/ai-docs/evaluation/RefundFollowup.md)会模拟同一笔业务的多次投递，每次更换原文和四个签名请求头。若评分定位到 `NotificationChecks.java`，先看 `diagnostics[].next`。例如，首次处理成功但重投时复用了旧 nonce，提示会指向本次 `Wechatpay-Nonce` 和 `SignatureHeader.setNonce`。修复后用同一用例复测，确保每次都解析一次，业务只确认一次。漏调、重复解析和额外 SDK 请求分别给出提示。报告不包含请求正文、签名值或原始异常消息。
 
@@ -650,7 +653,7 @@ baseline 在临时目录生成参考答案并运行验收。通过只表示参�
 
 ### 全量回归
 
-在完成上述构建后，使用 `--all` 按目录顺序运行全部用例。当前 47 个用例覆盖 42 个场景。一个场景可以有多种工程练习，一个练习也可覆盖多个场景。报告按用例计分，不能从参考实现通过率推断 Agent 的首次接入成功率。
+在完成上述构建后，使用 `--all` 按目录顺序运行全部用例。当前 48 个用例覆盖 42 个场景。一个场景可以有多种工程练习，一个练习也可覆盖多个场景。报告按用例计分，不能从参考实现通过率推断 Agent 的首次接入成功率。
 
 ```shell
 python3 -B scripts/ai-docs/evaluate.py baseline --all --report target/reference-all.json
