@@ -2,6 +2,7 @@ package me.chanjar.weixin.open.api.impl;
 
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.api.WxOpenService;
@@ -21,6 +22,7 @@ import org.testng.annotations.Test;
 import java.util.Arrays;
 import java.util.Collections;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -294,5 +296,60 @@ public class WxOpenComponentTcbScfServiceImplTest {
   public void testBatchUploadScfCodeRejectsMissingZip() throws Exception {
     createScfService(mock(WxOpenService.class)).batchUploadScfCode(
       "testfunc", Collections.singletonList("env-1"), " ");
+  }
+
+  @Test
+  public void testSensitiveRequestAndRuntimeExceptionSanitization() throws Exception {
+    for (String sensitiveUrl : Arrays.asList(
+      WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF,
+      WxOpenComponentTcbScfService.API_UPDATE_SCF_CONFIG,
+      WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE
+    )) {
+      assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl));
+      assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl + TOKEN_PARAM));
+    }
+    assertFalse(WxOpenServiceAbstractImpl.isSensitiveRequest(
+      WxOpenComponentTcbScfService.API_GET_SCF_LIST + TOKEN_PARAM));
+
+    WxOpenService openService = mock(WxOpenService.class);
+    WxOpenComponentTcbScfService scfService = createScfService(openService);
+    when(openService.post(anyString(), anyString()))
+      .thenThrow(new WxRuntimeException("transport failed secret-scf-payload"));
+
+    try {
+      scfService.batchUploadScf(WxOpenTcbBatchUploadScfRequest.builder()
+        .functionName("testfunc")
+        .envs(Collections.singletonList("env-1"))
+        .zipFile("secret-scf-payload")
+        .build());
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-scf-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      scfService.updateScfConfig(WxOpenTcbUpdateScfConfigRequest.builder()
+        .env("env-1")
+        .functionName("testfunc")
+        .environmentVariables(Collections.singletonList(
+          WxOpenTcbUpdateScfConfigRequest.EnvironmentVariable.builder()
+            .key("API_SECRET")
+            .value("secret-scf-payload")
+            .build()))
+        .build());
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-scf-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      scfService.batchUploadScfCode("testfunc", Collections.singletonList("env-1"), "secret-scf-payload");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-scf-payload"));
+      assertNull(e.getCause());
+    }
   }
 }

@@ -8,6 +8,8 @@ import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
 import me.chanjar.weixin.open.api.WxOpenPcService;
@@ -101,6 +103,24 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenComponentTcbService.API_CREATE_CLOUD_BASE_RUN_SERVER_VERSION + "?")
       || uri.equals(WxOpenComponentTcbService.API_ROLL_UPDATE_CLOUD_BASE_RUN_SERVER_VERSION)
       || uri.startsWith(WxOpenComponentTcbService.API_ROLL_UPDATE_CLOUD_BASE_RUN_SERVER_VERSION + "?")
+      || uri.equals(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF)
+      || uri.startsWith(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF + "?")
+      || uri.equals(WxOpenComponentTcbScfService.API_UPDATE_SCF_CONFIG)
+      || uri.startsWith(WxOpenComponentTcbScfService.API_UPDATE_SCF_CONFIG + "?")
+      || uri.equals(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE)
+      || uri.startsWith(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_EXPORT)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_EXPORT + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_MIGRATION_STATE)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_MIGRATION_STATE + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_AGGREGATE)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_AGGREGATE + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_GET_ACL)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_GET_ACL + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_MODIFY_ACL)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_MODIFY_ACL + "?")
+      || uri.equals(WxOpenComponentTcbDbService.API_DB_RECORD)
+      || uri.startsWith(WxOpenComponentTcbDbService.API_DB_RECORD + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }

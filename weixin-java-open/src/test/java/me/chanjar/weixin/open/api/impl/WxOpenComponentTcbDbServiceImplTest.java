@@ -2,6 +2,7 @@ package me.chanjar.weixin.open.api.impl;
 
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
 import me.chanjar.weixin.open.api.WxOpenService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
@@ -19,13 +20,16 @@ import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbDbRecordRequest;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbDbRecordResult;
 import org.testng.annotations.Test;
 
+import java.util.Arrays;
 import java.util.Collections;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -376,5 +380,75 @@ public class WxOpenComponentTcbDbServiceImplTest {
       .action("add")
       .env("env-1")
       .build());
+  }
+
+  @Test
+  public void testSensitiveRequestAndRuntimeExceptionSanitization() throws Exception {
+    for (String sensitiveUrl : Arrays.asList(
+      WxOpenComponentTcbDbService.API_DB_EXPORT,
+      WxOpenComponentTcbDbService.API_DB_MIGRATION_STATE,
+      WxOpenComponentTcbDbService.API_DB_AGGREGATE,
+      WxOpenComponentTcbDbService.API_DB_GET_ACL,
+      WxOpenComponentTcbDbService.API_DB_MODIFY_ACL,
+      WxOpenComponentTcbDbService.API_DB_RECORD
+    )) {
+      assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl));
+      assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl + TOKEN_PARAM));
+    }
+    assertFalse(WxOpenServiceAbstractImpl.isSensitiveRequest(
+      WxOpenComponentTcbDbService.API_DB_IMPORT + TOKEN_PARAM));
+
+    WxOpenService openService = mock(WxOpenService.class);
+    WxOpenComponentTcbDbService dbService = createDbService(openService);
+    when(openService.post(anyString(), anyString()))
+      .thenThrow(new WxRuntimeException("transport failed secret-db-payload"));
+
+    try {
+      dbService.dbExport("env-1", "test_export", 1, "db.collection('a').get()");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      dbService.getDbMigrationState("env-1", 10001L);
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      dbService.dbAggregate("env-1", "db.collection('a').aggregate().end()");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      dbService.getDbAcl("env-1", "test");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      dbService.modifyDbAcl("env-1", "test", "CUSTOM", "{}");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      dbService.manageDbRecord("query", "env-1", "db.collection('a').get()");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-db-payload"));
+      assertNull(e.getCause());
+    }
   }
 }
