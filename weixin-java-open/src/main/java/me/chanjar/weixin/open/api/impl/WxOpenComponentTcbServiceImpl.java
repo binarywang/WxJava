@@ -1,10 +1,10 @@
 package me.chanjar.weixin.open.api.impl;
 
 import com.google.gson.JsonObject;
-import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvRequest;
@@ -29,9 +29,19 @@ import org.apache.commons.lang3.StringUtils;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@AllArgsConstructor
 public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService {
   private final WxOpenComponentService wxOpenComponentService;
+  private final WxOpenComponentTcbScfService scfService;
+
+  public WxOpenComponentTcbServiceImpl(WxOpenComponentService wxOpenComponentService) {
+    this.wxOpenComponentService = wxOpenComponentService;
+    this.scfService = new WxOpenComponentTcbScfServiceImpl(wxOpenComponentService);
+  }
+
+  @Override
+  public WxOpenComponentTcbScfService getScfService() {
+    return scfService;
+  }
 
   @Override
   public WxOpenCreateTcbEnvResult createEnv(String alias) throws WxErrorException {

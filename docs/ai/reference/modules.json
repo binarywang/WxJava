@@ -220,6 +220,7 @@
   },
   "weixin-java-open": {
     "me.chanjar.weixin.open.api.WxOpenComponentService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentService.java",
+    "me.chanjar.weixin.open.api.WxOpenComponentTcbScfService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbScfService.java",
     "me.chanjar.weixin.open.api.WxOpenComponentTcbService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenComponentTcbService.java",
     "me.chanjar.weixin.open.api.WxOpenFastMaService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenFastMaService.java",
     "me.chanjar.weixin.open.api.WxOpenMaAuthAndIcpService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenMaAuthAndIcpService.java",

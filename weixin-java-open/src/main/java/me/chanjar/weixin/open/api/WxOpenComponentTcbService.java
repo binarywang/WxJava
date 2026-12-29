@@ -211,4 +211,13 @@ public interface WxOpenComponentTcbService {
    */
   WxOpenReleaseCloudRunVersionResult releaseCloudBaseRunVersion(WxOpenReleaseCloudRunVersionRequest request)
     throws WxErrorException;
+
+  /**
+   * 获取第三方平台批量代云开发云函数管理服务.
+   *
+   * @return 云函数批量管理服务
+   */
+  default WxOpenComponentTcbScfService getScfService() {
+    throw new UnsupportedOperationException("当前服务实现不支持云函数批量管理服务");
+  }
 }
