@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 
 /** 企业微信小程序收款。自建应用须配置为对外收款可调用接口的应用。 */
 public interface WxCpMiniAppPayService {
@@ -17,4 +18,19 @@ public interface WxCpMiniAppPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMiniAppPayPrepay createOrder(WxCpMiniAppPayOrderRequest order) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98130">获取支付签名</a>。
+   * 企业微信使用RSA生成签名，客户端调起支付时须复用本次参数。
+   *
+   * @param appId 下单使用的小程序appid
+   * @param prepayId 两小时内的预支付会话标识
+   * @param nonce 随机字符串，1至32位字母或数字
+   * @param timestamp 当前Unix时间戳，单位秒
+   * @return 调起支付所需的签名
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPaySign getSign(String appId, String prepayId, String nonce, long timestamp)
+    throws WxErrorException;
 }

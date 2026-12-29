@@ -11,6 +11,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -83,5 +84,22 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
     checkAmount(order.getAmount().getTotal(), order.getAmount().getCurrency());
     checkDetail(order.getDetail());
     return post(CREATE_ORDER, WxCpGsonBuilder.create().toJsonTree(order).getAsJsonObject(), WxCpMiniAppPayPrepay.class);
+  }
+
+  @Override
+  public WxCpMiniAppPaySign getSign(String appId, String prepayId, String nonce, long timestamp)
+    throws WxErrorException {
+    require(appId, 32, "appid");
+    require(prepayId, 128, "prepay_id");
+    if (nonce == null || !nonce.matches("[A-Za-z0-9]{1,32}") || timestamp <= 0) {
+      throw new IllegalArgumentException("请提供有效的随机字符串及秒级时间戳");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("appid", appId);
+    body.addProperty("prepay_id", prepayId);
+    body.addProperty("sign_type", "RSA");
+    body.addProperty("nonce", nonce);
+    body.addProperty("timestamp", timestamp);
+    return post(GET_SIGN, body, WxCpMiniAppPaySign.class);
   }
 }

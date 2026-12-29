@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -84,5 +85,23 @@ public class WxCpMiniAppPayTest {
       assertEquals(ex.getError().getErrorCode(), 48002);
       assertFalse(ex.getMessage().contains("private-buyer"));
     }
+  }
+
+  @Test
+  public void getSignUsesPrepayId() throws Exception {
+    when(cp.post(eq(HOST + "/cgi-bin/miniapppay/create_order"), anyString()))
+      .thenReturn("{\"errcode\":0,\"prepay_id\":\"session\"}");
+    String prepayId = service.createOrder(order()).getPrepayId();
+    when(cp.post(HOST + "/cgi-bin/miniapppay/get_sign",
+      "{\"appid\":\"app\",\"prepay_id\":\"session\",\"sign_type\":\"RSA\","
+      + "\"nonce\":\"n123\",\"timestamp\":3000000000}"))
+      .thenReturn("{\"errcode\":0,\"pay_sign\":\"test-signature\"}");
+    WxCpMiniAppPaySign result = service.getSign("app", prepayId, "n123", 3000000000L);
+    assertEquals(result.getPaySign(), "test-signature");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsInvalidNonce() throws Exception {
+    service.getSign("app", "session", "not-valid", 1);
   }
 }
