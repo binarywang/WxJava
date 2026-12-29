@@ -512,6 +512,11 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if (re.search(r"客户群|客户朋友圈|客户继承|在职继承|离职继承|群发|(?:客户|外部联系人)(?:的)?(?:标签|详情|备注|画像|转接|分配|统计)", original)
+      or re.search(r"(?:删除|移除|添加).{0,8}(?:客户|外部联系人)|(?:客户|外部联系人)(?:删除|移除|添加)", original)
+      or ("回调" in original and re.search(r"客户联系|外部联系人|企微客户|企业微信客户", original))
+      or (not re.search(r"企业微信|企微", original) and re.search(r"公众号|小程序|微信小店", original))):
+    keys.discard("cp-customers")
   if (("部门" not in original and re.search(r"成员|员工|用户|联系人", original))
       or re.search(r"部门(?:下的?|的)?(?:成员|员工|用户)|(?:成员|员工)列表", original)
       or (not re.search(r"企业微信|企微", original) and re.search(r"公众号|小程序|微信小店|手机通讯录", original))

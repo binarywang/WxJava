@@ -788,6 +788,16 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_cp_customer_links_routing(self):
+    for topic in ("同步企微客户", "企业微信同步客户", "企业微信获取客户列表", "企微同步客户", "同步外部联系人", "listExternalContacts"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/cp-customers")
+        self.assertIn("增量合并", step["requires"])
+    for topic in ("企业微信客户群", "企微客户标签", "外部联系人详情", "删除企业微信客户", "客户联系回调", "企业微信客户朋友圈"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_cp_directory_routing(self):
     for topic in ("同步企业微信通讯录", "同步企微的组织架构", "企业微信部门同步", "企微同步部门", "拉取企业微信部门列表", "企业微信获取部门"):
       with self.subTest(topic=topic):
@@ -3028,6 +3038,8 @@ class SendTest {
           kinds = {item["kind"] for item in method["calls"]}
           if scenario == "miniapp-subscribe":
             self.assertEqual(kinds, {"never"} if method is candidate["methods"][1] else {"verify"})
+          elif scenario == "cp-customers" and method in candidate["methods"][1::2]:
+            self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-code" and method in candidate["methods"][1:3]:
             self.assertEqual(kinds, {"never"})
           elif scenario == "miniapp-phone" and method is candidate["methods"][0]:
@@ -3333,6 +3345,7 @@ class LoginTest {
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
+             "cp-customers": "CpCustomersService.Relations",
              "cp-directory": "CpDirectoryService.Departments",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",

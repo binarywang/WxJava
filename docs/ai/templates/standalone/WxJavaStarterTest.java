@@ -142,6 +142,12 @@ public class WxJavaStarterTest {
       return mock(CpOauthService.Sessions.class);
     }
     // </cp-oauth>
+    // <cp-customers>
+    @Bean
+    public CpCustomersService.Relations customerRelations() {
+      return mock(CpCustomersService.Relations.class);
+    }
+    // </cp-customers>
     // <cp-directory>
     @Bean
     public CpDirectoryService.Departments departments() {
@@ -348,6 +354,9 @@ public class WxJavaStarterTest {
       // <cp-oauth>
       assertNotNull(context.getBean(CpOauthController.class));
       // </cp-oauth>
+      // <cp-customers>
+      assertNotNull(context.getBean(CpCustomersController.class));
+      // </cp-customers>
       // <cp-directory>
       assertNotNull(context.getBean(CpDirectoryController.class));
       // </cp-directory>
