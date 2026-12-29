@@ -78,10 +78,13 @@ STATUS_FLOWS = {"existing": STATUS_STEPS, "app-query": ("pay-app", *STATUS_STEPS
                 "h5-query": ("pay-h5", *STATUS_STEPS), "jsapi-query": ("pay-jsapi", *STATUS_STEPS)}
 RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
+CP_DELIVERY = (r"(?:(?:(?:给|向)(?:员工|成员|财务))?(?:发送|推送|发)(?:企微|企业微信)应用消息"
+               r"|(?:给|向)员工(?:发送|推送|发)通知)")
 CALLBACK_MESSAGE = re.compile(
   rf"(?:接收|接入|处理|监听|收到)?(?:商户|服务端)?(?:(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
-  rf"的?(?:成功|结果)?(?:异步)?(?:回调|通知)(?:之?后|时)[，,]?(?:再)?(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
-  r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息)))[。！!]?")
+  rf"的?(?:成功|结果)?(?:异步)?(?:回调|通知)(?:之?后|时)[，,]?(?:再)?"
+  rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
+  r"(?:(?P<mini>小程序)订阅(?:通知|消息)|公众号(?:(?P<template>模板消息)|订阅(?:通知|消息))))[。！!]?")
 PAY_EVENT = rf"(?:(?:{PAY_CONTEXT}的?)?(?:部分)?退款|{PAY_CONTEXT})(?:成功|完成|到账|结果)?"
 # Consume only an event qualifying an outbound message. Explicit operations remain separate choices.
 MESSAGE_CONTEXT = re.compile(
@@ -509,10 +512,20 @@ def search(query, root=ROOT):
               "candidates": ["pay-notify"]}
     if re.search(r"下单[并和及与、]|[并和及与、](?:统一|微信)?下单", text):
       return {"topic": "payment", "question": "下单和支付通知使用哪种商户模式与支付协议？", "candidates": []}
+  if re.fullmatch(rf"{PAY_EVENT}(?:之?后|时)[，,]?(?:再)?{CP_DELIVERY}[。！!]?", original):
+    member = [row for row in data["capabilities"] if row["id"] == "cp-message"]
+    if not member:
+      raise ValueError("所选版本缺少企业微信应用消息指南，请核对实际 JAR")
+    return {"matches": member}
+  if re.fullmatch(rf"(?:处理|接收|收到)?{PAY_EVENT}(?:回调|通知)?(?:之?后|时)[，,]?(?:再)?"
+                  r"(?:发送|推送|发)(?:企微|企业微信)(?:通知|消息)[。！!]?", original):
+    return {"question": "企业微信通知发给单个应用成员，还是发到已配置机器人的群？",
+            "candidates": ["cp-message", "cp-robot"]}
   flow = CALLBACK_MESSAGE.fullmatch(original)
   if flow:
     callback = "pay-refund-notify" if flow["refund"] else "pay-notify"
-    delivery = "miniapp-subscribe" if flow["mini"] else "mp-template" if flow["template"] else "mp-subscribe"
+    delivery = next((scenario for group, scenario in (("member", "cp-message"), ("mini", "miniapp-subscribe"),
+                                                      ("template", "mp-template")) if flow[group]), "mp-subscribe")
     catalog = {row["id"]: row for row in data["capabilities"]}
     if callback not in catalog or delivery not in catalog:
       raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")

@@ -152,6 +152,8 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
     for name, second, test, phrase in (
+        ("pay-notify", "cp-message", "PaidCpMessageTest", "处理支付回调后发送企业微信应用消息"),
+        ("pay-refund-notify", "cp-message", "RefundCpMessageTest", "处理退款回调后发送企业微信应用消息"),
         ("cp-oauth", "cp-message", "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
         ("multi-tenant", "miniapp-phone", "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
         ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),

@@ -390,6 +390,27 @@ class IntegrationTests(unittest.TestCase):
                    "前端支付回调后发送公众号模板消息", "退款回调后发送订阅通知"):
       self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}), phrase)
 
+  def test_callback_to_enterprise_member(self):
+    for phrase, callback, event in (("处理支付回调后发送企业微信应用消息", "pay-notify", "paid"),
+                                    ("支付回调后给员工发通知", "pay-notify", "paid"),
+                                    ("接收微信支付 V3 退款成功通知后，给财务发送企微应用消息", "pay-refund-notify", "refunded")):
+      answers = dict(recipient="payment-event", event=event, delivery="cp-message")
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(result, plan(ROOT, None, None, "messaging", answers))
+      pair = [callback, "cp-message"]
+      self.assertEqual([step["scenario"] for step in result["steps"]], pair)
+      self.assertEqual(result["steps"][0]["template"]["scenarios"], pair)
+      self.assertIn("单个成员 UserID", handoff(result)["markdown"])
+    for phrase in ("支付成功后发送企业微信应用消息", "退款成功后推送企微应用消息"):
+      step, = plan(ROOT, None, None, phrase, {})["steps"]
+      self.assertEqual(step["scenario"], "cp-message")
+    for phrase in ("支付成功后发送企业微信通知", "收到退款回调后发企微消息"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(set(result["choices"]), {"cp-message", "cp-robot"})
+    for phrase in ("前端支付回调后发送企业微信应用消息", "服务商支付回调后发送企微应用消息",
+                   "微信支付 V2 回调后发送企微应用消息"):
+      self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
   def test_custom_package_changes_only_template_java(self):
     for selection in (list(SINGLE_ACCOUNT_TEMPLATES), ["multi-tenant", "miniapp-phone"]):
       original = compose(ROOT, selection, maven_sdk="4.8.7.B")
@@ -530,10 +551,11 @@ class IntegrationTests(unittest.TestCase):
     for callback, name in (("pay-notify", "PaidMiniappMessageTest.java"),
                            ("pay-refund-notify", "RefundMiniappMessageTest.java")):
       with self.subTest(callback=callback):
-        self.check_message_flow(callback, name)
+        self.check_message_flow(callback, name, "miniapp-subscribe")
+        self.check_message_flow(callback, name.replace("Miniapp", "Cp"), "cp-message")
 
-  def check_message_flow(self, callback, name):
-    pair = [callback, "miniapp-subscribe"]
+  def check_message_flow(self, callback, name, delivery):
+    pair = [callback, delivery]
 
     def flow_files(selection, part="all", **options):
       return [row for row in compose(ROOT, selection, part, **options)["files"] if row["path"].endswith(name)]
@@ -567,6 +589,11 @@ class IntegrationTests(unittest.TestCase):
       docs = root / "docs/ai"
       docs.mkdir(parents=True)
       catalog = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      rows = [row for row in catalog["capabilities"] if row["id"] != "cp-message"]
+      (docs / "capabilities.json").write_text(json.dumps({"capabilities": rows}))
+      for phrase in ("支付成功后发送企业微信应用消息", "退款回调后发送企微应用消息"):
+        with self.assertRaisesRegex(ValueError, "缺少"):
+          plan(root, None, None, phrase, {})
       for missing in ("pay-refund-notify", "mp-template"):
         rows = [row for row in catalog["capabilities"] if row["id"] != missing]
         (docs / "capabilities.json").write_text(json.dumps({"capabilities": rows}))

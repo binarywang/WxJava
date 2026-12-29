@@ -206,6 +206,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertIn("question", await self.call(session, "search_capability", query="微信收款"))
     messaging = await self.call(session, "plan_integration", topic="messaging", answers={"recipient": "subscriber"})
     self.assertEqual(messaging["steps"][0]["template"]["path"], "templates/miniapp-subscribe")
+    member = await self.call(session, "search_capability", query="接收支付回调后发送企微应用消息")
+    combined = await self.call(session, "plan_integration", topic=member["topic"], answers=member["answers"])
+    self.assertEqual(combined["steps"][0]["template"]["scenarios"], ["pay-notify", "cp-message"])
     phrase = "处理退款回调后推送公众号订阅通知"
     flow = await self.call(session, "search_capability", query=phrase)
     expected = ["pay-refund-notify", "mp-subscribe"]
@@ -218,8 +221,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], expected)
     flows = await self.call(session, "get_example", scenario="pay-notify", template="test",
-                            include_scenarios=["pay-refund-notify", "miniapp-subscribe"], test_framework="junit5")
-    for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java"):
+                            include_scenarios=["pay-refund-notify", "miniapp-subscribe", "cp-message"], test_framework="junit5")
+    for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java",
+                 "PaidCpMessageTest.java", "RefundCpMessageTest.java"):
       combined_test, = (row for row in flows["files"] if row["path"].endswith(name))
       self.assertIn("org.junit.jupiter.api.Test", combined_test["content"])
     moved = await self.call(session, "get_example", scenario="pay-notify", template="test",

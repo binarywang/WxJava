@@ -94,7 +94,21 @@ mvn -f target/cp-login-message/pom.xml test
 
 ## 支付成功后发送企业微信通知
 
-[支付回调](scenarios/pay-notify.md)和查单共用状态转换，在同一事务保存入账记录与待通知任务。以商户、订单和事件类型强制唯一。提交后由后台任务按职责映射企业成员，发送[应用消息](scenarios/cp-message.md)。通知失败只重试消息，不回滚支付。模拟回调重投和通知超时，断言一条入账记录、一条逻辑通知任务，并核对外部发送可能重复的处理策略。
+先确认企业微信通知的收件人。群机器人使用独立的 [Webhook](scenarios/cp-robot.md)。以下流程只向自建应用可见的单个成员发送[应用消息](scenarios/cp-message.md)。
+
+已确认支付结果时，输入“支付成功后发送企业微信应用消息”，只接入 `cp-message`。需要新增境内普通商户 V3 回调时，明确说“处理支付回调后发送企业微信应用消息”。退款使用“处理退款回调后发送企业微信应用消息”。也可在 MCP 使用 `plan_integration`，传入 `{"topic":"messaging","answers":{"recipient":"payment-event","event":"paid","delivery":"cp-message"}}`，退款时把 `event` 改为 `refunded`。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-notify pay-refund-notify cp-message \
+  --maven-sdk 4.8.7.B --dest target/pay-cp-message
+mvn -f target/pay-cp-message/pom.xml test
+```
+
+- [支付流程测试](templates/flows/PaidCpMessageTest.java)模拟首次入账和通知任务同时提交或同时失败。生产环境把两次写入放在同一事务，查单与回调共用状态转换。按商户、订单和事件类型去重。提交失败时不应答成功，重投后只入账一次。
+- [退款流程测试](templates/flows/RefundCpMessageTest.java)按商户、退款单号和状态保存通知。仅为 `SUCCESS` 创建成功消息任务。同一订单两笔部分退款各通知一次，换通知 ID 重投不新增任务。
+- 提交后由后台以受限身份调用 `CpMessageService.send`。`Deliveries.claim` 核对企业和应用，按商户与岗位映射成员 UserID，不能用付款人 OpenID 代替。结果未知或写回失败时保留领取记录，核实结果后再决定是否补发。通知失败不回滚入账，也不重新申请退款。
+
+测试在内存中模拟存储和后台消费。接入时用业务数据库复验事务回滚、并发领取和任务重投，并验证实际的岗位权限及成员可见范围。
 
 ## 多小程序统一用户体系
 
