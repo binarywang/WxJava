@@ -10,6 +10,8 @@
 2. 用户主动同意获取手机号后，再将按钮事件中的 `detail.code` 作为 `phoneCode` 提交到[手机号接口](templates/miniapp-phone/MiniappPhoneController.java)。取消授权时不提交。服务端从当前用户和 AppID 读取绑定的 OpenID，调用 `getPhoneNumber(phoneCode, openId)`。不要传登录时用过的 code，也不要信任前端指定的 OpenID。
 3. 在事务内复核绑定和号码归属，冲突时保留原账号和登录态。测试无会话、跨应用、过期授权码和号码已占用四种情况。用[离线业务示例](examples/miniapp-login/MiniappFlowTest.java)核对流程，再在实际项目中验证会话和鉴权组件。
 
+按[组合方案](onboarding.md#小程序登录与手机号授权)导出后，运行 [MiniappLoginPhoneTest](templates/flows/MiniappLoginPhoneTest.java)。测试从登录响应中读取业务令牌，通过内存会话表设置 `Principal`。请求体伪造的用户和 OpenID 不得改变绑定对象。会话失效应返回 401，当前应用无绑定应返回 409，两种情况都不能兑换手机号。手机号授权码过期时应返回 400，保留登录态和原有绑定。接入业务系统时，用实际认证组件替换测试中的会话表。
+
 使用[多租户登录](scenarios/multi-tenant.md)时，登录会话绑定租户、AppID 和 OpenID。手机号请求从可信路由取得租户，核对会话后重新选取服务。构造 `MultiTenantPhone` 时，Spring Boot 和 Solon 多账号项目传入 `tenants::getWxMaService`，原生 SDK 的服务端租户映射传入 `services::get`。检查实际 AppID 和当前用户的绑定，全部匹配后再把所选服务、授权码和 OpenID 交给[手机号示例](scenarios/miniapp-phone.md)。顶层请求在 `finally` 中执行 `WxMaConfigHolder.remove()`，包括提前返回和异常分支。
 
 参照[多租户绑定代码](examples/miniapp-login/MultiTenantPhone.java)、[独立服务验收](examples/miniapp-login/TenantFlowChecks.java)和[共享模式测试](examples/miniapp-login/MultiTenantPhoneTest.java)，让两个应用返回相同 OpenID。拿 north 的会话请求 south 时，应在兑换授权码前拒绝，两个租户的绑定都不变。随后在同一线程用 south 的合法会话请求，确认只对 south 生效。

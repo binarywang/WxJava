@@ -610,6 +610,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       package = evidence.get("packageSelection", {}).get("javaPackage")
       if package:
         step["template"]["javaPackage"] = package
+      if selection == ["miniapp-login", "miniapp-phone"] and all(key in specs for key in selection):
+        step["template"]["scenarios"] = selection
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow
       if name in authorization_flow:

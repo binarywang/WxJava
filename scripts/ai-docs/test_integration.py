@@ -1645,7 +1645,14 @@ class AccountTrial {{
       combined = review("小程序登录并获取手机号", {})
       self.assertEqual(combined, review("login", answers))
       self.assertEqual(set(combined["snapshot"]["scenarios"]), {"miniapp-login", "miniapp-phone"})
-      self.assertIn("detail.code", handoff(combined)["markdown"])
+      markdown = handoff(combined)["markdown"]
+      self.assertIn("detail.code", markdown)
+      self.assertIn("登录到手机号绑定", markdown)
+      self.assertNotIn("回调到消息发送", markdown)
+      flow = combined["steps"][0]["review"]["flowTest"]
+      self.assertEqual((flow["fixture"], flow["expectedMethods"]), ("missing", 4))
+      self.assertNotIn("flowTest", combined["steps"][1]["review"])
+      self.assertNotIn("flowTest", review("miniapp-phone", {})["steps"][0]["review"])
     with self.assertRaisesRegex(ValueError, "冲突"):
       plan(ROOT, None, None, "小程序登录并绑定手机号", {"entry": "wechat"})
     with tempfile.TemporaryDirectory() as tmp:

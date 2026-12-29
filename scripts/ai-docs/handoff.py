@@ -226,10 +226,13 @@ def handoff(result, *, env_checklist=False):
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")
       if "flowTest" in review:
         flow = review["flowTest"]
-        lines.append(f"- 回调到消息发送的参考流程测试为 `{flow['execution']['status']}`，"
+        login = step["scenario"] == "miniapp-login"
+        label = "登录到手机号绑定" if login else "回调到消息发送"
+        lines.append(f"- {label}的参考流程测试为 `{flow['execution']['status']}`，"
                      f"可确认通过 {flow['passedMethods']}/{flow['expectedMethods']} 个方法。")
         if flow["fixture"] != "matched":
-          lines.append("- 未找到与当前模板一致的流程测试，请核对项目自有的事件传递、去重和发送失败用例。")
+          cases = "会话失效、跨应用绑定和授权码过期" if login else "事件传递、去重和发送失败"
+          lines.append(f"- 未找到与当前模板一致的流程测试，请核对项目自有的{cases}用例。")
         elif flow["execution"]["status"] != "passed":
           lines.append("- 请在启动模块完整重跑流程测试，核对最新报告。")
       lines.extend(test_summary(review))

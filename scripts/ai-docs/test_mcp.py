@@ -284,6 +284,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     combined = await self.call(session, "plan_integration", topic=identity["topic"], answers=identity["answers"])
     self.assertEqual([s["scenario"] for s in combined["steps"]], ["miniapp-login", "miniapp-phone"])
     self.assertEqual(len(combined["dependencies"]), 1)
+    pair = combined["steps"][0]["template"]["scenarios"]
+    self.assertEqual(pair, ["miniapp-login", "miniapp-phone"])
+    tests = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:], template="test")
+    self.assertTrue(any(row["path"].endswith("/MiniappLoginPhoneTest.java") for row in tests["files"]))
     existing = await self.call(session, "search_capability", query="多租户小程序登录已接好，只绑手机号")
     self.assertEqual([item["id"] for item in existing["matches"]], ["miniapp-phone"])
     reuse = await self.call(session, "plan_integration", topic=existing["topic"], answers=existing["answers"])

@@ -151,10 +151,13 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    for name, label, prefix in (("pay-notify", "支付", "Paid"), ("pay-refund-notify", "退款", "Refund")):
-      if {name, "miniapp-subscribe"} <= set(scenarios):
-        require(passed[f"{package}.{prefix}MiniappMessageTest"] == 4, f"{name}: missing flow tests")
-        result = plan(ROOT, project, sdk, f"处理{label}回调后发送小程序订阅消息", {}, review=True)
+    for name, second, test, phrase in (
+        ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
+        ("pay-notify", "miniapp-subscribe", "PaidMiniappMessageTest", "处理支付回调后发送小程序订阅消息"),
+        ("pay-refund-notify", "miniapp-subscribe", "RefundMiniappMessageTest", "处理退款回调后发送小程序订阅消息")):
+      if {name, second} <= set(scenarios):
+        require(passed[f"{package}.{test}"] == 4, f"{name}: missing flow tests")
+        result = plan(ROOT, project, sdk, phrase, {}, review=True)
         flow = result["steps"][0]["review"]["flowTest"]
         require(flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
                 f"{name}: incomplete flow evidence {flow}")

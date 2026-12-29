@@ -266,7 +266,10 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     review = steps[0]["review"]
     review["flowTest"] = result
     if result["execution"]["status"] != "passed":
-      review["pending"].append("核对回调到消息发送的完整流程测试。自定义实现需另验重复回调和发送失败")
+      if steps[0]["scenario"] == "miniapp-login":
+        review["pending"].append("核对登录到手机号绑定的完整流程测试。自定义实现需另验会话失效和跨应用绑定")
+      else:
+        review["pending"].append("核对回调到消息发送的完整流程测试。自定义实现需另验重复回调和发送失败")
   for step in steps:
     review = step["review"]
     review["ignoredReports"] = ignored

@@ -34,10 +34,11 @@ python3 -B scripts/ai-docs/wxjava.py plan '多个小程序登录并绑定手机�
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py plan '小程序登录并绑定手机号' --project /absolute/shop
-python3 -B scripts/ai-docs/wxjava.py template miniapp-login miniapp-phone --dest target/identity-example
+python3 -B scripts/ai-docs/wxjava.py template miniapp-login miniapp-phone --maven-sdk 4.8.7.B --dest target/identity-example
+mvn -f target/identity-example/pom.xml test
 ```
 
-MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 `{"topic":"login","answers":{"entry":"miniapp-phone"}}`。用 `get_example` 组合读取时传 `{"scenario":"miniapp-login","include_scenarios":["miniapp-phone"],"template":"all"}`。按[组合流程](workflows.md#小程序登录后绑定手机号)对接会话和手机号绑定。分别预检两个步骤，登录编译通过并不能证明实际 SDK 支持带 OpenID 的手机号接口。
+MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 `{"topic":"login","answers":{"entry":"miniapp-phone"}}`。用 `get_example` 组合读取时传 `{"scenario":"miniapp-login","include_scenarios":["miniapp-phone"],"template":"all"}`。按[组合流程](workflows.md#小程序登录后绑定手机号)对接会话和手机号绑定。上例在独立工程运行参考测试。接入已有项目时，用实际依赖组合预检两个步骤，确认 SDK 支持带 OpenID 的手机号接口。
 
 ### 网页登录先确认打开页面的客户端
 
@@ -932,11 +933,11 @@ mvn -f "$app/pom.xml" test &&
 
 MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。完整方案的 `reportsAfterMs` 回显起点。测试类、已匹配方法、参考流程和 Starter 报告须晚于该毫秒，并满足下面的文件时效检查。未传时继续审查历史记录。增量比较时两次都启用此选项，每次测试前重新取值。快照只记录是否启用，不保存具体时间。
 
-审查[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，不代表生产事务或后台消费者已经验证。
+审查[单账号小程序登录后绑定手机号](workflows.md#小程序登录后绑定手机号)或[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，仍需另验实际鉴权、数据库事务或后台消费者。
 
 - `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。支持[自定义业务包名](templates/README.md#使用业务项目包名)，按源码目录与实际全限定类名匹配。启动模块内存在多份同名流程测试时，`fixture` 为 `ambiguous`，需人工确认。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
-- `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。回调或消息端的 Controller、Service 更新后都要重新测试。
-- 增量快照在回调步骤记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
+- `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。任一步的 Controller、Service 更新后都要重新测试。
+- 增量快照在第一步记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
 
 即使构建成功，Maven 的 `-DskipTests` 或 Gradle 的 `-x test` 也可能留下旧报告。以 `execution.status` 为准，`counts` 可能来自历史记录。若 Gradle 复用上次结果，可按项目实际任务执行 `./gradlew :app:test --rerun-tasks`。文件时间无法区分新跑出的报告和刚复制或从缓存恢复的旧报告，仍要核对构建日志。
 

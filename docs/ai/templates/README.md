@@ -128,6 +128,8 @@ python3 scripts/ai-docs/wxjava.py template miniapp-login pay-jsapi pay-order-que
 
 MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","include_scenarios":["pay-jsapi","pay-order-query","pay-notify","pay-refund","pay-refund-query","pay-refund-notify"]}`。组合输出按场景列出 `integration`，按产品合并 `starters` 及 YAML。本例输出 21 个 Java 文件和一份含 `wx.miniapp`、`wx.pay` 的配置。已有登录时先复用现有绑定，按需要选择支付场景。不同商户、同产品多账号和不同部署模块请分别处理。
 
+单账号同时选择 `miniapp-login` 和 `miniapp-phone` 时，`all` 和 `test` 附带 [MiniappLoginPhoneTest](flows/MiniappLoginPhoneTest.java)，串联两个 HTTP 入口。按[登录与手机号授权](../onboarding.md#小程序登录与手机号授权)导出并运行。复用已有登录时，单独选择 `miniapp-phone`，用项目自己的会话验证绑定。
+
 选择 `miniapp-subscribe` 后，`all` 和 `test` 会按同时选择的回调附带流程测试。`pay-notify` 对应 [PaidMiniappMessageTest](flows/PaidMiniappMessageTest.java)，`pay-refund-notify` 对应 [RefundMiniappMessageTest](flows/RefundMiniappMessageTest.java)。可用 [Maven 示例](../workflows.md#商户回调后向用户发送消息)运行，或通过 MCP 传入 `{"scenario":"pay-notify","template":"test","include_scenarios":["miniapp-subscribe"]}`。只有测试源码包含内存存储，生产代码需要接入已有的订单和消息组件。
 
 ### Native 扫码支付
