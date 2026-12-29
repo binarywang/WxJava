@@ -138,4 +138,15 @@ public class WxCpMiniAppPayNotifyTest {
   public void rejectsMismatchedRefundState() throws Exception {
     jsonEvent("REFUND", "REFUND.SUCCESS", "{\"refund_status\":\"CLOSED\"}", false);
   }
+
+  @Test
+  public void rejectsCombinePayNotification() throws Exception {
+    String combineData = "{\"combine_out_trade_no\":\"combine-secret-order\"}";
+    try {
+      jsonEvent("COMBINEPAY", "TRANSACTION.SUCCESS", combineData, false);
+      fail("Expected COMBINEPAY to be rejected");
+    } catch (WxRuntimeException ex) {
+      assertFalse(ex.getMessage().contains("combine-secret-order"));
+    }
+  }
 }
