@@ -91,6 +91,18 @@ public class PayRefundTest {
     }
   }
 
+  private static void verifyOnly(WxPayService pay) {
+    verify(pay, atLeast(0)).getConfig();
+    verifyNoMoreInteractions(pay);
+    clearInvocations(pay);
+  }
+
+  private static void refreshOnce(MockMvc mvc, WxPayService pay, int expectedStatus) throws Exception {
+    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().is(expectedStatus));
+    verify(pay).refundQueryV3("r1");
+    verifyOnly(pay);
+  }
+
   @Test
   public void queryOriginalRefundAfterTimeout() throws Exception {
     WxPayService pay = mock(WxPayService.class, RETURNS_DEEP_STUBS);
@@ -101,6 +113,9 @@ public class PayRefundTest {
     when(pay.refundV3(any())).thenThrow(new WxPayException("mock"));
     mvc.perform(post(SUBMIT).principal(() -> "operator")).andExpect(status().isConflict());
     mvc.perform(post(SUBMIT).principal(() -> "operator")).andExpect(status().isBadGateway());
+    verify(pay).refundV3(any());
+    verifyOnly(pay);
+    verify(refunds, never()).record(any(), any(), any(), any());
     when(refunds.find("operator", "merchant", "r1")).thenReturn(REFUND);
     WxPayRefundQueryV3Result result = mock(WxPayRefundQueryV3Result.class, RETURNS_DEEP_STUBS);
     when(result.getOutRefundNo()).thenReturn("r1");
@@ -111,20 +126,20 @@ public class PayRefundTest {
     when(result.getAmount().getRefund()).thenReturn(301);
     when(result.getAmount().getCurrency()).thenReturn("CNY");
     when(result.getStatus()).thenReturn("SUCCESS");
-    when(pay.refundQueryV3("r1")).thenReturn(result);
-    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().isConflict());
+    when(pay.refundQueryV3("r1")).thenThrow(new WxPayException("timeout")).thenReturn(result);
+    refreshOnce(mvc, pay, 502);
+    verify(refunds, never()).confirm(any(), any(), any());
+    refreshOnce(mvc, pay, 409);
     when(result.getAmount().getRefund()).thenReturn(300);
     when(result.getStatus()).thenReturn("PROCESSING");
-    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().isAccepted());
+    refreshOnce(mvc, pay, 202);
     when(result.getStatus()).thenReturn("CLOSED");
-    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().isConflict());
+    refreshOnce(mvc, pay, 409);
     verify(refunds, never()).confirm(anyString(), any(), anyString());
     when(result.getStatus()).thenReturn("SUCCESS");
     when(refunds.confirm("merchant", REFUND, "wx1")).thenReturn(true);
-    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().isNoContent());
-    mvc.perform(post(REFRESH).principal(() -> "operator")).andExpect(status().isNoContent());
+    refreshOnce(mvc, pay, 204);
+    refreshOnce(mvc, pay, 204);
     verify(refunds, times(2)).confirm("merchant", REFUND, "wx1");
-    verify(pay, times(5)).refundQueryV3("r1");
-    verify(pay).refundV3(any());
   }
 }
