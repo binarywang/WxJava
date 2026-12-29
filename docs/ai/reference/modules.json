@@ -208,6 +208,7 @@
     "me.chanjar.weixin.mp.api.WxMpMemberCardService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpMemberCardService.java",
     "me.chanjar.weixin.mp.api.WxMpMenuService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpMenuService.java",
     "me.chanjar.weixin.mp.api.WxMpMerchantInvoiceService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpMerchantInvoiceService.java",
+    "me.chanjar.weixin.mp.api.WxMpNontaxPayService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpNontaxPayService.java",
     "me.chanjar.weixin.mp.api.WxMpQrcodeService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpQrcodeService.java",
     "me.chanjar.weixin.mp.api.WxMpReimburseInvoiceService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpReimburseInvoiceService.java",
     "me.chanjar.weixin.mp.api.WxMpService": "weixin-java-mp/src/main/java/me/chanjar/weixin/mp/api/WxMpService.java",

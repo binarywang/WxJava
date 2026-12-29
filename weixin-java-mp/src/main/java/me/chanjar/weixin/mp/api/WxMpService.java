@@ -13,6 +13,7 @@ import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.mp.api.impl.WxMpMarketCodeServiceImpl;
+import me.chanjar.weixin.mp.api.impl.WxMpNontaxPayServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpStoreMiniProgramServiceImpl;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
@@ -903,5 +904,14 @@ public interface WxMpService extends WxService {
    */
   default WxMpMarketCodeService getMarketCodeService() {
     return new WxMpMarketCodeServiceImpl(this);
+  }
+
+  /**
+   * 获取微信非税缴费服务接口.
+   *
+   * @return 微信非税缴费服务接口
+   */
+  default WxMpNontaxPayService getNontaxPayService() {
+    return new WxMpNontaxPayServiceImpl(this);
   }
 }

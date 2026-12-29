@@ -1602,4 +1602,55 @@ public interface WxMpApiUrl {
     private final String prefix;
     private final String path;
   }
+
+  /**
+   * 微信非税缴费接口.
+   */
+  @Getter
+  @AllArgsConstructor
+  enum NontaxPay implements WxMpApiUrl {
+    /**
+     * 查询应收信息
+     */
+    QUERY_FEE(API_DEFAULT_HOST_URL, "/nontax/queryfee"),
+    /**
+     * 缴费支付下单
+     */
+    UNIFIED_ORDER(API_DEFAULT_HOST_URL, "/nontax/unifiedorder"),
+    /**
+     * 下载缴费对帐单
+     */
+    DOWNLOAD_BILL(API_DEFAULT_HOST_URL, "/nontax/downloadbill"),
+    /**
+     * 通知不一致订单
+     */
+    NOTIFY_INCONSISTENT_ORDER(API_DEFAULT_HOST_URL, "/nontax/notifyinconsistentorder"),
+    /**
+     * 模拟支付结果通知
+     */
+    MOCK_NOTIFICATION(API_DEFAULT_HOST_URL, "/nontax/mocknotification"),
+    /**
+     * 模拟查询应收信息
+     */
+    MOCK_QUERY_FEE(API_DEFAULT_HOST_URL, "/nontax/mockqueryfee"),
+    /**
+     * 提交刷卡支付
+     */
+    MICROPAY(API_DEFAULT_HOST_URL, "/nontax/micropay"),
+    /**
+     * 获取缴费订单列表
+     */
+    GET_ORDER_LIST(API_DEFAULT_HOST_URL, "/nontax/getorderlist"),
+    /**
+     * 缴费订单退款
+     */
+    REFUND(API_DEFAULT_HOST_URL, "/nontax/refund"),
+    /**
+     * 获取缴费订单详情
+     */
+    GET_ORDER(API_DEFAULT_HOST_URL, "/nontax/getorder");
+
+    private final String prefix;
+    private final String path;
+  }
 }

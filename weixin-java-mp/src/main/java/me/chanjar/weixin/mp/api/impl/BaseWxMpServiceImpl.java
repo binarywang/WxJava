@@ -156,6 +156,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Setter
   private WxMpFreePublishService freePublishService = new WxMpFreePublishServiceImpl(this);
 
+  @Setter
+  private volatile WxMpNontaxPayService nontaxPayService;
+
   @Getter
   @Setter
   private Function<String, WxMpConfigStorage> configStorageFunction;
@@ -685,5 +688,17 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Override
   public WxMpMarketCodeService getMarketCodeService() {
     return marketCodeService;
+  }
+
+  @Override
+  public WxMpNontaxPayService getNontaxPayService() {
+    if (this.nontaxPayService == null) {
+      synchronized (this) {
+        if (this.nontaxPayService == null) {
+          this.nontaxPayService = new WxMpNontaxPayServiceImpl(this);
+        }
+      }
+    }
+    return this.nontaxPayService;
   }
 }
