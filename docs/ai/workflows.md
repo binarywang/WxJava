@@ -26,9 +26,13 @@ Spring MVC 项目可以[组合导出多租户模板](templates/README.md#多租�
 2. [JSAPI 下单](scenarios/pay-jsapi.md)使用与登录小程序相同且已与商户绑定的 AppID，从该应用的绑定读取付款人 OpenID。金额取自本地订单。
 3. 前端调起后等待[支付通知](scenarios/pay-notify.md)或主动查单。用另一小程序的绑定测试，确认不能跨应用下单。
 
+在[小程序收款组合测试](templates/flows/MiniappCheckoutTest.java)中核对预支付和入账的区别。替换内存订单实现后，另用并发通知验证数据库唯一约束和事务回滚。
+
 ## 公众号网页授权后支付
 
 [网页授权](scenarios/mp-oauth.md)先完成 state 校验。用公众号身份匹配业务订单，并按该公众号选择支付配置。按[JSAPI 下单](scenarios/pay-jsapi.md)返回的支付参数调起，不能用[页面 JS-SDK 签名](scenarios/mp-js-sdk.md)替代支付参数。模拟同一用户同时绑定公众号和小程序，核对付款人属于本次公众号。
+
+用 `mp-oauth pay-jsapi pay-notify` [组合导出](templates/README.md#组合导出)并运行 [MpCheckoutTest](templates/flows/MpCheckoutTest.java)。它模拟浏览器会话轮换和商户通知。在业务系统中，保留授权前的会话再次请求下单，确认不能获取支付参数。用新会话下单后核对付款人所属公众号，收到[支付通知](scenarios/pay-notify.md)后再核实商户、AppID、原单和金额。
 
 ## 第三方平台服务多个租户
 

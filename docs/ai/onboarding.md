@@ -14,10 +14,12 @@ python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付' --ans
 
 按 `template.scenarios` [导出并运行组合测试](templates/README.md#独立运行-mockmvc-测试)。公众号入口的首项是 `mp-oauth`，小程序入口的首项是 `miniapp-login`，随后均为 `pay-jsapi` 和 `pay-notify`。核实登录 AppID 与支付 AppID 一致，服务端按当前用户和 AppID 读取 OpenID。预支付成功不能作为入账依据。
 
+公众号项目同时导出 `mp-oauth`、`pay-jsapi` 和 `pay-notify` 时会带上 [MpCheckoutTest](templates/flows/MpCheckoutTest.java)。它验证旧浏览器会话不能下单，其他浏览器和其他公众号不能消费本次 state，重复回调不能再次兑换授权码。支付 AppID 与登录绑定不一致时不创建预支付单，其他 AppID 的支付通知不得入账。在 `mp-oauth` 步骤查看 `review.checkoutTest`，联调时还需确认集群共享的一次性 state 存储、过期时间和会话轮换。
+
 同时导出 `miniapp-login`、`pay-jsapi` 和 `pay-notify` 时会带上 [MiniappCheckoutTest](templates/flows/MiniappCheckoutTest.java)。它用同一笔模拟订单检查登录绑定、跨应用与跨用户拒绝、预支付不入账、通知金额和重复交易。宿主用内存模拟，实际项目还需验证数据库并发、事务回滚和微信通知验签。用上述命令追加 `--project <工程目录> --review`，在登录步骤查看 `review.checkoutTest`。三个步骤中任一服务更新后都应重跑。新快照记录 `gaps.checkoutTest` 和 `evidence.checkoutMethodsPassed`。
 
 ```sh
-python3 -B scripts/ai-docs/check_standalone.py --isolated --flow miniapp-login+pay-jsapi+pay-notify --java-target 8 --test-framework testng
+python3 -B scripts/ai-docs/check_standalone.py --isolated --flow miniapp-login+pay-jsapi+pay-notify --flow mp-oauth+pay-jsapi+pay-notify --java-target 8 --test-framework testng
 ```
 
 要一起接入退款查询和退款通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。

@@ -231,7 +231,9 @@ def handoff(result, *, env_checklist=False):
         if key not in review:
           continue
         flow = review[key]
-        if key == "checkoutTest":
+        if key == "checkoutTest" and step["scenario"] == "mp-oauth":
+          label, cases = "公众号网页授权到 JSAPI 下单及通知入账", "浏览器会话轮换、state 重放和跨应用支付"
+        elif key == "checkoutTest":
           label, cases = "登录到 JSAPI 下单及通知入账", "跨应用身份、订单归属、金额核对和重复通知"
         elif key == "eventIsolationTest":
           label, cases = "支付与退款事件隔离", "同号单据、多笔部分退款、乱序和重复回调"

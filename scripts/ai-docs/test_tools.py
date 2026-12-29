@@ -442,7 +442,8 @@ class LoginTest {
     pairs = {tuple(item for item in option[1:] if not item.startswith("!")) for option in login.values()}
     expected = {pair for pair in pairs if len(pair) == 2}
     payment = json.loads((decisions / "payment.json").read_text())["steps"]
-    expected.add((*payment["channel"]["options"]["miniapp"][1:], "pay-notify"))
+    for channel in ("miniapp", "wechat"):
+      expected.add((*payment["channel"]["options"][channel][1:], "pay-notify"))
     callbacks = payment["merchant"]["options"]["direct-callbacks"]
     expected.add(tuple(item for item in callbacks[1:] if not item.startswith("!")))
     for event in messaging["event"]["options"].values():

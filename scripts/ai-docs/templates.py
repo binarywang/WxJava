@@ -18,6 +18,7 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
+  (("mp-oauth", "pay-jsapi", "pay-notify"), "MpCheckoutTest", "公众号网页授权后下单支付"),
   (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付"),
   (("pay-notify", "pay-refund-notify"), "PaymentEventIsolationTest", "接收支付和退款回调"),
   (("cp-oauth", "cp-message"), "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
@@ -31,7 +32,7 @@ FLOW_CASES = (
 
 
 def flow_role(name):
-  if name == "MiniappCheckoutTest":
+  if name in ("MpCheckoutTest", "MiniappCheckoutTest"):
     return "checkoutTest"
   # Isolation and delivery reports can both belong to the payment step.
   return "eventIsolationTest" if name == "PaymentEventIsolationTest" else "flowTest"

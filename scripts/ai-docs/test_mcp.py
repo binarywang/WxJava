@@ -307,7 +307,13 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(refund["id"], "refund")
     checkout_plan = await self.call(session, "plan_integration", topic=phrase,
                                     answers=dict(refund["answers"], refund="no", sharing="no"))
-    self.assertEqual(checkout_plan["steps"][0]["template"]["scenarios"], ["mp-oauth", "pay-jsapi", "pay-notify"])
+    selected = checkout_plan["steps"][0]["template"]["scenarios"]
+    self.assertEqual(selected, ["mp-oauth", "pay-jsapi", "pay-notify"])
+    checkout_tests = await self.call(session, "get_example", scenario=selected[0], template="test",
+                                     include_scenarios=selected[1:], test_framework="junit5")
+    flow_test, = [row for row in checkout_tests["files"] if row["path"].endswith("/MpCheckoutTest.java")]
+    self.assertEqual(flow_test["content"].count("@Test"), 4)
+    self.assertIn("org.junit.jupiter.api.Test", flow_test["content"])
     native = await self.call(session, "plan_integration", topic="PC 网站扫码支付", answers={})
     checkout, = native["steps"]
     self.assertEqual(checkout["template"]["path"], "templates/pay-native")
