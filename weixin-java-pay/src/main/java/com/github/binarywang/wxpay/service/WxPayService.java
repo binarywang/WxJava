@@ -2060,4 +2060,12 @@ public interface WxPayService {
   default InactiveMerchantIdentityService getInactiveMerchantIdentityService() {
     return new com.github.binarywang.wxpay.service.impl.InactiveMerchantIdentityServiceImpl(this);
   }
+
+  /**
+   * @return 平台收付通跨境付款服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default FundsToOverseaService getFundsToOverseaService() {
+    return new com.github.binarywang.wxpay.service.impl.FundsToOverseaServiceImpl(this);
+  }
 }

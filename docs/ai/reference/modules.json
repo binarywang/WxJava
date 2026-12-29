@@ -254,6 +254,7 @@
     "com.github.binarywang.wxpay.service.DeliveryPlanService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/DeliveryPlanService.java",
     "com.github.binarywang.wxpay.service.EcommerceService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/EcommerceService.java",
     "com.github.binarywang.wxpay.service.EntPayService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/EntPayService.java",
+    "com.github.binarywang.wxpay.service.FundsToOverseaService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/FundsToOverseaService.java",
     "com.github.binarywang.wxpay.service.GlobalMerchantService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GlobalMerchantService.java",
     "com.github.binarywang.wxpay.service.GlobalPapayService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GlobalPapayService.java",
     "com.github.binarywang.wxpay.service.GlobalProfitSharingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/GlobalProfitSharingService.java",

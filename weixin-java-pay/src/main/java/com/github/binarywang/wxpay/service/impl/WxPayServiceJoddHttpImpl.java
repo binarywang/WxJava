@@ -11,6 +11,7 @@ import com.github.binarywang.wxpay.service.BrandStoreService;
 import com.github.binarywang.wxpay.service.BrandProfitSharingService;
 import com.github.binarywang.wxpay.service.CustomDeclarationService;
 import com.github.binarywang.wxpay.service.DeliveryPlanService;
+import com.github.binarywang.wxpay.service.FundsToOverseaService;
 import com.github.binarywang.wxpay.service.GlobalMerchantService;
 import com.github.binarywang.wxpay.service.GlobalPapayService;
 import com.github.binarywang.wxpay.service.GlobalProfitSharingService;
@@ -375,5 +376,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public InactiveMerchantIdentityService getInactiveMerchantIdentityService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 不活跃商户身份核实，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public FundsToOverseaService getFundsToOverseaService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 平台收付通跨境付款，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }
