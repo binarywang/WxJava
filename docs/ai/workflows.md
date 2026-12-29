@@ -132,6 +132,24 @@ mvn -f target/pay-cp-message/pom.xml test
 
 测试在内存中模拟存储和后台消费。接入时用业务数据库复验事务回滚、并发领取和任务重投，并验证实际的岗位权限及成员可见范围。
 
+## 商户回调后的企业微信群提醒
+
+需要新增境内普通商户 V3 回调和内部群提醒时，输入“处理支付回调后发送企业微信群机器人消息”或“处理退款回调后发送企业微信群机器人消息”。只补发送端时，输入“已有退款回调，只向企微群机器人发通知”。[群机器人](scenarios/cp-robot.md)只用于已授权的内部业务群，面向买家发送通知时另选客户订阅或模板消息。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '退款回调后发企微通知' --answers '{"delivery":"cp-robot"}' --handoff
+python3 -B scripts/ai-docs/wxjava.py template pay-notify pay-refund-notify cp-robot \
+  --maven-sdk 4.8.7.B --dest target/pay-cp-robot
+mvn -f target/pay-cp-robot/pom.xml test
+```
+
+只需要一种回调时，从导出命令里去掉另一种。测试使用内存存储、模拟的微信服务和占位 Webhook，不会向群发消息。
+
+- [支付测试](templates/flows/PaidCpRobotTest.java)在首次入账时写入唯一任务，验证金额错误、交易号冲突、提交失败和重复回调。生产环境将入账和写任务放在同一数据库事务内。
+- [退款测试](templates/flows/RefundCpRobotTest.java)在通知落库后异步处理。按商户和退款单号区分多笔部分退款，只有首次确认 `SUCCESS` 时才创建成功提醒，重投和重复扫描不得补发。
+- 事务提交后由授权后台任务调用 `CpRobotService.send`。在 `Outbox.claimIfPending` 中核对操作人、企业、业务群和事件的归属，执行限流和原子领取。服务端读取对应群的 Webhook key，禁止从请求中接受地址或消息正文。只发送已审核的脱敏文本，不提及成员。
+- 发送超时或结果写回失败时保留领取记录，人工核对后再决定是否补发。轮换 Webhook 或暂停群提醒时保持回调和对账可用。
+
 ## 多小程序统一用户体系
 
 使用[租户服务](scenarios/multi-tenant.md)选择当前小程序。先匹配租户、AppID、OpenID，再根据业务授权及同一开放平台下可用的 UnionID 查关联。身份冲突要求已验证的绑定流程。不同平台或缺失 UnionID 时不能自动合并。测试同一人在两个应用、两个不同用户均缺失 UnionID、已有绑定冲突三种情况。

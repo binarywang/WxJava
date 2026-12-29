@@ -180,7 +180,7 @@ mvn -f target/refund-subscribe/pom.xml test
 
 检查 [RefundMpSubscribeTest](templates/flows/RefundMpSubscribeTest.java) 的执行记录，核对未确认退款、授权变化、重复投递和缺少消息 ID 的处理。支付成功时对应 `event=paid`，回调步骤为 `pay-notify`。
 
-内部企业微信群提醒可在复用已有回调时选 `cp-robot`。先核实群授权和服务端 Webhook 映射，消息只含脱敏提醒。新增商户回调的组合模板不含群机器人。
+“支付回调后发企业微信通知”会追问收件方式。单个应用成员选 `cp-message`，已授权的内部群选 `cp-robot`。选择群机器人后，按[企业微信群提醒流程](workflows.md#商户回调后的企业微信群提醒)核对群权限、服务端 Webhook 映射和脱敏正文。
 
 ### 商户回调后向用户发送消息
 
@@ -193,7 +193,7 @@ python3 -B scripts/ai-docs/wxjava.py plan messaging \
 ```
 
 - `event` 用 `paid` 表示支付成功，用 `refunded` 表示退款成功。两者分别使用 `pay-notify` 和 `pay-refund-notify`，不会新增下单或退款申请。
-- `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe`、`mp-template` 或 `cp-message`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
+- `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe`、`mp-template`、`cp-message` 或 `cp-robot`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
 - MCP 用 `plan_integration` 传入自然语言和空 `answers`，或传入 `topic=messaging` 和上面的答案。若返回 `steps[].template.scenarios`，用第一项作为 `get_example` 的 `scenario`，其余项传给 `include_scenarios`，同时指定 `template=all` 和实际 `maven_sdk`。旧版需要适配时，先分别核对签名并重新预检。
 
 参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。将支付回调或退款回调与小程序订阅消息、[公众号消息](workflows.md#支付或退款回调后发送公众号消息)或[企业微信应用消息](workflows.md#支付成功后发送企业微信通知)组合导出时，工程会附带从回调到消息发送的流程测试。仍需在业务项目中验证事务提交和事件传递。

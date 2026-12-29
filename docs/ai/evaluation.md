@@ -111,7 +111,7 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，检查实际 JAR、Java 字节码目标和接入检查结果。
 
 - 单账号工程运行各场景的 MockMvc 测试，并验证[企业微信登录到应用消息发送](templates/flows/CpOauthMessageTest.java)和[小程序登录到手机号绑定](templates/flows/MiniappLoginPhoneTest.java)。
-- 支付、退款回调分别与[小程序订阅消息](workflows.md#商户回调后向用户发送消息)、[公众号模板消息和订阅通知](workflows.md#支付或退款回调后发送公众号消息)、[企业微信应用消息](workflows.md#支付成功后发送企业微信通知)组合。共 8 种组合，每种 4 个测试，分别核对 Surefire 报告与 `review.flowTest`。
+- 支付、退款回调分别与[小程序订阅消息](workflows.md#商户回调后向用户发送消息)、[公众号模板消息和订阅通知](workflows.md#支付或退款回调后发送公众号消息)、[企业微信应用消息](workflows.md#支付成功后发送企业微信通知)和[群机器人提醒](workflows.md#商户回调后的企业微信群提醒)组合。共 10 种组合，每种 4 个测试，分别核对 Surefire 报告与 `review.flowTest`。
 - 多租户登录与手机号绑定包含 6 个独立接口测试和 4 个[跨租户流程测试](templates/flows/MultiTenantLoginPhoneTest.java)。
 
 第三个工程用 `--miniapp-mode multi` 单独导出手机号接口，运行 3 个 MockMvc 测试。脚本再用 Maven 导出的测试 classpath 自动选择 SDK 版本、账号模式和测试框架，逐文件对比两次导出的内容，并分别[预检三个工程](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
@@ -162,7 +162,7 @@ python3 -B scripts/ai-docs/check_standalone.py --isolated \
 ```
 
 - `--flow` 使用 `第一步场景ID+第二步场景ID`，按 `--help` 列出的顺序传入。可重复指定不同流程，不能与 `--case` 混用。`all` 只能单独使用。
-- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息，以及 8 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 11 行，两个选项都省略时应得到 44 行。
+- 目前包含单账号和多租户小程序登录后绑定手机号、企业微信登录后发送应用消息，以及 10 种商户回调与消息组合。指定一个 Java 目标和一种测试框架跑全部流程应得到 13 行，两个选项都省略时应得到 52 行。
 - 组合报告用 `flow`、有序的 `scenarios` 和参考测试类名 `flowTest` 标识流程。用 `flow`、`javaTarget` 和 `testFramework` 核对每一项。成功行的 `tests` 包括两个入口的单独测试、组合测试和 Starter 装配测试。重跑时可把失败行的 `flow` 原样传给 `--flow`，另选报告文件。
 
 ### 核对独立工程报告

@@ -181,13 +181,15 @@ def delivery_scenario(message):
   return "mp-subscribe"
 
 
-def delivery_choices(request, existing):
+def delivery_choices(request):
   if not re.fullmatch(rf"(?:(?:给|向){RECIPIENT})?(?:发送|推送|发)"
                       r"(?:企微|企业微信|公众号|订阅|模板)?(?:消息|通知)[。！!]?", request):
     return []
   if re.search(r"企微|企业微信", request):
-    # New callback templates support application members only. Keep the robot clarification separate.
-    return ["cp-message", "cp-robot"] if existing else []
+    # A buyer is not an internal group or application member.
+    if re.search(RECIPIENT, request):
+      return ["miniapp-subscribe", "mp-subscribe", "mp-template"]
+    return ["cp-message", "cp-robot"]
   if "公众号" in request:
     return ["mp-subscribe", "mp-template"]
   if "订阅" in request:
@@ -196,9 +198,7 @@ def delivery_choices(request, existing):
     return ["mp-template"]
   choices = ["miniapp-subscribe", "mp-subscribe", "mp-template"]
   if not re.search(RECIPIENT, request):
-    choices.append("cp-message")
-    if existing:
-      choices.append("cp-robot")
+    choices.extend(("cp-message", "cp-robot"))
   return choices
 
 
@@ -227,12 +227,12 @@ def callback_scope(text, capabilities):
   message = re.fullmatch(DELIVERY, request)
   if message:
     delivery = delivery_scenario(message)
-  elif existing and re.fullmatch(
+  elif re.fullmatch(
       r"(?:(?:发送|推送|发)(?:企微|企业微信)群机器人|(?:给|向|通过)(?:企微|企业微信)群机器人(?:发送|推送|发))"
       r"(?:消息|通知|提醒)[。！!]?", request):
     delivery = "cp-robot"
   else:
-    choices = delivery_choices(request, bool(existing))
+    choices = delivery_choices(request)
     if not choices:
       return None
     scope = "已有商户回调" if existing else "接收退款回调后" if context["refund"] else "接收支付回调后"

@@ -18,10 +18,7 @@ def guide(root, topic, answers):
       raise ValueError("决策路径循环")
     seen.add(step)
     node = tree["steps"][step]
-    options = dict(node["options"])
-    for previous, extra in node.get("optionsAfter", {}).items():
-      if previous in seen:
-        options.update(extra)
+    options = node["options"]
     if step not in answers:
       return {**result, "status": "question", "id": step, "question": node["question"],
               "choices": {key: row[0] for key, row in options.items()}}

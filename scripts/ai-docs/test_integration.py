@@ -409,7 +409,8 @@ class IntegrationTests(unittest.TestCase):
       for request, choices in (("发送订阅消息", {"miniapp-subscribe", "mp-subscribe"}),
                                ("推送公众号消息", {"mp-template", "mp-subscribe"}),
                                ("给买家发通知", {"miniapp-subscribe", "mp-subscribe", "mp-template"}),
-                               ("发送消息", {"miniapp-subscribe", "mp-subscribe", "mp-template", "cp-message"})):
+                               ("发企微通知", {"cp-message", "cp-robot"}),
+                               ("发送消息", {"miniapp-subscribe", "mp-subscribe", "mp-template", "cp-message", "cp-robot"})):
         phrase = prefix + request
         with self.subTest(phrase=phrase):
           question = plan(ROOT, None, None, phrase, {})
@@ -466,9 +467,23 @@ class IntegrationTests(unittest.TestCase):
                   dict(recipient="payment-event"), dict(event="paid")):
       with self.assertRaisesRegex(ValueError, "冲突"):
         plan(ROOT, None, None, phrase, wrong)
-    with self.assertRaisesRegex(ValueError, "无效"):
-      guide(ROOT, "messaging", dict(recipient="payment-event", event="paid", delivery="cp-robot"))
-    self.assertNotIn("cp-robot", guide(ROOT, "messaging", dict(recipient="payment-event", event="paid"))["choices"])
+
+  def test_callback_to_authorized_group(self):
+    for prefix, callback, event in (("支付", "pay-notify", "paid"), ("退款", "pay-refund-notify", "refunded")):
+      phrase = prefix + "回调后发企业微信通知"
+      question = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(question["answers"], dict(recipient="payment-event", event=event))
+      result = plan(ROOT, None, None, phrase, {"delivery": "cp-robot"})
+      for request in ("发送企业微信群机器人消息", "向企微群机器人发通知"):
+        self.assertEqual(result, plan(ROOT, None, None, "处理" + prefix + "回调后" + request, {}))
+      self.assertEqual([step["scenario"] for step in result["steps"]], [callback, "cp-robot"])
+      checklist = handoff(result)["markdown"]
+      self.assertIn("脱敏", checklist)
+      self.assertIn("Webhook", checklist)
+      self.assertNotIn("单个成员 UserID", checklist)
+      for request in ("给买家发通知", "给付款人发企业微信通知"):
+        with self.assertRaisesRegex(ValueError, "冲突"):
+          plan(ROOT, None, None, prefix + "回调后" + request, {"delivery": "cp-robot"})
 
   def test_existing_event_guide_keeps_the_source_separate_from_new_callbacks(self):
     answers = dict(recipient="existing-event")
@@ -680,6 +695,7 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(callback=callback):
         self.check_message_flow(callback, name, "miniapp-subscribe")
         self.check_message_flow(callback, name.replace("Miniapp", "Cp"), "cp-message")
+        self.check_message_flow(callback, name.replace("MiniappMessage", "CpRobot"), "cp-robot")
         self.check_message_flow(callback, name.replace("MiniappMessage", "MpTemplate"), "mp-template")
         self.check_message_flow(callback, name.replace("MiniappMessage", "MpSubscribe"), "mp-subscribe")
 

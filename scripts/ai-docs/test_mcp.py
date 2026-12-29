@@ -253,10 +253,16 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
         path = f"src/test/java/com/shop/wechat/{prefix}Mp{channel}Test.java"
         flow, = (row for row in official["files"] if row["path"] == path)
         self.assertIn("org.junit.jupiter.api.Test", flow["content"])
+    request = "处理退款回调后发企微通知"
+    question = await self.call(session, "plan_integration", topic=request, answers={})
+    robot = await self.call(session, "plan_integration", topic=request, answers={question["id"]: "cp-robot"})
+    self.assertEqual(robot["steps"][0]["template"]["scenarios"], ["pay-refund-notify", "cp-robot"])
     flows = await self.call(session, "get_example", scenario="pay-notify", template="test",
-                            include_scenarios=["pay-refund-notify", "miniapp-subscribe", "cp-message"], test_framework="junit5")
+                            include_scenarios=["pay-refund-notify", "miniapp-subscribe", "cp-message", "cp-robot"],
+                            test_framework="junit5")
     for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java",
-                 "PaidCpMessageTest.java", "RefundCpMessageTest.java"):
+                 "PaidCpMessageTest.java", "RefundCpMessageTest.java",
+                 "PaidCpRobotTest.java", "RefundCpRobotTest.java"):
       combined_test, = (row for row in flows["files"] if row["path"].endswith(name))
       self.assertIn("org.junit.jupiter.api.Test", combined_test["content"])
     moved = await self.call(session, "get_example", scenario="pay-notify", template="test",
