@@ -470,4 +470,83 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
     return WxMaSensitiveRequest.post(
         this.wxMaService, ADD_DELAYED_FUNCTION_TASK_URL, body, WxMaBaseResponse.class);
   }
+
+  @Override
+  public WxCloudCreateSendSmsTaskResult createSendSmsTask(WxCloudCreateSendSmsTaskRequest request)
+      throws WxErrorException {
+    String env = request.getEnv();
+    if (env == null) {
+      env = this.wxMaService.getWxMaConfig().getCloudEnv();
+    }
+    Map<String, Object> body = new HashMap<>(4);
+    body.put("env", env);
+    body.put("file_url", request.getFileUrl());
+    body.put("template_id", request.getTemplateId() != null ? request.getTemplateId() : "844110");
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, CREATE_SEND_SMS_TASK_URL, body, WxCloudCreateSendSmsTaskResult.class);
+  }
+
+  @Override
+  public WxMaBaseResponse report(WxCloudReportRequest request) throws WxErrorException {
+    WxCloudReportRequest payload = request;
+    if (request.getEnvId() == null) {
+      String cloudEnv = this.wxMaService.getWxMaConfig().getCloudEnv();
+      payload =
+          new WxCloudReportRequest()
+              .setReportAction(request.getReportAction())
+              .setEnvId(cloudEnv)
+              .setActivityId(request.getActivityId())
+              .setTaskId(request.getTaskId())
+              .setPhoneCount(request.getPhoneCount())
+              .setChannelId(request.getChannelId())
+              .setSessionId(request.getSessionId());
+    }
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, CLOUDBASE_REPORT_URL, payload, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxCloudDescribeSmsRecordsResult describeSmsRecords(
+      WxCloudDescribeSmsRecordsRequest request) throws WxErrorException {
+    WxCloudDescribeSmsRecordsRequest inner = request;
+    if (request.getEnvId() == null) {
+      inner =
+          new WxCloudDescribeSmsRecordsRequest()
+              .setEnvId(this.wxMaService.getWxMaConfig().getCloudEnv())
+              .setStartDate(request.getStartDate())
+              .setEndDate(request.getEndDate())
+              .setMobile(request.getMobile())
+              .setQueryId(request.getQueryId())
+              .setPageNumber(request.getPageNumber())
+              .setPageSize(request.getPageSize());
+    }
+    Map<String, Object> body = new HashMap<>(2);
+    body.put("PostData", inner);
+    return WxMaSensitiveRequest.post(
+            this.wxMaService,
+            DESCRIBE_SMS_RECORDS_URL,
+            body,
+            WxCloudDescribeSmsRecordsResult.class)
+        .normalize();
+  }
+
+  @Override
+  public WxCloudDescribeExtensionUploadInfoResult describeExtensionUploadInfo(
+      WxCloudDescribeExtensionUploadInfoRequest request) throws WxErrorException {
+    Map<String, Object> body = new HashMap<>(2);
+    body.put("PostData", request);
+    return WxMaSensitiveRequest.post(
+            this.wxMaService,
+            DESCRIBE_EXTENSION_UPLOAD_INFO_URL,
+            body,
+            WxCloudDescribeExtensionUploadInfoResult.class)
+        .normalize();
+  }
+
+  @Override
+  public WxCloudGetStatisticsResult getStatistics(WxCloudGetStatisticsRequest request)
+      throws WxErrorException {
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, GET_STATISTICS_URL, request, WxCloudGetStatisticsResult.class);
+  }
 }

@@ -101,6 +101,22 @@ public class WxMaApiUrlConstants {
 
     /** 延时调用云函数。 */
     String ADD_DELAYED_FUNCTION_TASK_URL = "https://api.weixin.qq.com/tcb/adddelayedfunctiontask";
+
+    /** 创建发短信任务。 */
+    String CREATE_SEND_SMS_TASK_URL = "https://api.weixin.qq.com/tcb/createsendsmstask";
+
+    /** 云开发通用上报接口。 */
+    String CLOUDBASE_REPORT_URL = "https://api.weixin.qq.com/tcb/cloudbasereport";
+
+    /** 查询短信记录。 */
+    String DESCRIBE_SMS_RECORDS_URL = "https://api.weixin.qq.com/tcb/describesmsrecords";
+
+    /** 描述扩展上传文件信息。 */
+    String DESCRIBE_EXTENSION_UPLOAD_INFO_URL =
+        "https://api.weixin.qq.com/tcb/describeextensionuploadinfo";
+
+    /** 获取云开发统计数据。 */
+    String GET_STATISTICS_URL = "https://api.weixin.qq.com/tcb/getstatistics";
   }
 
   public interface Kefu {

@@ -539,4 +539,78 @@ public interface WxMaCloudService {
       String env, String functionName, String data, long delayTime) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持 addDelayedFunctionTask");
   }
+
+  /**
+   * 创建发短信任务。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_createsendsmstask.html">创建发短信任务</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/createsendsmstask?access_token=ACCESS_TOKEN
+   *
+   * @param request 发短信任务请求参数，env 为 null 时自动取当前配置云环境 ID
+   * @return 包含查询 queryId 的响应结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudCreateSendSmsTaskResult createSendSmsTask(WxCloudCreateSendSmsTaskRequest request)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 createSendSmsTask");
+  }
+
+  /**
+   * 云开发通用上报。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_cloudbasereportapi.html">云开发上报接口</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/cloudbasereport?access_token=ACCESS_TOKEN
+   *
+   * @param request 上报请求参数，envId 为 null 时自动取当前配置云环境 ID
+   * @return 微信基础响应结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaBaseResponse report(WxCloudReportRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 cloudbase report");
+  }
+
+  /**
+   * 查询 2 个月内的云开发短信发送记录。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_describesmsrecords.html">查询短信记录</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/describesmsrecords?access_token=ACCESS_TOKEN
+   *
+   * @param request 查询条件，envId 为 null 时自动取当前配置云环境 ID
+   * @return 短信发送记录分页结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudDescribeSmsRecordsResult describeSmsRecords(
+      WxCloudDescribeSmsRecordsRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 describeSmsRecords");
+  }
+
+  /**
+   * 描述扩展上传文件信息（获取扩展文件临时上传链接）。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_describeextensionuploadinfo.html">描述扩展上传文件信息</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/describeextensionuploadinfo?access_token=ACCESS_TOKEN
+   *
+   * @param request 待上传文件列表请求
+   * @return 临时上传链接、CodeUri 及密钥信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudDescribeExtensionUploadInfoResult describeExtensionUploadInfo(
+      WxCloudDescribeExtensionUploadInfoRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 describeExtensionUploadInfo");
+  }
+
+  /**
+   * 获取云开发短信营销统计数据。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/cloudbase/others/api_getcloudbasestatistics.html">获取云开发数据</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/tcb/getstatistics?access_token=ACCESS_TOKEN
+   *
+   * @param request 统计动作、起止时间、分页及筛选条件
+   * @return 列定义、数据行与总行数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCloudGetStatisticsResult getStatistics(WxCloudGetStatisticsRequest request)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持 getStatistics");
+  }
 }
