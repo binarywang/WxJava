@@ -1,7 +1,11 @@
 package me.chanjar.weixin.cp.api;
 
+import java.io.File;
 import java.time.LocalDate;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayApplyMchRequest;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayApplyMchResult;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayApplymentStatus;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayNotification;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
@@ -11,9 +15,58 @@ import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefund;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundDetail;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayRefundRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayUploadImageResult;
 
 /** 企业微信小程序收款。自建应用须配置为对外收款可调用接口的应用。 */
 public interface WxCpMiniAppPayService {
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98972">提交图片</a>（上传对外收款账户申请图片）。
+   * 图片按应用隔离，大小须在5B至2MB之间，后缀仅支持JPG/JPEG、PNG、BMP。
+   * 返回的图片ID有效期为30天，且所有相关申请单全部走完流程后会立即失效。
+   *
+   * @param file 待上传的图片文件，须存在且为常规文件
+   * @return 包含open_wx_pay_media_id的上传结果
+   * @throws IllegalArgumentException 文件为空、不存在、格式不支持或大小超出限制
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayUploadImageResult uploadImage(File file) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98972">提交图片</a>（上传对外收款账户申请图片）。
+   * 图片按应用隔离，大小须在5B至2MB之间，文件名后缀仅支持JPG/JPEG、PNG、BMP。
+   * 返回的图片ID有效期为30天，且所有相关申请单全部走完流程后会立即失效。
+   *
+   * @param fileName 图片文件名（含合法后缀，如license.png），不得包含路径分隔符
+   * @param content 图片字节数组，长度须在5B至2MB之间
+   * @return 包含open_wx_pay_media_id的上传结果
+   * @throws IllegalArgumentException 文件名非法、格式不支持或内容大小超出限制
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayUploadImageResult uploadImage(String fileName, byte[] content) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98973">提交创建对外收款账户的申请单</a>。
+   * 仅限配置到「对外收款-可调用接口的应用」中的自建应用，且申请单中使用的图片ID须由本应用预先上传。
+   * 同一个提现人员最多申请200个商户号，同一个企业最多申请2000个商户号。
+   *
+   * @param request 申请单资料，含主体信息、法人及受益人证件、超级管理员、结算银行账户及经营场景等
+   * @return 受理结果及可选错误描述，后续可通过 {@code getApplymentStatus} 查询申请进度
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayApplyMchResult applyMch(WxCpMiniAppPayApplyMchRequest request) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98974">查询申请单状态</a>。
+   * 只能使用该应用本身提交的业务申请编号查询，可获取当前申请阶段、签约阶段、签约链接、二级商户号及汇款账户验证信息等。
+   *
+   * @param outRequestNo 业务申请编号，长度限制为1~32个字符
+   * @return 申请单当前状态、审核详情、签约及账户验证信息
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayApplymentStatus getApplymentStatus(String outRequestNo) throws WxErrorException;
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/97322">小程序下单</a>。

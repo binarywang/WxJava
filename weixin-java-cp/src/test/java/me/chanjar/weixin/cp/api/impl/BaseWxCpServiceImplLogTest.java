@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
@@ -257,5 +258,47 @@ public class BaseWxCpServiceImplLogTest {
   @Test
   public void shouldHideMiniAppPayData() throws Exception {
     assertSensitiveLogs("miniapppay/create_order", "miniapppay/get_sign");
+    assertSensitiveLogs("miniapppay/apply_mch", "miniapppay/apply_mch");
+    assertSensitiveLogs("miniapppay/get_applyment_status", "miniapppay/get_applyment_status");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void shouldHideMiniAppPayUploadImageData() throws Exception {
+    WxCpServiceImpl service = new WxCpServiceImpl() {
+      @Override
+      public String getAccessToken(boolean forceRefresh) {
+        return "test-token";
+      }
+    };
+    RequestExecutor<String, CommonUploadParam> executor = mock(RequestExecutor.class);
+    when(executor.execute(anyString(), any(CommonUploadParam.class), eq(WxType.CP)))
+      .thenReturn("{\"errcode\":0,\"open_wx_pay_media_id\":\"test-media-id\"}")
+      .thenThrow(new WxErrorException("test-upload-error"));
+    Logger logger = (Logger) LoggerFactory.getLogger(BaseWxCpServiceImpl.class);
+    Level previous = logger.getLevel();
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    logger.setLevel(Level.DEBUG);
+    try {
+      String url = "https://api.test/cgi-bin/miniapppay/upload_image";
+      CommonUploadParam param = CommonUploadParam.fromBytes("media", "test-secret.png", new byte[] {1, 2, 3, 4, 5});
+      assertTrue(service.execute(executor, url, param).contains("test-media-id"));
+      try {
+        service.execute(executor, url, param);
+        fail("Expected WeChat error");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorMsg(), "test-upload-error");
+      }
+      assertEquals(appender.list.size(), 2);
+      for (ILoggingEvent event : appender.list) {
+        assertFalse(event.getFormattedMessage().contains("test-"));
+      }
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previous);
+      appender.stop();
+    }
   }
 }

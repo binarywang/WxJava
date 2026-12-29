@@ -2633,6 +2633,15 @@ public interface WxCpApiPathConsts {
 
   /** 企业微信小程序收款。 */
   interface MiniAppPay {
+    /** 提交图片（上传对外收款账户申请图片）。 */
+    String UPLOAD_IMAGE = "/cgi-bin/miniapppay/upload_image";
+
+    /** 提交创建对外收款账户的申请单。 */
+    String APPLY_MCH = "/cgi-bin/miniapppay/apply_mch";
+
+    /** 查询申请单状态。 */
+    String GET_APPLYMENT_STATUS = "/cgi-bin/miniapppay/get_applyment_status";
+
     /** 小程序下单。 */
     String CREATE_ORDER = "/cgi-bin/miniapppay/create_order";
 
