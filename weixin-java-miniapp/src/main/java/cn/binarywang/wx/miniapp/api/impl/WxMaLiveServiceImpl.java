@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Broadcast.Room;
+import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Broadcast.Subscribe;
 import static me.chanjar.weixin.common.api.WxConsts.ERR_CODE;
 
 /**
@@ -398,4 +399,27 @@ public class WxMaLiveServiceImpl implements WxMaLiveService {
     return jsonObject.get("url").getAsString();
   }
 
+  @Override
+  public WxMaLivePushMessageResult pushMessage(Integer roomId, List<String> userOpenId)
+      throws WxErrorException {
+    Map<String, Object> body = new HashMap<>(4);
+    body.put("room_id", roomId);
+    body.put("user_openid", userOpenId);
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, Subscribe.PUSH_MESSAGE, body, WxMaLivePushMessageResult.class);
+  }
+
+  @Override
+  public WxMaLiveFollowersResult getFollowers(Integer limit, Long pageBreak)
+      throws WxErrorException {
+    Map<String, Object> body = new HashMap<>(4);
+    if (limit != null) {
+      body.put("limit", limit);
+    }
+    if (pageBreak != null) {
+      body.put("page_break", pageBreak);
+    }
+    return WxMaSensitiveRequest.post(
+        this.wxMaService, Subscribe.GET_WXA_FOLLOWERS, body, WxMaLiveFollowersResult.class);
+  }
 }

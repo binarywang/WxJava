@@ -328,6 +328,15 @@ public class WxMaApiUrlConstants {
       String DELETE_ROLE = "https://api.weixin.qq.com/wxaapi/broadcast/role/deleterole";
       String LIST_BY_ROLE = "https://api.weixin.qq.com/wxaapi/broadcast/role/getrolelist";
     }
+
+    /** 小程序直播长期订阅管理接口 */
+    interface Subscribe {
+      /** 发送直播开始事件 */
+      String PUSH_MESSAGE = "https://api.weixin.qq.com/wxa/business/push_message";
+
+      /** 获取长期订阅用户 */
+      String GET_WXA_FOLLOWERS = "https://api.weixin.qq.com/wxa/business/get_wxa_followers";
+    }
   }
 
   public interface Media {

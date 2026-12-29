@@ -394,4 +394,37 @@ public interface WxMaLiveService {
    * @throws WxErrorException .
    */
   String getVideo(Integer roomId, Integer goodsId) throws WxErrorException;
+
+  /**
+   * 向长期订阅用户群发直播间开始事件。
+   *
+   * <p>调用额度：5000 次/天；单次群发订阅用户上限：2000 个。
+   * <br>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/livebroadcast/subscribe-management/api_pushmessage.html">发送直播开始事件</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/wxa/business/push_message?access_token=ACCESS_TOKEN
+   *
+   * @param roomId 直播开始事件的房间 ID
+   * @param userOpenId 接收该群发开播事件的订阅用户 OpenID 列表
+   * @return 群发响应，包含此次群发消息的标识 messageId
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaLivePushMessageResult pushMessage(Integer roomId, List<String> userOpenId)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持发送直播开始事件");
+  }
+
+  /**
+   * 获取长期订阅用户列表。
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/livebroadcast/subscribe-management/api_getfollowers.html">获取长期订阅用户</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/wxa/business/get_wxa_followers?access_token=ACCESS_TOKEN
+   *
+   * @param limit 获取长期订阅用户的个数限制，传 null 使用默认 200，最大 2000
+   * @param pageBreak 翻页标记，获取第一页时传 null，第二页开始需带上上一页返回结果中的 pageBreak
+   * @return 长期订阅用户列表及下一页翻页标记
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxMaLiveFollowersResult getFollowers(Integer limit, Long pageBreak)
+      throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取长期订阅用户");
+  }
 }
