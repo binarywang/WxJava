@@ -142,6 +142,41 @@ class IntegrationTests(unittest.TestCase):
       plan(ROOT, None, sdk, "小程序登录后支付，普通商户 V3，不退款，需要分账", {}, verify=True)
       self.assertEqual([c.args[2] for c in check.call_args_list if c.kwargs["template"] == "main"], ["pay-jsapi"])
 
+  def test_openid_then_checkout_retains_the_app_and_merchant_choices(self):
+    from wxjava import search
+    for channel, identity, phrases in (
+        ("wechat", "mp-oauth", ("微信内 H5 网页获取 OpenID 后发起支付", "公众号网页授权获取用户 OpenID 后 JSAPI 下单",
+                                "在微信内打开的 H5 页面静默获取 OpenID 后调起微信支付",
+                                "微信浏览器内 H5 登录后支付", "微信公众号获取 OpenID 后发起微信支付",
+                                "微信内 H5，先网页授权获取 OpenID，再发起 JSAPI 支付",
+                                "公众号通过网页授权拿到 OpenID 后发起支付并接收支付成功通知",
+                                "微信内 H5 页面获取用户 openid 然后支付并处理支付回调")),
+        ("miniapp", "miniapp-login", ("小程序登录获取 OpenID 后支付", "微信小程序用 code 换取 openid 后发起支付",
+                                      "小程序静默登录拿到用户 OpenID 后微信支付"))):
+      expected = [identity, "pay-jsapi", "pay-notify"]
+      for phrase in phrases:
+        with self.subTest(phrase=phrase):
+          intent = search(phrase)
+          self.assertEqual(intent.get("channelHint"), channel)
+          self.assertEqual(intent["candidates"], expected)
+          self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+          continued = plan(ROOT, None, None, phrase, {"merchant": "direct"})
+          self.assertEqual(continued["id"], "refund")
+          self.assertEqual(continued["answers"]["channel"], channel)
+          complete = plan(ROOT, None, None, phrase + "，境内普通商户 V3，只收款", {})
+          self.assertEqual(complete, plan(ROOT, None, None, phrase, dict(merchant="direct", refund="no", sharing="no")))
+          self.assertEqual([step["scenario"] for step in complete["steps"]], expected)
+          self.assertEqual(complete["steps"][0]["template"]["scenarios"], expected)
+          with self.assertRaisesRegex(ValueError, "冲突"):
+            plan(ROOT, None, None, phrase, dict(merchant="direct", channel="h5"))
+    for phrase in ("微信外 H5 获取 OpenID 后发起支付", "企业微信内 H5 获取 OpenID 后支付",
+                   "微信内 H5 获取 OpenID 后支付，服务商 V3", "公众号获取 OpenID 后支付，普通商户 V2",
+                   "微信内 H5 获取 OpenID 后支付，普通商户 V3，只查退款"):
+      with self.subTest(phrase=phrase):
+        self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+    for phrase in ("微信内 H5 获取 OpenID", "公众号网页授权后只接支付回调", "小程序已有 OpenID，只查支付状态"):
+      self.assertNotIn("channelHint", search(phrase))
+
   def test_checkout_keeps_declared_options_and_asks_only_for_missing_choices(self):
     from wxjava import search
     for phrase, channel, refund, sharing in (

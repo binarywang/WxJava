@@ -87,6 +87,12 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 ### 网页支付按实际浏览器选渠道
 
+“微信内 H5 网页获取 OpenID 后发起支付”会先确认商户模式。境内普通商户 V3 只收款时，计划依次包含公众号网页授权、JSAPI 下单和支付通知。若需求是“小程序登录获取 OpenID 后支付”，第一步改用小程序登录。核对付款人的 OpenID 属于下单使用的 AppID，已有可信绑定时复用原有登录流程。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '微信内 H5 网页获取 OpenID 后发起支付，普通商户 V3，只收款'
+```
+
 已有项目可用 `plan --review` 检查渠道。若只找到其他渠道的下单调用，`review.otherPaymentChannels` 会给出目标渠道和最多五处相关调用位置。例如已有 H5 的项目新增 Native 时，先沿调用位置核对订单和支付配置，保留原有 H5 入口。其他渠道的调用和测试不计入 Native 验收。动态渠道需要另行追踪运行时取值。
 
 `review.business.sites[].paymentChannel` 逐次记录 `createOrderV3` 的渠道。值为 `unknown` 时，按文件和行号追踪首参来源。共用下单方法时，对每个入口分别用 Mockito 验证渠道和返回值。例如 Native 返回二维码链接，H5 返回跳转地址，两者都是字符串，编译无法区分。保留正确的动态路由。

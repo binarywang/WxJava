@@ -315,6 +315,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     intent = await self.call(session, "search_capability", query=complete)
     self.assertEqual([row["id"] for row in intent["matches"]], selected)
     self.assertEqual(await self.call(session, "plan_integration", topic=complete, answers={}), checkout_plan)
+    web = "微信内 H5 网页获取 OpenID 后发起支付"
+    web_intent = await self.call(session, "search_capability", query=web)
+    self.assertEqual(web_intent["channelHint"], "wechat")
+    web_plan = await self.call(session, "plan_integration", topic=web + "，普通商户 V3，只收款", answers={})
+    self.assertEqual(web_plan, checkout_plan)
     checkout_tests = await self.call(session, "get_example", scenario=selected[0], template="test",
                                      include_scenarios=selected[1:], test_framework="junit5")
     flow_test, = [row for row in checkout_tests["files"] if row["path"].endswith("/MpCheckoutTest.java")]

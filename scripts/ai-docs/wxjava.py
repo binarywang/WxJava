@@ -604,6 +604,21 @@ CHECKOUT_OPTIONS = (
 )
 
 
+# An OpenID is scoped to its application. Only bind a checkout to an explicit client.
+CHECKOUT_OPENID = r"(?:静默)?(?:获取|拿到|换取?)(?:用户的?)?openid"
+MP_CHECKOUT_PAGE = (
+  r"(?:在?微信(?:内(?:置浏览器)?|浏览器内?)|(?:微信)?公众号内?)"
+  r"(?:打开|中|里)?的?(?:h5)?(?:网页|页面)?[，,]?先?")
+MP_CHECKOUT_LOGIN = (
+  rf"{MP_CHECKOUT_PAGE}(?:(?:(?:通过)?网页授权|静默授权|(?:静默)?登录)(?:{CHECKOUT_OPENID})?"
+  rf"|(?:授权)?{CHECKOUT_OPENID})")
+MINI_CHECKOUT_LOGIN = (
+  rf"(?:微信)?小程序[，,]?先?(?:(?:静默)?登录(?:{CHECKOUT_OPENID})?|(?:(?:使用|用|通过)?code)?{CHECKOUT_OPENID})")
+CHECKOUT_ACTION = (r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:再)?(?:接入|发起|调起|实现)?"
+                   r"(?:(?:微信)?(?:jsapi)?(?:下单)?支付(?:下单)?|jsapi下单)"
+                   r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:成功|结果|异步)?(?:通知|回调))?")
+
+
 def checkout_intent(text, capabilities):
   """Only consume complete trailing choices, never a refund lookup or notification fragment."""
   if "支付" not in text and "jsapi" not in text:
@@ -618,13 +633,15 @@ def checkout_intent(text, capabilities):
     options.append(choice)
   request = "，".join(clauses)
   checkout = re.fullmatch(
-    r"(?:请|帮我|请帮我|我要)?(?:接入|实现)?(?P<identity>(?:微信)?小程序(?:静默)?登录|公众号网页授权)"
-    r"(?:成功|完成)?[，,]?(?:后|并|再|然后)[，,]?(?:再)?(?:接入|发起|调起|实现)?"
-    r"(?:(?:微信)?(?:jsapi)?(?:下单)?支付(?:下单)?|jsapi下单)"
-    r"(?:[，,]?(?:并|和|及|、)(?:接收|处理)?(?:微信)?支付(?:通知|回调))?", request)
+    rf"(?:请|帮我|请帮我|我要)?(?:接入|实现)?(?P<identity>{MINI_CHECKOUT_LOGIN}|{MP_CHECKOUT_LOGIN})"
+    rf"{CHECKOUT_ACTION}", request)
   if not checkout and options:
     checkout = re.fullmatch(r"(?:请|帮我|请帮我|我要)?(?:给(?:现有|已有)?(?:商城|系统|项目))?(?:接入|实现)?(?P<identity>小程序|公众号)(?:jsapi)?支付", request)
   if not checkout:
+    # Do not collapse a mixed client or an unresolved merchant clause into a login-only plan.
+    if "openid" in request and re.search(rf"{CHECKOUT_OPENID}{CHECKOUT_ACTION}(?=，|$)", request):
+      return {"question": "请确认 OpenID 所属应用、支付入口及商户模式，再核对下单和回调需求。",
+              "topics": {"payment": "选择支付入口和商户模式", "login": "确认登录身份"}, "candidates": []}
     return None
   channel = "miniapp" if "小程序" in checkout["identity"] else "wechat"
   answers = {}

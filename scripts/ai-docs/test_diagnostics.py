@@ -568,6 +568,14 @@ class EvaluationCatalogTest(unittest.TestCase):
       self.assertEqual(select("other", "--query", "JDK 17 公众号安全模式接收文本消息")["status"], "no_exercise")
       self.assertEqual(select("other")["status"], "matched")
 
+  def test_openid_checkout_exercises_follow_the_selected_client(self):
+    for phrase, identity in (("微信内 H5 网页获取 OpenID 后发起支付", "mp-oauth"),
+                             ("小程序登录获取 OpenID 后调起微信支付", "miniapp-login")):
+      self.assertEqual(catalog(query=phrase)["status"], "clarify")
+      self.assertEqual(catalog(query=phrase + "，普通商户 V3，只收款"),
+                       catalog([identity, "pay-jsapi", "pay-notify"]))
+    self.assertEqual(catalog(query="企业微信内 H5 获取 OpenID 后支付")["status"], "clarify")
+
   def test_callback_verification_catalog_keeps_both_exercises(self):
     for query in ("支付和退款回调，验签后处理", "退款和支付的异步通知都接入"):
       self.assertEqual(catalog(query=query), catalog(["pay-notify", "pay-refund-notify"]))
