@@ -53,4 +53,15 @@ public class WxCpCustomerAcquisitionEventTest {
     assertEquals(event.getLinkId(), "link");
     assertEquals(event.getState(), "source");
   }
+
+  @Test
+  public void parsesDelFollowUser() {
+    WxCpXmlMessage event = parse("del_follow_user",
+      "<UserID>u</UserID><ExternalUserID>e</ExternalUserID><LinkId>link</LinkId><State>source</State>");
+    assertEquals(event.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.DEL_FOLLOW_USER);
+    assertEquals(event.getLinkId(), "link");
+    assertEquals(event.getState(), "source");
+    assertEquals(event.getUserId(), "u");
+    assertEquals(event.getExternalUserId(), "e");
+  }
 }

@@ -268,6 +268,9 @@ public class WxCpConsts {
     /** 成员多次收消息事件。 */
     public static final String MESSAGE_FROM_CUSTOMER = "message_from_customer";
 
+    /** 客户删除成员事件。 */
+    public static final String DEL_FOLLOW_USER = "del_follow_user";
+
     /** 微信客户打开获客链接事件。 */
     public static final String OPEN_PROFILE = "open_profile";
 
