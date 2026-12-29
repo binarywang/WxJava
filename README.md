@@ -31,7 +31,7 @@
 - **网站应用** · [微信扫码登录](docs/ai/scenarios/website-login.md)
 - **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [JS-SDK 签名](docs/ai/scenarios/mp-js-sdk.md) · [订阅通知](docs/ai/scenarios/mp-subscribe.md) · [菜单发布](docs/ai/scenarios/mp-menu.md) · [批量打标签](docs/ai/scenarios/mp-tags.md) · [模板消息](docs/ai/scenarios/mp-template.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [Native 扫码支付](docs/ai/scenarios/pay-native.md) · [H5 支付](docs/ai/scenarios/pay-h5.md) · [APP 支付](docs/ai/scenarios/pay-app.md) · [只读查单](docs/ai/scenarios/pay-order-query.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [申请退款](docs/ai/scenarios/pay-refund.md) · [退款查询](docs/ai/scenarios/pay-refund-query.md) · [退款通知](docs/ai/scenarios/pay-refund-notify.md)
-- **企业微信** · [网页授权](docs/ai/scenarios/cp-oauth.md) · [应用消息](docs/ai/scenarios/cp-message.md)
+- **企业微信** · [网页授权](docs/ai/scenarios/cp-oauth.md) · [部门同步](docs/ai/scenarios/cp-directory.md) · [应用消息](docs/ai/scenarios/cp-message.md)
 
 以上场景均可[导出独立 Maven 测试工程](docs/ai/templates/README.md#独立运行-mockmvc-测试)。可选 TestNG 或 JUnit 5，用 MockMvc 验证业务行为，并[启动真实 Starter](docs/ai/templates/README.md#验证真实-starter-装配)核对配置和组件装配，无需配置真实微信账号。
 

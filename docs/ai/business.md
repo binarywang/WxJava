@@ -4,7 +4,6 @@
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [企业微信通讯录同步](scenarios/cp-directory.md) | [cp](configuration.md#cp) | `getDepartmentService().list` |
 | [企业微信客户联系](scenarios/cp-customers.md) | [cp](configuration.md#cp) | `getExternalContactService().listExternalContacts` |
 | [企业微信群机器人](scenarios/cp-robot.md) | [cp](configuration.md#cp) | `getGroupRobotService().sendText` |
 | [新版商家转账](scenarios/pay-transfer.md) | [pay](configuration.md#pay) | `getTransferService().transferBills / getBillsByOutBillNo` |

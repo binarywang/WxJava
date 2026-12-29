@@ -31,6 +31,7 @@ TEMPLATES = {
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),
   "cp-oauth": ("cp", "CpOauth", "实现 Sessions，按企业、应用和浏览器绑定一次性 state，核实成员访问权限并轮换会话"),
+  "cp-directory": ("cp", "CpDirectory", "实现 Departments，按操作人、企业和应用加载授权根，事务内复核版本并合并部门，保留不可见记录"),
   "cp-message": ("cp", "CpMessage", "从已授权通知事件取得单个成员和正文，实现 Deliveries 去重并记录不可达状态"),
   "pay-jsapi": ("pay", "PayJsapi", "实现 Orders.claim，核对登录用户、待支付订单、支付账号和 OpenID，再锁定下单请求"),
   "pay-native": ("pay", "PayNative", "实现 Orders.claim 跨渠道锁定本人待支付订单，按服务端金额下单。recordIssued 只记录出码，超时先查单"),

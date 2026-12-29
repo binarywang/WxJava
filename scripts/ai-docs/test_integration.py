@@ -788,6 +788,16 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_cp_directory_routing(self):
+    for topic in ("同步企业微信通讯录", "同步企微的组织架构", "企业微信部门同步", "企微同步部门", "拉取企业微信部门列表", "企业微信获取部门"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/cp-directory")
+        self.assertIn("仅同步部门", step["requires"])
+    for topic in ("企业微信同步通讯录成员", "企微同步部门下的成员", "同步手机通讯录", "公众号部门列表", "企业微信删除部门列表"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_mp_ordinary_menu_routing(self):
     for topic in ("预览公众号菜单", "公众号发布菜单", "公众号配置菜单", "公众号创建菜单", "微信自定义菜单", "menuCreate"):
       with self.subTest(topic=topic):
@@ -3024,7 +3034,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3323,6 +3333,7 @@ class LoginTest {
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
+             "cp-directory": "CpDirectoryService.Departments",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",
              "pay-native": "PayNativeService.Orders", "pay-h5": "PayH5Service.Orders", "pay-app": "PayAppService.Orders",
              "pay-order-query": "PayOrderQueryService.Orders",

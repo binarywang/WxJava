@@ -30,6 +30,7 @@
 | [公众号模板消息](scenarios/mp-template.md) | mp | `WxMpService` | `getTemplateMsgService().sendTemplateMsg` |
 | [公众号消息接收与回复](scenarios/mp-message.md) | mp | `WxMpService` | `checkSignature / WxMpXmlMessage.fromXml` |
 | [企业微信网页授权](scenarios/cp-oauth.md) | cp | `WxCpService` | `getOauth2Service().buildAuthorizationUrl / getUserInfo` |
+| [企业微信通讯录同步（部门）](scenarios/cp-directory.md) | cp | `WxCpService` | `getDepartmentService().list` |
 | [企业微信应用消息](scenarios/cp-message.md) | cp | `WxCpService` | `getMessageService().send` |
 | [微信支付 V3 JSAPI 下单](scenarios/pay-jsapi.md) | pay | `WxPayService` | `createOrderV3 / queryOrderV3` |
 | [普通商户 V3 Native 扫码支付](scenarios/pay-native.md) | pay | `WxPayService` | `createOrderV3(NATIVE)` |

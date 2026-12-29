@@ -454,6 +454,7 @@ def search(query, root=ROOT):
     text = re.sub(rf"{FOLLOWUP}(?:接收|处理|监听)?(?=(?:{READ}|申请|发起|提交)?(?:单笔|部分)?退款)", "", text)
     text = refund_terms(text)
   text = ORDER_FOLLOWUP.sub("支付查单", ORDER_QUERY.sub("支付查单", text))
+  text = re.sub(r"同步(?:企业微信|企微)(?:的)?(?=通讯录|部门|组织架构)", "同步", text)
   matches = []
   for item in data["capabilities"]:
     for term in [item["id"], item["title"], *item["aliases"]]:
@@ -511,6 +512,11 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if (("部门" not in original and re.search(r"成员|员工|用户|联系人", original))
+      or re.search(r"部门(?:下的?|的)?(?:成员|员工|用户)|(?:成员|员工)列表", original)
+      or (not re.search(r"企业微信|企微", original) and re.search(r"公众号|小程序|微信小店|手机通讯录", original))
+      or re.search(r"(?:删除|创建|新建|解散|移除).{0,6}部门", original)):
+    keys.discard("cp-directory")
   if (re.search(r"第三方平台|代公众号|授权公众号|个性化菜单|条件菜单|menudelete|(?:删除|清空|移除).{0,8}菜单|菜单(?:删除|清空)", original)
       or ("公众号" not in original and re.search(r"企业微信|企微|微信小店|小程序", original))):
     keys.discard("mp-menu")

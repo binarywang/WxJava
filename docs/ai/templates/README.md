@@ -21,6 +21,7 @@
 | [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
 | [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
+| [cp-directory](../scenarios/cp-directory.md) | [POST /wechat/cp/departments/sync](cp-directory/CpDirectoryController.java) | [CpDirectoryService.Departments](cp-directory/CpDirectoryService.java) 按企业和应用读取可见部门，复核授权版本后一次合并 |
 | [cp-message](../scenarios/cp-message.md) | [POST /wechat/cp/events/{eventId}/send](cp-message/CpMessageController.java) | [CpMessageService.Deliveries](cp-message/CpMessageService.java) 校验发送权限、领取单人成员通知并记录结果 |
 | [pay-jsapi](../scenarios/pay-jsapi.md) | [POST /wechat/pay/orders/{orderNo}/jsapi](pay-jsapi/PayJsapiController.java) | [PayJsapiService.Orders](pay-jsapi/PayJsapiService.java) 校验登录身份、归属、账号和订单状态，锁定下单请求 |
 | [pay-native](../scenarios/pay-native.md) | [POST /wechat/pay/orders/{orderNo}/native](pay-native/PayNativeController.java) | [PayNativeService.Orders](pay-native/PayNativeService.java) 跨渠道锁定本人待支付订单，只记录出码 |
@@ -260,6 +261,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [企业微信登录测试](cp-oauth/CpOauthTest.java) 只使用服务端配置的 HTTPS 回调。按企业、应用和浏览器会话保存 state，300 秒内原子消费一次。登录前检查成员 UserID 和业务访问权限。将 `/account` 替换成固定站内页面，过滤网关和应用日志中的回调查询参数。
+- [部门同步测试](cp-directory/CpDirectoryTest.java) 验证授权根去重、子树越界、跨根冲突、环路、授权失效和中途超时。
 - [企业微信应用消息测试](cp-message/CpMessageTest.java) 只允许已授权人员触发服务端已有的通知事件。对企业、应用、事件和成员去重，拒绝广播及收件人列表。202 表示接口受理，未确认成员已读。无法确定发送结果时先核实记录，再决定是否重试。
 - [下单测试](pay-jsapi/PayJsapiTest.java) 使用服务端认证的 Principal。若项目用其他认证方式，替换身份获取逻辑。只从服务端读取分值、付款人和回调地址。锁定下单尝试后，发生超时或写入失败时先按原商户订单号查单并核对状态。预支付成功不能发货。按[六个调起字段](../scenarios/pay-jsapi.md#调起支付的-http-响应)检查 HTTP 响应，保留字符串类型。调起结果无效时返回空正文的 502，不记录预支付成功。
 - [查单测试](pay-order-query/PayOrderQueryTest.java) 验证未授权时不查微信、未支付时可缺交易号和金额、交易信息不符时不展示结果。接口只返回支付状态并禁止缓存。按用户和订单限流，补偿入账交给与支付通知共用的幂等事务。
