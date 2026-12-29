@@ -1456,4 +1456,26 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
       throw SensitiveRequestUtils.sanitize(e);
     }
   }
+
+  @Override
+  public WxOpenAmsResult setDefaultAmsShareRatio(Integer shareRatio) throws WxErrorException {
+    if (shareRatio == null || shareRatio < 0) {
+      throw new IllegalArgumentException("请提供有效的默认分账比例");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("share_ratio", shareRatio);
+    String response = post(API_SET_DEFAULT_AMS_INFO + "?action=set_share_ratio", body.toString(), "access_token");
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenAmsResult.class);
+  }
+
+  @Override
+  public WxOpenAmsShareRatioResult getDefaultAmsShareRatio(String appId) throws WxErrorException {
+    if (StringUtils.isBlank(appId)) {
+      throw new IllegalArgumentException("请提供有效的 AppID");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("appid", appId);
+    String response = post(API_GET_DEFAULT_AMS_INFO + "?action=get_share_ratio", body.toString(), "access_token");
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenAmsShareRatioResult.class);
+  }
 }

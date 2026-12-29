@@ -777,4 +777,10 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
     body.addProperty("user_agent", userAgent);
     return postSensitive(API_WE_DATA_LOGIN, body, WxOpenWeDataLoginResult.class);
   }
+
+  @Override
+  public WxOpenMaAmsCheckOpenResult checkCanOpenPublisher() throws WxErrorException {
+    String response = post(API_OPERATION_AMS + "?action=agency_check_can_open_publisher", "{}");
+    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaAmsCheckOpenResult.class);
+  }
 }

@@ -1284,4 +1284,20 @@ public interface WxOpenMaService extends WxMaService {
   default WxOpenWeDataLoginResult getWeDataLoginUrl(String userSession, String uid, String clientIp, String userAgent) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持获取 We 分析 PC 端登录链接");
   }
+
+  /**
+   * 代授权小程序流量主运营基础接口地址（需配合 action 查询参数使用，例如 {@code agency_check_can_open_publisher}）.
+   */
+  String API_OPERATION_AMS = "https://api.weixin.qq.com/wxa/operationams";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/ams/open/api_agencycheckcanopenpublisher.html">检测是否能开通流量主</a>。
+   * <p>用于服务商检测当前授权小程序是否达到开通流量主门槛，使用 {@code authorizer_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @return 能否开通流量主的检测结果（{@code status}: 0 否，1 能）
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaAmsCheckOpenResult checkCanOpenPublisher() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持检测是否能开通流量主");
+  }
 }

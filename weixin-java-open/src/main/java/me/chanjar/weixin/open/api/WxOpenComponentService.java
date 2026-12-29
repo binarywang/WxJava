@@ -1287,4 +1287,41 @@ public interface WxOpenComponentService {
   default WxOpenResult setWeDataAssociatedApps(List<String> appIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持配置 We 分析小程序端登录关联");
   }
+
+  /**
+   * 设置服务商广告变现分账比例接口地址（需配合 action 查询参数使用）.
+   */
+  String API_SET_DEFAULT_AMS_INFO = "https://api.weixin.qq.com/wxa/setdefaultamsinfo";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/ams/percentage/api_setshareratio.html">设置默认分账比例</a>。
+   * <p>用于服务商设定与全部小程序广告收入分账的比例，使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 需注意设置后还需商家在权限集授权流程中确认方才生效。</p>
+   *
+   * @param shareRatio 服务商默认分账比例（例如 40 表示服务商获得收益的 40%，小程序商家获得收益的 60%）
+   * @return 广告变现操作结果（包含 {@code ret} 与 {@code err_msg}）
+   * @throws IllegalArgumentException 分账比例为 null 或小于 0 时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenAmsResult setDefaultAmsShareRatio(Integer shareRatio) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置默认分账比例");
+  }
+
+  /**
+   * 查询服务商广告变现分账比例接口地址（需配合 action 查询参数使用）.
+   */
+  String API_GET_DEFAULT_AMS_INFO = "https://api.weixin.qq.com/wxa/getdefaultamsinfo";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/ams/percentage/api_getshareratio.html">查询分账比例</a>。
+   * <p>用于查询服务商与小程序广告收入分账的比例，使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param appId 目标 AppID；传服务商 AppID 返回服务商生效的默认分账比例，传小程序 AppID 返回该小程序生效的分成比例
+   * @return 分账比例查询结果
+   * @throws IllegalArgumentException AppID 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenAmsShareRatioResult getDefaultAmsShareRatio(String appId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询分账比例");
+  }
 }
