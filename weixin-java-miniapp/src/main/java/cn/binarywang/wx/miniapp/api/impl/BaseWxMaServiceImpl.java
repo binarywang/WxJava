@@ -166,6 +166,10 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   private final WxMaNovelService novelService = new WxMaNovelServiceImpl(this);
   private final WxMaNearbyPoiService nearbyPoiService = new WxMaNearbyPoiServiceImpl(this);
   private final WxMaFeedbackService feedbackService = new WxMaFeedbackServiceImpl(this);
+  private final WxMaChargeService chargeService = new WxMaChargeServiceImpl(this);
+  private final WxMaSearchService searchService = new WxMaSearchServiceImpl(this);
+  private final WxMaRedPacketCoverService redPacketCoverService = new WxMaRedPacketCoverServiceImpl(this);
+  private final WxMaStudentService studentService = new WxMaStudentServiceImpl(this);
   private final WxMaServiceMarketService serviceMarketService = new WxMaServiceMarketServiceImpl(this);
   private final WxMaTradeGuaranteeService tradeGuaranteeService = new WxMaTradeGuaranteeServiceImpl(this);
   private final WxMaXPayService wxMaXPayService = new WxMaXPayServiceImpl(this);
@@ -1217,5 +1221,25 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public WxMaNearbyPoiService getNearbyPoiService() {
     return nearbyPoiService;
+  }
+
+  @Override
+  public WxMaChargeService getChargeService() {
+    return chargeService;
+  }
+
+  @Override
+  public WxMaSearchService getSearchService() {
+    return searchService;
+  }
+
+  @Override
+  public WxMaRedPacketCoverService getRedPacketCoverService() {
+    return redPacketCoverService;
+  }
+
+  @Override
+  public WxMaStudentService getStudentService() {
+    return studentService;
   }
 }

@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertSame;
 import static org.testng.Assert.fail;
 
 import cn.binarywang.wx.miniapp.api.WxMaService;
@@ -94,5 +95,11 @@ public class WxMaChargeServiceImplTest {
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 10122000);
     }
+  }
+
+  @Test
+  public void testServiceInstanceCached() {
+    WxMaServiceImpl service = new WxMaServiceImpl();
+    assertSame(service.getChargeService(), service.getChargeService());
   }
 }

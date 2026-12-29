@@ -2,7 +2,9 @@ package cn.binarywang.wx.miniapp.bean.delivery;
 
 import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 
 /**
@@ -10,7 +12,9 @@ import lombok.experimental.Accessors;
  *
  * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-provider/api_updateorder.html">更新配送单状态</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
 @Accessors(chain = true)
 public class DeliveryUpdateOrderRequest implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -60,7 +64,9 @@ public class DeliveryUpdateOrderRequest implements Serializable {
   private Long expectedDeliveryTime;
 
   /** 骑手信息。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
   @Accessors(chain = true)
   public static class Agent implements Serializable {
     private static final long serialVersionUID = 1L;

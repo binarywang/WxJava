@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertSame;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -50,5 +51,11 @@ public class WxMaRedPacketCoverServiceImplTest {
       assertEquals(e.getError().getErrorCode(), 9600004);
       assertFalse(e.getMessage().contains("secret-ctoken"));
     }
+  }
+
+  @Test
+  public void testServiceInstanceCached() {
+    WxMaServiceImpl service = new WxMaServiceImpl();
+    assertSame(service.getRedPacketCoverService(), service.getRedPacketCoverService());
   }
 }

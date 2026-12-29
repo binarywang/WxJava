@@ -110,6 +110,7 @@ public class WxMaImmediateDeliveryExtendedTest {
     assertEquals(sent.getShopOrderId(), "order_001");
     assertEquals(sent.getOrderStatus().intValue(), 102);
     assertEquals(sent.getDeliverySign(), "mock-sign");
+    assertFalse(request.toString().contains("mock-sign"));
   }
 
   @Test
@@ -141,6 +142,10 @@ public class WxMaImmediateDeliveryExtendedTest {
         new WxMaImmediateDeliveryServiceImpl(service).updateDeliveryOrder(request);
     assertTrue(response.success());
     assertTrue(new WxMaServiceImpl().isSensitiveRequest(DELIVERY_UPDATE_ORDER_URL));
+    assertFalse(request.toString().contains("wx-token-1"));
+    assertFalse(request.toString().contains("13800000000"));
+    assertFalse(request.getAgent().toString().contains("李四"));
+    assertFalse(request.getAgent().toString().contains("13800000000"));
 
     try {
       new WxMaImmediateDeliveryServiceImpl(service).updateDeliveryOrder(request);

@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertSame;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -49,5 +50,11 @@ public class WxMaStudentServiceImplTest {
       assertEquals(e.getError().getErrorCode(), 40097);
       assertFalse(e.getMessage().contains("student-code-123"));
     }
+  }
+
+  @Test
+  public void testServiceInstanceCached() {
+    WxMaServiceImpl service = new WxMaServiceImpl();
+    assertSame(service.getStudentService(), service.getStudentService());
   }
 }

@@ -2,7 +2,9 @@ package cn.binarywang.wx.miniapp.bean.delivery;
 
 import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 
 /**
@@ -10,7 +12,9 @@ import lombok.experimental.Accessors;
  *
  * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_realmockupdateorder.html">模拟更新配送单状态</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
 @Accessors(chain = true)
 public class RealMockUpdateOrderRequest implements Serializable {
   private static final long serialVersionUID = 1L;
