@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 
 /** 企业微信对外收款。自建应用须配置为对外收款可调用接口的应用。 */
 public interface WxCpExternalPayService {
@@ -45,4 +46,14 @@ public interface WxCpExternalPayService {
   WxCpExternalPayBills listBills(
     long beginTime, long endTime, String payeeUserId, String cursor, Integer limit)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95944">获取收款项目的商户单号</a>。
+   *
+   * @param paymentId 客户端发起对外收款时返回的收款项目单号
+   * @return 项目中每笔支付对应的商户单号
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpExternalPayPaymentInfo getPaymentInfo(String paymentId) throws WxErrorException;
 }

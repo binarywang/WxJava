@@ -11,6 +11,7 @@ import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
@@ -91,5 +92,15 @@ public class WxCpExternalPayServiceImpl implements WxCpExternalPayService {
       body.addProperty("payee_userid", payeeUserId);
     }
     return post(LIST_BILLS, body, WxCpExternalPayBills.class);
+  }
+
+  @Override
+  public WxCpExternalPayPaymentInfo getPaymentInfo(String paymentId) throws WxErrorException {
+    if (StringUtils.isBlank(paymentId)) {
+      throw new IllegalArgumentException("收款项目单号不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("payment_id", paymentId);
+    return post(GET_PAYMENT_INFO, body, WxCpExternalPayPaymentInfo.class);
   }
 }

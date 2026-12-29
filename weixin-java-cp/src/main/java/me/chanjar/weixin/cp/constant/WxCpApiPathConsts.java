@@ -2623,5 +2623,8 @@ public interface WxCpApiPathConsts {
 
     /** 获取对外收款记录。 */
     String LIST_BILLS = "/cgi-bin/externalpay/get_bill_list";
+
+    /** 获取收款项目的商户单号。 */
+    String GET_PAYMENT_INFO = "/cgi-bin/externalpay/get_payment_info";
   }
 }

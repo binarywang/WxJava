@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.api.WxCpExternalPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayBills;
 import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayMerchant;
+import me.chanjar.weixin.cp.bean.externalpay.WxCpExternalPayPaymentInfo;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -122,5 +123,21 @@ public class WxCpExternalPayTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsOversizedBillPage() throws Exception {
     service.listBills(1, 2, null, null, 1001);
+  }
+
+  @Test
+  public void readsExampleAndDocumentedPaymentLists() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalpay/get_payment_info", "{\"payment_id\":\"01\"}"))
+      .thenReturn("{\"errcode\":0,\"bill_list\":[{\"out_trade_no\":\"001\"},{\"out_trade_no\":\"002\"}]}")
+      .thenReturn("{\"errcode\":0,\"out_trade_no_list\":[\"003\"]}");
+    WxCpExternalPayPaymentInfo result = service.getPaymentInfo("01");
+    assertEquals(result.getBillList().get(0).getOutTradeNo(), "001");
+    assertEquals(result.getOutTradeNoList().get(1), "002");
+    assertEquals(service.getPaymentInfo("01").getOutTradeNoList().get(0), "003");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresPaymentId() throws Exception {
+    service.getPaymentInfo(" ");
   }
 }
