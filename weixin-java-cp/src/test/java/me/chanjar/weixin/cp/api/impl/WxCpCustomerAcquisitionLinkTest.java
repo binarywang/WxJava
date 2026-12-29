@@ -97,4 +97,11 @@ public class WxCpCustomerAcquisitionLinkTest {
     });
     assertEquals(service.customerAcquisitionUpdate(request).getErrcode().longValue(), 0L);
   }
+
+  @Test
+  public void customerAcquisitionLinkDelete() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/externalcontact/customer_acquisition/delete_link",
+      json("{\"link_id\":\"link\"}"))).thenReturn("{\"errcode\":0}");
+    assertEquals(service.customerAcquisitionLinkDelete("link").getErrcode().longValue(), 0L);
+  }
 }
