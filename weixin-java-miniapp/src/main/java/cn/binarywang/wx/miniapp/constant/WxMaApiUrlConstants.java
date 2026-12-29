@@ -1483,4 +1483,24 @@ public class WxMaApiUrlConstants {
     String GET_RETAIL_MESSAGE_LIST_URL =
         "https://api.weixin.qq.com/wxa/business/getretailmessagelist";
   }
+
+  /** 小程序城市服务与医疗助手基础服务。 */
+  public interface CityService {
+    /** 获取城市服务限定页面链接。 */
+    String GET_SERVICE_PATH_URL = "https://api.weixin.qq.com/cityservice/getservicepath";
+
+    /** 城市服务消息通路发消息。 */
+    String SEND_MSG_DATA_URL = "https://api.weixin.qq.com/cityservice/sendmsgdata";
+
+    /** 校验实名信息。 */
+    String CHECK_REAL_NAME_INFO_URL =
+        "https://api.weixin.qq.com/intp/realname/checkrealnameinfo";
+
+    /** 乘车码仿原生跳转。 */
+    String TRANSPORT_CODE_GET_BUSINESS_VIEW_URL =
+        "https://api.weixin.qq.com/intp/transportcode/getbusinessview";
+
+    /** 就医助手消息推送接口。 */
+    String SEND_CHANNEL_MSG_URL = "https://api.weixin.qq.com/cityservice/sendchannelmsg";
+  }
 }
