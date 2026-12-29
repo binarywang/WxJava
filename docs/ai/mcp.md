@@ -91,6 +91,8 @@ python3 -m venv .venv-wxjava
 
 读取 `multi-tenant` 指南时，`get_example` 和 `preflight_scenario` 根据启动参数 `--classpath-file` 选择原生 SDK 或 Solon 多账号插件对应的登录代码。未提供依赖清单时返回默认的 Spring Boot 示例。显式选择 `template` 时仍为 Spring MVC 模板，仅适用于相应的 Spring Boot 项目。
 
+例如搜索“公众号安全模式回调”，将返回的 `{"topic":"messaging","answers":{"recipient":"follower","direction":"encrypted-reply"}}` 传给 `plan_integration`。单独传 `mp-message` 会丢失加密要求。若步骤中 `template.mpEncrypted` 为 `true`，调用 `get_example` 和 `preflight_scenario` 时都传 `mp_encrypted=true`。
+
 若 `plan_integration` 的某一步提供 `template.scenarios`，将首项传给 `scenario`，其余传给 `include_scenarios`。例如[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)向两个工具传 `{"scenario":"multi-tenant","include_scenarios":["miniapp-phone"],"template":"all"}`。
 
 已有多租户登录时，将 `template.miniappMode` 传给两个工具的 `miniapp_mode`，例如 `{"scenario":"miniapp-phone","template":"all","miniapp_mode":"multi"}`。这样只新增手机号接口。省略模式时按已加载的小程序 Starter 判断，缺少依据时默认单账号。合并前核对业务会话提供的租户、用户、AppID 和 OpenID。

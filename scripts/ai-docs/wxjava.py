@@ -523,6 +523,33 @@ def select_exercises(data, scenarios=None, query=None, declared=None, path=None,
   return result
 
 
+MP_NEGATION = r"(?:不需要|无需|不用|不要|不能|禁止|不允许|不再|不)(?:使用|启用|采用|用|支持|走|接受)?"
+MP_MODE = r"(?:安全模式|兼容模式|明文(?:模式)?|加密(?:模式)?|加解密|解密|msgsignature|encodingaeskey)"
+MP_REPLY_MODE = re.compile(rf"(?P<negative>{MP_NEGATION})?(?P<mode>{MP_MODE})")
+
+
+def mp_reply_intent(text, result):
+  directions = set()
+  for match in MP_REPLY_MODE.finditer(text):
+    if re.search(r"(?:是否|要不要|需不需要)(?:需要|使用|启用)?$", text[:match.start('mode')]):
+      directions.update(("reply", "encrypted-reply"))
+      break
+    plain = match["mode"].startswith("明文")
+    if match["negative"]:
+      if not plain and match["mode"] not in ("加密", "加密模式", "加解密"):
+        # 排除一种模式或一个参数，不能推断用户允许明文。
+        directions.update(("reply", "encrypted-reply"))
+      plain = not plain
+    directions.add("reply" if plain else "encrypted-reply")
+  if len(directions) > 1:
+    return {"topic": "messaging", "id": "direction", "answers": {"recipient": "follower"},
+            "question": "请核对公众号后台的消息加解密方式，本次要接入明文还是加密回调？",
+            "entries": ["reply", "encrypted-reply"], "candidates": ["mp-message"]}
+  if directions:
+    result.update(topic="messaging", answers={"recipient": "follower", "direction": directions.pop()})
+  return result
+
+
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
@@ -534,7 +561,10 @@ def search(query, root=ROOT):
   if excluded and not original.strip("，,。；;"):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}
   original = re.sub(r"(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)(?:切换)?", "", original)
-  original = re.sub(r"公众号(?:安全模式|兼容模式|明文(?:模式)?|加密(?:模式)?)(?=回调|自动回复|消息接收|关注)", "公众号", original)
+  callback_request = re.sub(r"(?:不能|不允许|不得|禁止)不(?=加密|使用明文)", "", original)
+  original = re.sub(rf"公众号(?:消息)?(?:{MP_NEGATION})?{MP_MODE}(?:(?:还是|或者?|和|、){MP_MODE})?"
+                    r"(?=回调|自动回复|消息接收|消息回调|关注)", "公众号", callback_request)
+  original = original.replace("公众号消息回调", "公众号回调")
   entry = login_entry(original)
   if entry and re.search(r"支付|下单|退款", original):
     return {"question": "需要先接入登录还是支付？请分开核对应用身份和支付渠道。",
@@ -769,6 +799,8 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  if keys == {"mp-message"}:
+    return mp_reply_intent(callback_request, result)
   if cp_flow and keys == {"cp-oauth", "cp-message"}:
     result["matches"].sort(key=lambda row: row["id"] == "cp-message")
     result.update(topic="login", answers={"entry": "enterprise-message"})

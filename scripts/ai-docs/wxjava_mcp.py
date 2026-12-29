@@ -51,7 +51,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
 
   @server.tool(annotations=hints)
   def search_capability(query: str) -> dict:
-    """按中文业务需求检索指南。歧义时返回澄清问题和候选场景 ID。"""
+    """按中文业务需求检索指南。无追问时将返回的 topic 和 answers 一起传入 plan_integration，避免丢失加密等要求。"""
     if not query.strip():
       raise ValueError("请输入业务需求")
     return {"version": index.version, **search(query, root)}
@@ -225,7 +225,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
                        with_snapshot: bool = False, baseline: Optional[dict] = None, handoff: bool = False,
                        env_checklist: bool = False, reports_after_ms: Optional[int] = None) -> dict:
     """按中文业务短语、向导主题或场景 ID 生成接入方案。歧义时先回答问题，id=topic 时改传选中的场景 ID。
-    reuseEvidence 标出已有 SDK 调用候选位置。answers 初始传 {}，多模块用 build 选诊断中的构建文件。
+    reuseEvidence 标出已有 SDK 调用候选位置。优先沿用搜索返回的 topic 和 answers，未提供答案时传 {}，多模块用 build 选诊断中的构建文件。
     追问带 answers 时保留原始需求作为 topic，用问题 id 和候选 ID 补充 answers 后再调用。
     template.routeChecks 提供同方法和路径的 Spring MVC 映射线索，按 matches[].constantSources 核对路径常量及实际注册。
     合并源码前检查 template.mergeChecks，核对推荐路径已有文件和其他同名文件，避免覆盖实现或重复注册。

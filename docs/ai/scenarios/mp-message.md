@@ -31,7 +31,9 @@ POST 入口限制报文大小，检查必要参数、时间窗口和目标原始
 
 ## 安全模式与兼容模式
 
-使用原始需求获取接入计划。若 `template.mpEncrypted` 为 `true`，导出和预检均使用 `--mp-encrypted`。该选项会为单账号 Starter 增加密钥占位符，并将 [Inbox](../templates/mp-message/MpMessageService.java) 的 `requireEncryption()` 默认值设为 `true`。直接导出通用 `mp-message` 模板仍使用明文配置。
+使用原始需求获取接入计划。若同时提到明文和加密，先核对公众号后台设置，再用原始需求和 `--answers '{"direction":"encrypted-reply"}'` 续答加密回调，或选 `reply` 续答明文回调。
+
+若 `template.mpEncrypted` 为 `true`，导出和预检均使用 `--mp-encrypted`。该选项会为单账号 Starter 增加密钥占位符，并将 [Inbox](../templates/mp-message/MpMessageService.java) 的 `requireEncryption()` 默认值设为 `true`。直接导出通用 `mp-message` 模板仍使用明文配置。
 
 ```sh
 python3 -B scripts/ai-docs/wxjava.py plan '公众号安全模式回调'

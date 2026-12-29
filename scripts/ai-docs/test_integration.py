@@ -1038,6 +1038,28 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase), self.assertRaises(ValueError):
         plan(ROOT, None, None, phrase, {})
 
+  def test_mp_callback_mode_survives_search_and_clarification(self):
+    from wxjava import search
+    for phrase, secure in (("公众号安全模式回调", True), ("公众号消息回调需要 msg_signature", True),
+                           ("公众号自动回复，不能用明文", True), ("公众号回调不加密", False),
+                           ("公众号回调不能不加密", True), ("公众号不要明文回调", True),
+                           ("公众号明文回调，不用加密", False)):
+      with self.subTest(phrase=phrase):
+        intent = search(phrase)
+        routed = plan(ROOT, None, None, intent["topic"], intent["answers"])
+        self.assertEqual(routed, plan(ROOT, None, None, phrase, {}))
+        self.assertEqual(routed["steps"][0]["template"].get("mpEncrypted", False), secure)
+    for phrase in ("公众号回调，明文还是安全模式", "公众号明文或加密模式自动回复", "公众号回调不用兼容模式",
+                   "公众号回调是否需要加密", "公众号回调要不要加密", "公众号回调需不需要加密"):
+      question = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(set(question["choices"]), {"reply", "encrypted-reply"})
+      for direction in question["choices"]:
+        answers = {**question["answers"], question["id"]: direction}
+        step, = plan(ROOT, None, None, phrase, answers)["steps"]
+        self.assertEqual(step["template"].get("mpEncrypted", False), direction == "encrypted-reply")
+      with self.assertRaisesRegex(ValueError, "冲突"):
+        plan(ROOT, None, None, phrase, {"direction": "push"})
+
   def test_mp_encrypted_callbacks_require_aes_key_and_hide_plain_example(self):
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp) / "app"
@@ -1054,6 +1076,9 @@ class IntegrationTests(unittest.TestCase):
           self.assertIn("--mp-encrypted", handoff(result)["markdown"])
           self.assertIn("aes-key: ${WX_MP_AES_KEY}", result["dependencies"][0]["configurationExample"])
           self.assertIn("wx.mp.aes-key", handoff(result)["markdown"])
+          self.assertEqual(result["snapshot"]["scope"]["topic"], "mp-message")
+          self.assertEqual(result["snapshot"]["scope"]["answers"], {})
+          self.assertTrue(result["snapshot"]["scope"]["mpEncrypted"])
           self.assertEqual(result["snapshot"]["scenarios"]["mp-message"]["gaps"]["missingKeys"], 1)
       sdk = LocalSdk(fixture_classpath(Path(tmp)))
       with patch("plan.preflight", return_value={"status": "failed"}) as compile_check:

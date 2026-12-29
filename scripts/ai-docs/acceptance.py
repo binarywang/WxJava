@@ -82,7 +82,8 @@ def snapshot(plan, builds, answers, verify, compare):
   scope = {"topic": plan["topic"], "answers": answers, "builds": list(builds),
            "verify": verify, "compareQualifiers": compare}
   if any(step.get("template", {}).get("mpEncrypted") for step in plan["steps"]):
-    scope["mpEncrypted"] = True
+    # Preserve the scope of snapshots created before the encrypted reply wizard option.
+    scope.update(topic="mp-message", answers={}, mpEncrypted=True)
   if "reportsAfterMs" in plan:
     scope["reportsAfterRunStart"] = True
   return {"format": 1, "scope": scope,

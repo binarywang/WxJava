@@ -553,6 +553,9 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertEqual(standalone["maven"]["sdkVersion"], (ROOT / "target/ai-reference/version.txt").read_text().strip())
     self.assertIn("wx-java-miniapp-spring-boot-starter", standalone["files"][-1]["content"])
     secure = await self.call(session, "plan_integration", topic="公众号安全模式回调", answers={})
+    intent = await self.call(session, "search_capability", query="公众号安全模式回调")
+    self.assertEqual(secure, await self.call(session, "plan_integration", topic=intent["topic"],
+                                             answers=intent["answers"]))
     self.assertFalse(secure["steps"][0]["examples"])
     self.assertIn("requireEncryption", secure["steps"][0]["template"]["integration"])
     encrypted = await self.call(session, "get_example", scenario="mp-message", template="all",

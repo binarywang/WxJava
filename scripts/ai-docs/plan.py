@@ -443,7 +443,6 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   # A scenario ID pins a guide. Only infer the account mode for unqualified login requests.
   infer_login = topic not in catalog and not re.search(
     r"单账号|单租户|单个小程序|(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)", normalized(topic))
-  encrypted_mp = bool(re.search(r"安全模式|兼容模式|加密|加解密|解密|msgsignature|encodingaeskey", normalized(topic)))
   topic = route(root, topic, catalog)
   if isinstance(topic, dict):
     if "answers" not in topic:
@@ -473,6 +472,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       return decision
   if not decision["scenarios"]:
     return decision
+  encrypted_mp = topic == "messaging" and answers.get("direction") == "encrypted-reply"
   tenant_phone = topic == "login" and answers.get("entry") in ("multi-tenant-phone", "multi-tenant-phone-only")
   authorization_flow = decision["scenarios"] if topic == "authorization" else []
   if not set(authorization_flow) <= catalog.keys():
