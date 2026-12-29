@@ -14,6 +14,9 @@ import me.chanjar.weixin.cp.bean.oa.doc.*;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.File;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
@@ -501,5 +504,45 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     request.addProperty("docid", docId);
     String url = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_DOCUMENT_GET);
     return WxCpDocDocumentGetResult.fromJson(this.cpService.post(url, request.toString()));
+  }
+
+  @Override
+  public WxCpDocSmartSheetWebhookResult smartSheetWebhookAddRecords(
+      String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(webhookUrl)) {
+      throw new IllegalArgumentException("webhookUrl 不能为空");
+    }
+    String trimmedUrl = webhookUrl.trim();
+    if (!trimmedUrl.startsWith("https://") && !trimmedUrl.startsWith("http://")) {
+      throw new IllegalArgumentException("webhookUrl 格式不合法");
+    }
+    if (request == null || request.getAddRecords() == null || request.getAddRecords().isEmpty()) {
+      throw new IllegalArgumentException("add_records 不能为空");
+    }
+    try {
+      String responseContent = this.cpService.postWithoutToken(trimmedUrl, request.toJson());
+      return WxCpDocSmartSheetWebhookResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public WxCpDocSmartSheetWebhookResult smartSheetWebhookAddRecordsByKey(
+      String key, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(key)) {
+      throw new IllegalArgumentException("webhook key 不能为空");
+    }
+    String encodedKey;
+    try {
+      encodedKey = URLEncoder.encode(key.trim(), StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException("UTF-8 编码不可用", e);
+    }
+    String baseUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_SMARTSHEET_WEBHOOK);
+    String webhookUrl = baseUrl + (baseUrl.contains("?") ? "&" : "?") + "key=" + encodedKey;
+    return smartSheetWebhookAddRecords(webhookUrl, request);
   }
 }

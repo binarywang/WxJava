@@ -1106,6 +1106,12 @@ public interface WxCpApiPathConsts {
     String WEDOC_SMARTSHEET_ADD_RECORDS = "/cgi-bin/wedoc/smartsheet/add_records";
 
     /**
+     * 智能表格工作表 Webhook 添加记录（无 access_token，按工作表 Webhook 地址调用）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101240
+     */
+    String WEDOC_SMARTSHEET_WEBHOOK = "/cgi-bin/wedoc/smartsheet/webhook";
+
+    /**
      * The constant WEDOC_SMARTSHEET_DELETE_RECORDS.
      */
     String WEDOC_SMARTSHEET_DELETE_RECORDS = "/cgi-bin/wedoc/smartsheet/delete_records";
