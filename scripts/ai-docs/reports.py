@@ -6,11 +6,11 @@ import xml.etree.ElementTree as ET
 if __package__:
   from .doctor import owner_build
   from .gradle_catalog import SETTINGS, gradle_directories
-  from .templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
+  from .templates import STARTER_METHOD, STARTER_TEST, template_spec
 else:
   from doctor import owner_build
   from gradle_catalog import SETTINGS, gradle_directories
-  from templates import STARTER_METHOD, STARTER_TEST, TEMPLATES
+  from templates import STARTER_METHOD, STARTER_TEST, template_spec
 
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
@@ -209,7 +209,7 @@ def flow_result(project, flow, matches, step_sources, shared_timestamp):
   folder = flow["module"] / "src/main/java" / flow["package"].replace(".", "/")
   for scenario, files in step_sources.items():
     sources.update(files)
-    stem = TEMPLATES[scenario][1]
+    stem = template_spec(scenario, step_sources).stem
     for role in ("Controller", "Service"):
       sources.add(folder / (stem + role + ".java"))
   execution, methods = latest_result(project, matches, sources, shared_timestamp)
@@ -266,7 +266,9 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     review = steps[0]["review"]
     review["flowTest"] = result
     if result["execution"]["status"] != "passed":
-      if steps[0]["scenario"] == "miniapp-login":
+      if steps[0]["scenario"] == "multi-tenant":
+        review["pending"].append("核对多租户登录到手机号绑定的流程测试。另验跨租户请求、绑定变更和线程清理")
+      elif steps[0]["scenario"] == "miniapp-login":
         review["pending"].append("核对登录到手机号绑定的完整流程测试。自定义实现需另验会话失效和跨应用绑定")
       else:
         review["pending"].append("核对回调到消息发送的完整流程测试。自定义实现需另验重复回调和发送失败")

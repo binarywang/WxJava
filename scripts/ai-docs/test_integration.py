@@ -413,6 +413,34 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaisesRegex(ValueError, "Java 包名"):
       compose(ROOT, ["miniapp-login"], "config", java_package="com.shop")
 
+  def test_tenant_flow_tracks_the_selected_phone_sources(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      pair = ["multi-tenant", "miniapp-phone"]
+      export_template(compose(ROOT, pair, maven_sdk="4.8.7.B"), project)
+      test = project / "src/test/java/example/wxjava/MultiTenantLoginPhoneTest.java"
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
+      self.assertEqual(len(methods), 4)
+      xml = project / "target/surefire-reports/TEST-Flow.xml"
+      xml.parent.mkdir(parents=True)
+      rows = "".join(f'<testcase classname="example.wxjava.MultiTenantLoginPhoneTest" name="{name}"/>'
+                     for name in methods)
+      xml.write_text("<testsuite>" + rows + "</testsuite>")
+
+      def review():
+        result = plan(ROOT, project, None, "多个小程序登录并绑定手机号", {}, review=True)
+        login, phone = result["steps"]
+        self.assertEqual(login["template"]["scenarios"], pair)
+        self.assertNotIn("flowTest", phone["review"])
+        self.assertIn("多租户登录到手机号绑定", handoff(result)["markdown"])
+        return login["review"]["flowTest"]["execution"]["status"]
+
+      self.assertEqual(review(), "passed")
+      service = project / "src/main/java/example/wxjava/MultiTenantPhoneService.java"
+      later = xml.stat().st_mtime_ns + 1000000000
+      os.utime(service, ns=(later, later))
+      self.assertEqual(review(), "stale")
+
   def test_relocated_flow_only_accepts_current_package_reports(self):
     with tempfile.TemporaryDirectory() as tmp:
       app = Path(tmp) / "test"
@@ -1501,6 +1529,8 @@ class AccountTrial {{
         self.assertIn("WxMaMultiServices", files["MultiTenantPhoneService.java"])
         self.assertNotIn("MiniappPhoneService.java", files)
         self.assertIn("org.junit.jupiter", files["MultiTenantPhoneTest.java"])
+        self.assertIn("org.junit.jupiter", files["MultiTenantLoginPhoneTest.java"])
+        self.assertNotIn("MiniappLoginPhoneTest.java", files)
         self.assertIn("MultiTenantPhoneService.Bindings", files["WxJavaStarterTest.java"])
         self.assertNotIn("MiniappPhoneService", files["WxJavaStarterTest.java"])
         self.assertIn("verifiedIdentity", result["integration"]["miniapp-phone"])

@@ -103,6 +103,8 @@ python3 -B scripts/ai-docs/wxjava.py template multi-tenant miniapp-phone \
 mvn -f target/tenant-phone/pom.xml test
 ```
 
+组合导出的 [MultiTenantLoginPhoneTest](flows/MultiTenantLoginPhoneTest.java) 读取登录响应中的令牌，再由测试会话表还原 `verifiedIdentity`。可信路由独立提供 `verifiedTenant`。运行时检查跨租户拒绝、AppID 变化、兑换期间绑定变更，以及 SDK 异常后同一线程服务下一租户的结果。用项目实际的路由、鉴权和数据库事务复验这四种情况。
+
 已有多租户登录时，只导出手机号接口，保留现有登录路由和会话实现。下面的工程只需要补齐业务侧的身份信息和 `Bindings`，测试使用模拟实现。
 
 ```sh

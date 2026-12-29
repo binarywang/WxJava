@@ -14,6 +14,8 @@
 
 使用[多租户登录](scenarios/multi-tenant.md)时，登录会话绑定租户、AppID 和 OpenID。手机号请求从可信路由取得租户，核对会话后重新选取服务。构造 `MultiTenantPhone` 时，Spring Boot 和 Solon 多账号项目传入 `tenants::getWxMaService`，原生 SDK 的服务端租户映射传入 `services::get`。检查实际 AppID 和当前用户的绑定，全部匹配后再把所选服务、授权码和 OpenID 交给[手机号示例](scenarios/miniapp-phone.md)。顶层请求在 `finally` 中执行 `WxMaConfigHolder.remove()`，包括提前返回和异常分支。
 
+Spring MVC 项目可以[组合导出多租户模板](templates/README.md#多租户登录后绑定手机号)。登录后租户对应的 AppID 被替换，手机号请求应在兑换前返回 409。若兑换期间用户的绑定被更换，在 `Bindings.bindIfCurrent` 中复核并返回冲突，保留最新绑定。检查 `review.flowTest` 时使用多租户工程自己的测试报告。
+
 参照[多租户绑定代码](examples/miniapp-login/MultiTenantPhone.java)、[独立服务验收](examples/miniapp-login/TenantFlowChecks.java)和[共享模式测试](examples/miniapp-login/MultiTenantPhoneTest.java)，让两个应用返回相同 OpenID。拿 north 的会话请求 south 时，应在兑换授权码前拒绝，两个租户的绑定都不变。随后在同一线程用 south 的合法会话请求，确认只对 south 生效。
 
 ## 小程序登录后支付

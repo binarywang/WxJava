@@ -108,7 +108,7 @@ PYTHONPATH=scripts/ai-docs python3 -B -m unittest test_integration.IntegrationTe
 
 ## 独立 Maven 工程回归
 
-索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，运行全部单账号模板的 MockMvc 测试、[登录到手机号绑定](templates/flows/MiniappLoginPhoneTest.java)的 4 个流程测试、[支付回调](templates/flows/PaidMiniappMessageTest.java)和[退款回调](templates/flows/RefundMiniappMessageTest.java)到小程序通知的各 4 个流程测试及多租户登录与手机号绑定的 6 个 MockMvc 测试，按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
+索引生成后执行 `python3 -B scripts/ai-docs/check_standalone.py`。设置 `JAVA_HOME` 和 `JAVA17_HOME`，默认使用 Maven Wrapper，也可设 `MVN=mvn`。脚本用 WxJava 4.8.7.B 分别验证 Spring Boot 2 和 3，每个版本各用 TestNG 和 JUnit 5 验证。每组分别导出单账号和多租户工程，运行全部单账号模板的 MockMvc 测试、[登录到手机号绑定](templates/flows/MiniappLoginPhoneTest.java)的 4 个流程测试、[支付回调](templates/flows/PaidMiniappMessageTest.java)和[退款回调](templates/flows/RefundMiniappMessageTest.java)到小程序通知的各 4 个流程测试。多租户登录与手机号绑定包含 6 个独立接口测试和 4 个[跨租户流程测试](templates/flows/MultiTenantLoginPhoneTest.java)。脚本按场景核对 Surefire 报告与模板中的测试数量，并检查实际 JAR、Java 字节码目标和接入检查结果。
 
 第三个工程用 `--miniapp-mode multi` 单独导出手机号接口，运行 3 个 MockMvc 测试。脚本再用 Maven 导出的测试 classpath 自动选择 SDK 版本、账号模式和测试框架，逐文件对比两次导出的内容，并分别[预检三个工程](templates/README.md#用业务项目的依赖预检)。已有缓存时加 `--offline`，只验证一种框架时加 `--test-framework junit5` 或 `--test-framework testng`。应用项目的依赖、构建及运行时行为需要独立验证。
 
