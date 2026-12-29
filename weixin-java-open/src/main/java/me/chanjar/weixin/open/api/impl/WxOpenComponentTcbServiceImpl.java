@@ -5,6 +5,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbDbService;
+import me.chanjar.weixin.open.api.WxOpenComponentTcbFileService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
@@ -34,11 +35,13 @@ public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService 
   private final WxOpenComponentService wxOpenComponentService;
   private final WxOpenComponentTcbScfService scfService;
   private final WxOpenComponentTcbDbService dbService;
+  private final WxOpenComponentTcbFileService fileService;
 
   public WxOpenComponentTcbServiceImpl(WxOpenComponentService wxOpenComponentService) {
     this.wxOpenComponentService = wxOpenComponentService;
     this.scfService = new WxOpenComponentTcbScfServiceImpl(wxOpenComponentService);
     this.dbService = new WxOpenComponentTcbDbServiceImpl(wxOpenComponentService);
+    this.fileService = new WxOpenComponentTcbFileServiceImpl(wxOpenComponentService);
   }
 
   @Override
@@ -49,6 +52,11 @@ public class WxOpenComponentTcbServiceImpl implements WxOpenComponentTcbService 
   @Override
   public WxOpenComponentTcbDbService getDbService() {
     return dbService;
+  }
+
+  @Override
+  public WxOpenComponentTcbFileService getFileService() {
+    return fileService;
   }
 
   @Override

@@ -229,4 +229,13 @@ public interface WxOpenComponentTcbService {
   default WxOpenComponentTcbDbService getDbService() {
     throw new UnsupportedOperationException("当前服务实现不支持数据库批量管理服务");
   }
+
+  /**
+   * 获取第三方平台批量代云开发文件存储管理服务.
+   *
+   * @return 文件存储批量管理服务
+   */
+  default WxOpenComponentTcbFileService getFileService() {
+    throw new UnsupportedOperationException("当前服务实现不支持文件存储批量管理服务");
+  }
 }
