@@ -861,8 +861,12 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   public WxCpCustomerAcquisitionCustomerList customerAcquisitionCustomer(String linkId, Integer limit, String cursor) throws WxErrorException {
     JsonObject o = new JsonObject();
     o.addProperty("link_id", linkId);
-    o.addProperty("limit", limit);
-    o.addProperty("cursor", cursor);
+    if (limit != null) {
+      o.addProperty("limit", limit);
+    }
+    if (cursor != null) {
+      o.addProperty("cursor", cursor);
+    }
 
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_CUSTOMER);
     return WxCpCustomerAcquisitionCustomerList.fromJson(this.mainService.post(url, o));

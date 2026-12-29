@@ -104,4 +104,21 @@ public class WxCpCustomerAcquisitionLinkTest {
       json("{\"link_id\":\"link\"}"))).thenReturn("{\"errcode\":0}");
     assertEquals(service.customerAcquisitionLinkDelete("link").getErrcode().longValue(), 0L);
   }
+
+  @Test
+  public void customerAcquisitionCustomer() throws Exception {
+    String url = HOST + "/cgi-bin/externalcontact/customer_acquisition/customer";
+    when(cp.post(url, json("{\"link_id\":\"link\"}"))).thenReturn(
+      "{\"customer_list\":[{\"external_userid\":\"e\",\"userid\":\"u\","
+      + "\"chat_status\":2,\"state\":\"source\"}],\"next_cursor\":\"02\"}");
+    WxCpCustomerAcquisitionCustomerList first = service.customerAcquisitionCustomer("link", null, null);
+    WxCpCustomerAcquisitionCustomerList.Customer customer = first.getCustomerList().get(0);
+    assertEquals(customer.getChatStatus().intValue(), 2);
+    assertEquals(customer.getUserid(), "u");
+    assertEquals(customer.getExternalUserid(), "e");
+    assertEquals(customer.getState(), "source");
+    when(cp.post(url, json("{\"link_id\":\"link\",\"limit\":1000,\"cursor\":\"02\"}")))
+      .thenReturn("{\"customer_list\":[]}");
+    assertTrue(service.customerAcquisitionCustomer("link", 1000, first.getNextCursor()).getCustomerList().isEmpty());
+  }
 }
