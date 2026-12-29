@@ -163,6 +163,28 @@ def message_terms(text):
   return text
 
 
+def cp_login_message_terms(text):
+  """Recognize member delivery only when the intended login product is unambiguous."""
+  login = "企业微信网页授权"
+  if login not in text:
+    return text, False
+  send = (r"(?:(?:给|向)(?:当前)?(?:登录)?(?:员工|成员|用户))?(?:发送|推送|发)(?:企业微信|企微)?应用消息"
+          r"|(?:给|向)(?:员工|成员)(?:发送|推送|发)通知")
+  reuse = rf"(?:已有{login}|{login}已(?:接好|接入|实现))[，,]?(?:只需|只|仅)?(?:{send})"
+  follow = rf"{login}(?:成功)?[，,]?(?:后|并|然后|再|和|及)[，,]?再?"
+  scope = re.sub(r"(?:无需|不用|不要|不需要)(?:群发|广播|机器人)", "", text)
+  if re.search(follow + r".{0,8}群机器人", scope):
+    return text, {"question": "请确认先接入企业微信网页登录还是群机器人通知。",
+                  "candidates": ["cp-oauth", "cp-robot"]}
+  if ("应用消息" in scope and re.search(r"客户群|外部联系人|群发|广播|@all|(?:全体|所有|全部)(?:员工|成员|用户)", scope)):
+    return text, {"question": "应用消息示例仅向单个企业成员发送，请先确认收件人范围。",
+                  "candidates": ["cp-oauth", "cp-message"]}
+  text, reused = re.subn(reuse, "企业微信应用消息", text)
+  if reused or re.search(r"(?:不要|不用|无需|不需要|已有)" + login + r"|还是|或者", text):
+    return text, False
+  return text, bool(re.search(follow + rf"(?:{send}|(?:企业微信|企微)?应用消息)", text))
+
+
 def web_login_terms(text):
   """Resolve the client before interpreting a scope shared by MP and CP."""
   def entry(match):
@@ -435,6 +457,9 @@ def search(query, root=ROOT):
             "candidates": ["miniapp-login", "miniapp-phone"]}
   original, web_conflict = web_payment_terms(original)
   original = identity_terms(web_login_terms(message_terms(original)))
+  original, cp_flow = cp_login_message_terms(original)
+  if isinstance(cp_flow, dict):
+    return cp_flow
   original = re.sub(r"(公众号网页授权(?:后|并))(?=支付)", r"\1jsapi", original)
   if root != ROOT and "snsapibase" in original:
     # Older catalogs treated the shared scope as a unique MP alias.
@@ -516,6 +541,10 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if cp_flow:
+    if not {"cp-oauth", "cp-message"} <= {item["id"] for item in data["capabilities"]}:
+      raise ValueError("所选版本缺少企业微信网页授权或应用消息指南，请核对实际 JAR")
+    keys.update(("cp-oauth", "cp-message"))
   if "open-authorize" in keys and re.search(r"事件|推送|取消授权|撤权|verifyticket|updateauthorized|unauthorized", original):
     raise ValueError("请按开放平台事件流程验签和处理推送，浏览器授权回调模板不接收平台事件，避免重复换码")
   if ("pay-transfer" in keys and re.search(r"旧版|批量|企业付款|佣金|授权|免确认|无需确认|撤销|回调|afterauthorization|withauthorization", original)):
@@ -625,6 +654,9 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  if cp_flow and keys == {"cp-oauth", "cp-message"}:
+    result["matches"].sort(key=lambda row: row["id"] == "cp-message")
+    result.update(topic="login", answers={"entry": "enterprise-message"})
   if "open-authorize" in keys and re.search(r"(?:第三方平台|代运营)授权(?:成功)?(?:后|并|再|然后)", original):
     for product, operations in (("mp", {"open-mp"}), ("miniapp", {"open-miniapp"}), ("both", {"open-mp", "open-miniapp"})):
       if keys == {"open-authorize"} | operations:

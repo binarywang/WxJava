@@ -313,6 +313,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     self.assertTrue(any("verifiedIdentity" in f["content"] for f in export["files"] if f["role"] == "controller"))
     self.assertFalse(any("MiniappPhoneService" in f["content"] for f in export["files"]))
     self.assertTrue(any(f["path"].endswith("/MultiTenantLoginPhoneTest.java") for f in export["files"]))
+    cp = await self.call(session, "search_capability", query="企业微信网页授权后发送应用消息")
+    self.assertEqual([item["id"] for item in cp["matches"]], ["cp-oauth", "cp-message"])
+    combined = await self.call(session, "plan_integration", topic=cp["topic"], answers=cp["answers"])
+    pair = combined["steps"][0]["template"]["scenarios"]
+    tests = await self.call(session, "get_example", scenario=pair[0], include_scenarios=pair[1:], template="test")
+    self.assertTrue(any(row["path"].endswith("/CpOauthMessageTest.java") for row in tests["files"]))
     scope = await self.call(session, "search_capability", query="snsapi_base")
     self.assertEqual(set(scope["candidates"]), {"mp-oauth", "cp-oauth"})
     for phrase, expected in (("微信内 H5 登录", "mp-oauth"), ("企业微信内 H5 登录 snsapi_base", "cp-oauth")):

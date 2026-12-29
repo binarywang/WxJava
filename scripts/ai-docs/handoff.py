@@ -226,7 +226,9 @@ def handoff(result, *, env_checklist=False):
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")
       if "flowTest" in review:
         flow = review["flowTest"]
-        if step["scenario"] == "multi-tenant":
+        if step["scenario"] == "cp-oauth":
+          label, cases = "企业微信网页授权到应用消息发送", "跨会话授权、应用切换和重复发送"
+        elif step["scenario"] == "multi-tenant":
           label, cases = "多租户登录到手机号绑定", "跨租户请求、绑定变更和线程清理"
         elif step["scenario"] == "miniapp-login":
           label, cases = "登录到手机号绑定", "会话失效、跨应用绑定和授权码过期"

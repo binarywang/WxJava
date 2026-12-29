@@ -924,6 +924,37 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(topic=topic), self.assertRaises(ValueError):
         plan(ROOT, None, None, topic, {})
 
+  def test_cp_login_and_message_share_one_application(self):
+    answers = {"entry": "enterprise-message"}
+    pair = ["cp-oauth", "cp-message"]
+    for phrase in ("企业微信网页授权后发送应用消息", "企微登录后给员工发应用消息",
+                   "企业微信内 H5 登录成功后，向当前成员推送应用消息", "企业微信登录后给员工发通知",
+                   "企微登录后给当前用户发送应用消息", "企业微信登录后发送应用消息，不要群发"):
+      result = plan(ROOT, None, None, phrase, {})
+      self.assertEqual(result, plan(ROOT, None, None, "login", answers))
+      self.assertEqual([step["scenario"] for step in result["steps"]], pair)
+      self.assertEqual(result["steps"][0]["template"]["scenarios"], pair)
+      self.assertEqual([dep["artifact"] for dep in result["dependencies"]], ["weixin-java-cp"])
+      self.assertIn("只通知本人", handoff(result)["markdown"])
+    for phrase, expected in (("企业微信登录后无需发送应用消息", "cp-oauth"),
+                             ("已有企业微信登录，只发应用消息", "cp-message"),
+                             ("企微登录已接好，只发送应用消息", "cp-message")):
+      step, = plan(ROOT, None, None, phrase, {})["steps"]
+      self.assertEqual(step["scenario"], expected)
+    for phrase in ("企业微信登录后发群机器人消息", "企微登录后发送应用消息和小程序订阅消息",
+                   "企微登录后发送应用消息到客户群", "企业微信网页登录后发送应用消息给所有员工"):
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["status"], "question")
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "docs/ai").mkdir(parents=True)
+      file = Path("docs/ai/capabilities.json")
+      data = json.loads((ROOT / file).read_text())
+      data["capabilities"] = [item for item in data["capabilities"] if item["id"] != "cp-message"]
+      (root / file).write_text(json.dumps(data))
+      for topic, choices in (("企业微信网页授权后发送应用消息", {}), ("login", answers)):
+        with self.assertRaisesRegex(ValueError, "缺少企业微信"):
+          plan(root, None, None, topic, choices)
+
   def test_cp_robot_text_routing(self):
     for topic in ("企微群机器人", "企业微信群通知", "企微群 Webhook", "企业微信机器人 webhook", "给企微群发通知"):
       with self.subTest(topic=topic):

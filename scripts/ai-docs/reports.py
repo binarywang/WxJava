@@ -266,7 +266,9 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
     review = steps[0]["review"]
     review["flowTest"] = result
     if result["execution"]["status"] != "passed":
-      if steps[0]["scenario"] == "multi-tenant":
+      if steps[0]["scenario"] == "cp-oauth":
+        review["pending"].append("核对企业微信网页登录到应用消息发送的流程测试。另验事件权限、应用切换和超时去重")
+      elif steps[0]["scenario"] == "multi-tenant":
         review["pending"].append("核对多租户登录到手机号绑定的流程测试。另验跨租户请求、绑定变更和线程清理")
       elif steps[0]["scenario"] == "miniapp-login":
         review["pending"].append("核对登录到手机号绑定的完整流程测试。自定义实现需另验会话失效和跨应用绑定")

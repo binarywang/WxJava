@@ -9,6 +9,7 @@ else:
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
 
 FLOW_TESTS = (
+  ({"cp-oauth", "cp-message"}, "CpOauthMessageTest.java"),
   ({"multi-tenant", "miniapp-phone"}, "MultiTenantLoginPhoneTest.java"),
   ({"miniapp-login", "miniapp-phone"}, "MiniappLoginPhoneTest.java"),
   ({"pay-notify", "miniapp-subscribe"}, "PaidMiniappMessageTest.java"),

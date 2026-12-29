@@ -42,6 +42,8 @@ MCP 的 `plan_integration` 可传同一句需求和空的 `answers`，也可传 
 
 ### 网页登录先确认打开页面的客户端
 
+需要登录后向企业成员发通知时，使用[企业微信网页授权后发送应用消息](workflows.md#企业微信网页授权后发送应用消息)。MCP 的 `plan_integration` 可传 `{"topic":"login","answers":{"entry":"enterprise-message"}}`。按 `template.scenarios` 将 `cp-oauth` 和 `cp-message` 一起导出。已有登录时，只选 `cp-message`。
+
 把“微信内 H5 登录”或“企业微信内 H5 登录”传给 `plan` 或 MCP 的 `plan_integration`。前者选择[公众号网页授权](scenarios/mp-oauth.md)，后者选择[企业微信网页授权](scenarios/cp-oauth.md)。仅提供 `snsapi_base` 或“H5 登录”时，先确认入口。两个 SDK 都使用这一授权范围。
 
 公众号示例只用 OpenID 建立业务会话。涉及头像、昵称等用户资料时另行确认授权需求。只说“微信扫码登录”时，按 `login` 向导的 `entry` 选项确认实际入口。
@@ -933,7 +935,7 @@ mvn -f "$app/pom.xml" test &&
 
 MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。完整方案的 `reportsAfterMs` 回显起点。测试类、已匹配方法、参考流程和 Starter 报告须晚于该毫秒，并满足下面的文件时效检查。未传时继续审查历史记录。增量比较时两次都启用此选项，每次测试前重新取值。快照只记录是否启用，不保存具体时间。
 
-审查[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)、[单账号小程序登录后绑定手机号](workflows.md#小程序登录后绑定手机号)或[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，仍需另验实际鉴权、数据库事务或后台消费者。
+审查[企业微信网页登录后发送应用消息](workflows.md#企业微信网页授权后发送应用消息)、[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)、[单账号小程序登录后绑定手机号](workflows.md#小程序登录后绑定手机号)或[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，仍需另验实际鉴权、数据库事务或后台消费者。
 
 - `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。支持[自定义业务包名](templates/README.md#使用业务项目包名)，按源码目录与实际全限定类名匹配。启动模块内存在多份同名流程测试时，`fixture` 为 `ambiguous`，需人工确认。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
 - `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。任一步的 Controller、Service 更新后都要重新测试。

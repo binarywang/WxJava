@@ -461,6 +461,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     payment_flow = decision["scenarios"]
     if not set(payment_flow) <= catalog.keys():
       raise ValueError("所选版本缺少商户回调或用户消息指南，请核对实际 JAR，勿自动替换接收产品")
+  if topic == "login" and answers.get("entry") == "enterprise-message" and not set(decision["scenarios"]) <= catalog.keys():
+    raise ValueError("所选版本缺少企业微信网页授权或应用消息指南，请核对实际 JAR")
   if tenant_phone and not {"multi-tenant", "miniapp-phone"} <= catalog.keys():
     raise ValueError("所选版本未匹配完整的多租户登录和手机号指南，请核对两个场景和实际 JAR")
   diagnosis = diagnose(project, root) if project else {"projects": []}
@@ -610,8 +612,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       package = evidence.get("packageSelection", {}).get("javaPackage")
       if package:
         step["template"]["javaPackage"] = package
-      if (selection in (["miniapp-login", "miniapp-phone"], ["multi-tenant", "miniapp-phone"])
-          and all(key in specs for key in selection)):
+      if topic == "login" and len(selection) > 1 and all(key in specs for key in selection):
         step["template"]["scenarios"] = selection
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow

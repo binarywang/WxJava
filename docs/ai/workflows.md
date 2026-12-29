@@ -78,6 +78,20 @@ mvn -f target/refund-message/pom.xml test &&
 
 交付清单应显示参考流程测试 `passed`，可确认通过 4/4 个方法。核对支付流程时把需求换成“处理支付回调后发送小程序订阅消息”，项目目录改成 `target/payment-message`，并在支付工程测试前重新记录时间。单独审查一个场景不会生成组合流程结论。详见[核对测试执行记录](onboarding.md#核对测试执行记录)。
 
+## 企业微信网页授权后发送应用消息
+
+适用于员工在企业微信内登录业务系统，再由有权限的操作人触发一条已有的成员通知。两个入口共用同一企业、同一自建应用的 `WxCpService`。若已接入登录，仅导出 `cp-message`，复用现有业务会话。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '企业微信网页授权后发送应用消息'
+python3 -B scripts/ai-docs/wxjava.py template cp-oauth cp-message --maven-sdk 4.8.7.B --dest target/cp-login-message
+mvn -f target/cp-login-message/pom.xml test
+```
+
+1. 用[网页授权](scenarios/cp-oauth.md)建立登录态。`Sessions` 按企业、应用和原浏览器会话原子消费一次性 state，核实成员身份与访问权限后轮换会话。回调只完成登录并跳转。将已认证的业务用户映射为 `Principal`。
+2. 操作人通过 `POST /wechat/cp/events/{eventId}/send` 触发[应用消息](scenarios/cp-message.md)。`Deliveries.claim` 核对操作人、企业、应用和事件权限，原子领取待发事件。收件人和正文都从服务端读取，拒绝广播。示例模拟有权代发的操作人。若只通知本人，在领取事件的事务内核对收件人的 UserID 与本次登录在该企业和应用下绑定的 UserID 一致。用他人的事件 ID 请求时应返回 409，且不调用发送接口。
+3. 202 表示接口已受理。遇到发送超时，先持久化 `UNKNOWN` 并核查结果，重复请求不能再次领取同一事件。用 [CpOauthMessageTest](templates/flows/CpOauthMessageTest.java) 核对跨浏览器回调、应用切换、重复请求和超时。测试以单浏览器内存状态模拟认证，另用实际会话组件验证过期、轮换和跨节点并发消费。
+
 ## 支付成功后发送企业微信通知
 
 [支付回调](scenarios/pay-notify.md)和查单共用状态转换，在同一事务保存入账记录与待通知任务。以商户、订单和事件类型强制唯一。提交后由后台任务按职责映射企业成员，发送[应用消息](scenarios/cp-message.md)。通知失败只重试消息，不回滚支付。模拟回调重投和通知超时，断言一条入账记录、一条逻辑通知任务，并核对外部发送可能重复的处理策略。
