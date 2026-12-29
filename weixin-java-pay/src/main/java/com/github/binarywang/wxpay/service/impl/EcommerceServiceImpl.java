@@ -16,6 +16,7 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.EcommerceService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
+import com.github.binarywang.wxpay.v3.auth.Verifier;
 import com.github.binarywang.wxpay.v3.util.AesUtils;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.common.base.CaseFormat;
@@ -33,10 +34,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.cert.X509Certificate;
 import java.util.*;
 
 @RequiredArgsConstructor
@@ -270,6 +275,49 @@ public class EcommerceServiceImpl implements EcommerceService {
   }
 
   @Override
+  public AbnormalRefundResult applyAbnormalRefund(String refundId, AbnormalRefundRequest request) throws WxPayException {
+    if (StringUtils.isBlank(refundId) || refundId.length() > 32 || ".".equals(refundId) || "..".equals(refundId)) {
+      throw new WxPayException("refundId不能为空且长度不能超过32");
+    }
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getOutRefundNo(), request.getType())) {
+      throw new WxPayException("发起异常退款必填参数不能为空");
+    }
+    if (!StringUtils.equalsAny(request.getType(), "USER_BANK_CARD", "MERCHANT_BANK_CARD")) {
+      throw new WxPayException("不支持的异常退款处理方式: " + request.getType());
+    }
+    if ("USER_BANK_CARD".equals(request.getType()) && StringUtils.isAnyBlank(
+      request.getBankType(), request.getBankAccount(), request.getRealName())) {
+      throw new WxPayException("退款到用户银行卡时 bankType、bankAccount 和 realName 不能为空");
+    }
+    AbnormalRefundRequest payload = AbnormalRefundRequest.newBuilder()
+      .subMchid(request.getSubMchid())
+      .outRefundNo(request.getOutRefundNo())
+      .type(request.getType())
+      .bankType(StringUtils.trimToNull(request.getBankType()))
+      .bankAccount(StringUtils.trimToNull(request.getBankAccount()))
+      .realName(StringUtils.trimToNull(request.getRealName()))
+      .build();
+    if (payload.getBankAccount() != null || payload.getRealName() != null) {
+      Verifier verifier = this.payService.getConfig().getVerifier();
+      X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+      if (certificate == null) {
+        throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+      }
+      RsaCryptoUtil.encryptFields(payload, certificate);
+    }
+    String encodedRefundId;
+    try {
+      encodedRefundId = URLEncoder.encode(refundId, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+    String url = String.format("%s/v3/ecommerce/refunds/%s/apply-abnormal-refund",
+      this.payService.getPayBaseUrl(), encodedRefundId);
+    String response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
+    return GSON.fromJson(response, AbnormalRefundResult.class);
+  }
+
+  @Override
   public RefundNotifyResult parseRefundNotifyResult(String notifyData, SignatureHeader header) throws WxPayException {
     if (Objects.nonNull(header) && !payService.verifyNotifySign(header, notifyData)) {
       throw new WxPayException("非法请求，头部信息验证失败");
@@ -358,6 +406,50 @@ public class EcommerceServiceImpl implements EcommerceService {
     String url = String.format("%s/v3/ecommerce/fund/balance-withdraw/out-request-no/%s?sub_mchid=%s", this.payService.getPayBaseUrl(), outRequestNo, subMchid);
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, SubDayEndBalanceWithdrawStatusResult.class);
+  }
+
+  @Override
+  public PlatDayEndBalanceWithdrawResult platDayEndBalanceWithdraw(PlatDayEndBalanceWithdrawRequest request)
+    throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getOutRequestNo(),
+      request.getCalculateAmountType())) {
+      throw new WxPayException("日终余额预约提现必填参数不能为空");
+    }
+    if (!StringUtils.equalsAny(request.getCalculateAmountType(), "ONLY_DAY_END_BALANCE", "ALLOW_CURRENT_BALANCE")) {
+      throw new WxPayException("不支持的计算提现金额方式: " + request.getCalculateAmountType());
+    }
+    if (request.getReserveAmount() != null && request.getReserveAmount() < 0) {
+      throw new WxPayException("留存额不能为负数");
+    }
+    if (StringUtils.isNotBlank(request.getNotifyUrl())
+      && (!request.getNotifyUrl().startsWith("https://") || request.getNotifyUrl().contains("?"))) {
+      throw new WxPayException("提现结果通知地址必须为HTTPS且不能携带URL参数");
+    }
+    String url = String.format("%s/v3/platsolution/ecommerce/withdraw/day-end-balance-withdraw",
+      this.payService.getPayBaseUrl());
+    String response = this.payService.postV3(url, GSON.toJson(request));
+    return GSON.fromJson(response, PlatDayEndBalanceWithdrawResult.class);
+  }
+
+  @Override
+  public PlatDayEndBalanceWithdrawResult queryPlatDayEndBalanceWithdraw(String subMchid, String outRequestNo)
+    throws WxPayException {
+    if (StringUtils.isAnyBlank(subMchid, outRequestNo) || ".".equals(outRequestNo) || "..".equals(outRequestNo)) {
+      throw new WxPayException("subMchid和outRequestNo不能为空");
+    }
+    String encodedOutRequestNo;
+    String encodedSubMchid;
+    try {
+      encodedOutRequestNo = URLEncoder.encode(outRequestNo, StandardCharsets.UTF_8.name()).replace("+", "%20");
+      encodedSubMchid = URLEncoder.encode(subMchid, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+    String url = String.format(
+      "%s/v3/platsolution/ecommerce/withdraw/day-end-balance-withdraw/out-request-no/%s?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodedOutRequestNo, encodedSubMchid);
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, PlatDayEndBalanceWithdrawResult.class);
   }
 
   @Override

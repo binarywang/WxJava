@@ -536,6 +536,22 @@ public interface EcommerceService {
 
   /**
    * <pre>
+   * 发起异常退款 API
+   * 提交退款申请后，查询退款确认状态为退款异常时，可调用此接口发起异常退款处理（支持退款至用户银行卡或退款至交易商户银行账户）。
+   * 若退款至用户银行卡（USER_BANK_CARD），bankType、bankAccount、realName 为必填，SDK 会自动对 bankAccount 和 realName 加密。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4015181616">发起异常退款</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/ecommerce/refunds/{refund_id}/apply-abnormal-refund
+   * </pre>
+   *
+   * @param refundId 微信支付退款单号，必填，长度不超过32
+   * @param request  异常退款请求参数
+   * @return 异常退款处理结果
+   * @throws WxPayException 参数校验失败、敏感字段加密失败或微信支付调用失败
+   */
+  AbnormalRefundResult applyAbnormalRefund(String refundId, AbnormalRefundRequest request) throws WxPayException;
+
+  /**
+   * <pre>
    * 退款通知回调数据处理
    * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012124635">接口文档</a>
    * </pre>
@@ -663,6 +679,36 @@ public interface EcommerceService {
    * @throws WxPayException the wx pay exception
    */
   SubDayEndBalanceWithdrawStatusResult querySubDayEndBalanceWithdraw(String subMchid, String outRequestNo) throws WxPayException;
+
+  /**
+   * <pre>
+   * 平台收付通-二级商户按日终余额预约提现API
+   * 对应新版平台收付通接口，支持 calculate_amount_type 与 reserve_amount 参数。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4013328143">二级商户按日终余额预约提现</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/platsolution/ecommerce/withdraw/day-end-balance-withdraw
+   * </pre>
+   *
+   * @param request 预约提现请求参数
+   * @return 预约提现申请结果
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  PlatDayEndBalanceWithdrawResult platDayEndBalanceWithdraw(PlatDayEndBalanceWithdrawRequest request) throws WxPayException;
+
+  /**
+   * <pre>
+   * 平台收付通-查询二级商户按日终余额预约提现状态API
+   * 可查询90日内发起的预约提现单据状态。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4013328163">查询二级商户按日终余额预约提现状态</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/platsolution/ecommerce/withdraw/day-end-balance-withdraw/out-request-no/{out_request_no}
+   * </pre>
+   *
+   * @param subMchid     二级商户号，必填
+   * @param outRequestNo 商户提现单号，必填
+   * @return 预约提现状态结果
+   * @throws WxPayException 参数校验失败或微信支付调用失败
+   */
+  PlatDayEndBalanceWithdrawResult queryPlatDayEndBalanceWithdraw(String subMchid, String outRequestNo)
+    throws WxPayException;
 
   /**
    * <pre>
