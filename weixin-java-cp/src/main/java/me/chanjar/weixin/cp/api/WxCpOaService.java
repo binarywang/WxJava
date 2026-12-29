@@ -338,4 +338,56 @@ public interface WxCpOaService {
    * @throws WxErrorException the wx error exception
    */
   void addCheckInUserFace(String userId, String userFace) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98041">创建打卡规则</a>。
+   * 企业可通过自建应用或授权的代开发应用，为企业添加打卡规则。
+   *
+   * @param request 打卡规则定义与生效配置（创建时groupid无需传入）
+   * @throws IllegalArgumentException 必填参数不符合要求
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void addCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供创建打卡规则接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98041">修改打卡规则</a>。
+   * 企业可通过自建应用或授权的代开发应用，修改该应用为企业创建的打卡规则（须传入groupid）。
+   *
+   * @param request 打卡规则定义与生效配置（须包含有效的groupid）
+   * @throws IllegalArgumentException 必填参数不符合要求
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void updateCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供修改打卡规则接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98041">清空打卡规则数组元素</a>。
+   * 企业可通过自建应用或授权的代开发应用，清空该应用为企业创建的打卡规则中的指定数组字段。
+   *
+   * @param groupId      打卡规则id
+   * @param clearFields  清空的字段标识列表：1-spe_workdays，2-spe_offdays，3-wifimac_infos，4-loc_infos
+   * @param effectiveNow 是否立即生效，传null则默认false
+   * @throws IllegalArgumentException 参数不符合要求
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void clearCheckinOptionArrayField(long groupId, List<Integer> clearFields, Boolean effectiveNow)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供清空打卡规则数组元素接口");
+  }
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98041">删除打卡规则</a>。
+   * 企业可通过自建应用或授权的代开发应用，删除该应用为企业创建的打卡规则。
+   *
+   * @param groupId      删除的打卡规则id
+   * @param effectiveNow 是否立即生效，传null则默认false
+   * @throws IllegalArgumentException groupId无效
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void delCheckinOption(long groupId, Boolean effectiveNow) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供删除打卡规则接口");
+  }
 }

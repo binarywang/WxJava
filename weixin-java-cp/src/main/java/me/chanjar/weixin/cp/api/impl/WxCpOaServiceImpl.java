@@ -417,4 +417,92 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CHECK_IN_USER_FACE);
     this.mainService.post(url, jsonObject.toString());
   }
+
+  private void validateCheckinOptionRequest(WxCpCheckinOptionRequest request, boolean requireGroupId) {
+    if (request == null || request.getGroup() == null) {
+      throw new IllegalArgumentException("打卡规则参数及group不能为空");
+    }
+    WxCpCheckinOptionRequest.CheckinGroup group = request.getGroup();
+    if (requireGroupId && (group.getGroupId() == null || group.getGroupId() <= 0)) {
+      throw new IllegalArgumentException("修改打卡规则时groupid必填且须大于0");
+    }
+    Integer groupType = group.getGroupType();
+    if (groupType == null || groupType < 1 || groupType > 3) {
+      throw new IllegalArgumentException("grouptype须为1、2或3");
+    }
+    if (StringUtils.isBlank(group.getGroupName()) || group.getGroupName().codePointCount(0, group.getGroupName().length()) > 40) {
+      throw new IllegalArgumentException("groupname不能为空且长度不能超过40字符");
+    }
+    if (!requireGroupId) {
+      WxCpCheckinOptionRequest.Range range = group.getRange();
+      boolean hasRange = range != null && ((range.getPartyId() != null && !range.getPartyId().isEmpty())
+        || (range.getUserId() != null && !range.getUserId().isEmpty())
+        || (range.getTagId() != null && !range.getTagId().isEmpty()));
+      if (!hasRange) {
+        throw new IllegalArgumentException("打卡范围range中party_id、userid、tagid不可同时为空");
+      }
+      boolean hasWifi = group.getWifiMacInfos() != null && !group.getWifiMacInfos().isEmpty();
+      boolean hasLoc = group.getLocInfos() != null && !group.getLocInfos().isEmpty();
+      if (!hasWifi && !hasLoc) {
+        throw new IllegalArgumentException("wifimac_infos与loc_infos不能同时为空");
+      }
+    }
+  }
+
+  @Override
+  public void addCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
+    validateCheckinOptionRequest(request, false);
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CHECKIN_OPTION);
+    this.mainService.post(url, request.toJson());
+  }
+
+  @Override
+  public void updateCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
+    validateCheckinOptionRequest(request, true);
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_CHECKIN_OPTION);
+    this.mainService.post(url, request.toJson());
+  }
+
+  @Override
+  public void clearCheckinOptionArrayField(long groupId, List<Integer> clearFields, Boolean effectiveNow)
+    throws WxErrorException {
+    if (groupId <= 0) {
+      throw new IllegalArgumentException("groupid须大于0");
+    }
+    if (clearFields == null || clearFields.isEmpty()) {
+      throw new IllegalArgumentException("clear_field不能为空");
+    }
+    JsonArray fields = new JsonArray();
+    for (Integer field : clearFields) {
+      if (field == null || field < 1 || field > 4) {
+        throw new IllegalArgumentException("clear_field元素须为1至4之间的整数");
+      }
+      fields.add(field);
+    }
+    if (clearFields.contains(3) && clearFields.contains(4)) {
+      throw new IllegalArgumentException("wifimac_infos(3)和loc_infos(4)不可同时清空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("groupid", groupId);
+    body.add("clear_field", fields);
+    if (effectiveNow != null) {
+      body.addProperty("effective_now", effectiveNow);
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(CLEAR_CHECKIN_OPTION_ARRAY_FIELD);
+    this.mainService.post(url, body.toString());
+  }
+
+  @Override
+  public void delCheckinOption(long groupId, Boolean effectiveNow) throws WxErrorException {
+    if (groupId <= 0) {
+      throw new IllegalArgumentException("groupid须大于0");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("groupid", groupId);
+    if (effectiveNow != null) {
+      body.addProperty("effective_now", effectiveNow);
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CHECKIN_OPTION);
+    this.mainService.post(url, body.toString());
+  }
 }

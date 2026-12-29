@@ -342,6 +342,14 @@ public interface WxCpApiPathConsts {
      * The constant ADD_CHECK_IN_USER_FACE.
      */
     String ADD_CHECK_IN_USER_FACE = "/cgi-bin/checkin/addcheckinuserface";
+    /** 创建打卡规则。 */
+    String ADD_CHECKIN_OPTION = "/cgi-bin/checkin/add_checkin_option";
+    /** 修改打卡规则。 */
+    String UPDATE_CHECKIN_OPTION = "/cgi-bin/checkin/update_checkin_option";
+    /** 清空打卡规则数组元素。 */
+    String CLEAR_CHECKIN_OPTION_ARRAY_FIELD = "/cgi-bin/checkin/clear_checkin_option_array_field";
+    /** 删除打卡规则。 */
+    String DEL_CHECKIN_OPTION = "/cgi-bin/checkin/del_checkin_option";
 
     /**
      * 审批
