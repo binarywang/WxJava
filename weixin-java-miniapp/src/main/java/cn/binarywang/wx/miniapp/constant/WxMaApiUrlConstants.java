@@ -1370,4 +1370,11 @@ public class WxMaApiUrlConstants {
     /** 搜一搜数据推送。 */
     String SUBMIT_PAGES_URL = "https://api.weixin.qq.com/wxa/search/wxaapi_submitpages";
   }
+
+  /** 小程序微信红包封面服务。 */
+  public interface RedPacketCover {
+    /** 获取微信红包封面领取链接。 */
+    String GET_RED_PACKET_COVER_URL =
+        "https://api.weixin.qq.com/redpacketcover/wxapp/cover_url/get_by_token";
+  }
 }

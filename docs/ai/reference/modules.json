@@ -153,6 +153,7 @@
     "cn.binarywang.wx.miniapp.api.WxMaPromotionService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaPromotionService.java",
     "cn.binarywang.wx.miniapp.api.WxMaQrcodeJumpService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaQrcodeJumpService.java",
     "cn.binarywang.wx.miniapp.api.WxMaQrcodeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaQrcodeService.java",
+    "cn.binarywang.wx.miniapp.api.WxMaRedPacketCoverService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaRedPacketCoverService.java",
     "cn.binarywang.wx.miniapp.api.WxMaReimburseInvoiceService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaReimburseInvoiceService.java",
     "cn.binarywang.wx.miniapp.api.WxMaRunService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaRunService.java",
     "cn.binarywang.wx.miniapp.api.WxMaSchemeService": "weixin-java-miniapp/src/main/java/cn/binarywang/wx/miniapp/api/WxMaSchemeService.java",

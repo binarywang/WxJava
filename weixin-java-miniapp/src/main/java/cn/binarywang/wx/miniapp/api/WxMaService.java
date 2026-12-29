@@ -7,6 +7,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaTradeGuaranteeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaRedPacketCoverServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaSearchServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaNovelServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaFreightInsuranceServiceImpl;
@@ -782,5 +783,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaSearchService getSearchService() {
     return new WxMaSearchServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序微信红包封面服务
+   */
+  default WxMaRedPacketCoverService getRedPacketCoverService() {
+    return new WxMaRedPacketCoverServiceImpl(this);
   }
 }
