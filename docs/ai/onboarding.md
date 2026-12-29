@@ -176,6 +176,8 @@ MCP 可直接传这句话，或使用 `{"topic":"payment","answers":{"merchant":
 
 ### 区分支付回调和用户通知
 
+“公众号接收文本消息并自动回复”会选择 [mp-message](scenarios/mp-message.md)。若后台启用了安全模式，可直接说“公众号安全模式接收文本消息并自动回复”。按 `template.mpEncrypted=true` 导出加密模板，保留 `WX_MP_AES_KEY` 占位符。关键词匹配和回复内容由业务方在 `Inbox.replyOnce` 中处理，同一账号和消息 ID 重投时复用已保存的结果。
+
 “公众号关注后自动回复”使用 [mp-message](scenarios/mp-message.md#关注后回复欢迎语)，在回调里被动回复。若要主动通知粉丝，先确认模板或订阅授权。CLI 和 MCP 的 `plan_integration` 可在原需求上补充 `direction=push` 或 `direction=subscribe`。企业自建应用向单个员工发消息使用 [cp-message](scenarios/cp-message.md)。
 
 ```sh

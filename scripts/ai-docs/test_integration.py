@@ -1243,6 +1243,26 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase), self.assertRaises(ValueError):
         plan(ROOT, None, None, phrase, {})
 
+  def test_mp_incoming_text_preserves_reply_mode(self):
+    from wxjava import search
+    for phrase in ("公众号接收文本消息并自动回复", "微信公众号收到用户消息后自动回复",
+                   "公众号粉丝发来文本消息时自动回复", "公众号接收消息并被动回复",
+                   "公众号关键词自动回复", "公众号接收用户发来的消息，回复文本",
+                   "公众号接收文本消息", "公众号消息自动回复"):
+      with self.subTest(phrase=phrase):
+        self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, "mp-message", {}))
+    for phrase in ("公众号安全模式接收文本消息并自动回复", "公众号接收文本并回复，采用兼容模式",
+                   "微信公众号收到粉丝消息后自动回复，需要 msg_signature", "公众号接收文本消息，不能用明文"):
+      with self.subTest(phrase=phrase):
+        result = plan(ROOT, None, None, phrase, {})
+        self.assertTrue(result["steps"][0]["template"]["mpEncrypted"])
+        self.assertFalse(result["steps"][0]["examples"])
+    question = plan(ROOT, None, None, "公众号收到消息后回复，明文还是安全模式", {})
+    self.assertEqual(set(question["choices"]), {"reply", "encrypted-reply"})
+    for phrase in ("公众号主动给粉丝发送文本消息", "公众号接收图片消息并自动回复",
+                   "公众号不接收文本消息", "小程序收到消息后自动回复", "公众号发送模板消息"):
+      self.assertNotIn("mp-message", [item["id"] for item in search(phrase).get("matches", [])])
+
   def test_mp_callback_mode_survives_search_and_clarification(self):
     from wxjava import search
     for phrase, secure in (("公众号安全模式回调", True), ("公众号消息回调需要 msg_signature", True),

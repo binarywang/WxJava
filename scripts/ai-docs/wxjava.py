@@ -538,6 +538,18 @@ MP_MODE = r"(?:安全模式|兼容模式|明文(?:模式)?|加密(?:模式)?|加
 MP_REPLY_MODE = re.compile(rf"(?P<negative>{MP_NEGATION})?(?P<mode>{MP_MODE})")
 
 
+MP_TEXT = r"(?:文本(?:消息)?|文字(?:消息)?|消息)"
+MP_SENDER = r"(?:用户|粉丝|关注者)"
+MP_INBOUND = rf"(?:(?:接收|收到|接到)(?:{MP_SENDER}(?:发来|发送)?的?)?|{MP_SENDER}(?:发来|发送)的?){MP_TEXT}"
+MP_REPLY = r"(?:自动|被动)?回复(?:文本|文字|消息)?"
+MP_TEXT_REQUEST = re.compile(
+  rf"(?:请|帮我|我要)?(?:接入|实现)?(?:微信)?公众号(?:接入|实现)?"
+  rf"(?:{MP_INBOUND}(?:[，,]?(?:并|后|时|然后)?{MP_REPLY})?|(?:消息|关键[词字])自动回复)[。！!]?")
+MP_MODE_CLAUSE = re.compile(
+  rf"[，,]?(?:是否需要|要不要|需不需要|需要|采用|使用|启用)?(?:{MP_NEGATION})?{MP_MODE}"
+  rf"(?:(?:还是|或者?|和|、){MP_MODE})?")
+
+
 def mp_reply_intent(text, result):
   directions = set()
   for match in MP_REPLY_MODE.finditer(text):
@@ -649,6 +661,12 @@ def search(query, root=ROOT):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}
   original = re.sub(r"(?:不需要|无需|不用|不要)(?:支持)?多(?:租户|账号)(?:切换)?", "", original)
   callback_request = re.sub(r"(?:不能|不允许|不得|禁止)不(?=加密|使用明文)", "", original)
+  # Match only inbound text. Keep the original mode qualifiers for encryption and clarification.
+  if "公众号" in callback_request and MP_TEXT_REQUEST.fullmatch(MP_MODE_CLAUSE.sub("", callback_request)):
+    rows = [item for item in data["capabilities"] if item["id"] == "mp-message"]
+    if not rows:
+      raise ValueError("所选版本缺少公众号消息接收指南，请核对实际 JAR")
+    return mp_reply_intent(callback_request, {"matches": rows})
   original = re.sub(rf"公众号(?:消息)?(?:{MP_NEGATION})?{MP_MODE}(?:(?:还是|或者?|和|、){MP_MODE})?"
                     r"(?=回调|自动回复|消息接收|消息回调|关注)", "公众号", callback_request)
   original = original.replace("公众号消息回调", "公众号回调")

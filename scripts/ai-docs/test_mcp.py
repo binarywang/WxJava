@@ -577,6 +577,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     intent = await self.call(session, "search_capability", query="公众号安全模式回调")
     self.assertEqual(secure, await self.call(session, "plan_integration", topic=intent["topic"],
                                              answers=intent["answers"]))
+    inbound = await self.call(session, "plan_integration", topic="公众号安全模式接收文本消息并自动回复", answers={})
+    self.assertEqual(inbound, secure)
     self.assertFalse(secure["steps"][0]["examples"])
     self.assertIn("requireEncryption", secure["steps"][0]["template"]["integration"])
     encrypted = await self.call(session, "get_example", scenario="mp-message", template="all",
