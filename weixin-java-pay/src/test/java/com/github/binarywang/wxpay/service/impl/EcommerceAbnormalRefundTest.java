@@ -120,6 +120,10 @@ public class EcommerceAbnormalRefundTest {
       // 不破坏原始请求对象中的明文
       assertEquals(request.getBankAccount(), "6222020000000000000");
       assertEquals(request.getRealName(), "张三");
+      // toString() 不得泄露银行卡号与姓名明文
+      String reqText = request.toString();
+      assertFalse(reqText.contains("6222020000000000000"));
+      assertFalse(reqText.contains("张三"));
 
       assertEquals(result.getRefundId(), "50000000382019052709732678859");
       assertEquals(result.getStatus(), "PROCESSING");

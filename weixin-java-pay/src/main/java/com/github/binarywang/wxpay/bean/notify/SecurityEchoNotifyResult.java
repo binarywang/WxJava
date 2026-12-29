@@ -3,6 +3,7 @@ package com.github.binarywang.wxpay.bean.notify;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -33,6 +34,7 @@ public class SecurityEchoNotifyResult implements Serializable,
    */
   @Data
   @NoArgsConstructor
+  @ToString(exclude = {"encryptEchoMessage"})
   public static class DecryptNotifyResult implements Serializable {
     private static final long serialVersionUID = 1L;
 

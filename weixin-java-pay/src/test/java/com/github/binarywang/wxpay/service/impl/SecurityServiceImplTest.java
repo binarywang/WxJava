@@ -29,6 +29,8 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
@@ -119,6 +121,9 @@ public class SecurityServiceImplTest {
       assertEquals(result.getEncryptedEchoMessage(), "secret-payload");
       // 原请求对象中的明文未被覆盖修改
       assertEquals(request.getEncryptedEchoMessage(), "secret-payload");
+      // toString() 不得泄露回显敏感字段
+      assertFalse(request.toString().contains("secret-payload"));
+      assertFalse(result.toString().contains("secret-payload"));
     }
   }
 
@@ -220,11 +225,83 @@ public class SecurityServiceImplTest {
     assertEquals(parsed.getRawData().getEventType(), "SECURITY_ECHO.SUCCESS");
     assertEquals(parsed.getResult().getEchoMessage(), "hello world");
     assertEquals(parsed.getResult().getEncryptEchoMessage(), "callback-secret");
+    // toString() 不得泄露回调解密后的敏感回显字段
+    assertFalse(parsed.toString().contains("callback-secret"));
+    assertFalse(parsed.getResult().toString().contains("callback-secret"));
   }
 
   @Test(expectedExceptions = UnsupportedOperationException.class)
   public void joddClientRejectsSecurityService() {
     new WxPayServiceJoddHttpImpl().getSecurityService();
+  }
+
+  @Test
+  public void parseEchoNotifyWithNullHeaderLazyLoadsPrivateKeyFromStringAndPath() throws Exception {
+    KeyPair merchantPair = generateRsaKeyPair();
+    KeyPair wechatPayPair = generateRsaKeyPair();
+
+    String encryptedEcho = encryptOaepWithPublicKey("lazy-secret", merchantPair.getPublic());
+    JsonObject plainResource = new JsonObject();
+    plainResource.addProperty("echo_message", "hello lazy");
+    plainResource.addProperty("encrypt_echo_message", encryptedEcho);
+
+    String nonce = "123456789012";
+    String associatedData = "security";
+    String ciphertext = encryptAesGcm(plainResource.toString(), associatedData, nonce, API_V3_KEY);
+
+    JsonObject resource = new JsonObject();
+    resource.addProperty("algorithm", "AEAD_AES_256_GCM");
+    resource.addProperty("ciphertext", ciphertext);
+    resource.addProperty("nonce", nonce);
+    resource.addProperty("associated_data", associatedData);
+    resource.addProperty("original_type", "security");
+
+    JsonObject notify = new JsonObject();
+    notify.addProperty("id", "EV-LAZY-001");
+    notify.addProperty("create_time", "2025-05-20T13:29:35+08:00");
+    notify.addProperty("resource_type", "encrypt-resource");
+    notify.addProperty("event_type", "SECURITY_ECHO.SUCCESS");
+    notify.addProperty("summary", "回调通知成功");
+    notify.add("resource", resource);
+    String notifyBody = notify.toString();
+
+    String privateKeyPem = toPem("PRIVATE KEY", merchantPair.getPrivate().getEncoded());
+    String publicKeyPem = toPem("PUBLIC KEY", wechatPayPair.getPublic().getEncoded());
+
+    // 场景1：仅配置 privateKeyString 且未配置公钥/verifier，privateKey 初始为 null
+    WxPayService stringService = new WxPayServiceApacheHttpImpl();
+    WxPayConfig stringConfig = new WxPayConfig();
+    stringConfig.setApiV3Key(API_V3_KEY);
+    stringConfig.setPrivateKeyString(privateKeyPem);
+    stringService.setConfig(stringConfig);
+    assertNull(stringConfig.getPrivateKey());
+
+    SecurityEchoNotifyResult fromString = stringService.getSecurityService().parseEchoNotifyResult(notifyBody, null);
+    assertEquals(fromString.getResult().getEchoMessage(), "hello lazy");
+    assertEquals(fromString.getResult().getEncryptEchoMessage(), "lazy-secret");
+    assertNotNull(stringConfig.getPrivateKey());
+
+    // 场景2：配置 privateKeyPath 与完整公钥参数（初始 privateKey 与 verifier 均为 null），通过 getVerifier() 触发懒加载
+    Path tempKeyFile = Files.createTempFile("wxpay-test-key-", ".pem");
+    try {
+      Files.write(tempKeyFile, privateKeyPem.getBytes(StandardCharsets.UTF_8));
+      WxPayService pathService = new WxPayServiceApacheHttpImpl();
+      WxPayConfig pathConfig = new WxPayConfig();
+      pathConfig.setMchId("1900000001");
+      pathConfig.setApiV3Key(API_V3_KEY);
+      pathConfig.setPublicKeyId(PUBLIC_KEY_ID);
+      pathConfig.setPublicKeyString(publicKeyPem);
+      pathConfig.setPrivateKeyPath(tempKeyFile.toAbsolutePath().toString());
+      pathService.setConfig(pathConfig);
+      assertNull(pathConfig.getPrivateKey());
+
+      SecurityEchoNotifyResult fromPath = pathService.getSecurityService().parseEchoNotifyResult(notifyBody, null);
+      assertEquals(fromPath.getResult().getEchoMessage(), "hello lazy");
+      assertEquals(fromPath.getResult().getEncryptEchoMessage(), "lazy-secret");
+      assertNotNull(pathConfig.getPrivateKey());
+    } finally {
+      Files.deleteIfExists(tempKeyFile);
+    }
   }
 
   @Test
@@ -250,6 +327,11 @@ public class SecurityServiceImplTest {
     KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
     generator.initialize(2048);
     return generator.generateKeyPair();
+  }
+
+  private static String toPem(String type, byte[] derBytes) {
+    String base64 = Base64.getMimeEncoder(64, new byte[]{'\n'}).encodeToString(derBytes);
+    return "-----BEGIN " + type + "-----\n" + base64 + "\n-----END " + type + "-----\n";
   }
 
   private static String encryptOaepWithPublicKey(String plain, PublicKey publicKey) throws Exception {
