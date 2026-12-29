@@ -719,7 +719,9 @@
       "aliases": [
         "正向代理",
         "HTTP代理",
-        "出站代理"
+        "出站代理",
+        "公众号配置代理",
+        "公众号出口代理"
       ],
       "requires": "明确公众号出站代理参数",
       "guide": "scenarios/http-proxy.md"

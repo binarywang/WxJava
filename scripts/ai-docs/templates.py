@@ -56,6 +56,7 @@ TEMPLATES = {
 }
 # Native startup code has no HTTP route, YAML or Starter context.
 NATIVE_TEMPLATES = {
+  "http-proxy": ("mp", "HttpProxy", "从可信部署配置读取出站代理，在初始化客户端之前校验主机和端口，保留已有账号和构建器"),
   "multi-account": ("mp", "MultiAccount", "根据已授权业务账号映射配置键，顶层任务逐次选择公众号，失败立即中止并清理线程选择"),
   "shared-redis": ("mp", "SharedRedis", "在首次使用公众号服务前注入宿主管理的 WxRedisOps，同环境共享前缀，核实跨进程锁和过期行为"),
 }
@@ -197,6 +198,15 @@ def phone_mode(scenarios, requested, local):
   return requested or "single"
 
 
+def fixed_keys(module, example):
+  """Check proxy properties individually, since config-storage is a group."""
+  keys = [f"wx.{module}.{prop}" for prop in re.findall(r"(?m)^    ([\w-]+):", example)]
+  if module == "mp" and "wx.mp.config-storage" in keys:
+    keys.remove("wx.mp.config-storage")
+    keys.extend("wx.mp.config-storage." + leaf for leaf in re.findall(r"(?m)^      (http-proxy-(?:host|port)):", example))
+  return keys
+
+
 def scoped_configuration(module, content, scenarios, *, required_only=False):
   """Scope callback settings and keep standalone client choices out of required settings."""
   if module == "mp" and "mp-message" not in scenarios:
@@ -228,8 +238,11 @@ def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
             "path": "templates/" + folder, "integration": integration,
             "next": "导出与预检时使用同一份 --classpath-file，复用 WxMpMultiServices 和 wx.mp.apps 配置键"}
   if scenario in NATIVE_TEMPLATES:
-    action = ("复用已注册多账号的 WxMpService，按已授权配置键选择，顶层任务结束时清理线程上下文"
-              if scenario == "multi-account" else "仅用于原生 SDK 初始化，复用已有服务和存储，合并前预检实际依赖")
+    action = {
+      "http-proxy": "复用尚未初始化的公众号服务，按实际客户端验证请求携带代理，避免重复安装配置",
+      "multi-account": "复用已注册多账号的 WxMpService，按已授权配置键选择，顶层任务结束时清理线程上下文",
+      "shared-redis": "仅用于原生 SDK 初始化，复用已有服务和存储，合并前预检实际依赖",
+    }[scenario]
     return {"status": "review", "sdk": "weixin-java-mp", "framework": "Java", "integration": integration,
             "path": "templates/" + folder, "next": action}
   if module == "website":

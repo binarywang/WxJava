@@ -17,7 +17,7 @@ if __package__:
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
-  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_reference, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
@@ -34,7 +34,7 @@ else:
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
-  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_reference, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
@@ -192,7 +192,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   if module == "ma" and artifact not in (starter_for("ma"), MULTI_SOLON, NATIVE_MA):
     artifact = None
     notes.append("当前依赖与小程序多账号示例不匹配，请先核对账号模式")
-  if wrappers and (scenario in ("shared-redis", "http-proxy")
+  if wrappers and (scenario == "shared-redis" or (scenario == "http-proxy" and artifact != starter_for("mp"))
                    or (scenario == "multi-account" and artifact not in MP_SERVICES)):
     artifact = None
     notes.append("指南使用原生初始化，请核对现有自动配置，避免重复创建服务")
@@ -244,7 +244,7 @@ def check_configuration(dependency, local, notes, scenarios):
   example = dependency.get("configurationExample", "")
   if not example.startswith(f"wx:\n  {module}:"):
     return
-  keys = [f"wx.{module}.{prop}" for prop in re.findall(r"(?m)^    ([\w-]+):", example)]
+  keys = fixed_keys(module, example)
   missing = []
   for row in local.keys(keys)["keys"]:
     sources = [item for item in row["sources"] if item["artifact"] == artifact]
@@ -514,10 +514,18 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       module = "ma"
     if module not in dependencies:
       dependencies[module] = dependency(module, name, context, resolved, config, notes, scope.get("includedProjects", []))
+      if name == "http-proxy" and dependencies[module]["artifact"] == starter_for("mp"):
+        proxy_page = (docs / "scenarios/http-proxy.md").read_text(encoding="utf-8")
+        proxy = re.search(r"^```yaml\n(wx:\n  mp:\n.*?)^```$", proxy_page, re.M | re.S)
+        item = dependencies[module]
+        item.pop("configurationExample", None)
+        if proxy:
+          item["configurationExample"] = proxy[1].strip()
+        item["configurationReview"] = "复用单账号 Starter，在 config-storage 下核对 http-proxy-host 和 http-proxy-port，不再手工安装配置"
       if review:
         # Keep the product's full mapping before narrowing the example to the requested operations.
         for key, variable, optional in guide_placeholders(dependencies[module].get("configurationExample", "")):
-          if key.count(".") == 2:
+          if key.count(".") == 2 or name == "http-proxy":
             guide_bindings[key.replace("-", "")] = (variable, optional)
       check_configuration(dependencies[module], local, notes, decision["scenarios"])
     item = dependencies[module]
@@ -615,7 +623,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
           step["template"]["mergeChecks"] = checks
     elif name == "miniapp-phone" and ("multi-tenant" in selection or mode == "multi"):
       notes.append("所选版本缺少多租户手机号模板，请按指南复用租户服务，勿套用单账号模板")
-    if (step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
+    if ((name == "http-proxy" and item["artifact"] != "weixin-java-mp")
+        or step["compatibility"]["strategy"] in ("adapt", "bindingRequired")
         or step["preflight"]["status"] in ("failed", "blocked")):
       step["examples"] = []
   if review:

@@ -13,7 +13,7 @@ if __package__:
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
-                          scoped_configuration, valid_package)
+                          fixed_keys, scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                         MESSAGE_ID_SCENARIOS, RULES, business_review, sites)
@@ -22,7 +22,7 @@ else:
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
   from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
-                          scoped_configuration, valid_package)
+                          fixed_keys, scoped_configuration, valid_package)
 
 
 CONFIGURATION_ADVICE = {
@@ -30,6 +30,8 @@ CONFIGURATION_ADVICE = {
   "invalidWebsiteCallback": "使用包含主机名的完整 HTTPS 回调地址，移除用户信息与片段，核对网站应用回调域",
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
   "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
+  "invalidProxyPort": "代理端口应为 1 至 65535 的整数",
+  "invalidProxyHost": "代理主机应只包含主机名或地址，去掉协议、认证信息、端口和路径",
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
   "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
@@ -59,6 +61,13 @@ def configuration_issue(key, value, bindings, agent_id_type=None):
         return "invalidWebsiteCallback"
     except ValueError:
       return "invalidWebsiteCallback"
+  if expected and "${" not in value:
+    if key == "wx.mp.configstorage.httpproxyport":
+      digits = value.lstrip("0")
+      if not re.fullmatch(r"[0-9]{1,5}", digits) or int(digits) > 65535:
+        return "invalidProxyPort"
+    if key == "wx.mp.configstorage.httpproxyhost" and re.search(r"[/@?#\s]|^[^:]+:[0-9]+$", value):
+      return "invalidProxyHost"
   if key == "wx.cp.agentid":
     # Leave placeholders, custom conversion and complex YAML to the application's binder.
     if re.fullmatch(r"[+-]?[0-9]+", value):
@@ -452,8 +461,7 @@ def summarize(step, dependency, evidence, resolved):
   sample = scoped_configuration(prefix, dependency.get("configurationExample", ""), [step["scenario"]], required_only=True)
   # Dynamic account names are not fixed configuration keys.
   if sample.startswith(f"wx:\n  {prefix}:"):
-    for prop in re.findall(r"(?m)^    ([\w-]+):", sample):
-      name = f"wx.{prefix}.{prop}"
+    for name in fixed_keys(prefix, sample):
       keys.append({"key": name, "location": evidence["keys"].get(name.replace("-", ""))})
   if step["scenario"] == "website-login":
     for name in evidence.get("websiteLiterals", {}).values():

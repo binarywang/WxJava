@@ -110,6 +110,11 @@ def examples(work, cp):
     subprocess.run(["java", "-cp", cp, "Bind", properties, "wx." + module, source], check=True)
     if module == "mp":
       readme = Path("spring-boot-starters/wx-java-mp-spring-boot-starter/README.md").read_text()
+      proxy = work / "mp-proxy.yaml"
+      guide = (DOCS / "scenarios/http-proxy.md").read_text()
+      sample, = re.findall(r"^```yaml\n(.*?)^```$", guide, re.M | re.S)
+      proxy.write_text(sample.replace("${WX_MP_PROXY_HOST}", "proxy.example.org").replace("${WX_MP_PROXY_PORT}", "8080"))
+      subprocess.run(["java", "-cp", cp, "Bind", properties, "wx.mp", proxy, "proxy"], check=True)
       redis = work / "mp-redis.properties"
       keys = ("wx.mp.config-storage.type=", "wx.mp.config-storage.key-prefix=")
       settings = "\n".join(line.strip() for line in readme.splitlines() if line.strip().startswith(keys))

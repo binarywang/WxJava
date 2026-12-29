@@ -405,6 +405,10 @@ def select_exercises(data, scenarios=None, query=None, declared=None, path=None,
 def search(query, root=ROOT):
   data = json.loads((root / "docs/ai/capabilities.json").read_text(encoding="utf-8"))
   original = normalized(query)
+  if (re.search(r"反向代理|入站代理|回调代理", original)
+      or (re.search(r"正向代理|http代理|出站代理|出口代理", original)
+          and re.search(r"小程序|企业微信|微信支付|微信小店", original))):
+    return {"matches": []}
   original, excluded = EXCLUDED_PAY_OPTIONS.subn("", original)
   if excluded and not original.strip("，,。；;"):
     return {"topic": "payment", "question": "本次需要接入哪些支付操作？", "candidates": []}

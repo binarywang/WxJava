@@ -12,7 +12,7 @@ import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 
 class HttpProxy {
   public static void install(WxMpService mp, WxMpDefaultConfigImpl config, String rawHost, Integer rawPort) {
-    if (config.getAppId() == null || config.getAppId().trim().isEmpty()
+    if (mp == null || config == null || config.getAppId() == null || config.getAppId().trim().isEmpty()
         || rawHost == null || rawPort == null) {
       throw new IllegalArgumentException();
     }
@@ -38,6 +38,33 @@ class HttpProxy {
 
 使用公众号单账号 Starter 时，配置 `wx.mp.config-storage.http-proxy-host` 和 `wx.mp.config-storage.http-proxy-port`，由 [Starter](../../../spring-boot-starters/wx-java-mp-spring-boot-starter/src/main/java/com/binarywang/spring/starter/wxjava/mp/config/storage/AbstractWxMpConfigStorageConfiguration.java) 装配，无需再执行上述安装方法。入站回调的反向代理另行配置。
 
+## 导出原生 Java 模板
+
+在仓库或文档包根目录按宿主实际 SDK 版本导出。示例工程使用默认的 Apache HttpClient 4。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template http-proxy --maven-sdk 4.8.7.B --dest target/mp-proxy
+mvn -f target/mp-proxy/pom.xml test
+```
+
+将 [HttpProxyService.install](../templates/http-proxy/HttpProxyService.java) 接到应用启动流程。传入尚未安装的账号配置，先完成凭据和自定义构建器设置。若同时使用 [Redis 共享令牌](shared-redis.md)，将已经设置 AppID 和密钥的 `WxMpRedisConfigImpl` 传给此方法，只安装一次配置。不要串联两个 `install` 方法。
+
+## 单账号 Spring Boot Starter
+
+已有 `wx-java-mp-spring-boot-starter` 时，将以下两个代理属性合并到原来的 `config-storage` 下。保留原来的客户端、存储类型和回调配置。端口为 1 至 65535 的整数，代理认证信息从现有密钥管理系统注入。
+
+```yaml
+wx:
+  mp:
+    app-id: ${WX_MP_APP_ID}
+    secret: ${WX_MP_SECRET}
+    config-storage:
+      http-proxy-host: ${WX_MP_PROXY_HOST}
+      http-proxy-port: ${WX_MP_PROXY_PORT}
+```
+
 ## 验收
+
+[模板测试](../templates/http-proxy/HttpProxyTest.java) 用模拟客户端捕获 SDK 构造的请求，验证代理地址、认证配置传递、端口边界和初始化失败路径。测试不会访问微信或真实代理。
 
 按[代理离线评测](../evaluation.md#公众号-http-正向代理)验证默认 Apache HttpClient 4 发出的 GET 请求包含预期代理，非法配置不会初始化客户端。其他 HTTP 实现需按实际选择验证。部署后再检查代理连通性和认证。

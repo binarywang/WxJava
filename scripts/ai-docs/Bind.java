@@ -60,8 +60,15 @@ class Bind {
       System.out.println("MP Starter Redis properties OK");
       return;
     }
-    new Binder(ConfigurationPropertySources.from(new YamlPropertySourceLoader().load("wx", resource)))
+    Object bound = new Binder(ConfigurationPropertySources.from(new YamlPropertySourceLoader().load("wx", resource)))
       .bind(prefix, Bindable.of(type), new NoUnboundElementsBindHandler(BindHandler.DEFAULT)).get();
+    if (type == WxMpProperties.class && args.length == 4 && "proxy".equals(args[3])) {
+      WxMpProperties.ConfigStorage storage = ((WxMpProperties) bound).getConfigStorage();
+      if (!"proxy.example.org".equals(storage.getHttpProxyHost()) || !Integer.valueOf(8080).equals(storage.getHttpProxyPort())) {
+        throw new IllegalStateException("Unexpected MP proxy configuration");
+      }
+      System.out.println("MP Starter HTTP proxy OK");
+    }
     if (type == WxPayProperties.class) {
       boolean payment = args.length == 3 || "payment".equals(args[3]);
       boolean refund = args.length == 3 || "refund".equals(args[3]);

@@ -1754,6 +1754,17 @@ class AccountTrial {{
       step = result["steps"][0]
       self.assertTrue(any(targets(step["examples"]).values()), item["id"])
       self.assertTrue(step["acceptance"] and step["examples"], item["id"])
+      name = item["id"]
+      self.assertEqual(step["template"]["path"], "templates/" + name)
+      for framework in ("testng", "junit5"):
+        with self.subTest(scenario=name, framework=framework):
+          export = compose(ROOT, [name], test_framework=framework, maven_sdk="4.8.7.B", java_package="com.shop.wechat")
+          paths = [row["path"] for row in export["files"]]
+          self.assertEqual(len(paths), len(set(paths)))
+          self.assertTrue({"service", "test", "build"} <= {row["role"] for row in export["files"]})
+          for row in export["files"]:
+            if row["path"].endswith(".java"):
+              self.assertNotIn("example.wxjava", row["content"])
       self.assertEqual(step["preflight"]["status"], "unchecked")
       self.assertEqual(result["status"], "review")
     self.assertEqual(plan(ROOT, None, None, "payment", {})["id"], "merchant")
@@ -3192,6 +3203,50 @@ class SendTest {
         self.assertFalse(tests_for("pay-refund"), mode)
         query, = tests_for("pay-refund-query")
         self.assertEqual(query["methods"][0]["assertions"][0]["kind"], "interaction")
+
+  def test_proxy_native_and_starter_configuration(self):
+    for topic in ("公众号 HTTP 代理", "公众号出口代理", "公众号出站代理"):
+      step, = plan(ROOT, None, None, topic, {})["steps"]
+      self.assertEqual(step["template"]["path"], "templates/http-proxy")
+    for topic in ("小程序 HTTP 代理", "微信支付出站代理", "公众号回调反向代理"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
+      starter = "wx-java-mp-spring-boot-starter"
+      (project / "build.gradle").write_text(f"implementation 'com.github.binarywang:{starter}:{version}'")
+      cp = project / "classpath.txt"
+      modules = ("weixin-java-common", "weixin-java-mp", "spring-boot-starters/" + starter)
+      cp.write_text("\n".join(str(ROOT / m / "target" / f"{Path(m).name}-{version}.jar") for m in modules))
+      sdk = LocalSdk(cp)
+      def review():
+        return plan(ROOT, project, sdk, "http-proxy", {}, review=True)
+      result = review()
+      step, = result["steps"]
+      self.assertNotIn("template", step)
+      self.assertEqual(step["examples"], [])
+      dep, = result["dependencies"]
+      self.assertEqual((dep["action"], dep["unconfirmedKeys"]), ("reuse", []))
+      yaml = dep["configurationExample"]
+      self.assertIn("http-proxy-host: ${WX_MP_PROXY_HOST}", yaml)
+      self.assertIn("http-proxy-port: ${WX_MP_PROXY_PORT}", yaml)
+      self.assertNotIn("WX_MP_TOKEN", yaml)
+      self.assertIn("wx.mp.config-storage.http-proxy-host", handoff(result, env_checklist=True)["markdown"])
+      config = project / "application.yml"
+      config.write_text(yaml.replace("${WX_MP_PROXY_HOST}", "https://private-target/path")
+                        .replace("${WX_MP_PROXY_PORT}", "65536"))
+      bad = review()
+      self.assertNotIn("private-target", json.dumps(bad))
+      self.assertEqual({row["code"] for row in bad["steps"][0]["review"]["configurationChecks"]},
+                       {"invalidProxyHost", "invalidProxyPort"})
+      for port in ("1", "65535", "${CUSTOM_PORT}"):
+        config.write_text(yaml.replace("${WX_MP_PROXY_PORT}", port))
+        self.assertFalse(review()["steps"][0]["review"].get("configurationChecks"))
+      config.write_text(yaml.replace("${WX_MP_PROXY_PORT}", "0"))
+      self.assertEqual(review()["steps"][0]["review"]["configurationChecks"][0]["code"], "invalidProxyPort")
+      other = plan(ROOT, project, sdk, "mp-menu", {}, review=True)
+      self.assertNotIn("http-proxy", other["dependencies"][0]["configurationExample"])
 
   def test_native_redis_export_and_review(self):
     with tempfile.TemporaryDirectory() as tmp:
