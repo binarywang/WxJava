@@ -849,7 +849,16 @@ class IntegrationTests(unittest.TestCase):
     with tempfile.TemporaryDirectory() as tmp:
       app = Path(tmp)
       (app / "build.gradle").write_text("plugins { id 'org.springframework.boot' version '2.5.15' }")
-      direct = plan(ROOT, app, None, "login", {"entry": "website"})
+      (app / "application.yaml").write_text("wx:\n  website:\n    secret: private-value\n    callback: ${WX_PRIVATE}\n")
+      direct = plan(ROOT, app, None, "login", {"entry": "website"}, review=True)
+      plain = handoff(direct)["markdown"]
+      self.assertIn("`wx.website.callback`", plain)
+      self.assertNotIn("WX_WEBSITE_", plain)
+      checklist = handoff(direct, env_checklist=True)["markdown"]
+      self.assertIn("WX_WEBSITE_CALLBACK", checklist)
+      self.assertNotRegex(checklist, "private-value|WX_PRIVATE|WX_MP_")
+      public = handoff(plan(ROOT, app, None, "mp-oauth", {}), env_checklist=True)["markdown"]
+      self.assertNotIn("WX_WEBSITE_", public)
       self.assertEqual(direct["dependencies"][0]["artifact"], "weixin-java-mp")
       (app / "build.gradle").write_text("dependencies { implementation 'com.github.binarywang:wx-java-mp-spring-boot-starter:4.8.7.B' }")
       existing = plan(ROOT, app, None, "网站扫码登录", {})
@@ -1500,7 +1509,14 @@ class AccountTrial {{
           dep, = result["dependencies"]
           markdown = handoff(result, env_checklist=True)["markdown"]
           rows = re.findall(r"(?m)^\| `([^`]+)` \| `(WX_\w+)` \| (需提供|可省略) \|$", markdown)
-          if name in ("multi-account", "shared-redis", "http-proxy", "website-login"):
+          if name == "website-login":
+            self.assertNotIn("configurationExample", dep)
+            example = result["steps"][0]["template"]["configurationExample"]
+            self.assertEqual(example, compose(ROOT, [name], "config")["files"][0]["content"])
+            self.assertEqual(rows, [("wx.website." + key, "WX_WEBSITE_" + var, "需提供")
+                                    for key, var in (("app-id", "APP_ID"), ("secret", "SECRET"), ("callback", "CALLBACK"))])
+            continue
+          if name in ("multi-account", "shared-redis", "http-proxy"):
             self.assertFalse(rows)
             continue
           example = dep["configurationExample"]

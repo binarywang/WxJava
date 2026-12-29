@@ -487,6 +487,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                 handoff=True, env_checklist=True)
     self.assertIn("`wx.miniapp.secret` | `WX_MA_SECRET`", checklist["markdown"])
     self.assertNotIn("do-not-return", json.dumps(checklist))
+    website = await self.call(session, "plan_integration", topic="网站扫码登录", answers={},
+                              handoff=True, env_checklist=True)
+    self.assertIn("`wx.website.secret` | `WX_WEBSITE_SECRET`", website["markdown"])
+    self.assertNotRegex(website["markdown"], "WX_MP_|do-not-return")
     self.assertTrue((await session.call_tool("plan_integration", {
       "topic": "miniapp-login", "answers": {}, "env_checklist": True})).isError)
     self.assertEqual(review["steps"][0]["review"]["dependency"], "resolved")

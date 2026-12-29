@@ -91,6 +91,8 @@ wx:
     callback: ${WX_WEBSITE_CALLBACK}
 ```
 
+使用 `plan website-login --project /absolute/shop/app --handoff --env-checklist` 可生成上述三项的[部署清单](../onboarding.md)。已有网站专用配置时沿用原名称，按需调整模板绑定。
+
 注册实现 `WebsiteLoginService.Sessions` 的 Spring Bean。访问 `GET /wechat/website/login` 启动扫码，回调地址如 `https://example.org/wechat/website/callback`。跨节点共享一次性状态和浏览器会话。只有消费成功才兑换授权码，登录成功后轮换会话。模板内部创建网站应用客户端，已有专用实例时改为复用，不注册同类型的默认 Bean。
 
 ## 验收

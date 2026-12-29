@@ -18,7 +18,7 @@ if __package__:
   from .reports import attach_reports
   from .routes import RouteChecks
   from .templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
-                          starter_for, suggestion, template_spec, valid_package)
+                          starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
@@ -35,7 +35,7 @@ else:
   from reports import attach_reports
   from routes import RouteChecks
   from templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
-                          starter_for, suggestion, template_spec, valid_package)
+                          starter_for, suggestion, template, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -578,6 +578,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     mode = modes.get(name)
     if name in specs:
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
+      if name == "website-login":
+        config = template(root, name, "config")["files"][0]
+        step["template"]["configurationExample"] = config["content"]
       package = evidence.get("packageSelection", {}).get("javaPackage")
       if package:
         step["template"]["javaPackage"] = package

@@ -117,7 +117,10 @@ def handoff(result, *, env_checklist=False):
                 "unreadable": "部分 Java 源码无法读取"}.get(status, "未能确认启动类包名")
       lines.append(f"- {reason}。请核对实际启动类和组件扫描范围后指定 `--java-package`。")
   if env_checklist:
-    lines.extend(environment_table(result["dependencies"]))
+    templates = [step["template"] for step in result["steps"] if step.get("template", {}).get("configurationExample")]
+    lines.extend(environment_table(result["dependencies"] + templates))
+    if templates:
+      lines.extend(["", "`wx.website` 仅用于网站扫码登录模板。已有网站应用配置时按原名称映射，勿复用公众号凭据。"])
   lines.extend(["", "## 分场景接入与验收", ""])
   if any("review" in step for step in result["steps"]):
     if "reportsAfterMs" in result:
@@ -132,6 +135,9 @@ def handoff(result, *, env_checklist=False):
     lines.extend([f"### {step['title']}（{step['scenario']}）", "", "- 前提为" + step["requires"]])
     if step.get("template"):
       template = step["template"]
+      keys = configuration(template)
+      if keys:
+        lines.append("- 采用该模板时核对 " + "、".join("`" + key + "`" for key in keys))
       for route in template.get("routeChecks", []):
         lines.append(f"- 模板路由 `{route['method']} {route['path']}` 匹配到 {route['count']} 处已有映射。"
                      "核对 `template.routeChecks` 中的入口、请求条件和实际装配，优先复用。")
