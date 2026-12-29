@@ -4,7 +4,10 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
@@ -103,7 +106,9 @@ public class InvoicePlatformInsertRequest implements ToJson, Serializable {
   /**
    * 发票用户信息.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
   @Builder
   @Accessors(chain = true)
   @NoArgsConstructor
@@ -262,7 +267,7 @@ public class InvoicePlatformInsertRequest implements ToJson, Serializable {
     private String unit;
 
     /**
-     * 项目单价（必填）
+     * 项目单价，以分为单位（必填）
      */
     @SerializedName("price")
     private BigDecimal price;

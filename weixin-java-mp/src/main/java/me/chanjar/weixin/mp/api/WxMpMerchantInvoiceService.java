@@ -154,7 +154,7 @@ public interface WxMpMerchantInvoiceService {
      *
      * @param request 授权页链接请求参数
      * @return 授权页链接与过期时间
-     * @throws IllegalArgumentException 必填参数缺失时抛出
+     * @throws IllegalArgumentException 参数缺失、金额/时间戳为负或开票来源非 web/app 时抛出
      * @throws WxErrorException 微信接口调用失败
      */
     default BillAuthUrlResult getBillAuthUrl(BillAuthUrlRequest request) throws WxErrorException {
@@ -236,9 +236,9 @@ public interface WxMpMerchantInvoiceService {
      * 文档地址：https://developers.weixin.qq.com/doc/service/api/invoice/platform/api_invoiceplatformsetpdf.html
      * </pre>
      *
-     * @param pdfFile PDF 文件
+     * @param pdfFile PDF 文件（需存在、非空且为 .pdf 或 %PDF- 格式）
      * @return 上传结果（包含 s_media_id）
-     * @throws IllegalArgumentException 文件为空或不存在时抛出
+     * @throws IllegalArgumentException 文件不存在、为空或非有效 PDF 文件时抛出
      * @throws WxErrorException 微信接口调用失败
      */
     default InvoicePdfUploadResult uploadInvoicePdf(File pdfFile) throws WxErrorException {
@@ -253,9 +253,9 @@ public interface WxMpMerchantInvoiceService {
      * </pre>
      *
      * @param fileName 文件名（例如 invoice.pdf）
-     * @param pdfBytes PDF 文件字节内容
+     * @param pdfBytes PDF 文件字节内容（需非空且文件名后缀为 .pdf 或内容以 %PDF- 开头）
      * @return 上传结果（包含 s_media_id）
-     * @throws IllegalArgumentException 文件名为空或字节数组为空时抛出
+     * @throws IllegalArgumentException 文件名为空、字节数组为空或非有效 PDF 文件时抛出
      * @throws WxErrorException 微信接口调用失败
      */
     default InvoicePdfUploadResult uploadInvoicePdf(String fileName, byte[] pdfBytes) throws WxErrorException {

@@ -2,7 +2,9 @@ package me.chanjar.weixin.mp.api.impl;
 
 import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.mp.api.WxMpCardService;
 import me.chanjar.weixin.mp.api.WxMpMerchantInvoiceService;
@@ -23,6 +25,7 @@ import me.chanjar.weixin.mp.enums.WxMpApiUrl;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
 
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +38,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
 /**
  * 电子发票开票平台及抬头接口单元测试.
@@ -86,8 +92,42 @@ public class WxMpInvoicePlatformServiceTest {
 
     assertEquals(urlCaptor.getAllValues().get(0), "https://api.weixin.qq.com/card/invoice/platform/setpdf");
     assertEquals(paramCaptor.getAllValues().get(0).getName(), "pdf");
+    assertTrue(paramCaptor.getAllValues().get(0).getData().getInputStream() instanceof ByteArrayInputStream);
+    assertEquals(paramCaptor.getAllValues().get(0).getData().readAllBytes(), "%PDF-1.4".getBytes(StandardCharsets.UTF_8));
     assertEquals(paramCaptor.getAllValues().get(1).getName(), "pdf");
     assertEquals(paramCaptor.getAllValues().get(1).getData().getFileName(), "test.pdf");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testUploadInvoicePdfRejectsEmptyFile() throws Exception {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    File emptyPdf = Files.createTempFile("empty-", ".pdf").toFile();
+    emptyPdf.deleteOnExit();
+    service.uploadInvoicePdf(emptyPdf);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testUploadInvoicePdfRejectsNonPdfFile() throws Exception {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.uploadInvoicePdf("note.txt", "hello world".getBytes(StandardCharsets.UTF_8));
+  }
+
+  @Test
+  public void testUploadInvoicePdfSanitizesAccessTokenException() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.upload(anyString(), any(CommonUploadParam.class)))
+      .thenThrow(new WxRuntimeException("uri=https://api.weixin.qq.com/card/invoice/platform/setpdf?access_token=SECRET_ACCESS_TOKEN empty response"));
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    try {
+      service.uploadInvoicePdf("invoice.pdf", "%PDF-1.4".getBytes(StandardCharsets.UTF_8));
+      fail("预期抛出脱敏异常");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("SECRET_ACCESS_TOKEN"));
+    }
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)
@@ -374,5 +414,170 @@ public class WxMpInvoicePlatformServiceTest {
     WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
       mock(WxMpService.class), mock(WxMpCardService.class));
     service.scanTitle(" ");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testInsertInvoiceRejectsNegativeAmount() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.insertInvoice(InvoicePlatformInsertRequest.builder()
+      .orderId("111163")
+      .cardId("card_id")
+      .appid("appid")
+      .cardExt(InvoicePlatformInsertRequest.CardExt.builder()
+        .nonceStr("nonce")
+        .userCard(InvoicePlatformInsertRequest.UserCard.builder()
+          .invoiceUserData(InvoicePlatformInsertRequest.InvoiceUserData.builder()
+            .fee(-1L)
+            .title("测试")
+            .billingTime(1468306058L)
+            .billingNo("123")
+            .billingCode("")
+            .feeWithoutTax(0L)
+            .tax(0L)
+            .sPdfMediaId("media")
+            .checkCode("")
+            .build())
+          .build())
+        .build())
+      .build());
+  }
+
+  @Test
+  public void testSensitivePlatformEndpointsSanitizeExceptions() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.post(any(WxMpApiUrl.class), anyString()))
+      .thenThrow(new WxErrorException(new WxError(40001, "access_token=SECRET_TOKEN_XYZ")));
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+
+    try {
+      service.getInvoiceSetUrl();
+      fail("预期 getInvoiceSetUrl 抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains("SECRET_TOKEN_XYZ"));
+    }
+
+    try {
+      service.getInvoicePdf("75195574948725301");
+      fail("预期 getInvoicePdf 抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains("SECRET_TOKEN_XYZ"));
+    }
+
+    try {
+      service.getSelectTitleUrl("ext", "商户");
+      fail("预期 getSelectTitleUrl 抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains("SECRET_TOKEN_XYZ"));
+    }
+
+    InvoicePlatformInsertRequest insertRequest = InvoicePlatformInsertRequest.builder()
+      .orderId("111163")
+      .cardId("card_id")
+      .appid("appid")
+      .cardExt(InvoicePlatformInsertRequest.CardExt.builder()
+        .nonceStr("nonce")
+        .userCard(InvoicePlatformInsertRequest.UserCard.builder()
+          .invoiceUserData(InvoicePlatformInsertRequest.InvoiceUserData.builder()
+            .fee(100L)
+            .title("测试")
+            .billingTime(1468306058L)
+            .billingNo("123")
+            .billingCode("")
+            .feeWithoutTax(90L)
+            .tax(10L)
+            .sPdfMediaId("media")
+            .checkCode("")
+            .build())
+          .build())
+        .build())
+      .build();
+    try {
+      service.insertInvoice(insertRequest);
+      fail("预期 insertInvoice 抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains("SECRET_TOKEN_XYZ"));
+    }
+  }
+
+  @Test
+  public void testSensitivePlatformBeansToStringDoNotExposeSensitiveData() {
+    InvoicePlatformUrlResult platformUrl = InvoicePlatformUrlResult.builder()
+      .invoiceUrl("https://mp.weixin.qq.com/bizmall/authinvoice?s_pappid=SECRET_PAPPID")
+      .build();
+    assertFalse(platformUrl.toString().contains("SECRET_PAPPID"));
+
+    InvoicePdfQueryResult pdfQuery = InvoicePdfQueryResult.builder()
+      .pdfUrl("https://mp.weixin.qq.com/intp/invoice/getpdf?media_key=SECRET_MEDIA_KEY")
+      .pdfUrlExpireTime(7200)
+      .build();
+    assertFalse(pdfQuery.toString().contains("SECRET_MEDIA_KEY"));
+
+    InvoicePlatformInsertRequest insertRequest = InvoicePlatformInsertRequest.builder()
+      .orderId("111")
+      .cardId("card")
+      .appid("app")
+      .cardExt(InvoicePlatformInsertRequest.CardExt.builder()
+        .nonceStr("nonce")
+        .userCard(InvoicePlatformInsertRequest.UserCard.builder()
+          .invoiceUserData(InvoicePlatformInsertRequest.InvoiceUserData.builder()
+            .buyerNumber("SECRET_BUYER_TAX_NO")
+            .buyerAddressAndPhone("SECRET_BUYER_ADDR_PHONE")
+            .buyerBankAccount("SECRET_BUYER_BANK")
+            .sellerNumber("SECRET_SELLER_TAX_NO")
+            .sellerAddressAndPhone("SECRET_SELLER_ADDR_PHONE")
+            .sellerBankAccount("SECRET_SELLER_BANK")
+            .build())
+          .build())
+        .build())
+      .build();
+    String insertStr = insertRequest.toString();
+    assertFalse(insertStr.contains("SECRET_BUYER_TAX_NO"));
+    assertFalse(insertStr.contains("SECRET_BUYER_ADDR_PHONE"));
+    assertFalse(insertStr.contains("SECRET_BUYER_BANK"));
+    assertFalse(insertStr.contains("SECRET_SELLER_TAX_NO"));
+    assertFalse(insertStr.contains("SECRET_SELLER_ADDR_PHONE"));
+    assertFalse(insertStr.contains("SECRET_SELLER_BANK"));
+
+    InvoicePlatformInsertResult insertResult = InvoicePlatformInsertResult.builder()
+      .code("code1")
+      .openid("SECRET_OPENID")
+      .unionid("SECRET_UNIONID")
+      .build();
+    assertFalse(insertResult.toString().contains("SECRET_OPENID"));
+    assertFalse(insertResult.toString().contains("SECRET_UNIONID"));
+
+    InvoiceUserTitleUrlRequest userTitleReq = InvoiceUserTitleUrlRequest.builder()
+      .phone("SECRET_PHONE")
+      .taxNo("SECRET_TAX_NO")
+      .addr("SECRET_ADDR")
+      .bankNo("SECRET_BANK_NO")
+      .outTitleId("SECRET_OUT_TITLE_ID")
+      .build();
+    String userTitleStr = userTitleReq.toString();
+    assertFalse(userTitleStr.contains("SECRET_PHONE"));
+    assertFalse(userTitleStr.contains("SECRET_TAX_NO"));
+    assertFalse(userTitleStr.contains("SECRET_ADDR"));
+    assertFalse(userTitleStr.contains("SECRET_BANK_NO"));
+    assertFalse(userTitleStr.contains("SECRET_OUT_TITLE_ID"));
+
+    InvoiceTitleUrlResult titleUrlResult = InvoiceTitleUrlResult.builder()
+      .url("https://mp.weixin.qq.com/intp/invoice/title?k=SECRET_TITLE_URL")
+      .build();
+    assertFalse(titleUrlResult.toString().contains("SECRET_TITLE_URL"));
+
+    InvoiceScanTitleResult scanTitleResult = InvoiceScanTitleResult.builder()
+      .phone("SECRET_SCAN_PHONE")
+      .taxNo("SECRET_SCAN_TAX_NO")
+      .addr("SECRET_SCAN_ADDR")
+      .bankNo("SECRET_SCAN_BANK_NO")
+      .build();
+    String scanStr = scanTitleResult.toString();
+    assertFalse(scanStr.contains("SECRET_SCAN_PHONE"));
+    assertFalse(scanStr.contains("SECRET_SCAN_TAX_NO"));
+    assertFalse(scanStr.contains("SECRET_SCAN_ADDR"));
+    assertFalse(scanStr.contains("SECRET_SCAN_BANK_NO"));
   }
 }

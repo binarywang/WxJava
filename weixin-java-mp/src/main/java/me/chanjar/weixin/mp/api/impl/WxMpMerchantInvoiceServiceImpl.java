@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.mp.api.WxMpCardService;
 import me.chanjar.weixin.mp.api.WxMpMerchantInvoiceService;
@@ -31,11 +32,15 @@ import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceScanTitleResult;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceSelectTitleUrlRequest;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceTitleUrlResult;
 import me.chanjar.weixin.mp.bean.invoice.platform.InvoiceUserTitleUrlRequest;
-
-import java.io.File;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.Map;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Invoice.*;
@@ -120,26 +125,27 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
   public BillAuthUrlResult getBillAuthUrl(BillAuthUrlRequest request) throws WxErrorException {
     if (request == null || StringUtils.isBlank(request.getSPappid())
       || StringUtils.isBlank(request.getOrderId())
-      || request.getMoney() == null || request.getTimestamp() == null
-      || StringUtils.isBlank(request.getSource())) {
-      throw new IllegalArgumentException("财政局ID、订单ID、金额、时间戳和开票来源不能为空");
+      || request.getMoney() == null || request.getMoney() < 0
+      || request.getTimestamp() == null || request.getTimestamp() < 0
+      || (!"web".equals(request.getSource()) && !"app".equals(request.getSource()))) {
+      throw new IllegalArgumentException("财政局ID、订单ID、非负金额、非负时间戳和开票来源(web/app)参数无效");
     }
-    String ticket = StringUtils.isNotBlank(request.getTicket())
-      ? request.getTicket()
-      : this.wxMpCardService.getCardApiTicket();
-    if (StringUtils.isBlank(ticket)) {
-      throw new IllegalArgumentException("未能获取有效的 api_ticket");
-    }
-    BillAuthUrlRequest payload = BillAuthUrlRequest.builder()
-      .sPappid(request.getSPappid())
-      .orderId(request.getOrderId())
-      .money(request.getMoney())
-      .timestamp(request.getTimestamp())
-      .source(request.getSource())
-      .redirectUrl(request.getRedirectUrl())
-      .ticket(ticket)
-      .build();
     try {
+      String ticket = StringUtils.isNotBlank(request.getTicket())
+        ? request.getTicket()
+        : this.wxMpCardService.getCardApiTicket();
+      if (StringUtils.isBlank(ticket)) {
+        throw new IllegalArgumentException("未能获取有效的 api_ticket");
+      }
+      BillAuthUrlRequest payload = BillAuthUrlRequest.builder()
+        .sPappid(request.getSPappid())
+        .orderId(request.getOrderId())
+        .money(request.getMoney())
+        .timestamp(request.getTimestamp())
+        .source(request.getSource())
+        .redirectUrl(request.getRedirectUrl())
+        .ticket(ticket)
+        .build();
       return this.doCommonInvoiceHttpPost(GET_BILL_AUTH_URL, payload, BillAuthUrlResult.class);
     } catch (WxErrorException e) {
       throw SensitiveRequestUtils.sanitize(e);
@@ -170,27 +176,39 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
       throw new IllegalArgumentException("订单ID、模板ID、执收单位AppID和票据用户信息不能为空");
     }
     BillInsertRequest.InvoiceUserData data = request.getCardExt().getUserCard().getInvoiceUserData();
-    if (data.getFee() == null || StringUtils.isBlank(data.getTitle())
-      || data.getBillingTime() == null || StringUtils.isBlank(data.getBillingNo())
+    if (data.getFee() == null || data.getFee() < 0
+      || StringUtils.isBlank(data.getTitle())
+      || data.getBillingTime() == null || data.getBillingTime() < 0
+      || StringUtils.isBlank(data.getBillingNo())
       || StringUtils.isBlank(data.getBillingCode()) || StringUtils.isBlank(data.getSPdfMediaId())) {
-      throw new IllegalArgumentException("票据金额、缴费单位、开票时间、票据代码、票据号码和PDF媒体ID不能为空");
+      throw new IllegalArgumentException("票据非负金额、缴费单位、非负开票时间、票据代码、票据号码和PDF媒体ID不能为空");
     }
-    return this.doCommonInvoiceHttpPost(INSERT_BILL, request, BillInsertResult.class);
+    return this.doSensitiveInvoiceHttpPost(INSERT_BILL, request, BillInsertResult.class);
   }
 
   @Override
   public InvoicePlatformUrlResult getInvoiceSetUrl() throws WxErrorException {
-    return this.doCommonInvoiceHttpPost(SET_INVOICE_URL, new JsonObject(), InvoicePlatformUrlResult.class);
+    return this.doSensitiveInvoiceHttpPost(SET_INVOICE_URL, new JsonObject(), InvoicePlatformUrlResult.class);
   }
 
   @Override
   public InvoicePdfUploadResult uploadInvoicePdf(File pdfFile) throws WxErrorException {
-    if (pdfFile == null || !pdfFile.isFile()) {
+    if (pdfFile == null || !pdfFile.isFile() || pdfFile.length() == 0) {
       throw new IllegalArgumentException("PDF文件不能为空且必须存在");
     }
-    String url = SET_INVOICE_PDF.getUrl(this.wxMpService.getWxMpConfigStorage());
-    String responseText = this.wxMpService.upload(url, CommonUploadParam.fromFile("pdf", pdfFile));
-    return InvoicePdfUploadResult.fromJson(responseText);
+    byte[] bytes;
+    try (InputStream in = Files.newInputStream(pdfFile.toPath());
+         ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+      byte[] buffer = new byte[4096];
+      int read;
+      while ((read = in.read(buffer)) != -1) {
+        out.write(buffer, 0, read);
+      }
+      bytes = out.toByteArray();
+    } catch (IOException e) {
+      throw SensitiveRequestUtils.sanitize(new WxRuntimeException("读取待上传PDF失败"));
+    }
+    return this.uploadInvoicePdf(pdfFile.getName(), bytes);
   }
 
   @Override
@@ -198,9 +216,34 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
     if (StringUtils.isBlank(fileName) || pdfBytes == null || pdfBytes.length == 0) {
       throw new IllegalArgumentException("PDF文件名和内容不能为空");
     }
-    String url = SET_INVOICE_PDF.getUrl(this.wxMpService.getWxMpConfigStorage());
-    String responseText = this.wxMpService.upload(url, CommonUploadParam.fromBytes("pdf", fileName, pdfBytes));
-    return InvoicePdfUploadResult.fromJson(responseText);
+    if (!isPdfFile(fileName, pdfBytes)) {
+      throw new IllegalArgumentException("仅支持上传有效的PDF文件");
+    }
+    try {
+      String url = SET_INVOICE_PDF.getUrl(this.wxMpService.getWxMpConfigStorage());
+      String responseText = this.wxMpService.upload(url, CommonUploadParam.fromBytes("pdf", fileName, pdfBytes));
+      return InvoicePdfUploadResult.fromJson(responseText);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private static boolean isPdfFile(String fileName, byte[] bytes) {
+    if (fileName.trim().toLowerCase().endsWith(".pdf")) {
+      return true;
+    }
+    byte[] pdfMagic = "%PDF-".getBytes(StandardCharsets.US_ASCII);
+    if (bytes.length < pdfMagic.length) {
+      return false;
+    }
+    for (int i = 0; i < pdfMagic.length; i++) {
+      if (bytes[i] != pdfMagic[i]) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override
@@ -211,7 +254,7 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
     JsonObject body = new JsonObject();
     body.addProperty("action", "get_url");
     body.addProperty("s_media_id", sMediaId);
-    return this.doCommonInvoiceHttpPost(GET_INVOICE_PDF, body, InvoicePdfQueryResult.class);
+    return this.doSensitiveInvoiceHttpPost(GET_INVOICE_PDF, body, InvoicePdfQueryResult.class);
   }
 
   @Override
@@ -250,14 +293,18 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
       throw new IllegalArgumentException("订单ID、模板ID、商户AppID、随机串和发票用户信息不能为空");
     }
     InvoicePlatformInsertRequest.InvoiceUserData data = request.getCardExt().getUserCard().getInvoiceUserData();
-    if (data.getFee() == null || StringUtils.isBlank(data.getTitle())
-      || data.getBillingTime() == null || StringUtils.isBlank(data.getBillingNo())
-      || data.getBillingCode() == null || data.getFeeWithoutTax() == null
-      || data.getTax() == null || StringUtils.isBlank(data.getSPdfMediaId())
+    if (data.getFee() == null || data.getFee() < 0
+      || StringUtils.isBlank(data.getTitle())
+      || data.getBillingTime() == null || data.getBillingTime() < 0
+      || StringUtils.isBlank(data.getBillingNo())
+      || data.getBillingCode() == null
+      || data.getFeeWithoutTax() == null || data.getFeeWithoutTax() < 0
+      || data.getTax() == null || data.getTax() < 0
+      || StringUtils.isBlank(data.getSPdfMediaId())
       || data.getCheckCode() == null) {
-      throw new IllegalArgumentException("发票金额、抬头、开票时间、号码、代码、不含税金额、税额、PDF媒体ID和校验码不能为空");
+      throw new IllegalArgumentException("发票非负金额、抬头、非负开票时间、号码、代码、非负不含税金额、非负税额、PDF媒体ID和校验码不能为空");
     }
-    return this.doCommonInvoiceHttpPost(INSERT_INVOICE, request, InvoicePlatformInsertResult.class);
+    return this.doSensitiveInvoiceHttpPost(INSERT_INVOICE, request, InvoicePlatformInsertResult.class);
   }
 
   @Override
@@ -268,19 +315,13 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
     if (Integer.valueOf(0).equals(request.getUserFill()) && StringUtils.isBlank(request.getTitle())) {
       throw new IllegalArgumentException("user_fill为0时发票抬头不能为空");
     }
-    try {
-      return this.doCommonInvoiceHttpPost(GET_USER_TITLE_URL, request, InvoiceTitleUrlResult.class);
-    } catch (WxErrorException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    } catch (RuntimeException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    }
+    return this.doSensitiveInvoiceHttpPost(GET_USER_TITLE_URL, request, InvoiceTitleUrlResult.class);
   }
 
   @Override
   public InvoiceTitleUrlResult getSelectTitleUrl(InvoiceSelectTitleUrlRequest request) throws WxErrorException {
     Object payload = request != null ? request : new JsonObject();
-    return this.doCommonInvoiceHttpPost(GET_SELECT_TITLE_URL, payload, InvoiceTitleUrlResult.class);
+    return this.doSensitiveInvoiceHttpPost(GET_SELECT_TITLE_URL, payload, InvoiceTitleUrlResult.class);
   }
 
   @Override
@@ -290,8 +331,15 @@ public class WxMpMerchantInvoiceServiceImpl implements WxMpMerchantInvoiceServic
     }
     JsonObject body = new JsonObject();
     body.addProperty("scan_text", scanText);
+    return this.doSensitiveInvoiceHttpPost(SCAN_TITLE, body, InvoiceScanTitleResult.class);
+  }
+
+  /**
+   * 对含凭据、用户信息或密钥 URL 的电子发票 POST 请求进行异常脱敏.
+   */
+  private <T> T doSensitiveInvoiceHttpPost(WxMpApiUrl url, Object data, Class<T> resultClass) throws WxErrorException {
     try {
-      return this.doCommonInvoiceHttpPost(SCAN_TITLE, body, InvoiceScanTitleResult.class);
+      return this.doCommonInvoiceHttpPost(url, data, resultClass);
     } catch (WxErrorException e) {
       throw SensitiveRequestUtils.sanitize(e);
     } catch (RuntimeException e) {

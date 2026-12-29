@@ -214,4 +214,126 @@ public class WxMpFiscalReceiptServiceTest {
     service.insertBill(BillInsertRequest.of(
       "1511169724", "card_id", "appid", BillInsertRequest.InvoiceUserData.builder().fee(100L).build()));
   }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testGetBillAuthUrlRejectsNegativeMoney() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.getBillAuthUrl(BillAuthUrlRequest.builder()
+      .sPappid("wxabcd")
+      .orderId("1234")
+      .money(-1L)
+      .timestamp(1700000000L)
+      .source("web")
+      .ticket("t")
+      .build());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testGetBillAuthUrlRejectsInvalidSource() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.getBillAuthUrl(BillAuthUrlRequest.builder()
+      .sPappid("wxabcd")
+      .orderId("1234")
+      .money(100L)
+      .timestamp(1700000000L)
+      .source("h5")
+      .ticket("t")
+      .build());
+  }
+
+  @Test
+  public void testGetBillAuthUrlSanitizesTicketFetchFailure() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(cardService.getCardApiTicket())
+      .thenThrow(new WxErrorException(new WxError(40001, "access_token=SECRET_MP_TOKEN")));
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    BillAuthUrlRequest request = BillAuthUrlRequest.builder()
+      .sPappid("wxabcd")
+      .orderId("1234")
+      .money(100L)
+      .timestamp(1700000000L)
+      .source("web")
+      .build();
+    try {
+      service.getBillAuthUrl(request);
+      fail("预期抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40001);
+      assertFalse(e.getMessage().contains("SECRET_MP_TOKEN"));
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testInsertBillRejectsNegativeFee() throws WxErrorException {
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(
+      mock(WxMpService.class), mock(WxMpCardService.class));
+    service.insertBill(BillInsertRequest.of(
+      "1511169724", "card_id", "appid",
+      BillInsertRequest.InvoiceUserData.builder()
+        .fee(-10L)
+        .title("测试")
+        .billingTime(1511169724L)
+        .billingNo("123")
+        .billingCode("456")
+        .sPdfMediaId("media")
+        .build()));
+  }
+
+  @Test
+  public void testInsertBillSanitizesException() throws Exception {
+    WxMpService mpService = mock(WxMpService.class);
+    WxMpCardService cardService = mock(WxMpCardService.class);
+    when(mpService.post(any(WxMpApiUrl.class), anyString()))
+      .thenThrow(new WxErrorException(new WxError(40001, "openid=SECRET_OPENID access_token=SECRET_TOKEN")));
+
+    WxMpMerchantInvoiceService service = new WxMpMerchantInvoiceServiceImpl(mpService, cardService);
+    BillInsertRequest request = BillInsertRequest.of(
+      "1511169724", "card_id", "appid",
+      BillInsertRequest.InvoiceUserData.builder()
+        .fee(100L)
+        .title("测试")
+        .billingTime(1511169724L)
+        .billingNo("123")
+        .billingCode("456")
+        .sPdfMediaId("media")
+        .build());
+    try {
+      service.insertBill(request);
+      fail("预期抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40001);
+      assertFalse(e.getMessage().contains("SECRET_OPENID"));
+      assertFalse(e.getMessage().contains("SECRET_TOKEN"));
+    }
+  }
+
+  @Test
+  public void testSensitiveFiscalBeansToStringDoNotExposeCredentials() {
+    BillAuthUrlRequest req = BillAuthUrlRequest.builder()
+      .sPappid("SECRET_S_PAPPID")
+      .ticket("SECRET_TICKET")
+      .orderId("order1")
+      .money(100L)
+      .timestamp(1700000000L)
+      .source("web")
+      .build();
+    assertFalse(req.toString().contains("SECRET_S_PAPPID"));
+    assertFalse(req.toString().contains("SECRET_TICKET"));
+
+    BillAuthUrlResult authUrlResult = BillAuthUrlResult.builder()
+      .authUrl("https://auth.weixin.qq.com/?token=SECRET_AUTH_URL")
+      .expireTime(7200)
+      .build();
+    assertFalse(authUrlResult.toString().contains("SECRET_AUTH_URL"));
+
+    BillInsertResult insertResult = BillInsertResult.builder()
+      .code("code_1")
+      .openid("SECRET_OPENID_VALUE")
+      .build();
+    assertFalse(insertResult.toString().contains("SECRET_OPENID_VALUE"));
+  }
 }

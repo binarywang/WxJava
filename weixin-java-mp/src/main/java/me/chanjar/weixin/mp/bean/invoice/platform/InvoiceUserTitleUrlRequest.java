@@ -3,8 +3,10 @@ package me.chanjar.weixin.mp.bean.invoice.platform;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
@@ -19,7 +21,9 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
 @Builder
 @Accessors(chain = true)
 @NoArgsConstructor
