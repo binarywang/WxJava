@@ -1364,4 +1364,10 @@ public class WxMaApiUrlConstants {
     String GET_RECENT_AVERAGE_USAGE_URL =
         "https://api.weixin.qq.com/wxa/charge/usage/get_recent_average";
   }
+
+  /** 小程序搜一搜服务。 */
+  public interface Search {
+    /** 搜一搜数据推送。 */
+    String SUBMIT_PAGES_URL = "https://api.weixin.qq.com/wxa/search/wxaapi_submitpages";
+  }
 }

@@ -7,6 +7,7 @@ import cn.binarywang.wx.miniapp.api.impl.WxMaTradeGuaranteeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaB2bServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaChargeServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaCommentServiceImpl;
+import cn.binarywang.wx.miniapp.api.impl.WxMaSearchServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaNovelServiceImpl;
 import cn.binarywang.wx.miniapp.api.impl.WxMaFreightInsuranceServiceImpl;
 import cn.binarywang.wx.miniapp.bean.WxMaApiResponse;
@@ -774,5 +775,12 @@ public interface WxMaService extends WxService {
    */
   default WxMaChargeService getChargeService() {
     return new WxMaChargeServiceImpl(this);
+  }
+
+  /**
+   * @return 小程序搜一搜服务
+   */
+  default WxMaSearchService getSearchService() {
+    return new WxMaSearchServiceImpl(this);
   }
 }
