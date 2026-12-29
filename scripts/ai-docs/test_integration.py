@@ -788,6 +788,17 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaises(ValueError):
       plan(ROOT, None, None, "没有对应的服务", {})
 
+  def test_mp_ordinary_menu_routing(self):
+    for topic in ("预览公众号菜单", "公众号发布菜单", "公众号配置菜单", "公众号创建菜单", "微信自定义菜单", "menuCreate"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/mp-menu")
+    for topic in ("第三方平台代公众号查询菜单", "代公众号读取菜单"):
+      self.assertEqual(plan(ROOT, None, None, topic, {})["steps"][0]["scenario"], "open-mp")
+    for topic in ("企业微信自定义菜单", "公众号删除自定义菜单", "清空公众号菜单", "公众号菜单删除", "公众号菜单改为个性化菜单"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
+
   def test_mp_tag_assignment_routing(self):
     for topic in ("给公众号粉丝批量打标签", "公众号批量打标签", "给公众号用户打标签", "公众号粉丝打标签", "batchTagging"):
       with self.subTest(topic=topic):
@@ -3013,7 +3024,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3305,6 +3316,7 @@ class LoginTest {
              "miniapp-code": "MiniappCodeService.Store",
              "miniapp-subscribe": "MiniappSubscribeService.Notifications",
              "mp-subscribe": "MpSubscribeService.Notifications",
+             "mp-menu": "MpMenuService.Changes",
              "mp-tags": "MpTagsService.Tasks",
              "mp-template": "MpTemplateService.Notifications",
              "mp-js-sdk": "MpJsSdkService.Hosts",

@@ -26,6 +26,7 @@ TEMPLATES = {
   "website-login": ("website", "WebsiteLogin", "实现 Sessions，按网站 AppID 和浏览器原子消费 state，独立配置 wx.website，不覆盖 wx.mp"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
   "mp-subscribe": ("mp", "MpSubscribe", "实现 Notifications，核对公众号订阅授权，原子领取授权和事件并保存受理消息 ID"),
+  "mp-menu": ("mp", "MpMenu", "实现 Changes，按管理员与公众号串行领取已审批的普通菜单版本，备份后发布并回读核对"),
   "mp-tags": ("mp", "MpTags", "实现 Tasks，按公众号和操作人原子领取已审批任务，逐批确认进度，异常后先核对再恢复"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
   "mp-message": ("mp", "MpMessage", "用现有公众号消息路由实现 Inbox，核对原始 ID 并按消息 ID 去重"),

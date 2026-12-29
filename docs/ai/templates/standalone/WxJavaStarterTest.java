@@ -106,6 +106,12 @@ public class WxJavaStarterTest {
       return mock(MpOauthService.Sessions.class);
     }
     // </mp-oauth>
+    // <mp-menu>
+    @Bean
+    public MpMenuService.Changes menuChanges() {
+      return mock(MpMenuService.Changes.class);
+    }
+    // </mp-menu>
     // <mp-tags>
     @Bean
     public MpTagsService.Tasks tagTasks() {
@@ -318,6 +324,9 @@ public class WxJavaStarterTest {
       // <mp-oauth>
       assertNotNull(context.getBean(MpOauthController.class));
       // </mp-oauth>
+      // <mp-menu>
+      assertNotNull(context.getBean(MpMenuController.class));
+      // </mp-menu>
       // <mp-tags>
       assertNotNull(context.getBean(MpTagsController.class));
       // </mp-tags>

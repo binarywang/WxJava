@@ -29,7 +29,7 @@
 
 - **小程序** · [登录](docs/ai/scenarios/miniapp-login.md) · [多租户登录](docs/ai/scenarios/multi-tenant.md) · [获取手机号](docs/ai/scenarios/miniapp-phone.md) · [订阅消息](docs/ai/scenarios/miniapp-subscribe.md) · [生成小程序码](docs/ai/scenarios/miniapp-code.md) · [文本内容安全](docs/ai/scenarios/miniapp-content.md) · [物流轨迹](docs/ai/scenarios/miniapp-logistics.md)
 - **网站应用** · [微信扫码登录](docs/ai/scenarios/website-login.md)
-- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [JS-SDK 签名](docs/ai/scenarios/mp-js-sdk.md) · [订阅通知](docs/ai/scenarios/mp-subscribe.md) · [批量打标签](docs/ai/scenarios/mp-tags.md) · [模板消息](docs/ai/scenarios/mp-template.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
+- **公众号** · [网页授权](docs/ai/scenarios/mp-oauth.md) · [JS-SDK 签名](docs/ai/scenarios/mp-js-sdk.md) · [订阅通知](docs/ai/scenarios/mp-subscribe.md) · [菜单发布](docs/ai/scenarios/mp-menu.md) · [批量打标签](docs/ai/scenarios/mp-tags.md) · [模板消息](docs/ai/scenarios/mp-template.md) · [消息接收与回复](docs/ai/scenarios/mp-message.md)
 - **微信支付 V3** · [JSAPI 下单](docs/ai/scenarios/pay-jsapi.md) · [Native 扫码支付](docs/ai/scenarios/pay-native.md) · [H5 支付](docs/ai/scenarios/pay-h5.md) · [APP 支付](docs/ai/scenarios/pay-app.md) · [只读查单](docs/ai/scenarios/pay-order-query.md) · [支付回调](docs/ai/scenarios/pay-notify.md) · [申请退款](docs/ai/scenarios/pay-refund.md) · [退款查询](docs/ai/scenarios/pay-refund-query.md) · [退款通知](docs/ai/scenarios/pay-refund-notify.md)
 - **企业微信** · [网页授权](docs/ai/scenarios/cp-oauth.md) · [应用消息](docs/ai/scenarios/cp-message.md)
 

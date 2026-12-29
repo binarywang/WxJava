@@ -511,6 +511,9 @@ def search(query, root=ROOT):
       # The selected version may have older aliases. Return only its own guide rows.
       return {"matches": [row for row in data["capabilities"] if row["id"] in requested]}
   keys = {key for word, key in matches if not any(word != longer and word in longer for longer, _ in matches)}
+  if (re.search(r"第三方平台|代公众号|授权公众号|个性化菜单|条件菜单|menudelete|(?:删除|清空|移除).{0,8}菜单|菜单(?:删除|清空)", original)
+      or ("公众号" not in original and re.search(r"企业微信|企微|微信小店|小程序", original))):
+    keys.discard("mp-menu")
   if "小程序" not in original and re.search(r"公众号|企业微信|微信小店", original):
     keys.difference_update({"miniapp-content", "miniapp-logistics"})
   if re.search(r"图片|音频|视频", original) and not re.search(r"文本|文字|msgseccheck", original):
