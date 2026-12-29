@@ -28,6 +28,8 @@ python3 -B scripts/ai-docs/wxjava.py exercises --project exercises --build boot3
 
 工具沿用 `doctor` 的静态分析，不运行构建脚本。请检查 `constraints` 是否完整。小程序登录还会核对已有 Starter 的账号模式。声明与需求冲突时返回 `clarify`。
 
+只为公众号消息回调选题时，若所选模块声明了 `wx.mp.aes-key` 且有匹配的练习，工具会先确认消息模式。配置可能来自未启用的环境，需核对部署配置和公众号后台。确认后用 `--query 'Java 8 Maven 公众号安全模式接收文本消息'` 选择加密任务，或用 `--query '公众号明文回调'` 选择明文任务。若明确选明文但项目声明了密钥，先查看 `notes`，保留其他环境所需的配置。未限定场景时仍列出全部匹配的练习。
+
 `sdkVersion` 是练习源码版本。使用 `--project` 时，`projectSdk` 单独记录项目的版本和依据。未发现声明（`not_declared`）时仍可为新项目选题。构建声明（`declared`）不等于最终解析结果，有依赖清单时优先读取原始 JAR 的 Maven 坐标（`classpath`）。
 
 ```shell

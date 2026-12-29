@@ -428,6 +428,11 @@ def exercise_dependencies(rows):
   return products
 
 
+MP_MODE_QUESTION = "所选模块声明了 wx.mp.aes-key。请核对生效配置和公众号后台，本次接入明文还是加密回调？"
+MP_PLAIN_NOTE = ("所选模块声明了 wx.mp.aes-key。模板在运行时密钥非空时使用加密链路，"
+                 "请先核对生效的配置、账号和公众号后台模式，勿直接移除已有密钥")
+
+
 def project_exercises(data, args):
   if args.classpath_file and not args.project:
     raise ValueError("--classpath-file 需要同时指定 --project")
@@ -469,6 +474,14 @@ def project_exercises(data, args):
     if major:
       declared["frameworkMajor"] = int(major[1])
   result = select_exercises(data, args.scenario, args.query, declared, path, exercise_dependencies(rows))
+  # A key in a profile is a reason to check the active mode, not proof that it is enabled.
+  if (module.get("mpAesKeyDeclared") and (args.query or args.scenario)
+      and [row["id"] for row in result["scenarios"]] == ["mp-message"]):
+    encrypted = result.get("constraints", {}).get("mpEncrypted")
+    if encrypted is None and result["cases"]:
+      return {**pending, "question": MP_MODE_QUESTION + "请用 --query 明确消息模式。"}
+    if encrypted is False:
+      result["notes"] = [MP_PLAIN_NOTE]
   return {**result, "projectSdk": sdk}
 
 
@@ -546,8 +559,9 @@ MP_TEXT = r"(?:文本(?:消息)?|文字(?:消息)?|消息)"
 MP_SENDER = r"(?:用户|粉丝|关注者)"
 MP_INBOUND = rf"(?:(?:接收|收到|接到)(?:{MP_SENDER}(?:发来|发送)?的?)?|{MP_SENDER}(?:发来|发送)的?){MP_TEXT}"
 MP_REPLY = r"(?:自动|被动)?回复(?:文本|文字|消息)?"
+MP_STACK = r"(?:(?:java|jdk)(?:1\.)?\d{1,2}|maven|gradle|(?:springboot|boot|solon)(?:\d+(?:\.\d+)*)?)"
 MP_TEXT_REQUEST = re.compile(
-  rf"(?:请|帮我|我要)?(?:接入|实现)?(?:微信)?公众号(?:接入|实现)?"
+  rf"(?:请|帮我|我要)?(?:{MP_STACK}[，,、+]?){{0,4}}(?:项目)?(?:接入|实现)?(?:微信)?公众号(?:接入|实现)?"
   rf"(?:{MP_INBOUND}(?:[，,]?(?:并|后|时|然后)?{MP_REPLY})?|(?:消息|关键[词字])自动回复)[。！!]?")
 MP_MODE_CLAUSE = re.compile(
   rf"[，,]?(?:是否需要|要不要|需不需要|需要|采用|使用|启用)?(?:{MP_NEGATION})?{MP_MODE}"

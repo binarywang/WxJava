@@ -883,6 +883,14 @@ class LoginTest {
         def select_project(*options):
           return json.loads(subprocess.check_output(command + ["--project", "exercises", *options], cwd=tmp))
 
+        callback = root / "exercises/mp-message/application.yml"
+        callback.write_text("wx:\n  mp:\n    aes-key: ${WX_MP_AES_KEY}\n")
+        pending = select_project("--build", "mp-message/pom.xml", "--query", "公众号接收文本消息")
+        self.assertEqual(pending["status"], "clarify")
+        self.assertFalse(pending["cases"])
+        secure = select_project("--build", "mp-message/pom.xml", "--query", "Java 8 Maven 公众号安全模式接收文本消息")
+        self.assertEqual([row["task"] for row in secure["cases"]], ["exercises/mp-message-encrypted/TASK.md"])
+        callback.unlink()
         ambiguous = select_project("--scenario", "miniapp-login")
         self.assertEqual(ambiguous["status"], "clarify")
         self.assertIn("boot3/pom.xml", ambiguous["builds"])

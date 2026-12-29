@@ -1252,6 +1252,8 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(phrase=phrase):
         self.assertEqual(plan(ROOT, None, None, phrase, {}), plan(ROOT, None, None, "mp-message", {}))
     for phrase in ("公众号安全模式接收文本消息并自动回复", "公众号接收文本并回复，采用兼容模式",
+                   "Java 8 Maven 公众号安全模式接收文本消息并自动回复",
+                   "Spring Boot 3.2 项目接入微信公众号接收文本消息，使用安全模式",
                    "微信公众号收到粉丝消息后自动回复，需要 msg_signature", "公众号接收文本消息，不能用明文"):
       with self.subTest(phrase=phrase):
         result = plan(ROOT, None, None, phrase, {})

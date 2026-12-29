@@ -20,7 +20,7 @@ if __package__:
   from .templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from .wxjava import STATUS_FLOWS, normalized, search
+  from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, STATUS_FLOWS, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
@@ -38,7 +38,7 @@ else:
   from templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from wxjava import STATUS_FLOWS, normalized, search
+  from wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, STATUS_FLOWS, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -556,11 +556,10 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       answers = {"recipient": "follower"}
       options = guide(ROOT, "messaging", answers)["choices"]
       return {"status": "question", "topic": "messaging", "id": "direction", "answers": answers,
-              "question": "所选模块声明了 wx.mp.aes-key。请核对生效配置和公众号后台，本次接入明文还是加密回调？",
+              "question": MP_MODE_QUESTION,
               "choices": {key: options[key] for key in ("reply", "encrypted-reply")}}
     if not encrypted_mp:
-      notes.append("所选模块声明了 wx.mp.aes-key。模板在运行时密钥非空时使用加密链路，"
-                   "请先核对生效的配置、账号和公众号后台模式，勿直接移除已有密钥")
+      notes.append(MP_PLAIN_NOTE)
   if include_builds:
     scope["includedProjects"] = [builds[other] for other in include_builds]
     notes.append("已合并指定模块的源码线索，请核实模块依赖、配置加载与实际运行范围。依赖方案以启动模块为准")

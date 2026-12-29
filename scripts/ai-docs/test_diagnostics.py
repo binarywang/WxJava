@@ -532,6 +532,42 @@ class EvaluationCatalogTest(unittest.TestCase):
       del ALL_CASES["mp-message-encrypted"]
       self.assertEqual(catalog(query="公众号安全模式回调")["status"], "no_exercise")
 
+  def test_project_mp_callback_mode_uses_only_the_selected_module(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for module in ("app", "other"):
+        (root / module).mkdir()
+        (root / module / "pom.xml").write_text("<project/>")
+      tests = root / "app/src/test/resources"
+      tests.mkdir(parents=True)
+      (tests / "application.yml").write_text("wx:\n  mp:\n    aes-key: ignored")
+      (root / "other/application-prod.properties").write_text("wx.mp.aesKey=PRIVATE_FIXTURE_VALUE")
+
+      def select(module, *args):
+        command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "exercises",
+                   "--project", tmp, "--build", module + "/pom.xml", *args]
+        output = subprocess.check_output(command, text=True)
+        self.assertNotIn("PRIVATE_FIXTURE_VALUE", output)
+        return json.loads(output)
+
+      request = "Java 8 Maven 公众号接收文本消息并自动回复"
+      self.assertEqual(len(select("app", "--query", request)["cases"]), 2)
+      for args in (("--query", request), ("--scenario", "mp-message")):
+        result = select("other", *args)
+        self.assertEqual(result["status"], "clarify")
+        self.assertIn("wx.mp.aes-key", result["question"])
+        self.assertFalse(result["cases"])
+      encrypted = select("other", "--query", request + "，采用安全模式")
+      self.assertEqual([row["case"] for row in encrypted["cases"]], ["mp-message-encrypted"])
+      plain = select("other", "--query", "公众号明文回调")
+      self.assertEqual([row["case"] for row in plain["cases"]], ["mp-message"])
+      self.assertIn("wx.mp.aes-key", str(plain["notes"]))
+      self.assertNotIn("notes", select("app", "--query", "公众号明文回调"))
+      self.assertEqual(select("other", "--query", "公众号网页授权")["status"], "matched")
+      self.assertEqual(select("other", "--query", "Gradle 公众号接收文本消息")["status"], "clarify")
+      self.assertEqual(select("other", "--query", "JDK 17 公众号安全模式接收文本消息")["status"], "no_exercise")
+      self.assertEqual(select("other")["status"], "matched")
+
   def test_callback_verification_catalog_keeps_both_exercises(self):
     for query in ("支付和退款回调，验签后处理", "退款和支付的异步通知都接入"):
       self.assertEqual(catalog(query=query), catalog(["pay-notify", "pay-refund-notify"]))
