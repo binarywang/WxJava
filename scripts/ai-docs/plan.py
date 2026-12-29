@@ -63,7 +63,7 @@ def package_selection(applications):
 
 
 def candidates(root, version, project, builds, selected, steps, review, guide_bindings, *, routes,
-               agent_id_type=None):
+               agent_id_type=None, website_config=""):
   result = {}
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
@@ -79,6 +79,10 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   include_subservices(root, version, scenarios)
   evidence["startupModule"] = next(iter(selected))
   if review:
+    evidence["websiteLiterals"] = {}
+    for key, variable, optional in guide_placeholders(website_config):
+      guide_bindings[key.replace("-", "")] = (variable, optional)
+      evidence["websiteLiterals"]['"${' + key + '}"'] = key
     evidence["flow"] = flow_reference(root, scenarios, evidence["startupModule"])
   applications = []
   evidence["templateFiles"] = {}
@@ -561,9 +565,13 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       modes["miniapp-phone"] = "multi"
   specs = {name: template_spec(name, selection, modes.get(name)) for name in selection
            if available(root, name, selection, modes.get(name))}
+  website_config = ""
+  if "website-login" in specs:
+    website_config = template(root, "website-login", "config")["files"][0]["content"]
   routes = RouteChecks(root, specs if selected else {})
   reuse, evidence = candidates(root, version, project, builds, selected, steps, review, guide_bindings,
-                               routes=routes, agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
+                               routes=routes, website_config=website_config,
+                               agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
   if topic == "messaging" and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
@@ -579,8 +587,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if name in specs:
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
       if name == "website-login":
-        config = template(root, name, "config")["files"][0]
-        step["template"]["configurationExample"] = config["content"]
+        step["template"]["configurationExample"] = website_config
       package = evidence.get("packageSelection", {}).get("javaPackage")
       if package:
         step["template"]["javaPackage"] = package

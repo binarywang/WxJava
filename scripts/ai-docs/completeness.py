@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from urllib.parse import urlsplit
 
 if __package__:
   from .business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
@@ -25,6 +26,8 @@ else:
 
 
 CONFIGURATION_ADVICE = {
+  "websiteAccountMismatch": "疑似引用公众号凭据。核实网站应用的独立 AppID 与密钥，检查部署变量映射",
+  "invalidWebsiteCallback": "使用包含主机名的完整 HTTPS 回调地址，移除用户信息与片段，核对网站应用回调域",
   "includedOnly": "仅在附加模块找到此键。确认启动模块加载了该配置或由外部注入",
   "emptySetting": "示例所需的配置键已声明但值为空。确认生效的配置来源和覆盖顺序，使用占位值验证绑定",
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
@@ -45,6 +48,17 @@ def configuration_issue(key, value, bindings, agent_id_type=None):
   expected, optional = bindings.get(key, (None, False))
   if expected and not optional and not value.strip():
     return "emptySetting"
+  if (expected and key in ("wx.website.appid", "wx.website.secret")
+      and re.fullmatch(r"\$\{(?:WX_MP_APP_ID|WX_MP_SECRET|wx\.mp\.(?:app-id|appId|secret))(?::[^{}]*)?\}", value)):
+    return "websiteAccountMismatch"
+  if (expected and key == "wx.website.callback" and "${" not in value
+      and re.match(r"(?:[A-Za-z][A-Za-z0-9+.-]*:|/)", value)):
+    try:
+      uri = urlsplit(value)
+      if uri.scheme != "https" or not uri.hostname or uri.username is not None or "#" in value:
+        return "invalidWebsiteCallback"
+    except ValueError:
+      return "invalidWebsiteCallback"
   if key == "wx.cp.agentid":
     # Leave placeholders, custom conversion and complex YAML to the application's binder.
     if re.fullmatch(r"[+-]?[0-9]+", value):
@@ -150,6 +164,14 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
         wiring_method = STARTER_METHOD
     collect_tests(source, relative, scenarios, evidence, wiring_method=wiring_method)
     return
+  literals = evidence.get("websiteLiterals")
+  if startup and literals and "wx.website." in raw and "buildQrConnectUrl" in source:
+    # Only count the template keys still injected by the website service, never comments or test fixtures.
+    bindings = clean(raw, keep_literals=literals)
+    for literal, key in literals.items():
+      if re.search(r"@(?:org\.springframework\.beans\.factory\.annotation\.)?Value\s*\(\s*"
+                   + re.escape(literal) + r"\s*\)", bindings):
+        evidence.setdefault("websiteKeys", set()).add(key)
   ranges = []
   injected = None
   if evidence["graph"] is not None:
@@ -433,6 +455,10 @@ def summarize(step, dependency, evidence, resolved):
     for prop in re.findall(r"(?m)^    ([\w-]+):", sample):
       name = f"wx.{prefix}.{prop}"
       keys.append({"key": name, "location": evidence["keys"].get(name.replace("-", ""))})
+  if step["scenario"] == "website-login":
+    for name in evidence.get("websiteLiterals", {}).values():
+      if name in evidence.get("websiteKeys", ()):
+        keys.append({"key": name, "location": evidence["keys"].get(name.replace("-", ""))})
   tests = evidence["tests"][step["scenario"]]
   pending = []
   if state != "resolved":

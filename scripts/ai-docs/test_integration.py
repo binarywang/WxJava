@@ -876,6 +876,59 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual((native["action"], native["artifact"]), ("reuse", "weixin-java-mp"))
       self.assertNotIn("configurationExample", native)
 
+  def test_website_template_configuration_review(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      app = Path(tmp)
+      for row in compose(ROOT, ["website-login"], maven_sdk="4.8.7.B")["files"]:
+        path = app / row["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(row["content"])
+      service, = app.rglob("WebsiteLoginService.java")
+      config, = app.rglob("application-wxjava.yaml")
+
+      def inspect():
+        return plan(ROOT, app, None, "网站扫码登录", {}, review=True, with_snapshot=True)
+
+      initial = inspect()["steps"][0]["review"]
+      self.assertEqual(len(initial["configuration"]), 3)
+      self.assertTrue(all(row["location"] for row in initial["configuration"]))
+      self.assertNotIn("configurationChecks", initial)
+      config.write_text("wx:\n  website:\n    secret: ${WX_MP_SECRET}\n    callback: http://private.invalid/secret\n")
+      result = inspect()
+      review = result["steps"][0]["review"]
+      gaps = result["snapshot"]["scenarios"]["website-login"]["gaps"]
+      self.assertEqual((gaps["missingKeys"], gaps["configurationChecks"]), (1, 2))
+      self.assertIsNone(review["configuration"][0]["location"])
+      self.assertEqual([(item["key"], item["code"], item["line"], item["scope"])
+                        for item in review["configurationChecks"]],
+                       [("wx.website.secret", "websiteAccountMismatch", 3, "profile"),
+                        ("wx.website.callback", "invalidWebsiteCallback", 4, "profile")])
+      delivery = handoff(result)["markdown"]
+      self.assertIn("未定位 `wx.website.app-id`", delivery)
+      self.assertNotRegex(json.dumps(result) + delivery, "private.invalid|WX_MP_SECRET")
+      config.unlink()
+      props = app / "application.properties"
+      props.write_text("wx.website.app-id=${WX_WEBSITE_SECRET}\nwx.website.secret=\n"
+                       "wx.website.callback=https://private.invalid/login#private-fragment\n")
+      self.assertEqual([row["code"] for row in inspect()["steps"][0]["review"]["configurationChecks"]],
+                       ["placeholderMismatch", "emptySetting", "invalidWebsiteCallback"])
+      props.write_text("wx.website.app-id=${SITE_ID}\nwx.website.secret=${SITE_SECRET}\n"
+                       "wx.website.callback=https://${SITE_HOST}/login\n")
+      fixed = inspect()
+      gaps = fixed["snapshot"]["scenarios"]["website-login"]["gaps"]
+      self.assertEqual((gaps["missingKeys"], gaps["configurationChecks"]), (0, 0))
+      self.assertNotIn("configurationChecks", fixed["steps"][0]["review"])
+      for callback in ("/login", "https:///login", "https://private@site.invalid/login", "ftp://site.invalid"):
+        props.write_text("wx.website.app-id=${wx.mp.app-id}\nwx.website.callback=" + callback + "\n")
+        self.assertEqual([row["code"] for row in inspect()["steps"][0]["review"]["configurationChecks"]],
+                         ["websiteAccountMismatch", "invalidWebsiteCallback"])
+      props.write_text("wx.website.secret=${WX_MP_SECRET}\n")
+      source = service.read_text()
+      service.write_text(source.replace("wx.website.", "custom.site.") + '\n// @Value("${wx.website.secret}")\n')
+      custom = inspect()["steps"][0]["review"]
+      self.assertEqual(custom["configuration"], [])
+      self.assertNotIn("configurationChecks", custom)
+
   def test_website_template_never_installs_a_public_account_by_itself(self):
     for selection in (["website-login"], ["mp-oauth", "website-login"], ["website-login", "mp-oauth"]):
       with self.subTest(selection=selection):

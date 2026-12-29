@@ -446,7 +446,11 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | invalidAgentId | 排查企业微信单账号 Starter 的 `wx.cp.agent-id` 中的普通文本和超出绑定类型范围的十进制整数。环境占位符需在启动时验证 |
 | duplicateTenantAppId | [公众号](scenarios/multi-account.md)或[小程序](scenarios/multi-tenant.md)多账号 Starter 和 Solon 插件中，同一产品、同一配置文档的两个账号使用了相同的 AppID 字面量或简单占位符。对照 `file` 内的 `line` 和 `relatedLine` 核实两处配置，报告使用 `{account}` 隐藏租户键 |
 | placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
+| websiteAccountMismatch | 网站 AppID 或密钥引用公众号示例变量或公众号属性。确认部署映射指向网站应用自己的凭据 |
+| invalidWebsiteCallback | 网站回调地址使用相对路径、非 HTTPS 协议、缺少主机名或含用户信息、片段。核对固定回调地址与网站应用回调域 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
+
+[网站扫码登录模板](scenarios/website-login.md#website)仅核对启动模块中与 `buildQrConnectUrl` 同文件、由 `@Value` 直接引用的模板键。未找到的键计入 `missingKeys`，请核对外部配置。自定义绑定、含占位符的回调地址和生效后的 URI 仍需启动验证。
 
 空值检查覆盖 properties 空值、YAML 空白字符串、空节点和未加引号的 `null` 或 `~`。多行内容和 `${NAME:}` 等占位符需要在运行时核实。可选的退款通知地址允许留空。
 

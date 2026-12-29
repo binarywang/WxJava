@@ -165,6 +165,10 @@ def handoff(result, *, env_checklist=False):
         channels = "、".join(sorted({site["channel"] for site in other["sites"]}))
         lines.append(f"- 未定位 `{other['expected']}` 下单，已发现其他渠道（{channels}）。"
                      "核对入口及返回值，保留仍在使用的渠道，单独验证目标渠道。")
+      if step["scenario"] == "website-login":
+        for entry in review["configuration"]:
+          if not entry["location"]:
+            lines.append(f"- 未定位 `{entry['key']}`，核对启动环境的外部配置与实际注入。")
       for check in review.get("configurationChecks", []):
         lines.append(f"- `{check['key']}` {check['next']}。")
       if review.get("paymentChannelWarnings"):
