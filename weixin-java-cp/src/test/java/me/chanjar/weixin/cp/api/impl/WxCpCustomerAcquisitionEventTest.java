@@ -20,4 +20,19 @@ public class WxCpCustomerAcquisitionEventTest {
     assertEquals(event.getChatKey(), "temporary-key");
     assertEquals(event.getAllFieldsMap().get("ChatKey"), "temporary-key");
   }
+
+  private WxCpXmlMessage parse(String change, String fields) {
+    WxCpXmlMessage event = WxCpXmlMessage.fromXml("<xml><MsgType>event</MsgType>"
+      + "<Event>customer_acquisition</Event><ChangeType>" + change + "</ChangeType>" + fields + "</xml>", "1");
+    assertEquals(event.getEvent(), WxCpConsts.EventType.CUSTOMER_ACQUISITION);
+    return event;
+  }
+
+  @Test
+  public void parsesBalanceIncreased() {
+    WxCpXmlMessage event = parse("balance_increased",
+      "");
+    assertEquals(event.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.BALANCE_INCREASED);
+    assertNull(event.getLinkId());
+  }
 }

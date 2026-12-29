@@ -268,6 +268,9 @@ public class WxCpConsts {
     /** 成员多次收消息事件。 */
     public static final String MESSAGE_FROM_CUSTOMER = "message_from_customer";
 
+    /** 可用获客额度从零恢复事件。 */
+    public static final String BALANCE_INCREASED = "balance_increased";
+
     /**
      * 删除获客链接事件
      */
