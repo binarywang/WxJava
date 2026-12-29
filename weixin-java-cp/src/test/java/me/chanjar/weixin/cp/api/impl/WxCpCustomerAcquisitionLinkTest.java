@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import java.util.Collections;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.external.acquisition.*;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -55,5 +56,29 @@ public class WxCpCustomerAcquisitionLinkTest {
     assertEquals(result.getPriorityOption().getPriorityType().intValue(), 2);
     assertEquals(result.getPriorityOption().getPriorityUserIdList().get(0), "u");
     assertTrue(WxCpCustomerAcquisitionInfo.fromJson("{\"skip_verify\":true}").getSkipVerify());
+  }
+
+  @Test
+  public void customerAcquisitionLinkCreate() throws Exception {
+    WxCpCustomerAcquisitionRequest request = new WxCpCustomerAcquisitionRequest();
+    request.setLinkName("a");
+    request.setMarkSource(false);
+    request.setSkipVerify(false);
+    WxCpCustomerAcquisitionInfo.Range range = new WxCpCustomerAcquisitionInfo.Range();
+    range.setDepartmentList(Collections.singletonList("3"));
+    request.setRange(range);
+    WxCpCustomerAcquisitionInfo.PriorityOption priority = new WxCpCustomerAcquisitionInfo.PriorityOption();
+    priority.setPriorityType(2);
+    priority.setPriorityUserIdList(Collections.singletonList("u"));
+    request.setPriorityOption(priority);
+    when(cp.post(eq(HOST + "/cgi-bin/externalcontact/customer_acquisition/create_link"), anyString())).thenAnswer(call -> {
+      JsonObject body = json(call.getArgument(1, String.class));
+      assertEquals(body, json("{\"link_name\":\"a\",\"mark_source\":false,\"skip_verify\":false,"
+      + "\"range\":{\"department_list\":[3]},"
+      + "\"priority_option\":{\"priority_type\":2,\"priority_userid_list\":[\"u\"]}}"));
+      return "{\"link\":{\"link_id\":\"new\",\"link_name\":\"a\",\"create_time\":3000000000}}";
+    });
+    assertEquals(service.customerAcquisitionLinkCreate(request).getLink().getLinkId(), "new");
+    assertEquals(range.getDepartmentList().get(0), "3");
   }
 }

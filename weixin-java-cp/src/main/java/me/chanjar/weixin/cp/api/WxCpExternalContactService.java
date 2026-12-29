@@ -1314,7 +1314,7 @@ public interface WxCpExternalContactService {
    * <a href="https://developer.work.weixin.qq.com/document/path/97297#%E5%88%9B%E5%BB%BA%E8%8E%B7%E5%AE%A2%E9%93%BE%E6%8E%A5">文档地址</a>
    * </pre>
    *
-   * @param wxCpCustomerAcquisitionRequest 创建链接请求
+   * @param wxCpCustomerAcquisitionRequest 链接名最多30个字符，成员和部门至少指定一种，总覆盖人数不超过500人
    * @return 创建链接详情
    * @throws WxErrorException the wx error exception
    */
