@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
@@ -33,4 +34,16 @@ public interface WxCpMiniAppPayService {
    */
   WxCpMiniAppPaySign getSign(String appId, String prepayId, String nonce, long timestamp)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/97323">查询订单</a>。
+   * 未收到通知或交易状态不确定时可主动查询。
+   *
+   * @param mchId 二级商户号
+   * @param outTradeNo 商户订单号
+   * @return 订单状态、支付信息和优惠明细
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayOrder getOrder(String mchId, String outTradeNo) throws WxErrorException;
 }

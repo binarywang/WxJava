@@ -2638,5 +2638,8 @@ public interface WxCpApiPathConsts {
 
     /** 获取支付签名。 */
     String GET_SIGN = "/cgi-bin/miniapppay/get_sign";
+
+    /** 查询订单。 */
+    String GET_ORDER = "/cgi-bin/miniapppay/get_order";
   }
 }

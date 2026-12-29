@@ -4,6 +4,7 @@ import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
@@ -103,5 +104,27 @@ public class WxCpMiniAppPayTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsInvalidNonce() throws Exception {
     service.getSign("app", "session", "not-valid", 1);
+  }
+
+  @Test
+  public void getOrder() throws Exception {
+    when(cp.post(HOST + "/cgi-bin/miniapppay/get_order", "{\"mchid\":\"001\",\"out_trade_no\":\"order1\"}"))
+      .thenReturn("{\"errcode\":0,\"mchid\":\"001\",\"out_trade_no\":\"order1\","
+      + "\"trade_state\":\"SUCCESS\",\"transaction_id\":\"00123\","
+      + "\"payer\":{\"openid\":\"buyer\"},\"amount\":{\"total\":101,"
+      + "\"payer_total\":90},\"scene_info\":{\"total\":\"device\"},"
+      + "\"promotion_detail\":[{\"coupon_id\":\"01\",\"amount\":11,"
+      + "\"goods_detail\":[{\"goods_id\":\"g\",\"discount_amount\":11}]}]}")
+      .thenReturn("{\"errcode\":0,\"trade_state\":\"NOTPAY\",\"scene_info\":{\"device_id\":\"d\"}}");
+    WxCpMiniAppPayOrder result = service.getOrder("001", "order1");
+    assertEquals(result.getTradeState(), "SUCCESS");
+    assertEquals(result.getTransactionId(), "00123");
+    assertEquals(result.getPayer().getOpenId(), "buyer");
+    assertEquals(result.getAmount().getPayerTotal().intValue(), 90);
+    assertEquals(result.getSceneInfo().getDeviceId(), "device");
+    assertEquals(result.getPromotionDetail().get(0).getGoodsDetail().get(0).getDiscountAmount().intValue(), 11);
+    WxCpMiniAppPayOrder unpaid = service.getOrder("001", "order1");
+    assertNull(unpaid.getAmount());
+    assertEquals(unpaid.getSceneInfo().getDeviceId(), "d");
   }
 }

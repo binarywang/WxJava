@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPaySign;
@@ -101,5 +102,18 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
     body.addProperty("nonce", nonce);
     body.addProperty("timestamp", timestamp);
     return post(GET_SIGN, body, WxCpMiniAppPaySign.class);
+  }
+
+  private JsonObject orderKey(String mchId, String outTradeNo) {
+    checkOrder(mchId, outTradeNo);
+    JsonObject body = new JsonObject();
+    body.addProperty("mchid", mchId);
+    body.addProperty("out_trade_no", outTradeNo);
+    return body;
+  }
+
+  @Override
+  public WxCpMiniAppPayOrder getOrder(String mchId, String outTradeNo) throws WxErrorException {
+    return post(GET_ORDER, orderKey(mchId, outTradeNo), WxCpMiniAppPayOrder.class);
   }
 }
