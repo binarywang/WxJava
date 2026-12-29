@@ -7,11 +7,11 @@ import me.chanjar.weixin.cp.bean.school.*;
 import java.util.List;
 
 /**
- * 企业微信家校应用 复学码相关接口.
+ * 企业微信家校应用复学码和上课直播相关接口。
  * https://developer.work.weixin.qq.com/document/path/93744
  * <p>
  * 权限说明：
- * 仅复学码应用可以调用
+ * 复学码相关接口仅复学码应用可以调用，直播统计需配置上课直播与家长应用权限。
  *
  * @author <a href="https://github.com/0katekate0">Wang_Wong</a> created on : 2022/5/31 9:10
  */
@@ -145,4 +145,16 @@ public interface WxCpSchoolService {
    */
   WxCpLivingResult deleteReplayData(String livingId) throws WxErrorException;
 
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/95793">获取观看直播统计V2</a>。
+   *
+   * @param livingId 直播ID
+   * @param nextCursor 上页返回的游标，首次可传null或"0"
+   * @return 学生、家长和游客观看统计，仅当has_more为1时继续翻页
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpSchoolWatchStatV2 getWatchStatV2(String livingId, String nextCursor) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取观看直播统计V2");
+  }
 }

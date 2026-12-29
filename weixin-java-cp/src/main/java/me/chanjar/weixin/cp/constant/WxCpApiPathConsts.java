@@ -1296,6 +1296,9 @@ public interface WxCpApiPathConsts {
      * The constant GET_WATCH_STAT.
      */
     String GET_WATCH_STAT = "/cgi-bin/school/living/get_watch_stat";
+
+    /** 获取观看直播统计V2。 */
+    String GET_WATCH_STAT_V2 = "/cgi-bin/school/living/get_watch_stat_v2";
     /**
      * The constant GET_UNWATCH_STAT.
      */

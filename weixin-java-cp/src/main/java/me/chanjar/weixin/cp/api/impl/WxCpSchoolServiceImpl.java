@@ -8,6 +8,7 @@ import me.chanjar.weixin.cp.api.WxCpSchoolService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.living.WxCpLivingResult;
 import me.chanjar.weixin.cp.bean.school.*;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -123,4 +124,22 @@ public class WxCpSchoolServiceImpl implements WxCpSchoolService {
     return cpService.getLivingService().deleteReplayData(livingId);
   }
 
+  private <T> T livingStatV2(String path, String livingId, String nextCursor, Class<T> type)
+    throws WxErrorException {
+    if (StringUtils.isBlank(livingId)) {
+      throw new IllegalArgumentException("直播ID不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("livingid", livingId);
+    if (StringUtils.isNotBlank(nextCursor)) {
+      body.addProperty("next_cursor", nextCursor);
+    }
+    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
+    return WxCpGsonBuilder.create().fromJson(cpService.post(url, body.toString()), type);
+  }
+
+  @Override
+  public WxCpSchoolWatchStatV2 getWatchStatV2(String livingId, String nextCursor) throws WxErrorException {
+    return livingStatV2(GET_WATCH_STAT_V2, livingId, nextCursor, WxCpSchoolWatchStatV2.class);
+  }
 }

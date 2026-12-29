@@ -223,4 +223,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideWeDriveVipMembers() throws Exception {
     assertSensitiveLogs("wedrive/vip/batch_add", "wedrive/vip/batch_del");
   }
+
+  @Test
+  public void shouldHideGetWatchStatV2() throws Exception {
+    assertSensitiveLogs("school/living/get_watch_stat_v2", "school/living/get_watch_stat_v2");
+  }
 }
