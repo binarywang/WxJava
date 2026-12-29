@@ -278,6 +278,7 @@
     "com.github.binarywang.wxpay.service.SmartGuideService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/SmartGuideService.java",
     "com.github.binarywang.wxpay.service.SubscriptionBillingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/SubscriptionBillingService.java",
     "com.github.binarywang.wxpay.service.TransferService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/TransferService.java",
+    "com.github.binarywang.wxpay.service.VehicleParkingService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/VehicleParkingService.java",
     "com.github.binarywang.wxpay.service.WxDepositService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/WxDepositService.java",
     "com.github.binarywang.wxpay.service.WxEntrustPapService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/WxEntrustPapService.java",
     "com.github.binarywang.wxpay.service.WxPayService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/WxPayService.java"

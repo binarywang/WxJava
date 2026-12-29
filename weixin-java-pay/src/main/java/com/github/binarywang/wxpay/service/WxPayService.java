@@ -2044,4 +2044,12 @@ public interface WxPayService {
   default SecurityService getSecurityService() {
     return new com.github.binarywang.wxpay.service.impl.SecurityServiceImpl(this);
   }
+
+  /**
+   * @return 微信支付分停车服务
+   * @throws UnsupportedOperationException 当前客户端不支持 APIv3，例如 Jodd
+   */
+  default VehicleParkingService getVehicleParkingService() {
+    return new com.github.binarywang.wxpay.service.impl.VehicleParkingServiceImpl(this);
+  }
 }

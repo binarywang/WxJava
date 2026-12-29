@@ -23,6 +23,7 @@ import com.github.binarywang.wxpay.service.PayGiftActivityService;
 import com.github.binarywang.wxpay.service.ProductCouponService;
 import com.github.binarywang.wxpay.service.SecurityService;
 import com.github.binarywang.wxpay.service.SmartGuideService;
+import com.github.binarywang.wxpay.service.VehicleParkingService;
 import jodd.http.HttpConnectionProvider;
 import jodd.http.HttpRequest;
 import jodd.http.HttpResponse;
@@ -363,5 +364,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public SecurityService getSecurityService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 安全工具，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public VehicleParkingService getVehicleParkingService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 微信支付分停车服务，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }
