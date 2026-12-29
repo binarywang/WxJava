@@ -79,6 +79,20 @@ class WebsiteLogin {
 2. 将浏览器重定向至 `start` 返回的授权地址。示例保存 300 秒，`consume` 应在共享存储中原子校验网站 AppID、原浏览器会话、有效期并删除匹配记录。过期、取消、重复或微信异常时重新发起授权。
 3. 回调时从原浏览器会话取得 `browser`，把回调中的 `state` 和 `code` 交给 `exchange`。按网站 AppID 与返回的 OpenID 查业务绑定，授权通过后轮换会话并跳转站内页面。勿记录授权码、令牌或完整跳转链接。
 
+## website
+
+[Spring MVC 模板](../templates/README.md)直接使用 `weixin-java-mp`。下列配置键由模板的 `WebsiteLoginService` 读取，不属于公众号 Starter。为网站应用单独注入凭据和完整的 HTTPS 回调地址。
+
+```yaml
+wx:
+  website:
+    app-id: ${WX_WEBSITE_APP_ID}
+    secret: ${WX_WEBSITE_SECRET}
+    callback: ${WX_WEBSITE_CALLBACK}
+```
+
+注册实现 `WebsiteLoginService.Sessions` 的 Spring Bean。访问 `GET /wechat/website/login` 启动扫码，回调地址如 `https://example.org/wechat/website/callback`。跨节点共享一次性状态和浏览器会话。只有消费成功才兑换授权码，登录成功后轮换会话。模板内部创建网站应用客户端，已有专用实例时改为复用，不注册同类型的默认 Bean。
+
 ## 验收
 
 可用[网站扫码登录离线评测](../evaluation.md#网站扫码登录)检查 Agent 交付。检查授权地址使用 `/connect/qrconnect`、网站 AppID 和 `snsapi_login`，解码一次还原回调地址。模拟跨应用、跨浏览器、过期及重复回调，确认均不兑换身份。模拟空 OpenID 和上游异常，确认不会签发登录态。联调时验证扫码用户登录到发起请求的原浏览器。

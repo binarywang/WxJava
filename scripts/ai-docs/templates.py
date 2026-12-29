@@ -23,6 +23,7 @@ TEMPLATES = {
   "miniapp-code": ("miniapp", "MiniappCode", "实现 Store，每次按用户和 AppID 校验链接权限，按应用、环境、页面和 scene 隔离图片缓存"),
   "miniapp-subscribe": ("miniapp", "MiniappSubscribe", "实现 Notifications，校验发送权限和订阅授权，按应用、事件、用户和模板原子领取通知并记录结果"),
   "mp-js-sdk": ("mp", "MpJsSdk", "实现 Hosts.hostFor，按当前公众号 AppID 从服务端配置读取允许签名的完整域名"),
+  "website-login": ("website", "WebsiteLogin", "实现 Sessions，按网站 AppID 和浏览器原子消费 state，独立配置 wx.website，不覆盖 wx.mp"),
   "mp-oauth": ("mp", "MpOauth", "实现浏览器会话与一次性 state 存储，绑定公众号身份后更新业务会话"),
   "mp-subscribe": ("mp", "MpSubscribe", "实现 Notifications，核对公众号订阅授权，原子领取授权和事件并保存受理消息 ID"),
   "mp-template": ("mp", "MpTemplate", "实现 Notifications，按公众号核对发送权限、收件人和模板，原子领取事件并保存受理消息 ID"),
@@ -152,6 +153,9 @@ def available(root, scenario, selection=(), miniapp_mode=None):
 
 def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
   folder, module, _, integration = template_spec(scenario, selection, miniapp_mode)
+  if module == "website":
+    return {"status": "review", "sdk": "weixin-java-mp", "integration": integration,
+            "path": "templates/" + folder, "next": "核对网站应用凭据与回调域，已有网站专用服务时复用该实例"}
   starter = starter_for(module)
   ready = (dependency["artifact"] == starter and dependency.get("resolvedVersion")
            and "configurationExample" in dependency and not dependency.get("unconfirmedKeys")
@@ -204,7 +208,8 @@ def template(root, scenario, part="all", *, selection=None, spec=None):
     if part not in (role, "all"):
       continue
     if role == "config":
-      source = (docs / "configuration.md").read_text(encoding="utf-8")
+      config = docs / "scenarios/website-login.md" if module == "website" else docs / "configuration.md"
+      source = config.read_text(encoding="utf-8")
       section = source.split("## " + module + "\n", 1)[-1].split("\n## ", 1)[0]
       match = re.search(r"^```yaml\n(wx:\n  " + module + r":\n.*?)^```$", section, re.M | re.S)
       if not match:
@@ -220,7 +225,8 @@ def template(root, scenario, part="all", *, selection=None, spec=None):
       scope = "test" if role == "test" else "main"
       path = f"src/{scope}/java/example/wxjava/{name}"
     files.append({"role": role, "path": path, "content": content})
-  return {"scenario": scenario, "starter": starter_for(module),
+  dependencies = {"starters": [], "sdks": ["weixin-java-mp"]} if module == "website" else {"starter": starter_for(module)}
+  return {"scenario": scenario, **dependencies,
           "framework": "Spring MVC", "integration": integration, "files": files}
 
 
@@ -350,7 +356,7 @@ def add_maven(result, specs, maven_sdk, local):
     if maven_sdk == "auto":
       artifacts = {row["artifact"] for row in local.artifacts}
       for module in sorted({spec.module for spec in specs.values()}):
-        product = "miniapp" if module == "ma" else module
+        product = {"ma": "miniapp", "website": "mp"}.get(module, module)
         if "weixin-java-" + product not in artifacts:
           raise ValueError(f"classpath 缺少 weixin-java-{product}，无法自动确定该产品的实际版本")
         other = {"ma": "miniapp", "miniapp": "ma"}.get(module)
@@ -375,7 +381,7 @@ def add_maven(result, specs, maven_sdk, local):
       <groupId>com.github.binarywang</groupId>
       <artifactId>{starter}</artifactId>
       <version>${{wxjava.version}}</version>
-    </dependency>""" for starter in starters)
+    </dependency>""" for starter in starters + result.get("sdks", []))
   # The build instructions always come from the installed tool, even with a different guide cache.
   pom = Path(__file__).with_name("standalone-pom.xml").read_text(encoding="utf-8")
   pom = pom.replace("@wxjava.version@", maven_sdk).replace("    <!-- wxjava-starters -->", rows)
@@ -400,12 +406,15 @@ def _compose(root, scenarios, part, specs):
     raise ValueError("此版本缺少多租户手机号模板，请核对指南，不要混入单账号模板")
   if len(scenarios) == 1:
     return template(root, scenarios[0], part, spec=specs[scenarios[0]])
-  files, starters, settings, integration = {}, [], {}, {}
+  files, starters, sdks, settings, integration = {}, [], [], {}, {}
   for scenario in scenarios:
     item = template(root, scenario, part, selection=scenarios, spec=specs[scenario])
     integration[scenario] = item["integration"]
-    if item["starter"] not in starters:
+    if item.get("starter") and item["starter"] not in starters:
       starters.append(item["starter"])
+    for sdk in item.get("sdks", []):
+      if sdk not in sdks:
+        sdks.append(sdk)
     for row in item["files"]:
       if row["role"] == "config":
         module = specs[scenario].module
@@ -425,7 +434,8 @@ def _compose(root, scenarios, part, specs):
     path = "src/main/resources/application-wxjava.yaml"
     content = "wx:\n" + "".join(value.removeprefix("wx:\n") for value in settings.values())
     files[path] = {"role": "config", "path": path, "content": content}
-  return {"scenarios": scenarios, "starters": starters, "framework": "Spring MVC",
+  native = {"sdks": sdks} if sdks else {}
+  return {"scenarios": scenarios, "starters": starters, **native, "framework": "Spring MVC",
           "integration": integration, "files": list(files.values())}
 
 

@@ -195,7 +195,7 @@ def dependency(module, scenario, context, resolved, config, notes, included):
   if scenario == "website-login":
     notes.append("单独配置网站应用的 WxMpService，核对实际实例和 AppID，不覆盖公众号配置")
     if wrappers:
-      artifact = None
+      artifact = sdk if sdk in declared and len(wrappers) == 1 else None
   result = {"group": "com.github.binarywang", "module": product, "artifact": artifact,
             "existing": existing, "action": "review" if not artifact else
             ("reuse" if artifact in existing else "consider")}

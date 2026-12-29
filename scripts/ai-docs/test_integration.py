@@ -859,6 +859,28 @@ class IntegrationTests(unittest.TestCase):
       text = handoff(existing, env_checklist=True)["markdown"]
       self.assertNotIn("WX_MP_SECRET", text)
       self.assertIn("网站应用", text)
+      self.assertEqual(dependency["action"], "review")
+      with (app / "build.gradle").open("a") as build:
+        build.write("\nimplementation 'com.github.binarywang:weixin-java-mp:4.8.7.B'\n")
+      combined = plan(ROOT, app, None, "网站扫码登录", {})
+      native, = combined["dependencies"]
+      self.assertEqual((native["action"], native["artifact"]), ("reuse", "weixin-java-mp"))
+      self.assertNotIn("configurationExample", native)
+
+  def test_website_template_never_installs_a_public_account_by_itself(self):
+    for selection in (["website-login"], ["mp-oauth", "website-login"], ["website-login", "mp-oauth"]):
+      with self.subTest(selection=selection):
+        export = compose(ROOT, selection, maven_sdk="4.8.7.B")
+        pom = export["files"][-1]["content"]
+        self.assertEqual(export["sdks"], ["weixin-java-mp"])
+        self.assertEqual(pom.count("<artifactId>weixin-java-mp</artifactId>"), 1)
+        self.assertEqual(pom.count("wx-java-mp-spring-boot-starter"), int("mp-oauth" in selection))
+        yaml, = [row["content"] for row in export["files"] if row["role"] == "config"]
+        self.assertEqual(yaml.count("WX_WEBSITE_SECRET"), 1)
+        self.assertEqual("WX_MP_SECRET" in yaml, "mp-oauth" in selection)
+        service, = [row["content"] for row in export["files"] if row["path"].endswith("/WebsiteLoginService.java")]
+        self.assertNotIn("wx.mp.", service)
+        self.assertIn("WxMpConfigStorageHolder.set(previous)", service)
 
   def test_choose_login_entry_before_suggesting_a_service(self):
     for phrase in ("微信登录", "微信扫码登录", "扫码登录", "网站扫码登录和公众号登录", "APP 微信登录和小程序登录",
@@ -3207,6 +3229,7 @@ class LoginTest {
              "mp-subscribe": "MpSubscribeService.Notifications",
              "mp-template": "MpTemplateService.Notifications",
              "mp-js-sdk": "MpJsSdkService.Hosts",
+             "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-message": "CpMessageService.Deliveries", "pay-jsapi": "PayJsapiService.Orders",

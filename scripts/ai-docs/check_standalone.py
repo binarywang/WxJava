@@ -130,7 +130,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     require({item["version"] for item in sdk.artifacts} == {SDK}, "Wrong SDK version")
     require(sdk.test_frameworks == {framework}, "Wrong test framework")
     starters = export["starters"] if "starters" in export else [export["starter"]]
-    require(set(starters) <= {item["artifact"] for item in sdk.artifacts}, "Missing Starter")
+    require(set(starters + export.get("sdks", [])) <= {item["artifact"] for item in sdk.artifacts}, "Missing WxJava dependency")
     require(f"spring-boot-{boot}.jar" in {Path(jar).name for jar in sdk.jars}, "Wrong Spring Boot version")
     selection = ["--test-framework", "auto", "--classpath-file", cp, *package_args]
     preview = json.loads(subprocess.check_output([*cli, "template", *scenarios, "--maven-sdk", "auto", *selection],
@@ -176,6 +176,7 @@ if __name__ == "__main__":
   options = parser.parse_args()
   if options.test_framework != "junit5":
     check_web_reference(options.offline)
+    check_exported_context(False, options.offline, "testng", selection=["website-login"])
     check_exported_context(False, options.offline, "testng", selection=["cp-oauth", "cp-message"], version="4.8.0")
     check_exported_context(False, options.offline, "testng", selection=["multi-tenant"], version="4.8.0")
     check_exported_context(False, options.offline, "testng", selection=["mp-template", "mp-subscribe"], version="4.8.0")

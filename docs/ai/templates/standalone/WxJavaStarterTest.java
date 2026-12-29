@@ -94,6 +94,12 @@ public class WxJavaStarterTest {
       return mock(MpJsSdkService.Hosts.class);
     }
     // </mp-js-sdk>
+    // <website-login>
+    @Bean
+    public WebsiteLoginService.Sessions websiteSessions() {
+      return mock(WebsiteLoginService.Sessions.class);
+    }
+    // </website-login>
     // <mp-oauth>
     @Bean
     public MpOauthService.Sessions oauthSessions() {
@@ -202,6 +208,10 @@ public class WxJavaStarterTest {
         "--WX_NORTH_APP_ID=app-north", "--WX_NORTH_SECRET=mock-north",
         "--WX_SOUTH_APP_ID=app-south", "--WX_SOUTH_SECRET=mock-south",
         // </ma>
+        // <website>
+        "--WX_WEBSITE_APP_ID=mock-website", "--WX_WEBSITE_SECRET=mock-only",
+        "--WX_WEBSITE_CALLBACK=https://example.org/wechat/website/callback",
+        // </website>
         // <mp>
         "--WX_MP_APP_ID=mock-mp", "--WX_MP_SECRET=mock-only",
         // </mp>
@@ -295,6 +305,10 @@ public class WxJavaStarterTest {
       // <mp-js-sdk>
       assertNotNull(context.getBean(MpJsSdkController.class));
       // </mp-js-sdk>
+      // <website-login>
+      assertNotNull(context.getBean(WebsiteLoginController.class));
+      assertTrue(context.getBean(WebsiteLoginService.class).start("browser").getRawQuery().contains("appid=mock-website"));
+      // </website-login>
       // <mp-oauth>
       assertNotNull(context.getBean(MpOauthController.class));
       // </mp-oauth>

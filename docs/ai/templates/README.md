@@ -1,6 +1,6 @@
 # Spring MVC 接入模板
 
-适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，`miniapp-phone` 支持单账号和多账号，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
+适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，`miniapp-phone` 支持单账号和多账号，`website-login` 直接使用 `weixin-java-mp` 和模板自定义的 `wx.website`，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
 | 场景 | 入口 | 需要业务系统提供的实现 |
 |---|---|---|
@@ -12,6 +12,7 @@
 | [miniapp-code](../scenarios/miniapp-code.md) | [POST /wechat/miniapp/links/{linkId}/code](miniapp-code/MiniappCodeController.java) | [MiniappCodeService.Store](miniapp-code/MiniappCodeService.java) 逐次校验链接权限，按 AppID、环境、页面和 scene 区分缓存 |
 | [miniapp-content](../scenarios/miniapp-content.md) | [POST /wechat/miniapp/drafts/{draftId}/submit](miniapp-content/MiniappContentController.java) | [MiniappContentService.Drafts](miniapp-content/MiniappContentService.java) 校验草稿归属，按送审版本原子写入决定 |
 | [miniapp-logistics](../scenarios/miniapp-logistics.md) | [GET /wechat/miniapp/orders/{orderId}/parcels/{parcelId}/track](miniapp-logistics/MiniappLogisticsController.java) | [MiniappLogisticsService.Parcels](miniapp-logistics/MiniappLogisticsService.java) 按应用、用户、订单和包裹查找已授权运单 |
+| [website-login](../scenarios/website-login.md) | [GET /wechat/website/login 和 /wechat/website/callback](website-login/WebsiteLoginController.java) | [WebsiteLoginService.Sessions](website-login/WebsiteLoginService.java) 按网站 AppID 和浏览器绑定一次性 state，登录后轮换会话 |
 | [mp-oauth](../scenarios/mp-oauth.md) | [GET /wechat/mp/login 和 /wechat/mp/callback](mp-oauth/MpOauthController.java) | [MpOauthService.Sessions](mp-oauth/MpOauthService.java) 保存并原子消费 state，按公众号绑定身份并更新会话 |
 | [mp-js-sdk](../scenarios/mp-js-sdk.md) | [POST /wechat/mp/js-sdk](mp-js-sdk/MpJsSdkController.java) | [MpJsSdkService.Hosts](mp-js-sdk/MpJsSdkService.java) 按 AppID 读取允许签名的页面域名 |
 | [mp-subscribe](../scenarios/mp-subscribe.md) | [POST /wechat/mp/subscriptions/{eventId}/send](mp-subscribe/MpSubscribeController.java) | [MpSubscribeService.Notifications](mp-subscribe/MpSubscribeService.java) 校验订阅权限，原子领取授权与事件，记录受理结果 |

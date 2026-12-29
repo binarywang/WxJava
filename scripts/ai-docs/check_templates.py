@@ -39,8 +39,8 @@ def check_combined(folder, scenarios, web, tests):
   version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
   jars = [web, *tests]
   dependencies = []
-  for starter in result["starters"]:
-    module = "spring-boot-starters/" + starter
+  for starter in result["starters"] + result.get("sdks", []):
+    module = "spring-boot-starters/" + starter if starter in result["starters"] else starter
     jar = ROOT / module / "target" / f"{starter}-{version}.jar"
     jars.extend([str(jar), *paths(module)[1:]])
     dependencies.append(f"<dependency><groupId>com.github.binarywang</groupId><artifactId>{starter}</artifactId>"
@@ -74,7 +74,9 @@ def check(scenarios):
       result = template(ROOT, scenario)
       folder = stage / scenario
       export_template(result, folder)
-      starter = paths("spring-boot-starters/" + result["starter"])
+      # The native website client uses the MP web test classpath here. check_standalone checks the SDK alone.
+      artifact = "wx-java-mp-spring-boot-starter" if scenario == "website-login" else result["starter"]
+      starter = paths("spring-boot-starters/" + artifact)
       version, = [match[1] for path in starter
                   if (match := re.fullmatch(r"spring-test-(.+)\.jar", Path(path).name))]
       if version not in web:
