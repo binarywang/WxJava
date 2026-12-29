@@ -227,11 +227,13 @@ def handoff(result, *, env_checklist=False):
       if "starterTest" in review:
         startup = review["starterTest"]["execution"]["status"]
         lines.append(f"- 独立工程 WxJavaStarterTest 报告为 `{startup}`。需在业务应用中另行验证实际装配。")
-      for key in ("flowTest", "eventIsolationTest"):
+      for key in ("flowTest", "eventIsolationTest", "checkoutTest"):
         if key not in review:
           continue
         flow = review[key]
-        if key == "eventIsolationTest":
+        if key == "checkoutTest":
+          label, cases = "登录到 JSAPI 下单及通知入账", "跨应用身份、订单归属、金额核对和重复通知"
+        elif key == "eventIsolationTest":
           label, cases = "支付与退款事件隔离", "同号单据、多笔部分退款、乱序和重复回调"
         elif step["scenario"] == "cp-oauth":
           label, cases = "企业微信网页授权到应用消息发送", "跨会话授权、应用切换和重复发送"

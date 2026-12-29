@@ -442,6 +442,7 @@ class LoginTest {
     pairs = {tuple(item for item in option[1:] if not item.startswith("!")) for option in login.values()}
     expected = {pair for pair in pairs if len(pair) == 2}
     payment = json.loads((decisions / "payment.json").read_text())["steps"]
+    expected.add((*payment["channel"]["options"]["miniapp"][1:], "pay-notify"))
     callbacks = payment["merchant"]["options"]["direct-callbacks"]
     expected.add(tuple(item for item in callbacks[1:] if not item.startswith("!")))
     for event in messaging["event"]["options"].values():
@@ -459,7 +460,7 @@ class LoginTest {
         self.assertEqual(row["flow"], "+".join(row["scenarios"]))
         self.assertEqual((row["status"], row["tests"]), ("passed", 11))
         tests = [row["flowTest"]] if len(row["scenarios"]) == 2 else row["flowTests"]
-        self.assertEqual(len(set(tests)), 1 if len(row["scenarios"]) == 2 else 3)
+        self.assertEqual(len(set(tests)), 3 if len(row["scenarios"]) == 3 and "pay-jsapi" not in row["scenarios"] else 1)
         for test in tests:
           self.assertTrue((ROOT / "docs/ai/templates/flows" / (test + ".java")).is_file())
 
@@ -690,7 +691,8 @@ class LoginTest {
       isolation = "src/test/java/example/wxjava/PaymentEventIsolationTest.java"
       self.assertEqual(result["paths"].count(isolation), 1)
       self.assertTrue((destination / isolation).is_file())
-      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 2)
+      self.assertIn("src/test/java/example/wxjava/MiniappCheckoutTest.java", result["paths"])
+      self.assertEqual(len(result["paths"]), 3 * len(scenarios) + 3)
       self.assertEqual(len(list(destination.rglob("*Controller.java"))), len(scenarios))
       config = (destination / "src/main/resources/application-wxjava.yaml").read_text()
       self.assertEqual(config.splitlines().count("wx:"), 1)

@@ -21,13 +21,20 @@ from templates import compose, export_template, flow_role, template_spec
 
 SDK = "4.8.7.B"
 ISOLATED_PACKAGE = "com.shop.wechat"
-FLOWS = {f"{first}+{second}": phrase for first, second, _, phrase in FLOW_CASES}
+FLOWS = {"+".join(required): phrase for required, _, phrase in FLOW_CASES}
 FLOWS.update({f"pay-notify+pay-refund-notify+{delivery}": f"支付和退款回调后发送{label}"
               for delivery, _, label in PAYMENT_DELIVERIES})
 
 
 def flow_tests(selection):
-  return [(first, test) for first, second, test, _ in FLOW_CASES if first in selection and second in selection]
+  selected = set(selection)
+  return [(required[0], test) for required, test, _ in FLOW_CASES if selected.issuperset(required)]
+
+
+def flow_answers(name):
+  if "pay-jsapi" in name.split("+"):
+    return {"merchant": "direct", "refund": "no", "sharing": "no"}
+  return {}
 
 
 def flow_fields(name):
@@ -48,7 +55,7 @@ def flow_selection(result, expected):
 
 
 def plan_flow(name):
-  return flow_selection(plan(ROOT, None, None, FLOWS[name], {}), name.split("+"))
+  return flow_selection(plan(ROOT, None, None, FLOWS[name], flow_answers(name)), name.split("+"))
 
 
 def maven(project, profile, offline):
@@ -202,17 +209,17 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    for identity, phrase in (("miniapp-login", "小程序登录后下单支付"), ("mp-oauth", "公众号网页授权后下单支付")):
-      checkout = [identity, "pay-jsapi", "pay-notify"]
-      if not set(checkout) <= set(scenarios):
-        continue
-      answers = {"merchant": "direct", "refund": "no", "sharing": "no"}
-      flow_selection(plan(ROOT, project, sdk, phrase, answers, review=True), checkout)
+    if {"mp-oauth", "pay-jsapi", "pay-notify"} <= set(scenarios):
+      checkout = ["mp-oauth", "pay-jsapi", "pay-notify"]
+      flow_selection(plan(ROOT, project, sdk, "公众号网页授权后下单支付", flow_answers("+".join(checkout)), review=True), checkout)
     for name, phrase in FLOWS.items():
       expected = name.split("+")
-      if not set(expected) <= set(scenarios) or (len(expected) > 2 and expected != scenarios):
+      if not set(expected) <= set(scenarios):
         continue
-      result = plan(ROOT, project, sdk, phrase, {}, review=True)
+      # Each callback/delivery pair is already checked separately in larger exports.
+      if len(flow_tests(expected)) > 1 and expected != scenarios:
+        continue
+      result = plan(ROOT, project, sdk, phrase, flow_answers(name), review=True)
       flow_selection(result, expected)
       reviews = {step["scenario"]: step["review"] for step in result["steps"]}
       for trigger, test in flow_tests(expected):
@@ -408,7 +415,10 @@ def audit(options):
     issue = {"reason": status, "javaTarget": target, "testFramework": framework,
              field: name, "retry": shlex.join(command)}
     if status == "routing":
-      issue["replay"] = shlex.join(["python3", "-B", "scripts/ai-docs/wxjava.py", "plan", FLOWS[name]])
+      replay = ["python3", "-B", "scripts/ai-docs/wxjava.py", "plan", FLOWS[name]]
+      if flow_answers(name):
+        replay.extend(["--answers", json.dumps(flow_answers(name))])
+      issue["replay"] = shlex.join(replay)
     issues.append(issue)
   return {"status": "failed" if issues or invalid else "passed", "sdkVersion": SDK,
           "expected": len(matrix), "passed": len(matrix) - len(issues), "tests": tests,

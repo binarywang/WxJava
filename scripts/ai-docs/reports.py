@@ -263,13 +263,15 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
   reviews = {step["scenario"]: step["review"] for step in steps}
   for flow in flows:
     matches = reports[owner_build(flow["file"], builds)].get(flow["class"], [])
-    pair_sources = {name: step_sources[name] for name in flow["pair"]}
-    result = flow_result(project, flow, matches, pair_sources, shared_timestamp)
-    trigger = flow["pair"][0]
+    flow_sources = {name: step_sources[name] for name in flow["scenarios"]}
+    result = flow_result(project, flow, matches, flow_sources, shared_timestamp)
+    trigger = flow["scenarios"][0]
     review = reviews[trigger]
     review[flow["role"]] = result
     if result["execution"]["status"] != "passed":
-      if flow["role"] == "eventIsolationTest":
+      if flow["role"] == "checkoutTest":
+        review["pending"].append("核对登录、JSAPI 下单和通知入账测试，另验跨应用身份、订单归属和并发去重")
+      elif flow["role"] == "eventIsolationTest":
         review["pending"].append("用同号订单和退款单核对共享事件表，验证多笔部分退款、乱序和重复回调")
       elif trigger == "cp-oauth":
         review["pending"].append("核对企业微信网页登录到应用消息发送的流程测试。另验事件权限、应用切换和超时去重")

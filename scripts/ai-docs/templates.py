@@ -18,18 +18,21 @@ PAYMENT_DELIVERIES = (
 
 # A combined export may contain several flows. Review each with its own natural-language request.
 FLOW_CASES = (
-  ("pay-notify", "pay-refund-notify", "PaymentEventIsolationTest", "接收支付和退款回调"),
-  ("cp-oauth", "cp-message", "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
-  ("multi-tenant", "miniapp-phone", "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
-  ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
+  (("miniapp-login", "pay-jsapi", "pay-notify"), "MiniappCheckoutTest", "小程序登录后下单支付"),
+  (("pay-notify", "pay-refund-notify"), "PaymentEventIsolationTest", "接收支付和退款回调"),
+  (("cp-oauth", "cp-message"), "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
+  (("multi-tenant", "miniapp-phone"), "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
+  (("miniapp-login", "miniapp-phone"), "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
 ) + tuple(
-  (callback, delivery, prefix + suffix + "Test", f"处理{event}回调后发送{label}")
+  ((callback, delivery), prefix + suffix + "Test", f"处理{event}回调后发送{label}")
   for callback, prefix, event in (("pay-notify", "Paid", "支付"), ("pay-refund-notify", "Refund", "退款"))
   for delivery, suffix, label in PAYMENT_DELIVERIES
 )
 
 
 def flow_role(name):
+  if name == "MiniappCheckoutTest":
+    return "checkoutTest"
   # Isolation and delivery reports can both belong to the payment step.
   return "eventIsolationTest" if name == "PaymentEventIsolationTest" else "flowTest"
 
@@ -106,7 +109,7 @@ CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
 TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
-TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_CASES)
+TEMPLATE_FILES.update(name + ".java" for _, name, _ in FLOW_CASES)
 
 
 MP_SERVICES = {
@@ -170,13 +173,13 @@ def merge_checks(root, scenario, selection, mode, template, module, sources):
   stem = template_spec(scenario, selection, mode).stem
   names = {role: stem + role.capitalize() + ".java" for role in java_roles(scenario)}
   combined = template.get("scenarios", ())
-  for first, _, path, role in selected_flows(root, combined):
-    if first == scenario:
+  for required, path, role in selected_flows(root, combined):
+    if required[0] == scenario:
       names[role] = path.name
   package = template.get("javaPackage")
   checks = []
   for role, filename in names.items():
-    scope = "test" if role in ("test", "flowTest", "eventIsolationTest") else "main"
+    scope = "test" if role in ("test", "flowTest", "eventIsolationTest", "checkoutTest") else "main"
     paths = sources.get((scope, filename), ())
     if not paths:
       continue
@@ -406,21 +409,21 @@ def relocate(result, package):
 
 
 def selected_flows(root, scenarios):
-  for first, second, name, _ in FLOW_CASES:
-    if first in scenarios and second in scenarios:
+  for required, name, _ in FLOW_CASES:
+    if all(item in scenarios for item in required):
       path = root / "docs/ai/templates/flows" / (name + ".java")
       if path.is_file() and not path.is_symlink():
-        yield first, second, path, flow_role(name)
+        yield required, path, flow_role(name)
 
 
 def flow_references(root, scenarios, module):
   """Each triggering step in a plan has its own test for the selected delivery."""
-  for first, second, path, role in selected_flows(root, scenarios):
+  for required, path, role in selected_flows(root, scenarios):
     code = path.read_text(encoding="utf-8")
     methods = re.findall(r"@Test\s+public void (\w+)\(\)", code)
     if not methods or len(set(methods)) != code.count("@Test"):
       continue
-    yield {"pair": (first, second), "role": role, "module": module,
+    yield {"scenarios": required, "role": role, "module": module,
            "file": (module / "src/test/java/example/wxjava" / path.name).as_posix(),
            "class": DEFAULT_PACKAGE + "." + path.stem, "package": DEFAULT_PACKAGE, "methods": methods,
            "sources": (code, junit_test(code)), "fixture": "missing"}
@@ -600,7 +603,7 @@ def _compose(root, scenarios, part, specs):
       else:
         files[row["path"]] = row
   if part in ("all", "test"):
-    for _, _, flow, _ in selected_flows(root, specs):
+    for _, flow, _ in selected_flows(root, specs):
       path = "src/test/java/example/wxjava/" + flow.name
       files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
   if settings:

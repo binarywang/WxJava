@@ -761,6 +761,40 @@ class IntegrationTests(unittest.TestCase):
     with self.assertRaisesRegex(ValueError, "Java 包名"):
       compose(ROOT, ["miniapp-login"], "config", java_package="com.shop")
 
+  def test_checkout_flow_requires_all_three_current_services(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      scenarios = ["miniapp-login", "pay-jsapi", "pay-notify"]
+      for missing in scenarios:
+        partial = compose(ROOT, [item for item in scenarios if item != missing])
+        self.assertFalse(any(row["path"].endswith("MiniappCheckoutTest.java") for row in partial["files"]))
+      export_template(compose(ROOT, scenarios, maven_sdk="4.8.7.B"), project)
+      test = project / "src/test/java/example/wxjava/MiniappCheckoutTest.java"
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
+      self.assertEqual(len(methods), 4)
+      xml = project / "target/surefire-reports/TEST-Checkout.xml"
+      xml.parent.mkdir(parents=True)
+      rows = "".join(f'<testcase classname="example.wxjava.MiniappCheckoutTest" name="{name}"/>'
+                     for name in methods)
+      xml.write_text("<testsuite>" + rows + "</testsuite>")
+
+      def review():
+        answers = dict(merchant="direct", refund="no", sharing="no")
+        return plan(ROOT, project, None, "小程序登录后下单支付", answers, review=True, with_snapshot=True)
+
+      result = review()
+      self.assertIn("登录到 JSAPI 下单及通知入账", handoff(result)["markdown"])
+      self.assertEqual(result["snapshot"]["scenarios"]["miniapp-login"]["evidence"]["checkoutMethodsPassed"], 4)
+      for stem in ("MiniappLogin", "PayJsapi", "PayNotify"):
+        service = project / f"src/main/java/example/wxjava/{stem}Service.java"
+        before = service.stat().st_mtime_ns
+        later = xml.stat().st_mtime_ns + 1000000000
+        os.utime(service, ns=(later, later))
+        stale = review()
+        self.assertEqual(stale["steps"][0]["review"]["checkoutTest"]["execution"]["status"], "stale")
+        self.assertEqual(stale["snapshot"]["scenarios"]["miniapp-login"]["gaps"]["checkoutTest"], 1)
+        os.utime(service, ns=(before, before))
+
   def test_tenant_flow_tracks_the_selected_phone_sources(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "shop"

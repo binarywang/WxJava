@@ -14,6 +14,12 @@ python3 -B scripts/ai-docs/wxjava.py plan '小程序登录后下单支付' --ans
 
 按 `template.scenarios` [导出并运行组合测试](templates/README.md#独立运行-mockmvc-测试)。公众号入口的首项是 `mp-oauth`，小程序入口的首项是 `miniapp-login`，随后均为 `pay-jsapi` 和 `pay-notify`。核实登录 AppID 与支付 AppID 一致，服务端按当前用户和 AppID 读取 OpenID。预支付成功不能作为入账依据。
 
+同时导出 `miniapp-login`、`pay-jsapi` 和 `pay-notify` 时会带上 [MiniappCheckoutTest](templates/flows/MiniappCheckoutTest.java)。它用同一笔模拟订单检查登录绑定、跨应用与跨用户拒绝、预支付不入账、通知金额和重复交易。宿主用内存模拟，实际项目还需验证数据库并发、事务回滚和微信通知验签。用上述命令追加 `--project <工程目录> --review`，在登录步骤查看 `review.checkoutTest`。三个步骤中任一服务更新后都应重跑。新快照记录 `gaps.checkoutTest` 和 `evidence.checkoutMethodsPassed`。
+
+```sh
+python3 -B scripts/ai-docs/check_standalone.py --isolated --flow miniapp-login+pay-jsapi+pay-notify --java-target 8 --test-framework testng
+```
+
 要一起接入退款查询和退款通知接口，可将上例的 `refund` 设为 `full`。只需处理已有退款时，直接选 `pay-refund-query` 或 `pay-refund-notify`。这两项不发起退款，前者只向获授权的用户返回状态，后者接收微信通知并保存待处理事件。
 
 可选主题有 login、payment、messaging、authorization、transfer、account-mode。向导使用安装包自带的决策树。切换索引后需用 get_example 确认目标版本提供该场景。

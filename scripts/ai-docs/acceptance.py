@@ -67,7 +67,7 @@ def metrics(step):
     gaps["oauthState"] = review.get("oauthStateWarnings", 0)
   evidence = {"compiled": int(step["preflight"]["status"] == "compiled"), "passedMethods": executions["passed"],
               "starterTestPassed": int(starter == "passed")}
-  for prefix in ("flow", "eventIsolation"):
+  for prefix in ("flow", "eventIsolation", "checkout"):
     key = prefix + "Test"
     if key in review:
       gaps[key] = int(review[key]["execution"]["status"] != "passed")
