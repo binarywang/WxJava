@@ -4094,6 +4094,66 @@ public class DeliveryTest {
       self.assertNotIn("configurationChecks", fixed["steps"][0]["review"])
       self.assertIn("configurationChecks", [item["metric"] for item in fixed["incremental"]["improvements"]])
 
+  def test_shared_callback_targets_are_local_to_one_startup_document(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      app = project / "app"
+      lib = project / "lib"
+      lib.mkdir()
+      (lib / "pom.xml").write_text("<project/>")
+      export_template(compose(ROOT, ["pay-native", "pay-notify", "pay-refund", "pay-refund-query",
+                                     "pay-refund-notify"], maven_sdk="4.8.7.B"), app)
+      config = app / "src/main/resources/application-wxjava.yaml"
+      original = config.read_text()
+      url = "https://private-host.example.org/gateway?source=private-value"
+      shared = original.replace("${WX_PAY_NOTIFY_URL}", url).replace("${WX_PAY_REFUND_NOTIFY_URL:}", url)
+      (lib / "application.yaml").write_text(shared)
+      (app / "src/test/resources").mkdir(parents=True, exist_ok=True)
+      (app / "src/test/resources/application.yaml").write_text(shared)
+
+      def review(channel="native", refund="full", baseline=None):
+        answers = dict(merchant="direct", channel=channel, refund=refund, sharing="no")
+        result = plan(ROOT, project, None, "payment", answers, build="app/pom.xml", include_builds=["lib/pom.xml"],
+                      review=True, with_snapshot=True, baseline=baseline)
+        for private in ("private-host", "private-value", "CUSTOM_HOOK"):
+          self.assertNotIn(private, json.dumps(result) + handoff(result, env_checklist=True)["markdown"])
+        checks = [(step["scenario"], issue) for step in result["steps"]
+                  for issue in step["review"].get("configurationChecks", []) if issue["code"] == "sharedCallbackTarget"]
+        return result, checks
+
+      initial, checks = review()
+      self.assertFalse(checks)
+      config.write_text(shared)
+      broken, checks = review(baseline=initial["snapshot"])
+      (scenario, issue), = checks
+      self.assertEqual((scenario, issue["scope"], issue["key"], issue["relatedKey"]),
+                       ("pay-refund", "profile", "wx.pay.refund-notify-url", "wx.pay.notify-url"))
+      self.assertEqual(issue["file"], config.relative_to(project).as_posix())
+      self.assertIn("refund-notify-url", shared.splitlines()[issue["line"] - 1])
+      self.assertIn("notify-url:", shared.splitlines()[issue["relatedLine"] - 1])
+      self.assertIn("网关共用入口", handoff(broken)["markdown"])
+      self.assertIn("configurationChecks", [row["metric"] for row in broken["incremental"]["regressions"]])
+      self.assertFalse(review(channel="existing")[1])
+      self.assertFalse(review(refund="no")[1])
+      config.write_text(original)
+      fixed, checks = review(baseline=broken["snapshot"])
+      self.assertFalse(checks)
+      self.assertIn("configurationChecks", [row["metric"] for row in fixed["incremental"]["improvements"]])
+      config.unlink()
+      config = config.with_name("application.properties")
+      pay = "wx.pay.notifyUrl=${CUSTOM_HOOK}"
+      refund = "wx.pay.refund-notify-url=${CUSTOM_HOOK:}"
+      config.write_text(refund + "\n" + pay)
+      (_, issue), = review(refund="yes")[1]
+      self.assertEqual((issue["scope"], issue["line"], issue["relatedLine"]), ("project", 1, 2))
+      for text in (pay + "\n#---\n" + refund, pay + "\n" + pay + "\n" + refund,
+                   pay + "\n" + refund.replace("CUSTOM_HOOK", "OTHER"), pay + "\nwx.pay.refundNotifyUrl="):
+        config.write_text(text)
+        self.assertFalse(review()[1])
+      config.write_text(pay)
+      config.with_name("application-stage.properties").write_text(refund)
+      self.assertFalse(review()[1])
+
   def test_payment_callback_checks_are_scoped_to_each_operation(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp) / "app"

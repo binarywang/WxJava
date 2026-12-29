@@ -634,6 +634,7 @@ MCP 启动时指定 --project，调用 plan_integration 并传入 `{"topic":"min
 | placeholderMismatch | 当前键使用了同一产品另一键的示例变量，例如 `wx.mp.secret` 引用了 `${WX_MP_TOKEN}`。对照[示例环境变量表](#生成交付清单)和部署配置，检查是否误填。变量名由项目自定，核实后可保留有意的映射 |
 | websiteAccountMismatch | 网站 AppID 或密钥引用公众号示例变量或公众号属性。确认部署映射指向网站应用自己的凭据 |
 | invalidWebsiteCallback | 网站回调地址使用相对路径、非 HTTPS 协议、缺少主机名或含用户信息、片段。核对固定回调地址与网站应用回调域 |
+| sharedCallbackTarget | 同时下单和申请退款时，启动模块同一配置文档的两个通知地址使用相同 HTTP(S) 字面量或同名简单占位符（含空默认值）。按 `pay-refund` 步骤的 `line` 和 `relatedLine` 核对退款与支付地址。模板分别接收 `/wechat/pay/refunds/notify` 和 `/wechat/pay/notify`。共用网关入口时，分别投递两类通知验证分发。不同文档、重复键、非空默认值和请求级覆盖需另行核实 |
 | callbackPlaceholderMismatch | 支付与退款的通知地址使用了对方的示例变量。检查下单的 `wx.pay.notify-url` 和申请退款的 `wx.pay.refund-notify-url`。自定义变量名可以保留，后者按[实际退款配置](configuration.md#pay)选填 |
 
 [网站扫码登录模板](scenarios/website-login.md#website)仅核对启动模块中与 `buildQrConnectUrl` 同文件、由 `@Value` 直接引用的模板键。未找到的键计入 `missingKeys`，请核对外部配置。自定义绑定、含占位符的回调地址和生效后的 URI 仍需启动验证。

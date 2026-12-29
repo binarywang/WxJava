@@ -13,7 +13,7 @@ if __package__:
   from .preflight import MP_SERVICES, MULTI_SOLON
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
-  from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
+  from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, PAY_CHECKOUT, STARTER_FILE, STARTER_METHOD,
                           checkout_login_key, fixed_keys, scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
@@ -23,7 +23,7 @@ else:
   from preflight import MP_SERVICES, MULTI_SOLON
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
-  from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
+  from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, PAY_CHECKOUT, STARTER_FILE, STARTER_METHOD,
                           checkout_login_key, fixed_keys, scoped_configuration, valid_package)
 
 
@@ -38,6 +38,7 @@ CONFIGURATION_ADVICE = {
   "invalidAgentId": "核对应用 AgentId 的十进制数值范围与实际 Starter 属性类型",
   "checkoutAppIdMismatch": "核对生效配置，按支付 AppID 读取当前用户的 OpenID，勿跨应用复用",
   "duplicateTenantAppId": "同一配置文档内多个租户使用了相同的 AppID 或占位符。核实生效值，确保每个租户的 AppID 唯一",
+  "sharedCallbackTarget": "与同一文档的 wx.pay.notify-url 使用相同地址或变量。核对支付和退款通知路由，若网关共用入口，请分别验证两类事件的分发",
   "callbackPlaceholderMismatch": "占位符与另一类通知的示例变量同名。核实支付和退款回调各自的配置来源",
   "placeholderMismatch": "占位符与同一产品另一配置键的示例变量同名。核对变量映射和实际绑定，保留有意使用的自定义名称",
 }
@@ -129,6 +130,28 @@ def compare_checkout_ids(documents, login_key, relative, evidence):
       return
 
 
+def callback_target(value):
+  if value and re.fullmatch(r"https?://[^\s{}]+", value):
+    return value
+  placeholder = re.fullmatch(r"\$\{([A-Za-z_][A-Za-z0-9_.-]*):?\}", value or "")
+  return placeholder[1] if placeholder else None
+
+
+def compare_callback_targets(documents, relative, evidence):
+  for entries in documents.values():
+    payment = entries.get("wx.pay.notifyurl")
+    refund = entries.get("wx.pay.refundnotifyurl")
+    if not payment or not refund:
+      continue
+    target = callback_target(payment[0])
+    if not target or target != callback_target(refund[0]):
+      continue
+    evidence.setdefault("sharedCallbackTarget", {
+      "key": "wx.pay.refund-notify-url", "code": "sharedCallbackTarget", "scope": refund[2],
+      "file": relative.as_posix(), "line": refund[1], "relatedKey": "wx.pay.notify-url", "relatedLine": payment[1]})
+    return
+
+
 def collect(path, relative, scenarios, evidence, startup, is_test):
   if path.suffix != ".java":
     if path.name == "lombok.config" and not is_test:
@@ -141,15 +164,20 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
         login_key = checkout_login_key(scenarios) if startup else None
         if login_key and not {"wx.pay.appid", login_key.replace("-", "")} <= evidence["guideBindings"].keys():
           login_key = None
-        checkout_ids = {}
+        paired_keys = {"wx.pay.appid", login_key.replace("-", "")} if login_key else set()
+        compare_callbacks = (startup and "pay-refund" in scenarios and not PAY_CHECKOUT.isdisjoint(scenarios)
+                             and OPPOSITE_CALLBACK.keys() <= evidence["guideBindings"].keys())
+        if compare_callbacks:
+          paired_keys.update(OPPOSITE_CALLBACK)
+        documents = {}
         for key, line, value, scope, document in configuration_entries(path):
           if not key.startswith("wx."):
             continue
           location = {"file": relative.as_posix(), "line": line}
           if startup and re.fullmatch(r"wx\.(?:ma|mp)\.apps\.[^.]+\.appid", key):
             tenant_ids[document, key] = (value, line, scope)
-          if login_key and key in ("wx.pay.appid", login_key.replace("-", "")):
-            entries = checkout_ids.setdefault(document, {})
+          if key in paired_keys:
+            entries = documents.setdefault(document, {})
             # Duplicate declarations have ambiguous precedence.
             entries[key] = None if key in entries else (value, line, scope)
           # The startup module is visited before all included builds.
@@ -162,7 +190,9 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
             evidence["configurationChecks"].setdefault(key, {**location, "code": code,
                                                               "scope": scope if startup else "included"})
         if login_key:
-          compare_checkout_ids(checkout_ids, login_key, relative, evidence)
+          compare_checkout_ids(documents, login_key, relative, evidence)
+        if compare_callbacks:
+          compare_callback_targets(documents, relative, evidence)
         seen = {}
         for (document, key), (value, line, scope) in tenant_ids.items():
           if not value or not re.fullmatch(r"[a-zA-Z0-9_-]+|\$\{[a-zA-Z_][a-zA-Z0-9_]*\}", value):
@@ -585,6 +615,8 @@ def summarize(step, dependency, evidence, resolved):
       if check["code"] == "invalidAgentId" and dependency.get("agentIdType"):
         advice = f"实际 Starter 元数据类型为 {dependency['agentIdType']}，核对应用 AgentId 的十进制数值范围"
       checks.append({"key": name, **check, "next": advice})
+  if step["scenario"] == "pay-refund" and "sharedCallbackTarget" in evidence:
+    checks.append({**evidence["sharedCallbackTarget"], "next": CONFIGURATION_ADVICE["sharedCallbackTarget"]})
   if step["scenario"] == "pay-jsapi" and "checkoutMismatch" in evidence and "wx.pay.app-id" in relevant:
     mismatch = evidence["checkoutMismatch"]
     advice = CONFIGURATION_ADVICE[mismatch["code"]]
