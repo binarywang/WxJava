@@ -2650,5 +2650,8 @@ public interface WxCpApiPathConsts {
 
     /** 查询退款。 */
     String GET_REFUND_DETAIL = "/cgi-bin/miniapppay/get_refund_detail";
+
+    /** 申请交易账单。 */
+    String GET_BILL = "/cgi-bin/miniapppay/get_bill";
   }
 }

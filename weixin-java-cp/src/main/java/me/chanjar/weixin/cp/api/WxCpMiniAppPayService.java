@@ -1,6 +1,8 @@
 package me.chanjar.weixin.cp.api;
 
+import java.time.LocalDate;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
@@ -84,4 +86,19 @@ public interface WxCpMiniAppPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpMiniAppPayRefundDetail getRefundDetail(String mchId, String outRefundNo) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/98115">申请交易账单</a>。
+   * 按日申请，下载地址30秒内有效，压缩文件须先解压再校验摘要。
+   *
+   * @param mchId 商户号，8至32字符
+   * @param billDate 最近三个月内的账单日期
+   * @param billType ALL、SUCCESS或REFUND，传null默认ALL
+   * @param tarType 传GZIP获取压缩包，传null获取原始数据流
+   * @return 下载地址、可选授权头和原始账单摘要
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  WxCpMiniAppPayBill getBill(
+    String mchId, LocalDate billDate, String billType, String tarType) throws WxErrorException;
 }

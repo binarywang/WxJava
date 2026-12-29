@@ -1,9 +1,11 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
@@ -200,5 +202,27 @@ public class WxCpMiniAppPayTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void rejectsMissingRefundNo() throws Exception {
     service.getRefundDetail("001", "");
+  }
+
+  @Test
+  public void getBill() throws Exception {
+    LocalDate date = LocalDate.of(2026, 1, 2);
+    String url = HOST + "/cgi-bin/miniapppay/get_bill";
+    when(cp.post(url, "{\"bill_date\":\"2026-01-02\",\"mchid\":\"00123456\"}"))
+      .thenReturn("{\"download_url\":\"https://example.test/file\",\"hash_type\":\"SHA1\","
+      + "\"hash_value\":\"digest\"}");
+    WxCpMiniAppPayBill result = service.getBill("00123456", date, null, null);
+    assertEquals(result.getDownloadUrl(), "https://example.test/file");
+    assertEquals(result.getHashValue(), "digest");
+    assertNull(result.getAuth());
+    when(cp.post(url, "{\"bill_date\":\"2026-01-02\",\"mchid\":\"00123456\","
+      + "\"bill_type\":\"REFUND\",\"tar_type\":\"GZIP\"}"))
+      .thenReturn("{\"errcode\":0,\"auth\":\"Authorization: example\"}");
+    assertEquals(service.getBill("00123456", date, "REFUND", "GZIP").getAuth(), "Authorization: example");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void rejectsUnknownBillType() throws Exception {
+    service.getBill("00123456", LocalDate.of(2026, 1, 2), "OTHER", null);
   }
 }

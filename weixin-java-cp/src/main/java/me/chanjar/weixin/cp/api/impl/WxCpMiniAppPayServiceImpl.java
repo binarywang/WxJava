@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.JsonObject;
+import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
@@ -9,6 +10,7 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpMiniAppPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayBill;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrder;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayOrderRequest;
 import me.chanjar.weixin.cp.bean.miniapppay.WxCpMiniAppPayPrepay;
@@ -161,5 +163,30 @@ public class WxCpMiniAppPayServiceImpl implements WxCpMiniAppPayService {
     body.addProperty("mchid", mchId);
     body.addProperty("out_refund_no", outRefundNo);
     return post(GET_REFUND_DETAIL, body, WxCpMiniAppPayRefundDetail.class);
+  }
+
+  @Override
+  public WxCpMiniAppPayBill getBill(
+    String mchId, LocalDate billDate, String billType, String tarType) throws WxErrorException {
+    require(mchId, 32, "mchid");
+    if (mchId.length() < 8 || billDate == null) {
+      throw new IllegalArgumentException("请提供有效商户号及账单日期");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("bill_date", billDate.toString());
+    body.addProperty("mchid", mchId);
+    if (billType != null) {
+      if (!"ALL".equals(billType) && !"SUCCESS".equals(billType) && !"REFUND".equals(billType)) {
+        throw new IllegalArgumentException("账单类型须为ALL、SUCCESS或REFUND");
+      }
+      body.addProperty("bill_type", billType);
+    }
+    if (tarType != null) {
+      if (!"GZIP".equals(tarType)) {
+        throw new IllegalArgumentException("仅支持GZIP压缩");
+      }
+      body.addProperty("tar_type", tarType);
+    }
+    return post(GET_BILL, body, WxCpMiniAppPayBill.class);
   }
 }
