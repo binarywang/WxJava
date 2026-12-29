@@ -50,4 +50,15 @@ public class WxCpExternalPayServiceImpl implements WxCpExternalPayService {
     addMerchant(body, mchId);
     return post(GET_MERCHANT, body, WxCpExternalPayMerchant.class);
   }
+
+  @Override
+  public void setMerchantUseScope(String mchId, WxCpExternalPayMerchant.Scope scope) throws WxErrorException {
+    JsonObject body = new JsonObject();
+    addMerchant(body, mchId);
+    if (scope == null) {
+      throw new IllegalArgumentException("商户使用范围不能为空");
+    }
+    body.add("allow_use_scope", WxCpGsonBuilder.create().toJsonTree(scope));
+    post(SET_MERCHANT_USE_SCOPE, body, WxCpBaseResp.class);
+  }
 }

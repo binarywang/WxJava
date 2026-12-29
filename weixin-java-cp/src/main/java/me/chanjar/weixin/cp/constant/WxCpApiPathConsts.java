@@ -2617,5 +2617,8 @@ public interface WxCpApiPathConsts {
   interface ExternalPay {
     /** 查询商户号详情。 */
     String GET_MERCHANT = "/cgi-bin/externalpay/getmerchant";
+
+    /** 设置已绑定商户号的使用范围。 */
+    String SET_MERCHANT_USE_SCOPE = "/cgi-bin/externalpay/set_mch_use_scope";
   }
 }

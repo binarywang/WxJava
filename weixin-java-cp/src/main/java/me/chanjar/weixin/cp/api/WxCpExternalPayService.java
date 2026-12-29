@@ -16,4 +16,15 @@ public interface WxCpExternalPayService {
    * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpExternalPayMerchant getMerchant(String mchId) throws WxErrorException;
+
+  /**
+   * <a href="https://developer.work.weixin.qq.com/document/path/93666">设置已绑定商户号的使用范围</a>。
+   * 仅支持自建应用设置已绑定的商户号。
+   *
+   * @param mchId 微信支付商户号，不超过32字节
+   * @param scope 按成员、部门或标签指定的使用范围
+   * @throws IllegalArgumentException 请求参数不符合要求
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  void setMerchantUseScope(String mchId, WxCpExternalPayMerchant.Scope scope) throws WxErrorException;
 }

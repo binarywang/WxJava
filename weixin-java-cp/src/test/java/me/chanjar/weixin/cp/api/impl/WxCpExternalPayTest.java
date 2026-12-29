@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import java.util.Collections;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpExternalPayService;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -57,5 +58,20 @@ public class WxCpExternalPayTest {
       assertEquals(ex.getError().getErrorCode(), 48002);
       assertFalse(ex.getMessage().contains("private-merchant"));
     }
+  }
+
+  @Test
+  public void sendsOnlySpecifiedScopeLists() throws Exception {
+    String url = HOST + "/cgi-bin/externalpay/set_mch_use_scope";
+    String request = "{\"mch_id\":\"001\",\"allow_use_scope\":{\"user\":[\"u\"],\"tagid\":[2]}}";
+    when(cp.post(url, request)).thenReturn("{\"errcode\":0}");
+    service.setMerchantUseScope("001", new WxCpExternalPayMerchant.Scope()
+      .setUser(Collections.singletonList("u")).setTagId(Collections.singletonList(2L)));
+    verify(cp).post(url, request);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void requiresScope() throws Exception {
+    service.setMerchantUseScope("001", null);
   }
 }
