@@ -323,8 +323,19 @@ public class WxJavaStarterTest {
         // <cp>
         "--WX_CP_CORP_ID=mock-corp", "--WX_CP_CORP_SECRET=mock-only", "--WX_CP_AGENT_ID=123",
         // </cp>
-        // <pay>
+        // <independent-pay-app>
         "--WX_PAY_APP_ID=mock-pay", "--WX_PAY_MCH_ID=mock-merchant", "--WX_PAY_API_V3_KEY=mock-only",
+        // </independent-pay-app>
+        // <miniapp-jsapi>
+        "--WX_PAY_APP_ID=mock-miniapp",
+        // </miniapp-jsapi>
+        // <mp-jsapi>
+        "--WX_PAY_APP_ID=mock-mp",
+        // </mp-jsapi>
+        // <linked-pay-app>
+        "--WX_PAY_MCH_ID=mock-merchant", "--WX_PAY_API_V3_KEY=mock-only",
+        // </linked-pay-app>
+        // <pay>
         "--WX_PAY_CERT_SERIAL_NO=mock-serial", "--WX_PAY_PRIVATE_KEY_PATH=/offline/mock-private.pem",
         "--WX_PAY_PUBLIC_KEY_ID=mock-public", "--WX_PAY_PUBLIC_KEY_PATH=/offline/mock-public.pem",
         // </pay>
@@ -388,7 +399,17 @@ public class WxJavaStarterTest {
       // <pay>
       // Only check the bound configuration. Do not open key files or initialize a payment client.
       WxPayConfig pay = context.getBean(WxPayService.class).getConfig();
+      // </pay>
+      // <independent-pay-app>
       assertEquals(pay.getAppId(), "mock-pay");
+      // </independent-pay-app>
+      // <miniapp-jsapi>
+      assertTrue(ma.getWxMaConfig().getAppid().equals(pay.getAppId()));
+      // </miniapp-jsapi>
+      // <mp-jsapi>
+      assertTrue(mp.getWxMpConfigStorage().getAppId().equals(pay.getAppId()));
+      // </mp-jsapi>
+      // <pay>
       assertEquals(pay.getMchId(), "mock-merchant");
       assertTrue("mock-only".equals(pay.getApiV3Key()));
       assertTrue(pay.isFullPublicKeyModel());

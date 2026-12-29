@@ -3495,6 +3495,9 @@ public class DeliveryTest {
           return result
 
         initial = review()
+        variable = "WX_MA_APP_ID" if channel == "miniapp" else "WX_MP_APP_ID"
+        self.assertIn(f"`{variable}` 与 `WX_PAY_APP_ID`", handoff(initial, env_checklist=True)["markdown"])
+        self.assertNotIn(variable, handoff(initial)["markdown"])
         self.assertNotIn("configurationChecks", initial["steps"][1]["review"])
         login_var = "${WX_MA_APP_ID}" if channel == "miniapp" else "${WX_MP_APP_ID}"
         config.write_text(sample.replace(login_var, "'privateLogin'").replace("${WX_PAY_APP_ID}", "privatePay"))
@@ -3513,6 +3516,7 @@ public class DeliveryTest {
         self.assertIn("configurationChecks", [r["metric"] for r in broken["incremental"]["regressions"]])
         single = plan(ROOT, app, None, "pay-jsapi", {}, review=True)
         self.assertNotIn("configurationChecks", single["steps"][0]["review"])
+        self.assertNotIn("同一个非空 AppID", handoff(single, env_checklist=True)["markdown"])
         config.write_text(config.read_text().replace("privatePay", "privateLogin"))
         fixed = review(broken["snapshot"])
         self.assertIn("configurationChecks", [r["metric"] for r in fixed["incremental"]["improvements"]])
@@ -4322,6 +4326,26 @@ class LoginTest {
       source = app / "src/main/java/example/wxjava/MultiTenantPhoneController.java"
       os.utime(source, ns=(future, future))
       self.assertEqual(statuses(), ["stale", "stale"])
+
+  def test_jsapi_starter_compares_only_an_unambiguous_login_app(self):
+    def starter(selection):
+      export = compose(ROOT, selection, maven_sdk="4.8.7.B", test_framework="junit5")
+      source, = [row["content"] for row in export["files"] if row["path"].endswith("/WxJavaStarterTest.java")]
+      self.assertEqual(source.count("--WX_PAY_APP_ID="), 1)
+      return source
+
+    for identity, expected, getter in (
+        ("miniapp-login", "mock-miniapp", "ma.getWxMaConfig().getAppid()"),
+        ("mp-oauth", "mock-mp", "mp.getWxMpConfigStorage().getAppId()")):
+      code = starter(["pay-notify", "pay-jsapi", identity])
+      self.assertIn("--WX_PAY_APP_ID=" + expected, code)
+      self.assertIn("assertTrue(" + getter + ".equals(pay.getAppId()))", code)
+      self.assertNotIn("mock-pay", code)
+    for selection in (["pay-jsapi"], ["mp-oauth", "miniapp-login", "pay-jsapi"],
+                      ["miniapp-login", "pay-native"], ["mp-message", "pay-jsapi"]):
+      code = starter(selection)
+      self.assertIn("--WX_PAY_APP_ID=mock-pay", code)
+      self.assertNotIn(".equals(pay.getAppId())", code)
 
   def test_standalone_starter_test_is_scoped_to_exported_scenarios(self):
     ports = {"miniapp-login": "MiniappLoginService.Sessions", "miniapp-phone": "MiniappPhoneService.Phones",

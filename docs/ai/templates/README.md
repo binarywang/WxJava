@@ -220,6 +220,8 @@ mvn test
 
 支付示例使用虚构的文件路径，只核对配置值传递到 `WxPayConfig`。启动测试不打开密钥文件、不发起支付请求，也无法证明商户权限、证书有效性或通知地址可达。仅接收通知或查询退款时不会增加下单、退款申请的地址配置。
 
+当 `pay-jsapi` 与 `miniapp-login`、`mp-oauth` 中恰好一个一起导出时，启动测试给登录和支付注入同一模拟 AppID，并核对两端 SDK 实际绑定的 AppID。两个登录入口同时导出时分别测试属性绑定，部署前按支付入口独立核对账号。离线测试不会读取部署环境的真实变量。参见[交付清单](../onboarding.md#生成交付清单)。
+
 检查 Surefire XML 中是否有 `classname="example.starter.WxJavaStarterTest"` 的成功用例。TestNG 可能将它与 MockMvc 结果放在同一个 `TEST-TestSuite.xml` 中。若 MockMvc 成功但启动测试失败，先按[启动排障指南](../troubleshooting/spring-boot.md)核对缺类、配置和实际版本。已有系统仍需用自己的依赖、业务 Bean 与生效配置验证启动。
 
 回到 WxJava 或文档包根目录，运行 `python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project target/starter-tests --review`。在 [`review.starterTest.execution`](../onboarding.md#核对测试执行记录) 核对启动结果，在 `review.testCandidates` 单独核对业务测试。

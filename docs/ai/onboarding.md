@@ -493,6 +493,8 @@ python3 -B scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/shop/ap
 | `wx.pay.private-key-path` | `WX_PAY_PRIVATE_KEY_PATH` | 需提供 |
 | `wx.pay.refund-notify-url` | `WX_PAY_REFUND_NOTIFY_URL` | 可省略 |
 
+单账号小程序登录或公众号网页授权与 JSAPI 下单一起接入时，若两个配置示例都有 AppID 占位符，清单会标出需要一致的变量。启动后用当前登录应用的 `WxMaService.getWxMaConfig().getAppid()` 或 `WxMpService.getWxMpConfigStorage().getAppId()` 与 `WxPayService.getConfig().getAppId()` 比较。确认两者非空且一致，只报告核对结果。不要根据变量名不同判断实际值不同。
+
 对照表只取当前方案 `configurationExample` 中的 `${WX_...}` 和 `${WX_...:}`。后者有空默认值。网站扫码登录的配置来自 `steps[].template.configurationExample`，仅在采用该模板时使用。沿用项目已有变量名，单独确认部署系统注入和配置是否生效。多账号请为每个账号分别映射。固定值、项目自定义占位符和未提供配置示例的依赖不生成变量行。清单不会显示变量值。
 
 清单区分项目声明和实际解析版本，列出配置键、场景前提、预检结果、待联调项及上线回退注意事项。执行过审查时还会统计方法级测试报告。补充实际修改文件、执行过的构建和测试、环境及联调结果后再交付。工具没有运行的检查应保留待办状态。

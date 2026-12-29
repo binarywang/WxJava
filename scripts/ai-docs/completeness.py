@@ -13,7 +13,7 @@ if __package__:
   from .reuse import CHANNELS, clean, method_ranges
   from .assertions import collect_tests
   from .templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
-                          fixed_keys, scoped_configuration, valid_package)
+                          checkout_login_key, fixed_keys, scoped_configuration, valid_package)
 else:
   from business import (AUTHORIZATION_METHODS, LAUNCH_LITERALS, LAUNCH_PREFIX, NOTIFICATION_SCENARIOS,
                         MESSAGE_ID_SCENARIOS, RULES, MP_ENCRYPTION, business_review, mp_encryption_sites, sites)
@@ -22,7 +22,7 @@ else:
   from reuse import CHANNELS, clean, method_ranges
   from assertions import collect_tests
   from templates import (CONTROLLER_SCENARIOS, DEFAULT_PACKAGE, STARTER_FILE, STARTER_METHOD,
-                          fixed_keys, scoped_configuration, valid_package)
+                          checkout_login_key, fixed_keys, scoped_configuration, valid_package)
 
 
 CONFIGURATION_ADVICE = {
@@ -112,15 +112,6 @@ def collect_flow(flow, relative, raw):
                "fixture": "matched" if matched else "modified"})
 
 
-def checkout_login_key(scenarios, bindings):
-  if "pay-jsapi" not in scenarios or "wx.pay.appid" not in bindings:
-    return None
-  for identity, key in (("miniapp-login", "wx.miniapp.appid"), ("mp-oauth", "wx.mp.app-id")):
-    if identity in scenarios and key.replace("-", "") in bindings:
-      return key
-  return None
-
-
 def compare_checkout_ids(documents, login_key, relative, evidence):
   for entries in documents.values():
     payment = entries.get("wx.pay.appid")
@@ -145,7 +136,9 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
       try:
         # Keep comparisons local to this file. Never put account names or scalar values in the report.
         tenant_ids = {}
-        login_key = checkout_login_key(scenarios, evidence["guideBindings"]) if startup else None
+        login_key = checkout_login_key(scenarios) if startup else None
+        if login_key and not {"wx.pay.appid", login_key.replace("-", "")} <= evidence["guideBindings"].keys():
+          login_key = None
         checkout_ids = {}
         for key, line, value, scope, document in configuration_entries(path):
           if not key.startswith("wx."):

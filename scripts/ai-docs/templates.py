@@ -494,6 +494,15 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
   return result
 
 
+def checkout_login_key(scenarios):
+  """Only a single login entry determines which AppID a JSAPI order must use."""
+  if "pay-jsapi" not in scenarios:
+    return None
+  keys = [key for scenario, key in (("miniapp-login", "wx.miniapp.appid"), ("mp-oauth", "wx.mp.app-id"))
+          if scenario in scenarios]
+  return keys[0] if len(keys) == 1 else None
+
+
 def add_starter_test(root, result, specs):
   """Keep only the product and business mocks needed by this isolated project."""
   source = root / "docs/ai/templates/standalone/WxJavaStarterTest.java"
@@ -508,6 +517,13 @@ def add_starter_test(root, result, specs):
     if "// <mp-encrypted>" not in code:
       raise ValueError("所选版本缺少公众号加密配置装配测试")
     selected.add("mp-encrypted")
+  if "pay" in selected:
+    login_key = checkout_login_key(selected)
+    if login_key:
+      selected.add("linked-pay-app")
+      selected.add("miniapp-jsapi" if login_key == "wx.miniapp.appid" else "mp-jsapi")
+    else:
+      selected.add("independent-pay-app")
   if PAY_CHECKOUT.intersection(selected):
     selected.add("pay-checkout")
   code = re.sub(pattern, lambda match: match[2] if match[1] in selected else "", code)

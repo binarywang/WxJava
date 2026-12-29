@@ -6,10 +6,12 @@ if __package__:
   from .business import LAUNCH_PREFIX, MP_ENCRYPTION
   from .reuse import CHANNELS
   from .doctor import configuration_keys, guide_placeholders
+  from .templates import checkout_login_key
 else:
   from business import LAUNCH_PREFIX, MP_ENCRYPTION
   from reuse import CHANNELS
   from doctor import configuration_keys, guide_placeholders
+  from templates import checkout_login_key
 
 
 PREFLIGHT = {"compiled": "指南示例编译通过", "blocked": "编译预检受阻", "failed": "指南示例编译失败",
@@ -32,11 +34,13 @@ def configuration(dependency):
   return list(dict.fromkeys(keys))
 
 
-def environment_table(dependencies):
+def environment_table(dependencies, scenarios):
   """Read only the selected guide's simple WX placeholders, never project or process values."""
   rows = []
+  variables = {}
   for dependency in dependencies:
     for key, name, optional in guide_placeholders(dependency.get("configurationExample", "")):
+      variables[key] = name
       usage = "可省略" if optional else "需提供"
       rows.append(f"| `{display_key(key)}` | `{name}` | {usage} |")
   lines = ["", "## 示例环境变量", ""]
@@ -44,6 +48,10 @@ def environment_table(dependencies):
     return lines + ["未找到可列出的 Starter 示例占位符，请按项目实际装配方式核对配置来源。"]
   lines.extend(["以下名称来自所选指南。沿用项目已有变量和配置来源，勿在清单中填写真实值。", "",
                 "| 配置键 | 示例变量 | 使用示例时 |", "|---|---|---|", *rows])
+  login = checkout_login_key(scenarios)
+  if login in variables and "wx.pay.app-id" in variables:
+    lines.extend(["", f"JSAPI 下单前确认 `{variables[login]}` 与 `{variables['wx.pay.app-id']}` "
+                  "在当前环境绑定到同一个非空 AppID。按该 AppID 获取付款人 OpenID，勿打印实际值。"])
   if any("{account}" in row for row in rows):
     lines.extend(["", "按实际账号替换 `{account}`，为每个账号分配独立变量。"])
   return lines
@@ -118,7 +126,7 @@ def handoff(result, *, env_checklist=False):
       lines.append(f"- {reason}。请核对实际启动类和组件扫描范围后指定 `--java-package`。")
   if env_checklist:
     templates = [step["template"] for step in result["steps"] if step.get("template", {}).get("configurationExample")]
-    lines.extend(environment_table(result["dependencies"] + templates))
+    lines.extend(environment_table(result["dependencies"] + templates, {step["scenario"] for step in result["steps"]}))
     if templates:
       lines.extend(["", "`wx.website` 仅用于网站扫码登录模板。已有网站应用配置时按原名称映射，勿复用公众号凭据。"])
   lines.extend(["", "## 分场景接入与验收", ""])
