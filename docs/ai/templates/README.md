@@ -134,6 +134,8 @@ MCP 在 `get_example` 中传入 `{"scenario":"miniapp-login","template":"all","i
 
 单账号同时选择 `miniapp-login` 和 `miniapp-phone` 时，`all` 和 `test` 附带 [MiniappLoginPhoneTest](flows/MiniappLoginPhoneTest.java)，串联两个 HTTP 入口。按[登录与手机号授权](../onboarding.md#小程序登录与手机号授权)导出并运行。复用已有登录时，单独选择 `miniapp-phone`，用项目自己的会话验证绑定。
 
+支付和退款回调也能分别与 `mp-template`、`mp-subscribe` 组合。选择 `all` 或 `test` 时，按[公众号消息流程](../workflows.md#支付或退款回调后发送公众号消息)附带对应测试。每个组合单独核对发送接口、收件人、授权和消息 ID。
+
 选择 `cp-message` 后，`all` 和 `test` 按所选回调附带 [PaidCpMessageTest](flows/PaidCpMessageTest.java) 或 [RefundCpMessageTest](flows/RefundCpMessageTest.java)。按[企业微信通知流程](../workflows.md#支付成功后发送企业微信通知)分别验证支付入账和退款成功后的成员通知。
 
 选择 `miniapp-subscribe` 后，`all` 和 `test` 会按同时选择的回调附带流程测试。`pay-notify` 对应 [PaidMiniappMessageTest](flows/PaidMiniappMessageTest.java)，`pay-refund-notify` 对应 [RefundMiniappMessageTest](flows/RefundMiniappMessageTest.java)。可用 [Maven 示例](../workflows.md#商户回调后向用户发送消息)运行，或通过 MCP 传入 `{"scenario":"pay-notify","template":"test","include_scenarios":["miniapp-subscribe"]}`。只有测试源码包含内存存储，生产代码需要接入已有的订单和消息组件。

@@ -8,15 +8,20 @@ if __package__:
 else:
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
 
-FLOW_TESTS = (
-  ({"pay-notify", "cp-message"}, "PaidCpMessageTest.java"),
-  ({"pay-refund-notify", "cp-message"}, "RefundCpMessageTest.java"),
-  ({"cp-oauth", "cp-message"}, "CpOauthMessageTest.java"),
-  ({"multi-tenant", "miniapp-phone"}, "MultiTenantLoginPhoneTest.java"),
-  ({"miniapp-login", "miniapp-phone"}, "MiniappLoginPhoneTest.java"),
-  ({"pay-notify", "miniapp-subscribe"}, "PaidMiniappMessageTest.java"),
-  ({"pay-refund-notify", "miniapp-subscribe"}, "RefundMiniappMessageTest.java"),
+# A combined export may contain several flows. Review each with its own natural-language request.
+FLOW_CASES = (
+  ("cp-oauth", "cp-message", "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
+  ("multi-tenant", "miniapp-phone", "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
+  ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
+) + tuple(
+  (callback, delivery, prefix + suffix + "Test", f"处理{event}回调后发送{label}")
+  for callback, prefix, event in (("pay-notify", "Paid", "支付"), ("pay-refund-notify", "Refund", "退款"))
+  for delivery, suffix, label in (("cp-message", "CpMessage", "企业微信应用消息"),
+                                  ("miniapp-subscribe", "MiniappMessage", "小程序订阅消息"),
+                                  ("mp-template", "MpTemplate", "公众号模板消息"),
+                                  ("mp-subscribe", "MpSubscribe", "公众号订阅通知"))
 )
+FLOW_TESTS = tuple(({first, second}, name + ".java") for first, second, name, _ in FLOW_CASES)
 
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {

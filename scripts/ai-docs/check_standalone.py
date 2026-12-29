@@ -13,7 +13,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import ALL_TEMPLATES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
+from templates import ALL_TEMPLATES, FLOW_CASES, NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
 
@@ -151,14 +151,7 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     passed = passed_tests(project)
     if not native:
       require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
-    for name, second, test, phrase in (
-        ("pay-notify", "cp-message", "PaidCpMessageTest", "处理支付回调后发送企业微信应用消息"),
-        ("pay-refund-notify", "cp-message", "RefundCpMessageTest", "处理退款回调后发送企业微信应用消息"),
-        ("cp-oauth", "cp-message", "CpOauthMessageTest", "企业微信网页授权后发送应用消息"),
-        ("multi-tenant", "miniapp-phone", "MultiTenantLoginPhoneTest", "多个小程序登录并绑定手机号"),
-        ("miniapp-login", "miniapp-phone", "MiniappLoginPhoneTest", "小程序登录后绑定手机号"),
-        ("pay-notify", "miniapp-subscribe", "PaidMiniappMessageTest", "处理支付回调后发送小程序订阅消息"),
-        ("pay-refund-notify", "miniapp-subscribe", "RefundMiniappMessageTest", "处理退款回调后发送小程序订阅消息")):
+    for name, second, test, phrase in FLOW_CASES:
       if {name, second} <= set(scenarios):
         require(passed[f"{package}.{test}"] == 4, f"{name}: missing flow tests")
         result = plan(ROOT, project, sdk, phrase, {}, review=True)

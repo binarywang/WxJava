@@ -553,6 +553,26 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(callback=callback):
         self.check_message_flow(callback, name, "miniapp-subscribe")
         self.check_message_flow(callback, name.replace("Miniapp", "Cp"), "cp-message")
+        self.check_message_flow(callback, name.replace("MiniappMessage", "MpTemplate"), "mp-template")
+        self.check_message_flow(callback, name.replace("MiniappMessage", "MpSubscribe"), "mp-subscribe")
+
+  def test_official_account_delivery_reports_are_not_interchangeable(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      export_template(compose(ROOT, ["pay-notify", "mp-template", "mp-subscribe"], maven_sdk="4.8.7.B"), project)
+      test = project / "src/test/java/example/wxjava/PaidMpTemplateTest.java"
+      methods = re.findall(r"@Test\s+public void (\w+)\(\)", test.read_text())
+      xml = project / "target/surefire-reports/TEST-Flow.xml"
+      xml.parent.mkdir(parents=True)
+      rows = "".join(f'<testcase classname="example.wxjava.PaidMpTemplateTest" name="{name}"/>'
+                     for name in methods)
+      xml.write_text("<testsuite>" + rows + "</testsuite>")
+      for label, stem, expected in (("模板消息", "Template", "passed"), ("订阅通知", "Subscribe", "unknown")):
+        result = plan(ROOT, project, None, "处理支付回调后发送公众号" + label, {}, review=True)
+        flow = result["steps"][0]["review"]["flowTest"]
+        self.assertTrue(flow["file"].endswith(f"PaidMp{stem}Test.java"))
+        self.assertEqual(flow["fixture"], "matched")
+        self.assertEqual(flow["execution"]["status"], expected)
 
   def check_message_flow(self, callback, name, delivery):
     pair = [callback, delivery]
@@ -572,7 +592,8 @@ class IntegrationTests(unittest.TestCase):
       self.assertNotIn("org.testng", junit["content"])
     for part in ("controller", "service", "config"):
       self.assertFalse(flow_files(pair, part))
-    for selection in ([pair[0]], [pair[1]], ["pay-order-query", pair[1]], [pair[0], "mp-subscribe"]):
+    other = "mp-template" if delivery == "mp-subscribe" else "mp-subscribe"
+    for selection in ([pair[0]], [pair[1]], ["pay-order-query", pair[1]], [pair[0], other]):
       self.assertFalse(flow_files(selection))
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

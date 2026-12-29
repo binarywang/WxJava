@@ -78,6 +78,28 @@ mvn -f target/refund-message/pom.xml test &&
 
 交付清单应显示参考流程测试 `passed`，可确认通过 4/4 个方法。核对支付流程时把需求换成“处理支付回调后发送小程序订阅消息”，项目目录改成 `target/payment-message`，并在支付工程测试前重新记录时间。单独审查一个场景不会生成组合流程结论。详见[核对测试执行记录](onboarding.md#核对测试执行记录)。
 
+## 支付或退款回调后发送公众号消息
+
+使用[商户回调流程](#商户回调后向用户发送消息)保存业务事件。后台用收件公众号的 AppID 查找该用户在此公众号绑定的 OpenID。下表每个组合有 4 个离线用例。
+
+| 收件方式 | 支付回调 | 退款回调 | 领取任务时核对 |
+|---|---|---|---|
+| [模板消息](scenarios/mp-template.md) | [PaidMpTemplateTest](templates/flows/PaidMpTemplateTest.java) | [RefundMpTemplateTest](templates/flows/RefundMpTemplateTest.java) | 核对收件资格和已批准模板，调用 `getTemplateMsgService().sendTemplateMsg` |
+| [订阅通知](scenarios/mp-subscribe.md) | [PaidMpSubscribeTest](templates/flows/PaidMpSubscribeTest.java) | [RefundMpSubscribeTest](templates/flows/RefundMpSubscribeTest.java) | 同时预留本次授权和事件，调用 `getSubscribeMsgService().send`。新授权不能让已领取的事件再次发送 |
+
+例如，处理退款回调后发送公众号订阅通知，在新目录执行以下命令。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py template pay-refund-notify mp-subscribe \
+  --maven-sdk 4.8.7.B --dest target/refund-mp
+started=$(python3 -c 'import time; print(time.time_ns() // 1000000)')
+mvn -f target/refund-mp/pom.xml test &&
+  python3 -B scripts/ai-docs/wxjava.py plan '处理退款回调后发送公众号订阅通知' \
+    --project target/refund-mp --review --reports-after-ms "$started" --handoff
+```
+
+检查金额不符的支付通知和 `ABNORMAL`、`CLOSED` 退款通知均不触发成功消息。受理时按字符串保存完整消息 ID，缺失时记录 `UNKNOWN`，保留领取记录并人工核对。重复回调不能引发重发。每个组合独立审查，模板消息报告不能代替订阅通知报告。示例模拟 SDK 返回和事件存储，生产中还需验证实际模板字段、授权有效期、并发领取和写回失败。
+
 ## 企业微信网页授权后发送应用消息
 
 适用于员工在企业微信内登录业务系统，再由有权限的操作人触发一条已有的成员通知。两个入口共用同一企业、同一自建应用的 `WxCpService`。若已接入登录，仅导出 `cp-message`，复用现有业务会话。

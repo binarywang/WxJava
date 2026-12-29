@@ -220,6 +220,15 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
     export = await self.call(session, "get_example", scenario=expected[0], include_scenarios=expected[1:],
                              template="all", maven_sdk="4.8.7.B")
     self.assertEqual(export["scenarios"], expected)
+    self.assertTrue(any(row["path"].endswith("/RefundMpSubscribeTest.java") for row in export["files"]))
+    official = await self.call(session, "get_example", scenario="pay-notify", template="test",
+                               include_scenarios=["pay-refund-notify", "mp-template", "mp-subscribe"],
+                               java_package="com.shop.wechat", test_framework="junit5")
+    for prefix in ("Paid", "Refund"):
+      for channel in ("Template", "Subscribe"):
+        path = f"src/test/java/com/shop/wechat/{prefix}Mp{channel}Test.java"
+        flow, = (row for row in official["files"] if row["path"] == path)
+        self.assertIn("org.junit.jupiter.api.Test", flow["content"])
     flows = await self.call(session, "get_example", scenario="pay-notify", template="test",
                             include_scenarios=["pay-refund-notify", "miniapp-subscribe", "cp-message"], test_framework="junit5")
     for name in ("PaidMiniappMessageTest.java", "RefundMiniappMessageTest.java",
