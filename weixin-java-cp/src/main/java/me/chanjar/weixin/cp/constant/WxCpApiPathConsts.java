@@ -2357,6 +2357,12 @@ public interface WxCpApiPathConsts {
      * 官方文档: https://developer.work.weixin.qq.com/document/path/100719
      */
     String SEND_MESSAGE = "/cgi-bin/intelligent_robot/send_message";
+
+    /**
+     * 智能机器人主动回复消息（通过回调返回的 response_url 调用）
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101138
+     */
+    String AIBOT_RESPONSE = "/cgi-bin/aibot/response";
   }
 
   /**

@@ -1,18 +1,28 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.gson.JsonObject;
+import me.chanjar.weixin.common.error.WxError;
+import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.intelligentrobot.WxCpIntelligentRobotMessage;
+import me.chanjar.weixin.cp.bean.intelligentrobot.WxCpIntelligentRobotResponseRequest;
+import me.chanjar.weixin.cp.bean.message.TemplateCardMessage;
 import me.chanjar.weixin.cp.util.crypto.WxCpIntelligentRobotCryptUtil;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
 public class WxCpIntelligentRobotApiModeServiceTest {
   private static final String TOKEN = "test-token";
@@ -53,5 +63,96 @@ public class WxCpIntelligentRobotApiModeServiceTest {
     WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY, AI_BOT_ID);
     assertEquals(cryptUtil.decrypt(encrypted.get("msg_signature").getAsString(), TIMESTAMP, NONCE,
       encrypted.get("encrypt").getAsString()), plainJson);
+  }
+
+  @Test
+  public void shouldRespondMarkdownThroughResponseUrl() throws Exception {
+    WxCpService cpService = mock(WxCpService.class);
+    when(cpService.postWithoutToken(anyString(), anyString())).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    WxCpIntelligentRobotServiceImpl service = new WxCpIntelligentRobotServiceImpl(cpService);
+    String responseUrl = "https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=CODE_123";
+    JsonObject toAiAssistant = new JsonObject();
+    toAiAssistant.addProperty("session_id", "sess_1");
+    WxCpIntelligentRobotResponseRequest request = WxCpIntelligentRobotResponseRequest
+      .markdown("# hello", "FEEDBACK_1")
+      .setToAiAssistant(toAiAssistant);
+
+    String result = service.respond(responseUrl, request);
+    assertEquals(result, "{\"errcode\":0,\"errmsg\":\"ok\"}");
+
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(cpService).postWithoutToken(org.mockito.ArgumentMatchers.eq(responseUrl), bodyCaptor.capture());
+    JsonObject body = GsonParser.parse(bodyCaptor.getValue());
+    assertEquals(body.get("msgtype").getAsString(), "markdown");
+    assertEquals(body.getAsJsonObject("markdown").get("content").getAsString(), "# hello");
+    assertEquals(body.getAsJsonObject("markdown").getAsJsonObject("feedback").get("id").getAsString(), "FEEDBACK_1");
+    assertEquals(body.getAsJsonObject("to_ai_assistant").get("session_id").getAsString(), "sess_1");
+  }
+
+  @Test
+  public void shouldRespondTemplateCardThroughResponseUrl() throws Exception {
+    WxCpService cpService = mock(WxCpService.class);
+    when(cpService.postWithoutToken(anyString(), anyString())).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    WxCpIntelligentRobotServiceImpl service = new WxCpIntelligentRobotServiceImpl(cpService);
+    String responseUrl = "https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=CODE_456";
+
+    TemplateCardMessage.TemplateCardDTO card = new TemplateCardMessage.TemplateCardDTO();
+    card.setCardType("text_notice");
+    WxCpIntelligentRobotResponseRequest request = WxCpIntelligentRobotResponseRequest
+      .templateCard(card, "CARD_FB_1");
+
+    service.respond(responseUrl, request);
+
+    ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+    verify(cpService).postWithoutToken(org.mockito.ArgumentMatchers.eq(responseUrl), bodyCaptor.capture());
+    JsonObject body = GsonParser.parse(bodyCaptor.getValue());
+    assertEquals(body.get("msgtype").getAsString(), "template_card");
+    assertEquals(body.getAsJsonObject("template_card").get("card_type").getAsString(), "text_notice");
+    assertEquals(body.getAsJsonObject("template_card").getAsJsonObject("feedback").get("id").getAsString(),
+      "CARD_FB_1");
+  }
+
+  @Test
+  public void shouldRejectInvalidRespondRequestAndSanitizeErrors() throws Exception {
+    WxCpService cpService = mock(WxCpService.class);
+    WxCpIntelligentRobotServiceImpl service = new WxCpIntelligentRobotServiceImpl(cpService);
+    String secretUrl = "ftp://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=SECRET_CODE_999";
+
+    try {
+      service.respond(secretUrl, WxCpIntelligentRobotResponseRequest.markdown("ok"));
+      fail("Expected invalid responseUrl failure");
+    } catch (IllegalArgumentException e) {
+      assertFalse(e.getMessage().contains("SECRET_CODE_999"));
+    }
+
+    byte[] overMarkdown = new byte[20481];
+    Arrays.fill(overMarkdown, (byte) 'a');
+    try {
+      service.respond("https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=C1",
+        WxCpIntelligentRobotResponseRequest.markdown(new String(overMarkdown, StandardCharsets.UTF_8)));
+      fail("Expected markdown byte limit failure");
+    } catch (IllegalArgumentException e) {
+      assertTrue(e.getMessage().contains("20480"));
+    }
+
+    byte[] overFeedback = new byte[257];
+    Arrays.fill(overFeedback, (byte) 'b');
+    try {
+      service.respond("https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=C1",
+        WxCpIntelligentRobotResponseRequest.markdown("ok", new String(overFeedback, StandardCharsets.UTF_8)));
+      fail("Expected feedback byte limit failure");
+    } catch (IllegalArgumentException e) {
+      assertTrue(e.getMessage().contains("256"));
+    }
+
+    String validUrl = "https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=SECRET_CODE_888";
+    when(cpService.postWithoutToken(anyString(), anyString()))
+      .thenThrow(new WxErrorException(new WxError(40001, "invalid " + validUrl)));
+    try {
+      service.respond(validUrl, WxCpIntelligentRobotResponseRequest.markdown("ok"));
+      fail("Expected sanitized WxErrorException");
+    } catch (WxErrorException e) {
+      assertFalse(e.getMessage().contains("SECRET_CODE_888"));
+    }
   }
 }

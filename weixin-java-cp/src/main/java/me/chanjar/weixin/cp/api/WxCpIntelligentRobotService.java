@@ -118,4 +118,18 @@ public interface WxCpIntelligentRobotService {
     throw new UnsupportedOperationException("当前智能机器人服务不支持 API 模式消息回复");
   }
 
+  /**
+   * 通过回调返回的临时 response_url 主动回复消息（明文 JSON POST，不带 access_token）.
+   * <p>每个 response_url 有效期为 1 小时，且仅可调用一次。支持 markdown 与 template_card 类型。</p>
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101138">主动回复消息</a></p>
+   *
+   * @param responseUrl 回调事件中返回的临时回复地址（例如 https://qyapi.weixin.qq.com/cgi-bin/aibot/response?response_code=...）
+   * @param request     主动回复请求参数
+   * @return 接口响应字符串
+   * @throws WxErrorException 微信接口异常或网络异常
+   */
+  default String respond(String responseUrl, WxCpIntelligentRobotResponseRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前智能机器人服务不支持通过 response_url 主动回复消息");
+  }
+
 }
