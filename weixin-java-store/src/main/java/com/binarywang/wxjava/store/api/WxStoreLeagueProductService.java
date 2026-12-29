@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api;
 
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.league.product.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -31,4 +32,42 @@ public interface WxStoreLeagueProductService {
    * @throws WxErrorException 微信接口调用失败
    */
   PromotionTalentListResponse listSpuPromotionTalents(PromotionTalentListParam param) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_gettalentproductdata.html">获取带货者商品数据列表</a>。
+   *
+   * @param param 查询参数（含数据类型、页码、页大小及带货者 AppID）
+   * @return 带货者商品数据列表与分页标识
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default TalentProductDataListResponse getTalentProductDataList(TalentProductDataListParam param)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("getTalentProductDataList is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_updatetalent.html">编辑带货者</a>。
+   *
+   * @param param 请求参数（含带货者 AppID 与操作类型：1-拉黑，2-取消拉黑）
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse updateTalent(TalentUpdateParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("updateTalent is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_updatetalent.html">编辑带货者</a>。
+   *
+   * @param talentAppid   带货者 AppID
+   * @param updTalentType 编辑操作类型：1-拉黑带货者，2-取消拉黑带货者
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse updateTalent(String talentAppid, Integer updTalentType) throws WxErrorException {
+    TalentUpdateParam param = new TalentUpdateParam();
+    param.setTalentAppid(talentAppid);
+    param.setUpdTalentType(updTalentType);
+    return updateTalent(param);
+  }
 }

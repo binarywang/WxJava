@@ -15,6 +15,10 @@ public class WxStoreApiUrlConstants {
     String BATCH_ADD_HEAD_SUPPLIER_ITEMS = "https://api.weixin.qq.com/channels/ec/league/item/headsupplier/batchadd";
     String LIST_PROMOTION_PLANS = "https://api.weixin.qq.com/channels/ec/league/promotion/plan/list";
     String LIST_PROMOTION_TALENTS = "https://api.weixin.qq.com/channels/ec/league/promotion/talent/list";
+    /** 获取带货者商品数据列表 */
+    String GET_TALENT_PRODUCT_DATA_LIST = "https://api.weixin.qq.com/channels/ec/league/talent/getproductdatalist";
+    /** 编辑带货者 */
+    String UPDATE_TALENT = "https://api.weixin.qq.com/channels/ec/league/talent/update";
   }
 
   /** 小店合作送礼。 */

@@ -8,7 +8,9 @@ import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
+import org.apache.commons.lang3.StringUtils;
 
 /** 微信小店优选联盟商品推广服务实现。 */
 @RequiredArgsConstructor
@@ -30,9 +32,44 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
     return post(LeagueProduct.LIST_PROMOTION_TALENTS, param, PromotionTalentListResponse.class);
   }
 
+  @Override
+  public TalentProductDataListResponse getTalentProductDataList(TalentProductDataListParam param)
+    throws WxErrorException {
+    if (param == null || param.getGetDataType() == null
+      || (param.getGetDataType() != 1 && param.getGetDataType() != 2)
+      || param.getPageIndex() == null || param.getPageIndex() < 1
+      || param.getPageSize() == null || param.getPageSize() < 1 || param.getPageSize() > 20
+      || StringUtils.isBlank(param.getTalentAppid())) {
+      throw new IllegalArgumentException(
+        "param、getDataType(1或2)、pageIndex(>=1)、pageSize(1..20)与talentAppid不能为空");
+    }
+    return postSensitive(LeagueProduct.GET_TALENT_PRODUCT_DATA_LIST, param, TalentProductDataListResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse updateTalent(TalentUpdateParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getTalentAppid())
+      || param.getUpdTalentType() == null
+      || (param.getUpdTalentType() != 1 && param.getUpdTalentType() != 2)) {
+      throw new IllegalArgumentException("param、talentAppid与updTalentType(1或2)不能为空");
+    }
+    return postSensitive(LeagueProduct.UPDATE_TALENT, param, WxStoreBaseResponse.class);
+  }
+
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {
     String response = service.executeWithoutLog(SimplePostRequestExecutor.create(service), url, JsonUtils.encode(body));
     T result = JsonUtils.decodeWithoutLog(response, type);
     return result == null ? ResponseUtils.internalError(type) : result;
+  }
+
+  private <T extends WxStoreBaseResponse> T postSensitive(String url, Object body, Class<T> type)
+    throws WxErrorException {
+    try {
+      return post(url, body, type);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }
