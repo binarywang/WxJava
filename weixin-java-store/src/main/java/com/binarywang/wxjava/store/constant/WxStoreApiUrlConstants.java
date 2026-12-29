@@ -661,6 +661,8 @@ public class WxStoreApiUrlConstants {
 
     /** 获取用户积分 */
     String VIP_SCORE_URL = "https://api.weixin.qq.com/channels/ec/vip/user/score/get";
+    /** 获取用户积分流水 */
+    String VIP_SCORE_FLOW_RECORD_URL = "https://api.weixin.qq.com/channels/ec/vip/user/score/flowrecord/get";
     /** 增加用户积分 */
     String SCORE_INCREASE_URL = "https://api.weixin.qq.com/channels/ec/vip/user/score/increase";
     /** 减少用户积分 */
@@ -668,6 +670,8 @@ public class WxStoreApiUrlConstants {
 
     /** 更新用户等级 */
     String GRADE_UPDATE_URL = "https://api.weixin.qq.com/channels/ec/vip/user/grade/update";
+    /** 小店获取关联小程序信息 */
+    String VIP_V3_WXA_INFO_GET_URL = "https://api.weixin.qq.com/channels/ec/vip/v3/wxa/info/get";
   }
 
   /** 质检管理相关接口 */

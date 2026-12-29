@@ -10,6 +10,7 @@ import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.vip.*;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Vip.*;
 
@@ -101,6 +102,22 @@ public class WxStoreVipServiceImpl implements WxStoreVipService {
   @Override
   public MiniappVipShopListResponse listMiniappVipShops() throws WxErrorException {
     return shopService.postSensitive(MINIAPP_VIP_SHOP_LIST_URL, "{}", MiniappVipShopListResponse.class);
+  }
+
+  @Override
+  public VipScoreFlowRecordResponse getVipScoreFlowRecord(VipScoreFlowRecordParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getOpenid())
+      || param.getPageNum() == null || param.getPageNum() < 1
+      || param.getPageSize() == null || param.getPageSize() < 1) {
+      throw new IllegalArgumentException("param、openid不能为空且pageNum、pageSize必须大于等于1");
+    }
+    return shopService.postSensitive(VIP_SCORE_FLOW_RECORD_URL, JsonUtils.encode(param),
+      VipScoreFlowRecordResponse.class);
+  }
+
+  @Override
+  public VipWxaInfoResponse getVipWxaInfo() throws WxErrorException {
+    return shopService.postSensitive(VIP_V3_WXA_INFO_GET_URL, "{}", VipWxaInfoResponse.class);
   }
 
   private WxStoreBaseResponse writeMiniappVip(String url, MiniappVipWriteRequest request) throws WxErrorException {

@@ -7,7 +7,10 @@ import com.binarywang.wxjava.store.bean.vip.MiniappVipShopListResponse;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.vip.VipInfoResponse;
 import com.binarywang.wxjava.store.bean.vip.VipListResponse;
+import com.binarywang.wxjava.store.bean.vip.VipScoreFlowRecordParam;
+import com.binarywang.wxjava.store.bean.vip.VipScoreFlowRecordResponse;
 import com.binarywang.wxjava.store.bean.vip.VipScoreResponse;
+import com.binarywang.wxjava.store.bean.vip.VipWxaInfoResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -167,5 +170,55 @@ public interface WxStoreVipService {
    */
   default MiniappVipShopListResponse listMiniappVipShops() throws WxErrorException {
     throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 获取用户积分流水.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/vip/api_getuserscoreflowrecord.html">获取用户积分流水</a>
+   * </p>
+   *
+   * @param param 查询参数（含 openid、pageNum 与 pageSize）
+   * @return 积分流水列表与总记录数
+   * @throws IllegalArgumentException param、openid为空或pageNum/pageSize小于1时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default VipScoreFlowRecordResponse getVipScoreFlowRecord(VipScoreFlowRecordParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getVipScoreFlowRecord is not implemented");
+  }
+
+  /**
+   * 获取用户积分流水.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/vip/api_getuserscoreflowrecord.html">获取用户积分流水</a>
+   * </p>
+   *
+   * @param openId   用户 openid（必填）
+   * @param pageNum  当前页，从 1 开始（必填）
+   * @param pageSize 每页数量（必填，正整数）
+   * @return 积分流水列表与总记录数
+   * @throws IllegalArgumentException openId为空或pageNum/pageSize小于1时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default VipScoreFlowRecordResponse getVipScoreFlowRecord(String openId, Integer pageNum, Integer pageSize)
+    throws WxErrorException {
+    VipScoreFlowRecordParam param = new VipScoreFlowRecordParam();
+    param.setOpenid(openId);
+    param.setPageNum(pageNum);
+    param.setPageSize(pageSize);
+    return getVipScoreFlowRecord(param);
+  }
+
+  /**
+   * 小店获取关联小程序信息.
+   * <p>
+   * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wxamember/shop/api_v3_getwxainfo.html">小店获取关联小程序信息</a>
+   * </p>
+   *
+   * @return 关联小程序信息及上线状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default VipWxaInfoResponse getVipWxaInfo() throws WxErrorException {
+    throw new UnsupportedOperationException("getVipWxaInfo is not implemented");
   }
 }
