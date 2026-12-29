@@ -21,6 +21,7 @@
 | [mp-template](../scenarios/mp-template.md) | [POST /wechat/mp/events/{eventId}/send](mp-template/MpTemplateController.java) | [MpTemplateService.Notifications](mp-template/MpTemplateService.java) 按公众号授权领取事件，保存受理消息 ID |
 | [mp-message](../scenarios/mp-message.md) | [GET 和 POST /wechat/mp/message](mp-message/MpMessageController.java) | [MpMessageService.Inbox](mp-message/MpMessageService.java) 提供公众号原始 ID 和明文消息路由 |
 | [open-authorize](../scenarios/open-authorize.md) | [POST /wechat/open/authorize 和 GET /wechat/open/callback](open-authorize/OpenAuthorizeController.java) | [OpenAuthorizeService.Approvals](open-authorize/OpenAuthorizeService.java) 从会话识别租户和管理员，原子消费 state，核对权限后绑定 |
+| [open-mp](../scenarios/open-mp.md) | [GET /wechat/open/mp/menu](open-mp/OpenMpController.java) | [OpenMpService.Directory](open-mp/OpenMpService.java) 依据会话选择授权公众号，复核权限和版本后显示普通菜单和个性化菜单的按钮名称 |
 | [cp-oauth](../scenarios/cp-oauth.md) | [GET /wechat/cp/login 和 /wechat/cp/callback](cp-oauth/CpOauthController.java) | [CpOauthService.Sessions](cp-oauth/CpOauthService.java) 绑定企业、应用和浏览器，核对成员访问权限并轮换会话 |
 | [cp-customers](../scenarios/cp-customers.md) | [POST /wechat/cp/customer-links/members/{memberRef}/refresh 和 POST /wechat/cp/customer-links/events/{eventId}/unlink](cp-customers/CpCustomersController.java) | [CpCustomersService.Relations](cp-customers/CpCustomersService.java) 授权查询跟进成员，按已确认事件解除单条本地关系 |
 | [cp-directory](../scenarios/cp-directory.md) | [POST /wechat/cp/departments/sync](cp-directory/CpDirectoryController.java) | [CpDirectoryService.Departments](cp-directory/CpDirectoryService.java) 按企业和应用读取可见部门，复核授权版本后一次合并 |
@@ -266,6 +267,7 @@ MCP 启动时指定测试 classpath，向 `preflight_scenario` 和 `get_example`
 - [模板消息测试](mp-template/MpTemplateTest.java) 核对 SDK 序列化字段、事件去重和消息 ID。按实际模板替换 `thing1`，收件人和模板从业务系统读取。缺失消息 ID 时保留待核对状态。
 - [消息测试](mp-message/MpMessageTest.java) 覆盖明文模式。用公众号原始 ID 核对收件方。按账号和 MsgId 持久化去重，重试时复用已生成的回复。非文本消息返回 success。需要兼容或安全模式时改用相应解密、验签和加密回复流程。
 - [第三方平台授权测试](open-authorize/OpenAuthorizeTest.java) 覆盖票据未就绪、会话不匹配、重复回调、权限不足、绑定冲突和换码失败。
+- [代公众号读取菜单测试](open-mp/OpenMpTest.java) 交替读取两个租户，检查菜单字段、空菜单、调用异常和查询期间的撤权或换绑。
 - [企业微信登录测试](cp-oauth/CpOauthTest.java) 只使用服务端配置的 HTTPS 回调。按企业、应用和浏览器会话保存 state，300 秒内原子消费一次。登录前检查成员 UserID 和业务访问权限。将 `/account` 替换成固定站内页面，过滤网关和应用日志中的回调查询参数。
 - [客户联系测试](cp-customers/CpCustomersTest.java) 覆盖跨企业和跨应用拒绝、权限失效、空结果保护及共享客户的单条关系解除。
 - [部门同步测试](cp-directory/CpDirectoryTest.java) 验证授权根去重、子树越界、跨根冲突、环路、授权失效和中途超时。

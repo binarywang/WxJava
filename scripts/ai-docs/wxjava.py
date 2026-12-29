@@ -530,6 +530,19 @@ def search(query, root=ROOT):
       or (not re.search(r"企业微信|企微", original) and re.search(r"公众号|小程序|微信小店|手机通讯录", original))
       or re.search(r"(?:删除|创建|新建|解散|移除).{0,6}部门", original)):
     keys.discard("cp-directory")
+  if re.search(r"代公众号|授权公众号|第三方平台.{0,12}公众号", original):
+    if re.search(r"客服消息|模板消息|订阅通知|用户标签", original):
+      raise ValueError("代公众号调用需要按授权方选择服务，不能使用自有公众号模板。请核对授权范围和具体接口")
+    if re.search(r"发布|删除|创建|清空|修改|更新|设置|menucreate|menudelete", original):
+      keys.discard("open-mp")
+    elif (re.search(r"查询|读取|查看|获取|预览|menuget", original)
+          and re.search(r"菜单|menuget", original)):
+      if not any(row["id"] == "open-mp" for row in data["capabilities"]):
+        raise ValueError("所选版本缺少代公众号读取菜单指南，请核对授权方服务，勿改用自有公众号示例")
+      keys.add("open-mp")
+    elif "菜单" not in original:
+      # Older catalogs matched unrelated calls via 代公众号调用 or 代公众号管理.
+      keys.discard("open-mp")
   if (re.search(r"第三方平台|代公众号|授权公众号|个性化菜单|条件菜单|menudelete|(?:删除|清空|移除).{0,8}菜单|菜单(?:删除|清空)", original)
       or ("公众号" not in original and re.search(r"企业微信|企微|微信小店|小程序", original))):
     keys.discard("mp-menu")
@@ -590,6 +603,8 @@ def search(query, root=ROOT):
     if root != ROOT and search(query).get("answers", {}).get("entry") == "multi-tenant-phone-only":
       raise ValueError("所选版本未匹配多租户手机号指南，请核对实际 JAR，勿重复接入登录")
   result = {"matches": [item for item in data["capabilities"] if item["id"] in keys]}
+  if keys == {"open-authorize", "open-mp"} and re.search(r"(?:第三方平台|代运营)授权(?:成功)?(?:后|并|再|然后)", original):
+    result.update(topic="authorization", answers={"subject": "platform", "product": "mp"})
   if (status_channel and not re.search(r"或|还是|退款|分账", original)
       and not re.search(CHECKOUT, re.sub(SKIP_CREATE + CHECKOUT, "", text))):
     if keys == set(operations):

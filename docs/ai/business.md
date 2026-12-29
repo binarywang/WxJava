@@ -4,7 +4,6 @@
 
 | 场景 | 配置 | 调用入口 |
 |---|---|---|
-| [代公众号读取菜单](scenarios/open-mp.md) | [open](configuration.md#open) | `getWxMpServiceByAppid` |
 | [代小程序生成小程序码](scenarios/open-miniapp.md) | [open](configuration.md#open) | `getWxMaServiceByAppid` |
 | [微信小店商品管理](scenarios/store-product.md) | [store](configuration.md#store) | `getProductService().getProduct` |
 | [微信小店订单查询](scenarios/store-order.md) | [store](configuration.md#store) | `getOrderService().getOrder` |

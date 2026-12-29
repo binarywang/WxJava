@@ -450,6 +450,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if not decision["scenarios"]:
     return decision
   tenant_phone = topic == "login" and answers.get("entry") in ("multi-tenant-phone", "multi-tenant-phone-only")
+  authorization_flow = decision["scenarios"] if topic == "authorization" else []
+  if not set(authorization_flow) <= catalog.keys():
+    raise ValueError("所选版本缺少第三方平台授权或代调用指南，请核对实际 JAR 和授权方服务")
   payment_flow = []
   if topic == "payment" and answers.get("channel") in STATUS_FLOWS:
     payment_flow = list(STATUS_FLOWS[answers["channel"]])
@@ -574,6 +577,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
                                agent_id_type=dependencies.get("cp", {}).get("agentIdType"))
   for item in dependencies.values():
     check_client(local, item, evidence["startupConfigs"], notes)
+  if authorization_flow and (not set(authorization_flow) <= specs.keys()
+                             or any(step["compatibility"]["strategy"] == "adapt" for step in steps)):
+    authorization_flow = []
   if topic == "messaging" and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
     notes.append("所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证商户回调和用户消息")
     payment_flow = []
@@ -593,6 +599,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
         step["template"]["javaPackage"] = package
       if name in payment_flow:
         step["template"]["scenarios"] = payment_flow
+      if name in authorization_flow:
+        step["template"]["scenarios"] = authorization_flow
       if routes.matches(name):
         step["template"]["routeChecks"] = routes.matches(name)
       if evidence.get("templateFiles"):

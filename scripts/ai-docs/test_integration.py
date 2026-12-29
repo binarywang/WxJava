@@ -860,8 +860,27 @@ class IntegrationTests(unittest.TestCase):
       with self.subTest(topic=topic):
         step, = plan(ROOT, None, None, topic, {})["steps"]
         self.assertEqual(step["template"]["path"], "templates/mp-menu")
-    for topic in ("第三方平台代公众号查询菜单", "代公众号读取菜单"):
-      self.assertEqual(plan(ROOT, None, None, topic, {})["steps"][0]["scenario"], "open-mp")
+    for topic in ("第三方平台代公众号查询菜单", "代公众号读取菜单", "查询授权公众号的自定义菜单",
+                  "第三方平台读取公众号菜单", "代公众号调用 menuGet", "代公众号读取个性化菜单"):
+      with self.subTest(topic=topic):
+        step, = plan(ROOT, None, None, topic, {})["steps"]
+        self.assertEqual(step["template"]["path"], "templates/open-mp")
+        self.assertIn("菜单读取权限", step["requires"])
+    flow = plan(ROOT, None, None, "第三方平台授权后代公众号读取菜单", {})
+    self.assertEqual([row["scenario"] for row in flow["steps"]], ["open-authorize", "open-mp"])
+    self.assertEqual([row["artifact"] for row in flow["dependencies"]], ["weixin-java-open"])
+    selection = ["open-authorize", "open-mp"]
+    for step in flow["steps"]:
+      self.assertEqual(step["template"]["scenarios"], selection)
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      export_template(compose(ROOT, selection, maven_sdk="4.8.7.B"), project)
+      existing = plan(ROOT, project, None, "第三方平台授权后代公众号读取菜单", {})
+      self.assertEqual([row["artifact"] for row in existing["dependencies"]], ["wx-java-open-spring-boot-starter"])
+    for topic in ("代公众号调用客服消息", "代公众号调用模板消息", "代公众号管理标签",
+                  "第三方平台代公众号发布菜单", "代公众号查询菜单并删除"):
+      with self.subTest(topic=topic), self.assertRaises(ValueError):
+        plan(ROOT, None, None, topic, {})
     for topic in ("企业微信自定义菜单", "公众号删除自定义菜单", "清空公众号菜单", "公众号菜单删除", "公众号菜单改为个性化菜单"):
       with self.subTest(topic=topic), self.assertRaises(ValueError):
         plan(ROOT, None, None, topic, {})
@@ -3093,7 +3112,7 @@ class SendTest {
             # The successful exchange runs the real SDK method and mocks only the HTTP transport.
             self.assertEqual(kinds, {"verify"})
           elif (scenario in ("miniapp-logistics", "miniapp-content", "mp-js-sdk", "mp-subscribe", "mp-template", "mp-tags",
-                             "mp-menu", "cp-directory", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
+                             "mp-menu", "cp-directory", "open-mp", "open-authorize", "pay-transfer", "pay-bill", "pay-native", "pay-h5", "pay-app") and method is candidate["methods"][1]):
             self.assertEqual(kinds, {"never"})
           elif scenario in ("pay-order-query", "pay-refund-query") and method is candidate["methods"][0]:
             self.assertEqual(kinds, {"never"})
@@ -3391,6 +3410,7 @@ class LoginTest {
              "mp-js-sdk": "MpJsSdkService.Hosts",
              "website-login": "WebsiteLoginService.Sessions",
              "mp-oauth": "MpOauthService.Sessions", "mp-message": "MpMessageService.Inbox",
+             "open-mp": "OpenMpService.Directory",
              "open-authorize": "OpenAuthorizeService.Approvals",
              "cp-oauth": "CpOauthService.Sessions",
              "cp-customers": "CpCustomersService.Relations",

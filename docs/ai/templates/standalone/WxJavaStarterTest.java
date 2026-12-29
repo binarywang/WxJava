@@ -140,6 +140,12 @@ public class WxJavaStarterTest {
       return mock(MpMessageService.Inbox.class);
     }
     // </mp-message>
+    // <open-mp>
+    @Bean
+    public OpenMpService.Directory menuDirectory() {
+      return mock(OpenMpService.Directory.class);
+    }
+    // </open-mp>
     // <open-authorize>
     @Bean
     public OpenAuthorizeService.Approvals approvals() {
@@ -390,6 +396,9 @@ public class WxJavaStarterTest {
       // <mp-message>
       assertNotNull(context.getBean(MpMessageController.class));
       // </mp-message>
+      // <open-mp>
+      assertNotNull(context.getBean(OpenMpController.class));
+      // </open-mp>
       // <open-authorize>
       assertNotNull(context.getBean(OpenAuthorizeController.class));
       // </open-authorize>

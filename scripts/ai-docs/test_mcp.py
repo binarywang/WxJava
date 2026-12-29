@@ -313,6 +313,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       login = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
       self.assertEqual(login["steps"][0]["template"]["path"], "templates/" + expected)
+    delegated = await self.call(session, "plan_integration", topic="第三方平台授权后代公众号读取菜单", answers={})
+    sequence = delegated["steps"][0]["template"]["scenarios"]
+    self.assertEqual(sequence, ["open-authorize", "open-mp"])
+    views = await self.call(session, "get_example", scenario=sequence[0], include_scenarios=sequence[1:], template="all")
+    self.assertEqual(views["starters"], ["wx-java-open-spring-boot-starter"])
+    self.assertEqual(sum(f["role"] == "config" for f in views["files"]), 1)
     platform = await self.call(session, "plan_integration", topic="第三方平台授权回调", answers={})
     self.assertEqual(platform["steps"][0]["template"]["path"], "templates/open-authorize")
     sample = await self.call(session, "get_example", scenario="open-authorize", template="all", maven_sdk="4.8.7.B")
