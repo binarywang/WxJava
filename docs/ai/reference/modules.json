@@ -244,6 +244,7 @@
     "me.chanjar.weixin.open.api.WxOpenWmpfService": "weixin-java-open/src/main/java/me/chanjar/weixin/open/api/WxOpenWmpfService.java"
   },
   "weixin-java-pay": {
+    "com.github.binarywang.wxpay.service.AiPayService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/AiPayService.java",
     "com.github.binarywang.wxpay.service.Apply4SubjectConfirmService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/Apply4SubjectConfirmService.java",
     "com.github.binarywang.wxpay.service.Applyment4SubService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/Applyment4SubService.java",
     "com.github.binarywang.wxpay.service.BankService": "weixin-java-pay/src/main/java/com/github/binarywang/wxpay/service/BankService.java",

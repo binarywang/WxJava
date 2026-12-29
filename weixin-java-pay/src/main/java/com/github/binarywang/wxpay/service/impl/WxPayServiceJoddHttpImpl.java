@@ -4,6 +4,7 @@ import com.github.binarywang.wxpay.bean.WxPayApiData;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
+import com.github.binarywang.wxpay.service.AiPayService;
 import com.github.binarywang.wxpay.service.BrandApplymentService;
 import com.github.binarywang.wxpay.service.BrandCardService;
 import com.github.binarywang.wxpay.service.BrandMemberCardService;
@@ -387,5 +388,10 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public ParkingReminderService getParkingReminderService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 停车缴费提醒服务，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public AiPayService getAiPayService() {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 AI 支付预下单协议，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

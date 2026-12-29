@@ -2076,4 +2076,12 @@ public interface WxPayService {
   default ParkingReminderService getParkingReminderService() {
     return new com.github.binarywang.wxpay.service.impl.ParkingReminderServiceImpl(this);
   }
+
+  /**
+   * @return AI 支付（x402）服务
+   * @throws UnsupportedOperationException 当前客户端不支持该协议，例如 Jodd
+   */
+  default AiPayService getAiPayService() {
+    return new com.github.binarywang.wxpay.service.impl.AiPayServiceImpl();
+  }
 }
