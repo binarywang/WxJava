@@ -50,5 +50,7 @@ public class SubMerchantInvoiceStatus implements Serializable {
     private static final long serialVersionUID = 1L;
     private String type;
     private String status;
+    @SerializedName("authorize_fail_reason")
+    private String authorizeFailReason;
   }
 }

@@ -1,9 +1,16 @@
 package com.github.binarywang.wxpay.bean.invoice;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import java.io.Serializable;
 /** 电子发票购买方抬头信息。敏感字段 phone、email 由调用方按支付文档加密。 */
-@Data public class BuyerInformation implements Serializable {
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"telephone", "bankAccount", "phone", "email"})
+public class BuyerInformation implements Serializable {
   private static final long serialVersionUID = 1L;
   private String type;
   private String name;
