@@ -399,9 +399,72 @@ class IntegrationTests(unittest.TestCase):
     for phrase in ("已有前端支付回调，只发公众号模板消息", "已有服务商支付回调，只发公众号模板消息",
                    "已有微信支付 V2 回调，只发送企业微信应用消息", "支付回调后不发送小程序订阅消息，改发公众号模板消息",
                    "支付回调后发公众号模板消息还是小程序订阅消息", "已有支付回调，只给用户发通知",
-                   "支付回调和退款回调后发送小程序订阅消息"):
+                   "支付回调或退款回调后发送小程序订阅消息"):
       with self.subTest(phrase=phrase):
         self.assertNotIn("steps", plan(ROOT, None, None, phrase, {}))
+
+  def test_dual_callback_plan_keeps_both_operations(self):
+    for label, delivery in (("小程序订阅消息", "miniapp-subscribe"), ("公众号模板消息", "mp-template"),
+                            ("公众号订阅通知", "mp-subscribe"), ("企业微信应用消息", "cp-message"),
+                            ("企业微信群机器人消息", "cp-robot")):
+      answers = dict(recipient="payment-event", event="both", delivery=delivery)
+      expected = plan(ROOT, None, None, "messaging", answers)
+      selection = ["pay-notify", "pay-refund-notify", delivery]
+      self.assertEqual([step["scenario"] for step in expected["steps"]], selection)
+      self.assertEqual(len(expected["dependencies"]), 2)
+      for step in expected["steps"]:
+        self.assertEqual(step["template"]["scenarios"], selection)
+      for prefix in ("支付和退款回调后", "处理支付回调和退款回调后", "接收微信支付 V3 支付成功通知及退款成功通知后，"):
+        self.assertEqual(plan(ROOT, None, None, prefix + "发送" + label, {}), expected)
+      existing = plan(ROOT, None, None, "已有支付和退款回调，只发" + label, {})
+      self.assertEqual([step["scenario"] for step in existing["steps"]], [delivery])
+      for result in (expected, existing):
+        self.assertIn("退款单号", handoff(result)["markdown"])
+        self.assertIn("首次入账", handoff(result)["markdown"])
+    phrase = "支付和退款回调后发送订阅消息"
+    self.assertEqual(plan(ROOT, None, None, phrase, {})["answers"], dict(recipient="payment-event", event="both"))
+    with self.assertRaisesRegex(ValueError, "冲突"):
+      plan(ROOT, None, None, phrase, dict(event="paid", delivery="mp-subscribe"))
+    for prefix in ("前端支付和退款回调后", "服务商支付和退款回调后", "微信支付 V2 支付和退款回调后"):
+      self.assertNotIn("steps", plan(ROOT, None, None, prefix + "发公众号模板消息", {}))
+
+  def test_dual_callback_reports_belong_to_their_respective_steps(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "shop"
+      selection = ["pay-notify", "pay-refund-notify", "mp-subscribe"]
+      export_template(compose(ROOT, selection, maven_sdk="4.8.7.B", java_package="com.shop.notice",
+                              test_framework="junit5"), project)
+      folder = project / "src/test/java/com/shop/notice"
+      reports = project / "target/surefire-reports"
+      reports.mkdir(parents=True)
+
+      def check(paid, refunded):
+        result = plan(ROOT, project, None, "支付和退款回调后发订阅通知", {"delivery": "mp-subscribe"},
+                      review=True, with_snapshot=True)
+        for step, stem, status in zip(result["steps"], ("Paid", "Refund"), (paid, refunded)):
+          flow = step["review"]["flowTest"]
+          self.assertTrue(flow["file"].endswith(stem + "MpSubscribeTest.java"))
+          self.assertEqual(flow["execution"]["status"], status)
+          gaps = result["snapshot"]["scenarios"][step["scenario"]]["gaps"]
+          self.assertEqual(gaps["flowTest"], int(status != "passed"))
+          match, = [item for item in step["template"]["mergeChecks"] if item["role"] == "flowTest"]
+          self.assertEqual(match["matches"][0]["file"], flow["file"])
+        self.assertNotIn("flowTest", result["steps"][2]["review"])
+
+      for stem in ("Paid", "Refund"):
+        name = stem + "MpSubscribeTest"
+        methods = re.findall(r"@Test\s+public void (\w+)\(\)", (folder / (name + ".java")).read_text())
+        self.assertEqual(len(methods), 4)
+        xml = "".join(f'<testcase classname="com.shop.notice.{name}" name="{method}"/>' for method in methods)
+        (reports / f"TEST-{name}.xml").write_text("<testsuite>" + xml + "</testsuite>")
+        check("passed", "unknown" if stem == "Paid" else "passed")
+      source = project / "src/main/java/com/shop/notice/PayRefundNotifyService.java"
+      later = source.stat().st_mtime + 60
+      os.utime(source, (later, later))
+      check("passed", "stale")
+      shared = source.with_name("MpSubscribeService.java")
+      os.utime(shared, (later, later))
+      check("stale", "stale")
 
   def test_resume_new_callback_delivery(self):
     for prefix, event, callback in (("处理支付回调后", "paid", "pay-notify"),

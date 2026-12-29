@@ -155,9 +155,9 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
     evidence["unreadable"] += 1
     return
   if is_test:
-    flow = evidence.get("flow")
-    if flow and startup:
-      collect_flow(flow, relative, raw)
+    if startup:
+      for flow in evidence.get("flows", ()):
+        collect_flow(flow, relative, raw)
     wiring_method = None
     if relative == evidence["startupModule"] / STARTER_FILE:
       # A context check exercises wiring, not any specific SDK business method.

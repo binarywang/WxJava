@@ -224,7 +224,7 @@ def flow_result(project, flow, matches, step_sources, shared_timestamp):
           "passedMethods": passed if execution["status"] not in ("unknown", "stale", "ambiguous") else 0}
 
 
-def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, flow=None, routes,
+def attach_reports(project, builds, steps, classes, shared_inputs, starter=None, *, flows=(), routes,
                    reports_after_ms=None):
   step_sources = {}
   for step in steps:
@@ -246,7 +246,7 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
       for role in ("Controller", "Service"):
         inputs.add(folder / (stem + role + ".java"))
       inputs.update(routes.report_inputs(scenario, [folder / (stem + "Controller.java")]))
-  if flow:
+  for flow in flows:
     flow_build = owner_build(flow["file"], builds)
     names[flow_build].setdefault(flow["class"], set()).update(flow["methods"])
   reports = {}
@@ -260,17 +260,20 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
   if shared_timestamp is not None and reports_after_ms is not None:
     # Require a later millisecond, even if the filesystem provides finer precision.
     shared_timestamp = max(shared_timestamp, (reports_after_ms + 1) * 1_000_000)
-  if flow:
-    matches = reports[flow_build].get(flow["class"], [])
-    result = flow_result(project, flow, matches, step_sources, shared_timestamp)
-    review = steps[0]["review"]
+  reviews = {step["scenario"]: step["review"] for step in steps}
+  for flow in flows:
+    matches = reports[owner_build(flow["file"], builds)].get(flow["class"], [])
+    pair_sources = {name: step_sources[name] for name in flow["pair"]}
+    result = flow_result(project, flow, matches, pair_sources, shared_timestamp)
+    trigger = flow["pair"][0]
+    review = reviews[trigger]
     review["flowTest"] = result
     if result["execution"]["status"] != "passed":
-      if steps[0]["scenario"] == "cp-oauth":
+      if trigger == "cp-oauth":
         review["pending"].append("核对企业微信网页登录到应用消息发送的流程测试。另验事件权限、应用切换和超时去重")
-      elif steps[0]["scenario"] == "multi-tenant":
+      elif trigger == "multi-tenant":
         review["pending"].append("核对多租户登录到手机号绑定的流程测试。另验跨租户请求、绑定变更和线程清理")
-      elif steps[0]["scenario"] == "miniapp-login":
+      elif trigger == "miniapp-login":
         review["pending"].append("核对登录到手机号绑定的完整流程测试。自定义实现需另验会话失效和跨应用绑定")
       else:
         review["pending"].append("核对回调到消息发送的完整流程测试。自定义实现需另验重复回调和发送失败")

@@ -192,9 +192,22 @@ python3 -B scripts/ai-docs/wxjava.py plan messaging \
   --answers '{"recipient":"payment-event","event":"paid","delivery":"miniapp-subscribe"}' --handoff
 ```
 
-- `event` 用 `paid` 表示支付成功，用 `refunded` 表示退款成功。两者分别使用 `pay-notify` 和 `pay-refund-notify`，不会新增下单或退款申请。
+- `event` 用 `paid` 表示支付成功，用 `refunded` 表示退款成功。两者分别使用 `pay-notify` 和 `pay-refund-notify`，不会新增下单或退款申请。两种回调共用同一种发送方式时选 `both`。
 - `delivery` 按实际收件产品选择 `miniapp-subscribe`、`mp-subscribe`、`mp-template`、`cp-message` 或 `cp-robot`。例如“处理退款回调后推送公众号订阅通知”返回 `pay-refund-notify` 和 `mp-subscribe`。
 - MCP 用 `plan_integration` 传入自然语言和空 `answers`，或传入 `topic=messaging` 和上面的答案。若返回 `steps[].template.scenarios`，用第一项作为 `get_example` 的 `scenario`，其余项传给 `include_scenarios`，同时指定 `template=all` 和实际 `maven_sdk`。旧版需要适配时，先分别核对签名并重新预检。
+
+#### 支付和退款共用消息服务
+
+例如“支付和退款回调后发订阅消息”。确认收件产品为公众号后，在原需求上补充 `delivery=mp-subscribe`。也可直接向 MCP 的 `plan_integration` 传入 `{"topic":"messaging","answers":{"recipient":"payment-event","event":"both","delivery":"mp-subscribe"}}`。如果两种回调都已接好，使用 `recipient=existing-event` 和 `source=both`，仅接入发送端。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan '支付和退款回调后发订阅消息' --answers '{"delivery":"mp-subscribe"}'
+python3 -B scripts/ai-docs/wxjava.py template pay-notify pay-refund-notify mp-subscribe --maven-sdk 4.8.7.B --dest target/both-notices
+mvn -f target/both-notices/pom.xml test
+python3 -B scripts/ai-docs/wxjava.py plan '支付和退款回调后发送公众号订阅通知' --project target/both-notices --review
+```
+
+在 `pay-notify`、`pay-refund-notify` 两个步骤分别查看 `review.flowTest`，核对支付和退款各自的 4 个测试方法。两种事件共用发送服务，业务去重键应区分事件类型。用同一订单一次支付、两次部分退款及各自的重复回调做联调，确认产生一个支付任务和两个退款任务。
 
 参照[商户回调与消息发送](workflows.md#商户回调后向用户发送消息)实现事务内写入和提交后消费。将支付回调或退款回调与小程序订阅消息、[公众号消息](workflows.md#支付或退款回调后发送公众号消息)或[企业微信应用消息](workflows.md#支付成功后发送企业微信通知)组合导出时，工程会附带从回调到消息发送的流程测试。仍需在业务项目中验证事务提交和事件传递。
 
@@ -265,7 +278,7 @@ python3 -B scripts/ai-docs/wxjava.py plan miniapp-login --project /absolute/shop
 | `targetPath` | `app/src/main/java/com/shop/wechat/MiniappLoginController.java` | 在新目录导出模板，对比后只补缺少的逻辑，保留原有鉴权、路由与异常处理 |
 | `sameName` | `lib/src/main/java/com/shared/MiniappLoginService.java` | 核对类声明、依赖关系和 Spring Bean 注册，优先复用。没有候选包名时全部按同名线索处理 |
 
-工具只在选定模块的 `src/main/java` 查找 Controller 和 Service，在 `src/test/java` 查找测试。按实际账号模式匹配模板，组合流程测试只列在首个步骤。每个角色的 `count` 是命中总数，`matches` 最多列出 5 个相对路径，推荐路径优先。交付清单只汇总数量。
+工具只在选定模块的 `src/main/java` 查找 Controller 和 Service，在 `src/test/java` 查找测试。按实际账号模式匹配模板，每份组合流程测试列在触发该流程的步骤。每个角色的 `count` 是命中总数，`matches` 最多列出 5 个相对路径，推荐路径优先。交付清单只汇总数量。
 
 匹配仅依据文件名和路径。没有 `mergeChecks` 时，仍须[核对已有请求映射](#核对已有请求映射)、非标准源码目录及未扫描的模块。配置文件另看 `fileChecks`。不要直接用独立工程替换业务项目。
 
@@ -990,11 +1003,11 @@ mvn -f "$app/pom.xml" test &&
 
 MCP 的 `plan_integration` 可传 `review=true` 和整数 `reports_after_ms`。完整方案的 `reportsAfterMs` 回显起点。测试类、已匹配方法、参考流程和 Starter 报告须晚于该毫秒，并满足下面的文件时效检查。未传时继续审查历史记录。增量比较时两次都启用此选项，每次测试前重新取值。快照只记录是否启用，不保存具体时间。
 
-审查[企业微信网页登录后发送应用消息](workflows.md#企业微信网页授权后发送应用消息)、[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)、[单账号小程序登录后绑定手机号](workflows.md#小程序登录后绑定手机号)、[支付或退款回调后通知企业成员](workflows.md#支付成功后发送企业微信通知)、[支付或退款回调后发送公众号消息](workflows.md#支付或退款回调后发送公众号消息)或[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在第一步查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，仍需另验实际鉴权、数据库事务或后台消费者。
+审查[企业微信网页登录后发送应用消息](workflows.md#企业微信网页授权后发送应用消息)、[多租户登录后绑定手机号](templates/README.md#多租户登录后绑定手机号)、[单账号小程序登录后绑定手机号](workflows.md#小程序登录后绑定手机号)、[支付或退款回调后通知企业成员](workflows.md#支付成功后发送企业微信通知)、[支付或退款回调后发送公众号消息](workflows.md#支付或退款回调后发送公众号消息)或[支付或退款回调后发送小程序订阅消息](workflows.md#商户回调后向用户发送消息)时，在各自的触发步骤查看 `review.flowTest`。该字段只核对启动模块中当前版本导出的参考流程，仍需另验实际鉴权、数据库事务或后台消费者。
 
 - `fixture` 为 `matched` 时，测试文件与 TestNG 或 JUnit 5 模板一致。支持[自定义业务包名](templates/README.md#使用业务项目包名)，按源码目录与实际全限定类名匹配。启动模块内存在多份同名流程测试时，`fixture` 为 `ambiguous`，需人工确认。`modified` 或 `missing` 时结果为 `unknown`，应检查业务工程自己的测试，保留已有改动。
-- `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。任一步的 Controller、Service 更新后都要重新测试。
-- 增量快照在第一步记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
+- `expectedMethods` 是预期方法数，`matchedMethods` 按不同方法名计数，`passedMethods` 只计可确认通过的方法。最新同一份类报告必须覆盖全部方法且全部通过。重复运行一个方法不能替代其他方法。流程涉及的 Controller、Service 更新后都要重新测试。两种回调共用发送服务时，修改发送服务会使两份报告同时过期。
+- 增量快照在每个触发步骤分别记录 `gaps.flowTest` 和 `evidence.flowMethodsPassed`。旧版组合快照缺少这些指标，比较前需用同版工具重新生成基线。
 
 即使构建成功，Maven 的 `-DskipTests` 或 Gradle 的 `-x test` 也可能留下旧报告。以 `execution.status` 为准，`counts` 可能来自历史记录。若 Gradle 复用上次结果，可按项目实际任务执行 `./gradlew :app:test --rerun-tasks`。文件时间无法区分新跑出的报告和刚复制或从缓存恢复的旧报告，仍要核对构建日志。
 

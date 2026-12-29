@@ -80,8 +80,9 @@ RECIPIENT = r"(?:用户|买家|客户|付款人)"
 SEND_TO = rf"(?:给|向){RECIPIENT}(?:发送|推送|发)?"
 CP_DELIVERY = (r"(?:(?:(?:给|向)(?:员工|成员|财务))?(?:发送|推送|发)(?:企微|企业微信)应用消息"
                r"|(?:给|向)员工(?:发送|推送|发)通知)")
+BOTH_CALLBACKS = rf"{PAY_CONTEXT}(?:成功|结果)?(?:异步)?(?:回调|通知)?(?:和|与|及|、|\+)(?:部分)?退款"
 MERCHANT_CALLBACK = (
-  rf"(?:商户|服务端)?(?:(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
+  rf"(?:商户|服务端)?(?:(?P<both>{BOTH_CALLBACKS})|(?P<refund>(?:{PAY_CONTEXT}|微信)?的?(?:部分)?退款)|{PAY_CONTEXT})"
   r"的?(?:成功|结果)?(?:异步)?(?:回调|通知)")
 DELIVERY = (
   rf"(?:(?P<member>{CP_DELIVERY})|(?:(?:向|给){RECIPIENT})?(?:发送|推送|发)"
@@ -212,14 +213,14 @@ def callback_scope(text, capabilities):
   context = receive or flow or existing
   if not context:
     return None
-  event = "refunded" if context["refund"] else "paid"
-  callback = "pay-refund-notify" if context["refund"] else "pay-notify"
-  selected = [] if existing else [callback]
+  event = "both" if context["both"] else "refunded" if context["refund"] else "paid"
+  callbacks = {"paid": ["pay-notify"], "refunded": ["pay-refund-notify"], "both": ["pay-notify", "pay-refund-notify"]}
+  selected = [] if existing else callbacks[event]
   catalog = {row["id"]: row for row in capabilities}
-  if selected and callback not in catalog:
+  if not set(selected) <= catalog.keys():
     raise ValueError("所选版本缺少商户回调指南，请核对实际 JAR")
   if receive:
-    return {"matches": [catalog[callback]]}
+    return {"matches": [catalog[name] for name in selected]}
 
   answers = ({"recipient": "existing-event", "source": event} if existing else
              {"recipient": "payment-event", "event": event})
@@ -235,7 +236,8 @@ def callback_scope(text, capabilities):
     choices = delivery_choices(request)
     if not choices:
       return None
-    scope = "已有商户回调" if existing else "接收退款回调后" if context["refund"] else "接收支付回调后"
+    label = {"paid": "支付", "refunded": "退款", "both": "支付和退款"}[event]
+    scope = "已有商户回调" if existing else f"接收{label}回调后"
     return {"topic": "messaging", "id": "delivery", "candidates": choices, "answers": answers,
             "question": scope + "，请确认收件产品和消息类型。"}
   if delivery not in catalog:

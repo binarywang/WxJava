@@ -17,7 +17,7 @@ if __package__:
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
-  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_reference, merge_checks, scoped_configuration,
+  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
@@ -34,7 +34,7 @@ else:
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
-  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_reference, merge_checks, scoped_configuration,
+  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
@@ -83,7 +83,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     for key, variable, optional in guide_placeholders(website_config):
       guide_bindings[key.replace("-", "")] = (variable, optional)
       evidence["websiteLiterals"]['"${' + key + '}"'] = key
-    evidence["flow"] = flow_reference(root, scenarios, evidence["startupModule"])
+    evidence["flows"] = list(flow_references(root, scenarios, evidence["startupModule"]))
   applications = []
   evidence["templateFiles"] = {}
   modules = {project / Path(b).parent for b in builds}
@@ -671,7 +671,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       if "gradleCatalog" in builds[item]:
         inputs.add(builds[item]["gradleCatalog"])
     attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
-                   flow=evidence.get("flow"), routes=routes, reports_after_ms=reports_after_ms)
+                   flows=evidence.get("flows", ()), routes=routes, reports_after_ms=reports_after_ms)
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")

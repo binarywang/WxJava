@@ -190,6 +190,13 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
         require(flow and flow["file"].endswith(f"/{test}.java") and flow["fixture"] == "matched"
                 and flow["execution"]["status"] == "passed" and flow["passedMethods"] == 4,
                 f"{test}: incomplete flow evidence {flow}")
+    if scenarios == ["pay-notify", "pay-refund-notify", "miniapp-subscribe"]:
+      combined = plan(ROOT, project, sdk, "支付和退款回调后发送小程序订阅消息", {}, review=True)
+      require([step["scenario"] for step in combined["steps"]] == scenarios, "Missing callback in combined plan")
+      for step, prefix in zip(combined["steps"], ("Paid", "Refund")):
+        flow = step["review"]["flowTest"]
+        require(flow["file"].endswith(f"/{prefix}MiniappMessageTest.java")
+                and flow["execution"]["status"] == "passed", "Missing callback-specific report")
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem

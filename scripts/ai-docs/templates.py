@@ -22,7 +22,6 @@ FLOW_CASES = (
                                   ("mp-template", "MpTemplate", "公众号模板消息"),
                                   ("mp-subscribe", "MpSubscribe", "公众号订阅通知"))
 )
-FLOW_TESTS = tuple(({first, second}, name + ".java") for first, second, name, _ in FLOW_CASES)
 
 # Only known templates can be read. A project must provide its own application components.
 TEMPLATES = {
@@ -96,7 +95,7 @@ CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
 TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
-TEMPLATE_FILES.update(filename for _, filename in FLOW_TESTS)
+TEMPLATE_FILES.update(name + ".java" for _, _, name, _ in FLOW_CASES)
 
 
 MP_SERVICES = {
@@ -160,11 +159,9 @@ def merge_checks(root, scenario, selection, mode, template, module, sources):
   stem = template_spec(scenario, selection, mode).stem
   names = {role: stem + role.capitalize() + ".java" for role in java_roles(scenario)}
   combined = template.get("scenarios", ())
-  if combined and scenario == combined[0]:
-    for required, filename in FLOW_TESTS:
-      path = root / "docs/ai/templates/flows" / filename
-      if required <= set(combined) and path.is_file() and not path.is_symlink():
-        names["flowTest"] = filename
+  for first, _, path in selected_flows(root, combined):
+    if first == scenario:
+      names["flowTest"] = path.name
   package = template.get("javaPackage")
   checks = []
   for role, filename in names.items():
@@ -397,19 +394,25 @@ def relocate(result, package):
   result["javaPackage"] = package
 
 
-def flow_reference(root, scenarios, module):
-  """Identify the reviewed flow fixture in the selected startup module."""
-  for required, filename in FLOW_TESTS:
-    path = root / "docs/ai/templates/flows" / filename
-    if required != set(scenarios) or not path.is_file() or path.is_symlink():
-      continue
+def selected_flows(root, scenarios):
+  for first, second, name, _ in FLOW_CASES:
+    if first in scenarios and second in scenarios:
+      path = root / "docs/ai/templates/flows" / (name + ".java")
+      if path.is_file() and not path.is_symlink():
+        yield first, second, path
+
+
+def flow_references(root, scenarios, module):
+  """Each triggering step in a plan has its own test for the selected delivery."""
+  for first, second, path in selected_flows(root, scenarios):
     code = path.read_text(encoding="utf-8")
     methods = re.findall(r"@Test\s+public void (\w+)\(\)", code)
     if not methods or len(set(methods)) != code.count("@Test"):
       continue
-    return {"module": module, "file": (module / "src/test/java/example/wxjava" / filename).as_posix(),
-            "class": DEFAULT_PACKAGE + "." + path.stem, "package": DEFAULT_PACKAGE, "methods": methods,
-            "sources": (code, junit_test(code)), "fixture": "missing"}
+    yield {"pair": (first, second), "module": module,
+           "file": (module / "src/test/java/example/wxjava" / path.name).as_posix(),
+           "class": DEFAULT_PACKAGE + "." + path.stem, "package": DEFAULT_PACKAGE, "methods": methods,
+           "sources": (code, junit_test(code)), "fixture": "missing"}
 
 
 def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_framework=None, miniapp_mode=None,
@@ -555,11 +558,9 @@ def _compose(root, scenarios, part, specs):
       else:
         files[row["path"]] = row
   if part in ("all", "test"):
-    for required, filename in FLOW_TESTS:
-      flow = root / "docs/ai/templates/flows" / filename
-      if required <= specs.keys() and flow.is_file() and not flow.is_symlink():
-        path = "src/test/java/example/wxjava/" + flow.name
-        files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
+    for _, _, flow in selected_flows(root, specs):
+      path = "src/test/java/example/wxjava/" + flow.name
+      files[path] = {"role": "test", "path": path, "content": flow.read_text(encoding="utf-8")}
   if settings:
     path = "src/main/resources/application-wxjava.yaml"
     content = "wx:\n" + "".join(value.removeprefix("wx:\n") for value in settings.values())
