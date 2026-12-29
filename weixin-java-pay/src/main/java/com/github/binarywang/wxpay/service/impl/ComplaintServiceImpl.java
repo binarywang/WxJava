@@ -11,10 +11,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.crypto.BadPaddingException;
 import java.io.*;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -155,6 +158,21 @@ public class ComplaintServiceImpl implements ComplaintService {
       String result = this.payService.postV3(url, request);
       return ImageUploadResult.fromJson(result);
     }
+  }
+
+  @Override
+  public InputStream downloadResponseImage(String mediaId) throws WxPayException {
+    if (StringUtils.isBlank(mediaId) || mediaId.length() > 256 || ".".equals(mediaId) || "..".equals(mediaId)) {
+      throw new WxPayException("mediaId不能为空且长度不能超过256");
+    }
+    String encodedMediaId;
+    try {
+      encodedMediaId = URLEncoder.encode(mediaId, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+    String url = String.format("%s/v3/merchant-service/images/%s", this.payService.getPayBaseUrl(), encodedMediaId);
+    return this.payService.downloadV3(url);
   }
 
 }

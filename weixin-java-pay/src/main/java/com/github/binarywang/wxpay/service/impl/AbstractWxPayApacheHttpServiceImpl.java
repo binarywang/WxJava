@@ -40,6 +40,7 @@ import java.io.File;
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
@@ -170,6 +171,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     this.checkV3SandboxNotSupported();
     HttpGet httpGet = new WxPayV3DownloadHttpGet(url);
     this.configureRequest(httpGet);
+    if (isImageDownloadUrl(url)) {
+      httpGet.setHeader(ACCEPT, "*/*");
+    }
     CloseableHttpClient httpClient = this.createApiV3HttpClient();
     CloseableHttpResponse response = null;
     try {
@@ -456,6 +460,15 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       log.warn("Failed to get certificate serial number: {}", e.getMessage());
       // 返回空字符串而不是抛出异常，让请求继续进行，由微信服务器判断是否需要Wechatpay-Serial
       return "";
+    }
+  }
+
+  private static boolean isImageDownloadUrl(String url) {
+    try {
+      String path = URI.create(url).getPath();
+      return path != null && path.contains("/v3/merchant-service/images/");
+    } catch (IllegalArgumentException e) {
+      return false;
     }
   }
 

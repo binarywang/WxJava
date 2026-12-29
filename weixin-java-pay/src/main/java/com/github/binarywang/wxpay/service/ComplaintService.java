@@ -176,4 +176,18 @@ public interface ComplaintService {
    */
   ImageUploadResult uploadResponseImage(InputStream inputStream, String fileName) throws WxPayException, IOException;
 
+  /**
+   * <pre>
+   * 商户反馈图片请求API（下载图片）
+   * 根据查询接口获取到的media_id，获取图片二进制流数据。调用方须在使用完成后关闭返回的 {@link InputStream} 以释放 HTTP 连接。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012467251">图片请求接口</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/merchant-service/images/{media_id}
+   * </pre>
+   *
+   * @param mediaId 媒体文件标识ID，必填，长度不超过256
+   * @return 图片二进制输入流
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  InputStream downloadResponseImage(String mediaId) throws WxPayException;
+
 }
