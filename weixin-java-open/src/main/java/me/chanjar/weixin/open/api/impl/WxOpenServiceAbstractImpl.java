@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
+import me.chanjar.weixin.open.api.WxOpenPcService;
 import me.chanjar.weixin.open.api.WxOpenService;
 
 import java.io.IOException;
@@ -84,6 +85,10 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.equals(WxOpenComponentService.API_WE_DATA_SET_LOGIN_CONFIG)
       || uri.startsWith(WxOpenComponentService.API_WE_DATA_SET_LOGIN_CONFIG + "?")
       || uri.equals(tokenUrl) || uri.startsWith(tokenUrl + "?")
+      || uri.equals(WxOpenPcService.API_CGI_BIN_TOKEN)
+      || uri.startsWith(WxOpenPcService.API_CGI_BIN_TOKEN + "?")
+      || uri.equals(WxOpenPcService.API_PC_OPEN_SDK_TICKET)
+      || uri.startsWith(WxOpenPcService.API_PC_OPEN_SDK_TICKET + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }
