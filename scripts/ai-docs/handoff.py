@@ -129,6 +129,11 @@ def handoff(result, *, env_checklist=False):
     lines.extend(environment_table(result["dependencies"] + templates, {step["scenario"] for step in result["steps"]}))
     if templates:
       lines.extend(["", "`wx.website` 仅用于网站扫码登录模板。已有网站应用配置时按原名称映射，勿复用公众号凭据。"])
+  scenarios = [step["scenario"] for step in result["steps"]]
+  if len(scenarios) > 1 and all(step.get("template", {}).get("scenarios") == scenarios for step in result["steps"]):
+    lines.extend(["", "## 组合导出", "",
+                  "预检和导出使用相同的场景顺序。将首项传给 MCP 的 `scenario`，其余项传给 `include_scenarios`。",
+                  "", "`" + " ".join(scenarios) + "`"])
   lines.extend(["", "## 分场景接入与验收", ""])
   if any("review" in step for step in result["steps"]):
     if "reportsAfterMs" in result:

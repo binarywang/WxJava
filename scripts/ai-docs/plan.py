@@ -20,7 +20,7 @@ if __package__:
   from .templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, STATUS_FLOWS, normalized, search
+  from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, normalized, search
 else:
   from acceptance import compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
@@ -38,7 +38,7 @@ else:
   from templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
                           fixed_keys, flow_references, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
-  from wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, STATUS_FLOWS, normalized, search
+  from wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, normalized, search
 
 ROOT = Path(__file__).resolve().parents[2]
 ROLES = {
@@ -509,19 +509,12 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   authorization_flow = decision["scenarios"] if topic == "authorization" else []
   if not set(authorization_flow) <= catalog.keys():
     raise ValueError("所选版本缺少第三方平台授权或代调用指南，请核对实际 JAR 和授权方服务")
-  payment_flow = []
-  followup_only = topic == "payment" and answers.get("merchant") in ("direct-callbacks", "direct-refund-followup")
+  # Keep all selected operations, including optional refunds, in the same export.
+  payment_flow = decision["scenarios"] if topic == "payment" else []
   sharing = topic == "payment" and answers.get("sharing") == "yes"
   identity_checkout = topic == "payment" and answers.get("channel") in ("miniapp", "wechat")
-  bound_checkout = topic == "payment" and answers.get("channel") == "jsapi-bound"
-  if identity_checkout or bound_checkout:
-    payment_flow = decision["scenarios"]
-    if not set(decision["scenarios"]) <= catalog.keys():
-      raise ValueError("所选版本缺少登录、支付或退款流程指南，请按当前应用和实际 JAR 核对")
-  elif followup_only or (topic == "payment" and answers.get("channel") in STATUS_FLOWS):
-    payment_flow = decision["scenarios"] if followup_only else list(STATUS_FLOWS[answers["channel"]])
-    if not set(payment_flow) <= catalog.keys():
-      raise ValueError("所选版本缺少支付流程需要的指南，请核对商户模式、渠道和实际 JAR")
+  if not set(payment_flow) <= catalog.keys():
+    raise ValueError("所选版本缺少支付流程需要的登录、支付或退款指南，请核对实际 JAR")
   if topic == "messaging" and answers.get("recipient") == "follower" and not set(decision["scenarios"]) <= catalog.keys():
     raise ValueError("所选版本缺少对应公众号消息指南，请核对实际 JAR")
   if topic == "messaging" and answers.get("recipient") in ("payment-event", "existing-event"):
@@ -688,19 +681,16 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if identity_checkout:
     notes.append("按支付 AppID 和当前用户查找登录时绑定的 OpenID，不能跨应用复用。服务端核对订单归属与金额，"
                  "预支付成功不入账，支付通知验签解密并核对原单后幂等入账")
-  if identity_checkout or bound_checkout:
-    if not set(payment_flow) <= specs.keys() or any(
+  if payment_flow:
+    if selection != payment_flow or any(
         step["compatibility"]["strategy"] in ("adapt", "bindingRequired") for step in steps):
-      notes.append("登录或支付组件需要适配，请单独核对账号装配及实际 SDK，勿直接合并单账号收款模板")
+      flow_label = {"direct-callbacks": "支付和退款回调", "direct-refund-followup": "退款查询和退款通知"}.get(
+        answers.get("merchant"), "商户回调和用户消息" if topic == "messaging" else "收款流程")
+      notes.append(f"请先核对账号装配和实际 SDK，按各场景调整后再组合验证{flow_label}")
       payment_flow = []
-  if (followup_only or topic == "messaging") and payment_flow and any(step["compatibility"]["strategy"] == "adapt" for step in steps):
-    scope = {"direct-callbacks": "支付和退款回调", "direct-refund-followup": "退款查询和退款通知"}.get(
-      answers.get("merchant"), "商户回调和用户消息")
-    notes.append(f"所选 SDK 需要适配，先按各场景的实际签名调整，再组合验证{scope}")
-    payment_flow = []
-  if not all(available(root, name) for name in payment_flow):
-    notes.append("当前版本未提供完整的支付流程模板，请分别核对指南，不要重复下单")
-    payment_flow = []
+    elif not set(payment_flow) <= specs.keys():
+      notes.append("当前版本未提供完整的支付流程模板，请分别核对指南，不要重复下单或申请退款")
+      payment_flow = []
   for step in steps:
     name = step["scenario"]
     item = step_dependencies[name]

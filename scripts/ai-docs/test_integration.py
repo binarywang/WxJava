@@ -344,6 +344,55 @@ class IntegrationTests(unittest.TestCase):
                              ("微信支付交易结果通知", "pay-notify")):
       self.assertEqual(plan(ROOT, None, None, phrase, {})["topic"], scenario)
 
+  def test_payment_export_keeps_selected_refunds_across_channels(self):
+    channels = {
+      "native": ["pay-native"], "h5": ["pay-h5"], "app": ["pay-app"],
+      "native-query": ["pay-native", "pay-order-query"], "app-query": ["pay-app", "pay-order-query"],
+      "h5-query": ["pay-h5", "pay-order-query"], "jsapi-query": ["pay-jsapi", "pay-order-query"],
+      "existing": ["pay-order-query"],
+    }
+    for channel, checkout in channels.items():
+      for refund, tail in (("no", []), ("yes", ["pay-refund"]),
+                           ("full", ["pay-refund", "pay-refund-query", "pay-refund-notify"])):
+        with self.subTest(channel=channel, refund=refund):
+          answers = dict(merchant="direct", channel=channel, refund=refund, sharing="no")
+          result = plan(ROOT, None, None, "payment", answers)
+          expected = checkout + ["pay-notify"] + tail
+          self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+          self.assertTrue(all(step["template"]["scenarios"] == expected for step in result["steps"]))
+          self.assertIn("`" + " ".join(expected) + "`", handoff(result)["markdown"])
+          exported = compose(ROOT, expected, maven_sdk="4.8.7.B")
+          self.assertEqual(exported["starters"], ["wx-java-pay-spring-boot-starter"])
+          config, = [row["content"] for row in exported["files"] if row["role"] == "config"]
+          self.assertEqual(config.count("WX_PAY_REFUND_NOTIFY_URL"), int(bool(tail)))
+          self.assertEqual(config.count("WX_PAY_NOTIFY_URL"), int(channel != "existing"))
+
+  def test_payment_export_never_silently_drops_an_incompatible_refund_step(self):
+    answers = dict(merchant="direct", channel="native-query", refund="full", sharing="no")
+    with patch("plan.available", side_effect=lambda root, name, *args: name != "pay-refund-query"):
+      partial = plan(ROOT, None, None, "payment", answers)
+    self.assertIn("未提供完整", " ".join(partial["notes"]))
+    self.assertNotIn("## 组合导出", handoff(partial)["markdown"])
+    self.assertTrue(all("scenarios" not in step.get("template", {}) for step in partial["steps"]))
+
+    def strategy(local, version, item, name, test, examples):
+      return {"strategy": "adapt" if name == "pay-refund-notify" else "sameVersion"}
+
+    with patch("plan.compatibility", side_effect=strategy):
+      incompatible = plan(ROOT, None, None, "payment", answers)
+    self.assertTrue(all("scenarios" not in step["template"] for step in incompatible["steps"]))
+    self.assertIn("实际 SDK", " ".join(incompatible["notes"]))
+    self.assertNotIn("includedProjects", incompatible)
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      path = root / "docs/ai/capabilities.json"
+      path.parent.mkdir(parents=True)
+      data = json.loads((ROOT / "docs/ai/capabilities.json").read_text())
+      data["capabilities"] = [row for row in data["capabilities"] if row["id"] != "pay-refund-notify"]
+      path.write_text(json.dumps(data))
+      with self.assertRaisesRegex(ValueError, "所选版本缺少支付"):
+        plan(root, None, None, "payment", answers)
+
   def test_native_checkout_with_explicit_query_and_notification(self):
     scenarios = ["pay-native", "pay-order-query", "pay-notify"]
     answers = dict(merchant="direct", channel="native-query", refund="no", sharing="no")

@@ -152,6 +152,16 @@ python3 -B scripts/ai-docs/wxjava.py plan '已有小程序 OpenID，只接 JSAPI
 
 境内普通商户 V3 要接入完整收款流程时，可直接说“PC 网站扫码支付，出码、查单和通知”。工具会按下单、只读查单、接收支付通知的顺序返回 `template.scenarios`，可按 [Native 组合示例](templates/README.md#native-扫码支付)一次导出。对应的向导参数是 `{"topic":"payment","answers":{"merchant":"direct","channel":"native-query","refund":"no","sharing":"no"}}`。已有下单系统时改用 `channel=existing`，保留原下单逻辑。
 
+需要退款时，用 `payment` 向导明确指定范围。`refund=yes` 在收款步骤后追加申请退款，`refund=full` 还追加退款查询和退款通知。各步骤的 `template.scenarios` 与核对单的“组合导出”列出同一份完整清单。例如下面的命令规划六个场景。换成 `channel=existing` 时省去下单，沿用原有支付通知地址。缺少模板、账号装配不匹配或接口需要适配时，先看 `notes` 和各步骤的 `compatibility`，逐项核对后再合并。
+
+```sh
+python3 -B scripts/ai-docs/wxjava.py plan payment \
+  --answers '{"merchant":"direct","channel":"native-query","refund":"full","sharing":"no"}'
+python3 -B scripts/ai-docs/wxjava.py template pay-native pay-order-query pay-notify \
+  pay-refund pay-refund-query pay-refund-notify --maven-sdk 4.8.7.B --dest target/native-refunds
+mvn -f target/native-refunds/pom.xml test
+```
+
 “微信内 H5 支付”和“公众号网页支付”使用 [JSAPI 下单](scenarios/pay-jsapi.md)，需有支付 AppID 下的付款人 OpenID。“微信外手机浏览器支付”使用 [H5 下单](scenarios/pay-h5.md)，在浏览器跳转。只说“H5 支付”时工具会列出 H5 示例，接入前确认页面确实在微信外打开。
 
 境内普通商户 V3 要同时接入下单、查单和支付通知时，可按下面的需求调用 `plan_integration`。工具按顺序返回三个场景，直接把 `template.scenarios` 的第一项和其余项分别传给 `get_example` 的 `scenario` 和 `include_scenarios`。

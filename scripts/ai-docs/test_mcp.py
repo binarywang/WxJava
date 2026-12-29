@@ -349,6 +349,14 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                              include_scenarios=selection[1:], maven_sdk="4.8.7.B")
     files = {Path(item["path"]).name: item["content"] for item in native["files"]}
     self.assertIn("TradeTypeEnum.NATIVE", files["PayNativeService.java"])
+    full = await self.call(session, "plan_integration", topic="payment", answers=dict(flow["answers"], refund="full"))
+    combined = full["steps"][0]["template"]["scenarios"]
+    self.assertEqual(combined, expected + ["pay-refund", "pay-refund-query", "pay-refund-notify"])
+    exported = await self.call(session, "get_example", scenario=combined[0], include_scenarios=combined[1:],
+                               template="all", maven_sdk="4.8.7.B")
+    paths = {Path(row["path"]).name for row in exported["files"]}
+    self.assertTrue({"PayRefundController.java", "PaymentStatusTest.java", "PaymentEventIsolationTest.java",
+                     "RefundStatusTest.java"} <= paths)
     self.assertNotIn("PayJsapiController.java", files)
     self.assertIn("PayNativeController.class", files["WxJavaStarterTest.java"])
     self.assertIn("WX_PAY_NOTIFY_URL", files["application-wxjava.yaml"])
