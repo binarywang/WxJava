@@ -17,7 +17,7 @@ if __package__:
   from .reuse import include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
-  from .templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+  from .templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import STATUS_FLOWS, normalized, search
 else:
@@ -34,7 +34,7 @@ else:
   from reuse import include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
-  from templates import (TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
+  from templates import (NATIVE_TEMPLATES, TEMPLATE_FILES, available, flow_reference, merge_checks, scoped_configuration,
                           starter_for, suggestion, template, template_spec, valid_package)
   from wxjava import STATUS_FLOWS, normalized, search
 
@@ -566,7 +566,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     if tenant_phone or step_dependencies["miniapp-phone"]["artifact"] in (starter_for("ma"), MULTI_SOLON):
       modes["miniapp-phone"] = "multi"
   specs = {name: template_spec(name, selection, modes.get(name)) for name in selection
-           if available(root, name, selection, modes.get(name))}
+           if name not in NATIVE_TEMPLATES and available(root, name, selection, modes.get(name))}
   website_config = ""
   if "website-login" in specs:
     website_config = template(root, "website-login", "config")["files"][0]["content"]
@@ -589,7 +589,7 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     name = step["scenario"]
     item = step_dependencies[name]
     mode = modes.get(name)
-    if name in specs:
+    if name in specs or (name in NATIVE_TEMPLATES and item["artifact"] == "weixin-java-mp" and available(root, name)):
       step["template"] = suggestion(name, item, step["compatibility"]["strategy"], selection, mode)
       if name == "website-login":
         step["template"]["configurationExample"] = website_config

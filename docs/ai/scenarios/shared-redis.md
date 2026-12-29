@@ -13,7 +13,7 @@ import me.chanjar.weixin.mp.config.impl.WxMpRedisConfigImpl;
 
 class SharedRedis {
   static void install(WxMpService mp, WxRedisOps redis, String redisPrefix, String appId, String secret) {
-    if (redis == null || blank(redisPrefix) || blank(appId) || blank(secret)) {
+    if (mp == null || redis == null || blank(redisPrefix) || blank(appId) || blank(secret)) {
       throw new IllegalArgumentException();
     }
     WxMpRedisConfigImpl config = new WxMpRedisConfigImpl(redis, redisPrefix);
@@ -34,6 +34,19 @@ class SharedRedis {
 wx.mp.config-storage.type=Jedis
 wx.mp.config-storage.key-prefix=wx:prod
 ```
+
+## 导出原生 Java 示例
+
+在仓库或文档包根目录按实际 SDK 版本导出到新目录。已有 Starter 或 Solon 插件时，先核对自动配置的存储和锁，避免再次安装配置覆盖现有服务。
+
+```shell
+python3 scripts/ai-docs/wxjava.py template shared-redis --maven-sdk 4.8.7.B --dest target/shared-redis-example
+mvn -f target/shared-redis-example/pom.xml test
+```
+
+把 [SharedRedisService.install](../templates/shared-redis/SharedRedisService.java) 接到宿主启动流程，传入尚未初始化的服务、共享存储、环境前缀和从可信配置读取的账号凭据。先完成安装，再让服务接收业务请求。该方法不主动拉取令牌。已有令牌、回调或代理配置时，先合并所需字段，避免覆盖。
+
+[SharedRedisTest](../templates/shared-redis/SharedRedisTest.java) 的内存替身只在测试中模拟键、过期秒数和同名锁。生产环境的适配器必须提供跨进程互斥。部署时确认各节点访问同一逻辑库，测试环境与生产环境使用不同前缀。
 
 ## 验收
 

@@ -1228,7 +1228,9 @@ class IntegrationTests(unittest.TestCase):
         source = project / "MultiAccount.java"
         initial = plan(ROOT, project, None, "公众号多账号", {})
         for scenario in ("shared-redis", "http-proxy"):
-          self.assertEqual(plan(ROOT, project, None, scenario, {})["dependencies"][0]["action"], "review")
+          existing = plan(ROOT, project, None, scenario, {})
+          self.assertEqual(existing["dependencies"][0]["action"], "review")
+          self.assertNotIn("template", existing["steps"][0])
         source.write_text(initial["steps"][0]["examples"][0], encoding="utf-8")
         cp = project / "classpath.txt"
         jars = [ROOT / name / "target" / f"{name}-{version}.jar" for name in ("weixin-java-common", "weixin-java-mp")]
@@ -1664,8 +1666,9 @@ class AccountTrial {{
         preflight(ROOT, sdk, "miniapp-phone", miniapp_mode="single")
       with self.assertRaisesRegex(ValueError, "实际小程序 Starter"):
         preflight(ROOT, sdk, "miniapp-phone", "main", miniapp_mode="multi")
-      with self.assertRaises(ValueError):
-        preflight(ROOT, sdk, "shared-redis", "main")
+      redis = preflight(ROOT, sdk, "shared-redis", "main")
+      self.assertEqual(redis["status"], "failed")
+      self.assertNotIn("Spring MVC", redis["next"])
       for part in ("main", "all"):
         report = preflight(ROOT, sdk, "miniapp-login", part)
         self.assertEqual(report["status"], "failed")
@@ -3158,6 +3161,35 @@ class SendTest {
         query, = tests_for("pay-refund-query")
         self.assertEqual(query["methods"][0]["assertions"][0]["kind"], "interaction")
 
+  def test_native_redis_export_and_review(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp) / "app"
+      export = compose(ROOT, ["shared-redis"], maven_sdk="4.8.7.B", java_package="com.shop.wechat")
+      self.assertEqual([row["role"] for row in export["files"]], ["service", "test", "build"])
+      self.assertEqual(export["starters"], [])
+      self.assertNotIn("starterTest", export["maven"])
+      self.assertNotIn("spring-boot-starter", export["files"][-1]["content"])
+      export_template(export, project)
+      def review():
+        step, = plan(ROOT, project, None, "shared-redis", {}, review=True)["steps"]
+        return step["review"]
+      report = review()
+      site, = report["business"]["sites"]
+      self.assertTrue({"WxMpRedisConfigImpl", "appId", "redisPrefix"} <= site["observed"].keys())
+      candidate, = report["testCandidates"]
+      self.assertFalse(candidate["truncated"])
+      self.assertEqual(len(candidate["methods"]), 4)
+      self.assertIn("redis_isolation", {check for method in candidate["methods"]
+                                        for row in method["assertions"] for check in row["checks"]})
+      test = project / export["files"][1]["path"]
+      test.write_text(test.read_text().replace("isA(WxMpRedisConfigImpl.class)", "any()"))
+      self.assertFalse(review()["testCandidates"])
+    for role in ("controller", "config"):
+      with self.assertRaisesRegex(ValueError, "原生 Java"):
+        compose(ROOT, ["shared-redis"], role)
+    with self.assertRaisesRegex(ValueError, "单独导出"):
+      compose(ROOT, ["shared-redis", "mp-menu"])
+
   def test_template_assertions(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)
@@ -3371,7 +3403,8 @@ class LoginTest {
       self.assertEqual(result["dependencies"][0]["resolvedVersion"], version)
       self.assertEqual(result["steps"][0]["template"]["status"], "review")
       self.assertEqual(plan(ROOT, None, None, "miniapp-login", {})["steps"][0]["template"]["status"], "review")
-      self.assertNotIn("template", plan(ROOT, None, None, "shared-redis", {})["steps"][0])
+      redis = plan(ROOT, None, None, "shared-redis", {})["steps"][0]["template"]
+      self.assertEqual((redis["framework"], redis["sdk"]), ("Java", "weixin-java-mp"))
       code = plan(ROOT, project, LocalSdk(cp), "生成小程序码", {}, verify=True)["steps"][0]
       self.assertEqual(code["template"]["path"], "templates/miniapp-code")
       self.assertEqual(code["template"]["status"], "review")

@@ -335,7 +335,7 @@ SPECIAL = {
   "dataType": r"\b(?:dataType|getDataType)\b",
   "storeOrderId": r"\b(?:storeOrderId|orderId|getOrderId)\b",
   "afterSaleId": r"\b(?:afterSaleId|getAfterSaleId)\b",
-  "redisPrefix": r"\b(?:prefix|keyPrefix|getKeyPrefix)\b",
+  "redisPrefix": r"\b(?:redisPrefix|prefix|keyPrefix|getKeyPrefix)\b",
   "appId": r"\b(?:appId|appid|getAppId|getAppid)\b",
   "openId": r"\b(?:openId|openid|getOpenId|getOpenid)\b",
   "identityPair": r"(?i)\b(?:get)?appid\b(?:\s*\(\s*\))?\s*,\s*(?:\w+\s*\.\s*)*(?:get)?openid\b",
@@ -411,6 +411,10 @@ def sdk_calls(source, scenarios, ranges, *, review=False):
     for name, target in active.items():
       anchor, _ = rule_for(name, target)
       query = name == "pay-transfer" and method == "getBillsByOutBillNo"
+      # Installation tests can capture the configured instance without calling setAppId themselves.
+      if not review and name == "shared-redis" and method == "setWxMpConfigStorage":
+        if re.search(r"\bWxMpRedisConfigImpl\b", source[offset:bounds.end].split(";", 1)[0]):
+          anchor = method
       if method != anchor and not (review and (query or method == AUTHORIZATION_METHODS.get(name))):
         continue
       if chain not in target.get(sdk, ()):

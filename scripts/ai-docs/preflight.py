@@ -9,11 +9,11 @@ import tempfile
 if __package__:
   from .doctor import index_version
   from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
-  from .templates import compose, select_test_framework
+  from .templates import NATIVE_TEMPLATES, compose, select_test_framework
 else:
   from doctor import index_version
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue
-  from templates import compose, select_test_framework
+  from templates import NATIVE_TEMPLATES, compose, select_test_framework
 
 
 MULTI_SOLON = "wx-java-miniapp-multi-solon-plugin"
@@ -97,6 +97,8 @@ def preflight(root, sdk, scenario, template="", test_framework=None, *, include_
   if template:
     framework = select_test_framework(test_framework, sdk)
     roles = ("controller", "service", "test") if template == "all" else ("controller", "service")
+    if scenario in NATIVE_TEMPLATES:
+      roles = ("service", "test") if template == "all" else ("service",)
     for role in roles:
       selection = compose(root, scenarios, role, test_framework=framework if role == "test" else None,
                           local=None if sdk.missing or sdk.duplicates else sdk, miniapp_mode=miniapp_mode,
@@ -203,10 +205,11 @@ def _compile(sdk, sources, report, template=""):
       return {**report, "next": "未取得示例行号，请检查编译器与依赖文件"}
     action = "按指南行号检查缺失依赖、参数和返回类型，使用 check_method_available 核对重载"
     if template:
-      action = "按模板文件及行号核对 SDK 和 Spring MVC 依赖"
+      native = report["scenario"] in NATIVE_TEMPLATES
+      action = "按模板文件及行号核对 SDK 依赖" if native else "按模板文件及行号核对 SDK 和 Spring MVC 依赖"
       if template == "all":
         framework = report["testFramework"]
-        action += "，并检查 Spring Test、Mockito 和 " + ("JUnit 5" if framework == "junit5" else "TestNG") + " 测试依赖"
+        action += ("，并检查 Mockito 和 " if native else "，并检查 Spring Test、Mockito 和 ") + ("JUnit 5" if framework == "junit5" else "TestNG") + " 测试依赖"
         if framework not in sdk.test_frameworks and len(sdk.test_frameworks) == 1:
           other = next(iter(sdk.test_frameworks))
           action += f"。当前清单识别到 {other}，确认后用 --test-framework {other} 或 MCP 的 test_framework 重新预检和导出"

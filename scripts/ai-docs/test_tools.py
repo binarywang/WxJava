@@ -366,7 +366,7 @@ class LoginTest {
   def test_template_export_and_selection(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "template"]
     scenarios = json.loads(subprocess.check_output(command))["scenarios"]
-    self.assertTrue({"miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-oauth", "mp-message", "cp-oauth", "cp-message",
+    self.assertTrue({"shared-redis", "miniapp-login", "miniapp-phone", "miniapp-subscribe", "mp-oauth", "mp-message", "cp-oauth", "cp-message",
                      "pay-jsapi", "pay-order-query", "pay-notify", "pay-refund"}.issubset(scenarios))
     with tempfile.TemporaryDirectory() as tmp:
       folder = Path(tmp) / "example"

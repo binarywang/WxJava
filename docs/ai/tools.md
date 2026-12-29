@@ -8,7 +8,7 @@
 
 可用 [plan 命令](onboarding.md#生成接入方案)根据启动模块和实际依赖生成接入方案与验收项。
 
-用 `python3 scripts/ai-docs/wxjava.py template` 列出可迁移的 [Spring MVC 模板](templates/README.md)。选择场景后可按层读取，或导出完整模板到新目录。
+用 `python3 scripts/ai-docs/wxjava.py template` 列出可迁移的 [Java 模板](templates/README.md)。选择场景后可按层读取，或导出完整模板到新目录。原生配置场景如 `shared-redis` 单独导出，只提供服务和测试源码。
 
 ## 查询字段和访问方法
 

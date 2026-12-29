@@ -1,4 +1,4 @@
-"""Read the reviewed Spring MVC source templates without executing project code."""
+"""Read the reviewed Java and Spring MVC source templates without executing project code."""
 from pathlib import Path
 import re
 from typing import NamedTuple
@@ -54,6 +54,11 @@ TEMPLATES = {
   "pay-refund-query": ("pay", "PayRefundQuery", "用 Records 按用户和商户查已授权退款，只返回核对后的状态"),
   "pay-refund-notify": ("pay", "PayRefundNotify", "用 Inbox 幂等保存已核实的退款事件，提交成功后应答，异步与主动查单共用状态转换"),
 }
+# Native startup code has no HTTP route, YAML or Starter context.
+NATIVE_TEMPLATES = {
+  "shared-redis": ("mp", "SharedRedis", "在首次使用公众号服务前注入宿主管理的 WxRedisOps，同环境共享前缀，核实跨进程锁和过期行为"),
+}
+ALL_TEMPLATES = {**TEMPLATES, **NATIVE_TEMPLATES}
 SINGLE_ACCOUNT_TEMPLATES = [name for name, (module, _, _) in TEMPLATES.items() if module != "ma"]
 PAY_CHECKOUT = {"pay-jsapi", "pay-app", "pay-native", "pay-h5"}
 PARTS = ("controller", "service", "test", "config")
@@ -77,6 +82,7 @@ CONTROLLER_SCENARIOS[TENANT_PHONE.stem] = "miniapp-phone"
 
 JAVA_ROLES = ("controller", "service", "test")
 TEMPLATE_FILES = {stem + role.capitalize() + ".java" for stem in CONTROLLER_SCENARIOS for role in JAVA_ROLES}
+TEMPLATE_FILES.update(stem + role + ".java" for _, stem, _ in NATIVE_TEMPLATES.values() for role in ("Service", "Test"))
 TEMPLATE_FILES.update(filename for _, filename in FLOW_TESTS)
 
 
@@ -84,13 +90,17 @@ def template_spec(scenario, selection=(), miniapp_mode=None):
   """Resolve the source, Starter and business port together, independent of argument order."""
   if scenario == "miniapp-phone" and ("multi-tenant" in selection or miniapp_mode == "multi"):
     return TENANT_PHONE
-  return TemplateSpec(scenario, *TEMPLATES[scenario])
+  return TemplateSpec(scenario, *ALL_TEMPLATES[scenario])
+
+
+def java_roles(scenario):
+  return ("service", "test") if scenario in NATIVE_TEMPLATES else JAVA_ROLES
 
 
 def merge_checks(root, scenario, selection, mode, template, module, sources):
   """Compare selected template names with observed files, without reading or replacing their contents."""
   stem = template_spec(scenario, selection, mode).stem
-  names = {role: stem + role.capitalize() + ".java" for role in JAVA_ROLES}
+  names = {role: stem + role.capitalize() + ".java" for role in java_roles(scenario)}
   combined = template.get("scenarios", ())
   if combined and scenario == combined[0]:
     for required, filename in FLOW_TESTS:
@@ -157,16 +167,19 @@ def scoped_configuration(module, content, scenarios, *, required_only=False):
 
 
 def available(root, scenario, selection=(), miniapp_mode=None):
-  if scenario not in TEMPLATES:
+  if scenario not in ALL_TEMPLATES:
     return False
   spec = template_spec(scenario, selection, miniapp_mode)
   folder = root / "docs/ai/templates" / spec.folder
-  sources = [folder / (spec.stem + part.capitalize() + ".java") for part in JAVA_ROLES]
+  sources = [folder / (spec.stem + part.capitalize() + ".java") for part in java_roles(scenario)]
   return all(source.is_file() and not source.is_symlink() for source in sources)
 
 
 def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
   folder, module, _, integration = template_spec(scenario, selection, miniapp_mode)
+  if scenario in NATIVE_TEMPLATES:
+    return {"status": "review", "sdk": "weixin-java-mp", "framework": "Java", "integration": integration,
+            "path": "templates/" + folder, "next": "仅用于原生 SDK 初始化，复用已有服务和存储，合并前预检实际依赖"}
   if module == "website":
     return {"status": "review", "sdk": "weixin-java-mp", "integration": integration,
             "path": "templates/" + folder, "next": "核对网站应用凭据与回调域，已有网站专用服务时复用该实例"}
@@ -211,14 +224,17 @@ def suggestion(scenario, dependency, strategy, selection=(), miniapp_mode=None):
 
 
 def template(root, scenario, part="all", *, selection=None, spec=None):
-  if scenario not in TEMPLATES:
-    raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
+  if scenario not in ALL_TEMPLATES:
+    raise ValueError("可用模板为 " + ", ".join(ALL_TEMPLATES))
   if part != "all" and part not in PARTS:
     raise ValueError("模板部分应为 all、controller、service、test 或 config")
   folder, module, stem, integration = spec or template_spec(scenario, selection or ())
   docs = root / "docs/ai"
   files = []
-  for role in PARTS:
+  native = scenario in NATIVE_TEMPLATES
+  if native and part not in ("all", "service", "test"):
+    raise ValueError("原生 Java 配置模板仅支持 all、service 或 test")
+  for role in (java_roles(scenario) if native else PARTS):
     if part not in (role, "all"):
       continue
     if role == "config":
@@ -239,9 +255,9 @@ def template(root, scenario, part="all", *, selection=None, spec=None):
       scope = "test" if role == "test" else "main"
       path = f"src/{scope}/java/example/wxjava/{name}"
     files.append({"role": role, "path": path, "content": content})
-  dependencies = {"starters": [], "sdks": ["weixin-java-mp"]} if module == "website" else {"starter": starter_for(module)}
+  dependencies = {"starters": [], "sdks": ["weixin-java-mp"]} if native or module == "website" else {"starter": starter_for(module)}
   return {"scenario": scenario, **dependencies,
-          "framework": "Spring MVC", "integration": integration, "files": files}
+          "framework": "Java" if native else "Spring MVC", "integration": integration, "files": files}
 
 
 def select_test_framework(requested, local):
@@ -320,8 +336,10 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
   framework = select_test_framework(test_framework, local)
   if not scenarios or len(scenarios) != len(set(scenarios)):
     raise ValueError("请指定不重复的模板场景")
-  if any(name not in TEMPLATES for name in scenarios):
-    raise ValueError("可用模板为 " + ", ".join(TEMPLATES))
+  if len(scenarios) > 1 and set(scenarios).intersection(NATIVE_TEMPLATES):
+    raise ValueError("原生 Java 配置模板请单独导出，避免与自动配置重复初始化")
+  if any(name not in ALL_TEMPLATES for name in scenarios):
+    raise ValueError("可用模板为 " + ", ".join(ALL_TEMPLATES))
   mode = phone_mode(scenarios, miniapp_mode, local)
   specs = {name: template_spec(name, scenarios, mode) for name in scenarios}
   result = _compose(root, scenarios, part, specs)
@@ -335,7 +353,8 @@ def compose(root, scenarios, part="all", *, maven_sdk=None, local=None, test_fra
     if part != "all":
       raise ValueError("独立 Maven 测试工程仅支持完整模板 all")
     result = add_maven(result, specs, maven_sdk, local)
-    add_starter_test(root, result, specs.values())
+    if result["framework"] != "Java":
+      add_starter_test(root, result, specs.values())
   if java_package is not None:
     relocate(result, java_package)
   return result
@@ -403,6 +422,9 @@ def add_maven(result, specs, maven_sdk, local):
     </dependency>""" for starter in starters + result.get("sdks", []))
   # The build instructions always come from the installed tool, even with a different guide cache.
   pom = Path(__file__).with_name("standalone-pom.xml").read_text(encoding="utf-8")
+  if result.get("framework") == "Java":
+    before, web = pom.split("    <!-- mvc-start -->\n")
+    pom = (before + web.split("    <!-- mvc-end -->\n")[1]).replace("wxjava-mockmvc", "wxjava-native")
   pom = pom.replace("@wxjava.version@", maven_sdk).replace("    <!-- wxjava-starters -->", rows)
   if result["testFramework"] == "junit5":
     test = """      <groupId>org.junit.jupiter</groupId>

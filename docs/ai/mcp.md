@@ -63,7 +63,7 @@ python3 -m venv .venv-wxjava
 | 工具 | 示例参数 | 结果 |
 |---|---|---|
 | search_capability | `{"query":"小程序登录"}` | 业务前置条件与场景 ID，模糊需求返回澄清问题 |
-| get_example | `{"scenario":"miniapp-login"}` | 场景指南、Java 示例和验收建议。另传 `"template":"all"` 可读取 [Spring MVC 模板](templates/README.md)。加上 `"maven_sdk":"auto"` 可按实际 JAR 版本生成[独立测试工程](templates/README.md#独立运行-mockmvc-测试) |
+| get_example | `{"scenario":"miniapp-login"}` | 场景指南、Java 示例和验收建议。另传 `"template":"all"` 可读取 [Java 模板](templates/README.md)。加上 `"maven_sdk":"auto"` 可按实际 JAR 版本生成[独立测试工程](templates/README.md#独立运行-mockmvc-测试) |
 | get_configuration | `{"module":"miniapp"}` | 单账号 Starter 与占位配置。多账号小程序用 ma |
 | search_api | `{"query":"getSessionInfo","module":"miniapp"}` | 直接声明该方法的服务和重载 |
 | get_method | `{"service":"WxMaUserService","method":"getSessionInfo"}` | 参数、返回类型、异常、相关导入和源码位置 |
@@ -86,6 +86,8 @@ python3 -m venv .venv-wxjava
 `get_example` 和 `preflight_scenario` 处理完整模板时，传入相同的 `"test_framework":"auto"` 可按测试 classpath [选择测试框架](templates/README.md#选择测试框架)。也可显式传 `junit5` 或 `testng`，默认使用 TestNG。组合接入时，两次调用都传入相同的 `include_scenarios`，以便一次编译同一模块的全部所选模板。
 
 读取 `multi-account` 指南时，若启动依赖清单中有唯一的公众号多账号 Starter 或 Solon 多账号插件，`get_example` 和 `preflight_scenario` 会使用相应包下的 `WxMpMultiServices`。未提供清单时返回原生 SDK 的切换示例。
+
+原生配置可用 `get_example` 传入 `{"scenario":"shared-redis","template":"all"}`。返回的 `framework` 为 `Java`，只提供服务和测试，单独预检和导出。独立工程运行 Maven 测试后核对测试报告，无需查找 Starter 启动测试。
 
 读取 `multi-tenant` 指南时，`get_example` 和 `preflight_scenario` 根据启动参数 `--classpath-file` 选择原生 SDK 或 Solon 多账号插件对应的登录代码。未提供依赖清单时返回默认的 Spring Boot 示例。显式选择 `template` 时仍为 Spring MVC 模板，仅适用于相应的 Spring Boot 项目。
 

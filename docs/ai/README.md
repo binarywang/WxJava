@@ -2,7 +2,7 @@
 
 [首次接入与独立安装](onboarding.md) · [连接本地 MCP Server](mcp.md) · [本地项目诊断](doctor.md) · [Agent 接入评测](evaluation.md) · [业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
-[补充接入指南](business.md)列出共享令牌、多账号和 HTTP 代理配置。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
+[补充接入指南](business.md)列出 [Redis 共享令牌](scenarios/shared-redis.md)、多账号和 HTTP 代理配置。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。
 
 在业务项目中可[按实际 SDK 版本适配](onboarding.md#按实际版本适配)、[检查跨模块调用](onboarding.md#跨模块检查)、[比较接入前后变化](onboarding.md#增量验收)并[生成交付清单](onboarding.md#生成交付清单)。
 

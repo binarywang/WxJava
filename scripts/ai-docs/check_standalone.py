@@ -13,7 +13,7 @@ from acceptance import metrics
 from check import require
 from local_sdk import LocalSdk
 from plan import ROOT, plan
-from templates import SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
+from templates import NATIVE_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, compose, export_template, template_spec
 
 SDK = "4.8.7.B"
 
@@ -131,7 +131,12 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     require(sdk.test_frameworks == {framework}, "Wrong test framework")
     starters = export["starters"] if "starters" in export else [export["starter"]]
     require(set(starters + export.get("sdks", [])) <= {item["artifact"] for item in sdk.artifacts}, "Missing WxJava dependency")
-    require(f"spring-boot-{boot}.jar" in {Path(jar).name for jar in sdk.jars}, "Wrong Spring Boot version")
+    native = scenarios[0] in NATIVE_TEMPLATES
+    jars = {Path(jar).name for jar in sdk.jars}
+    if native:
+      require(not starters and not any(jar.startswith("spring-boot-") for jar in jars), "Unexpected Starter")
+    else:
+      require(f"spring-boot-{boot}.jar" in jars, "Wrong Spring Boot version")
     selection = ["--test-framework", "auto", "--classpath-file", cp, *package_args]
     preview = json.loads(subprocess.check_output([*cli, "template", *scenarios, "--maven-sdk", "auto", *selection],
                                                  cwd=ROOT, env=env))
@@ -144,7 +149,8 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     if java_package:
       require(export["javaPackage"] == preview["javaPackage"] == report["javaPackage"] == package, "Package mismatch")
     passed = passed_tests(project)
-    require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
+    if not native:
+      require(passed[export["maven"]["starterTest"]] == 1, "Combined Starter test did not run exactly once")
     for name, label, prefix in (("pay-notify", "支付", "Paid"), ("pay-refund-notify", "退款", "Refund")):
       if {name, "miniapp-subscribe"} <= set(scenarios):
         require(passed[f"{package}.{prefix}MiniappMessageTest"] == 4, f"{name}: missing flow tests")
@@ -155,17 +161,20 @@ def check(profile, offline, framework, scenarios, miniapp_mode=None, java_packag
     for name in scenarios:
       spec = template_spec(name, scenarios, miniapp_mode)
       stem = spec.stem
-      bytecode = project / "target/classes" / package.replace(".", "/") / f"{stem}Controller.class"
+      suffix = "Service" if native else "Controller"
+      bytecode = project / "target/classes" / package.replace(".", "/") / f"{stem}{suffix}.class"
       require(int.from_bytes(bytecode.read_bytes()[6:8], "big") == (61 if profile else 52), "Unexpected Java target")
       source = ROOT / f"docs/ai/templates/{spec.folder}/{stem}Test.java"
       expected = sum(line.strip() == "@Test" for line in source.read_text(encoding="utf-8").splitlines())
-      require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect MockMvc test count")
+      require(passed[f"{package}.{stem}Test"] == expected >= 2, f"{name}: incorrect test count")
       step, = plan(ROOT, project, sdk, name, {}, review=True)["steps"]
-      require(step["review"]["starterTest"]["execution"]["status"] == "passed",
-              f"{name}: missing combined Starter execution evidence")
+      if not native:
+        require(step["review"]["starterTest"]["execution"]["status"] == "passed",
+                f"{name}: missing combined Starter execution evidence")
       gaps = metrics(step)["gaps"]
       require(not any(gaps.values()), f"{name}: standalone project review failed {gaps}")
-    print(f"Spring Boot {boot}, WxJava {SDK}, {framework}: {len(scenarios)} templates, "
+    platform = "Native Java" if native else f"Spring Boot {boot}"
+    print(f"{platform}, WxJava {SDK}, {framework}: {len(scenarios)} templates, "
           f"{sum(passed.values())} tests OK", flush=True)
 
 
@@ -186,6 +195,8 @@ if __name__ == "__main__":
       check_exported_context(False, options.offline, "testng", selection=[channel, "pay-order-query", "pay-notify"])
   for boot3 in (False, True):
     for selected in ([options.test_framework] if options.test_framework else ("testng", "junit5")):
+      for scenario in NATIVE_TEMPLATES:
+        check(boot3, options.offline, selected, [scenario], java_package="com.shop.wechat")
       check(boot3, options.offline, selected, SINGLE_ACCOUNT_TEMPLATES)
       check(boot3, options.offline, selected, ["multi-tenant", "miniapp-phone"])
       check(boot3, options.offline, selected, ["miniapp-phone"], miniapp_mode="multi")

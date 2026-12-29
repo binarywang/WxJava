@@ -59,7 +59,7 @@ def validate_links():
 
 
 def examples(work, cp):
-  from templates import SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose
+  from templates import ALL_TEMPLATES, SINGLE_ACCOUNT_TEMPLATES, TEMPLATES, compose
 
   sources = []
   pages = sorted((DOCS / "scenarios").glob("*.md"))
@@ -67,7 +67,7 @@ def examples(work, cp):
   basics = (DOCS / "README.md").read_text()
   templates = (DOCS / "templates/README.md").read_text()
   quickstart = Path("README.md").read_text()
-  for name in TEMPLATES:
+  for name in ALL_TEMPLATES:
     guide = f"scenarios/{name}.md"
     require(f"]({DOCS}/{guide})" in quickstart and f"]({guide})" in basics and f"](../{guide})" in templates,
             f"Template missing from root, AI or template README: {name}")

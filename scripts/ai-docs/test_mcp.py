@@ -313,6 +313,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       login = await self.call(session, "plan_integration", topic=phrase, answers={})
       self.assertEqual([s["scenario"] for s in login["steps"]], [expected])
       self.assertEqual(login["steps"][0]["template"]["path"], "templates/" + expected)
+    redis = await self.call(session, "get_example", scenario="shared-redis", template="all", test_framework="junit5")
+    self.assertEqual(redis["framework"], "Java")
+    self.assertEqual([item["role"] for item in redis["files"]], ["service", "test"])
+    self.assertIn("org.junit.jupiter.api.Test", redis["files"][1]["content"])
     product = await self.call(session, "plan_integration", topic="小店 SKU 比价", answers={})
     self.assertEqual(product["steps"][0]["template"]["path"], "templates/store-product")
     combined_store = await self.call(session, "get_example", scenario="store-product",

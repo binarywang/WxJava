@@ -753,7 +753,7 @@ def main():
   bean_args.add_argument("--accessor", default="", help="按 getter/setter 的精确名称筛选")
   bean_args.add_argument("--sdk-version", help="选择指定版本的本地索引")
   bean_args.add_argument("--cache", type=Path, default=Path.home() / ".cache/wxjava-mcp")
-  template_args = actions.add_parser("template", help="查看 Spring MVC 模板，或导出到新目录")
+  template_args = actions.add_parser("template", help="查看 Java 模板，或导出到新目录")
   template_args.add_argument("scenarios", nargs="*", help="一个或多个模板场景 ID")
   template_args.add_argument("--part", default="all", help="all、controller、service、test 或 config")
   template_args.add_argument("--dest", type=Path, help="仅导出完整模板，目标目录必须不存在")
@@ -791,7 +791,7 @@ def main():
     from zipfile import BadZipFile
     from launch import sdk_version, select_root
     from local_sdk import LocalSdk
-    from templates import TEMPLATES, available, compose, export_template
+    from templates import ALL_TEMPLATES, available, compose, export_template
     if (args.classpath_file and args.maven_sdk is None and not args.test_framework and args.sdk_version != "auto"
         and "miniapp-phone" not in args.scenarios):
       parser.error("--classpath-file 需配合 --maven-sdk、--test-framework、--sdk-version auto 或 miniapp-phone 使用")
@@ -809,7 +809,7 @@ def main():
         result = compose(root, args.scenarios, args.part, maven_sdk=args.maven_sdk, local=local,
                          test_framework=args.test_framework, miniapp_mode=args.miniapp_mode, java_package=args.java_package)
       else:
-        result = {"scenarios": sorted(name for name in TEMPLATES if available(root, name))}
+        result = {"scenarios": sorted(name for name in ALL_TEMPLATES if available(root, name))}
       if args.dest:
         result = export_template(result, args.dest)
     except (ValueError, OSError, BadZipFile, KeyError) as error:

@@ -1,4 +1,10 @@
-# Spring MVC 接入模板
+# Java 接入模板
+
+## 原生 Java 配置
+
+[Redis 共享公众号令牌](../scenarios/shared-redis.md)提供[初始化代码](shared-redis/SharedRedisService.java)和[离线测试](shared-redis/SharedRedisTest.java)。用 `template shared-redis` 单独导出，支持 `all`、`service`、`test`。可指定 Java 包名、TestNG 或 JUnit 5。独立 Maven 工程沿用测试依赖版本管理，只引入公众号 SDK 和测试依赖，无需启动 Spring、Redis 或访问微信。
+
+## Spring MVC 接入模板
 
 适用于使用 Spring MVC 和 Spring Boot Starter 的项目。`multi-tenant` 使用小程序多账号 Starter，`miniapp-phone` 支持单账号和多账号，`website-login` 直接使用 `weixin-java-mp` 和模板自定义的 `wx.website`，其余模板使用对应产品的单账号 Starter。每个模板包含 Controller、Service、MockMvc 测试和使用环境变量的配置片段。先按[实际依赖版本](../onboarding.md#核对实际版本)核对 SDK 和装配方式，保留项目现有包名、路由、业务组件与异常规范。
 
