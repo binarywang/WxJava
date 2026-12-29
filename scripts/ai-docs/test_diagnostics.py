@@ -2069,6 +2069,26 @@ dependencies {
           self.assertIn(hint, detail["next"])
           self.assertNotIn("mock-signature", str(detail))
 
+  def test_refund_callback_grading_uses_serialized_request(self):
+    case = "pay-refund"
+    adapter = self.root / case / JAVA / "RefundAdapter.java"
+    original = adapter.read_text()
+    for override, expected in (("", "pass"), ("pay.getConfig().getRefundNotifyUrl()", "pass"),
+                               ("pay.getConfig().getNotifyUrl()", "fail"),
+                               ("pay.getConfig().getRefundNotifyUrl() == null ? pay.getConfig().getNotifyUrl()"
+                                " : pay.getConfig().getRefundNotifyUrl()", "fail")):
+      with self.subTest(override=override):
+        if override:
+          adapter.write_text(original.replace("request.setAmount(amount);",
+                                              f"request.setAmount(amount); request.setNotifyUrl({override});"))
+        result = grade(self.root, case, os.environ["JAVA_HOME"])
+        self.assertEqual(result["compile"], "pass", result)
+        self.assertEqual(result["behavior"], expected, result)
+        if expected == "fail":
+          detail, = result["diagnostics"]
+          self.assertIn("getRefundNotifyUrl", detail["next"])
+          self.assertNotIn("example.invalid", str(detail))
+
   def test_business_exercises_reject_compilable_mistakes(self):
     mistakes = [
       ("pay-jsapi", "Checkout", "amount.setTotal(order.cents)", "amount.setTotal(order.cents / 100)"),

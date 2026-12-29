@@ -351,6 +351,10 @@ def diagnostic(stage, name, stderr):
     "Account": "核对账号选择失败的处理和异常路径上的上下文清理",
   }
   result = {"stage": stage, "next": hints[name]}
+  if name == "Refund" and stage == "behavior" and re.search(
+      r'(?m)^Exception in thread "main" java\.lang\.AssertionError: REFUND_CALLBACK\r?\n'
+      r'\s+at example\.RefundAcceptance\.checkCallback\(RefundAcceptance\.java:\d+\)', stderr):
+    result["next"] = "核对退款请求的 notify_url。省略请求级覆盖，让 SDK 读取 getRefundNotifyUrl()，勿套用支付通知地址"
   if name == "AppCheckout" and stage == "behavior":
     field = re.search(r'(?m)^Exception in thread "main" java\.lang\.AssertionError: APP_FIELD_([a-z]+)\r?\n'
                       r'\s+at example\.AppCheckoutAcceptance\.checkFields\(AppCheckoutAcceptance\.java:\d+\)', stderr)

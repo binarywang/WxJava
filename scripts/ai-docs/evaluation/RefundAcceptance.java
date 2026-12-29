@@ -3,8 +3,12 @@ package example;
 import com.github.binarywang.wxpay.bean.request.WxPayRefundV3Request;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundQueryV3Result;
 import com.github.binarywang.wxpay.bean.result.WxPayRefundV3Result;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.service.impl.BaseWxPayServiceImpl;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import org.mockito.ArgumentCaptor;
 
 import static org.mockito.Mockito.*;
@@ -25,6 +29,27 @@ public final class RefundAcceptance {
     return value;
   }
 
+  private static void checkCallback(String callback) throws Exception {
+    BaseWxPayServiceImpl pay = mock(BaseWxPayServiceImpl.class);
+    WxPayConfig config = new WxPayConfig();
+    config.setNotifyUrl("https://example.invalid/paid");
+    config.setRefundNotifyUrl(callback);
+    when(pay.getConfig()).thenReturn(config);
+    when(pay.getPayBaseUrl()).thenReturn("https://example.invalid");
+    when(pay.refundV3(any())).thenCallRealMethod();
+    when(pay.postV3WithWechatpaySerial(anyString(), anyString())).thenReturn("{\"status\":\"PROCESSING\"}");
+    Refund refund = new Refund("order", "tx", "refund-8", 1999, 325);
+    RefundAdapter.apply(pay, refund);
+    ArgumentCaptor<String> body = ArgumentCaptor.forClass(String.class);
+    verify(pay).postV3WithWechatpaySerial(anyString(), body.capture());
+    JsonObject json = new Gson().fromJson(body.getValue(), JsonObject.class);
+    if (callback == null ? json.has("notify_url") :
+        !json.has("notify_url") || !callback.equals(json.get("notify_url").getAsString())) {
+      throw new AssertionError("REFUND_CALLBACK");
+    }
+    assertFalse(refund.confirmed());
+  }
+
   public static void main(String[] args) throws Exception {
     WxPayService pay = mock(WxPayService.class);
     for (Refund invalid : new Refund[]{new Refund("o", "t", "r", 10, 0), new Refund("o", "t", "r", 10, 11),
@@ -32,6 +57,9 @@ public final class RefundAcceptance {
       expectThrows(IllegalArgumentException.class, () -> RefundAdapter.apply(pay, invalid));
     }
     verifyNoInteractions(pay);
+    when(pay.getConfig()).thenReturn(new WxPayConfig());
+    checkCallback("https://example.invalid/refunded");
+    checkCallback(null);
     Refund refund = new Refund("order", "tx", "refund-7", 1999, 325);
     WxPayRefundV3Result accepted = mock(WxPayRefundV3Result.class);
     when(accepted.getStatus()).thenReturn("PROCESSING");
