@@ -1941,6 +1941,10 @@ public interface WxCpApiPathConsts {
      */
     String DEL_JOIN_WAY = "/cgi-bin/externalcontact/groupchat/del_join_way";
     /**
+     * 获取群模板列表（92229）.
+     */
+    String GET_ROOM_TEMPLATE_LIST = "/cgi-bin/externalcontact/groupchat/get_room_template_list";
+    /**
      * The constant ADD_MSG_TEMPLATE.
      */
     String ADD_MSG_TEMPLATE = "/cgi-bin/externalcontact/add_msg_template";

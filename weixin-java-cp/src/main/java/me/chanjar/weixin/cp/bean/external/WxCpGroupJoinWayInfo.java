@@ -78,6 +78,16 @@ public class WxCpGroupJoinWayInfo implements Serializable {
      */
     @SerializedName("state")
     private String state;
+    /**
+     * 是否标记客户添加来源为该应用创建的「加入群聊」, 默认值为true; 仅对「营销获客」应用生效
+     */
+    @SerializedName("mark_source")
+    private Boolean markSource;
+    /**
+     * 群模版id，如配置了群模板id，则会忽略room_base_name/room_base_id这两个字段，以群模板配置为准
+     */
+    @SerializedName("room_template_id")
+    private Long roomTemplateId;
 
     /**
      * To json string.

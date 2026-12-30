@@ -20,6 +20,7 @@ import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.BeanUtils;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpExternalContactService;
@@ -928,6 +929,28 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     json.addProperty("config_id", configId);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_JOIN_WAY);
     return WxCpBaseResp.fromJson(this.mainService.post(url, json));
+  }
+
+  @Override
+  public WxCpGroupRoomTemplateListResult getRoomTemplateList(String cursor, Integer limit) throws WxErrorException {
+    if (limit != null && (limit < 1 || limit > 100)) {
+      throw new IllegalArgumentException("limit 必须在 1 到 100 之间");
+    }
+    JsonObject json = new JsonObject();
+    if (cursor != null) {
+      json.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    try {
+      final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_ROOM_TEMPLATE_LIST);
+      return WxCpGroupRoomTemplateListResult.fromJson(this.mainService.post(url, json.toString()));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

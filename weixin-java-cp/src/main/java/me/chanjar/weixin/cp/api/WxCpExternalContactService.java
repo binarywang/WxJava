@@ -242,6 +242,22 @@ public interface WxCpExternalContactService {
   WxCpBaseResp delJoinWay(String configId) throws WxErrorException;
 
   /**
+   * 批量获取企业已配置的群模板列表.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/externalcontact/groupchat/get_room_template_list?access_token=ACCESS_TOKEN">get_room_template_list</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/92229">客户群「加入群聊」管理</a></p>
+   *
+   * @param cursor 用于分页查询的游标，首次调用可传 null 或空字符串
+   * @param limit  返回的最大记录数，最大值 100，默认值 100，传 null 则由服务端按默认值处理
+   * @return 群模板列表与分页游标
+   * @throws IllegalArgumentException limit 超出 1~100 范围
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpGroupRoomTemplateListResult getRoomTemplateList(String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取群模板列表");
+  }
+
+  /**
    * 代开发应用external_userid转换
    * <pre>
    *
