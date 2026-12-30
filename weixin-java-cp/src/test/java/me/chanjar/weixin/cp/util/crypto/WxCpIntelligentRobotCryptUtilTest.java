@@ -74,4 +74,17 @@ public class WxCpIntelligentRobotCryptUtilTest {
     otherRobot.decrypt(encrypted.get("msg_signature").getAsString(), TIMESTAMP, NONCE,
       encrypted.get("encrypt").getAsString());
   }
+
+  @Test(expectedExceptions = WxRuntimeException.class)
+  public void decryptJsonShouldRejectMalformedJson() {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+    cryptUtil.decryptJson("sig", TIMESTAMP, NONCE, "{not-valid-json");
+  }
+
+  @Test(expectedExceptions = WxRuntimeException.class)
+  public void decryptShouldRejectWrongSignature() {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+    JsonObject encrypted = GsonParser.parse(cryptUtil.encryptPassiveReply("{\"msgtype\":\"text\"}", TIMESTAMP, NONCE));
+    cryptUtil.decrypt("wrong-signature", TIMESTAMP, NONCE, encrypted.get("encrypt").getAsString());
+  }
 }

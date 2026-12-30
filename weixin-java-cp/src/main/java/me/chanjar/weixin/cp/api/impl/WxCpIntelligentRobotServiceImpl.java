@@ -89,7 +89,11 @@ public class WxCpIntelligentRobotServiceImpl implements WxCpIntelligentRobotServ
                                                                    String encryptedJson, String token,
                                                                    String encodingAesKey, String aiBotId) {
     WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(token, encodingAesKey, aiBotId);
-    return parseCallbackMessage(cryptUtil.decryptJson(msgSignature, timestamp, nonce, encryptedJson));
+    try {
+      return parseCallbackMessage(cryptUtil.decryptJson(msgSignature, timestamp, nonce, encryptedJson));
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

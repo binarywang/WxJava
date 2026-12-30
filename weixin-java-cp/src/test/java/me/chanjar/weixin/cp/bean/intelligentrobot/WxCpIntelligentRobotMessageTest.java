@@ -140,6 +140,8 @@ public class WxCpIntelligentRobotMessageTest {
     assertEquals(message.getMsgType(), "text");
     assertNotNull(message.getText());
     assertEquals(message.getText().getContent(), "@robot hello");
+    assertFalse(message.toString().contains("@robot hello"));
+    assertFalse(message.toString().contains("https://example.com/reply"));
     assertNull(message.getMixed());
     assertNull(message.getStream());
   }
@@ -177,5 +179,7 @@ public class WxCpIntelligentRobotMessageTest {
     assertEquals(deserialized.getAiBotId(), "bot_2");
     assertEquals(deserialized.getFrom().getUserid(), "lisi");
     assertEquals(deserialized.getMixed().getMsgItem().size(), 2);
+    assertFalse(message.toString().contains("https://example.com/1.png"));
+    assertFalse(message.toString().contains("quoted"));
   }
 }

@@ -14,6 +14,7 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.UUID;
 
@@ -64,7 +65,12 @@ public class WxCpIntelligentRobotCryptUtil extends WxCryptUtil {
     String trimmed = encryptedBodyOrCipher.trim();
     String cipherText = trimmed;
     if (trimmed.startsWith("{")) {
-      JsonObject jsonObject = GsonParser.parse(trimmed);
+      final JsonObject jsonObject;
+      try {
+        jsonObject = GsonParser.parse(trimmed);
+      } catch (RuntimeException e) {
+        throw new WxRuntimeException("回调加密 JSON 格式非法");
+      }
       JsonElement encryptElement = jsonObject.get("encrypt");
       if (encryptElement == null || !encryptElement.isJsonPrimitive() || StringUtils.isBlank(encryptElement.getAsString())) {
         throw new WxRuntimeException("回调加密 JSON 缺少 encrypt 字段");
@@ -88,7 +94,9 @@ public class WxCpIntelligentRobotCryptUtil extends WxCryptUtil {
       throw new WxRuntimeException("加解密校验参数不能为空");
     }
     String signature = SHA1.gen(this.token, timestamp, nonce, encryptedContent);
-    if (!signature.equals(msgSignature)) {
+    if (!MessageDigest.isEqual(
+      signature.getBytes(StandardCharsets.UTF_8),
+      msgSignature.getBytes(StandardCharsets.UTF_8))) {
       throw new WxRuntimeException("加密消息签名校验失败");
     }
 
