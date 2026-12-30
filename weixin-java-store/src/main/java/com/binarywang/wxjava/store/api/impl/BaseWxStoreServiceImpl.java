@@ -199,6 +199,27 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
     }
   }
 
+  <T extends WxStoreBaseResponse> T postWithoutTokenSensitive(String uri, String body, Class<T> type)
+    throws WxErrorException {
+    WxStoreConfig cfg = this.getConfig();
+    String resolvedUrl = (cfg != null && StringUtils.isNotEmpty(cfg.getApiHostUrl()))
+      ? uri.replace("https://api.weixin.qq.com", cfg.getApiHostUrl()) : uri;
+    try {
+      String response = SimplePostRequestExecutor.create(this).execute(resolvedUrl, body, WxType.Channel);
+      T result = JsonUtils.decodeWithoutLog(response, type);
+      return result == null ? ResponseUtils.internalError(type) : result;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (IOException e) {
+      WxErrorException ex = new WxErrorException(new WxError(-1,
+        "Sensitive request failed (" + e.getClass().getName() + ")"));
+      ex.setStackTrace(e.getStackTrace());
+      throw ex;
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
   protected <T, E> T execute0(RequestExecutor<T, E> executor, String uri, E data, boolean printResult)
     throws WxErrorException {
     int retryTimes = 0;

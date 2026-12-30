@@ -2,6 +2,7 @@ package com.binarywang.wxjava.store.api.impl;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_API_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_QUOTA;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_QUOTA_BY_APPSECRET;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_QUOTA;
@@ -277,6 +278,25 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     }
     String body = JsonUtils.encode(Collections.singletonMap("appid", appid));
     return shopService.postSensitive(CLEAR_QUOTA, body, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse clearQuotaByAppSecret() throws WxErrorException {
+    String appid = shopService.getConfig() != null ? shopService.getConfig().getAppid() : null;
+    String secret = shopService.getConfig() != null ? shopService.getConfig().getSecret() : null;
+    return clearQuotaByAppSecret(appid, secret);
+  }
+
+  @Override
+  public WxStoreBaseResponse clearQuotaByAppSecret(String appid, String appsecret) throws WxErrorException {
+    if (StringUtils.isBlank(appid) || StringUtils.isBlank(appsecret)) {
+      throw new IllegalArgumentException("appid与appsecret不能为空");
+    }
+    Map<String, String> payload = new LinkedHashMap<>(2);
+    payload.put("appid", appid);
+    payload.put("appsecret", appsecret);
+    return shopService.postWithoutTokenSensitive(CLEAR_QUOTA_BY_APPSECRET,
+      JsonUtils.encode(payload), WxStoreBaseResponse.class);
   }
 
   @Override

@@ -54,6 +54,8 @@ public class WxStoreApiUrlConstants {
     String CLEAR_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/clear";
     /** 重置 API 调用次数。 */
     String CLEAR_QUOTA = "https://api.weixin.qq.com/cgi-bin/clear_quota";
+    /** 使用 AppSecret 重置 API 调用次数。 */
+    String CLEAR_QUOTA_BY_APPSECRET = "https://api.weixin.qq.com/cgi-bin/clear_quota/v2";
     /** 获取微信 API 服务器 IP。 */
     String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
 

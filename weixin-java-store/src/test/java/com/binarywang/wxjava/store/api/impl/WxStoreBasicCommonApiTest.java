@@ -12,6 +12,10 @@ import me.chanjar.weixin.common.util.http.RequestExecutor;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -124,5 +128,62 @@ public class WxStoreBasicCommonApiTest extends WxStoreJsonRequestTestSupport {
     verifyPost("/cgi-bin/clear_quota", "{\"appid\":\"wx448f04719cd48f69\"}");
 
     Assert.assertThrows(IllegalArgumentException.class, () -> service.getBasicService().clearQuota(" "));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testClearQuotaByAppSecretWithoutTokenAndSanitize() throws Exception {
+    final AtomicReference<String> capturedUri = new AtomicReference<>();
+    final AtomicReference<String> capturedBody = new AtomicReference<>();
+    com.sun.net.httpserver.HttpServer localServer =
+      com.sun.net.httpserver.HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    localServer.createContext("/", exchange -> {
+      try {
+        capturedUri.set(exchange.getRequestMethod() + " " + exchange.getRequestURI());
+        byte[] reqBytes = org.apache.commons.io.IOUtils.toByteArray(exchange.getRequestBody());
+        capturedBody.set(new String(reqBytes, StandardCharsets.UTF_8));
+        byte[] resp = "{\"errcode\":0,\"errmsg\":\"ok\"}".getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(200, resp.length);
+        exchange.getResponseBody().write(resp);
+      } finally {
+        exchange.close();
+      }
+    });
+    localServer.start();
+
+    try {
+      com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl cfg =
+        new com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl();
+      cfg.setApiHostUrl("http://127.0.0.1:" + localServer.getAddress().getPort());
+      cfg.setAppid("wx888888888888");
+      cfg.setSecret("my_secret_credential_123");
+      WxStoreServiceImpl localService = new WxStoreServiceImpl();
+      localService.setConfig(cfg);
+      try {
+        WxStoreBaseResponse res = localService.getBasicService().clearQuotaByAppSecret();
+        Assert.assertTrue(res.isSuccess());
+        Assert.assertEquals(capturedUri.get(), "POST /cgi-bin/clear_quota/v2");
+        Assert.assertEquals(capturedBody.get(),
+          "{\"appid\":\"wx888888888888\",\"appsecret\":\"my_secret_credential_123\"}");
+      } finally {
+        if (localService.getRequestHttpClient() != null) {
+          localService.getRequestHttpClient().close();
+        }
+      }
+    } finally {
+      localServer.stop(0);
+    }
+
+    Assert.assertThrows(IllegalArgumentException.class,
+      () -> service.getBasicService().clearQuotaByAppSecret("wx1", " "));
+    Assert.assertThrows(IllegalArgumentException.class,
+      () -> service.getBasicService().clearQuotaByAppSecret(" ", "sec"));
+
+    BaseWxStoreServiceImpl<?, ?> mockService = mock(BaseWxStoreServiceImpl.class);
+    when(mockService.postWithoutTokenSensitive(any(String.class), any(String.class), any(Class.class)))
+      .thenThrow(new WxErrorException(me.chanjar.weixin.common.error.WxError.builder()
+        .errorCode(40013).errorMsg("invalid").build()));
+    WxStoreBasicServiceImpl impl = new WxStoreBasicServiceImpl(mockService);
+    Assert.assertThrows(WxErrorException.class, () -> impl.clearQuotaByAppSecret("wx1", "sec1"));
   }
 }

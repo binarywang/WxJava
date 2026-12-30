@@ -264,6 +264,30 @@ public interface WxStoreBasicService {
   }
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_clearquotabyappsecret.html">使用 AppSecret 重置 API 调用次数</a>（使用当前配置的 AppID 与 Secret）.
+   *
+   * @return 操作结果
+   * @throws IllegalArgumentException 当前配置未设置 AppID 或 Secret 时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxStoreBaseResponse clearQuotaByAppSecret() throws WxErrorException {
+    throw new UnsupportedOperationException("clearQuotaByAppSecret is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_clearquotabyappsecret.html">使用 AppSecret 重置 API 调用次数</a>（无需 access_token）.
+   *
+   * @param appid     要被清空的账号 AppID
+   * @param appsecret 账号唯一凭证密钥 AppSecret
+   * @return 操作结果
+   * @throws IllegalArgumentException appid 或 appsecret 为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxStoreBaseResponse clearQuotaByAppSecret(String appid, String appsecret) throws WxErrorException {
+    throw new UnsupportedOperationException("clearQuotaByAppSecret is not implemented");
+  }
+
+  /**
    * 获取关联账号企微 id.
    * <p>
    * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wecom/api_shop_get_wecom_openid.html">获取关联账号企微id</a>
