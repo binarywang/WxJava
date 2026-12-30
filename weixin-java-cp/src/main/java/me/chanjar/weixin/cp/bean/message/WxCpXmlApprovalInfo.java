@@ -4,6 +4,9 @@ import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 import java.util.List;
@@ -231,6 +234,13 @@ public class WxCpXmlApprovalInfo implements Serializable {
 
   // 审批申请状态变化回调通知
   /**
+   * 审批编号（字符串类型，推荐使用此字段代替原有的 SpNo）.
+   */
+  @WxXmlAlias("SpNoStr")
+  @WxXmlCData
+  private String spNoStr;
+
+  /**
    * 审批编号
    */
   @WxXmlAlias("SpNo")
@@ -292,6 +302,12 @@ public class WxCpXmlApprovalInfo implements Serializable {
    */
   @WxXmlAlias("StatuChangeEvent")
   private Integer statusChangeEvent;
+
+  /**
+   * 新版审批流程列表（支持多审批节点/子节点/办理人节点）.
+   */
+  @WxXmlAlias("ProcessList")
+  private ProcessList processList;
 
   /**
    * 申请人信息
@@ -459,6 +475,118 @@ public class WxCpXmlApprovalInfo implements Serializable {
      * 备注人userid
      */
     @WxXmlAlias("UserId")
+    private String userId;
+  }
+
+  /**
+   * 审批流程列表.
+   */
+  @Getter
+  @Setter
+  @Accessors(chain = true)
+  @WxXmlAlias("ProcessList")
+  public static class ProcessList implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 流程节点列表.
+     */
+    @WxXmlImplicit(itemFieldName = "NodeList")
+    private List<ProcessNode> nodeList;
+  }
+
+  /**
+   * 审批流程节点.
+   */
+  @Getter
+  @Setter
+  @Accessors(chain = true)
+  @WxXmlAlias("NodeList")
+  public static class ProcessNode implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 节点类型：1-审批人 2-抄送人 3-办理人.
+     */
+    @WxXmlAlias("NodeType")
+    private Integer nodeType;
+
+    /**
+     * 节点状态：1-审批中；2-同意；3-驳回；4-转审；11-退回给指定审批人；12-加签；13-同意并加签；14-办理；15-转交.
+     */
+    @WxXmlAlias("SpStatus")
+    private Integer spStatus;
+
+    /**
+     * 多人办理方式：1-会签；2-或签；3-依次审批.
+     */
+    @WxXmlAlias("ApvRel")
+    private Integer apvRel;
+
+    /**
+     * 子节点列表.
+     */
+    @WxXmlImplicit(itemFieldName = "SubNodeList")
+    private List<ProcessSubNode> subNodeList;
+  }
+
+  /**
+   * 审批流程子节点.
+   */
+  @Getter
+  @Setter
+  @Accessors(chain = true)
+  @WxXmlAlias("SubNodeList")
+  public static class ProcessSubNode implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 处理人信息.
+     */
+    @WxXmlAlias("UserInfo")
+    private ProcessUserInfo userInfo;
+
+    /**
+     * 审批/办理意见.
+     */
+    @WxXmlAlias("Speech")
+    @WxXmlCData
+    private String speech;
+
+    /**
+     * 子节点状态：1-审批中；2-同意；3-驳回；4-转审；11-退回给指定审批人；12-加签；13-同意并加签；14-办理；15-转交.
+     */
+    @WxXmlAlias("SpYj")
+    private Integer spYj;
+
+    /**
+     * 操作时间（Unix 时间戳，单位秒）.
+     */
+    @WxXmlAlias("Sptime")
+    private Long sptime;
+
+    /**
+     * 备注意见附件 media_id 列表.
+     */
+    @WxXmlImplicit(itemFieldName = "MediaIds")
+    private List<String> mediaIds;
+  }
+
+  /**
+   * 流程子节点处理人信息.
+   */
+  @Getter
+  @Setter
+  @Accessors(chain = true)
+  @WxXmlAlias("UserInfo")
+  public static class ProcessUserInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 处理人 userid.
+     */
+    @WxXmlAlias("UserId")
+    @WxXmlCData
     private String userId;
   }
 
