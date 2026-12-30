@@ -741,4 +741,42 @@ public interface WxCpTpService {
   default WxCpBaseResp contactSyncSuccess(String contactSyncAccessToken) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持设置通讯录同步完成");
   }
+
+  /**
+   * 获取预授权码
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90601">获取预授权码</a>
+   *
+   * @return 预授权码信息
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpPreauthCode getPreAuthCode() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取预授权码");
+  }
+
+  /**
+   * 设置授权配置
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90602">设置授权配置</a>
+   *
+   * @param request 授权配置请求
+   * @return 响应结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp setSessionInfo(WxCpTpSetSessionInfoRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置授权配置");
+  }
+
+  /**
+   * 获取应用权限详情
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99052">获取应用权限详情</a>
+   *
+   * @param authCorpId 授权企业的corpid
+   * @return 应用权限详情
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAgentPermissions getAgentPermissions(String authCorpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取应用权限详情");
+  }
 }

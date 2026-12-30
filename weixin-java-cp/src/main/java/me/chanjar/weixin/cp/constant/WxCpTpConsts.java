@@ -114,7 +114,77 @@ public class WxCpTpConsts {
      */
     public static final String LICENSE_REFUND = "license_refund";
 
+    /**
+     * 授权组织架构权限通知.
+     */
+    public static final String CORP_ARCH_AUTH = "corp_arch_auth";
 
+    /**
+     * 获客助手权限确认事件.
+     */
+    public static final String APPROVE_SPECIAL_AUTH = "approve_special_auth";
+
+    /**
+     * 获客助手权限取消事件.
+     */
+    public static final String CANCEL_SPECIAL_AUTH = "cancel_special_auth";
+
+    /**
+     * 数据权限授权成功事件.
+     */
+    public static final String AUTH_DATA_PERMISSION = "auth_data_permission";
+
+    /**
+     * 数据权限即将到期事件.
+     */
+    public static final String EXPIRE_REMIND_DATA_PERMISSION = "expire_remind_data_permission";
+
+    /**
+     * 数据权限到期事件.
+     */
+    public static final String EXPIRE_DATA_PERMISSION = "expire_data_permission";
+
+    /**
+     * 数据权限取消授权事件.
+     */
+    public static final String CANCEL_DATA_PERMISSION = "cancel_data_permission";
+
+  }
+
+  /**
+   * 权限变更与数据权限事件中的 AuthType 取值常量.
+   */
+  @UtilityClass
+  public static class AuthType {
+    /**
+     * 获客助手权限.
+     */
+    public static final String CUSTOMER_ACQUISITION = "customer_acquisition";
+
+    /**
+     * 获客助手接口数据.
+     */
+    public static final String CUSTOMER_ACQUISITION_DATA = "customer_acquisition_data";
+
+    /**
+     * 获客组件接口数据.
+     */
+    public static final String CUSTOMER_ACQUISITION_COMP = "customer_acquisition_comp";
+
+    /**
+     * 数据专区·会话接口数据.
+     */
+    public static final String DATA_ZONE_CHAT = "data_zone_chat";
+
+    /**
+     * 数据专区·知识集接口数据.
+     */
+    public static final String DATA_ZONE_KNOWLEDGE = "data_zone_knowledge";
+
+    /**
+     * 数据专区·文档接口数据.
+     */
+    public static final String DATA_ZONE_DOCUMENT = "data_zone_document";
   }
 
 }

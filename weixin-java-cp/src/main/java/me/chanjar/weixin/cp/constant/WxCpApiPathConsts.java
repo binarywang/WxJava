@@ -1642,6 +1642,11 @@ public interface WxCpApiPathConsts {
     String CONTACT_SYNC_SUCCESS = "/cgi-bin/sync/contact_sync_success";
 
     /**
+     * 获取应用权限详情.
+     */
+    String GET_AGENT_PERMISSIONS = "/cgi-bin/agent/get_permissions";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";

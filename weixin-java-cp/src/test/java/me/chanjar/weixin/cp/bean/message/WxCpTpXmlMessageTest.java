@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.bean.message;
 
+import me.chanjar.weixin.cp.constant.WxCpTpConsts;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -282,5 +283,75 @@ public class WxCpTpXmlMessageTest {
     assertEquals(wxXmlMessage.getMsgId(), "1234567890123456");
     assertEquals(wxXmlMessage.getId(), "2");
 
+  }
+
+  /**
+   * 测试成员通知事件扩展字段及第三方授权、数据权限与客服组件授权回调 XML 解析.
+   */
+  @Test
+  public void testAuthAndContactExtendedXml() {
+    String contactXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>\n" +
+      "  <AuthCorpId><![CDATA[wxf8b4f85f3axxxxxx]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[change_contact]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "  <ChangeType><![CDATA[update_user]]></ChangeType>\n" +
+      "  <UserID><![CDATA[zhangsan]]></UserID>\n" +
+      "  <NewUserID><![CDATA[zhangsan_new]]></NewUserID>\n" +
+      "  <OpenUserId><![CDATA[woxxx]]></OpenUserId>\n" +
+      "  <DirectLeader><![CDATA[lisi,wangwu]]></DirectLeader>\n" +
+      "  <BizMail><![CDATA[zhangsan@qyycs2.wecom.work]]></BizMail>\n" +
+      "  <ExtAttr>\n" +
+      "    <Item>\n" +
+      "      <Name><![CDATA[爱好]]></Name>\n" +
+      "      <Type>0</Type>\n" +
+      "      <Text><Value><![CDATA[旅游]]></Value></Text>\n" +
+      "    </Item>\n" +
+      "    <Item>\n" +
+      "      <Name><![CDATA[主页]]></Name>\n" +
+      "      <Type>1</Type>\n" +
+      "      <Web><Title><![CDATA[企业微信]]></Title><Url><![CDATA[https://work.weixin.qq.com]]></Url></Web>\n" +
+      "    </Item>\n" +
+      "  </ExtAttr>\n" +
+      "</xml>";
+    WxCpTpXmlMessage contactMsg = WxCpTpXmlMessage.fromXml(contactXml);
+    assertEquals(contactMsg.getNewUserID(), "zhangsan_new");
+    assertEquals(contactMsg.getOpenUserId(), "woxxx");
+    assertEquals(contactMsg.getDirectLeader(), new String[]{"lisi", "wangwu"});
+    assertEquals(contactMsg.getBizMail(), "zhangsan@qyycs2.wecom.work");
+    assertNotNull(contactMsg.getExtAttr());
+    assertEquals(contactMsg.getExtAttr().getItems().size(), 2);
+    assertEquals(contactMsg.getExtAttr().getItems().get(0).getText().getValue(), "旅游");
+    assertEquals(contactMsg.getExtAttr().getItems().get(1).getWeb().getUrl(), "https://work.weixin.qq.com");
+
+    String dataPermXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>\n" +
+      "  <AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[auth_data_permission]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "  <AuthType><![CDATA[data_zone_chat]]></AuthType>\n" +
+      "</xml>";
+    WxCpTpXmlMessage dataPermMsg = WxCpTpXmlMessage.fromXml(dataPermXml);
+    assertEquals(dataPermMsg.getInfoType(), WxCpTpConsts.InfoType.AUTH_DATA_PERMISSION);
+    assertEquals(dataPermMsg.getAuthType(), WxCpTpConsts.AuthType.DATA_ZONE_CHAT);
+
+    String kfAuthXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[wxxxxxxx]]></SuiteId>\n" +
+      "  <AuthCode><![CDATA[AUTHCODE]]></AuthCode>\n" +
+      "  <InfoType><![CDATA[create_auth]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "  <State><![CDATA[STATE]]></State>\n" +
+      "  <ExtraInfo>\n" +
+      "    <AuthOpenKfIdList>\n" +
+      "      <OpenKfId><![CDATA[wk11111]]></OpenKfId>\n" +
+      "      <OpenKfId><![CDATA[wk22222]]></OpenKfId>\n" +
+      "    </AuthOpenKfIdList>\n" +
+      "  </ExtraInfo>\n" +
+      "</xml>";
+    WxCpTpXmlMessage kfAuthMsg = WxCpTpXmlMessage.fromXml(kfAuthXml);
+    assertNotNull(kfAuthMsg.getExtraInfo());
+    assertNotNull(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList());
+    assertEquals(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList().getOpenKfIdList().size(), 2);
+    assertEquals(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList().getOpenKfIdList().get(0), "wk11111");
   }
 }

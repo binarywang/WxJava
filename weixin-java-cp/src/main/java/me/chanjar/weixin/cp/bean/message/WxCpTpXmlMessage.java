@@ -2,7 +2,12 @@ package me.chanjar.weixin.cp.bean.message;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
+import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.util.XmlUtils;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
@@ -86,6 +91,40 @@ public class WxCpTpXmlMessage implements Serializable {
   @WxXmlAlias("UserID")
   @WxXmlCData
   protected String userID;
+
+  /**
+   * 变更后的新 UserID（更新成员事件）.
+   */
+  @WxXmlAlias("NewUserID")
+  @WxXmlCData
+  protected String newUserID;
+
+  /**
+   * 成员全局唯一 OpenUserId.
+   */
+  @WxXmlAlias("OpenUserId")
+  @WxXmlCData
+  protected String openUserId;
+
+  /**
+   * 直属上级 UserID 列表.
+   */
+  @WxXmlAlias("DirectLeader")
+  @WxXmlCData
+  protected String[] directLeader;
+
+  /**
+   * 企业邮箱.
+   */
+  @WxXmlAlias("BizMail")
+  @WxXmlCData
+  protected String bizMail;
+
+  /**
+   * 成员扩展属性.
+   */
+  @WxXmlAlias("ExtAttr")
+  protected ExtAttr extAttr;
 
   /**
    * The Department.
@@ -498,6 +537,19 @@ public class WxCpTpXmlMessage implements Serializable {
   private String newOrderId;
 
   /**
+   * 权限类型（获客助手权限变更、数据权限授权/到期事件）.
+   */
+  @WxXmlAlias("AuthType")
+  @WxXmlCData
+  private String authType;
+
+  /**
+   * 授权事件额外信息（如微信客服组件授权的客服账号列表）.
+   */
+  @WxXmlAlias("ExtraInfo")
+  private ExtraInfo extraInfo;
+
+  /**
    * The type Contact sync.
    */
   @Data
@@ -751,6 +803,121 @@ public class WxCpTpXmlMessage implements Serializable {
       @WxXmlAlias("ItemImage")
       protected String itemImage;
     }
+  }
+
+  /**
+   * 成员通知事件扩展属性.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("ExtAttr")
+  public static class ExtAttr implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 扩展属性项列表.
+     */
+    @WxXmlImplicit(itemFieldName = "Item")
+    private List<Item> items;
+
+    /**
+     * 扩展属性项.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @WxXmlAlias("Item")
+    public static class Item implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      @WxXmlAlias("Name")
+      @WxXmlCData
+      private String name;
+
+      @WxXmlAlias("Type")
+      private Integer type;
+
+      @WxXmlAlias("Text")
+      private Text text;
+
+      @WxXmlAlias("Web")
+      private Web web;
+    }
+
+    /**
+     * 文本类型扩展属性.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @WxXmlAlias("Text")
+    public static class Text implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      @WxXmlAlias("Value")
+      @WxXmlCData
+      private String value;
+    }
+
+    /**
+     * 网页类型扩展属性.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @WxXmlAlias("Web")
+    public static class Web implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      @WxXmlAlias("Title")
+      @WxXmlCData
+      private String title;
+
+      @WxXmlAlias("Url")
+      @WxXmlCData
+      private String url;
+    }
+  }
+
+  /**
+   * 授权通知事件额外信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("ExtraInfo")
+  public static class ExtraInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 微信客服组件本次授权的客服账号列表.
+     */
+    @WxXmlAlias("AuthOpenKfIdList")
+    private AuthOpenKfIdList authOpenKfIdList;
+  }
+
+  /**
+   * 授权的客服账号列表.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("AuthOpenKfIdList")
+  public static class AuthOpenKfIdList implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 客服账号 OpenKfId 列表.
+     */
+    @WxXmlImplicit(itemFieldName = "OpenKfId")
+    private List<String> openKfIdList;
   }
 
 

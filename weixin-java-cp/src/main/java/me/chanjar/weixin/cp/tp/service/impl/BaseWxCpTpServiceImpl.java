@@ -941,4 +941,34 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     String result = get(url, null, true);
     return WxCpBaseResp.fromJson(result);
   }
+
+  @Override
+  public WxCpTpPreauthCode getPreAuthCode() throws WxErrorException {
+    String result = get(configStorage.getApiUrl(GET_PREAUTH_CODE), null);
+    return WxCpTpPreauthCode.fromJson(result);
+  }
+
+  @Override
+  public WxCpBaseResp setSessionInfo(WxCpTpSetSessionInfoRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getPreAuthCode()) || request.getSessionInfo() == null) {
+      throw new IllegalArgumentException("request、preAuthCode 和 sessionInfo 不能为空");
+    }
+    String result = post(configStorage.getApiUrl(SET_SESSION_INFO), request.toJson());
+    return WxCpBaseResp.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpAgentPermissions getAgentPermissions(String authCorpId) throws WxErrorException {
+    if (StringUtils.isBlank(authCorpId)) {
+      throw new IllegalArgumentException("authCorpId 不能为空");
+    }
+    String accessToken = configStorage.getAccessToken(authCorpId);
+    if (StringUtils.isBlank(accessToken)) {
+      throw new WxErrorException("授权企业 access_token 不能为空");
+    }
+    String url = configStorage.getApiUrl(GET_AGENT_PERMISSIONS)
+      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(accessToken);
+    String result = post(url, "{}", true);
+    return WxCpTpAgentPermissions.fromJson(result);
+  }
 }
