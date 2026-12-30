@@ -343,4 +343,47 @@ public class WxMaConstants {
     public static final int PUBLISH_SUCCESSFUL = 2;//  2-发布成功
     public static final int PUBLISH_FAILED = 3;//3-发布失败
   }
+
+  /**
+   * 小程序消息推送事件类型常量.
+   */
+  @UtilityClass
+  public static final class EventType {
+    /** 授权用户资料变更. */
+    public static final String USER_INFO_MODIFIED = "user_info_modified";
+    /** 授权用户资料撤回. */
+    public static final String USER_AUTHORIZATION_REVOKE = "user_authorization_revoke";
+    /** 授权用户完成注销. */
+    public static final String USER_AUTHORIZATION_CANCELLATION = "user_authorization_cancellation";
+    /** 小程序违规处罚信息通知. */
+    public static final String WXA_PUNISH_EVENT = "wxa_punish_event";
+    /** 评价管理差评通知事件. */
+    public static final String WXA_COMMENT_BAD_SCORE = "wxa_comment_bad_score";
+    /** 物流助手-物流公司侧：取消订单事件. */
+    public static final String CANCEL_WAYBILL = "cancel_waybill";
+    /** 物流助手-物流公司侧：审核商户事件. */
+    public static final String CHECK_BIZ = "check_biz";
+    /** 物流助手-物流公司侧：请求下单事件. */
+    public static final String ADD_WAYBILL = "add_waybill";
+    /** 物流助手-物流公司侧：查询商户余额事件. */
+    public static final String GET_QUOTA = "get_quota";
+    /** 物流助手-物流公司侧：查询订单状态事件. */
+    public static final String WAYBILL_NOTIFY_QUERY = "waybill_notify_query";
+    /** 物流助手-运单轨迹更新事件. */
+    public static final String ADD_EXPRESS_PATH = "add_express_path";
+    /** 物流助手-商家侧：绑定商户审核结果更新事件. */
+    public static final String UPDATE_BUSINESS_BIND_RESULT = "update_business_bind_result";
+    /** 物流助手-商家侧：无忧退理赔结果推送事件. */
+    public static final String WXAINSURANCE_CLAIM_RESULT = "wxainsurance_claim_result";
+    /** 即时配送：配送单配送状态更新通知事件. */
+    public static final String UPDATE_WAYBILL_STATUS = "update_waybill_status";
+    /** 娱乐微短剧：媒资上传完成事件. */
+    public static final String SECVOD_UPLOAD_EVENT = "secvod_upload_event";
+    /** 娱乐微短剧：审核状态事件. */
+    public static final String SECVOD_AUDIT_EVENT = "secvod_audit_event";
+    /** 直播长期订阅：长期订阅状态通知. */
+    public static final String WXALIVE_FOLLOW_NOTIFY = "wxalive_follow_notify";
+    /** 直播长期订阅：长期订阅群发结果通知. */
+    public static final String WXALIVE_PUSH_MESSAGE_NOTIFY = "wxalive_push_message_notify";
+  }
 }

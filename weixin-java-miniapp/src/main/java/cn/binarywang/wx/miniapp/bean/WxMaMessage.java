@@ -3,6 +3,16 @@ package cn.binarywang.wx.miniapp.bean;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
+import me.chanjar.weixin.common.util.xml.WxXmlReader;
+import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryAgent;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressAction;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventCargo;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventContact;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventInsured;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventService;
+import cn.binarywang.wx.miniapp.bean.live.WxMaLiveFollowNotify;
+import cn.binarywang.wx.miniapp.bean.live.WxMaLivePushMessageNotify;
+import cn.binarywang.wx.miniapp.bean.vod.WxMaVodAuditEvent;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayAppleSubscriptionInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayGoodsInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayTeamInfo;
@@ -11,19 +21,40 @@ import cn.binarywang.wx.miniapp.config.WxMaConfig;
 import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import cn.binarywang.wx.miniapp.util.xml.XStreamTransformer;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.TypeAdapter;
+import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
+import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.JsonWriter;
+import java.util.ArrayList;
+import java.util.Collections;
 import lombok.Data;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.XmlUtils;
+import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Serializable;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import javax.xml.XMLConstants;
+import javax.xml.transform.OutputKeys;
+import javax.xml.transform.Transformer;
+import javax.xml.transform.TransformerException;
+import javax.xml.transform.TransformerFactory;
+import javax.xml.transform.dom.DOMSource;
+import javax.xml.transform.stream.StreamResult;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
@@ -654,6 +685,387 @@ public class WxMaMessage implements Serializable {
   @WxXmlAlias("AppleSubscriptionInfo")
   private WxMaXPayAppleSubscriptionInfo appleSubscriptionInfo;
 
+  // wxa_punish_event 小程序违规处罚信息通知字段
+
+  /** 事件类型（wxa_punish_event）. */
+  @SerializedName("event_type")
+  @WxXmlAlias("event_type")
+  private Integer eventType;
+
+  /** 违规处罚 ID（wxa_punish_event）. */
+  @SerializedName("punish_id")
+  @WxXmlAlias("punish_id")
+  @WxXmlCData
+  private String punishId;
+
+  /** 违规时间，Unix 时间戳（wxa_punish_event）. */
+  @SerializedName("punish_time")
+  @WxXmlAlias("punish_time")
+  private Long punishTime;
+
+  /** 违规原因（wxa_punish_event）. */
+  @SerializedName("illegal_reason")
+  @WxXmlAlias("illegal_reason")
+  @WxXmlCData
+  private String illegalReason;
+
+  /** 违规内容列表（wxa_punish_event，兼容单字符串或字符串数组）. */
+  @SerializedName("illegal_content")
+  @WxXmlAlias("illegal_content")
+  @WxXmlImplicit
+  @JsonAdapter(FlexibleStringListAdapter.class)
+  private List<String> illegalContent;
+
+  /** 违反规则名称（wxa_punish_event）. */
+  @SerializedName("rule_name")
+  @WxXmlAlias("rule_name")
+  @WxXmlCData
+  private String ruleName;
+
+  /** 违反规则链接（wxa_punish_event）. */
+  @SerializedName("rule_url")
+  @WxXmlAlias("rule_url")
+  @WxXmlCData
+  private String ruleUrl;
+
+  /** 违规申诉及整改指引链接（wxa_punish_event）. */
+  @SerializedName("adjust_guide_url")
+  @WxXmlAlias("adjust_guide_url")
+  @WxXmlCData
+  private String adjustGuideUrl;
+
+  /** 违规处罚详情原始 JSON 字符串（wxa_punish_event，避免与内容安全 detail 数组冲突）. */
+  private transient String punishDetailJson;
+
+  /** 违规处罚详情结构化对象（wxa_punish_event）. */
+  private transient WxMaPunishDetail punishDetail;
+
+  // 物流助手公司侧/商家侧及即时配送推送事件字段
+
+  /** 订单 ID（cancel_waybill / add_waybill / add_express_path）. */
+  @SerializedName(value = "OrderID", alternate = {"OrderId"})
+  @WxXmlAlias(value = "OrderID", alternate = "OrderId")
+  @WxXmlCData
+  private String orderId;
+
+  /** 商户 ID（cancel_waybill / check_biz / add_waybill / get_quota）. */
+  @SerializedName("BizID")
+  @WxXmlAlias("BizID")
+  @WxXmlCData
+  private String bizId;
+
+  /** 商户密码（cancel_waybill / check_biz / add_waybill / get_quota）. */
+  @SerializedName("BizPwd")
+  @WxXmlAlias("BizPwd")
+  @WxXmlCData
+  private String bizPwd;
+
+  /** 商户小程序 AppID（cancel_waybill / check_biz / add_waybill / get_quota）. */
+  @SerializedName("ShopAppID")
+  @WxXmlAlias("ShopAppID")
+  @WxXmlCData
+  private String shopAppId;
+
+  /** 运单 ID（cancel_waybill / add_waybill / add_express_path / waybill_notify_query）. */
+  @SerializedName(value = "WayBillID", alternate = {"WayBillId", "WaybillId"})
+  @WxXmlAlias(value = "WayBillID", alternate = "WayBillId")
+  @WxXmlCData
+  private String wayBillId;
+
+  /** 商户名称（check_biz）. */
+  @SerializedName("ShopName")
+  @WxXmlAlias("ShopName")
+  @WxXmlCData
+  private String shopName;
+
+  /** 商户联系电话（check_biz）. */
+  @SerializedName("ShopTelphone")
+  @WxXmlAlias("ShopTelphone")
+  @WxXmlCData
+  private String shopTelphone;
+
+  /** 商户联系人姓名（check_biz）. */
+  @SerializedName("ShopContact")
+  @WxXmlAlias("ShopContact")
+  @WxXmlCData
+  private String shopContact;
+
+  /** 预开通的服务类型名称（check_biz）. */
+  @SerializedName("ServiceName")
+  @WxXmlAlias("ServiceName")
+  @WxXmlCData
+  private String expressServiceName;
+
+  /** 商户发货省份（check_biz）. */
+  @SerializedName("SenderProvince")
+  @WxXmlAlias("SenderProvince")
+  @WxXmlCData
+  private String senderProvince;
+
+  /** 商户发货城市（check_biz）. */
+  @SerializedName("SenderCity")
+  @WxXmlAlias("SenderCity")
+  @WxXmlCData
+  private String senderCity;
+
+  /** 商户发货区域（check_biz）. */
+  @SerializedName("SenderArea")
+  @WxXmlAlias("SenderArea")
+  @WxXmlCData
+  private String senderArea;
+
+  /** 商户发货地址（check_biz）. */
+  @SerializedName("SenderAddress")
+  @WxXmlAlias("SenderAddress")
+  @WxXmlCData
+  private String senderAddress;
+
+  /** 订单 Token（add_waybill）. */
+  @SerializedName("Token")
+  @WxXmlAlias("Token")
+  @WxXmlCData
+  private String expressToken;
+
+  /** 快递备注（add_waybill）. */
+  @SerializedName("Remark")
+  @WxXmlAlias("Remark")
+  @WxXmlCData
+  private String remark;
+
+  /** 发件人信息（add_waybill）. */
+  @SerializedName("Sender")
+  @WxXmlAlias("Sender")
+  private WxMaExpressEventContact sender;
+
+  /** 收件人信息（add_waybill）. */
+  @SerializedName("Receiver")
+  @WxXmlAlias("Receiver")
+  private WxMaExpressEventContact receiver;
+
+  /** 包裹信息（add_waybill）. */
+  @SerializedName("Cargo")
+  @WxXmlAlias("Cargo")
+  private WxMaExpressEventCargo cargo;
+
+  /** 保价信息（add_waybill）. */
+  @SerializedName("Insured")
+  @WxXmlAlias("Insured")
+  private WxMaExpressEventInsured insured;
+
+  /** 服务类型（add_waybill）. */
+  @SerializedName("Service")
+  @WxXmlAlias("Service")
+  private WxMaExpressEventService expressService;
+
+  /** 寄件人手机号（waybill_notify_query）. */
+  @SerializedName("SenderPhone")
+  @WxXmlAlias("SenderPhone")
+  @WxXmlCData
+  private String senderPhone;
+
+  /** 收件人手机号（waybill_notify_query）. */
+  @SerializedName("ReceiverPhone")
+  @WxXmlAlias("ReceiverPhone")
+  @WxXmlCData
+  private String receiverPhone;
+
+  /** 快递公司 ID（add_express_path）. */
+  @SerializedName("DeliveryID")
+  @WxXmlAlias("DeliveryID")
+  @WxXmlCData
+  private String deliveryIdUpper;
+
+  /** 轨迹版本号（add_express_path）. */
+  @SerializedName("Version")
+  @WxXmlAlias("Version")
+  private Integer expressVersion;
+
+  /** 轨迹节点数（add_express_path）. */
+  @SerializedName("Count")
+  @WxXmlAlias("Count")
+  private Integer expressActionCount;
+
+  /** 轨迹列表（add_express_path）. */
+  @SerializedName("Actions")
+  @WxXmlAlias("Actions")
+  @WxXmlImplicit
+  private List<WxMaExpressAction> actions;
+
+  /** 错误码（update_business_bind_result）. */
+  @SerializedName("errcode")
+  @WxXmlAlias("errcode")
+  private Integer errcode;
+
+  /** 错误描述（update_business_bind_result）. */
+  @SerializedName("errmsg")
+  @WxXmlAlias("errmsg")
+  @WxXmlCData
+  private String errmsg;
+
+  /** 快递公司 ID（update_business_bind_result）. */
+  @SerializedName("delivery_id")
+  @WxXmlAlias("delivery_id")
+  @WxXmlCData
+  private String deliveryId;
+
+  /** 商户 ID（update_business_bind_result）. */
+  @SerializedName("biz_id")
+  @WxXmlAlias("biz_id")
+  @WxXmlCData
+  private String bizIdLower;
+
+  /** 事件复合节点（wxainsurance_claim_result / secvod_upload_event）. */
+  @SerializedName("upload_event")
+  @WxXmlAlias("upload_event")
+  private WxMaUploadEvent uploadEvent;
+
+  /** 支付单号（wxainsurance_claim_result 扁平字段）. */
+  @SerializedName("OrderNo")
+  @WxXmlAlias("OrderNo")
+  @WxXmlCData
+  private String orderNo;
+
+  /** 保单状态：5-理赔成功，6-理赔失败（wxainsurance_claim_result 扁平字段）. */
+  @SerializedName("Status")
+  @WxXmlAlias("Status")
+  private Integer insuranceStatus;
+
+  /** 理赔成功时间戳（wxainsurance_claim_result 扁平字段）. */
+  @SerializedName("FinishTime")
+  @WxXmlAlias("FinishTime")
+  private Long finishTime;
+
+  /** 理赔失败原因（wxainsurance_claim_result 扁平字段）. */
+  @SerializedName("PayFailReason")
+  @WxXmlAlias("PayFailReason")
+  @WxXmlCData
+  private String payFailReason;
+
+  /** 配送公司分配的商家 id（update_waybill_status）. */
+  @SerializedName("shopid")
+  @WxXmlAlias("shopid")
+  @WxXmlCData
+  private String shopid;
+
+  /** 商户订单 ID（update_waybill_status）. */
+  @SerializedName("shop_order_id")
+  @WxXmlAlias("shop_order_id")
+  @WxXmlCData
+  private String shopOrderId;
+
+  /** 商家门店编号（update_waybill_status）. */
+  @SerializedName("shop_no")
+  @WxXmlAlias("shop_no")
+  @WxXmlCData
+  private String shopNo;
+
+  /** 配送单 id（update_waybill_status）. */
+  @SerializedName("waybill_id")
+  @WxXmlAlias("waybill_id")
+  @WxXmlCData
+  private String deliveryWaybillId;
+
+  /** 状态变更时间，Unix 时间戳（update_waybill_status）. */
+  @SerializedName("action_time")
+  @WxXmlAlias("action_time")
+  private Long actionTime;
+
+  /** 配送状态（update_waybill_status）. */
+  @SerializedName("order_status")
+  @WxXmlAlias("order_status")
+  private Integer orderStatus;
+
+  /** 附加信息（update_waybill_status）. */
+  @SerializedName("action_msg")
+  @WxXmlAlias("action_msg")
+  @WxXmlCData
+  private String actionMsg;
+
+  /** 骑手信息（update_waybill_status）. */
+  @SerializedName("agent")
+  @WxXmlAlias("agent")
+  private WxMaDeliveryAgent agent;
+
+  // 微短剧媒资审核与直播长期订阅推送事件字段
+
+  /** 短剧媒资审核状态事件内容（secvod_audit_event）. */
+  @SerializedName("audit_event")
+  @WxXmlAlias("audit_event")
+  private WxMaVodAuditEvent auditEvent;
+
+  /** 直播长期订阅状态通知复合节点（wxalive_follow_notify）. */
+  @SerializedName("FollowNotify")
+  @WxXmlAlias("FollowNotify")
+  private WxMaLiveFollowNotify followNotify;
+
+  /** 直播长期订阅群发结果通知复合节点（wxalive_push_message_notify）. */
+  @SerializedName("PushMessageApiNotify")
+  @WxXmlAlias("PushMessageApiNotify")
+  private WxMaLivePushMessageNotify pushMessageApiNotify;
+
+  /** 房间号（wxalive_follow_notify / wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("room_id")
+  @WxXmlAlias("room_id")
+  private Long roomId;
+
+  /** 订阅者 openid（wxalive_follow_notify 扁平字段）. */
+  @SerializedName("user_openid")
+  @WxXmlAlias("user_openid")
+  @WxXmlCData
+  private String userOpenidLower;
+
+  /** 订阅时间戳（wxalive_follow_notify 扁平字段）. */
+  @SerializedName("time")
+  @WxXmlAlias("time")
+  private Long followTime;
+
+  /** 直播间状态（wxalive_follow_notify 扁平字段）. */
+  @SerializedName("live_status")
+  @WxXmlAlias("live_status")
+  private Integer liveStatus;
+
+  /** 订阅行为（wxalive_follow_notify 扁平字段）. */
+  @SerializedName("action")
+  @WxXmlAlias("action")
+  @WxXmlCData
+  private String followAction;
+
+  /** 群发消息标识 ID（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("message_id")
+  @WxXmlAlias("message_id")
+  @WxXmlCData
+  private String liveMessageId;
+
+  /** 群发总数（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("total_count")
+  @WxXmlAlias("total_count")
+  private Long totalCount;
+
+  /** 群发成功数量（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("success_count")
+  @WxXmlAlias("success_count")
+  private Long successCount;
+
+  /** openid 错误数量（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("openid_error_count")
+  @WxXmlAlias("openid_error_count")
+  private Long openidErrorCount;
+
+  /** 用户未关注出错数量（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("relation_error_count")
+  @WxXmlAlias("relation_error_count")
+  private Long relationErrorCount;
+
+  /** 用户接收超限出错数量（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("user_recv_limit_count")
+  @WxXmlAlias("user_recv_limit_count")
+  private Long userRecvLimitCount;
+
+  /** 其他错误数量（wxalive_push_message_notify 扁平字段）. */
+  @SerializedName("internal_error_count")
+  @WxXmlAlias("internal_error_count")
+  private Long internalErrorCount;
+
   /**
    * 不要直接使用这个字段，
    * 这个字段只是为了适配 SubscribeMsgPopupEvent SubscribeMsgChangeEvent SubscribeMsgSentEvent
@@ -680,9 +1092,72 @@ public class WxMaMessage implements Serializable {
   private WxMaSubscribeMsgEvent.WxMaSubscribeMsgEventJson uselessMsg;
 
   public static WxMaMessage fromXml(String xml) {
-    WxMaMessage message = XStreamTransformer.fromXml(WxMaMessage.class, xml);
-    message.setAllFieldsMap(XmlUtils.xml2Map(xml));
+    Map<String, Object> fieldsMap = XmlUtils.xml2Map(xml);
+    String xmlForMapper = xml;
+    String punishDetailJson = null;
+    Object detailRaw = fieldsMap == null ? null : fieldsMap.get("detail");
+    if (detailRaw instanceof String) {
+      String detailText = ((String) detailRaw).trim();
+      if (detailText.startsWith("{")) {
+        punishDetailJson = detailText;
+        xmlForMapper = stripPlainTextJsonDetail(xml);
+      }
+    }
+    WxMaMessage message = XStreamTransformer.fromXml(WxMaMessage.class, xmlForMapper);
+    message.setAllFieldsMap(fieldsMap);
+    if (punishDetailJson != null) {
+      message.setPunishDetailJson(punishDetailJson);
+      message.setPunishDetail(WxMaPunishDetail.fromJson(punishDetailJson));
+    }
+    if (message.getWayBillId() == null && fieldsMap != null && fieldsMap.get("WaybillId") != null) {
+      message.setWayBillId(String.valueOf(fieldsMap.get("WaybillId")));
+    }
     return message;
+  }
+
+  private static String stripPlainTextJsonDetail(String xml) {
+    Document doc = WxXmlReader.read(xml);
+    Element root = doc.getDocumentElement();
+    if (root == null) {
+      return xml;
+    }
+    boolean removed = false;
+    Node child = root.getFirstChild();
+    while (child != null) {
+      Node next = child.getNextSibling();
+      if (child.getNodeType() == Node.ELEMENT_NODE
+          && "detail".equals(child.getNodeName())
+          && !hasElementChild(child)
+          && child.getTextContent() != null
+          && child.getTextContent().trim().startsWith("{")) {
+        root.removeChild(child);
+        removed = true;
+      }
+      child = next;
+    }
+    if (!removed) {
+      return xml;
+    }
+    try {
+      TransformerFactory factory = TransformerFactory.newInstance();
+      factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+      Transformer transformer = factory.newTransformer();
+      transformer.setOutputProperty(OutputKeys.OMIT_XML_DECLARATION, "yes");
+      StringWriter writer = new StringWriter();
+      transformer.transform(new DOMSource(doc), new StreamResult(writer));
+      return writer.toString();
+    } catch (TransformerException e) {
+      throw new WxRuntimeException(e);
+    }
+  }
+
+  private static boolean hasElementChild(Node node) {
+    for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+      if (child.getNodeType() == Node.ELEMENT_NODE) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @Deprecated
@@ -719,7 +1194,19 @@ public class WxMaMessage implements Serializable {
   }
 
   public static WxMaMessage fromJson(String json) {
-    WxMaMessage message =  WxMaGsonBuilder.create().fromJson(json, WxMaMessage.class);
+    JsonObject root = GsonParser.parse(json);
+    String punishDetailJson = null;
+    if (root.has("detail") && root.get("detail").isJsonPrimitive()) {
+      JsonElement detailEl = root.remove("detail");
+      if (detailEl.getAsJsonPrimitive().isString()) {
+        punishDetailJson = detailEl.getAsString();
+      }
+    }
+    WxMaMessage message = WxMaGsonBuilder.create().fromJson(root, WxMaMessage.class);
+    if (punishDetailJson != null) {
+      message.setPunishDetailJson(punishDetailJson);
+      message.setPunishDetail(WxMaPunishDetail.fromJson(punishDetailJson));
+    }
     // 在这里处理 event的json格式时候的 list 问题，让json和xml的程序接口可以保持一致， 详见 uselessMsg 字段的注释
     if (message.getUselessMsg() != null) {
       if (StringUtils.equals(message.getEvent(), "subscribe_msg_popup_event")) {
@@ -811,6 +1298,51 @@ public class WxMaMessage implements Serializable {
 
   public void setAppId(String appId) {
     this.appId = appId;
+  }
+
+  /**
+   * 兼容字符串与字符串数组的 Gson 适配器.
+   */
+  public static class FlexibleStringListAdapter extends TypeAdapter<List<String>> {
+    @Override
+    public void write(JsonWriter out, List<String> value) throws IOException {
+      if (value == null) {
+        out.nullValue();
+        return;
+      }
+      out.beginArray();
+      for (String item : value) {
+        out.value(item);
+      }
+      out.endArray();
+    }
+
+    @Override
+    public List<String> read(JsonReader in) throws IOException {
+      JsonToken token = in.peek();
+      if (token == JsonToken.NULL) {
+        in.nextNull();
+        return null;
+      }
+      if (token == JsonToken.STRING) {
+        return Collections.singletonList(in.nextString());
+      }
+      if (token == JsonToken.BEGIN_ARRAY) {
+        List<String> list = new ArrayList<>();
+        in.beginArray();
+        while (in.hasNext()) {
+          if (in.peek() == JsonToken.NULL) {
+            in.nextNull();
+          } else {
+            list.add(in.nextString());
+          }
+        }
+        in.endArray();
+        return list;
+      }
+      in.skipValue();
+      return null;
+    }
   }
 
 }

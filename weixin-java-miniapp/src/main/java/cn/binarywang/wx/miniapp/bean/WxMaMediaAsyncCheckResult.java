@@ -4,8 +4,10 @@ import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 import java.util.List;
@@ -40,6 +42,8 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
    */
   @Data
   @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
   @WxXmlAlias("result")
   public static class ResultBean implements Serializable {
     /**
@@ -54,6 +58,14 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
     @WxXmlAlias("label")
     @WxXmlCData
     private String label;
+
+    /**
+     * 差评通知事件中的评价 ID（wxa_comment_bad_score）.
+     */
+    @SerializedName("comment_id")
+    @WxXmlAlias("comment_id")
+    @WxXmlCData
+    private String commentId;
   }
 
   /**
@@ -61,6 +73,8 @@ public class WxMaMediaAsyncCheckResult implements Serializable {
    */
   @Data
   @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
   @WxXmlAlias("detail")
   public static class DetailBean implements Serializable {
     /**

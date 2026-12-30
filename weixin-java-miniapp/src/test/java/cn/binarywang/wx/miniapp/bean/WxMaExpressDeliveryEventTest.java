@@ -1,0 +1,222 @@
+package cn.binarywang.wx.miniapp.bean;
+
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+
+import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryWaybillStatusResponse;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressProviderEventResponse;
+import cn.binarywang.wx.miniapp.constant.WxMaConstants;
+import java.util.Collections;
+import org.testng.annotations.Test;
+
+/** 物流助手与即时配送推送事件单元测试. */
+public class WxMaExpressDeliveryEventTest {
+
+  @Test
+  public void testCancelWaybillAndResponse() {
+    String xml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_abcdefg]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[oABCD]]></FromUserName>\n"
+        + "  <CreateTime>1533042556</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[cancel_waybill]]></Event>\n"
+        + "  <BizID><![CDATA[xyz]]></BizID>\n"
+        + "  <BizPwd><![CDATA[pwd-secret]]></BizPwd>\n"
+        + "  <ShopAppID><![CDATA[wxABCD]]></ShopAppID>\n"
+        + "  <OrderID><![CDATA[ord-001]]></OrderID>\n"
+        + "  <WayBillID><![CDATA[wb-001]]></WayBillID>\n"
+        + "</xml>";
+    WxMaMessage msg = WxMaMessage.fromXml(xml);
+    assertEquals(msg.getEvent(), WxMaConstants.EventType.CANCEL_WAYBILL);
+    assertEquals(msg.getBizId(), "xyz");
+    assertEquals(msg.getBizPwd(), "pwd-secret");
+    assertEquals(msg.getShopAppId(), "wxABCD");
+    assertEquals(msg.getOrderId(), "ord-001");
+    assertEquals(msg.getWayBillId(), "wb-001");
+
+    WxMaExpressProviderEventResponse resp = new WxMaExpressProviderEventResponse()
+        .setToUserName(msg.getFromUser())
+        .setFromUserName(msg.getToUser())
+        .setCreateTime(1533042556L)
+        .setEvent(WxMaConstants.EventType.CANCEL_WAYBILL)
+        .setBizId("xyz")
+        .setOrderId("ord-001")
+        .setWayBillId("wb-001")
+        .setResultCode(0)
+        .setResultMsg("success");
+    assertTrue(resp.toXml().contains("<ResultCode>0</ResultCode>"));
+    assertTrue(resp.toJson().contains("\"ResultCode\":0"));
+    assertFalse(resp.toString().contains("ord-001"));
+  }
+
+  @Test
+  public void testCheckBizAndGetQuota() {
+    String checkBizJson = "{\"ToUserName\":\"gh_abcdefg\",\"FromUserName\":\"oABCD\","
+        + "\"CreateTime\":1533042556,\"MsgType\":\"event\",\"Event\":\"check_biz\","
+        + "\"BizID\":\"xyz\",\"BizPwd\":\"pwd-123\",\"ShopAppID\":\"wxABCD\","
+        + "\"ShopName\":\"测试商户\",\"ShopTelphone\":\"13800000000\",\"ShopContact\":\"张三\","
+        + "\"ServiceName\":\"标准快递\",\"SenderProvince\":\"广东省\",\"SenderCity\":\"广州市\","
+        + "\"SenderArea\":\"海珠区\",\"SenderAddress\":\"新港中路397号\"}";
+    WxMaMessage checkMsg = WxMaMessage.fromJson(checkBizJson);
+    assertEquals(checkMsg.getEvent(), WxMaConstants.EventType.CHECK_BIZ);
+    assertEquals(checkMsg.getShopName(), "测试商户");
+    assertEquals(checkMsg.getShopTelphone(), "13800000000");
+    assertEquals(checkMsg.getShopContact(), "张三");
+    assertEquals(checkMsg.getExpressServiceName(), "标准快递");
+    assertEquals(checkMsg.getSenderProvince(), "广东省");
+    assertEquals(checkMsg.getSenderCity(), "广州市");
+    assertEquals(checkMsg.getSenderArea(), "海珠区");
+    assertEquals(checkMsg.getSenderAddress(), "新港中路397号");
+
+    String quotaXml = "<xml><ToUserName><![CDATA[gh_abcdefg]]></ToUserName>"
+        + "<FromUserName><![CDATA[oABCD]]></FromUserName><CreateTime>1533042556</CreateTime>"
+        + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[get_quota]]></Event>"
+        + "<BizID><![CDATA[xyz]]></BizID><BizPwd><![CDATA[pwd-123]]></BizPwd>"
+        + "<ShopAppID><![CDATA[wxABCD]]></ShopAppID></xml>";
+    WxMaMessage quotaMsg = WxMaMessage.fromXml(quotaXml);
+    assertEquals(quotaMsg.getEvent(), WxMaConstants.EventType.GET_QUOTA);
+    assertEquals(quotaMsg.getBizId(), "xyz");
+    WxMaExpressProviderEventResponse quotaResp = new WxMaExpressProviderEventResponse()
+        .setEvent(WxMaConstants.EventType.GET_QUOTA)
+        .setBizId("xyz")
+        .setResultCode(0)
+        .setResultMsg("success")
+        .setQuota(500L);
+    assertTrue(quotaResp.toXml().contains("<Quota>500</Quota>"));
+  }
+
+  @Test
+  public void testAddWaybillXml() {
+    String xml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_abcdefg]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[oABCD]]></FromUserName>\n"
+        + "  <CreateTime>1533042556</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[add_waybill]]></Event>\n"
+        + "  <Token>tok-1</Token>\n"
+        + "  <OrderID><![CDATA[ord-add-1]]></OrderID>\n"
+        + "  <BizID><![CDATA[xyz]]></BizID>\n"
+        + "  <BizPwd><![CDATA[pwd-1]]></BizPwd>\n"
+        + "  <ShopAppID><![CDATA[wxABCD]]></ShopAppID>\n"
+        + "  <WayBillID><![CDATA[123456789]]></WayBillID>\n"
+        + "  <Remark><![CDATA[易碎物品]]></Remark>\n"
+        + "  <Sender><Name><![CDATA[发件人甲]]></Name><Mobile><![CDATA[13811112222]]></Mobile></Sender>\n"
+        + "  <Receiver><Name><![CDATA[收件人乙]]></Name><Mobile><![CDATA[13933334444]]></Mobile></Receiver>\n"
+        + "  <Cargo><Weight>1.2</Weight><Count>1</Count>"
+        + "<DetailList><Name><![CDATA[测试商品]]></Name><Count>1</Count></DetailList></Cargo>\n"
+        + "  <Insured><UseInsured>1</UseInsured><InsuredValue>10000</InsuredValue></Insured>\n"
+        + "  <Service><ServiceType>0</ServiceType><ServiceName><![CDATA[标准快递]]></ServiceName></Service>\n"
+        + "</xml>";
+    WxMaMessage msg = WxMaMessage.fromXml(xml);
+    assertEquals(msg.getEvent(), WxMaConstants.EventType.ADD_WAYBILL);
+    assertEquals(msg.getExpressToken(), "tok-1");
+    assertEquals(msg.getRemark(), "易碎物品");
+    assertEquals(msg.getSender().getName(), "发件人甲");
+    assertEquals(msg.getSender().getMobile(), "13811112222");
+    assertEquals(msg.getReceiver().getName(), "收件人乙");
+    assertEquals(msg.getCargo().getWeight(), Double.valueOf(1.2));
+    assertEquals(msg.getCargo().getDetailList().get(0).getName(), "测试商品");
+    assertEquals(msg.getInsured().getUseInsured(), Integer.valueOf(1));
+    assertEquals(msg.getInsured().getInsuredValue(), Long.valueOf(10000L));
+    assertEquals(msg.getExpressService().getServiceName(), "标准快递");
+    assertFalse(msg.getSender().toString().contains("13811112222"));
+    assertFalse(msg.getReceiver().toString().contains("13933334444"));
+  }
+
+  @Test
+  public void testWaybillNotifyQueryAndAddExpressPath() {
+    String queryXml = "<xml><ToUserName>gh_1</ToUserName><FromUserName>o_1</FromUserName>"
+        + "<MsgType>event</MsgType><Event>waybill_notify_query</Event>"
+        + "<CreateTime>1600152165</CreateTime><WaybillId>557007127498128</WaybillId>"
+        + "<SenderPhone>13763357711</SenderPhone><ReceiverPhone>13763357722</ReceiverPhone></xml>";
+    WxMaMessage queryMsg = WxMaMessage.fromXml(queryXml);
+    assertEquals(queryMsg.getEvent(), WxMaConstants.EventType.WAYBILL_NOTIFY_QUERY);
+    assertEquals(queryMsg.getWayBillId(), "557007127498128");
+    assertEquals(queryMsg.getSenderPhone(), "13763357711");
+    assertEquals(queryMsg.getReceiverPhone(), "13763357722");
+
+    WxMaExpressProviderEventResponse queryResp = new WxMaExpressProviderEventResponse()
+        .setEvent(WxMaConstants.EventType.WAYBILL_NOTIFY_QUERY)
+        .setResultCode(0)
+        .setResultMsg("OK")
+        .setWaybillCreateTime(1600000000L)
+        .setPath(Collections.singletonList(
+            new WxMaExpressProviderEventResponse.WaybillPathItem()
+                .setActionType(300001)
+                .setActionTime(1600000000L)
+                .setActionMsg("派送中")
+                .setDeliveryCourierName("张三")
+                .setDeliveryCourierPhone("13900001111")));
+    String respXml = queryResp.toXml();
+    assertTrue(respXml.contains("<WaybillCreateTime>1600000000</WaybillCreateTime>"));
+    assertTrue(respXml.contains("<ActionType>300001</ActionType>"));
+    assertFalse(queryResp.getPath().get(0).toString().contains("13900001111"));
+
+    String pathJson = "{\"ToUserName\":\"toUser\",\"FromUserName\":\"fromUser\","
+        + "\"CreateTime\":1546924844,\"MsgType\":\"event\",\"Event\":\"add_express_path\","
+        + "\"DeliveryID\":\"SF\",\"WayBillId\":\"wb-path-1\",\"OrderId\":\"ord-path-1\","
+        + "\"Version\":2,\"Count\":1,\"Actions\":[{\"ActionTime\":1546924840,"
+        + "\"ActionType\":100001,\"ActionMsg\":\"已揽件\"}]}";
+    WxMaMessage pathMsg = WxMaMessage.fromJson(pathJson);
+    assertEquals(pathMsg.getEvent(), WxMaConstants.EventType.ADD_EXPRESS_PATH);
+    assertEquals(pathMsg.getDeliveryIdUpper(), "SF");
+    assertEquals(pathMsg.getWayBillId(), "wb-path-1");
+    assertEquals(pathMsg.getOrderId(), "ord-path-1");
+    assertEquals(pathMsg.getExpressVersion(), Integer.valueOf(2));
+    assertEquals(pathMsg.getActions().get(0).getActionMsg(), "已揽件");
+  }
+
+  @Test
+  public void testMerchantExpressEventsAndUpdateWaybillStatus() {
+    String bindXml = "<xml><ToUserName><![CDATA[toUser]]></ToUserName>"
+        + "<FromUserName><![CDATA[fromUser]]></FromUserName><CreateTime>1546924844</CreateTime>"
+        + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[update_business_bind_result]]></Event>"
+        + "<errcode>0</errcode><errmsg><![CDATA[ok]]></errmsg>"
+        + "<delivery_id><![CDATA[EMS]]></delivery_id><biz_id><![CDATA[1234567]]></biz_id></xml>";
+    WxMaMessage bindMsg = WxMaMessage.fromXml(bindXml);
+    assertEquals(bindMsg.getEvent(), WxMaConstants.EventType.UPDATE_BUSINESS_BIND_RESULT);
+    assertEquals(bindMsg.getErrcode(), Integer.valueOf(0));
+    assertEquals(bindMsg.getDeliveryId(), "EMS");
+    assertEquals(bindMsg.getBizIdLower(), "1234567");
+
+    String claimXml = "<xml><ToUserName>gh_abcdefg</ToUserName><FromUserName>oABCD</FromUserName>"
+        + "<CreateTime>1234455555</CreateTime><MsgType>event</MsgType>"
+        + "<Event>wxainsurance_claim_result</Event>"
+        + "<upload_event><OrderNo><![CDATA[42000021662024]]></OrderNo><Status>5</Status>"
+        + "<FinishTime>1234455555</FinishTime></upload_event></xml>";
+    WxMaMessage claimMsg = WxMaMessage.fromXml(claimXml);
+    assertEquals(claimMsg.getEvent(), WxMaConstants.EventType.WXAINSURANCE_CLAIM_RESULT);
+    assertNotNull(claimMsg.getUploadEvent());
+    assertEquals(claimMsg.getUploadEvent().getOrderNo(), "42000021662024");
+    assertEquals(claimMsg.getUploadEvent().getStatus(), Integer.valueOf(5));
+    assertFalse(claimMsg.getUploadEvent().toString().contains("42000021662024"));
+
+    String deliveryJson = "{\"ToUserName\":\"toUser\",\"FromUserName\":\"fromUser\","
+        + "\"CreateTime\":1546924844,\"MsgType\":\"event\",\"Event\":\"update_waybill_status\","
+        + "\"shopid\":\"shop-1\",\"shop_order_id\":\"sord-1\",\"waybill_id\":\"dwb-1\","
+        + "\"action_time\":1546924844,\"order_status\":102,\"action_msg\":\"已接单\","
+        + "\"shop_no\":\"no-1\",\"agent\":{\"name\":\"骑手张\",\"phone\":\"13899990000\",\"reach_time\":1546926000}}";
+    WxMaMessage deliveryMsg = WxMaMessage.fromJson(deliveryJson);
+    assertEquals(deliveryMsg.getEvent(), WxMaConstants.EventType.UPDATE_WAYBILL_STATUS);
+    assertEquals(deliveryMsg.getShopid(), "shop-1");
+    assertEquals(deliveryMsg.getShopOrderId(), "sord-1");
+    assertEquals(deliveryMsg.getDeliveryWaybillId(), "dwb-1");
+    assertEquals(deliveryMsg.getOrderStatus(), Integer.valueOf(102));
+    assertEquals(deliveryMsg.getAgent().getName(), "骑手张");
+    assertEquals(deliveryMsg.getAgent().getPhone(), "13899990000");
+    assertEquals(deliveryMsg.getAgent().getReachTime(), Long.valueOf(1546926000L));
+    assertFalse(deliveryMsg.getAgent().toString().contains("13899990000"));
+
+    WxMaDeliveryWaybillStatusResponse deliveryResp = new WxMaDeliveryWaybillStatusResponse()
+        .setToUserName("fromUser")
+        .setFromUserName("toUser")
+        .setCreateTime(1546924844L)
+        .setResultCode(0)
+        .setResultMsg("ok");
+    assertTrue(deliveryResp.toJson().contains("\"resultcode\":0"));
+    assertTrue(deliveryResp.toXml().contains("<resultcode>0</resultcode>"));
+    assertFalse(deliveryResp.toString().contains("fromUser"));
+  }
+}

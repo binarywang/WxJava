@@ -11,6 +11,8 @@ import org.testng.annotations.Test;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -18,7 +20,9 @@ import static org.assertj.core.api.Assertions.as;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNull;
 
 /**
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
@@ -643,5 +647,205 @@ public class WxMaMessageTest {
     assertEquals(msg.getPCount(), "1");
     assertEquals(msg.getRefundRequestReason(), "不喜欢");
     assertEquals(msg.getProvideStatus(), "1");
+  }
+
+  @Test
+  public void testUserAuthorizationRevokeEvents() {
+    String xml = "<xml>\n" +
+      "  <ToUserName><![CDATA[gh_870882ca4b1]]></ToUserName>\n" +
+      "  <FromUserName><![CDATA[owAqB1v0ahK_Xlc7GshIDdf2yf7E]]></FromUserName>\n" +
+      "  <CreateTime>1626857200</CreateTime>\n" +
+      "  <MsgType><![CDATA[event]]></MsgType>\n" +
+      "  <Event><![CDATA[user_authorization_revoke]]></Event>\n" +
+      "  <OpenID><![CDATA[owAqB1nqaOYYWl0Ng484G2z5NIwU]]></OpenID>\n" +
+      "  <AppID><![CDATA[wx13974bf780d3dc89]]></AppID>\n" +
+      "  <RevokeInfo><![CDATA[1]]></RevokeInfo>\n" +
+      "  <PluginID><![CDATA[wx13974bf780d3dc89]]></PluginID>\n" +
+      "  <OpenPID><![CDATA[G7esq5NVzP76HIHoB95t4CVBP6to]]></OpenPID>\n" +
+      "</xml>";
+
+    WxMaMessage xmlMsg = WxMaMessage.fromXml(xml);
+    assertEquals(xmlMsg.getEvent(), WxConsts.EventType.USER_AUTHORIZATION_REVOKE);
+    assertEquals(xmlMsg.getEvent(), WxMaConstants.EventType.USER_AUTHORIZATION_REVOKE);
+    assertEquals(xmlMsg.getOpenId(), "owAqB1nqaOYYWl0Ng484G2z5NIwU");
+    assertEquals(xmlMsg.getAppID(), "wx13974bf780d3dc89");
+    assertEquals(xmlMsg.getRevokeInfo(), "1");
+    assertEquals(xmlMsg.getPluginId(), "wx13974bf780d3dc89");
+    assertEquals(xmlMsg.getOpenPid(), "G7esq5NVzP76HIHoB95t4CVBP6to");
+
+    String json = "{\"ToUserName\":\"gh_870882ca4b1\",\"FromUserName\":\"fromUser\","
+      + "\"CreateTime\":1627359464,\"MsgType\":\"event\",\"Event\":\"user_authorization_cancellation\","
+      + "\"OpenID\":\"u-open-1\",\"AppID\":\"wx13974bf780d3dc89\",\"RevokeInfo\":\"6\"}";
+    WxMaMessage jsonMsg = WxMaMessage.fromJson(json);
+    assertEquals(jsonMsg.getEvent(), WxMaConstants.EventType.USER_AUTHORIZATION_CANCELLATION);
+    assertEquals(jsonMsg.getOpenId(), "u-open-1");
+    assertEquals(jsonMsg.getRevokeInfo(), "6");
+    assertEquals(WxMaConstants.EventType.USER_INFO_MODIFIED, "user_info_modified");
+  }
+
+  @Test
+  public void testWxaPunishEventFromJson() {
+    String jsonWarn = "{\n" +
+      "  \"ToUserName\": \"gh_1d6c1222test\",\n" +
+      "  \"FromUserName\": \"oyeHc4i5LqBbWLVTfnhf-3TZ4BNk\",\n" +
+      "  \"CreateTime\": 1699803867,\n" +
+      "  \"MsgType\": \"event\",\n" +
+      "  \"Event\": \"wxa_punish_event\",\n" +
+      "  \"punish_id\": \"649557\",\n" +
+      "  \"appid\": \"wx54a8eaa26606test\",\n" +
+      "  \"punish_time\": 1699803865,\n" +
+      "  \"illegal_reason\": \"存在诱导分享行为\",\n" +
+      "  \"illegal_content\": [\"违规内容测试\"],\n" +
+      "  \"detail\": \"{\\\"warned_type\\\":2,\\\"rectify_deadline\\\":1699796571,"
+      + "\\\"warned_function_names\\\":[\\\"分享朋友圈\\\"],\\\"warned_ban_days\\\":[1]}\",\n" +
+      "  \"rule_url\": \"https://developers.weixin.qq.com/miniprogram/product/index.html\",\n" +
+      "  \"rule_name\": \"《微信小程序平台运营规范》\",\n" +
+      "  \"adjust_guide_url\": \"https://mp.weixin.qq.com/s/test\",\n" +
+      "  \"event_type\": 1\n" +
+      "}";
+
+    WxMaMessage msg = WxMaMessage.fromJson(jsonWarn);
+    assertEquals(msg.getEvent(), WxMaConstants.EventType.WXA_PUNISH_EVENT);
+    assertEquals(msg.getEventType(), Integer.valueOf(1));
+    assertEquals(msg.getPunishId(), "649557");
+    assertEquals(msg.getAppid(), "wx54a8eaa26606test");
+    assertEquals(msg.getPunishTime(), Long.valueOf(1699803865L));
+    assertEquals(msg.getIllegalReason(), "存在诱导分享行为");
+    assertEquals(msg.getIllegalContent(), Collections.singletonList("违规内容测试"));
+    assertNull(msg.getDetail());
+    assertNotNull(msg.getPunishDetail());
+    assertEquals(msg.getPunishDetail().getWarnedType(), Integer.valueOf(2));
+    assertEquals(msg.getPunishDetail().getWarnedFunctionNames(), Collections.singletonList("分享朋友圈"));
+    assertEquals(msg.getPunishDetail().getWarnedBanDays(), Collections.singletonList(1));
+    assertFalse(msg.getPunishDetail().toString().contains("分享朋友圈"));
+
+    String jsonBan = "{\"MsgType\":\"event\",\"Event\":\"wxa_punish_event\",\"event_type\":4,"
+      + "\"punish_id\":\"649558\",\"detail\":\"{\\\"banned_days\\\":7}\"}";
+    WxMaMessage banMsg = WxMaMessage.fromJson(jsonBan);
+    assertEquals(banMsg.getPunishDetail().getBannedDays(), Arrays.asList(7));
+
+    String jsonPath = "{\"MsgType\":\"event\",\"Event\":\"wxa_punish_event\",\"event_type\":5,"
+      + "\"detail\":\"{\\\"path\\\":\\\"pages/illegal/index\\\"}\"}";
+    WxMaMessage pathMsg = WxMaMessage.fromJson(jsonPath);
+    assertEquals(pathMsg.getPunishDetail().getPath(), "pages/illegal/index");
+  }
+
+  @Test
+  public void testWxaCommentBadScoreEvent() {
+    String json = "{\n" +
+      "  \"ToUserName\": \"gh_abcdefg\",\n" +
+      "  \"FromUserName\": \"oABCD\",\n" +
+      "  \"CreateTime\": 1704038400,\n" +
+      "  \"MsgType\": \"event\",\n" +
+      "  \"Event\": \"wxa_comment_bad_score\",\n" +
+      "  \"result\": {\"comment_id\": \"2272502024443330610\"}\n" +
+      "}";
+    WxMaMessage jsonMsg = WxMaMessage.fromJson(json);
+    assertEquals(jsonMsg.getEvent(), WxMaConstants.EventType.WXA_COMMENT_BAD_SCORE);
+    assertNotNull(jsonMsg.getResult());
+    assertEquals(jsonMsg.getResult().getCommentId(), "2272502024443330610");
+
+    String xml = "<xml>\n" +
+      "  <ToUserName><![CDATA[gh_abcdefg]]></ToUserName>\n" +
+      "  <FromUserName><![CDATA[oABCD]]></FromUserName>\n" +
+      "  <CreateTime>1704038400</CreateTime>\n" +
+      "  <MsgType><![CDATA[event]]></MsgType>\n" +
+      "  <Event><![CDATA[wxa_comment_bad_score]]></Event>\n" +
+      "  <result><comment_id>2272502024443330610</comment_id></result>\n" +
+      "</xml>";
+    WxMaMessage xmlMsg = WxMaMessage.fromXml(xml);
+    assertEquals(xmlMsg.getEvent(), WxMaConstants.EventType.WXA_COMMENT_BAD_SCORE);
+    assertNotNull(xmlMsg.getResult());
+    assertEquals(xmlMsg.getResult().getCommentId(), "2272502024443330610");
+  }
+
+  @Test
+  public void testWxaPunishEventFromXmlAndMediaCheckAsyncRegression() {
+    String detailJson = "{\"warned_type\":2,\"rectify_deadline\":1699796571,"
+      + "\"warned_function_names\":[\"分享朋友圈\"],\"warned_ban_days\":[1]}";
+    String xml = "<xml>\n" +
+      "  <ToUserName><![CDATA[gh_1d6c1222test]]></ToUserName>\n" +
+      "  <FromUserName><![CDATA[oyeHc4i5LqBbWLVTfnhf-3TZ4BNk]]></FromUserName>\n" +
+      "  <CreateTime>1699803867</CreateTime>\n" +
+      "  <MsgType><![CDATA[event]]></MsgType>\n" +
+      "  <Event><![CDATA[wxa_punish_event]]></Event>\n" +
+      "  <punish_id><![CDATA[649557]]></punish_id>\n" +
+      "  <appid><![CDATA[wx54a8eaa26606test]]></appid>\n" +
+      "  <punish_time>1699803865</punish_time>\n" +
+      "  <illegal_reason><![CDATA[存在诱导分享行为]]></illegal_reason>\n" +
+      "  <illegal_content><![CDATA[违规内容1]]></illegal_content>\n" +
+      "  <illegal_content><![CDATA[违规内容2]]></illegal_content>\n" +
+      "  <detail><![CDATA[" + detailJson + "]]></detail>\n" +
+      "  <rule_url><![CDATA[https://developers.weixin.qq.com/miniprogram/product/index.html]]></rule_url>\n" +
+      "  <rule_name><![CDATA[《微信小程序平台运营规范》]]></rule_name>\n" +
+      "  <adjust_guide_url><![CDATA[https://mp.weixin.qq.com/s/test]]></adjust_guide_url>\n" +
+      "  <event_type>1</event_type>\n" +
+      "</xml>";
+
+    WxMaMessage msg = WxMaMessage.fromXml(xml);
+    assertEquals(msg.getEvent(), WxMaConstants.EventType.WXA_PUNISH_EVENT);
+    assertEquals(msg.getEventType(), Integer.valueOf(1));
+    assertEquals(msg.getPunishId(), "649557");
+    assertEquals(msg.getAppid(), "wx54a8eaa26606test");
+    assertEquals(msg.getPunishTime(), Long.valueOf(1699803865L));
+    assertEquals(msg.getIllegalReason(), "存在诱导分享行为");
+    assertEquals(msg.getIllegalContent(), Arrays.asList("违规内容1", "违规内容2"));
+    assertNull(msg.getDetail());
+    assertEquals(msg.getPunishDetailJson(), detailJson);
+    assertNotNull(msg.getPunishDetail());
+    assertEquals(msg.getPunishDetail().getWarnedType(), Integer.valueOf(2));
+    assertEquals(msg.getPunishDetail().getWarnedFunctionNames(), Collections.singletonList("分享朋友圈"));
+    assertEquals(msg.getPunishDetail().getWarnedBanDays(), Collections.singletonList(1));
+    assertEquals(msg.getAllFieldsMap().get("detail"), detailJson);
+
+    // 验证加密 XML 推送走 fromEncryptedXml -> fromXml 行为一致
+    WxMaDefaultConfigImpl config = buildMessagePushConfig();
+    String encrypt = new WxMaCryptUtils(config).encrypt("1234567890abcdef", xml);
+    String timestamp = "1699803867";
+    String nonce = "nonce123";
+    String msgSignature = SHA1.gen(config.getToken(), timestamp, nonce, encrypt);
+    String encryptedXml = "<xml><Encrypt><![CDATA[" + encrypt + "]]></Encrypt></xml>";
+    WxMaMessage encryptedMsg = WxMaMessage.fromEncryptedXml(
+      encryptedXml, config, timestamp, nonce, msgSignature);
+    assertEquals(encryptedMsg.getIllegalContent(), Arrays.asList("违规内容1", "违规内容2"));
+    assertNull(encryptedMsg.getDetail());
+    assertEquals(encryptedMsg.getPunishDetailJson(), detailJson);
+    assertNotNull(encryptedMsg.getPunishDetail());
+    assertEquals(encryptedMsg.getPunishDetail().getWarnedType(), Integer.valueOf(2));
+
+    // 回归校验：wxa_media_check 嵌套 <detail> 子元素结构 XML 不受影响
+    String mediaCheckXml = "<xml>\n" +
+      "  <ToUserName><![CDATA[gh_123456]]></ToUserName>\n" +
+      "  <FromUserName><![CDATA[oABCD]]></FromUserName>\n" +
+      "  <CreateTime>1631100000</CreateTime>\n" +
+      "  <MsgType><![CDATA[event]]></MsgType>\n" +
+      "  <Event><![CDATA[wxa_media_check]]></Event>\n" +
+      "  <appid><![CDATA[wx123456]]></appid>\n" +
+      "  <trace_id><![CDATA[trace_001]]></trace_id>\n" +
+      "  <result>\n" +
+      "    <suggest><![CDATA[risky]]></suggest>\n" +
+      "    <label><![CDATA[20001]]></label>\n" +
+      "  </result>\n" +
+      "  <detail>\n" +
+      "    <strategy><![CDATA[content_model]]></strategy>\n" +
+      "    <errcode>0</errcode>\n" +
+      "    <suggest><![CDATA[risky]]></suggest>\n" +
+      "    <label>20006</label>\n" +
+      "    <prob>90</prob>\n" +
+      "  </detail>\n" +
+      "</xml>";
+    WxMaMessage mediaCheckMsg = WxMaMessage.fromXml(mediaCheckXml);
+    assertEquals(mediaCheckMsg.getEvent(), "wxa_media_check");
+    assertNull(mediaCheckMsg.getPunishDetailJson());
+    assertNull(mediaCheckMsg.getPunishDetail());
+    assertNotNull(mediaCheckMsg.getResult());
+    assertEquals(mediaCheckMsg.getResult().getSuggest(), "risky");
+    assertNotNull(mediaCheckMsg.getDetail());
+    assertEquals(mediaCheckMsg.getDetail().size(), 1);
+    assertEquals(mediaCheckMsg.getDetail().get(0).getStrategy(), "content_model");
+    assertEquals(mediaCheckMsg.getDetail().get(0).getErrcode(), Integer.valueOf(0));
+    assertEquals(mediaCheckMsg.getDetail().get(0).getSuggest(), "risky");
+    assertEquals(mediaCheckMsg.getDetail().get(0).getLabel(), "20006");
+    assertEquals(mediaCheckMsg.getDetail().get(0).getProb(), Integer.valueOf(90));
   }
 }
