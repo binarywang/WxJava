@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.notify;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -15,7 +18,10 @@ import java.util.List;
  *
  * @author thinsstar
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"rawData"})
 @NoArgsConstructor
 public class CombineNotifyResult implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -28,7 +34,10 @@ public class CombineNotifyResult implements Serializable {
    */
   private DecryptNotifyResult result;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"combinePayerInfo"})
   @NoArgsConstructor
   public static class DecryptNotifyResult implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -111,7 +120,10 @@ public class CombineNotifyResult implements Serializable {
     private CombinePayerInfo combinePayerInfo;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -131,7 +143,10 @@ public class CombineNotifyResult implements Serializable {
     private String deviceId;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"bankType"})
   @NoArgsConstructor
   public static class SubOrders implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -304,7 +319,10 @@ public class CombineNotifyResult implements Serializable {
     private List<PromotionDetail> promotionDetail;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid"})
   @NoArgsConstructor
   public static class CombinePayerInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -323,7 +341,10 @@ public class CombineNotifyResult implements Serializable {
     private String openid;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -379,9 +400,26 @@ public class CombineNotifyResult implements Serializable {
      */
     @SerializedName(value = "payer_currency")
     private String payerCurrency;
+    /**
+     * <pre>
+     * 字段名：结算汇率
+     * 变量名：settlement_rate
+     * 是否必填：否
+     * 类型：int
+     * 描述：
+     *  即标价币种和结算币种的汇率，例如美元（USD）与人民币（CNY）之间的汇率为 6.5 时，汇率值为 650000000
+     *  （汇率值是汇率乘以 10 的 8 次方），标价币种和商品单商户号的结算币种不一致时才返回。
+     *  示例值：650000000
+     * </pre>
+     */
+    @SerializedName(value = "settlement_rate")
+    private Integer settlementRate;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class PromotionDetail implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -531,7 +569,10 @@ public class CombineNotifyResult implements Serializable {
     private List<GoodsDetail> goodsDetail;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
     private static final long serialVersionUID = 1L;
