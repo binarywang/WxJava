@@ -1,24 +1,37 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.transfer.PreTransferWithAuthorizationRequest;
 import com.github.binarywang.wxpay.bean.transfer.PreTransferWithAuthorizationResult;
 import com.github.binarywang.wxpay.bean.transfer.TransferBillsAfterAuthorizationRequest;
 import com.github.binarywang.wxpay.bean.transfer.TransferBillsAfterAuthorizationResult;
+import com.github.binarywang.wxpay.bean.transfer.TransferBillsNotifyResult;
 import com.github.binarywang.wxpay.bean.transfer.TransferBillsRequest;
 import com.github.binarywang.wxpay.bean.transfer.TransferBillsResult;
 import com.github.binarywang.wxpay.bean.transfer.UserAuthorizationNotifyResult;
 import com.github.binarywang.wxpay.bean.transfer.UserConfirmAuthorizationRequest;
 import com.github.binarywang.wxpay.bean.transfer.UserConfirmAuthorizationResult;
+import com.github.binarywang.wxpay.config.WxPayConfig;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.auth.PublicCertificateVerifier;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.util.Base64;
 
 @Test
 public class TransferUserAuthorizationApiCompatibilityTest {
@@ -296,6 +309,144 @@ public class TransferUserAuthorizationApiCompatibilityTest {
     Assert.assertEquals(result.getResult().getAuthorizationId(), "201202504101000123456789012");
     Assert.assertEquals(result.getResult().getState(), "TAKING_EFFECT");
     Assert.assertEquals(result.getResult().getAuthorizeTime(), "2015-05-20T13:29:35.120+08:00");
+  }
+
+  /**
+   * 验证商家转账回调与免确认收款授权关闭回调的真签名验签、GCM解密、新增字段映射及脱敏.
+   */
+  public void shouldVerifyDecryptTransferBillsAndAuthorizationCloseNotifications() throws Exception {
+    String publicKeyId = "PUB_KEY_ID_TRANSFER_TEST";
+    String apiV3Key = "0123456789abcdef0123456789abcdef";
+    KeyPair wechatPayPair = generateRsaKeyPair();
+    KeyPair wrongPair = generateRsaKeyPair();
+
+    JsonObject billPlain = new JsonObject();
+    billPlain.addProperty("mch_id", "1900001109");
+    billPlain.addProperty("out_bill_no", "plfk2020042013");
+    billPlain.addProperty("transfer_bill_no", "1330000071100999991182020050700019480001");
+    billPlain.addProperty("state", "SUCCESS");
+    billPlain.addProperty("transfer_amount", 2000);
+    billPlain.addProperty("openid", "transfer_openid_secret");
+    billPlain.addProperty("create_time", "2015-05-20T13:29:35+08:00");
+    billPlain.addProperty("update_time", "2023-08-15T20:33:22+08:00");
+    billPlain.addProperty("payment_method_type", "CFT");
+
+    String nonce = "123456789012";
+    String aad = "mch_payment";
+    String billCipher = encryptAesGcm(billPlain.toString(), aad, nonce, apiV3Key);
+    String billBody = buildNotifyJson("MCHTRANSFER.BILL.FINISHED", billCipher, nonce, aad);
+    SignatureHeader billHeader = signNotify(billBody, wechatPayPair.getPrivate(), publicKeyId);
+    SignatureHeader badBillHeader = signNotify(billBody, wrongPair.getPrivate(), publicKeyId);
+
+    JsonObject closeInfo = new JsonObject();
+    closeInfo.addProperty("close_time", "2025-05-20T14:00:00+08:00");
+    closeInfo.addProperty("close_reason", "USER_CLOSE");
+
+    JsonObject authPlain = new JsonObject();
+    authPlain.addProperty("out_authorization_no", "auth2020042013");
+    authPlain.addProperty("appid", "102022609");
+    authPlain.addProperty("openid", "auth_openid_secret");
+    authPlain.addProperty("user_display_name", "auth_nickname_secret");
+    authPlain.addProperty("authorization_id", "201202504101000123456789012");
+    authPlain.addProperty("state", "CLOSED");
+    authPlain.addProperty("authorize_time", "2015-05-20T13:29:35.120+08:00");
+    authPlain.add("close_info", closeInfo);
+
+    String authCipher = encryptAesGcm(authPlain.toString(), aad, nonce, apiV3Key);
+    String authBody = buildNotifyJson("MCHTRANSFER.AUTHORIZATION.CLOSED", authCipher, nonce, aad);
+    SignatureHeader authHeader = signNotify(authBody, wechatPayPair.getPrivate(), publicKeyId);
+
+    for (WxPayService service : new WxPayService[]{
+      new WxPayServiceApacheHttpImpl(),
+      new WxPayServiceHttpComponentsImpl()
+    }) {
+      WxPayConfig config = new WxPayConfig();
+      config.setApiV3Key(apiV3Key);
+      config.setPublicKeyId(publicKeyId);
+      config.setVerifier(new PublicCertificateVerifier(wechatPayPair.getPublic(), publicKeyId));
+      service.setConfig(config);
+
+      TransferBillsNotifyResult billResult = service.getTransferService()
+        .parseTransferBillsNotifyResult(billBody, billHeader);
+      Assert.assertNotNull(billResult.getResult());
+      Assert.assertEquals(billResult.getResult().getPaymentMethodType(), "CFT");
+      Assert.assertEquals(billResult.getResult().getOpenid(), "transfer_openid_secret");
+      Assert.assertFalse(billResult.toString().contains("transfer_openid_secret"));
+      Assert.assertFalse(billResult.toString().contains(billCipher));
+
+      Assert.assertThrows(WxPayException.class,
+        () -> service.getTransferService().parseTransferBillsNotifyResult(billBody, badBillHeader));
+
+      UserAuthorizationNotifyResult authResult = service.getTransferService()
+        .parseUserAuthorizationNotifyResult(authBody, authHeader);
+      Assert.assertNotNull(authResult.getResult());
+      Assert.assertNotNull(authResult.getResult().getCloseInfo());
+      Assert.assertEquals(authResult.getResult().getCloseInfo().getCloseTime(), "2025-05-20T14:00:00+08:00");
+      Assert.assertEquals(authResult.getResult().getCloseInfo().getCloseReason(), "USER_CLOSE");
+      Assert.assertEquals(authResult.getResult().getOpenid(), "auth_openid_secret");
+      Assert.assertEquals(authResult.getResult().getUserDisplayName(), "auth_nickname_secret");
+      Assert.assertFalse(authResult.toString().contains("auth_openid_secret"));
+      Assert.assertFalse(authResult.toString().contains("auth_nickname_secret"));
+      Assert.assertFalse(authResult.toString().contains(authCipher));
+
+      byte[] rawCipher = Base64.getDecoder().decode(authCipher);
+      rawCipher[0] ^= 0x01;
+      String tamperedBody = buildNotifyJson("MCHTRANSFER.AUTHORIZATION.CLOSED",
+        Base64.getEncoder().encodeToString(rawCipher), nonce, aad);
+      SignatureHeader tamperedHeader = signNotify(tamperedBody, wechatPayPair.getPrivate(), publicKeyId);
+      Assert.assertThrows(WxPayException.class,
+        () -> service.getTransferService().parseUserAuthorizationNotifyResult(tamperedBody, tamperedHeader));
+    }
+  }
+
+  private static String buildNotifyJson(String eventType, String ciphertext, String nonce, String associatedData) {
+    JsonObject resource = new JsonObject();
+    resource.addProperty("algorithm", "AEAD_AES_256_GCM");
+    resource.addProperty("ciphertext", ciphertext);
+    resource.addProperty("nonce", nonce);
+    resource.addProperty("associated_data", associatedData);
+    resource.addProperty("original_type", "mch_payment");
+
+    JsonObject notify = new JsonObject();
+    notify.addProperty("id", "EV-TR-001");
+    notify.addProperty("create_time", "2025-05-20T13:29:35+08:00");
+    notify.addProperty("resource_type", "encrypt-resource");
+    notify.addProperty("event_type", eventType);
+    notify.addProperty("summary", "商家转账回调通知");
+    notify.add("resource", resource);
+    return notify.toString();
+  }
+
+  private static SignatureHeader signNotify(String body, PrivateKey privateKey, String publicKeyId) throws Exception {
+    String timestamp = "1747718975";
+    String signNonce = "nonce-tr-123";
+    String msg = timestamp + "\n" + signNonce + "\n" + body + "\n";
+    Signature sig = Signature.getInstance("SHA256withRSA");
+    sig.initSign(privateKey);
+    sig.update(msg.getBytes(StandardCharsets.UTF_8));
+    return SignatureHeader.builder()
+      .serial(publicKeyId)
+      .timeStamp(timestamp)
+      .nonce(signNonce)
+      .signature(Base64.getEncoder().encodeToString(sig.sign()))
+      .build();
+  }
+
+  private static String encryptAesGcm(String plaintext, String aad, String nonce, String apiV3Key) throws Exception {
+    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+    SecretKeySpec key = new SecretKeySpec(apiV3Key.getBytes(StandardCharsets.UTF_8), "AES");
+    GCMParameterSpec spec = new GCMParameterSpec(128, nonce.getBytes(StandardCharsets.UTF_8));
+    cipher.init(Cipher.ENCRYPT_MODE, key, spec);
+    if (aad != null) {
+      cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+    }
+    return Base64.getEncoder().encodeToString(cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  private static KeyPair generateRsaKeyPair() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    return generator.generateKeyPair();
   }
 
   /**
