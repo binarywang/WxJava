@@ -1,20 +1,26 @@
 package me.chanjar.weixin.cp.api.impl;
 
 import com.google.common.collect.ImmutableMap;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpOaScheduleService;
 import me.chanjar.weixin.cp.api.WxCpService;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.WxCpOaSchedule;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -77,5 +83,49 @@ public class WxCpOaOaScheduleServiceImpl implements WxCpOaScheduleService {
     return WxCpGsonBuilder.create().fromJson(GsonParser.parse(response).get("schedule_list"),
       new TypeToken<List<WxCpOaSchedule>>() {
       }.getType());
+  }
+
+  @Override
+  public WxCpBaseResp addAttendees(String scheduleId, List<String> userIds) throws WxErrorException {
+    return updateAttendees(SCHEDULE_ADD_ATTENDEES, scheduleId, userIds);
+  }
+
+  @Override
+  public WxCpBaseResp delAttendees(String scheduleId, List<String> userIds) throws WxErrorException {
+    return updateAttendees(SCHEDULE_DEL_ATTENDEES, scheduleId, userIds);
+  }
+
+  private WxCpBaseResp updateAttendees(String path, String scheduleId, List<String> userIds)
+    throws WxErrorException {
+    if (StringUtils.isBlank(scheduleId)) {
+      throw new IllegalArgumentException("scheduleId 不能为空");
+    }
+    if (userIds == null || userIds.isEmpty()) {
+      throw new IllegalArgumentException("attendees 列表不能为空");
+    }
+    if (userIds.size() > 1000) {
+      throw new IllegalArgumentException("attendees 列表最多支持 1000 人");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("schedule_id", scheduleId);
+    JsonArray attendees = new JsonArray();
+    for (int i = 0; i < userIds.size(); i++) {
+      String userId = userIds.get(i);
+      if (StringUtils.isBlank(userId) || userId.getBytes(StandardCharsets.UTF_8).length > 64) {
+        throw new IllegalArgumentException("attendees[" + i + "].userid 不能为空且不能超过 64 字节");
+      }
+      JsonObject attendee = new JsonObject();
+      attendee.addProperty("userid", userId);
+      attendees.add(attendee);
+    }
+    body.add("attendees", attendees);
+    try {
+      String url = this.cpService.getWxCpConfigStorage().getApiUrl(path);
+      return WxCpBaseResp.fromJson(this.cpService.post(url, body.toString()));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

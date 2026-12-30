@@ -442,6 +442,14 @@ public interface WxCpApiPathConsts {
      * The constant SCHEDULE_LIST.
      */
     String SCHEDULE_LIST = "/cgi-bin/oa/schedule/get_by_calendar";
+    /**
+     * 新增日程参与者（97721）。
+     */
+    String SCHEDULE_ADD_ATTENDEES = "/cgi-bin/oa/schedule/add_attendees";
+    /**
+     * 删除日程参与者（97722）。
+     */
+    String SCHEDULE_DEL_ATTENDEES = "/cgi-bin/oa/schedule/del_attendees";
 
     /**
      * 会议

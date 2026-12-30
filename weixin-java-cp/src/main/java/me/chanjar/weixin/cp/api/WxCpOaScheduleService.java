@@ -1,6 +1,7 @@
 package me.chanjar.weixin.cp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.WxCpOaSchedule;
 
 import java.util.List;
@@ -84,4 +85,36 @@ public interface WxCpOaScheduleService {
    * @throws WxErrorException the wx error exception
    */
   List<WxCpOaSchedule> listByCalendar(String calId, Integer offset, Integer limit) throws WxErrorException;
+
+  /**
+   * 新增日程参与者（增量式）.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/oa/schedule/add_attendees?access_token=ACCESS_TOKEN">add_attendees</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/97721">新增日程参与者</a></p>
+   *
+   * @param scheduleId 日程 ID（创建日程时返回），不能为空
+   * @param userIds    日程参与者 userid 列表，最多支持 1000 人，每个不超过 64 字节
+   * @return 响应基类
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpBaseResp addAttendees(String scheduleId, List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现新增日程参与者");
+  }
+
+  /**
+   * 删除日程参与者（增量式）.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/oa/schedule/del_attendees?access_token=ACCESS_TOKEN">del_attendees</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/97722">删除日程参与者</a></p>
+   *
+   * @param scheduleId 日程 ID（创建日程时返回），不能为空
+   * @param userIds    待移除的日程参与者 userid 列表，最多支持 1000 人，每个不超过 64 字节
+   * @return 响应基类
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpBaseResp delAttendees(String scheduleId, List<String> userIds) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现删除日程参与者");
+  }
 }
