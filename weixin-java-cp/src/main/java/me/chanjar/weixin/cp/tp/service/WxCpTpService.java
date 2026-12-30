@@ -700,4 +700,45 @@ public interface WxCpTpService {
   default WxCpTpDeviceDataService getWxCpTpDeviceDataService() {
     return new me.chanjar.weixin.cp.tp.service.impl.WxCpTpDeviceDataServiceImpl(this);
   }
+
+  /**
+   * 查询注册状态
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90582">查询注册状态</a>
+   *
+   * @param registerCode 查询的注册码（由注册完成回调事件或获取注册码返回，24小时内有效）
+   * @return 注册状态与企业信息
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpRegisterInfo getRegisterInfo(String registerCode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询注册状态");
+  }
+
+  /**
+   * 设置授权应用可见范围
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90583">设置授权应用可见范围</a>
+   *
+   * @param contactSyncAccessToken 注册完成回调事件或查询注册状态返回的通讯录迁移 access_token
+   * @param request                可见范围配置请求
+   * @return 非法成员/部门/标签列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAgentSetScopeResult setRegisterAgentScope(String contactSyncAccessToken,
+                                                          WxCpTpAgentSetScopeRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置授权应用可见范围");
+  }
+
+  /**
+   * 设置通讯录同步完成
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90584">设置通讯录同步完成</a>
+   *
+   * @param contactSyncAccessToken 注册完成回调事件或查询注册状态返回的通讯录迁移 access_token
+   * @return 响应结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp contactSyncSuccess(String contactSyncAccessToken) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置通讯录同步完成");
+  }
 }

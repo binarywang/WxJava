@@ -901,4 +901,44 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   public WxCpTpDeviceDataService getWxCpTpDeviceDataService() {
     return wxCpTpDeviceDataService;
   }
+
+  @Override
+  public WxCpTpRegisterInfo getRegisterInfo(String registerCode) throws WxErrorException {
+    if (StringUtils.isBlank(registerCode)) {
+      throw new IllegalArgumentException("registerCode 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("register_code", registerCode);
+    String providerToken = getWxCpProviderToken();
+    String encodedToken = providerToken == null ? "" : SensitiveRequestUtils.encodeQueryValue(providerToken);
+    String url = configStorage.getApiUrl(GET_REGISTER_INFO) + "?provider_access_token=" + encodedToken;
+    String result = post(url, jsonObject.toString(), true);
+    return WxCpTpRegisterInfo.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpAgentSetScopeResult setRegisterAgentScope(String contactSyncAccessToken,
+                                                         WxCpTpAgentSetScopeRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(contactSyncAccessToken)) {
+      throw new IllegalArgumentException("contactSyncAccessToken 不能为空");
+    }
+    if (request == null || request.getAgentId() == null) {
+      throw new IllegalArgumentException("request 和 agentId 不能为空");
+    }
+    String url = configStorage.getApiUrl(AGENT_SET_SCOPE)
+      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
+    String result = post(url, request.toJson(), true);
+    return WxCpTpAgentSetScopeResult.fromJson(result);
+  }
+
+  @Override
+  public WxCpBaseResp contactSyncSuccess(String contactSyncAccessToken) throws WxErrorException {
+    if (StringUtils.isBlank(contactSyncAccessToken)) {
+      throw new IllegalArgumentException("contactSyncAccessToken 不能为空");
+    }
+    String url = configStorage.getApiUrl(CONTACT_SYNC_SUCCESS)
+      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
+    String result = get(url, null, true);
+    return WxCpBaseResp.fromJson(result);
+  }
 }

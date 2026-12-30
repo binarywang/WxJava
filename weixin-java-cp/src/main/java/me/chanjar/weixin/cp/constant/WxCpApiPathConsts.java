@@ -1627,6 +1627,21 @@ public interface WxCpApiPathConsts {
     String GET_APP_QRCODE = "/cgi-bin/service/get_app_qrcode";
 
     /**
+     * 查询注册状态.
+     */
+    String GET_REGISTER_INFO = "/cgi-bin/service/get_register_info";
+
+    /**
+     * 设置授权应用可见范围.
+     */
+    String AGENT_SET_SCOPE = "/cgi-bin/agent/set_scope";
+
+    /**
+     * 设置通讯录同步完成.
+     */
+    String CONTACT_SYNC_SUCCESS = "/cgi-bin/sync/contact_sync_success";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";

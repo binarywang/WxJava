@@ -59,6 +59,11 @@ public class WxCpTpConsts {
     public static final String REGISTER_CORP = "register_corp";
 
     /**
+     * 扫描推广二维码事件.
+     */
+    public static final String ENTER_REGISTER_PACKAGE = "enter_register_package";
+
+    /**
      * 异步任务回调通知
      */
     public static final String BATCH_JOB_RESULT = "batch_job_result";
