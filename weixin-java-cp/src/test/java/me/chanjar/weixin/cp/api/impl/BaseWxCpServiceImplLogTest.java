@@ -384,4 +384,14 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideAdvancedFeatureLogs() throws Exception {
     assertSensitiveLogs("advanced_feature/set_approval_detail", "advanced_feature/get_approval_info");
   }
+
+  @Test
+  public void shouldHideWeDriveChunkUploadLogs() throws Exception {
+    assertSensitiveLogs("wedrive/file_upload_init", "wedrive/file_upload_part");
+  }
+
+  @Test
+  public void shouldHideWeDriveSpaceAndPermissionLogs() throws Exception {
+    assertSensitiveLogs("wedrive/new_space_info", "wedrive/get_file_permission");
+  }
 }

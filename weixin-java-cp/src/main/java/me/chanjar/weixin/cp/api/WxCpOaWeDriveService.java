@@ -346,4 +346,99 @@ public interface WxCpOaWeDriveService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现修改文件安全设置");
   }
+
+  /**
+   * 获取空间信息（新版接口，含空间成员权限及完整安全设置）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97878">获取空间信息</a></p>
+   *
+   * @param spaceId 空间 ID，不能为空
+   * @return 新版空间信息响应
+   * @throws IllegalArgumentException spaceId 为空
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpWeDriveNewSpaceInfoResult newSpaceInfo(String spaceId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现新版获取空间信息");
+  }
+
+  /**
+   * 获取文件的权限信息（分享范围、安全设置、继承权限、成员列表及水印）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97891">获取文件权限信息</a></p>
+   *
+   * @param fileId 文件 ID，不能为空
+   * @return 文件权限信息响应
+   * @throws IllegalArgumentException fileId 为空
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpWeDriveFilePermissionResult getFilePermission(String fileId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取文件权限信息");
+  }
+
+  /**
+   * 获取微盘专业版信息.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/mng_pro_info?access_token=ACCESS_TOKEN">mng_pro_info</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/95856">微盘版本和容量管理</a></p>
+   *
+   * @return 微盘专业版信息
+   * @throws WxErrorException 异常
+   */
+  default WxCpWeDriveProInfoResult getProInfo() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取微盘专业版信息");
+  }
+
+  /**
+   * 获取微盘容量信息.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/mng_capacity?access_token=ACCESS_TOKEN">mng_capacity</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/95856">微盘版本和容量管理</a></p>
+   *
+   * @return 微盘容量信息
+   * @throws WxErrorException 异常
+   */
+  default WxCpWeDriveCapacityResult getCapacity() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取微盘容量信息");
+  }
+
+  /**
+   * 微盘大文件分块上传初始化.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/file_upload_init?access_token=ACCESS_TOKEN">file_upload_init</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/98004">文件分块上传</a></p>
+   *
+   * @param request 分块上传初始化请求（需提供 spaceid/fatherid 或 selected_ticket、文件名、大小及 block_sha 列表）
+   * @return 初始化响应（含 upload_key 或秒传命中时的 fileid）
+   * @throws WxErrorException 异常
+   */
+  default WxCpWeDriveFileUploadInitResult fileUploadInit(@NonNull WxCpWeDriveFileUploadInitRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现微盘大文件分块上传初始化");
+  }
+
+  /**
+   * 微盘大文件分块上传分片内容.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/file_upload_part?access_token=ACCESS_TOKEN">file_upload_part</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/98004">文件分块上传</a></p>
+   *
+   * @param request 分片上传请求（index 从 1 开始，file_base64_content 为纯 Base64 字符串）
+   * @return 响应基类
+   * @throws WxErrorException 异常
+   */
+  default WxCpBaseResp fileUploadPart(@NonNull WxCpWeDriveFileUploadPartRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现微盘大文件分块上传分片");
+  }
+
+  /**
+   * 微盘大文件分块上传完成.
+   * <p>请求方式：POST（HTTPS）
+   * 请求地址：<a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/file_upload_finish?access_token=ACCESS_TOKEN">file_upload_finish</a>
+   * 文档：<a href="https://developer.work.weixin.qq.com/document/path/98004">文件分块上传</a></p>
+   *
+   * @param uploadKey 上传凭证（来自 file_upload_init 返回的 upload_key）
+   * @return 完成响应（含 fileid）
+   * @throws WxErrorException 异常
+   */
+  default WxCpWeDriveFileUploadFinishResult fileUploadFinish(String uploadKey) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现微盘大文件分块上传完成");
+  }
 }

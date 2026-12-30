@@ -896,6 +896,27 @@ public interface WxCpApiPathConsts {
 
     /** 修改文件安全设置。 */
     String FILE_SECURE_SETTING = "/cgi-bin/wedrive/file_secure_setting";
+
+    /** 新版获取空间信息（97878）。 */
+    String NEW_SPACE_INFO = "/cgi-bin/wedrive/new_space_info";
+
+    /** 获取文件权限信息（97891）。 */
+    String GET_FILE_PERMISSION = "/cgi-bin/wedrive/get_file_permission";
+
+    /** 获取微盘专业版信息（95856）。 */
+    String MNG_PRO_INFO = "/cgi-bin/wedrive/mng_pro_info";
+
+    /** 获取微盘容量信息（95856）。 */
+    String MNG_CAPACITY = "/cgi-bin/wedrive/mng_capacity";
+
+    /** 微盘分块上传初始化（98004）。 */
+    String FILE_UPLOAD_INIT = "/cgi-bin/wedrive/file_upload_init";
+
+    /** 微盘分块上传分片（98004）。 */
+    String FILE_UPLOAD_PART = "/cgi-bin/wedrive/file_upload_part";
+
+    /** 微盘分块上传完成（98004）。 */
+    String FILE_UPLOAD_FINISH = "/cgi-bin/wedrive/file_upload_finish";
     /**
      * The constant FILE_SHARE.
      */

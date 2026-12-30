@@ -5,6 +5,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpOaWeDriveService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
@@ -263,5 +264,98 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
     body.add("watermark", watermark);
     String url = cpService.getWxCpConfigStorage().getApiUrl(FILE_SECURE_SETTING);
     return WxCpBaseResp.fromJson(cpService.post(url, body.toString()));
+  }
+
+  @Override
+  public WxCpWeDriveNewSpaceInfoResult newSpaceInfo(String spaceId) throws WxErrorException {
+    if (StringUtils.isBlank(spaceId)) {
+      throw new IllegalArgumentException("spaceId 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("spaceid", spaceId);
+    return WxCpWeDriveNewSpaceInfoResult.fromJson(postAndSanitize(NEW_SPACE_INFO, body.toString()));
+  }
+
+  @Override
+  public WxCpWeDriveFilePermissionResult getFilePermission(String fileId) throws WxErrorException {
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("fileId 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("fileid", fileId);
+    return WxCpWeDriveFilePermissionResult.fromJson(postAndSanitize(GET_FILE_PERMISSION, body.toString()));
+  }
+
+  @Override
+  public WxCpWeDriveProInfoResult getProInfo() throws WxErrorException {
+    return WxCpWeDriveProInfoResult.fromJson(postAndSanitize(MNG_PRO_INFO, "{}"));
+  }
+
+  @Override
+  public WxCpWeDriveCapacityResult getCapacity() throws WxErrorException {
+    return WxCpWeDriveCapacityResult.fromJson(postAndSanitize(MNG_CAPACITY, "{}"));
+  }
+
+  @Override
+  public WxCpWeDriveFileUploadInitResult fileUploadInit(@NonNull WxCpWeDriveFileUploadInitRequest request)
+    throws WxErrorException {
+    boolean hasSpace = StringUtils.isNotBlank(request.getSpaceId()) || StringUtils.isNotBlank(request.getFatherId());
+    boolean hasTicket = StringUtils.isNotBlank(request.getSelectedTicket());
+    if (!hasSpace && !hasTicket) {
+      throw new IllegalArgumentException("spaceId/fatherId 与 selectedTicket 不能同时为空");
+    }
+    if (StringUtils.isBlank(request.getFileName())) {
+      throw new IllegalArgumentException("fileName 不能为空");
+    }
+    if (request.getFileName().contains("/") || request.getFileName().length() > 255) {
+      throw new IllegalArgumentException("fileName 不能包含 '/' 且长度不能超过 255");
+    }
+    if (request.getSize() == null || request.getSize() <= 0 || request.getSize() > 20L * 1024 * 1024 * 1024) {
+      throw new IllegalArgumentException("size 必须在 1 字节到 20GB 之间");
+    }
+    if (request.getBlockSha() == null || request.getBlockSha().isEmpty()) {
+      throw new IllegalArgumentException("blockSha 不能为空");
+    }
+    for (int i = 0; i < request.getBlockSha().size(); i++) {
+      if (StringUtils.isBlank(request.getBlockSha().get(i))) {
+        throw new IllegalArgumentException("blockSha[" + i + "] 不能为空");
+      }
+    }
+    return WxCpWeDriveFileUploadInitResult.fromJson(postAndSanitize(FILE_UPLOAD_INIT, request.toJson()));
+  }
+
+  @Override
+  public WxCpBaseResp fileUploadPart(@NonNull WxCpWeDriveFileUploadPartRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(request.getUploadKey())) {
+      throw new IllegalArgumentException("uploadKey 不能为空");
+    }
+    if (request.getIndex() == null || request.getIndex() < 1) {
+      throw new IllegalArgumentException("index 必须大于等于 1");
+    }
+    if (StringUtils.isBlank(request.getFileBase64Content())) {
+      throw new IllegalArgumentException("fileBase64Content 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_UPLOAD_PART, request.toJson()));
+  }
+
+  @Override
+  public WxCpWeDriveFileUploadFinishResult fileUploadFinish(String uploadKey) throws WxErrorException {
+    if (StringUtils.isBlank(uploadKey)) {
+      throw new IllegalArgumentException("uploadKey 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("upload_key", uploadKey);
+    return WxCpWeDriveFileUploadFinishResult.fromJson(postAndSanitize(FILE_UPLOAD_FINISH, body.toString()));
+  }
+
+  private String postAndSanitize(String path, String requestJson) throws WxErrorException {
+    try {
+      String url = this.cpService.getWxCpConfigStorage().getApiUrl(path);
+      return this.cpService.post(url, requestJson);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }
