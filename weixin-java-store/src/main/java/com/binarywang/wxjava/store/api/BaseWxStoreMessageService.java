@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.api;
 import java.util.Map;
 import com.binarywang.wxjava.store.bean.message.after.AfterSaleMessage;
 import com.binarywang.wxjava.store.bean.message.after.ComplaintMessage;
+import com.binarywang.wxjava.store.bean.message.after.GuaranteeMessage;
 import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponActionMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponReceiveMessage;
@@ -10,6 +11,7 @@ import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
 import com.binarywang.wxjava.store.bean.message.fund.AccountNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.QrNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.WithdrawNotifyMessage;
+import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderCancelMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderConfirmMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderDeliveryMessage;
@@ -592,5 +594,31 @@ public interface BaseWxStoreMessageService {
    */
   default void spuTimingOnSale(SpuTimingOnSaleMessage message, final String content, final String appId,
                                final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/aftersale_callback/channels_ec_guarantee_update.html">保障单更新通知</a>（channels_ec_guarantee_update）.
+   *
+   * @param message        保障单更新消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void guaranteeUpdate(GuaranteeMessage message, final String content, final String appId,
+                               final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/merchant_callback/ewaybill_push_path.html">物流轨迹推送通知</a>（ewaybill_push_path）.
+   *
+   * @param message        物流轨迹推送消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void ewaybillPushPath(EwaybillPushPathMessage message, final String content, final String appId,
+                                final Map<String, Object> context, final WxSessionManager sessionManager) {
   }
 }

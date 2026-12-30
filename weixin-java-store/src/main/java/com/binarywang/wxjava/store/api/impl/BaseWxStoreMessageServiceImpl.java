@@ -6,6 +6,7 @@ import com.binarywang.wxjava.store.api.BaseWxStoreMessageService;
 import com.binarywang.wxjava.store.api.WxStoreService;
 import com.binarywang.wxjava.store.bean.message.after.AfterSaleMessage;
 import com.binarywang.wxjava.store.bean.message.after.ComplaintMessage;
+import com.binarywang.wxjava.store.bean.message.after.GuaranteeMessage;
 import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponActionMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponReceiveMessage;
@@ -13,6 +14,7 @@ import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
 import com.binarywang.wxjava.store.bean.message.fund.AccountNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.QrNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.WithdrawNotifyMessage;
+import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderCancelMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderConfirmMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderDeliveryMessage;
@@ -150,6 +152,10 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
     this.addRule(ApiDiffMessage.class, API_DIFF, this::apiDiff);
     /* 商品定时开售 */
     this.addRule(SpuTimingOnSaleMessage.class, PRODUCT_SPU_TIMING_ONSALE, this::spuTimingOnSale);
+    /* 保障单更新通知 */
+    this.addRule(GuaranteeMessage.class, GUARANTEE_UPDATE, this::guaranteeUpdate);
+    /* 电子面单物流轨迹推送通知 */
+    this.addRule(EwaybillPushPathMessage.class, EWAYBILL_PUSH_PATH, this::ewaybillPushPath);
   }
 
   /**
@@ -450,5 +456,17 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
   public void spuTimingOnSale(SpuTimingOnSaleMessage message, String content, String appId,
     Map<String, Object> context, WxSessionManager sessionManager) {
     log.info("商品定时开售, event={}", message.getEvent());
+  }
+
+  @Override
+  public void guaranteeUpdate(GuaranteeMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("保障单更新通知, event={}", message.getEvent());
+  }
+
+  @Override
+  public void ewaybillPushPath(EwaybillPushPathMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("电子面单物流轨迹推送, event={}", message.getEvent());
   }
 }

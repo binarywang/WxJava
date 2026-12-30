@@ -105,4 +105,10 @@ public interface MessageEventConstants {
     String API_DIFF = "api_diff";
     /** 商品定时开售 */
     String PRODUCT_SPU_TIMING_ONSALE = "product_spu_timing_onsale";
+
+    // 保障单与物流轨迹
+    /** 保障单更新通知 */
+    String GUARANTEE_UPDATE = "channels_ec_guarantee_update";
+    /** 电子面单物流轨迹推送通知 */
+    String EWAYBILL_PUSH_PATH = "ewaybill_push_path";
 }

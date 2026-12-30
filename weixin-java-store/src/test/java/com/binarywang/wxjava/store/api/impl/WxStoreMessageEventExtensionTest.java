@@ -1,6 +1,8 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import com.binarywang.wxjava.store.bean.message.after.GuaranteeMessage;
 import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
+import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuTimingOnSaleMessage;
 import com.binarywang.wxjava.store.bean.message.store.HeadImgUpdateMessage;
 import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
@@ -132,6 +134,75 @@ public class WxStoreMessageEventExtensionTest {
       Assert.assertNotNull(parsedTimingXml);
       Assert.assertEquals(parsedTimingXml.getProductSpuTimingOnSale().getProductId(), "999");
       Assert.assertEquals(parsedTimingXml.getProductSpuTimingOnSale().getOperType(), Integer.valueOf(2));
+    } finally {
+      router.shutDownExecutorService();
+    }
+  }
+
+  @Test
+  public void testGuaranteeUpdateAndEwaybillPushPathEvents() throws Exception {
+    WxStoreDefaultConfigImpl config = new WxStoreDefaultConfigImpl();
+    config.setMsgDataFormat("JSON");
+    WxStoreServiceImpl storeService = new WxStoreServiceImpl();
+    storeService.setConfig(config);
+
+    WxStoreMessageRouter router = new WxStoreMessageRouter();
+    CountDownLatch latch = new CountDownLatch(2);
+    AtomicReference<GuaranteeMessage> guaranteeRef = new AtomicReference<>();
+    AtomicReference<EwaybillPushPathMessage> waybillRef = new AtomicReference<>();
+
+    BaseWxStoreMessageServiceImpl msgService = new BaseWxStoreMessageServiceImpl(router) {
+      @Override
+      public void guaranteeUpdate(GuaranteeMessage message, String content, String appId,
+                                  Map<String, Object> context, WxSessionManager sessionManager) {
+        guaranteeRef.set(message);
+        latch.countDown();
+      }
+
+      @Override
+      public void ewaybillPushPath(EwaybillPushPathMessage message, String content, String appId,
+                                   Map<String, Object> context, WxSessionManager sessionManager) {
+        waybillRef.set(message);
+        latch.countDown();
+      }
+    };
+
+    try {
+      String guaranteeJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oGuaranteeOpenId\",\"CreateTime\":1662480000,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_guarantee_update\","
+        + "\"finder_shop_guarantee_status_update\":{\"status\":\"STATUS_PAY_SUCC\",\"guarantee_order_id\":\"G1234567\",\"order_id\":\"O987654\"}}";
+
+      String waybillJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oWaybillOpenId\",\"CreateTime\":1662480000,"
+        + "\"MsgType\":\"event\",\"Event\":\"ewaybill_push_path\","
+        + "\"waybill_info\":{\"ewaybill_order_id\":123123123123123,\"waybill_id\":\"SF10001\",\"update_time\":1231231,"
+        + "\"status\":5,\"desc\":\"您的快件已签收\"}}";
+
+      msgService.route(JsonUtils.decode(guaranteeJson, WxStoreMessage.class), guaranteeJson, "wx_shop_1", storeService);
+      msgService.route(JsonUtils.decode(waybillJson, WxStoreMessage.class), waybillJson, "wx_shop_1", storeService);
+
+      Assert.assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+      Assert.assertEquals(guaranteeRef.get().getFinderShopGuaranteeStatusUpdate().getStatus(), "STATUS_PAY_SUCC");
+      Assert.assertEquals(guaranteeRef.get().getFinderShopGuaranteeStatusUpdate().getGuaranteeOrderId(), "G1234567");
+      Assert.assertEquals(guaranteeRef.get().getFinderShopGuaranteeStatusUpdate().getOrderId(), "O987654");
+      Assert.assertFalse(guaranteeRef.get().toString().contains("oGuaranteeOpenId"));
+      Assert.assertFalse(guaranteeRef.get().toString().contains("O987654"));
+
+      Assert.assertEquals(waybillRef.get().getWaybillInfo().getEwaybillOrderId(), Long.valueOf(123123123123123L));
+      Assert.assertEquals(waybillRef.get().getWaybillInfo().getWaybillId(), "SF10001");
+      Assert.assertEquals(waybillRef.get().getWaybillInfo().getUpdateTime(), Long.valueOf(1231231L));
+      Assert.assertEquals(waybillRef.get().getWaybillInfo().getStatus(), Integer.valueOf(5));
+      Assert.assertEquals(waybillRef.get().getWaybillInfo().getDesc(), "您的快件已签收");
+      Assert.assertFalse(waybillRef.get().toString().contains("SF10001"));
+
+      String waybillXml = "<xml><ToUserName>gh_1</ToUserName><FromUserName>oXml</FromUserName><CreateTime>100</CreateTime>"
+        + "<MsgType>event</MsgType><Event>ewaybill_push_path</Event>"
+        + "<waybill_info><ewaybill_order_id>999</ewaybill_order_id><waybill_id>YT888</waybill_id>"
+        + "<update_time>1700000000</update_time><status>1</status><desc>已揽收</desc></waybill_info></xml>";
+      EwaybillPushPathMessage parsedXml = XmlUtils.decode(waybillXml, EwaybillPushPathMessage.class);
+      Assert.assertNotNull(parsedXml);
+      Assert.assertEquals(parsedXml.getWaybillInfo().getWaybillId(), "YT888");
+      Assert.assertEquals(parsedXml.getWaybillInfo().getStatus(), Integer.valueOf(1));
     } finally {
       router.shutDownExecutorService();
     }
