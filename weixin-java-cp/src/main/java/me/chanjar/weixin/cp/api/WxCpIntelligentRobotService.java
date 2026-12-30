@@ -75,6 +75,41 @@ public interface WxCpIntelligentRobotService {
   WxCpIntelligentRobotSendMessageResponse sendMessage(WxCpIntelligentRobotSendMessageRequest request) throws WxErrorException;
 
   /**
+   * 解密并校验智能机器人回调 URL 有效性（企业内部智能机器人场景 ReceiveId 默认为空字符串）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101033">回调和回复的加解密方案</a></p>
+   *
+   * @param msgSignature   回调 URL 参数 msg_signature
+   * @param timestamp      回调 URL 参数 timestamp
+   * @param nonce          回调 URL 参数 nonce
+   * @param echoStr        回调 URL 参数 echostr（已 URLDecode）
+   * @param token          机器人后台配置的 Token
+   * @param encodingAesKey 机器人后台配置的 EncodingAESKey
+   * @return 解密后的明文响应内容
+   */
+  default String verifyUrl(String msgSignature, String timestamp, String nonce, String echoStr,
+                          String token, String encodingAesKey) {
+    return verifyUrl(msgSignature, timestamp, nonce, echoStr, token, encodingAesKey, "");
+  }
+
+  /**
+   * 解密并校验智能机器人回调 URL 有效性.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101033">回调和回复的加解密方案</a></p>
+   *
+   * @param msgSignature   回调 URL 参数 msg_signature
+   * @param timestamp      回调 URL 参数 timestamp
+   * @param nonce          回调 URL 参数 nonce
+   * @param echoStr        回调 URL 参数 echostr（已 URLDecode）
+   * @param token          机器人后台配置的 Token
+   * @param encodingAesKey 机器人后台配置的 EncodingAESKey
+   * @param aiBotId        ReceiveId（企业内部智能机器人场景传空字符串 {@code ""}）
+   * @return 解密后的明文响应内容
+   */
+  default String verifyUrl(String msgSignature, String timestamp, String nonce, String echoStr,
+                          String token, String encodingAesKey, String aiBotId) {
+    throw new UnsupportedOperationException("当前智能机器人服务不支持 API 模式 URL 校验");
+  }
+
+  /**
    * 解析智能机器人 API 模式回调消息.
    *
    * @param callbackMessageJson 回调消息JSON
@@ -83,21 +118,75 @@ public interface WxCpIntelligentRobotService {
   WxCpIntelligentRobotMessage parseCallbackMessage(String callbackMessageJson);
 
   /**
-   * 解密并解析智能机器人 API 模式回调消息.
+   * 解密并解析智能机器人 API 模式回调消息或事件（企业内部智能机器人场景 ReceiveId 默认为空字符串）.
+   * <p>支持传入 {@code {"encrypt": "..."}} JSON 请求体或裸 {@code encrypt} 密文字符串。</p>
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101033">回调和回复的加解密方案</a></p>
    *
    * @param msgSignature   回调 URL 参数中的签名
    * @param timestamp      回调 URL 参数中的时间戳
    * @param nonce          回调 URL 参数中的随机串
-   * @param encryptedJson  回调 JSON 信封中的 encrypt 字段
+   * @param encryptedJson  回调 JSON 信封（{@code {"encrypt":"..."}}）或裸密文字符串
    * @param token          机器人后台配置的 Token
    * @param encodingAesKey 机器人后台配置的 EncodingAESKey
-   * @param aiBotId        机器人 ID
-   * @return 解密并解析后的回调消息
+   * @return 解密并解析后的回调消息或事件
+   */
+  default WxCpIntelligentRobotMessage parseEncryptedCallbackMessage(String msgSignature, String timestamp, String nonce,
+                                                                     String encryptedJson, String token,
+                                                                     String encodingAesKey) {
+    return parseEncryptedCallbackMessage(msgSignature, timestamp, nonce, encryptedJson, token, encodingAesKey, "");
+  }
+
+  /**
+   * 解密并解析智能机器人 API 模式回调消息或事件.
+   * <p>支持传入 {@code {"encrypt": "..."}} JSON 请求体或裸 {@code encrypt} 密文字符串。</p>
+   *
+   * @param msgSignature   回调 URL 参数中的签名
+   * @param timestamp      回调 URL 参数中的时间戳
+   * @param nonce          回调 URL 参数中的随机串
+   * @param encryptedJson  回调 JSON 信封（{@code {"encrypt":"..."}}）或裸密文字符串
+   * @param token          机器人后台配置的 Token
+   * @param encodingAesKey 机器人后台配置的 EncodingAESKey
+   * @param aiBotId        ReceiveId（企业内部智能机器人场景传空字符串 {@code ""}）
+   * @return 解密并解析后的回调消息或事件
    */
   default WxCpIntelligentRobotMessage parseEncryptedCallbackMessage(String msgSignature, String timestamp, String nonce,
                                                                      String encryptedJson, String token, String encodingAesKey,
                                                                      String aiBotId) {
     throw new UnsupportedOperationException("当前智能机器人服务不支持 API 模式回调解析");
+  }
+
+  /**
+   * 生成符合官方文档格式的智能机器人被动回复密文 JSON（企业内部智能机器人场景 ReceiveId 默认为空字符串）.
+   * <p>输出包含 {@code encrypt}、{@code msgsignature}、{@code timestamp}、{@code nonce}。</p>
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101033">加密与被动回复</a></p>
+   *
+   * @param plainJson      被动回复明文 JSON
+   * @param token          机器人后台配置的 Token
+   * @param encodingAesKey 机器人后台配置的 EncodingAESKey
+   * @param timestamp      秒级时间戳
+   * @param nonce          随机串（需与回调 URL 中的 nonce 一致）
+   * @return 加密后的被动回复 JSON 字符串
+   */
+  default String encryptPassiveReply(String plainJson, String token, String encodingAesKey,
+                                     String timestamp, String nonce) {
+    return encryptPassiveReply(plainJson, token, encodingAesKey, "", timestamp, nonce);
+  }
+
+  /**
+   * 生成符合官方文档格式的智能机器人被动回复密文 JSON.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101033">加密与被动回复</a></p>
+   *
+   * @param plainJson      被动回复明文 JSON
+   * @param token          机器人后台配置的 Token
+   * @param encodingAesKey 机器人后台配置的 EncodingAESKey
+   * @param aiBotId        ReceiveId（企业内部智能机器人场景传空字符串 {@code ""}）
+   * @param timestamp      秒级时间戳
+   * @param nonce          随机串（需与回调 URL 中的 nonce 一致）
+   * @return 加密后的被动回复 JSON 字符串
+   */
+  default String encryptPassiveReply(String plainJson, String token, String encodingAesKey, String aiBotId,
+                                     String timestamp, String nonce) {
+    throw new UnsupportedOperationException("当前智能机器人服务不支持 API 模式被动回复加密");
   }
 
   /**

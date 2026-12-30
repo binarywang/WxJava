@@ -73,23 +73,43 @@ public class WxCpIntelligentRobotServiceImpl implements WxCpIntelligentRobotServ
   }
 
   @Override
+  public String verifyUrl(String msgSignature, String timestamp, String nonce, String echoStr,
+                          String token, String encodingAesKey, String aiBotId) {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(token, encodingAesKey, aiBotId);
+    return cryptUtil.verifyUrl(msgSignature, timestamp, nonce, echoStr);
+  }
+
+  @Override
   public WxCpIntelligentRobotMessage parseCallbackMessage(String callbackMessageJson) {
     return WxCpIntelligentRobotMessage.fromJson(callbackMessageJson);
   }
 
   @Override
   public WxCpIntelligentRobotMessage parseEncryptedCallbackMessage(String msgSignature, String timestamp, String nonce,
-                                                                    String encryptedJson, String token,
-                                                                    String encodingAesKey, String aiBotId) {
+                                                                   String encryptedJson, String token,
+                                                                   String encodingAesKey, String aiBotId) {
     WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(token, encodingAesKey, aiBotId);
-    return parseCallbackMessage(cryptUtil.decrypt(msgSignature, timestamp, nonce, encryptedJson));
+    return parseCallbackMessage(cryptUtil.decryptJson(msgSignature, timestamp, nonce, encryptedJson));
+  }
+
+  @Override
+  public String encryptPassiveReply(String plainJson, String token, String encodingAesKey, String aiBotId,
+                                    String timestamp, String nonce) {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(token, encodingAesKey, aiBotId);
+    return cryptUtil.encryptPassiveReply(plainJson, timestamp, nonce);
   }
 
   @Override
   public String replyMessage(String responseUrl, String plainJson, String token, String encodingAesKey,
                              String aiBotId, String timestamp, String nonce) throws WxErrorException {
     WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(token, encodingAesKey, aiBotId);
-    return this.cpService.postWithoutToken(responseUrl, cryptUtil.encrypt(plainJson, timestamp, nonce));
+    try {
+      return this.cpService.postWithoutToken(responseUrl, cryptUtil.encrypt(plainJson, timestamp, nonce));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

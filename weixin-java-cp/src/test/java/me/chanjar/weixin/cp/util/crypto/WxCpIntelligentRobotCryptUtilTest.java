@@ -1,11 +1,13 @@
 package me.chanjar.weixin.cp.util.crypto;
 
 import com.google.gson.JsonObject;
-import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.common.util.json.GsonParser;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class WxCpIntelligentRobotCryptUtilTest {
   private static final String TOKEN = "test-token";
@@ -25,6 +27,41 @@ public class WxCpIntelligentRobotCryptUtilTest {
     assertEquals(encrypted.get("nonce").getAsString(), NONCE);
     assertEquals(cryptUtil.decrypt(encrypted.get("msg_signature").getAsString(), TIMESTAMP, NONCE,
       encrypted.get("encrypt").getAsString()), plainJson);
+  }
+
+  @Test
+  public void encryptPassiveReplyShouldFollowOfficialProtocolWithEmptyReceiveId() {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+    String plainJson = "{\"msgtype\":\"stream\",\"stream\":{\"id\":\"s1\",\"finish\":true,\"content\":\"hi\"}}";
+
+    JsonObject encrypted = GsonParser.parse(cryptUtil.encryptPassiveReply(plainJson, TIMESTAMP, NONCE));
+
+    assertTrue(encrypted.has("msgsignature"));
+    assertFalse(encrypted.has("msg_signature"));
+    assertTrue(encrypted.get("timestamp").getAsJsonPrimitive().isNumber());
+    assertEquals(encrypted.get("timestamp").getAsLong(), 1710000000L);
+    assertEquals(encrypted.get("nonce").getAsString(), NONCE);
+
+    String envelope = "{\"encrypt\":\"" + encrypted.get("encrypt").getAsString() + "\"}";
+    assertEquals(cryptUtil.decryptJson(encrypted.get("msgsignature").getAsString(), TIMESTAMP, NONCE, envelope),
+      plainJson);
+  }
+
+  @Test
+  public void verifyUrlShouldDecryptEchoStrWithEmptyReceiveId() {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+    String echoPlain = "echo_plain_12345";
+    JsonObject encrypted = GsonParser.parse(cryptUtil.encryptPassiveReply(echoPlain, TIMESTAMP, NONCE));
+
+    String actual = cryptUtil.verifyUrl(
+      encrypted.get("msgsignature").getAsString(), TIMESTAMP, NONCE, encrypted.get("encrypt").getAsString());
+    assertEquals(actual, echoPlain);
+  }
+
+  @Test(expectedExceptions = WxRuntimeException.class)
+  public void decryptJsonShouldRejectMissingEncryptField() {
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+    cryptUtil.decryptJson("sig", TIMESTAMP, NONCE, "{\"other\":\"x\"}");
   }
 
   @Test(expectedExceptions = WxRuntimeException.class)

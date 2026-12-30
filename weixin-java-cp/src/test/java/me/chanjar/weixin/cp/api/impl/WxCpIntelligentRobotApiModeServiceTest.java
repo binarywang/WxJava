@@ -155,4 +155,37 @@ public class WxCpIntelligentRobotApiModeServiceTest {
       assertFalse(e.getMessage().contains("SECRET_CODE_888"));
     }
   }
+
+  @Test
+  public void shouldVerifyUrlParseJsonEnvelopeAndEncryptPassiveReply() {
+    WxCpIntelligentRobotServiceImpl service = new WxCpIntelligentRobotServiceImpl(mock(WxCpService.class));
+    WxCpIntelligentRobotCryptUtil cryptUtil = new WxCpIntelligentRobotCryptUtil(TOKEN, AES_KEY);
+
+    // 1. 验证 GET echostr URL 校验（ReceiveId 为空字符串）
+    String echoPlain = "echo_123456";
+    JsonObject echoEncrypted = GsonParser.parse(cryptUtil.encryptPassiveReply(echoPlain, TIMESTAMP, NONCE));
+    assertEquals(service.verifyUrl(echoEncrypted.get("msgsignature").getAsString(), TIMESTAMP, NONCE,
+      echoEncrypted.get("encrypt").getAsString(), TOKEN, AES_KEY), echoPlain);
+
+    // 2. 验证解析 {"encrypt": "..."} JSON 信封（事件回调）
+    String eventJson = "{\"msgid\":\"evt_1\",\"create_time\":1700000000,\"aibotid\":\"bot_1\","
+      + "\"from\":{\"corpid\":\"wpxxxx\",\"userid\":\"user_1\"},\"msgtype\":\"event\","
+      + "\"event\":{\"eventtype\":\"enter_chat\"}}";
+    JsonObject eventEncrypted = GsonParser.parse(cryptUtil.encryptPassiveReply(eventJson, TIMESTAMP, NONCE));
+    String postEnvelope = "{\"encrypt\":\"" + eventEncrypted.get("encrypt").getAsString() + "\"}";
+    WxCpIntelligentRobotMessage parsed = service.parseEncryptedCallbackMessage(
+      eventEncrypted.get("msgsignature").getAsString(), TIMESTAMP, NONCE, postEnvelope, TOKEN, AES_KEY);
+    assertEquals(parsed.getMsgType(), WxCpIntelligentRobotMessage.MSG_TYPE_EVENT);
+    assertEquals(parsed.getEvent().getEventType(), WxCpIntelligentRobotMessage.EVENT_TYPE_ENTER_CHAT);
+    assertEquals(parsed.getFrom().getCorpId(), "wpxxxx");
+
+    // 3. 验证符合 101033 规范的被动回复加密 JSON（msgsignature + 秒级数字 timestamp）
+    String passiveReplyPlain = "{\"msgtype\":\"text\",\"text\":{\"content\":\"hello\"}}";
+    JsonObject passiveReply = GsonParser.parse(
+      service.encryptPassiveReply(passiveReplyPlain, TOKEN, AES_KEY, TIMESTAMP, NONCE));
+    assertTrue(passiveReply.has("msgsignature"));
+    assertEquals(passiveReply.get("timestamp").getAsLong(), 1710000000L);
+    assertEquals(cryptUtil.decrypt(passiveReply.get("msgsignature").getAsString(), TIMESTAMP, NONCE,
+      passiveReply.get("encrypt").getAsString()), passiveReplyPlain);
+  }
 }
