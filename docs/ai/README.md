@@ -1,5 +1,7 @@
 # 在已有 Java 系统中接入微信
 
+**[五分钟快速体验](quickstart.md)** · [复制业务需求](quickstart.md#选择业务需求) · [配置编程助手](quickstart.md#配置编程助手)
+
 [首次接入与独立安装](onboarding.md) · [连接本地 MCP Server](mcp.md) · [本地项目诊断](doctor.md) · [Agent 接入评测](evaluation.md) · [业务关键词搜索与安装](tools.md) · [能力索引](capabilities.json) · [统一 Skill](../../skills/wxjava/SKILL.md) · [核对版本](compatibility.md) · [查询 API](reference/README.md)
 
 [补充接入指南](business.md)列出 [Redis 共享令牌](scenarios/shared-redis.md)、[公众号多账号](scenarios/multi-account.md)和 [HTTP 正向代理](scenarios/http-proxy.md)。[组合流程](workflows.md)说明登录后绑定手机号、登录后支付、授权与租户隔离、支付通知和跨应用身份关联。

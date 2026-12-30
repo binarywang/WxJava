@@ -21,6 +21,28 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_quickstart_topics_follow_linked_scenarios(self):
+    page = (ROOT / "docs/ai/quickstart.md").read_text()
+    rows = re.findall(r"^\| (.+scenarios/.+) \| ([^。|]+)。", page, re.M)
+    self.assertGreaterEqual(len(rows), 6)
+    for links, topic in rows:
+      with self.subTest(topic=topic):
+        expected = re.findall(r"\(scenarios/([\w-]+)\.md\)", links)
+        self.assertTrue(expected)
+        command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "plan", topic]
+        result = json.loads(subprocess.check_output(command))
+        self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+
+  def test_quickstart_project_skill_paths(self):
+    page = (ROOT / "docs/ai/quickstart.md").read_text()
+    rows = re.findall(r"^\| [^|]+ \| (\w+) \| `([^`]+/SKILL.md)` \|$", page, re.M)
+    self.assertCountEqual([agent for agent, _ in rows], ["codex", "claude", "cursor", "copilot"])
+    for agent, path in rows:
+      with self.subTest(agent=agent), tempfile.TemporaryDirectory() as project:
+        subprocess.check_output([sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"),
+                                 "install", "--agent", agent, "--project", project])
+        self.assertTrue((Path(project) / path).is_file())
+
   def test_solon_coordinates_and_prefixes_match_plugins(self):
     plugins = ROOT / "solon-plugins"
     modules = ET.parse(plugins / "pom.xml").findall("{*}modules/{*}module")

@@ -15,6 +15,8 @@
 [![使用IntelliJ IDEA开发维护](https://img.shields.io/badge/IntelliJ%20IDEA-支持-blue.svg)](https://www.jetbrains.com/?from=WxJava-weixin-java-tools)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/binarywang/WxJava)
 
+**[五分钟体验 AI 接入微信](docs/ai/quickstart.md)** · [复制业务需求](docs/ai/quickstart.md#选择业务需求) · [配置编程助手](docs/ai/quickstart.md#配置编程助手)
+
 [AI 快速接入](#ai-快速接入) · [核心特性](#核心特性) · [模块选型](#模块选型) · [快速开始](#快速开始) · [AI 编程 SKILL](#ai-编程-skill) · [文档与资源](#文档与资源) · [社区交流](#社区交流) · [特别赞助](#特别赞助)
 
 </div>
