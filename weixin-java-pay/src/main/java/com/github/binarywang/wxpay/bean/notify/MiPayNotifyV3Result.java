@@ -1,21 +1,30 @@
 package com.github.binarywang.wxpay.bean.notify;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * <pre>
  * 医保混合收款成功通知结果
- * 文档地址：https://pay.weixin.qq.com/doc/v3/partner/4012165722
+ * 文档地址：
+ * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012075126">直连商户医保混合收款成功通知</a>、
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012535174">服务商模式医保混合收款成功通知</a>、
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012692544">间连模式医保混合收款成功通知</a>
  * </pre>
  *
  * @author xgl
  * @since 2025/12/20
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"rawData"})
 @NoArgsConstructor
 public class MiPayNotifyV3Result implements Serializable, WxPayBaseNotifyV3Result<MiPayNotifyV3Result.DecryptNotifyResult> {
 
@@ -29,7 +38,18 @@ public class MiPayNotifyV3Result implements Serializable, WxPayBaseNotifyV3Resul
      */
     private DecryptNotifyResult result;
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {
+        "openid",
+        "subOpenid",
+        "geoLocation",
+        "passthroughResponseContent",
+        "passthroughRequestContent",
+        "callbackUrl",
+        "extendsInfo"
+    })
     @NoArgsConstructor
     public static class DecryptNotifyResult implements Serializable {
         private static final long serialVersionUID = 1L;
@@ -515,5 +535,149 @@ public class MiPayNotifyV3Result implements Serializable, WxPayBaseNotifyV3Resul
          */
         @SerializedName(value = "trade_state_desc")
         private String tradeStateDesc;
+
+        /**
+         * <pre>
+         * 字段名：现金补充列表
+         * 变量名：cash_add_detail
+         * 是否必填：否
+         * 类型：object
+         * 描述：现金补充费用信息
+         * </pre>
+         */
+        @SerializedName(value = "cash_add_detail")
+        private CashAddDetail cashAddDetail;
+
+        /**
+         * <pre>
+         * 字段名：现金减免列表
+         * 变量名：cash_reduce_detail
+         * 是否必填：否
+         * 类型：object
+         * 描述：现金减免费用信息
+         * </pre>
+         */
+        @SerializedName(value = "cash_reduce_detail")
+        private CashReduceDetail cashReduceDetail;
+
+        /**
+         * <pre>
+         * 字段名：回调通知URL
+         * 变量名：callback_url
+         * 是否必填：否
+         * 类型：string(256)
+         * 描述：下单传入的回调通知地址（不在 toString() 输出）
+         * </pre>
+         */
+        @SerializedName(value = "callback_url")
+        private String callbackUrl;
+
+        /**
+         * <pre>
+         * 字段名：自费预下单ID
+         * 变量名：prepay_id
+         * 是否必填：否
+         * 类型：string(64)
+         * 描述：微信支付预支付交易会话标识
+         * </pre>
+         */
+        @SerializedName(value = "prepay_id")
+        private String prepayId;
+
+        /**
+         * <pre>
+         * 字段名：医疗机构透传请求内容
+         * 变量名：passthrough_request_content
+         * 是否必填：否
+         * 类型：string(2048)
+         * 描述：医疗机构透传给医保的数据（不在 toString() 输出）
+         * </pre>
+         */
+        @SerializedName(value = "passthrough_request_content")
+        private String passthroughRequestContent;
+
+        /**
+         * <pre>
+         * 字段名：扩展字段
+         * 变量名：extends
+         * 是否必填：否
+         * 类型：string(512)
+         * 描述：医疗机构与微信医保约定的扩展字段（不在 toString() 输出）
+         * </pre>
+         */
+        @SerializedName(value = "extends")
+        private String extendsInfo;
+
+        /**
+         * <pre>
+         * 字段名：渠道号
+         * 变量名：channel_no
+         * 是否必填：否
+         * 类型：string(32)
+         * 描述：医保支付渠道号
+         * </pre>
+         */
+        @SerializedName(value = "channel_no")
+        private String channelNo;
+
+        /**
+         * <pre>
+         * 字段名：是否医保局测试环境下单
+         * 变量名：med_ins_test_env
+         * 是否必填：否
+         * 类型：bool
+         * 描述：是否到医保局测试环境下单
+         * </pre>
+         */
+        @SerializedName(value = "med_ins_test_env")
+        private Boolean medInsTestEnv;
+    }
+
+    /**
+     * 现金补充费用详情.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @NoArgsConstructor
+    public static class CashAddDetail implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * 现金补充金额，单位：分
+         */
+        @SerializedName(value = "cash_add_fee")
+        private Long cashAddFee;
+
+        /**
+         * 现金补充类型（DEFAULT_ADD_TYPE / FREIGHT / OTHER_MEDICAL_EXPENSES）
+         */
+        @SerializedName(value = "cash_add_type")
+        private String cashAddType;
+    }
+
+    /**
+     * 现金减免费用详情.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @NoArgsConstructor
+    public static class CashReduceDetail implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * 现金减免金额，单位：分
+         */
+        @SerializedName(value = "cash_reduce_fee")
+        private Long cashReduceFee;
+
+        /**
+         * 现金减免类型（DEFAULT_REDUCE_TYPE / HOSPITAL_REDUCE / PHARMACY_DISCOUNT / DISCOUNT / PRE_PAYMENT / DEPOSIT_DEDUCTION）
+         */
+        @SerializedName(value = "cash_reduce_type")
+        private String cashReduceType;
     }
 }
