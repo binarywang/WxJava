@@ -1,6 +1,7 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
+import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
 import com.binarywang.wxjava.store.bean.base.CallbackCheckResponse;
 import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
@@ -210,5 +211,40 @@ public class WxStoreBasicCommonApiTest extends WxStoreJsonRequestTestSupport {
     Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback(null));
     Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback("invalid", "DEFAULT"));
     Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback("all", "UNKNOWN"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testGetCallbackIpSuccessAndSanitize() throws Exception {
+    WxStoreServiceImpl localService = new WxStoreServiceImpl() {
+      @Override
+      public <T, E> T executeWithoutLog(RequestExecutor<T, E> executor, String uri, E data) {
+        Assert.assertTrue(executor instanceof me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor);
+        Assert.assertEquals(uri, WxStoreApiUrlConstants.Basics.GET_CALLBACK_IP);
+        Assert.assertNull(data);
+        return (T) "{\"ip_list\":[\"106.55.206.146\",\"106.55.206.211\"]}";
+      }
+    };
+
+    ApiDomainIpResponse res = localService.getBasicService().getCallbackIp();
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getIpList(), java.util.Arrays.asList("106.55.206.146", "106.55.206.211"));
+
+    BaseWxStoreServiceImpl<?, ?> mockService = mock(BaseWxStoreServiceImpl.class);
+    when(mockService.getRequestType()).thenReturn(HttpClientType.APACHE_HTTP);
+    when(mockService.executeWithoutLog(any(RequestExecutor.class),
+      eq(WxStoreApiUrlConstants.Basics.GET_CALLBACK_IP), org.mockito.ArgumentMatchers.isNull()))
+      .thenThrow(new WxErrorException(WxError.builder()
+        .errorCode(40013)
+        .errorMsg("fail access_token=secret-cbip-tok")
+        .build()));
+
+    WxStoreBasicServiceImpl impl = new WxStoreBasicServiceImpl(mockService);
+    try {
+      impl.getCallbackIp();
+      Assert.fail("预期抛出WxErrorException");
+    } catch (WxErrorException ex) {
+      Assert.assertFalse(ex.getMessage().contains("secret-cbip-tok"));
+    }
   }
 }

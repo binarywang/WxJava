@@ -318,6 +318,16 @@ public interface WxStoreBasicService {
   }
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_getcallbackip.html">获取微信推送服务器 IP</a>.
+   *
+   * @return 微信推送服务器 IP 列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default ApiDomainIpResponse getCallbackIp() throws WxErrorException {
+    throw new UnsupportedOperationException("getCallbackIp is not implemented");
+  }
+
+  /**
    * 获取关联账号企微 id.
    * <p>
    * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wecom/api_shop_get_wecom_openid.html">获取关联账号企微id</a>

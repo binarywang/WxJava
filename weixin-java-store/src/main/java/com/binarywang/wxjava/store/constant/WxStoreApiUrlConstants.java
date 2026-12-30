@@ -60,6 +60,8 @@ public class WxStoreApiUrlConstants {
     String CALLBACK_CHECK = "https://api.weixin.qq.com/cgi-bin/callback/check";
     /** 获取微信 API 服务器 IP。 */
     String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
+    /** 获取微信推送服务器 IP。 */
+    String GET_CALLBACK_IP = "https://api.weixin.qq.com/cgi-bin/getcallbackip";
 
     /** 获取店铺基本信息 */
     String GET_SHOP_INFO = "https://api.weixin.qq.com/channels/ec/basics/info/get";

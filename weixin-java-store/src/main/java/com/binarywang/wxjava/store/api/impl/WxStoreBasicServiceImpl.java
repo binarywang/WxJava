@@ -7,6 +7,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_QUOTA;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_CALLBACK_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_RID_INFO;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_IMG_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_H5URL;
@@ -311,6 +312,20 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
       throw new IllegalArgumentException("action必须为dns/ping/all且checkOperator必须为CHINANET/UNICOM/CAP/DEFAULT");
     }
     return shopService.postSensitive(CALLBACK_CHECK, JsonUtils.encode(param), CallbackCheckResponse.class);
+  }
+
+  @Override
+  public ApiDomainIpResponse getCallbackIp() throws WxErrorException {
+    try {
+      String response = shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService),
+        GET_CALLBACK_IP, null);
+      ApiDomainIpResponse decoded = JsonUtils.decodeWithoutLog(response, ApiDomainIpResponse.class);
+      return decoded == null ? ResponseUtils.internalError(ApiDomainIpResponse.class) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
