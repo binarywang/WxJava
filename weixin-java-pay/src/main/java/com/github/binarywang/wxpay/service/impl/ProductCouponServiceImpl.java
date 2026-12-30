@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.productcoupon.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.ProductCouponService;
@@ -301,5 +302,19 @@ public class ProductCouponServiceImpl implements ProductCouponService {
     String url = url("/v3/marketing/partner/product-coupon/users/%s/coupon-bundles/%s/deactivate",
       openid, userCouponBundleId);
     return GSON.fromJson(payService.postV3(url, GSON.toJson(request)), UserCouponBundle.class);
+  }
+
+  @Override
+  public ProductCouponSendNotifyResult parseSendNotification(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      ProductCouponSendNotifyResult.class, ProductCouponSendNotifyResult.DecryptNotifyResult.class);
+  }
+
+  @Override
+  public ProductCouponImageNotifyResult parseImageGenerationNotification(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      ProductCouponImageNotifyResult.class, ProductCouponImageNotifyResult.DecryptNotifyResult.class);
   }
 }

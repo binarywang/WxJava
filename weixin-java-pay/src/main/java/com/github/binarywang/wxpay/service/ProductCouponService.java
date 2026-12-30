@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.productcoupon.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
@@ -389,4 +390,44 @@ public interface ProductCouponService {
    * @throws WxPayException 微信支付接口调用失败
    */
   UserCouponBundle deactivateCouponBundle(String openid, String userCouponBundleId, DeactivateCouponBundleRequest request) throws WxPayException;
+
+  /**
+   * <pre>
+   * 解析品牌商品券领券回调通知（PRODUCT_COUPON_SP.SEND）
+   * 完成请求头签名校验并使用 APIv3 密钥解密领券业务数据，同时支持单券与多次优惠（券组）模式。
+   * 文档详见:
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015780862">商品券（单券）领券回调通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4016435717">商品券（多次优惠）领券回调通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的领券回调通知结果
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default ProductCouponSendNotifyResult parseSendNotification(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析品牌商品券领券回调通知");
+  }
+
+  /**
+   * <pre>
+   * 解析品牌商品券图片生成回调通知（PRODUCT_COUPON_SP.IMAGE_GENERATION）
+   * 完成请求头签名校验并使用 APIv3 密钥解密图片生成任务结果，同时支持单券与多次优惠模式。
+   * 文档详见:
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327744">商品券（单券）图片生成回调通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4017327759">商品券（多次优惠）图片生成回调通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的图片生成回调通知结果
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default ProductCouponImageNotifyResult parseImageGenerationNotification(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析品牌商品券图片生成回调通知");
+  }
 }
