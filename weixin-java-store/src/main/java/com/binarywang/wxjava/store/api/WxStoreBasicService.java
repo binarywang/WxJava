@@ -241,6 +241,29 @@ public interface WxStoreBasicService {
   }
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_clearquota.html">重置 API 调用次数</a>（使用当前配置的 AppID）.
+   *
+   * @return 操作结果
+   * @throws IllegalArgumentException 当前配置未设置 AppID 时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxStoreBaseResponse clearQuota() throws WxErrorException {
+    throw new UnsupportedOperationException("clearQuota is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_clearquota.html">重置 API 调用次数</a>.
+   *
+   * @param appid 要被清空的账号 AppID
+   * @return 操作结果
+   * @throws IllegalArgumentException appid 为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxStoreBaseResponse clearQuota(String appid) throws WxErrorException {
+    throw new UnsupportedOperationException("clearQuota is not implemented");
+  }
+
+  /**
    * 获取关联账号企微 id.
    * <p>
    * 官方文档：<a href="https://developers.weixin.qq.com/doc/store/shop/API/wecom/api_shop_get_wecom_openid.html">获取关联账号企微id</a>

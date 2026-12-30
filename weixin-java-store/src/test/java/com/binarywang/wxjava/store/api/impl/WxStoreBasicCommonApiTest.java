@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.api.impl;
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
 import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
+import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -111,5 +112,17 @@ public class WxStoreBasicCommonApiTest extends WxStoreJsonRequestTestSupport {
     } catch (RuntimeException ex) {
       Assert.assertFalse(ex.getMessage().contains("secret-rid-tok"));
     }
+  }
+
+  @Test
+  public void testClearQuotaSuccessAndValidation() throws Exception {
+    response = SUCCESS;
+    ((com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl) service.getConfig())
+      .setAppid("wx448f04719cd48f69");
+    WxStoreBaseResponse res = service.getBasicService().clearQuota();
+    Assert.assertTrue(res.isSuccess());
+    verifyPost("/cgi-bin/clear_quota", "{\"appid\":\"wx448f04719cd48f69\"}");
+
+    Assert.assertThrows(IllegalArgumentException.class, () -> service.getBasicService().clearQuota(" "));
   }
 }

@@ -1,6 +1,7 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_API_QUOTA;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_QUOTA;
@@ -261,6 +262,21 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     }
     String body = JsonUtils.encode(Collections.singletonMap("rid", rid));
     return shopService.postSensitive(GET_RID_INFO, body, RidInfoResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse clearQuota() throws WxErrorException {
+    String appid = shopService.getConfig() != null ? shopService.getConfig().getAppid() : null;
+    return clearQuota(appid);
+  }
+
+  @Override
+  public WxStoreBaseResponse clearQuota(String appid) throws WxErrorException {
+    if (StringUtils.isBlank(appid)) {
+      throw new IllegalArgumentException("appid不能为空");
+    }
+    String body = JsonUtils.encode(Collections.singletonMap("appid", appid));
+    return shopService.postSensitive(CLEAR_QUOTA, body, WxStoreBaseResponse.class);
   }
 
   @Override
