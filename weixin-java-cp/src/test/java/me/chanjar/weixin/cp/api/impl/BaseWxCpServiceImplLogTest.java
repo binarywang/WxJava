@@ -379,4 +379,9 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHidePstnccLogs() throws Exception {
     assertSensitiveLogs("pstncc/call", "pstncc/getstates");
   }
+
+  @Test
+  public void shouldHideAdvancedFeatureLogs() throws Exception {
+    assertSensitiveLogs("advanced_feature/set_approval_detail", "advanced_feature/get_approval_info");
+  }
 }

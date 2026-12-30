@@ -9,6 +9,7 @@ import me.chanjar.weixin.common.session.WxSessionManager;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.cp.api.impl.WxCpAdvancedFeatureServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpChatDataServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactStrategyServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalPayServiceImpl;
@@ -796,5 +797,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpPstnccService getPstnccService() {
     return new WxCpPstnccServiceImpl(this);
+  }
+
+  /**
+   * @return 高级功能成员申请管理服务
+   */
+  default WxCpAdvancedFeatureService getAdvancedFeatureService() {
+    return new WxCpAdvancedFeatureServiceImpl(this);
   }
 }

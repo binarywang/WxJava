@@ -2796,4 +2796,19 @@ public interface WxCpApiPathConsts {
     /** 获取接听状态（91628）。 */
     String GET_STATES = "/cgi-bin/pstncc/getstates";
   }
+
+  /**
+   * 高级功能成员申请管理接口.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99860">高级功能</a></p>
+   */
+  interface AdvancedFeature {
+    /** 设置审批单审批信息（99880）。 */
+    String SET_APPROVAL_DETAIL = "/cgi-bin/advanced_feature/set_approval_detail";
+
+    /** 批量获取申请单 ID（99883）。 */
+    String GET_APPLY_ID_LIST = "/cgi-bin/advanced_feature/get_apply_id_list";
+
+    /** 获取申请单详细信息（99885）。 */
+    String GET_APPROVAL_INFO = "/cgi-bin/advanced_feature/get_approval_info";
+  }
 }

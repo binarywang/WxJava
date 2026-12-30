@@ -69,6 +69,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
     new WxCpSecurityTrustDeviceServiceImpl(this);
   private final WxCpChatDataService chatDataService = new WxCpChatDataServiceImpl(this);
   private final WxCpPstnccService pstnccService = new WxCpPstnccServiceImpl(this);
+  private final WxCpAdvancedFeatureService advancedFeatureService = new WxCpAdvancedFeatureServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
@@ -458,7 +459,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/user/tfa_succ")
       || uri.contains("/cgi-bin/chatdata/")
       || uri.contains("/cgi-bin/docdata/")
-      || uri.contains("/cgi-bin/pstncc/");
+      || uri.contains("/cgi-bin/pstncc/")
+      || uri.contains("/cgi-bin/advanced_feature/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 
@@ -906,5 +908,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpPstnccService getPstnccService() {
     return pstnccService;
+  }
+
+  @Override
+  public WxCpAdvancedFeatureService getAdvancedFeatureService() {
+    return advancedFeatureService;
   }
 }
