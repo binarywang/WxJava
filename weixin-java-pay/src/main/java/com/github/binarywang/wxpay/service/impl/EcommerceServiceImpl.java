@@ -75,6 +75,24 @@ public class EcommerceServiceImpl implements EcommerceService {
   }
 
   @Override
+  public ApplymentsResult revokeApplyByApplymentId(String applymentId) throws WxPayException {
+    validateRequiredId(applymentId, "applymentId", 32);
+    String url = String.format("%s/v3/ecommerce/applyments/%s/revoke",
+      this.payService.getPayBaseUrl(), encodePathSegment(applymentId));
+    String response = this.payService.postV3(url, "");
+    return GSON.fromJson(response, ApplymentsResult.class);
+  }
+
+  @Override
+  public ApplymentsResult revokeApplyByOutRequestNo(String outRequestNo) throws WxPayException {
+    validateRequiredId(outRequestNo, "outRequestNo", 124);
+    String url = String.format("%s/v3/ecommerce/applyments/out-request-no/%s/revoke",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo));
+    String response = this.payService.postV3(url, "");
+    return GSON.fromJson(response, ApplymentsResult.class);
+  }
+
+  @Override
   public CombineTransactionsResult combine(TradeTypeEnum tradeType,
                                            com.github.binarywang.wxpay.bean.request.CombineTransactionsRequest request) throws WxPayException {
     return this.payService.combine(tradeType, request);
@@ -376,6 +394,17 @@ public class EcommerceServiceImpl implements EcommerceService {
   @Override
   public SubWithdrawStatusResult querySubWithdrawByOutRequestNo(String subMchid, String outRequestNo) throws WxPayException {
     String url = String.format("%s/v3/ecommerce/fund/withdraw/out-request-no/%s?sub_mchid=%s", this.payService.getPayBaseUrl(), outRequestNo, subMchid);
+    String response = this.payService.getV3(url);
+    return GSON.fromJson(response, SubWithdrawStatusResult.class);
+  }
+
+  @Override
+  public SubWithdrawStatusResult querySubWithdrawByWithdrawId(String subMchid, String withdrawId)
+    throws WxPayException {
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(withdrawId, "withdrawId", 128);
+    String url = String.format("%s/v3/ecommerce/fund/withdraw/%s?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(withdrawId), encodePathSegment(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, SubWithdrawStatusResult.class);
   }

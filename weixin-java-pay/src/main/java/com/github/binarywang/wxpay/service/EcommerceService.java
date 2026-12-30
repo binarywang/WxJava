@@ -179,6 +179,36 @@ public interface EcommerceService {
 
   /**
    * <pre>
+   * 撤销进件申请单-使用申请单号API
+   * 请求URL: https://api.mch.weixin.qq.com/v3/ecommerce/applyments/{applyment_id}/revoke
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015616720">撤销申请单-使用申请单号</a>
+   * </pre>
+   *
+   * @param applymentId 微信支付申请单号，必填
+   * @return 撤销申请单响应结果
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  default ApplymentsResult revokeApplyByApplymentId(String applymentId) throws WxPayException {
+    throw new UnsupportedOperationException("当前 EcommerceService 实现暂不支持 revokeApplyByApplymentId");
+  }
+
+  /**
+   * <pre>
+   * 撤销进件申请单-使用业务申请编号API
+   * 请求URL: https://api.mch.weixin.qq.com/v3/ecommerce/applyments/out-request-no/{out_request_no}/revoke
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015616721">撤销申请单-使用业务申请编号</a>
+   * </pre>
+   *
+   * @param outRequestNo 业务申请编号，必填，长度不超过124
+   * @return 撤销申请单响应结果
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  default ApplymentsResult revokeApplyByOutRequestNo(String outRequestNo) throws WxPayException {
+    throw new UnsupportedOperationException("当前 EcommerceService 实现暂不支持 revokeApplyByOutRequestNo");
+  }
+
+  /**
+   * <pre>
    * 合单支付API(APP支付、JSAPI支付、H5支付、NATIVE支付).
    * 请求URL：https://api.mch.weixin.qq.com/v3/combine-transactions/jsapi
    * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012089542">接口文档</a>
@@ -630,6 +660,23 @@ public interface EcommerceService {
    * @throws WxPayException the wx pay exception
    */
   SubWithdrawStatusResult querySubWithdrawByOutRequestNo(String subMchid, String outRequestNo) throws WxPayException;
+
+  /**
+   * <pre>
+   * 二级商户查询预约提现状态（根据微信支付预约提现单号查询）
+   * 请求URL: https://api.mch.weixin.qq.com/v3/ecommerce/fund/withdraw/{withdraw_id}
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012476665">二级商户查询预约提现状态（根据微信支付预约提现单号查询）</a>
+   * </pre>
+   *
+   * @param subMchid   二级商户号，必填
+   * @param withdrawId 微信支付预约提现单号，必填，长度不超过128
+   * @return 返回数据 return sub withdraw status result
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  default SubWithdrawStatusResult querySubWithdrawByWithdrawId(String subMchid, String withdrawId)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前 EcommerceService 实现暂不支持 querySubWithdrawByWithdrawId");
+  }
 
   /**
    * <pre>

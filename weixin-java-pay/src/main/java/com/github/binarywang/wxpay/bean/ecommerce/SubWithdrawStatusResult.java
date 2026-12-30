@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -15,7 +18,10 @@ import java.io.Serializable;
  * @author f00lish
  * created on  2020/10/27
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"accountNumber"})
 @NoArgsConstructor
 public class SubWithdrawStatusResult implements Serializable {
 
@@ -190,5 +196,57 @@ public class SubWithdrawStatusResult implements Serializable {
    */
   @SerializedName(value = "bank_memo")
   private String bankMemo;
+
+  /**
+   * <pre>
+   * 字段名：出款账户类型
+   * 变量名：account_type
+   * 是否必填：是
+   * 类型：string
+   * 描述：
+   *  BASIC：基本账户；FEES：手续费账户；OPERATION：运营账户
+   * </pre>
+   */
+  @SerializedName(value = "account_type")
+  private String accountType;
+
+  /**
+   * <pre>
+   * 字段名：入账银行账号后四位
+   * 变量名：account_number
+   * 是否必填：是
+   * 类型：string（4）
+   * 描述：
+   *  提现入账的银行账号，仅显示后四位
+   * </pre>
+   */
+  @SerializedName(value = "account_number")
+  private String accountNumber;
+
+  /**
+   * <pre>
+   * 字段名：入账银行
+   * 变量名：account_bank
+   * 是否必填：是
+   * 类型：string（10）
+   * 描述：
+   *  提现入账的开户银行
+   * </pre>
+   */
+  @SerializedName(value = "account_bank")
+  private String accountBank;
+
+  /**
+   * <pre>
+   * 字段名：入账银行全称（含支行）
+   * 变量名：bank_name
+   * 是否必填：否
+   * 类型：string（128）
+   * 描述：
+   *  提现入账的开户银行全称（含支行）
+   * </pre>
+   */
+  @SerializedName(value = "bank_name")
+  private String bankName;
 
 }
