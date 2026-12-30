@@ -44,6 +44,32 @@ public interface BrandStoreService {
   void delete(String brandId, String storeId) throws WxPayException;
 
   /**
+   * 暂停门店营业，暂停后门店状态变为 CLOSED。
+   *
+   * @param brandId 品牌ID
+   * @param storeId 微信支付门店ID
+   * @return 门店状态信息
+   * @throws WxPayException 参数不合法或微信支付接口调用失败
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4016756671">暂停门店营业</a>
+   */
+  default BrandStoreResult close(String brandId, String storeId) throws WxPayException {
+    throw new UnsupportedOperationException("当前 BrandStoreService 实现暂不支持 close");
+  }
+
+  /**
+   * 恢复门店营业，恢复后门店状态变为 OPEN。
+   *
+   * @param brandId 品牌ID
+   * @param storeId 微信支付门店ID
+   * @return 门店状态信息
+   * @throws WxPayException 参数不合法或微信支付接口调用失败
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4016756672">恢复门店营业</a>
+   */
+  default BrandStoreResult resume(String brandId, String storeId) throws WxPayException {
+    throw new UnsupportedOperationException("当前 BrandStoreService 实现暂不支持 resume");
+  }
+
+  /**
    * 绑定品牌下已有的收款商户号。
    * @param storeId 微信支付门店ID
    * @param request 品牌ID、商户号和主体名称

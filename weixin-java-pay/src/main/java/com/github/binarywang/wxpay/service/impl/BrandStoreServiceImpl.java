@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
 import org.apache.http.entity.ContentType;
 import org.apache.http.entity.StringEntity;
@@ -64,6 +65,26 @@ public class BrandStoreServiceImpl implements BrandStoreService {
   @Override
   public BrandStoreUnbindRecipientResult unbindRecipient(String storeId, BrandStoreUnbindRecipientRequest request) throws WxPayException {
     return GSON.fromJson(wxPayService.postV3(storeUrl(storeId) + "/unbindrecipient", GSON.toJson(request)), BrandStoreUnbindRecipientResult.class);
+  }
+
+  @Override
+  public BrandStoreResult close(String brandId, String storeId) throws WxPayException {
+    return changeStoreState(brandId, storeId, "close");
+  }
+
+  @Override
+  public BrandStoreResult resume(String brandId, String storeId) throws WxPayException {
+    return changeStoreState(brandId, storeId, "resume");
+  }
+
+  private BrandStoreResult changeStoreState(String brandId, String storeId, String action) throws WxPayException {
+    if (StringUtils.isBlank(brandId) || StringUtils.isBlank(storeId) || ".".equals(storeId) || "..".equals(storeId)) {
+      throw new WxPayException("brandId与storeId不能为空且格式须合法");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("brand_id", brandId);
+    String response = wxPayService.postV3(storeUrl(storeId) + "/" + action, GSON.toJson(body));
+    return GSON.fromJson(response, BrandStoreResult.class);
   }
 
   private String storeUrl(String storeId) {

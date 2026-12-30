@@ -125,6 +125,40 @@ public class BrandStoreServiceTest {
   }
 
   @Test
+  public void closesAndResumesStoreWithEncodedPathAndBrandIdBody() throws Exception {
+    BrandStoreServiceImpl service = service("{\"brand_id\":\"brand-1\",\"store_id\":\"store-1\",\"store_state\":\"CLOSED\"}");
+    BrandStoreResult closed = service.close("brand-1", "store /1");
+    Assert.assertEquals(method, "postV3");
+    Assert.assertEquals(url, "https://pay.example/v3/brand/partner/store/brandstores/store%20%2F1/close");
+    Assert.assertEquals(body, "{\"brand_id\":\"brand-1\"}");
+    Assert.assertEquals(closed.getBrandId(), "brand-1");
+    Assert.assertEquals(closed.getStoreId(), "store-1");
+    Assert.assertEquals(closed.getStoreState(), "CLOSED");
+
+    this.response = "{\"brand_id\":\"brand-1\",\"store_id\":\"store-1\",\"store_state\":\"OPEN\"}";
+    BrandStoreResult resumed = service.resume("brand-1", "store-1");
+    Assert.assertEquals(method, "postV3");
+    Assert.assertEquals(url, "https://pay.example/v3/brand/partner/store/brandstores/store-1/resume");
+    Assert.assertEquals(body, "{\"brand_id\":\"brand-1\"}");
+    Assert.assertEquals(resumed.getStoreState(), "OPEN");
+
+    for (String badStore : new String[]{null, "", "  ", ".", ".."}) {
+      try {
+        service.close("brand-1", badStore);
+        Assert.fail("非法 storeId 应当被拒绝: " + badStore);
+      } catch (WxPayException expected) {
+        Assert.assertTrue(expected.getMessage().contains("storeId"));
+      }
+    }
+    try {
+      service.resume("  ", "store-1");
+      Assert.fail("空 brandId 应当被拒绝");
+    } catch (WxPayException expected) {
+      Assert.assertTrue(expected.getMessage().contains("brandId"));
+    }
+  }
+
+  @Test
   public void propagatesWechatErrors() throws Exception {
     BrandStoreServiceImpl service = service("{}");
     this.error = new WxPayException("denied");

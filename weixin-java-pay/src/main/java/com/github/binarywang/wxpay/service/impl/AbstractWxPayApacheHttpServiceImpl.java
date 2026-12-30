@@ -570,6 +570,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     if (url.contains("/v3/brand/partner/card-member/")) {
       return "[brand-member-card]";
     }
+    if (url.contains("/v3/brand/partner/store/")) {
+      return "[brand-store]";
+    }
     if (url.contains("/v3/security/")) {
       return "[security]";
     }
