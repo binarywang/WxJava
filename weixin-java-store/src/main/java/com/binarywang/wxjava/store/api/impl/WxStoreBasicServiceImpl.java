@@ -4,6 +4,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_QUOTA;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_RID_INFO;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_IMG_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_H5URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_INFO;
@@ -22,6 +23,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Wecom.
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.ByteArrayOutputStream;
@@ -250,6 +252,15 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     }
     String body = JsonUtils.encode(Collections.singletonMap("cgi_path", cgiPath));
     return shopService.postSensitive(GET_API_QUOTA, body, ApiQuotaResponse.class);
+  }
+
+  @Override
+  public RidInfoResponse getRidInfo(String rid) throws WxErrorException {
+    if (StringUtils.isBlank(rid)) {
+      throw new IllegalArgumentException("rid不能为空");
+    }
+    String body = JsonUtils.encode(Collections.singletonMap("rid", rid));
+    return shopService.postSensitive(GET_RID_INFO, body, RidInfoResponse.class);
   }
 
   @Override

@@ -2,6 +2,7 @@ package com.binarywang.wxjava.store.api.impl;
 
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -64,6 +65,51 @@ public class WxStoreBasicCommonApiTest extends WxStoreJsonRequestTestSupport {
       Assert.fail("预期抛出WxErrorException");
     } catch (WxErrorException ex) {
       Assert.assertFalse(ex.getMessage().contains("secret-quota-tok"));
+    }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testGetRidInfoSuccessToStringValidationAndSanitize() throws Exception {
+    response = "{"
+      + "\"errcode\":0,\"errmsg\":\"ok\","
+      + "\"request\":{"
+      + "\"invoke_time\":1635156704,\"cost_in_ms\":30,"
+      + "\"request_url\":\"access_token=secret_req_token\","
+      + "\"request_body\":\"{\\\"k\\\":\\\"secret_body\\\"}\","
+      + "\"response_body\":\"{\\\"errcode\\\":45009}\","
+      + "\"client_ip\":\"113.10.70.51\""
+      + "}"
+      + "}";
+
+    RidInfoResponse res = service.getBasicService().getRidInfo("61725984-6126f6f9-040f19c4");
+    verifyPost("/cgi-bin/openapi/rid/get", "{\"rid\":\"61725984-6126f6f9-040f19c4\"}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertNotNull(res.getRequest());
+    Assert.assertEquals(res.getRequest().getInvokeTime(), Long.valueOf(1635156704L));
+    Assert.assertEquals(res.getRequest().getCostInMs(), Long.valueOf(30L));
+    Assert.assertEquals(res.getRequest().getClientIp(), "113.10.70.51");
+    Assert.assertFalse(res.getRequest().toString().contains("secret_req_token"));
+    Assert.assertFalse(res.getRequest().toString().contains("secret_body"));
+
+    WxStoreBasicService basicService = service.getBasicService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> basicService.getRidInfo(null));
+    Assert.assertThrows(IllegalArgumentException.class, () -> basicService.getRidInfo(" "));
+
+    BaseWxStoreServiceImpl<?, ?> mockService = mock(BaseWxStoreServiceImpl.class);
+    when(mockService.getRequestType()).thenReturn(HttpClientType.APACHE_HTTP);
+    when(mockService.postSensitive(any(String.class), any(String.class), any(Class.class))).thenCallRealMethod();
+    when(mockService.executeWithoutLog(any(RequestExecutor.class),
+      eq(WxStoreApiUrlConstants.Basics.GET_RID_INFO), any(String.class)))
+      .thenThrow(new RuntimeException("fail access_token=secret-rid-tok"));
+
+    WxStoreBasicServiceImpl impl = new WxStoreBasicServiceImpl(mockService);
+    try {
+      impl.getRidInfo("rid-1");
+      Assert.fail("预期抛出RuntimeException");
+    } catch (RuntimeException ex) {
+      Assert.assertFalse(ex.getMessage().contains("secret-rid-tok"));
     }
   }
 }

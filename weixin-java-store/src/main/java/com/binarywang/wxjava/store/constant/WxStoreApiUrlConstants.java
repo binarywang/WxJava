@@ -48,6 +48,8 @@ public class WxStoreApiUrlConstants {
   public interface Basics {
     /** 查询 API 调用额度。 */
     String GET_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/get";
+    /** 查询 rid 信息。 */
+    String GET_RID_INFO = "https://api.weixin.qq.com/cgi-bin/openapi/rid/get";
     /** 重置指定接口调用次数。 */
     String CLEAR_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/clear";
     /** 获取微信 API 服务器 IP。 */

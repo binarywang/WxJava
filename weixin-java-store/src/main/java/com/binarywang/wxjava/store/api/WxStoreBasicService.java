@@ -2,6 +2,7 @@ package com.binarywang.wxjava.store.api;
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import java.io.File;
 import java.util.List;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
@@ -225,6 +226,18 @@ public interface WxStoreBasicService {
    */
   default ApiQuotaResponse getApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("getApiQuota is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_getridinfo.html">查询 rid 信息</a>.
+   *
+   * @param rid 调用接口报错返回的 rid（仅支持最近 7 天内的 rid）
+   * @return 该 rid 对应的请求详情
+   * @throws IllegalArgumentException rid 为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default RidInfoResponse getRidInfo(String rid) throws WxErrorException {
+    throw new UnsupportedOperationException("getRidInfo is not implemented");
   }
 
   /**
