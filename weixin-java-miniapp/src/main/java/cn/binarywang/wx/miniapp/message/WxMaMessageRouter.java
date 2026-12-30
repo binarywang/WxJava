@@ -185,6 +185,22 @@ public class WxMaMessageRouter {
       messageId.append("-").append(wxMessage.getTraceId());
     }
 
+    if (wxMessage.getEventType() != null) {
+      messageId.append("-").append(wxMessage.getEventType());
+      if (StringUtils.isNotEmpty(wxMessage.getAppid())) {
+        messageId.append("-").append(wxMessage.getAppid());
+      }
+      if (wxMessage.getSpuId() != null) {
+        messageId.append("-").append(wxMessage.getSpuId());
+      }
+      if (wxMessage.getTotalUsedQuota() != null) {
+        messageId.append("-").append(wxMessage.getTotalUsedQuota());
+      }
+      if (StringUtils.isNotEmpty(wxMessage.getValidityEndTime())) {
+        messageId.append("-").append(wxMessage.getValidityEndTime());
+      }
+    }
+
     return this.messageDuplicateChecker.isDuplicate(messageId.toString());
   }
 }

@@ -400,6 +400,33 @@ public class WxMaConstants {
     public static final String WXALIVE_FOLLOW_NOTIFY = "wxalive_follow_notify";
     /** 直播长期订阅：长期订阅群发结果通知. */
     public static final String WXALIVE_PUSH_MESSAGE_NOTIFY = "wxalive_push_message_notify";
+    /**
+     * 付费管理：订单用量告警事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a>
+     */
+    public static final String CHARGE_MP_SERVICE_QUOTA_NOTIFY = "charge_mp_service_quota_notify";
+    /**
+     * 付费管理：订单有效期告警事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_validity_notify.html">付费管理订单有效期告警事件</a>
+     */
+    public static final String CHARGE_MP_SERVICE_VALIDITY_NOTIFY = "charge_mp_service_validity_notify";
+  }
+
+  /**
+   * 付费管理订单告警事件类型枚举（event_type）.
+   * <p>文档：
+   * <ul>
+   *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a></li>
+   *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_validity_notify.html">付费管理订单有效期告警事件</a></li>
+   * </ul>
+   * </p>
+   */
+  @UtilityClass
+  public static final class ChargeEventType {
+    /** 订单用量告警事件（余量 20% / 10% / 5% / 0% 触发）. */
+    public static final int QUOTA_NOTIFY = 3;
+    /** 订单有效期告警事件（到期前 15天 / 7天 / 3天 / 1天 / 到期时间触发）. */
+    public static final int VALIDITY_NOTIFY = 4;
   }
 
   /**

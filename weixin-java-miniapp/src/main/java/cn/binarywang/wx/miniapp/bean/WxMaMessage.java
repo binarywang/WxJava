@@ -688,7 +688,11 @@ public class WxMaMessage implements Serializable {
 
   // wxa_punish_event 小程序违规处罚信息通知字段
 
-  /** 事件类型（wxa_punish_event）. */
+  /**
+   * 事件类型（wxa_punish_event / charge_mp_service_quota_notify / charge_mp_service_validity_notify）.
+   *
+   * @see cn.binarywang.wx.miniapp.constant.WxMaConstants.ChargeEventType
+   */
   @SerializedName("event_type")
   @WxXmlAlias("event_type")
   private Integer eventType;
@@ -1137,6 +1141,50 @@ public class WxMaMessage implements Serializable {
   @WxXmlAlias("internal_error_count")
   private Long internalErrorCount;
 
+  // 付费管理订单用量与有效期告警事件字段
+
+  /**
+   * 购买的商品 SPU_ID（charge_mp_service_quota_notify / charge_mp_service_validity_notify）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a></p>
+   */
+  @SerializedName("spu_id")
+  @WxXmlAlias("spu_id")
+  private Long spuId;
+
+  /**
+   * 购买的商品 SPU_NAME（charge_mp_service_quota_notify / charge_mp_service_validity_notify）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a></p>
+   */
+  @SerializedName("spu_name")
+  @WxXmlAlias("spu_name")
+  @WxXmlCData
+  private String spuName;
+
+  /**
+   * 所购 SPU 当前总的用量（charge_mp_service_quota_notify）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a></p>
+   */
+  @SerializedName("total_quota")
+  @WxXmlAlias("total_quota")
+  private Long totalQuota;
+
+  /**
+   * 所购 SPU 当前总已使用的用量（charge_mp_service_quota_notify）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_quota_notify.html">付费管理订单用量告警事件</a></p>
+   */
+  @SerializedName("total_used_quota")
+  @WxXmlAlias("total_used_quota")
+  private Long totalUsedQuota;
+
+  /**
+   * 购买的 SPU 的有效期到期时间（charge_mp_service_validity_notify）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/charge/charge_mp_service_validity_notify.html">付费管理订单有效期告警事件</a></p>
+   */
+  @SerializedName("validity_end_time")
+  @WxXmlAlias("validity_end_time")
+  @WxXmlCData
+  private String validityEndTime;
+
   /**
    * 不要直接使用这个字段，
    * 这个字段只是为了适配 SubscribeMsgPopupEvent SubscribeMsgChangeEvent SubscribeMsgSentEvent
@@ -1342,15 +1390,28 @@ public class WxMaMessage implements Serializable {
   public String toString() {
     boolean isWaybillPay = WxMaConstants.EventType.NOTIFY_SINGLE_WAYBILL_PAY.equalsIgnoreCase(this.event);
     boolean isWaybillComplaint = WxMaConstants.EventType.WAYBILL_COMPLAINT.equalsIgnoreCase(this.event);
+    boolean isChargeNotify =
+      WxMaConstants.EventType.CHARGE_MP_SERVICE_QUOTA_NOTIFY.equalsIgnoreCase(this.event)
+        || WxMaConstants.EventType.CHARGE_MP_SERVICE_VALIDITY_NOTIFY.equalsIgnoreCase(this.event)
+        || (this.spuId != null && (Integer.valueOf(WxMaConstants.ChargeEventType.QUOTA_NOTIFY).equals(this.eventType)
+          || Integer.valueOf(WxMaConstants.ChargeEventType.VALIDITY_NOTIFY).equals(this.eventType)));
     boolean hasComplaintSensitiveFields =
       this.complaintName != null || this.complaintPhone != null || this.complaintPic != null;
-    if (!hasComplaintSensitiveFields && !isWaybillPay && !isWaybillComplaint) {
+    if (!hasComplaintSensitiveFields && !isWaybillPay && !isWaybillComplaint && !isChargeNotify) {
       return this.toJson();
     }
     JsonObject obj = WxMaGsonBuilder.create().toJsonTree(this).getAsJsonObject();
-    removeExpressSensitiveKeys(obj, isWaybillComplaint);
-    if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
-      removeExpressSensitiveKeys(obj.getAsJsonObject("allFieldsMap"), isWaybillComplaint);
+    if (isChargeNotify) {
+      obj.remove("FromUserName");
+      if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
+        obj.getAsJsonObject("allFieldsMap").remove("FromUserName");
+      }
+    }
+    if (hasComplaintSensitiveFields || isWaybillPay || isWaybillComplaint) {
+      removeExpressSensitiveKeys(obj, isWaybillComplaint);
+      if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
+        removeExpressSensitiveKeys(obj.getAsJsonObject("allFieldsMap"), isWaybillComplaint);
+      }
     }
     return obj.toString();
   }
