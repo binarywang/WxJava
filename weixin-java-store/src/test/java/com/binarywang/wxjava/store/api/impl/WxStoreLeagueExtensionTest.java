@@ -3,6 +3,8 @@ package com.binarywang.wxjava.store.api.impl;
 import com.binarywang.wxjava.store.api.WxStoreLeagueProductService;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddParam;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddResponse;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetParam;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListParam;
@@ -162,5 +164,38 @@ public class WxStoreLeagueExtensionTest extends WxStoreJsonRequestTestSupport {
     iBad.setRatio(95);
     badRatio.setList(java.util.Collections.singletonList(iBad));
     Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.batchAddLeagueItems(badRatio));
+  }
+
+  @Test
+  public void testGetLeagueItemSuccessToStringAndValidation() throws Exception {
+    response = "{\"errcode\":0,\"errmsg\":\"ok\",\"item\":{\"product_id\":\"1000001\",\"type\":3,\"status\":1,\"ratio\":10,"
+      + "\"exclusive_info\":{\"promotion_plan_id\":80000001,\"begin_time\":1669867200,\"end_time\":1672459200,"
+      + "\"is_forerver\":false,\"talent_num\":3,\"finder_ids\":[\"sphAAAA\"]},"
+      + "\"ext_info\":{\"is_banned\":false,\"is_sale_forbidden\":false}}}";
+
+    LeagueItemGetParam param = new LeagueItemGetParam();
+    param.setType(300);
+    param.setProductId(1000001L);
+    param.setPromotionPlanId(80000001L);
+
+    LeagueItemGetResponse res = service.getLeagueProductService().getLeagueItem(param);
+    verifyPost("/channels/ec/league/item/get",
+      "{\"type\":300,\"product_id\":1000001,\"promotion_plan_id\":80000001}");
+
+    Assert.assertEquals(res.getItem().getProductId(), Long.valueOf(1000001L));
+    Assert.assertEquals(res.getItem().getType(), Integer.valueOf(3));
+    Assert.assertEquals(res.getItem().getStatus(), Integer.valueOf(1));
+    Assert.assertEquals(res.getItem().getRatio(), Integer.valueOf(10));
+    Assert.assertEquals(res.getItem().getExclusiveInfo().getPromotionPlanId(), Long.valueOf(80000001L));
+    Assert.assertEquals(res.getItem().getExclusiveInfo().getTalentNum(), Long.valueOf(3L));
+    Assert.assertFalse(res.getItem().getExtInfo().getIsBanned());
+    Assert.assertFalse(res.getItem().getExclusiveInfo().toString().contains("sphAAAA"));
+
+    WxStoreLeagueProductService leagueService = service.getLeagueProductService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.getLeagueItem(null));
+    LeagueItemGetParam badType = new LeagueItemGetParam();
+    badType.setType(200);
+    badType.setProductId(100L);
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.getLeagueItem(badType));
   }
 }

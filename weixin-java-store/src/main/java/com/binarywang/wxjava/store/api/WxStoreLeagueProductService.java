@@ -122,4 +122,16 @@ public interface WxStoreLeagueProductService {
   default LeagueItemBatchAddResponse batchAddLeagueItems(LeagueItemBatchAddParam param) throws WxErrorException {
     throw new UnsupportedOperationException("batchAddLeagueItems is not implemented");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/item/api_getitem.html">获取联盟推广计划详情</a>。
+   *
+   * @param param 获取联盟推广计划详情参数（type 为 100 或 300，productId 为正整数）
+   * @return 联盟推广计划详情响应
+   * @throws IllegalArgumentException 参数缺失、type 非 100/300 或 productId 非正整数时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeagueItemGetResponse getLeagueItem(LeagueItemGetParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getLeagueItem is not implemented");
+  }
 }

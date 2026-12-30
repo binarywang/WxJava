@@ -100,6 +100,16 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
     return postSensitive(LeagueProduct.BATCH_ADD_LEAGUE_ITEMS, param, LeagueItemBatchAddResponse.class);
   }
 
+  @Override
+  public LeagueItemGetResponse getLeagueItem(LeagueItemGetParam param) throws WxErrorException {
+    if (param == null || param.getType() == null
+      || (param.getType() != 100 && param.getType() != 300)
+      || param.getProductId() == null || param.getProductId() <= 0L) {
+      throw new IllegalArgumentException("param、type(100或300)与正整数productId不能为空");
+    }
+    return postSensitive(LeagueProduct.GET_LEAGUE_ITEM, param, LeagueItemGetResponse.class);
+  }
+
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {
     String response = service.executeWithoutLog(SimplePostRequestExecutor.create(service), url, JsonUtils.encode(body));
     T result = JsonUtils.decodeWithoutLog(response, type);
