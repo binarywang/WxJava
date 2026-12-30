@@ -1727,6 +1727,58 @@ public interface WxCpApiPathConsts {
      * The constant BATCH_TRANSFER_LICENSE.
      */
     String BATCH_TRANSFER_LICENSE = "/cgi-bin/license/batch_transfer_license";
+    /**
+     * 获取应用的接口许可状态.
+     */
+    String GET_APP_LICENSE_INFO = "/cgi-bin/license/get_app_license_info";
+    /**
+     * 设置企业的许可自动激活状态.
+     */
+    String SET_AUTO_ACTIVE_STATUS = "/cgi-bin/license/set_auto_active_status";
+    /**
+     * 查询企业的许可自动激活状态.
+     */
+    String GET_AUTO_ACTIVE_STATUS = "/cgi-bin/license/get_auto_active_status";
+    /**
+     * 分配激活码给下游/下级企业.
+     */
+    String BATCH_SHARE_ACTIVE_CODE = "/cgi-bin/license/batch_share_active_code";
+    /**
+     * 取消接口许可订单.
+     */
+    String CANCEL_ORDER = "/cgi-bin/license/cancel_order";
+    /**
+     * 民生优惠条件查询.
+     */
+    String SUPPORT_POLICY_QUERY = "/cgi-bin/license/support_policy_query";
+    /**
+     * 创建多企业新购任务.
+     */
+    String CREATE_NEW_ORDER_JOB = "/cgi-bin/license/create_new_order_job";
+    /**
+     * 提交多企业新购订单.
+     */
+    String SUBMIT_NEW_ORDER_JOB = "/cgi-bin/license/submit_new_order_job";
+    /**
+     * 获取多企业新购订单提交结果.
+     */
+    String NEW_ORDER_JOB_RESULT = "/cgi-bin/license/new_order_job_result";
+    /**
+     * 获取多企业订单详情.
+     */
+    String GET_UNION_ORDER = "/cgi-bin/license/get_union_order";
+    /**
+     * 提交余额支付订单任务.
+     */
+    String SUBMIT_PAY_JOB = "/cgi-bin/license/submit_pay_job";
+    /**
+     * 获取订单支付结果.
+     */
+    String PAY_JOB_RESULT = "/cgi-bin/license/pay_job_result";
+    /**
+     * 充值账户余额查询.
+     */
+    String GET_ACCOUNT_BALANCE = "/cgi-bin/service/get_account_balance";
   }
 
   /**

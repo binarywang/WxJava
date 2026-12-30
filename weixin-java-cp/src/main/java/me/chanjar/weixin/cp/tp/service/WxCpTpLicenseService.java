@@ -2,7 +2,11 @@ package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAccountBalanceResp;
 import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseActiveAccount;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAppLicenseInfoResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAutoActiveStatusResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseSupportPolicyQueryResp;
 import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseTransfer;
 import me.chanjar.weixin.cp.bean.license.account.*;
 import me.chanjar.weixin.cp.bean.license.order.*;
@@ -200,6 +204,182 @@ public interface WxCpTpLicenseService {
    * @throws WxErrorException ;
    */
   WxCpTpLicenseBatchTransferResp batchTransferLicense(String corpId, List<WxCpTpLicenseTransfer> transferList) throws WxErrorException;
+
+  /**
+   * 获取应用的接口许可状态
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95844">获取应用的接口许可状态</a>
+   *
+   * @param corpId  企业id
+   * @param suiteId 套件id
+   * @param appId   旧的多应用套件中的应用id，新开发者可传null
+   * @return 应用的接口许可状态
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseAppLicenseInfoResp getAppLicenseInfo(String corpId, String suiteId, Integer appId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取应用的接口许可状态");
+  }
+
+  /**
+   * 设置企业的许可自动激活状态
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95873">设置企业的许可自动激活状态</a>
+   *
+   * @param corpId           企业corpid
+   * @param autoActiveStatus 许可自动激活状态（0：关闭，1：打开）
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp setAutoActiveStatus(String corpId, Integer autoActiveStatus) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置企业的许可自动激活状态");
+  }
+
+  /**
+   * 查询企业的许可自动激活状态
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95874">查询企业的许可自动激活状态</a>
+   *
+   * @param corpId 企业corpid
+   * @return 企业的许可自动激活状态
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseAutoActiveStatusResp getAutoActiveStatus(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询企业的许可自动激活状态");
+  }
+
+  /**
+   * 分配激活码给下游/下级企业
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96059">分配激活码给下游/下级企业</a>
+   *
+   * @param request 分配激活码请求
+   * @return 分配结果（含失败项列表）
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseBatchShareActiveCodeResp batchShareActiveCode(WxCpTpLicenseBatchShareActiveCodeRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持分配激活码给下游/下级企业");
+  }
+
+  /**
+   * 取消接口许可订单（只可取消未支付且未失效的订单）
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96106">取消订单</a>
+   *
+   * @param orderId 订单id
+   * @param corpId  企业id（多企业新购订单可不填，否则必填）
+   * @return 取消结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp cancelOrder(String orderId, String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持取消接口许可订单");
+  }
+
+  /**
+   * 民生优惠条件查询（注：官方提示该优惠政策已于2023年3月31日到期）
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96515">民生优惠条件查询</a>
+   *
+   * @param corpId 企业id
+   * @return 查询结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseSupportPolicyQueryResp supportPolicyQuery(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持民生优惠条件查询");
+  }
+
+  /**
+   * 创建多企业新购任务
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/98892">下单购买多企业账号</a>
+   *
+   * @param request 创建多企业新购任务请求
+   * @return 任务id及不合法企业列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseUnionOrderCreateJobResp createNewOrderJob(WxCpTpLicenseUnionOrderCreateJobRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持创建多企业新购任务");
+  }
+
+  /**
+   * 提交多企业新购订单
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/98892">下单购买多企业账号</a>
+   *
+   * @param jobId       多企业新购任务id
+   * @param buyerUserId 下单人明文userid
+   * @return 提交结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp submitNewOrderJob(String jobId, String buyerUserId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持提交多企业新购订单");
+  }
+
+  /**
+   * 获取多企业新购订单提交结果
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/98892">下单购买多企业账号</a>
+   *
+   * @param jobId 多企业新购任务id
+   * @return 订单创建结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseUnionOrderJobResultResp getNewOrderJobResult(String jobId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取多企业新购订单提交结果");
+  }
+
+  /**
+   * 获取多企业订单详情
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/98893">获取多企业订单详情</a>
+   *
+   * @param orderId 订单id
+   * @param limit   返回的最大记录数（可为空，最大1000）
+   * @param cursor  分页游标（首次调用可为空）
+   * @return 多企业订单详情
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseUnionOrderDetailResp getUnionOrder(String orderId, Integer limit, String cursor) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取多企业订单详情");
+  }
+
+  /**
+   * 提交余额支付订单任务
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99415">使用余额支付订单</a>
+   *
+   * @param payerUserId 支付人明文userid
+   * @param orderId     要使用充值账户余额支付的接口许可订单id
+   * @return 支付任务响应
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicensePayJobResp submitPayJob(String payerUserId, String orderId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持提交余额支付订单任务");
+  }
+
+  /**
+   * 获取订单支付结果
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99415">使用余额支付订单</a>
+   *
+   * @param jobId 支付任务jobid
+   * @return 订单支付结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicensePayJobResultResp getPayJobResult(String jobId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取订单支付结果");
+  }
+
+  /**
+   * 充值账户余额查询
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/100137">充值账户余额查询</a>
+   *
+   * @return 充值账户余额信息
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpLicenseAccountBalanceResp getAccountBalance() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持充值账户余额查询");
+  }
 
 
 }

@@ -550,6 +550,18 @@ public class WxCpTpXmlMessage implements Serializable {
   private ExtraInfo extraInfo;
 
   /**
+   * 许可自动激活时机（1:企业成员主动访问应用，2:服务商调用消息推送接口，3:服务商调用互通接口）.
+   */
+  @WxXmlAlias("Scene")
+  private Integer scene;
+
+  /**
+   * 自动激活的许可账号列表.
+   */
+  @WxXmlImplicit(itemFieldName = "AccountList")
+  private List<LicenseAccount> licenseAccountList;
+
+  /**
    * The type Contact sync.
    */
   @Data
@@ -918,6 +930,57 @@ public class WxCpTpXmlMessage implements Serializable {
      */
     @WxXmlImplicit(itemFieldName = "OpenKfId")
     private List<String> openKfIdList;
+  }
+
+  /**
+   * 接口许可自动激活账号信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"activeCode", "previousActiveCode"})
+  @WxXmlAlias("AccountList")
+  public static class LicenseAccount implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 自动激活的许可账号激活码.
+     */
+    @WxXmlAlias("ActiveCode")
+    @WxXmlCData
+    private String activeCode;
+
+    /**
+     * 自动激活的许可类型（1:基础许可，2:互通许可）.
+     */
+    @WxXmlAlias("Type")
+    private Integer type;
+
+    /**
+     * 自动激活后许可到期时间.
+     */
+    @WxXmlAlias("ExpireTime")
+    private Long expireTime;
+
+    /**
+     * 许可自动激活的成员 UserID.
+     */
+    @WxXmlAlias("UserId")
+    @WxXmlCData
+    private String userId;
+
+    /**
+     * 自动激活前的许可状态（1:未激活，2:已激活未过期，3:已激活已过期）.
+     */
+    @WxXmlAlias("PreviousStatus")
+    private Integer previousStatus;
+
+    /**
+     * 已激活成员自动激活前的旧激活码.
+     */
+    @WxXmlAlias("PreviousActiveCode")
+    @WxXmlCData
+    private String previousActiveCode;
   }
 
 

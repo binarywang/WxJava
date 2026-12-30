@@ -115,6 +115,11 @@ public class WxCpTpConsts {
     public static final String LICENSE_REFUND = "license_refund";
 
     /**
+     * 接口许可自动激活回调通知.
+     */
+    public static final String AUTO_ACTIVATE = "auto_activate";
+
+    /**
      * 授权组织架构权限通知.
      */
     public static final String CORP_ARCH_AUTH = "corp_arch_auth";

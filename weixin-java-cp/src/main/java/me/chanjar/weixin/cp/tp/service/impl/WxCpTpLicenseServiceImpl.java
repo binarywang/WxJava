@@ -6,14 +6,20 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAccountBalanceResp;
 import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseActiveAccount;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAppLicenseInfoResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseAutoActiveStatusResp;
+import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseSupportPolicyQueryResp;
 import me.chanjar.weixin.cp.bean.license.WxCpTpLicenseTransfer;
 import me.chanjar.weixin.cp.bean.license.account.*;
 import me.chanjar.weixin.cp.bean.license.order.*;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 import me.chanjar.weixin.cp.tp.service.WxCpTpLicenseService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpService;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.*;
 
@@ -179,7 +185,173 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
    * @throws WxErrorException /
    */
   private String getProviderAccessToken() throws WxErrorException {
-    return "?provider_access_token=" + mainService.getWxCpProviderToken();
+    String token = mainService.getWxCpProviderToken();
+    return "?provider_access_token=" + (token == null ? null : SensitiveRequestUtils.encodeQueryValue(token));
+  }
+
+  @Override
+  public WxCpTpLicenseAppLicenseInfoResp getAppLicenseInfo(String corpId, String suiteId, Integer appId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId) || StringUtils.isBlank(suiteId)) {
+      throw new IllegalArgumentException("corpId 和 suiteId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("corpid", corpId);
+    jsonObject.addProperty("suite_id", suiteId);
+    if (appId != null) {
+      jsonObject.addProperty("appid", appId);
+    }
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(GET_APP_LICENSE_INFO)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicenseAppLicenseInfoResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpBaseResp setAutoActiveStatus(String corpId, Integer autoActiveStatus) throws WxErrorException {
+    if (StringUtils.isBlank(corpId) || autoActiveStatus == null) {
+      throw new IllegalArgumentException("corpId 和 autoActiveStatus 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("corpid", corpId);
+    jsonObject.addProperty("auto_active_status", autoActiveStatus);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SET_AUTO_ACTIVE_STATUS)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpBaseResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseAutoActiveStatusResp getAutoActiveStatus(String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("corpid", corpId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(GET_AUTO_ACTIVE_STATUS)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicenseAutoActiveStatusResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseBatchShareActiveCodeResp batchShareActiveCode(WxCpTpLicenseBatchShareActiveCodeRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getFromCorpId())
+      || StringUtils.isBlank(request.getToCorpId())
+      || request.getShareList() == null || request.getShareList().isEmpty()) {
+      throw new IllegalArgumentException("fromCorpId、toCorpId 和 shareList 不能为空");
+    }
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(BATCH_SHARE_ACTIVE_CODE)
+      + getProviderAccessToken(), request.toJson(), true);
+    return WxCpTpLicenseBatchShareActiveCodeResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpBaseResp cancelOrder(String orderId, String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("orderId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("order_id", orderId);
+    if (StringUtils.isNotBlank(corpId)) {
+      jsonObject.addProperty("corpid", corpId);
+    }
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(CANCEL_ORDER)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpBaseResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseSupportPolicyQueryResp supportPolicyQuery(String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("corpid", corpId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUPPORT_POLICY_QUERY)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicenseSupportPolicyQueryResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseUnionOrderCreateJobResp createNewOrderJob(WxCpTpLicenseUnionOrderCreateJobRequest request) throws WxErrorException {
+    if (request == null || request.getBuyList() == null || request.getBuyList().isEmpty()) {
+      throw new IllegalArgumentException("buyList 不能为空");
+    }
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(CREATE_NEW_ORDER_JOB)
+      + getProviderAccessToken(), request.toJson(), true);
+    return WxCpTpLicenseUnionOrderCreateJobResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpBaseResp submitNewOrderJob(String jobId, String buyerUserId) throws WxErrorException {
+    if (StringUtils.isBlank(jobId) || StringUtils.isBlank(buyerUserId)) {
+      throw new IllegalArgumentException("jobId 和 buyerUserId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("jobid", jobId);
+    jsonObject.addProperty("buyer_userid", buyerUserId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_NEW_ORDER_JOB)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpBaseResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseUnionOrderJobResultResp getNewOrderJobResult(String jobId) throws WxErrorException {
+    if (StringUtils.isBlank(jobId)) {
+      throw new IllegalArgumentException("jobId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("jobid", jobId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(NEW_ORDER_JOB_RESULT)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicenseUnionOrderJobResultResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseUnionOrderDetailResp getUnionOrder(String orderId, Integer limit, String cursor) throws WxErrorException {
+    if (StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("orderId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("order_id", orderId);
+    if (limit != null) {
+      jsonObject.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      jsonObject.addProperty("cursor", cursor);
+    }
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(GET_UNION_ORDER)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicenseUnionOrderDetailResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicensePayJobResp submitPayJob(String payerUserId, String orderId) throws WxErrorException {
+    if (StringUtils.isBlank(payerUserId) || StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("payerUserId 和 orderId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("payer_userid", payerUserId);
+    jsonObject.addProperty("order_id", orderId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_PAY_JOB)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicensePayJobResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicensePayJobResultResp getPayJobResult(String jobId) throws WxErrorException {
+    if (StringUtils.isBlank(jobId)) {
+      throw new IllegalArgumentException("jobId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("jobid", jobId);
+    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(PAY_JOB_RESULT)
+      + getProviderAccessToken(), jsonObject.toString(), true);
+    return WxCpTpLicensePayJobResultResp.fromJson(resultText);
+  }
+
+  @Override
+  public WxCpTpLicenseAccountBalanceResp getAccountBalance() throws WxErrorException {
+    String resultText = mainService.get(getWxCpTpConfigStorage().getApiUrl(GET_ACCOUNT_BALANCE)
+      + getProviderAccessToken(), null, true);
+    return WxCpTpLicenseAccountBalanceResp.fromJson(resultText);
   }
 
 
