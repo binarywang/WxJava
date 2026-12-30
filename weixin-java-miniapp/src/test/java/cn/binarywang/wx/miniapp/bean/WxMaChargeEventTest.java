@@ -7,10 +7,12 @@ import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import me.chanjar.weixin.common.util.crypto.SHA1;
 import org.testng.annotations.Test;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 
 /**
  * 付费管理订单用量告警与有效期告警推送事件单元测试.
@@ -68,6 +70,10 @@ public class WxMaChargeEventTest {
     WxMaMessage decryptedMsg = WxMaMessage.fromEncryptedXml(encryptedXml, config, timestamp, nonce, signature);
     assertEquals(decryptedMsg.getSpuId(), Long.valueOf(100002L));
     assertEquals(decryptedMsg.getTotalUsedQuota(), Long.valueOf(4500L));
+    String decryptedStr = decryptedMsg.toString();
+    assertFalse(decryptedStr.contains("oChargeOpenId"));
+    assertFalse(decryptedStr.contains("<xml>"));
+    assertFalse(decryptedStr.contains("\"context\""));
 
     // Router 按 Event 与按 event_type matcher 两种路由命中校验
     WxMaMessageRouter router = new WxMaMessageRouter(null);
@@ -122,6 +128,24 @@ public class WxMaChargeEventTest {
     assertEquals(xmlMsg.getValidityEndTime(), "2026-06-30 23:59:59");
     assertFalse(xmlMsg.toString().contains("oValidityOpenId"));
 
+    // 加密 XML 推送脱敏校验（确保不通过 context 或明文 XML 泄露敏感字段）
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid("wxChargeApp002");
+    config.setToken("charge_validity_token");
+    config.setAesKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    String encrypt = new WxMaCryptUtils(config).encrypt("1234567890abcdef", eventXml);
+    String timestamp = "1710002000";
+    String nonce = "nonce002";
+    String signature = SHA1.gen(config.getToken(), timestamp, nonce, encrypt);
+    String encryptedXml = "<xml><Encrypt><![CDATA[" + encrypt + "]]></Encrypt></xml>";
+    WxMaMessage decryptedMsg = WxMaMessage.fromEncryptedXml(encryptedXml, config, timestamp, nonce, signature);
+    assertEquals(decryptedMsg.getSpuId(), Long.valueOf(200002L));
+    assertEquals(decryptedMsg.getValidityEndTime(), "2026-06-30 23:59:59");
+    String decryptedStr = decryptedMsg.toString();
+    assertFalse(decryptedStr.contains("oValidityOpenId"));
+    assertFalse(decryptedStr.contains("<xml>"));
+    assertFalse(decryptedStr.contains("\"context\""));
+
     WxMaMessageRouter router = new WxMaMessageRouter(null);
     AtomicReference<String> routed = new AtomicReference<>();
     router.rule().async(false).msgType("event").event(WxMaConstants.EventType.CHARGE_MP_SERVICE_VALIDITY_NOTIFY)
@@ -140,5 +164,46 @@ public class WxMaChargeEventTest {
     assertEquals(routed.get(), "event:2026-06-30 23:59:59");
     router.route(pureJsonMsg);
     assertEquals(routed.get(), "type:200001");
+  }
+
+  @Test
+  public void testChargeNotifyDuplicateDetection() {
+    WxMaMessageRouter router = new WxMaMessageRouter(null);
+    AtomicInteger handledCount = new AtomicInteger(0);
+    router.rule().async(false)
+      .matcher(m -> m.getEventType() != null)
+      .handler((msg, ctx, svc, mgr) -> {
+        handledCount.incrementAndGet();
+        return null;
+      }).end();
+
+    // 同一 spuId 但不同 totalUsedQuota 不会被误去重
+    String quotaMsg1 = "{\"event_type\":3,\"appid\":\"wxChargeDup001\","
+      + "\"spu_id\":300001,\"spu_name\":\"语音识别资源包\","
+      + "\"total_quota\":10000,\"total_used_quota\":8000}";
+    String quotaMsg2 = "{\"event_type\":3,\"appid\":\"wxChargeDup001\","
+      + "\"spu_id\":300001,\"spu_name\":\"语音识别资源包\","
+      + "\"total_quota\":10000,\"total_used_quota\":9000}";
+    router.route(WxMaMessage.fromJson(quotaMsg1));
+    assertEquals(handledCount.get(), 1);
+    router.route(WxMaMessage.fromJson(quotaMsg2));
+    assertEquals(handledCount.get(), 2);
+
+    // 同一 spuId 但不同 validityEndTime 不会被误去重；完全相同告警短时间重放会被正确去重
+    String validityMsg1 = "{\"event_type\":4,\"appid\":\"wxChargeDup001\","
+      + "\"spu_id\":300002,\"spu_name\":\"OCR识别包\","
+      + "\"validity_end_time\":\"2026-12-31 23:59:59\"}";
+    String validityMsg2 = "{\"event_type\":4,\"appid\":\"wxChargeDup001\","
+      + "\"spu_id\":300002,\"spu_name\":\"OCR识别包\","
+      + "\"validity_end_time\":\"2027-01-15 23:59:59\"}";
+    router.route(WxMaMessage.fromJson(validityMsg1));
+    assertEquals(handledCount.get(), 3);
+    router.route(WxMaMessage.fromJson(validityMsg2));
+    assertEquals(handledCount.get(), 4);
+
+    // 重放完全相同的用量告警与有效期告警应被去重拦截
+    assertNull(router.route(WxMaMessage.fromJson(quotaMsg1)));
+    assertNull(router.route(WxMaMessage.fromJson(validityMsg1)));
+    assertEquals(handledCount.get(), 4);
   }
 }

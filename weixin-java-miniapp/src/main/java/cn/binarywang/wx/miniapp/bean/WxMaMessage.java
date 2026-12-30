@@ -1401,6 +1401,7 @@ public class WxMaMessage implements Serializable {
       return this.toJson();
     }
     JsonObject obj = WxMaGsonBuilder.create().toJsonTree(this).getAsJsonObject();
+    obj.remove("context");
     if (isChargeNotify) {
       obj.remove("FromUserName");
       if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {

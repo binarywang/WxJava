@@ -7,10 +7,13 @@ import static org.testng.Assert.assertTrue;
 
 import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryWaybillStatusResponse;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressProviderEventResponse;
+import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.constant.WxMaConstants;
 import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
+import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
+import me.chanjar.weixin.common.util.crypto.SHA1;
 import org.testng.annotations.Test;
 
 /** 物流助手与即时配送推送事件单元测试. */
@@ -355,5 +358,47 @@ public class WxMaExpressDeliveryEventTest {
     assertEquals(routed.get(), "pay:420000123456789");
     router.route(complaintJsonMsg);
     assertEquals(routed.get(), "complaint:1006");
+
+    // 加密 XML 推送场景脱敏校验（确保不通过 context 或明文 XML 泄露敏感字段）
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid("wxMerchant001");
+    config.setToken("express_token");
+    config.setAesKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    WxMaCryptUtils cryptUtils = new WxMaCryptUtils(config);
+    String timestamp = "1710000300";
+    String nonce = "nonce_express";
+
+    String encryptedPayPayload = cryptUtils.encrypt("1234567890abcdef", payXml);
+    String paySignature = SHA1.gen(config.getToken(), timestamp, nonce, encryptedPayPayload);
+    String encryptedPayXml = "<xml><Encrypt><![CDATA[" + encryptedPayPayload + "]]></Encrypt></xml>";
+    WxMaMessage decryptedPay =
+        WxMaMessage.fromEncryptedXml(encryptedPayXml, config, timestamp, nonce, paySignature);
+    assertEquals(decryptedPay.getPayOrderId(), "420000123456789");
+    String decryptedPayStr = decryptedPay.toString();
+    assertFalse(decryptedPayStr.contains("<xml>"));
+    assertFalse(decryptedPayStr.contains("\"context\""));
+    assertFalse(decryptedPayStr.contains("tok_pay_001"));
+    assertFalse(decryptedPayStr.contains("420000123456789"));
+    assertFalse(decryptedPayStr.contains("ord_pay_001"));
+    assertFalse(decryptedPayStr.contains("wb_pay_001"));
+    assertFalse(decryptedPayStr.contains("wx_team_openid"));
+
+    String encryptedComplaintPayload = cryptUtils.encrypt("1234567890abcdef", complaintXml);
+    String complaintSignature = SHA1.gen(config.getToken(), timestamp, nonce, encryptedComplaintPayload);
+    String encryptedComplaintXml = "<xml><Encrypt><![CDATA[" + encryptedComplaintPayload + "]]></Encrypt></xml>";
+    WxMaMessage decryptedComplaint =
+        WxMaMessage.fromEncryptedXml(encryptedComplaintXml, config, timestamp, nonce, complaintSignature);
+    assertEquals(decryptedComplaint.getComplaintName(), "李四");
+    String decryptedComplaintStr = decryptedComplaint.toString();
+    assertFalse(decryptedComplaintStr.contains("<xml>"));
+    assertFalse(decryptedComplaintStr.contains("\"context\""));
+    assertFalse(decryptedComplaintStr.contains("李四"));
+    assertFalse(decryptedComplaintStr.contains("13900001111"));
+    assertFalse(decryptedComplaintStr.contains("https://example.com/1.jpg"));
+    assertFalse(decryptedComplaintStr.contains("快件派送延迟两天"));
+    assertFalse(decryptedComplaintStr.contains("tok_cmp_001"));
+    assertFalse(decryptedComplaintStr.contains("ord_cmp_001"));
+    assertFalse(decryptedComplaintStr.contains("wb_cmp_001"));
+    assertFalse(decryptedComplaintStr.contains("wx_team_openid"));
   }
 }

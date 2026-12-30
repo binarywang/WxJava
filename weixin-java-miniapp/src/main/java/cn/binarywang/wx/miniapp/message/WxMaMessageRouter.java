@@ -186,18 +186,18 @@ public class WxMaMessageRouter {
     }
 
     if (wxMessage.getEventType() != null) {
-      messageId.append("-").append(wxMessage.getEventType());
+      messageId.append("-et:").append(wxMessage.getEventType());
       if (StringUtils.isNotEmpty(wxMessage.getAppid())) {
-        messageId.append("-").append(wxMessage.getAppid());
+        messageId.append("-app:").append(wxMessage.getAppid());
       }
       if (wxMessage.getSpuId() != null) {
-        messageId.append("-").append(wxMessage.getSpuId());
+        messageId.append("-spu:").append(wxMessage.getSpuId());
       }
       if (wxMessage.getTotalUsedQuota() != null) {
-        messageId.append("-").append(wxMessage.getTotalUsedQuota());
+        messageId.append("-uq:").append(wxMessage.getTotalUsedQuota());
       }
       if (StringUtils.isNotEmpty(wxMessage.getValidityEndTime())) {
-        messageId.append("-").append(wxMessage.getValidityEndTime());
+        messageId.append("-vet:").append(wxMessage.getValidityEndTime());
       }
     }
 
