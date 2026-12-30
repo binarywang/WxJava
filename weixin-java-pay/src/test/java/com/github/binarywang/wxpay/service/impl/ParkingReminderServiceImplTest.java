@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationListResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationSubmitRequest;
@@ -18,8 +19,12 @@ import com.github.binarywang.wxpay.bean.parkingreminder.ParkingLotInfo;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingLotQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncRequest;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncResult;
+import com.github.binarywang.wxpay.bean.parkingreminder.ParkingQueryTransInfoNotifyResult;
+import com.github.binarywang.wxpay.bean.parkingreminder.ParkingQueryTransInfoReply;
 import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.auth.PublicCertificateVerifier;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.apache.http.HttpEntityEnclosingRequest;
@@ -34,14 +39,24 @@ import org.apache.http.protocol.HttpContext;
 import org.apache.http.util.EntityUtils;
 import org.testng.annotations.Test;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertThrows;
 
 /**
  * 停车缴费提醒服务离线单元测试.
@@ -417,6 +432,127 @@ public class ParkingReminderServiceImplTest {
       assertEquals(result.getParkingState(), "PARKING_STATE_ENTERED");
       assertEquals(result.getPayableAmount(), Long.valueOf(1000L));
     }
+  }
+
+  @Test
+  public void parseQueryTransInfoNotifyVerifiesAndDecryptsAndSerializesReply() throws Exception {
+    String publicKeyId = "PUB_KEY_ID_PARKING_QUERY_TEST";
+    String apiV3Key = "0123456789abcdef0123456789abcdef";
+    KeyPair wechatPayPair = generateRsaKeyPair();
+    KeyPair wrongPair = generateRsaKeyPair();
+
+    JsonObject plain = new JsonObject();
+    plain.addProperty("out_serial_number", "PARK20260423001");
+    plain.addProperty("plate_number", "粤B12345");
+    plain.addProperty("out_parking_id", "lot_sz_tencent_001");
+
+    String nonce = "123456789012";
+    String aad = "parking_fee";
+    String ciphertext = encryptAesGcm(plain.toString(), aad, nonce, apiV3Key);
+
+    JsonObject resource = new JsonObject();
+    resource.addProperty("algorithm", "AEAD_AES_256_GCM");
+    resource.addProperty("ciphertext", ciphertext);
+    resource.addProperty("nonce", nonce);
+    resource.addProperty("associated_data", aad);
+    resource.addProperty("original_type", "parking_fee");
+
+    JsonObject notify = new JsonObject();
+    notify.addProperty("id", "EV-PK-001");
+    notify.addProperty("create_time", "2026-04-23T12:00:00+08:00");
+    notify.addProperty("resource_type", "encrypt-resource");
+    notify.addProperty("event_type", "PARKING_FEE.QUERY_TRANS_INFO");
+    notify.addProperty("summary", "商户查费回调");
+    notify.add("resource", resource);
+    String notifyBody = notify.toString();
+
+    SignatureHeader header = signNotify(notifyBody, wechatPayPair.getPrivate(), publicKeyId);
+    SignatureHeader badHeader = signNotify(notifyBody, wrongPair.getPrivate(), publicKeyId);
+
+    for (WxPayService service : new WxPayService[]{
+      new WxPayServiceApacheHttpImpl(),
+      new WxPayServiceHttpComponentsImpl()
+    }) {
+      WxPayConfig config = new WxPayConfig();
+      config.setApiV3Key(apiV3Key);
+      config.setPublicKeyId(publicKeyId);
+      config.setVerifier(new PublicCertificateVerifier(wechatPayPair.getPublic(), publicKeyId));
+      service.setConfig(config);
+
+      ParkingQueryTransInfoNotifyResult parsed = service.getParkingReminderService()
+        .parseQueryTransInfoNotifyResult(notifyBody, header);
+      assertNotNull(parsed.getResult());
+      assertEquals(parsed.getResult().getOutSerialNumber(), "PARK20260423001");
+      assertEquals(parsed.getResult().getPlateNumber(), "粤B12345");
+      assertEquals(parsed.getResult().getOutParkingId(), "lot_sz_tencent_001");
+      assertFalse(parsed.toString().contains("粤B12345"));
+      assertFalse(parsed.toString().contains(ciphertext));
+
+      assertThrows(WxPayException.class,
+        () -> service.getParkingReminderService().parseQueryTransInfoNotifyResult(notifyBody, badHeader));
+
+      byte[] rawCipher = Base64.getDecoder().decode(ciphertext);
+      rawCipher[0] ^= 0x01;
+      resource.addProperty("ciphertext", Base64.getEncoder().encodeToString(rawCipher));
+      notify.add("resource", resource);
+      String tamperedBody = notify.toString();
+      SignatureHeader tamperedHeader = signNotify(tamperedBody, wechatPayPair.getPrivate(), publicKeyId);
+      assertThrows(WxPayException.class,
+        () -> service.getParkingReminderService().parseQueryTransInfoNotifyResult(tamperedBody, tamperedHeader));
+      resource.addProperty("ciphertext", ciphertext);
+      notify.add("resource", resource);
+    }
+
+    ParkingQueryTransInfoReply reply = new ParkingQueryTransInfoReply()
+      .setCode("SUCCESS")
+      .setMessage("")
+      .setTotalAmount(1500L)
+      .setParkingTimestamp(3600L)
+      .setParkingState("PARKING_STATUS_PARKING")
+      .setPayState("PAY_STATUS_UNPAID")
+      .setAllowedExitTimestamp(900L)
+      .setNextRaisePrice(2000L)
+      .setNextRaiseTimestamp(1719132575L)
+      .setPayableAmount(1500L)
+      .setPaidAmount(0L);
+    JsonObject replyJson = new JsonParser().parse(reply.toJson()).getAsJsonObject();
+    assertEquals(replyJson.get("code").getAsString(), "SUCCESS");
+    assertEquals(replyJson.get("total_amount").getAsLong(), 1500L);
+    assertEquals(replyJson.get("parking_state").getAsString(), "PARKING_STATUS_PARKING");
+    assertEquals(replyJson.get("pay_state").getAsString(), "PAY_STATUS_UNPAID");
+    assertEquals(replyJson.get("payable_amount").getAsLong(), 1500L);
+  }
+
+  private static SignatureHeader signNotify(String body, PrivateKey privateKey, String publicKeyId) throws Exception {
+    String timestamp = "1745380800";
+    String signNonce = "nonce-pk-123";
+    String msg = timestamp + "\n" + signNonce + "\n" + body + "\n";
+    Signature sig = Signature.getInstance("SHA256withRSA");
+    sig.initSign(privateKey);
+    sig.update(msg.getBytes(StandardCharsets.UTF_8));
+    return SignatureHeader.builder()
+      .serial(publicKeyId)
+      .timeStamp(timestamp)
+      .nonce(signNonce)
+      .signature(Base64.getEncoder().encodeToString(sig.sign()))
+      .build();
+  }
+
+  private static String encryptAesGcm(String plaintext, String aad, String nonce, String apiV3Key) throws Exception {
+    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+    SecretKeySpec key = new SecretKeySpec(apiV3Key.getBytes(StandardCharsets.UTF_8), "AES");
+    GCMParameterSpec spec = new GCMParameterSpec(128, nonce.getBytes(StandardCharsets.UTF_8));
+    cipher.init(Cipher.ENCRYPT_MODE, key, spec);
+    if (aad != null) {
+      cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+    }
+    return Base64.getEncoder().encodeToString(cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  private static KeyPair generateRsaKeyPair() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    return generator.generateKeyPair();
   }
 
   protected static void configureMock(WxPayService service, String respJson,

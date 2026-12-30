@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationListResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationSubmitRequest;
@@ -17,6 +18,7 @@ import com.github.binarywang.wxpay.bean.parkingreminder.ParkingLotInfo;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingLotQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncRequest;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncResult;
+import com.github.binarywang.wxpay.bean.parkingreminder.ParkingQueryTransInfoNotifyResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.ParkingReminderService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -222,6 +224,13 @@ public class ParkingReminderServiceImpl implements ParkingReminderService {
     String url = this.payService.getPayBaseUrl() + "/v3/parking/reminders/parking-fee";
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ParkingFeeQueryResult.class);
+  }
+
+  @Override
+  public ParkingQueryTransInfoNotifyResult parseQueryTransInfoNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      ParkingQueryTransInfoNotifyResult.class, ParkingQueryTransInfoNotifyResult.DecryptNotifyResult.class);
   }
 
   protected static void validateRequiredId(String value, String name, int maxLen) throws WxPayException {

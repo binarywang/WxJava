@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationListResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingApplicationSubmitRequest;
@@ -16,6 +17,7 @@ import com.github.binarywang.wxpay.bean.parkingreminder.ParkingFeeQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingLotQueryResult;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncRequest;
 import com.github.binarywang.wxpay.bean.parkingreminder.ParkingPaymentSyncResult;
+import com.github.binarywang.wxpay.bean.parkingreminder.ParkingQueryTransInfoNotifyResult;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /**
@@ -171,4 +173,22 @@ public interface ParkingReminderService {
    * @throws WxPayException 参数校验失败或微信支付调用失败
    */
   ParkingFeeQueryResult queryParkingFee(ParkingFeeQueryRequest request) throws WxPayException;
+
+  /**
+   * <pre>
+   * 解析停车缴费服务商户查费回调通知（PARKING_FEE.QUERY_TRANS_INFO）
+   * 完成请求头签名校验并使用 APIv3 密钥解密回调业务参数。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4024070065">商户查费回调</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的查费请求参数（包含商户停车单号、车牌号与商户停车场ID）
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default ParkingQueryTransInfoNotifyResult parseQueryTransInfoNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析停车缴费服务商户查费回调通知");
+  }
 }
