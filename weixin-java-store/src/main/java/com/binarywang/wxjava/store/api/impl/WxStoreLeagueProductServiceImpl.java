@@ -119,6 +119,36 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
     return postSensitive(LeagueProduct.LIST_LEAGUE_ITEMS, param, LeagueItemListResponse.class);
   }
 
+  @Override
+  public LeagueItemUpdateResponse updateLeagueItem(LeagueItemUpdateParam param) throws WxErrorException {
+    if (param == null || param.getType() == null
+      || (param.getType() != 100 && param.getType() != 300)
+      || param.getProductId() == null || param.getProductId() <= 0L
+      || param.getPromotionPlanId() == null || param.getPromotionPlanId() <= 0L
+      || param.getOperateType() == null
+      || (param.getOperateType() != 1 && param.getOperateType() != 2 && param.getOperateType() != 4)) {
+      throw new IllegalArgumentException("param、type(100/300)、正整数productId/promotionPlanId与operateType(1/2/4)不能为空");
+    }
+    if (param.getOperateType() == 1
+      && (param.getRatio() == null || param.getRatio() < 0 || param.getRatio() > 90)) {
+      throw new IllegalArgumentException("operateType为1(编辑并上架)时ratio必填且必须在0到90之间");
+    }
+    if (param.getRatio() != null && (param.getRatio() < 0 || param.getRatio() > 90)) {
+      throw new IllegalArgumentException("ratio必须在0到90之间");
+    }
+    LeagueItemUpdateParam.ExclusiveInfo info = param.getExclusiveInfo();
+    if (info != null) {
+      if (info.getBeginTime() != null && info.getEndTime() != null && info.getEndTime() < info.getBeginTime()) {
+        throw new IllegalArgumentException("endTime不能小于beginTime");
+      }
+      if ((info.getAddTalentAppids() != null && info.getAddTalentAppids().size() > 20)
+        || (info.getDelTalentAppids() != null && info.getDelTalentAppids().size() > 20)) {
+        throw new IllegalArgumentException("新增或删除达人列表数量均不能超过20个");
+      }
+    }
+    return postSensitive(LeagueProduct.UPDATE_LEAGUE_ITEM, param, LeagueItemUpdateResponse.class);
+  }
+
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {
     String response = service.executeWithoutLog(SimplePostRequestExecutor.create(service), url, JsonUtils.encode(body));
     T result = JsonUtils.decodeWithoutLog(response, type);

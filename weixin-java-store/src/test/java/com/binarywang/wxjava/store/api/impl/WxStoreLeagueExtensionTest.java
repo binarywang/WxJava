@@ -7,6 +7,8 @@ import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemListParam;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemListResponse;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemUpdateParam;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemUpdateResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListParam;
@@ -230,5 +232,44 @@ public class WxStoreLeagueExtensionTest extends WxStoreJsonRequestTestSupport {
     badIdx.setPageSize(10);
     badIdx.setPageIndex(0);
     Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listLeagueItems(badIdx));
+  }
+
+  @Test
+  public void testUpdateLeagueItemSuccessToStringAndValidation() throws Exception {
+    response = "{\"errcode\":0,\"errmsg\":\"ok\",\"promotion_plan_id\":80000001,\"fail_talent_appids\":[\"wx_fail_talent\"]}";
+
+    LeagueItemUpdateParam param = new LeagueItemUpdateParam();
+    param.setType(300);
+    param.setProductId(1000001L);
+    param.setPromotionPlanId(80000001L);
+    param.setOperateType(1);
+    param.setRatio(15);
+    LeagueItemUpdateParam.ExclusiveInfo info = new LeagueItemUpdateParam.ExclusiveInfo();
+    info.setBeginTime(1700000000L);
+    info.setEndTime(1700086400L);
+    info.setIsForerver(false);
+    info.setAddTalentAppids(java.util.Collections.singletonList("wx_add_talent"));
+    param.setExclusiveInfo(info);
+
+    LeagueItemUpdateResponse res = service.getLeagueProductService().updateLeagueItem(param);
+    verifyPost("/channels/ec/league/item/upd",
+      "{\"type\":300,\"product_id\":1000001,\"promotion_plan_id\":80000001,\"operate_type\":1,\"ratio\":15,"
+        + "\"exclusive_info\":{\"begin_time\":1700000000,\"end_time\":1700086400,\"is_forerver\":false,"
+        + "\"add_talent_appids\":[\"wx_add_talent\"]}}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getPromotionPlanId(), Long.valueOf(80000001L));
+    Assert.assertEquals(res.getFailTalentAppids(), java.util.Collections.singletonList("wx_fail_talent"));
+    Assert.assertFalse(info.toString().contains("wx_add_talent"));
+    Assert.assertFalse(res.toString().contains("wx_fail_talent"));
+
+    WxStoreLeagueProductService leagueService = service.getLeagueProductService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.updateLeagueItem(null));
+    LeagueItemUpdateParam missingRatio = new LeagueItemUpdateParam();
+    missingRatio.setType(100);
+    missingRatio.setProductId(100L);
+    missingRatio.setPromotionPlanId(200L);
+    missingRatio.setOperateType(1);
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.updateLeagueItem(missingRatio));
   }
 }

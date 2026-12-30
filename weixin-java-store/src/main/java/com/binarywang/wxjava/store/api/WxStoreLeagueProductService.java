@@ -146,4 +146,16 @@ public interface WxStoreLeagueProductService {
   default LeagueItemListResponse listLeagueItems(LeagueItemListParam param) throws WxErrorException {
     throw new UnsupportedOperationException("listLeagueItems is not implemented");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/item/api_upditem.html">更新联盟推广计划信息</a>。
+   *
+   * @param param 更新联盟推广计划参数（type 为 100 或 300，operateType 为 1/2/4，编辑并上架时 ratio 为 0~90）
+   * @return 更新推广计划响应（含 promotionPlanId 与 failTalentAppids）
+   * @throws IllegalArgumentException 必填参数缺失、操作类型非法、佣金超出 0..90、达人列表超 20 或结束时间早于开始时间时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeagueItemUpdateResponse updateLeagueItem(LeagueItemUpdateParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("updateLeagueItem is not implemented");
+  }
 }
