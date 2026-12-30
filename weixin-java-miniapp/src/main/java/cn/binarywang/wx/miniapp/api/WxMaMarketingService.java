@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.api;
 
 import cn.binarywang.wx.miniapp.bean.marketing.WxMaUserAction;
+import cn.binarywang.wx.miniapp.bean.marketing.WxMaUserActionSet;
 import me.chanjar.weixin.common.error.WxErrorException;
 import java.util.List;
 
@@ -32,4 +33,18 @@ public interface WxMaMarketingService {
    * @param actions 用户行为源类型
    */
   String addUserAction(List<WxMaUserAction> actions, Long userActionSetId) throws WxErrorException;
+
+  /**
+   * 查询广告用户行为数据源信息.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/ad/Advertising_data_source_query.html">广告数据源查询</a>
+   * <br>请求方式：GET https://api.weixin.qq.com/marketing/user_action_sets/get?version=v1.0&access_token=ACCESS_TOKEN
+   *
+   * @param userActionSetId 用户行为数据源 ID，传 null 时查询账号下有权限的数据源列表
+   * @return 用户行为数据源列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default List<WxMaUserActionSet> getUserActionSets(Long userActionSetId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getUserActionSets");
+  }
 }

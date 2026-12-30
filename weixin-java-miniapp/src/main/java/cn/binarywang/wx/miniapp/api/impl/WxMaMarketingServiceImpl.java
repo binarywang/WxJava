@@ -3,6 +3,7 @@ package cn.binarywang.wx.miniapp.api.impl;
 import cn.binarywang.wx.miniapp.api.WxMaMarketingService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.marketing.WxMaUserAction;
+import cn.binarywang.wx.miniapp.bean.marketing.WxMaUserActionSet;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -21,6 +22,7 @@ import java.util.List;
 public class WxMaMarketingServiceImpl implements WxMaMarketingService {
   private final WxMaService wxMaService;
   private final String USER_ACTION_SETS_ADD = "https://api.weixin.qq.com/marketing/user_action_sets/add?version=v1.0";
+  private final String USER_ACTION_SETS_GET = "https://api.weixin.qq.com/marketing/user_action_sets/get";
   private final String USER_ACTIONS_ADD = "https://api.weixin.qq.com/marketing/user_actions/add?version=v1.0";
 
   @Override
@@ -37,5 +39,14 @@ public class WxMaMarketingServiceImpl implements WxMaMarketingService {
   @Override
   public String addUserAction(List<WxMaUserAction> actions, Long userActionSetId) throws WxErrorException {
     return wxMaService.post(USER_ACTIONS_ADD, WxMaUserAction.listToJson(actions, userActionSetId));
+  }
+
+  @Override
+  public List<WxMaUserActionSet> getUserActionSets(Long userActionSetId) throws WxErrorException {
+    String query = userActionSetId == null
+        ? "version=v1.0"
+        : "version=v1.0&user_action_set_id=" + userActionSetId;
+    String responseContent = wxMaService.get(USER_ACTION_SETS_GET, query);
+    return WxMaUserActionSet.fromJson(responseContent);
   }
 }
