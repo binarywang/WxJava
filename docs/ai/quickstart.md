@@ -61,12 +61,16 @@ python3 -B scripts/ai-docs/wxjava.py install --agent codex --project "/path/to/m
 ```shell
 python3 -m venv .venv-wxjava
 .venv-wxjava/bin/python -m pip install -r scripts/ai-docs/mcp-requirements.txt
-.venv-wxjava/bin/python -B -c 'import json, pathlib, sys
-server = pathlib.Path("scripts/ai-docs/wxjava_mcp.py").resolve(strict=True)
-print(json.dumps({"mcpServers": {"wxjava": {"command": sys.executable, "args": ["-B", str(server)]}}}, indent=2))'
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config
 ```
 
-在支持 `mcpServers` 的客户端把输出中的 `wxjava` 项合并到已有配置。其他客户端选择 stdio，分别填入 `command` 和 `args`，见[连接客户端](mcp.md#连接客户端)。默认不传业务项目路径。重新连接后发送下面的指令，确认工具返回的步骤包含 `miniapp-login`。
+Codex 用户把最后一条命令换成下面这条，将输出的 TOML 配置合并到 `config.toml`，已有同名段时更新该段。
+
+```shell
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex
+```
+
+默认输出 JSON。在支持 `mcpServers` 的客户端把输出中的 `wxjava` 项合并到已有配置。其他客户端选择 stdio，分别填入 `command` 和 `args`，见[连接客户端](mcp.md#连接客户端)。默认不传业务项目路径。重新连接后发送下面的指令，确认工具返回的步骤包含 `miniapp-login`。
 
 ```text
 请调用 wxjava 的 plan_integration，传入 {"topic":"小程序登录","answers":{}}。只列出场景 ID 和待核对项，不修改文件。

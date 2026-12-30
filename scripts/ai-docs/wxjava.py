@@ -1130,9 +1130,37 @@ def manage(action, dest, root=ROOT):
   return list(changes)
 
 
+def mcp_config(output_format, project):
+  """Validate the local server and print a client snippet without changing client files."""
+  if sys.version_info < (3, 10):
+    raise ValueError("MCP 需要 Python 3.10+，请使用安装 MCP 依赖的虚拟环境")
+  try:
+    from wxjava_mcp import create_server
+  except ImportError as error:
+    raise ValueError("请用当前解释器安装 scripts/ai-docs/mcp-requirements.txt 中的依赖") from error
+  args = ["-B", str(Path(__file__).with_name("wxjava_mcp.py").resolve(strict=True))]
+  if project:
+    project = project.expanduser().resolve(strict=True)
+    if not project.is_dir():
+      raise ValueError("--project 应指向业务项目目录")
+    args.extend(["--project", str(project)])
+  create_server(project)
+  # Keep the virtual environment's interpreter path even when it is a symlink.
+  server = {"command": sys.executable, "args": args}
+  if output_format == "codex":
+    print("[mcp_servers.wxjava]")
+    for key, value in server.items():
+      print(f"{key} = {json.dumps(value, ensure_ascii=False)}")
+  else:
+    print(json.dumps({"mcpServers": {"wxjava": server}}, ensure_ascii=False, indent=2))
+
+
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  config = actions.add_parser("mcp-config", help="检查本地 MCP 服务并输出客户端配置")
+  config.add_argument("--format", choices=("json", "codex"), default="json")
+  config.add_argument("--project", type=Path, help="可选，启用指定业务目录的只读诊断")
   planner = actions.add_parser("plan")
   planner.add_argument("topic")
   planner.add_argument("--answers", default="{}")
@@ -1192,6 +1220,12 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "mcp-config":
+    try:
+      mcp_config(args.format, args.project)
+    except (ValueError, OSError, KeyError) as error:
+      parser.error(str(error))
+    return
   if args.action == "bean":
     sys.dont_write_bytecode = True
     from api_index import Index

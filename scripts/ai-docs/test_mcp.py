@@ -2,10 +2,16 @@
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 from zipfile import ZipFile
+
+if sys.version_info >= (3, 11):
+  import tomllib
+else:
+  import tomli as tomllib
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
@@ -839,6 +845,29 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
   async def test_checkout_defaults(self):
     await self.connect(ROOT / "scripts/ai-docs/wxjava_mcp.py")
 
+  async def test_client_config(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "mcp-config"]
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp, "商城 demo")
+      project.mkdir()
+      config = json.loads(subprocess.check_output(command, cwd=tmp))["mcpServers"]["wxjava"]
+      self.assertEqual(config["command"], sys.executable)
+      self.assertEqual(config["args"], ["-B", str(ROOT / "scripts/ai-docs/wxjava_mcp.py")])
+      raw = subprocess.check_output([*command, "--format", "codex", "--project", project.name], cwd=tmp)
+      codex = tomllib.loads(raw.decode())["mcp_servers"]["wxjava"]
+      self.assertEqual(codex["args"], [*config["args"], "--project", str(project.resolve())])
+      self.assertFalse(list(project.iterdir()))
+      invalid = subprocess.run([*command, "--project", command[2]], capture_output=True)
+      self.assertEqual(invalid.returncode, 2)
+      self.assertFalse(invalid.stdout)
+      self.assertIn("--project", invalid.stderr.decode())
+      (project / "pom.xml").write_text("<project><modelVersion>4.0.0</modelVersion></project>")
+      async with stdio_client(StdioServerParameters(**codex)) as streams:
+        async with ClientSession(*streams) as session:
+          await session.initialize()
+          result = await self.call(session, "plan_integration", topic="小程序登录", answers={})
+          self.assertEqual([step["scenario"] for step in result["steps"]], ["miniapp-login"])
+
   async def check_tenant_guides(self, folder):
     version = (ROOT / "target/ai-reference/version.txt").read_text().strip()
     jars = [ROOT / name / "target" / f"{name}-{version}.jar" for name in ("weixin-java-common", "weixin-java-miniapp")]
@@ -881,6 +910,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       folder = Path(tmp)
       with ZipFile(bundle(directory=folder)) as archive:
         archive.extractall(folder)
+      cli = folder / "scripts/ai-docs/wxjava.py"
+      raw = subprocess.check_output([sys.executable, "-B", str(cli), "mcp-config"])
+      server = json.loads(raw)["mcpServers"]["wxjava"]
+      self.assertEqual(server["args"], ["-B", str(cli.with_name("wxjava_mcp.py").resolve())])
       await self.check_tenant_guides(folder)
       old = folder / "old"
       module = "weixin-java-miniapp"

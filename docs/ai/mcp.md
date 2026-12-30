@@ -30,6 +30,17 @@ python3 -m venv .venv-wxjava
 
 ## 连接客户端
 
+在源码或解压后的文档包根目录选择一种输出格式。使用刚才安装依赖的虚拟环境执行，Windows 下把解释器替换为 `.venv-wxjava/Scripts/python.exe`。
+
+```shell
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex
+```
+
+第一条输出 JSON，第二条输出 [Codex 配置](https://developers.openai.com/codex/mcp/)中的 `[mcp_servers.wxjava]` 段。命令在本地加载服务并检查索引，只打印配置，不修改客户端文件。将对应条目合并到已有配置，保留其他服务。移动虚拟环境或文档包后重新生成。
+
+默认不读取业务项目。需要启用下方的项目诊断时，在生成命令末尾追加 `--project "/path/to/my-app"`。输出包含本机绝对路径，分享前请脱敏。
+
 以下为采用 mcpServers 配置结构的客户端示例。把两个绝对路径改为实际位置。在其他客户端中分别填写相同的启动命令和参数，选择 stdio。Windows 的虚拟环境解释器通常位于 Scripts/python.exe。
 
 ```json
