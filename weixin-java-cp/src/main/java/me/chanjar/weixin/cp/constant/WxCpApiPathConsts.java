@@ -2349,6 +2349,11 @@ public interface WxCpApiPathConsts {
      * https://developer.work.weixin.qq.com/document/path/93355
      */
     String MA_TRANSFER_SESSION = "/cgi-bin/miniprogram/transfer_session";
+    /**
+     * 上下游获取异步任务结果
+     * https://developer.work.weixin.qq.com/document/path/95823
+     */
+    String GET_CHAIN_TASK_RESULT = "/cgi-bin/corpgroup/getresult";
   }
 
   interface LinkedCorp {

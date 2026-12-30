@@ -24,11 +24,18 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRule;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleInfoResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainTaskResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupSessionResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupTokenResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_ADD_RULE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_DELETE_RULE;
@@ -38,14 +45,17 @@ import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_LI
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_MODIFY_RULE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_UNIONID_TO_EXTERNAL_USERID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CHAIN_UNIONID_TO_PENDING_ID;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.CORP_GET_TOKEN;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_CORPINFO;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_CORPINFO_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_GROUP;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_TASK_RESULT;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CHAIN_USER_CUSTOM_ID;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.GET_CORP_SHARED_CHAIN_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.IMPORT_CHAIN_CONTACT;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.LIST_SHARE_APP_INFO;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.MA_TRANSFER_SESSION;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.CorpGroup.REMOVE_CORP;
 
 /**
@@ -257,5 +267,55 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
     request.addProperty("chain_id", chainId);
     request.addProperty("rule_id", ruleId);
     return executeChainRequest(CHAIN_DELETE_RULE, request, WxCpBaseResp.class);
+  }
+
+  @Override
+  public WxCpCorpGroupTokenResult getCorpToken(String corpId, Long agentId, Integer businessType)
+    throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    if (agentId == null) {
+      throw new IllegalArgumentException("agentId 不能为空");
+    }
+    if (businessType != null && businessType != 0 && businessType != 1) {
+      throw new IllegalArgumentException("businessType 仅支持 0 或 1");
+    }
+    JsonObject request = new JsonObject();
+    request.addProperty("corpid", corpId);
+    request.addProperty("agentid", agentId);
+    if (businessType != null) {
+      request.addProperty("business_type", businessType);
+    }
+    return executeChainRequest(CORP_GET_TOKEN, request, WxCpCorpGroupTokenResult.class);
+  }
+
+  @Override
+  public WxCpCorpGroupSessionResult transferMiniProgramSession(String userId, String sessionKey)
+    throws WxErrorException {
+    if (StringUtils.isBlank(userId) || userId.getBytes(StandardCharsets.UTF_8).length > 64) {
+      throw new IllegalArgumentException("userId 不能为空且不能超过 64 字节");
+    }
+    if (StringUtils.isBlank(sessionKey) || sessionKey.getBytes(StandardCharsets.UTF_8).length > 64) {
+      throw new IllegalArgumentException("sessionKey 不能为空且不能超过 64 字节");
+    }
+    JsonObject request = new JsonObject();
+    request.addProperty("userid", userId);
+    request.addProperty("session_key", sessionKey);
+    return executeChainRequest(MA_TRANSFER_SESSION, request, WxCpCorpGroupSessionResult.class);
+  }
+
+  @Override
+  public WxCpChainTaskResult getChainTaskResult(String jobId) throws WxErrorException {
+    if (StringUtils.isBlank(jobId) || jobId.getBytes(StandardCharsets.UTF_8).length > 64) {
+      throw new IllegalArgumentException("jobId 不能为空且不能超过 64 字节");
+    }
+    String encodedJobId;
+    try {
+      encodedJobId = URLEncoder.encode(jobId, StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException("UTF-8 编码不可用", e);
+    }
+    return executeChainRequest(GET_CHAIN_TASK_RESULT + "?jobid=" + encodedJobId, null, WxCpChainTaskResult.class);
   }
 }

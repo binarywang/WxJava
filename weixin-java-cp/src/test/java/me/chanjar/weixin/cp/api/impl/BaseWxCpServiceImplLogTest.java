@@ -409,4 +409,10 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideWeDriveSpaceAndPermissionLogs() throws Exception {
     assertSensitiveLogs("wedrive/new_space_info", "wedrive/get_file_permission");
   }
+
+  @Test
+  public void shouldHideTransferSessionAndAuthSensitiveLogs() throws Exception {
+    assertSensitiveLogs("miniprogram/transfer_session", "auth/getuserdetail");
+    assertSensitiveLogs("auth/get_tfa_info", "auth/get_tfa_info");
+  }
 }

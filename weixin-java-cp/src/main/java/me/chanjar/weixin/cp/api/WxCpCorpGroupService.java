@@ -15,8 +15,11 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRule;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleInfoResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainTaskResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupSessionResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupTokenResult;
 
 import java.util.List;
 
@@ -136,7 +139,7 @@ public interface WxCpCorpGroupService {
    *
    * @param chainId 上下游 ID
    * @param contactList 企业及其联系人，同一时间仅允许一个导入任务，含管理后台任务
-   * @return 异步任务 ID，提交成功后调用 WxCpService.getTaskResult(jobId) 查询实际结果
+   * @return 异步任务 ID，提交成功后调用 {@link #getChainTaskResult(String)} 查询实际结果
    * @throws WxErrorException 企业微信接口调用失败
    */
   default WxCpChainImportResult importChainContact(String chainId, List<WxCpChainContact> contactList)
@@ -242,5 +245,51 @@ public interface WxCpCorpGroupService {
    */
   default WxCpBaseResp deleteChainRule(String chainId, Long ruleId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持删除上下游对接规则");
+  }
+
+  /**
+   * 获取下级/下游企业的 access_token.
+   * <p>官方文档:
+   * <a href="https://developer.work.weixin.qq.com/document/path/93359">企业互联</a> /
+   * <a href="https://developer.work.weixin.qq.com/document/path/95816">上下游</a></p>
+   *
+   * @param corpId       已授权的下级/下游企业 corpid，不能为空
+   * @param agentId      已授权的下级/下游企业应用 ID，不能为空
+   * @param businessType 0-企业互联/局校互联，1-上下游企业；传 null 由服务端按默认 0 处理
+   * @return 下级/下游企业 access_token 与有效期
+   * @throws IllegalArgumentException 参数为空或 businessType 非法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpCorpGroupTokenResult getCorpToken(String corpId, Long agentId, Integer businessType)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取下级/下游企业的 access_token");
+  }
+
+  /**
+   * 获取下级/下游企业小程序 session（需使用下级/下游企业的 access_token 调用）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/93355">获取下级/下游企业小程序session</a></p>
+   *
+   * @param userId     通过 code2Session 接口获取到的加密 userid（不超过 64 字节）
+   * @param sessionKey 通过 code2Session 接口获取到的上级/上游企业会话密钥（不超过 64 字节）
+   * @return 下级/下游企业用户的 userid 与 session_key
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpCorpGroupSessionResult transferMiniProgramSession(String userId, String sessionKey)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持转换下级/下游企业小程序 session");
+  }
+
+  /**
+   * 获取上下游异步任务结果.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/95823">获取异步任务结果</a></p>
+   *
+   * @param jobId 异步任务 id，最大长度 64 字节，不能为空
+   * @return 任务执行状态与失败明细
+   * @throws IllegalArgumentException jobId 不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpChainTaskResult getChainTaskResult(String jobId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取上下游异步任务结果");
   }
 }
