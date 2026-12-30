@@ -275,6 +275,87 @@ public class WxMpXmlMessageTest {
     assertThat(resultList.get(1).get("CanReprint")).isEqualTo("1");
     assertThat(resultList.get(1).get("NeedReplaceContent")).isEqualTo("1");
     assertThat(resultList.get(1).get("NeedShowReprintSource")).isEqualTo("1");
+
+    // 强类型 CopyrightCheckResult 断言
+    CopyrightCheckResult checkResult = wxMessage.getCopyrightCheckResult();
+    assertThat(checkResult).isNotNull();
+    assertEquals(checkResult.getCount(), Long.valueOf(2L));
+    assertEquals(checkResult.getCheckState(), Integer.valueOf(2));
+    assertThat(checkResult.getResultList()).hasSize(2);
+    assertEquals(checkResult.getResultList().get(0).getArticleIdx(), Integer.valueOf(1));
+    assertEquals(checkResult.getResultList().get(0).getUserDeclareState(), Integer.valueOf(0));
+    assertEquals(checkResult.getResultList().get(0).getAuditState(), Integer.valueOf(2));
+    assertEquals(checkResult.getResultList().get(0).getOriginalArticleUrl(), "Url_1");
+    assertEquals(checkResult.getResultList().get(0).getOriginalArticleType(), Integer.valueOf(1));
+    assertEquals(checkResult.getResultList().get(0).getCanReprint(), Integer.valueOf(1));
+    assertEquals(checkResult.getResultList().get(0).getNeedReplaceContent(), Integer.valueOf(1));
+    assertEquals(checkResult.getResultList().get(0).getNeedShowReprintSource(), Integer.valueOf(1));
+    assertEquals(checkResult.getResultList().get(1).getArticleIdx(), Integer.valueOf(2));
+    assertEquals(checkResult.getResultList().get(1).getOriginalArticleUrl(), "Url_2");
+  }
+
+  public void testCustomMenuPushEventsFromXml() {
+    String clickXml = "<xml><ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[FromUser]]></FromUserName><CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[CLICK]]></Event>"
+      + "<EventKey><![CDATA[EVENTKEY]]></EventKey></xml>";
+    WxMpXmlMessage clickMsg = WxMpXmlMessage.fromXml(clickXml);
+    assertEquals(clickMsg.getEvent(), WxConsts.EventType.CLICK);
+    assertEquals(clickMsg.getEventKey(), "EVENTKEY");
+
+    String viewXml = "<xml><ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[FromUser]]></FromUserName><CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[VIEW]]></Event>"
+      + "<EventKey><![CDATA[www.qq.com]]></EventKey><MenuId>1001</MenuId></xml>";
+    WxMpXmlMessage viewMsg = WxMpXmlMessage.fromXml(viewXml);
+    assertEquals(viewMsg.getEvent(), WxConsts.EventType.VIEW);
+    assertEquals(viewMsg.getEventKey(), "www.qq.com");
+    assertEquals(viewMsg.getMenuId(), Long.valueOf(1001L));
+
+    String viewMiniXml = "<xml><ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[FromUser]]></FromUserName><CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[view_miniprogram]]></Event>"
+      + "<EventKey><![CDATA[pages/index/index]]></EventKey><MenuId>1002</MenuId></xml>";
+    WxMpXmlMessage viewMiniMsg = WxMpXmlMessage.fromXml(viewMiniXml);
+    assertEquals(viewMiniMsg.getEvent(), WxConsts.EventType.VIEW_MINIPROGRAM);
+    assertEquals(viewMiniMsg.getEventKey(), "pages/index/index");
+    assertEquals(viewMiniMsg.getMenuId(), Long.valueOf(1002L));
+
+    String scancodeXml = "<xml><ToUserName><![CDATA[gh_e136c6e50636]]></ToUserName>"
+      + "<FromUserName><![CDATA[oMgHVjngRipVsoxg6TuX3vz6glDg]]></FromUserName>"
+      + "<CreateTime>1408090606</CreateTime><MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[scancode_waitmsg]]></Event><EventKey><![CDATA[6]]></EventKey>"
+      + "<ScanCodeInfo><ScanType><![CDATA[qrcode]]></ScanType>"
+      + "<ScanResult><![CDATA[2]]></ScanResult></ScanCodeInfo></xml>";
+    WxMpXmlMessage scancodeMsg = WxMpXmlMessage.fromXml(scancodeXml);
+    assertEquals(scancodeMsg.getEvent(), WxConsts.EventType.SCANCODE_WAITMSG);
+    assertEquals(scancodeMsg.getScanCodeInfo().getScanType(), "qrcode");
+    assertEquals(scancodeMsg.getScanCodeInfo().getScanResult(), "2");
+
+    String picWeixinXml = "<xml><ToUserName><![CDATA[gh_e136c6e50636]]></ToUserName>"
+      + "<FromUserName><![CDATA[oMgHVjngRipVsoxg6TuX3vz6glDg]]></FromUserName>"
+      + "<CreateTime>1408090816</CreateTime><MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[pic_weixin]]></Event><EventKey><![CDATA[6]]></EventKey>"
+      + "<SendPicsInfo><Count>1</Count><PicList><item>"
+      + "<PicMd5Sum><![CDATA[5a75aaca956d97be686719218f275c6b]]></PicMd5Sum>"
+      + "</item></PicList></SendPicsInfo></xml>";
+    WxMpXmlMessage picMsg = WxMpXmlMessage.fromXml(picWeixinXml);
+    assertEquals(picMsg.getEvent(), WxConsts.EventType.PIC_WEIXIN);
+    assertEquals(picMsg.getSendPicsInfo().getCount(), Long.valueOf(1L));
+    assertEquals(picMsg.getSendPicsInfo().getPicList().get(0).getPicMd5Sum(), "5a75aaca956d97be686719218f275c6b");
+
+    String locationXml = "<xml><ToUserName><![CDATA[gh_e136c6e50636]]></ToUserName>"
+      + "<FromUserName><![CDATA[oMgHVjngRipVsoxg6TuX3vz6glDg]]></FromUserName>"
+      + "<CreateTime>1408091189</CreateTime><MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[location_select]]></Event><EventKey><![CDATA[6]]></EventKey>"
+      + "<SendLocationInfo><Location_X><![CDATA[23]]></Location_X>"
+      + "<Location_Y><![CDATA[113]]></Location_Y><Scale><![CDATA[15]]></Scale>"
+      + "<Label><![CDATA[广州市海珠区客村艺苑路106号]]></Label>"
+      + "<Poiname><![CDATA[]]></Poiname></SendLocationInfo></xml>";
+    WxMpXmlMessage locMsg = WxMpXmlMessage.fromXml(locationXml);
+    assertEquals(locMsg.getEvent(), WxConsts.EventType.LOCATION_SELECT);
+    assertEquals(locMsg.getSendLocationInfo().getLocationX(), "23");
+    assertEquals(locMsg.getSendLocationInfo().getScale(), "15");
   }
 
   public void testSubMsgPopupFromXml() {

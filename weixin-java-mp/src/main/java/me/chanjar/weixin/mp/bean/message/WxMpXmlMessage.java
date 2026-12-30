@@ -462,6 +462,10 @@ public class WxMpXmlMessage implements Serializable {
   @JacksonXmlProperty(localName = "ArticleUrlResult")
   private ArticleUrlResult articleUrlResult = new ArticleUrlResult();
 
+  @WxXmlAlias("CopyrightCheckResult")
+  @JacksonXmlProperty(localName = "CopyrightCheckResult")
+  private CopyrightCheckResult copyrightCheckResult = new CopyrightCheckResult();
+
   /**
    * 审核不通过原因
    */
