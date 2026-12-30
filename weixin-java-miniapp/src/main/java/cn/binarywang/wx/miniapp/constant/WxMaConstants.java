@@ -427,6 +427,31 @@ public class WxMaConstants {
     public static final String WXAINSURANCE_CLAIM_RESULT = "wxainsurance_claim_result";
     /** 即时配送：配送单配送状态更新通知事件. */
     public static final String UPDATE_WAYBILL_STATUS = "update_waybill_status";
+    /**
+     * 即时配送-运力方：模拟更新订单状态接口事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Simulate_update_order_status_interface.html">模拟更新订单状态接口</a>
+     */
+    public static final String MOCK_UPDATE_ORDER_STATUS = "mock_update_order_status";
+    /**
+     * 即时配送-运力方：取消订单操作事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Cancel_order_operation.html">取消订单操作</a>
+     */
+    public static final String TRANSPORT_CANCEL_ORDER = "transport_cancel_order";
+    /**
+     * 即时配送-运力方：异常妥投商户收货确认事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Exceptionally_delivered_merchant_receipt_confirmation.html">异常妥投商户收货确认</a>
+     */
+    public static final String TRANSPORT_CONFIRM_RETURN_TO_BIZ = "transport_confirm_return_to_biz";
+    /**
+     * 即时配送-运力方：预取消订单操作事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Precancellation_of_orders.html">预取消订单操作</a>
+     */
+    public static final String TRANSPORT_PRECANCEL_ORDER = "transport_precancel_order";
+    /**
+     * 即时配送-运力方：查询订单状态事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Check_order_status.html">查询订单状态</a>
+     */
+    public static final String TRANSPORT_QUERY_ORDER_STATUS = "transport_query_order_status";
     /** 娱乐微短剧：媒资上传完成事件. */
     public static final String SECVOD_UPLOAD_EVENT = "secvod_upload_event";
     /** 娱乐微短剧：审核状态事件. */
@@ -518,5 +543,65 @@ public class WxMaConstants {
     public static final int BAD_ATTITUDE = 7;
     /** 其他原因. */
     public static final int OTHER = 8;
+  }
+
+  /**
+   * 即时配送-运力方取消/预取消订单原因 ID 枚举（transport_cancel_order / transport_precancel_order）.
+   * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Cancel_order_operation.html">取消订单操作</a>
+   */
+  @UtilityClass
+  public static final class DeliveryCancelReasonId {
+    /** 暂时不需要邮寄. */
+    public static final int NO_LONGER_NEEDED = 1;
+    /** 价格不合适. */
+    public static final int PRICE_UNSUITABLE = 2;
+    /** 订单信息有误，重新下单. */
+    public static final int ORDER_INFO_WRONG = 3;
+    /** 骑手取货不及时. */
+    public static final int PICKUP_DELAY = 4;
+    /** 骑手配送不及时. */
+    public static final int DELIVERY_DELAY = 5;
+    /** 其他原因（需填写取消原因）. */
+    public static final int OTHER = 6;
+  }
+
+  /**
+   * 即时配送订单状态枚举（mock_update_order_status / transport_query_order_status）.
+   * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Check_order_status.html">查询订单状态</a>
+   */
+  @UtilityClass
+  public static final class DeliveryOrderStatus {
+    /** 配送公司接单阶段——等待分配骑手，即初始状态. */
+    public static final int WAIT_FOR_COURIER = 101;
+    /** 配送公司接单阶段——分配骑手成功. */
+    public static final int COURIER_ASSIGNED = 102;
+    /** 配送公司接单阶段——商家取消订单，订单结束. */
+    public static final int MERCHANT_CANCELED_AT_ACCEPT = 103;
+    /** 骑手取货阶段——骑手到店开始取货. */
+    public static final int ARRIVED_AT_SHOP = 201;
+    /** 骑手取货阶段——取货成功. */
+    public static final int PICKUP_SUCCESS = 202;
+    /** 骑手取货阶段——取货失败，商家取消订单，订单结束. */
+    public static final int PICKUP_FAILED_MERCHANT_CANCEL = 203;
+    /** 骑手取货阶段——取货失败，骑手因自身原因取消订单，订单结束. */
+    public static final int PICKUP_FAILED_COURIER_CANCEL = 204;
+    /** 骑手取货阶段——取货失败，骑手因商家原因取消订单，订单结束. */
+    public static final int PICKUP_FAILED_MERCHANT_REASON = 205;
+    /** 骑手配送阶段——配送中. */
+    public static final int DELIVERING = 301;
+    /** 骑手配送阶段——配送成功，订单结束. */
+    public static final int DELIVERED = 302;
+    /** 骑手配送阶段——商家取消订单，配送物品开始返还商家. */
+    public static final int RETURNING_MERCHANT_CANCEL = 303;
+    /** 骑手配送阶段——无法联系收货人，配送物品开始返还商家. */
+    public static final int RETURNING_UNREACHABLE = 304;
+    /** 骑手配送阶段——收货人拒收，配送物品开始返还商家. */
+    public static final int RETURNING_REJECTED = 305;
+    /** 骑手返回配送货品阶段——货品返还商户成功，订单结束. */
+    public static final int RETURNED_TO_MERCHANT = 401;
+    /** 因运力系统原因取消，订单结束. */
+    public static final int CANCELED_BY_SYSTEM = 501;
+    /** 因不可抗拒因素取消，订单结束. */
+    public static final int CANCELED_BY_FORCE_MAJEURE = 502;
   }
 }

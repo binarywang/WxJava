@@ -5,6 +5,7 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 
+import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryProviderEventResponse;
 import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryWaybillStatusResponse;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventContact;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventGoodDetail;
@@ -14,6 +15,7 @@ import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.constant.WxMaConstants;
 import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
 import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
@@ -689,5 +691,160 @@ public class WxMaExpressDeliveryEventTest {
         }).end();
     router.route(msg);
     assertEquals(routed.get(), "addr_range_1");
+  }
+
+  @Test
+  public void testDeliveryProviderEvents() {
+    // 1. 模拟更新订单状态接口 (mock_update_order_status)
+    String mockXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_delivery_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710004001</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[mock_update_order_status]]></Event>\n"
+        + "  <shopid><![CDATA[shop_d_01]]></shopid>\n"
+        + "  <shop_order_id><![CDATA[sord_d_01]]></shop_order_id>\n"
+        + "  <shop_no><![CDATA[no_d_01]]></shop_no>\n"
+        + "  <waybill_id><![CDATA[dwb_d_01]]></waybill_id>\n"
+        + "  <delivery_sign><![CDATA[sign_secret_mock_01]]></delivery_sign>\n"
+        + "  <order_status>102</order_status>\n"
+        + "  <action_time>1710004000</action_time>\n"
+        + "  <action_msg><![CDATA[已分配骑手]]></action_msg>\n"
+        + "</xml>";
+    WxMaMessage mockMsg = WxMaMessage.fromXml(mockXml);
+    assertEquals(mockMsg.getEvent(), WxMaConstants.EventType.MOCK_UPDATE_ORDER_STATUS);
+    assertEquals(mockMsg.getShopid(), "shop_d_01");
+    assertEquals(mockMsg.getShopOrderId(), "sord_d_01");
+    assertEquals(mockMsg.getShopNo(), "no_d_01");
+    assertEquals(mockMsg.getDeliveryWaybillId(), "dwb_d_01");
+    assertEquals(mockMsg.getDeliverySign(), "sign_secret_mock_01");
+    assertEquals(mockMsg.getOrderStatus(), Integer.valueOf(WxMaConstants.DeliveryOrderStatus.COURIER_ASSIGNED));
+    assertEquals(mockMsg.getActionTime(), Long.valueOf(1710004000L));
+    assertEquals(mockMsg.getActionMsg(), "已分配骑手");
+    assertFalse(mockMsg.toString().contains("sign_secret_mock_01"));
+    assertFalse(mockMsg.toString().contains("sord_d_01"));
+    assertFalse(mockMsg.toString().contains("dwb_d_01"));
+    assertFalse(mockMsg.toString().contains("wx_team_openid"));
+
+    WxMaDeliveryProviderEventResponse mockResp = new WxMaDeliveryProviderEventResponse()
+        .setToUserName(mockMsg.getFromUser())
+        .setFromUserName(mockMsg.getToUser())
+        .setCreateTime(1710004002L)
+        .setEvent(WxMaConstants.EventType.MOCK_UPDATE_ORDER_STATUS)
+        .setResultCode(0)
+        .setResultMsg("ok");
+    assertTrue(mockResp.toXml().contains("<Event><![CDATA[mock_update_order_status]]></Event>"));
+    assertTrue(mockResp.toJson().contains("\"resultcode\":0"));
+
+    // 2. 取消订单操作 (transport_cancel_order) 加密 XML 解析与脱敏
+    String cancelXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_delivery_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710004003</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[transport_cancel_order]]></Event>\n"
+        + "  <shopid><![CDATA[shop_d_01]]></shopid>\n"
+        + "  <shop_order_id><![CDATA[sord_cancel_01]]></shop_order_id>\n"
+        + "  <shop_no><![CDATA[no_d_01]]></shop_no>\n"
+        + "  <waybill_id><![CDATA[dwb_cancel_01]]></waybill_id>\n"
+        + "  <delivery_sign><![CDATA[sign_secret_cancel_01]]></delivery_sign>\n"
+        + "  <cancel_reason_id>6</cancel_reason_id>\n"
+        + "  <cancel_reason><![CDATA[客户临时改变行程]]></cancel_reason>\n"
+        + "</xml>";
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid("wxDelivery001");
+    config.setToken("delivery_token");
+    config.setAesKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    String encPayload = new WxMaCryptUtils(config).encrypt("1234567890abcdef", cancelXml);
+    String timestamp = "1710004003";
+    String nonce = "nonce_delivery";
+    String sig = SHA1.gen(config.getToken(), timestamp, nonce, encPayload);
+    WxMaMessage cancelMsg = WxMaMessage.fromEncryptedXml(
+        "<xml><Encrypt><![CDATA[" + encPayload + "]]></Encrypt></xml>", config, timestamp, nonce, sig);
+
+    assertEquals(cancelMsg.getEvent(), WxMaConstants.EventType.TRANSPORT_CANCEL_ORDER);
+    assertEquals(cancelMsg.getCancelReasonId(), Integer.valueOf(WxMaConstants.DeliveryCancelReasonId.OTHER));
+    assertEquals(cancelMsg.getCancelReason(), "客户临时改变行程");
+    String cancelStr = cancelMsg.toString();
+    assertFalse(cancelStr.contains("<xml>"));
+    assertFalse(cancelStr.contains("\"context\""));
+    assertFalse(cancelStr.contains("sign_secret_cancel_01"));
+    assertFalse(cancelStr.contains("sord_cancel_01"));
+    assertFalse(cancelStr.contains("dwb_cancel_01"));
+    assertFalse(cancelStr.contains("wx_team_openid"));
+
+    WxMaDeliveryProviderEventResponse cancelResp = new WxMaDeliveryProviderEventResponse()
+        .setToUserName(cancelMsg.getFromUser())
+        .setFromUserName(cancelMsg.getToUser())
+        .setCreateTime(1710004004L)
+        .setEvent(WxMaConstants.EventType.TRANSPORT_CANCEL_ORDER)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setDeductFee(new BigDecimal("5.50"))
+        .setDesc("骑手已接单扣除违约金");
+    String cancelRespXml = cancelResp.toXml();
+    String cancelRespJson = cancelResp.toJson();
+    assertTrue(cancelRespXml.contains("<deduct_fee>5.50</deduct_fee>"));
+    assertTrue(cancelRespXml.contains("<desc><![CDATA[骑手已接单扣除违约金]]></desc>"));
+    assertTrue(cancelRespJson.contains("\"deduct_fee\":5.5"));
+
+    // 3. 预取消订单操作 (transport_precancel_order)
+    String precancelJson = "{\"ToUserName\":\"gh_delivery_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710004005,\"MsgType\":\"event\",\"Event\":\"transport_precancel_order\","
+        + "\"shopid\":\"shop_d_01\",\"shop_order_id\":\"sord_pre_01\",\"shop_no\":\"no_d_01\","
+        + "\"waybill_id\":\"dwb_pre_01\",\"delivery_sign\":\"sign_secret_pre_01\","
+        + "\"cancel_reason_id\":2,\"cancel_reason\":\"价格不合适\"}";
+    WxMaMessage precancelMsg = WxMaMessage.fromJson(precancelJson);
+    assertEquals(precancelMsg.getEvent(), WxMaConstants.EventType.TRANSPORT_PRECANCEL_ORDER);
+    assertEquals(precancelMsg.getCancelReasonId(), Integer.valueOf(WxMaConstants.DeliveryCancelReasonId.PRICE_UNSUITABLE));
+    assertEquals(precancelMsg.getCancelReason(), "价格不合适");
+    assertFalse(precancelMsg.toString().contains("sign_secret_pre_01"));
+
+    // 4. 异常妥投商户收货确认 (transport_confirm_return_to_biz)
+    String confirmJson = "{\"ToUserName\":\"gh_delivery_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710004006,\"MsgType\":\"event\",\"Event\":\"transport_confirm_return_to_biz\","
+        + "\"shopid\":\"shop_d_01\",\"shop_order_id\":\"sord_ret_01\",\"shop_no\":\"no_d_01\","
+        + "\"waybill_id\":\"dwb_ret_01\",\"delivery_sign\":\"sign_secret_ret_01\"}";
+    WxMaMessage confirmMsg = WxMaMessage.fromJson(confirmJson);
+    assertEquals(confirmMsg.getEvent(), WxMaConstants.EventType.TRANSPORT_CONFIRM_RETURN_TO_BIZ);
+    assertFalse(confirmMsg.toString().contains("sign_secret_ret_01"));
+
+    // 5. 查询订单状态 (transport_query_order_status)
+    String queryXml = "<xml><ToUserName><![CDATA[gh_delivery_001]]></ToUserName>"
+        + "<FromUserName><![CDATA[wx_team_openid]]></FromUserName><CreateTime>1710004007</CreateTime>"
+        + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[transport_query_order_status]]></Event>"
+        + "<shopid><![CDATA[shop_d_01]]></shopid><shop_order_id><![CDATA[sord_qry_01]]></shop_order_id>"
+        + "<shop_no><![CDATA[no_d_01]]></shop_no><waybill_id><![CDATA[dwb_qry_01]]></waybill_id>"
+        + "<delivery_sign><![CDATA[sign_secret_qry_01]]></delivery_sign></xml>";
+    WxMaMessage queryMsg = WxMaMessage.fromXml(queryXml);
+    assertEquals(queryMsg.getEvent(), WxMaConstants.EventType.TRANSPORT_QUERY_ORDER_STATUS);
+    assertFalse(queryMsg.toString().contains("sign_secret_qry_01"));
+
+    WxMaDeliveryProviderEventResponse queryResp = new WxMaDeliveryProviderEventResponse()
+        .setToUserName(queryMsg.getFromUser())
+        .setFromUserName(queryMsg.getToUser())
+        .setCreateTime(1710004008L)
+        .setEvent(WxMaConstants.EventType.TRANSPORT_QUERY_ORDER_STATUS)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setOrderStatus(WxMaConstants.DeliveryOrderStatus.DELIVERING)
+        .setActionMsg("骑手正在配送中")
+        .setWaybillId("dwb_qry_01");
+    String queryRespXml = queryResp.toXml();
+    String queryRespJson = queryResp.toJson();
+    assertTrue(queryRespXml.contains("<order_status>301</order_status>"));
+    assertTrue(queryRespXml.contains("<waybill_id><![CDATA[dwb_qry_01]]></waybill_id>"));
+    assertTrue(queryRespJson.contains("\"order_status\":301"));
+
+    // 验证 Router 路由命中
+    WxMaMessageRouter router = new WxMaMessageRouter(null);
+    AtomicReference<String> routed = new AtomicReference<>();
+    router.rule().async(false).msgType("event").event(WxMaConstants.EventType.TRANSPORT_QUERY_ORDER_STATUS)
+        .handler((m, ctx, svc, mgr) -> {
+          routed.set(m.getDeliveryWaybillId());
+          return null;
+        }).end();
+    router.route(queryMsg);
+    assertEquals(routed.get(), "dwb_qry_01");
   }
 }

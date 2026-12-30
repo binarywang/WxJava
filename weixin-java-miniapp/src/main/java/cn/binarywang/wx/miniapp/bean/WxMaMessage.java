@@ -1231,6 +1231,25 @@ public class WxMaMessage implements Serializable {
   @WxXmlAlias("agent")
   private WxMaDeliveryAgent agent;
 
+  /**
+   * 用配送公司侧提供的 appSecret 加密的校验串（mock_update_order_status / transport_cancel_order / transport_confirm_return_to_biz / transport_precancel_order / transport_query_order_status，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Simulate_update_order_status_interface.html">模拟更新订单状态接口</a></p>
+   */
+  @SerializedName("delivery_sign")
+  @WxXmlAlias("delivery_sign")
+  @WxXmlCData
+  private String deliverySign;
+
+  /**
+   * 即时配送取消原因 ID（transport_cancel_order / transport_precancel_order）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/deliver/deliver_by_provider/Cancel_order_operation.html">取消订单操作</a></p>
+   *
+   * @see cn.binarywang.wx.miniapp.constant.WxMaConstants.DeliveryCancelReasonId
+   */
+  @SerializedName("cancel_reason_id")
+  @WxXmlAlias("cancel_reason_id")
+  private Integer cancelReasonId;
+
   // 微短剧媒资审核与直播长期订阅推送事件字段
 
   /** 短剧媒资审核状态事件内容（secvod_audit_event）. */
@@ -1569,6 +1588,13 @@ public class WxMaMessage implements Serializable {
       || WxMaConstants.EventType.WAYBILL_QUERY_EXPECT_TIME_RANGE.equalsIgnoreCase(this.event)
       || WxMaConstants.EventType.WAYBILL_EVALUATE_AGENT.equalsIgnoreCase(this.event)
       || this.accountPwd != null || this.account != null;
+    boolean isDeliveryProviderEvent =
+      WxMaConstants.EventType.MOCK_UPDATE_ORDER_STATUS.equalsIgnoreCase(this.event)
+        || WxMaConstants.EventType.TRANSPORT_CANCEL_ORDER.equalsIgnoreCase(this.event)
+        || WxMaConstants.EventType.TRANSPORT_CONFIRM_RETURN_TO_BIZ.equalsIgnoreCase(this.event)
+        || WxMaConstants.EventType.TRANSPORT_PRECANCEL_ORDER.equalsIgnoreCase(this.event)
+        || WxMaConstants.EventType.TRANSPORT_QUERY_ORDER_STATUS.equalsIgnoreCase(this.event)
+        || this.deliverySign != null;
     boolean isChargeNotify =
       WxMaConstants.EventType.CHARGE_MP_SERVICE_QUOTA_NOTIFY.equalsIgnoreCase(this.event)
         || WxMaConstants.EventType.CHARGE_MP_SERVICE_VALIDITY_NOTIFY.equalsIgnoreCase(this.event)
@@ -1576,7 +1602,7 @@ public class WxMaMessage implements Serializable {
           || Integer.valueOf(WxMaConstants.ChargeEventType.VALIDITY_NOTIFY).equals(this.eventType)));
     boolean hasComplaintSensitiveFields =
       this.complaintName != null || this.complaintPhone != null || this.complaintPic != null;
-    if (!hasComplaintSensitiveFields && !isExpressProviderEvent && !isChargeNotify) {
+    if (!hasComplaintSensitiveFields && !isExpressProviderEvent && !isDeliveryProviderEvent && !isChargeNotify) {
       return this.toJson();
     }
     JsonObject obj = WxMaGsonBuilder.create().toJsonTree(this).getAsJsonObject();
@@ -1593,7 +1619,20 @@ public class WxMaMessage implements Serializable {
         removeExpressSensitiveKeys(obj.getAsJsonObject("allFieldsMap"), isWaybillComplaint);
       }
     }
+    if (isDeliveryProviderEvent) {
+      removeDeliverySensitiveKeys(obj);
+      if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
+        removeDeliverySensitiveKeys(obj.getAsJsonObject("allFieldsMap"));
+      }
+    }
     return obj.toString();
+  }
+
+  private static void removeDeliverySensitiveKeys(JsonObject target) {
+    target.remove("delivery_sign");
+    target.remove("shop_order_id");
+    target.remove("waybill_id");
+    target.remove("FromUserName");
   }
 
   private static void removeExpressSensitiveKeys(JsonObject target, boolean includeContent) {
