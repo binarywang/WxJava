@@ -1,6 +1,8 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import com.binarywang.wxjava.store.api.WxStoreLeagueProductService;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddParam;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListParam;
@@ -103,5 +105,62 @@ public class WxStoreLeagueExtensionTest extends WxStoreJsonRequestTestSupport {
     Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listPromoters(0, 10));
     Assert.assertThrows(IllegalArgumentException.class,
       () -> leagueService.listPromoters(new LeaguePromoterListParam()));
+  }
+
+  @Test
+  public void testBatchAddLeagueItemsSuccessToStringAndValidation() throws Exception {
+    response = "{"
+      + "\"errcode\":0,\"errmsg\":\"ok\","
+      + "\"result_info_list\":[{"
+      + "\"errcode\":0,\"errmsg\":\"ok\",\"promotion_plan_id\":80001,\"product_id\":10001,"
+      + "\"ratio\":15,\"fail_talent_appids\":[\"wx_fail_1\"]"
+      + "}]"
+      + "}";
+
+    LeagueItemBatchAddParam param = new LeagueItemBatchAddParam();
+    param.setType(300);
+    LeagueItemBatchAddParam.ItemInfo item = new LeagueItemBatchAddParam.ItemInfo();
+    item.setProductId(10001L);
+    item.setRatio(15);
+    param.setList(java.util.Collections.singletonList(item));
+    param.setIsForerver(false);
+    param.setBeginTime(1700000000L);
+    param.setEndTime(1702592000L);
+    param.setTalentAppids(java.util.Collections.singletonList("wxaaaaaa"));
+
+    LeagueItemBatchAddResponse res = service.getLeagueProductService().batchAddLeagueItems(param);
+    verifyPost("/channels/ec/league/item/batchadd",
+      "{\"type\":300,\"list\":[{\"product_id\":10001,\"ratio\":15}],"
+        + "\"begin_time\":1700000000,\"end_time\":1702592000,\"is_forerver\":false,\"talent_appids\":[\"wxaaaaaa\"]}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getResultInfoList().size(), 1);
+    Assert.assertEquals(res.getResultInfoList().get(0).getPromotionPlanId(), Long.valueOf(80001L));
+    Assert.assertEquals(res.getResultInfoList().get(0).getFailTalentAppids(),
+      java.util.Collections.singletonList("wx_fail_1"));
+    Assert.assertFalse(param.toString().contains("wxaaaaaa"));
+    Assert.assertFalse(res.getResultInfoList().get(0).toString().contains("wx_fail_1"));
+
+    WxStoreLeagueProductService leagueService = service.getLeagueProductService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.batchAddLeagueItems(null));
+
+    LeagueItemBatchAddParam dupParam = new LeagueItemBatchAddParam();
+    dupParam.setType(100);
+    LeagueItemBatchAddParam.ItemInfo i1 = new LeagueItemBatchAddParam.ItemInfo();
+    i1.setProductId(100L);
+    i1.setRatio(10);
+    LeagueItemBatchAddParam.ItemInfo i2 = new LeagueItemBatchAddParam.ItemInfo();
+    i2.setProductId(100L);
+    i2.setRatio(20);
+    dupParam.setList(java.util.Arrays.asList(i1, i2));
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.batchAddLeagueItems(dupParam));
+
+    LeagueItemBatchAddParam badRatio = new LeagueItemBatchAddParam();
+    badRatio.setType(100);
+    LeagueItemBatchAddParam.ItemInfo iBad = new LeagueItemBatchAddParam.ItemInfo();
+    iBad.setProductId(100L);
+    iBad.setRatio(95);
+    badRatio.setList(java.util.Collections.singletonList(iBad));
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.batchAddLeagueItems(badRatio));
   }
 }

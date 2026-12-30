@@ -23,6 +23,8 @@ public class WxStoreApiUrlConstants {
     String GET_PROMOTER = "https://api.weixin.qq.com/channels/ec/league/promoter/get";
     /** 获取带货者列表 */
     String LIST_PROMOTERS = "https://api.weixin.qq.com/channels/ec/league/promoter/list/get";
+    /** 批量新增联盟商品 */
+    String BATCH_ADD_LEAGUE_ITEMS = "https://api.weixin.qq.com/channels/ec/league/item/batchadd";
   }
 
   /** 小店合作送礼。 */

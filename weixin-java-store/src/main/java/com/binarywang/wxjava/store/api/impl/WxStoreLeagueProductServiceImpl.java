@@ -12,6 +12,9 @@ import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.HashSet;
+import java.util.Set;
+
 /** 微信小店优选联盟商品推广服务实现。 */
 @RequiredArgsConstructor
 public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductService {
@@ -72,6 +75,29 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
       throw new IllegalArgumentException("param与pageSize(1..20)不能为空且pageIndex(如传入)必须大于等于1");
     }
     return postSensitive(LeagueProduct.LIST_PROMOTERS, param, LeaguePromoterListResponse.class);
+  }
+
+  @Override
+  public LeagueItemBatchAddResponse batchAddLeagueItems(LeagueItemBatchAddParam param) throws WxErrorException {
+    if (param == null || param.getType() == null
+      || (param.getType() != 100 && param.getType() != 300)
+      || param.getList() == null || param.getList().isEmpty() || param.getList().size() > 20) {
+      throw new IllegalArgumentException("param、type(100或300)与非空商品列表(<=20)不能为空");
+    }
+    Set<Long> seenIds = new HashSet<>(param.getList().size());
+    for (LeagueItemBatchAddParam.ItemInfo item : param.getList()) {
+      if (item == null || item.getProductId() == null || item.getProductId() <= 0L
+        || item.getRatio() == null || item.getRatio() < 0 || item.getRatio() > 90) {
+        throw new IllegalArgumentException("商品productId必须为正整数且ratio必须在0到90之间");
+      }
+      if (!seenIds.add(item.getProductId())) {
+        throw new IllegalArgumentException("批量新增联盟商品productId不能重复");
+      }
+    }
+    if (param.getBeginTime() != null && param.getEndTime() != null && param.getEndTime() < param.getBeginTime()) {
+      throw new IllegalArgumentException("endTime不能小于beginTime");
+    }
+    return postSensitive(LeagueProduct.BATCH_ADD_LEAGUE_ITEMS, param, LeagueItemBatchAddResponse.class);
   }
 
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {

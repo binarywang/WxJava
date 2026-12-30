@@ -110,4 +110,16 @@ public interface WxStoreLeagueProductService {
     param.setPageSize(pageSize);
     return listPromoters(param);
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/item/api_batchadditem.html">批量新增联盟商品</a>。
+   *
+   * @param param 批量新增联盟商品参数（type 为 100 或 300，商品列表不超过 20 个且互不重复）
+   * @return 每个商品的添加结果列表
+   * @throws IllegalArgumentException 参数缺失、type非100/300、商品列表为空/超20/存在重复productId或佣金不在0..90时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeagueItemBatchAddResponse batchAddLeagueItems(LeagueItemBatchAddParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("batchAddLeagueItems is not implemented");
+  }
 }
