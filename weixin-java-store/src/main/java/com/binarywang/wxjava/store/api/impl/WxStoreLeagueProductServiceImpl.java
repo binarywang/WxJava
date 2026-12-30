@@ -56,6 +56,15 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
     return postSensitive(LeagueProduct.UPDATE_TALENT, param, WxStoreBaseResponse.class);
   }
 
+  @Override
+  public LeaguePromoterGetResponse getPromoter(LeaguePromoterGetParam param) throws WxErrorException {
+    if (param == null || (StringUtils.isBlank(param.getTalentAppid())
+      && StringUtils.isBlank(param.getTalentSearchKey()))) {
+      throw new IllegalArgumentException("param与talentAppid/talentSearchKey不能同时为空");
+    }
+    return postSensitive(LeagueProduct.GET_PROMOTER, param, LeaguePromoterGetResponse.class);
+  }
+
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {
     String response = service.executeWithoutLog(SimplePostRequestExecutor.create(service), url, JsonUtils.encode(body));
     T result = JsonUtils.decodeWithoutLog(response, type);

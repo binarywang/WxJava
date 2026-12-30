@@ -70,4 +70,16 @@ public interface WxStoreLeagueProductService {
     param.setUpdTalentType(updTalentType);
     return updateTalent(param);
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_getpromoter.html">获取带货者详情信息</a>。
+   *
+   * @param param 查询参数（talentAppid 与 talentSearchKey 至少传一个）
+   * @return 带货者基础信息、数据信息与特征信息
+   * @throws IllegalArgumentException param为空且talentAppid与talentSearchKey均为空时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeaguePromoterGetResponse getPromoter(LeaguePromoterGetParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getPromoter is not implemented");
+  }
 }
