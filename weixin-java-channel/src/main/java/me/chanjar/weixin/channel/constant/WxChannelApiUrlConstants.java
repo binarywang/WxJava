@@ -26,6 +26,18 @@ public class WxChannelApiUrlConstants {
 
     /** 重置指定 API 调用次数 */
     String CLEAR_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/clear";
+    /** 查询 API 调用额度 */
+    String GET_API_QUOTA = "https://api.weixin.qq.com/cgi-bin/openapi/quota/get";
+    /** 重置 API 调用次数 */
+    String CLEAR_QUOTA = "https://api.weixin.qq.com/cgi-bin/clear_quota";
+    /** 使用 AppSecret 重置 API 调用次数 */
+    String CLEAR_QUOTA_BY_APP_SECRET = "https://api.weixin.qq.com/cgi-bin/clear_quota/v2";
+    /** 查询 rid 信息 */
+    String GET_RID_INFO = "https://api.weixin.qq.com/cgi-bin/openapi/rid/get";
+    /** 网络通信检测 */
+    String CALLBACK_CHECK = "https://api.weixin.qq.com/cgi-bin/callback/check";
+    /** 获取微信推送服务器 IP */
+    String GET_CALLBACK_IP = "https://api.weixin.qq.com/cgi-bin/getcallbackip";
     /** 获取微信 API 服务器 IP */
     String GET_API_DOMAIN_IP = "https://api.weixin.qq.com/cgi-bin/get_api_domain_ip";
     /** 获取店铺基本信息 */

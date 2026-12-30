@@ -19,6 +19,7 @@ import me.chanjar.weixin.common.util.DataUtils;
 import me.chanjar.weixin.common.util.crypto.SHA1;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import org.apache.commons.lang3.StringUtils;
@@ -189,6 +190,40 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
   @Override
   public <T, E> T executeWithoutLog(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException {
     return execute0(executor, uri, data, false);
+  }
+
+  /**
+   * 执行无需 access_token 的敏感请求（不打印请求体或响应明文，并对异常做脱敏处理）.
+   *
+   * @param executor 请求执行器
+   * @param uri      接口请求地址
+   * @param data     请求数据
+   * @param <T>      返回值类型
+   * @param <E>      请求参数类型
+   * @return 接口响应结果
+   * @throws WxErrorException 微信调用失败（已脱敏）
+   */
+  public <T, E> T executeWithoutAccessToken(RequestExecutor<T, E> executor, String uri, E data)
+    throws WxErrorException {
+    WxChannelConfig currentConfig = this.getConfig();
+    String targetUri = uri;
+    if (currentConfig != null && StringUtils.isNotEmpty(currentConfig.getApiHostUrl())) {
+      targetUri = targetUri.replace("https://api.weixin.qq.com", currentConfig.getApiHostUrl());
+    }
+    String logUri = StringUtils.substringBefore(targetUri, "?");
+    try {
+      T result = executor.execute(targetUri, data, WxType.Channel);
+      log.debug("\n【无Token请求成功】: {}", logUri);
+      return result;
+    } catch (WxErrorException e) {
+      log.warn("\n【无Token请求失败】: {}，错误码 {}", logUri, e.getError().getErrorCode());
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (IOException e) {
+      log.warn("\n【无Token请求失败】: {}，异常类型 {}", logUri, e.getClass().getSimpleName());
+      throw new WxErrorException(WxError.builder().errorCode(-1).errorMsg("Sensitive request IO failure").build());
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   protected <T, E> T execute0(RequestExecutor<T, E> executor, String uri, E data, boolean printResult)
