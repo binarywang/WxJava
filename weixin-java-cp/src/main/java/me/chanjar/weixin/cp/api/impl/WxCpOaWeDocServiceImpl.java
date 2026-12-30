@@ -17,6 +17,7 @@ import java.io.File;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
@@ -365,6 +366,20 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   }
 
   @Override
+  public WxCpFormCreateResult createForm(@NonNull WxCpFormCreateRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_CREATE_FORM_URL);
+    String responseContent = this.cpService.post(apiUrl, request.toJson());
+    return WxCpFormCreateResult.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpBaseResp modifyForm(@NonNull WxCpFormModifyRequest request) throws WxErrorException {
+    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_MODIFY_FORM_URL);
+    String responseContent = this.cpService.post(apiUrl, request.toJson());
+    return WxCpBaseResp.fromJson(responseContent);
+  }
+
+  @Override
   public WxCpFormInfoResult formInfo(@NonNull String formId) throws WxErrorException {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_GET_FORM_INFO);
     JsonObject jsonObject = new JsonObject();
@@ -507,6 +522,110 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   }
 
   @Override
+  public WxCpBaseResp documentBatchUpdate(@NonNull WxCpDocDocumentBatchUpdateRequest request)
+    throws WxErrorException {
+    request.validate();
+    return WxCpBaseResp.fromJson(postAndSanitize(WEDOC_DOCUMENT_BATCH_UPDATE, request.toJson()));
+  }
+
+  @Override
+  public WxCpDocBase64ImageUploadResult docImageUpload(String docId, String base64Content) throws WxErrorException {
+    if (StringUtils.isBlank(docId)) {
+      throw new IllegalArgumentException("docId 不能为空");
+    }
+    if (StringUtils.isBlank(base64Content)) {
+      throw new IllegalArgumentException("base64Content 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("docid", docId);
+    body.addProperty("base64_content", base64Content);
+    return WxCpDocBase64ImageUploadResult.fromJson(postAndSanitize(WEDOC_IMAGE_UPLOAD, body.toString()));
+  }
+
+  @Override
+  public WxCpDocFileUploadResult docFileUpload(@NonNull WxCpDocFileUploadRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(request.getDocId())) {
+      throw new IllegalArgumentException("docId 不能为空");
+    }
+    validateDocFileName(request.getFileName());
+    validateDocFileBase64(request.getFileBase64Content());
+    return WxCpDocFileUploadResult.fromJson(postAndSanitize(WEDOC_FILE_UPLOAD, request.toJson()));
+  }
+
+  private static void validateDocFileBase64(String fileBase64Content) {
+    if (StringUtils.isBlank(fileBase64Content)) {
+      throw new IllegalArgumentException("fileBase64Content 不能为空");
+    }
+    String normalized = StringUtils.deleteWhitespace(fileBase64Content);
+    final int maxBytes = 10 * 1024 * 1024;
+    if (normalized.length() > (maxBytes / 3 + 1) * 4) {
+      throw new IllegalArgumentException("fileBase64Content 解码后大小不能超过 10MB");
+    }
+    byte[] decoded;
+    try {
+      decoded = Base64.getDecoder().decode(normalized);
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("fileBase64Content 不是合法的 Base64 字符串", e);
+    }
+    if (decoded.length == 0 || decoded.length > maxBytes) {
+      throw new IllegalArgumentException("fileBase64Content 解码后大小必须在 1 字节到 10MB 之间");
+    }
+  }
+
+  @Override
+  public WxCpDocFileUploadInitResult docFileUploadInit(@NonNull WxCpDocFileUploadInitRequest request)
+    throws WxErrorException {
+    if (StringUtils.isBlank(request.getDocId())) {
+      throw new IllegalArgumentException("docId 不能为空");
+    }
+    validateDocFileName(request.getFileName());
+    if (request.getSize() == null || request.getSize() <= 0) {
+      throw new IllegalArgumentException("size 必须大于 0");
+    }
+    if (request.getBlockSha() == null || request.getBlockSha().isEmpty()) {
+      throw new IllegalArgumentException("blockSha 不能为空");
+    }
+    return WxCpDocFileUploadInitResult.fromJson(postAndSanitize(WEDOC_FILE_UPLOAD_INIT, request.toJson()));
+  }
+
+  @Override
+  public WxCpBaseResp docFileUploadPart(@NonNull WxCpDocFileUploadPartRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(request.getUploadKey())) {
+      throw new IllegalArgumentException("uploadKey 不能为空");
+    }
+    if (request.getIndex() == null || request.getIndex() < 1) {
+      throw new IllegalArgumentException("index 必须大于等于 1");
+    }
+    if (StringUtils.isBlank(request.getFileBase64Content())) {
+      throw new IllegalArgumentException("fileBase64Content 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(WEDOC_FILE_UPLOAD_PART, request.toJson()));
+  }
+
+  @Override
+  public WxCpDocFileUploadResult docFileUploadFinish(String uploadKey) throws WxErrorException {
+    if (StringUtils.isBlank(uploadKey)) {
+      throw new IllegalArgumentException("uploadKey 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("upload_key", uploadKey);
+    return WxCpDocFileUploadResult.fromJson(postAndSanitize(WEDOC_FILE_UPLOAD_FINISH, body.toString()));
+  }
+
+  private static void validateDocFileName(String fileName) {
+    if (StringUtils.isBlank(fileName)) {
+      throw new IllegalArgumentException("fileName 不能为空");
+    }
+    int weightedLength = 0;
+    for (int i = 0; i < fileName.length(); i++) {
+      weightedLength += (fileName.charAt(i) <= 0x7F) ? 1 : 2;
+      if (weightedLength > 255) {
+        throw new IllegalArgumentException("fileName 长度不能超过 255 个字符（英文 1、汉字 2）");
+      }
+    }
+  }
+
+  @Override
   public WxCpDocSmartSheetWebhookResult smartSheetWebhookAddRecords(
       String webhookUrl, WxCpDocSmartSheetWebhookRequest request) throws WxErrorException {
     if (request == null || request.getAddRecords() == null || request.getAddRecords().isEmpty()) {
@@ -567,6 +686,17 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
     try {
       String responseContent = this.cpService.postWithoutToken(trimmedUrl, request.toJson());
       return WxCpDocSmartSheetWebhookResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String postAndSanitize(String path, String requestJson) throws WxErrorException {
+    try {
+      String url = this.cpService.getWxCpConfigStorage().getApiUrl(path);
+      return this.cpService.post(url, requestJson);
     } catch (WxErrorException e) {
       throw SensitiveRequestUtils.sanitize(e);
     } catch (RuntimeException e) {

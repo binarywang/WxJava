@@ -391,6 +391,21 @@ public class BaseWxCpServiceImplLogTest {
   }
 
   @Test
+  public void shouldHideWeDocDocumentBatchUpdateLogs() throws Exception {
+    assertSensitiveLogs("wedoc/document/batch_update", "wedoc/document/batch_update");
+  }
+
+  @Test
+  public void shouldHideWeDocImageUploadLogs() throws Exception {
+    assertSensitiveLogs("wedoc/image_upload", "wedoc/image_upload");
+  }
+
+  @Test
+  public void shouldHideWeDocFileUploadLogs() throws Exception {
+    assertSensitiveLogs("wedoc/file_upload", "wedoc/file_upload_part");
+  }
+
+  @Test
   public void shouldHideWeDriveSpaceAndPermissionLogs() throws Exception {
     assertSensitiveLogs("wedrive/new_space_info", "wedrive/get_file_permission");
   }

@@ -578,6 +578,30 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp formModify(@NonNull WxCpFormModifyRequest request) throws WxErrorException;
 
   /**
+   * 创建收集表（新版标准路径 /cgi-bin/wedoc/create_form）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97462">创建收集表</a></p>
+   *
+   * @param request 创建收集表请求
+   * @return 创建收集表结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpFormCreateResult createForm(@NonNull WxCpFormCreateRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持通过 /cgi-bin/wedoc/create_form 创建收集表");
+  }
+
+  /**
+   * 编辑收集表（新版标准路径 /cgi-bin/wedoc/modify_form）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97816">编辑收集表</a></p>
+   *
+   * @param request 编辑收集表请求
+   * @return 响应基类
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp modifyForm(@NonNull WxCpFormModifyRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持通过 /cgi-bin/wedoc/modify_form 编辑收集表");
+  }
+
+  /**
    * 获取收集表信息
    * 该接口用于读取收集表的信息。
    * <p>
@@ -747,6 +771,87 @@ public interface WxCpOaWeDocService {
    */
   default WxCpDocDocumentGetResult documentGet(String docId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取文档数据");
+  }
+
+  /**
+   * 批量编辑文档内容（新版接口）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97626">编辑文档内容</a></p>
+   *
+   * @param request 批量编辑请求（最多支持 30 个操作）
+   * @return 响应基类
+   * @throws IllegalArgumentException 请求参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpBaseResp documentBatchUpdate(@NonNull WxCpDocDocumentBatchUpdateRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持新版批量编辑文档内容");
+  }
+
+  /**
+   * 上传文档图片（新版 Base64 JSON 上传接口）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99933">上传图片</a></p>
+   *
+   * @param docId         文档的 docid，不能为空
+   * @param base64Content 图片内容 Base64 编码字符串（不含 data URI 前缀），不能为空
+   * @return 上传图片响应（含 url、height、width、size）
+   * @throws IllegalArgumentException 参数为空
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpDocBase64ImageUploadResult docImageUpload(String docId, String base64Content) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持新版上传文档图片");
+  }
+
+  /**
+   * 上传文档文件（Base64 JSON 上传接口，原始文件不超过 10MB）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101870">上传文件</a></p>
+   *
+   * @param request 上传文件请求（docid、file_name、file_base64_content）
+   * @return 上传结果（含 file_url）
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpDocFileUploadResult docFileUpload(@NonNull WxCpDocFileUploadRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持上传文档文件");
+  }
+
+  /**
+   * 文档大文件分块上传初始化.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101871">文件分块上传</a></p>
+   *
+   * @param request 初始化请求（docid、file_name、size、block_sha）
+   * @return 初始化响应（含 upload_key 或秒传命中时的 file_url）
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpDocFileUploadInitResult docFileUploadInit(@NonNull WxCpDocFileUploadInitRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持文档分块上传初始化");
+  }
+
+  /**
+   * 文档大文件分块上传分片.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101871">文件分块上传</a></p>
+   *
+   * @param request 分片上传请求（upload_key、index 从 1 开始、file_base64_content）
+   * @return 响应基类
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpBaseResp docFileUploadPart(@NonNull WxCpDocFileUploadPartRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持文档分块上传分片");
+  }
+
+  /**
+   * 文档大文件分块上传完成.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101871">文件分块上传</a></p>
+   *
+   * @param uploadKey 上传凭证（由 docFileUploadInit 返回）
+   * @return 上传结果（含 file_url）
+   * @throws IllegalArgumentException uploadKey 为空
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpDocFileUploadResult docFileUploadFinish(String uploadKey) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持文档分块上传完成");
   }
 
   /**

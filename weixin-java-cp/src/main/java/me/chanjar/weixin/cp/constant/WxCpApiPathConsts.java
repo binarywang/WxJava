@@ -979,9 +979,19 @@ public interface WxCpApiPathConsts {
      */
     String WEDOC_CREATE_FORM = "/cgi-bin/wedoc/create_collect";
     /**
+     * 创建收集表（标准路径）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/97462
+     */
+    String WEDOC_CREATE_FORM_URL = "/cgi-bin/wedoc/create_form";
+    /**
      * The constant WEDOC_MODIFY_FORM.
      */
     String WEDOC_MODIFY_FORM = "/cgi-bin/wedoc/modify_collect";
+    /**
+     * 编辑收集表（标准路径）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/97816
+     */
+    String WEDOC_MODIFY_FORM_URL = "/cgi-bin/wedoc/modify_form";
     /**
      * The constant WEDOC_GET_FORM_INFO.
      */
@@ -1020,6 +1030,42 @@ public interface WxCpApiPathConsts {
      * 官方文档: https://developer.work.weixin.qq.com/document/path/101161
      */
     String WEDOC_DOCUMENT_GET = "/cgi-bin/wedoc/document/get";
+
+    /**
+     * 编辑文档内容（新版批量更新接口）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/97626
+     */
+    String WEDOC_DOCUMENT_BATCH_UPDATE = "/cgi-bin/wedoc/document/batch_update";
+
+    /**
+     * 上传图片（新版 Base64 JSON 上传接口）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/99933
+     */
+    String WEDOC_IMAGE_UPLOAD = "/cgi-bin/wedoc/image_upload";
+
+    /**
+     * 上传文件（Base64 JSON 上传接口）.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101870
+     */
+    String WEDOC_FILE_UPLOAD = "/cgi-bin/wedoc/file_upload";
+
+    /**
+     * 文档分块上传初始化.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101871
+     */
+    String WEDOC_FILE_UPLOAD_INIT = "/cgi-bin/wedoc/file_upload_init";
+
+    /**
+     * 文档分块上传分片.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101871
+     */
+    String WEDOC_FILE_UPLOAD_PART = "/cgi-bin/wedoc/file_upload_part";
+
+    /**
+     * 文档分块上传完成.
+     * 官方文档: https://developer.work.weixin.qq.com/document/path/101871
+     */
+    String WEDOC_FILE_UPLOAD_FINISH = "/cgi-bin/wedoc/file_upload_finish";
 
     /**
      * The constant WEDOC_MOD_DOC.
