@@ -16,6 +16,7 @@ import me.chanjar.weixin.cp.api.impl.WxCpGridReportServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpGridServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpMiniAppPayServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpOMailServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpPstnccServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpReimburseInvoiceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityTrustDeviceServiceImpl;
@@ -788,5 +789,12 @@ public interface WxCpService extends WxService {
    */
   default WxCpChatDataService getChatDataService() {
     return new WxCpChatDataServiceImpl(this);
+  }
+
+  /**
+   * @return 紧急通知应用服务
+   */
+  default WxCpPstnccService getPstnccService() {
+    return new WxCpPstnccServiceImpl(this);
   }
 }

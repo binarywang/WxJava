@@ -85,6 +85,7 @@
     "me.chanjar.weixin.cp.api.WxCpOaService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaService.java",
     "me.chanjar.weixin.cp.api.WxCpOaWeDocService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaWeDocService.java",
     "me.chanjar.weixin.cp.api.WxCpOaWeDriveService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaWeDriveService.java",
+    "me.chanjar.weixin.cp.api.WxCpPstnccService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpPstnccService.java",
     "me.chanjar.weixin.cp.api.WxCpReimburseInvoiceService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpReimburseInvoiceService.java",
     "me.chanjar.weixin.cp.api.WxCpSchoolHealthService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSchoolHealthService.java",
     "me.chanjar.weixin.cp.api.WxCpSchoolService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpSchoolService.java",

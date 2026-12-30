@@ -2784,4 +2784,16 @@ public interface WxCpApiPathConsts {
     /** 获取专区调试模式状态。 */
     String CHECK_DEBUG_MODE = "/cgi-bin/chatdata/check_debug_mode";
   }
+
+  /**
+   * 紧急通知应用接口.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/91623">紧急通知应用</a></p>
+   */
+  interface Pstncc {
+    /** 发起语音电话（91627）。 */
+    String CALL = "/cgi-bin/pstncc/call";
+
+    /** 获取接听状态（91628）。 */
+    String GET_STATES = "/cgi-bin/pstncc/getstates";
+  }
 }

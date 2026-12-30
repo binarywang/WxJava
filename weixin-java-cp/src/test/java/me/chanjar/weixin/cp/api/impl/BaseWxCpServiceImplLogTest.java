@@ -374,4 +374,9 @@ public class BaseWxCpServiceImplLogTest {
     assertSensitiveLogs("chatdata/set_public_key", "chatdata/sync_call_program");
     assertSensitiveLogs("docdata/get_auth_user_list", "docdata/get_auth_user_list");
   }
+
+  @Test
+  public void shouldHidePstnccLogs() throws Exception {
+    assertSensitiveLogs("pstncc/call", "pstncc/getstates");
+  }
 }
