@@ -1707,6 +1707,11 @@ public interface WxCpApiPathConsts {
     String LIST_SELECTED_TICKET_USER = "/cgi-bin/user/list_selected_ticket_user";
 
     /**
+     * 获客助手组件获取代支付流水.
+     */
+    String CUSTOMER_ACQUISITION_GET_BILL_LIST = "/cgi-bin/service/customer_acquisition/get_bill_list";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";
@@ -2305,6 +2310,21 @@ public interface WxCpApiPathConsts {
 
     /** 获取成员多次收消息详情。 */
     String CUSTOMER_ACQUISITION_GET_CHAT_INFO = "/cgi-bin/externalcontact/customer_acquisition/get_chat_info";
+
+    /**
+     * 生成代支付key.
+     */
+    String CUSTOMER_ACQUISITION_CREATE_ONCE_KEY = "/cgi-bin/externalcontact/customer_acquisition/create_once_key";
+
+    /**
+     * 获取组件授权信息.
+     */
+    String CUSTOMER_ACQUISITION_GET_COMP_AUTH_INFO = "/cgi-bin/externalcontact/customer_acquisition/get_comp_auth_info";
+
+    /**
+     * 获取客户可建联成员.
+     */
+    String CUSTOMER_ACQUISITION_APP_GET_PERMIT = "/cgi-bin/externalcontact/customer_acquisition_app/get_permit";
   }
 
   /**

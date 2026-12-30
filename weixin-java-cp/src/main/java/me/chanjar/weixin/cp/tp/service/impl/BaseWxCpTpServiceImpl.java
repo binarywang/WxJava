@@ -26,6 +26,8 @@ import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.cp.bean.*;
+import me.chanjar.weixin.cp.bean.external.acquisition.WxCpTpCustomerAcquisitionBillListRequest;
+import me.chanjar.weixin.cp.bean.external.acquisition.WxCpTpCustomerAcquisitionBillListResult;
 import me.chanjar.weixin.cp.bean.message.WxCpTpXmlMessage;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 import me.chanjar.weixin.cp.tp.service.*;
@@ -970,5 +972,16 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(accessToken);
     String result = post(url, "{}", true);
     return WxCpTpAgentPermissions.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpCustomerAcquisitionBillListResult getCustomerAcquisitionBillList(
+    WxCpTpCustomerAcquisitionBillListRequest request) throws WxErrorException {
+    if (request == null || request.getBeginTime() == null || request.getEndTime() == null
+      || StringUtils.isBlank(request.getAuthCorpId())) {
+      throw new IllegalArgumentException("beginTime、endTime 和 authCorpId 不能为空");
+    }
+    String result = post(configStorage.getApiUrl(CUSTOMER_ACQUISITION_GET_BILL_LIST), request.toJson());
+    return WxCpTpCustomerAcquisitionBillListResult.fromJson(result);
   }
 }

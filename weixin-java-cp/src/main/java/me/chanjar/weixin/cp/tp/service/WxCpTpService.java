@@ -8,6 +8,8 @@ import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.cp.bean.*;
+import me.chanjar.weixin.cp.bean.external.acquisition.WxCpTpCustomerAcquisitionBillListRequest;
+import me.chanjar.weixin.cp.bean.external.acquisition.WxCpTpCustomerAcquisitionBillListResult;
 import me.chanjar.weixin.cp.bean.message.WxCpTpXmlMessage;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 
@@ -778,5 +780,19 @@ public interface WxCpTpService {
    */
   default WxCpTpAgentPermissions getAgentPermissions(String authCorpId) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取应用权限详情");
+  }
+
+  /**
+   * 获取获客助手组件代支付流水
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99602">获取代支付流水</a>
+   *
+   * @param request 查询代支付流水请求参数
+   * @return 代支付流水列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpCustomerAcquisitionBillListResult getCustomerAcquisitionBillList(
+    WxCpTpCustomerAcquisitionBillListRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取代支付流水");
   }
 }

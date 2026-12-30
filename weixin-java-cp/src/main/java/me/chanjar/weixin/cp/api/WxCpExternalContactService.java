@@ -1446,4 +1446,43 @@ public interface WxCpExternalContactService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现获取成员多次收消息详情");
   }
+
+  /**
+   * 生成获客助手组件代支付key
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99603">生成代支付key</a>
+   *
+   * @param linkId 获客链接id
+   * @param keyNum 生成的代支付key数量，默认100，最大1000，可为null
+   * @return 代支付key列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCustomerAcquisitionCreateOnceKeyResult customerAcquisitionCreateOnceKey(String linkId, Integer keyNum)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现生成代支付key");
+  }
+
+  /**
+   * 获取获客助手组件授权信息
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99610">获取组件授权信息</a>
+   *
+   * @return 组件授权信息
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCustomerAcquisitionCompAuthInfo customerAcquisitionGetCompAuthInfo() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取组件授权信息");
+  }
+
+  /**
+   * 获取客户可建联成员
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/101146">获取客户可建联成员</a>
+   *
+   * @return 客户可建联成员、部门、标签列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCustomerAcquisitionPermitResult customerAcquisitionAppGetPermit() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取客户可建联成员");
+  }
 }

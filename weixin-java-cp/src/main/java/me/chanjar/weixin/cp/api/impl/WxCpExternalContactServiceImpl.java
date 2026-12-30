@@ -981,4 +981,31 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     body.addProperty("chat_key", chatKey);
     return GSON.fromJson(mainService.post(url, body.toString()), WxCpCustomerAcquisitionChatInfo.class);
   }
+
+  @Override
+  public WxCpCustomerAcquisitionCreateOnceKeyResult customerAcquisitionCreateOnceKey(String linkId, Integer keyNum)
+    throws WxErrorException {
+    if (StringUtils.isBlank(linkId)) {
+      throw new IllegalArgumentException("linkId 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("link_id", linkId);
+    if (keyNum != null) {
+      body.addProperty("key_num", keyNum);
+    }
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_CREATE_ONCE_KEY);
+    return WxCpCustomerAcquisitionCreateOnceKeyResult.fromJson(mainService.post(url, body.toString()));
+  }
+
+  @Override
+  public WxCpCustomerAcquisitionCompAuthInfo customerAcquisitionGetCompAuthInfo() throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_GET_COMP_AUTH_INFO);
+    return WxCpCustomerAcquisitionCompAuthInfo.fromJson(mainService.post(url, "{}"));
+  }
+
+  @Override
+  public WxCpCustomerAcquisitionPermitResult customerAcquisitionAppGetPermit() throws WxErrorException {
+    String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_APP_GET_PERMIT);
+    return WxCpCustomerAcquisitionPermitResult.fromJson(mainService.get(url, null));
+  }
 }
