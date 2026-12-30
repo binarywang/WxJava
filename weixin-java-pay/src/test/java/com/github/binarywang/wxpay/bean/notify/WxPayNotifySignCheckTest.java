@@ -336,11 +336,13 @@ public class WxPayNotifySignCheckTest {
     failParams.put("nonce_str", TEST_NONCE_STR);
     failParams.put("out_trade_no", TEST_OUT_TRADE_NO);
     failParams.put("contract_id", "Wx15463511252015071056489715");
+    failParams.put("extra_reserved_field", "ext_val");
     failParams.put("sign", SignUtils.createSign(failParams, WxPayConstants.SignType.HMAC_SHA256, hmacKey, new String[0]));
     WxWithholdNotifyResult failNotify = hmacPapService.parseWithholdNotifyResult(toXml(failParams), WxPayConstants.SignType.HMAC_SHA256);
     assertThat(failNotify.getResultCode()).isEqualTo("FAIL");
     assertThat(failNotify.getErrCode()).isEqualTo("NOTENOUGH");
     assertThat(failNotify.getSubMchId()).isEqualTo("1900000109");
+    assertThat(failNotify.toMap()).containsEntry("extra_reserved_field", "ext_val");
   }
 
   private Map<String, String> buildBaseOrderNotifyParams(String returnCode) {

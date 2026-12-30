@@ -193,11 +193,16 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
 
   @Override
   public Map<String, String> toMap() {
-    Map<String, String> resultMap = SignUtils.xmlBean2Map(this);
-    if (this.getCouponCount() != null && this.getCouponCount() > 0) {
-      for (int i = 0; i < this.getCouponCount(); i++) {
+    Map<String, String> resultMap = StringUtils.isNotBlank(this.getXmlString())
+      ? super.toMap()
+      : SignUtils.xmlBean2Map(this);
+    if (this.getCouponCount() != null && this.getCouponCount() > 0 && couponList != null) {
+      int limit = Math.min(this.getCouponCount(), couponList.size());
+      for (int i = 0; i < limit; i++) {
         WxPayOrderNotifyCoupon coupon = couponList.get(i);
-        resultMap.putAll(coupon.toMap(i));
+        if (coupon != null) {
+          resultMap.putAll(coupon.toMap(i));
+        }
       }
     }
     return resultMap;
