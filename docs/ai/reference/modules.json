@@ -80,6 +80,7 @@
     "me.chanjar.weixin.cp.api.WxCpOAuth2Service": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOAuth2Service.java",
     "me.chanjar.weixin.cp.api.WxCpOaAgentService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaAgentService.java",
     "me.chanjar.weixin.cp.api.WxCpOaCalendarService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaCalendarService.java",
+    "me.chanjar.weixin.cp.api.WxCpOaJournalService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaJournalService.java",
     "me.chanjar.weixin.cp.api.WxCpOaMailService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaMailService.java",
     "me.chanjar.weixin.cp.api.WxCpOaMeetingRoomService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaMeetingRoomService.java",
     "me.chanjar.weixin.cp.api.WxCpOaScheduleService": "weixin-java-cp/src/main/java/me/chanjar/weixin/cp/api/WxCpOaScheduleService.java",
