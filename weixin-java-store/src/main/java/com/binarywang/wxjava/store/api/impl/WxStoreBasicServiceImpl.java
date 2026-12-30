@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.api.impl;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_API_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_ADDRESS_CODE;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_DOMAIN_IP;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_API_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_IMG_URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_H5URL;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.GET_SHOP_INFO;
@@ -20,6 +21,7 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Open.U
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Wecom.GET_WECOM_ID_URL;
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
+import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.ByteArrayOutputStream;
@@ -27,6 +29,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -237,6 +240,16 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
       CLEAR_API_QUOTA, body);
     return ResponseUtils.decode(response, WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public ApiQuotaResponse getApiQuota(String cgiPath) throws WxErrorException {
+    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/")
+      || cgiPath.contains("://") || cgiPath.contains("?")) {
+      throw new IllegalArgumentException("cgiPath必须以'/'开头且不能包含域名或查询参数");
+    }
+    String body = JsonUtils.encode(Collections.singletonMap("cgi_path", cgiPath));
+    return shopService.postSensitive(GET_API_QUOTA, body, ApiQuotaResponse.class);
   }
 
   @Override

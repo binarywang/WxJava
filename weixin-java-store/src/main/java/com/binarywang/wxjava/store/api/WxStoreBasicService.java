@@ -1,6 +1,7 @@
 package com.binarywang.wxjava.store.api;
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
+import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
 import java.io.File;
 import java.util.List;
 import com.binarywang.wxjava.store.bean.address.AddressCodeResponse;
@@ -212,6 +213,18 @@ public interface WxStoreBasicService {
    */
   default WxStoreBaseResponse clearApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_getapiquota.html">查询 API 调用额度</a>.
+   *
+   * @param cgiPath 以斜杠开头、不含域名和查询串的接口路径，例如 {@code /channels/ec/basics/info/get}
+   * @return 每日调用额度与频率限制信息
+   * @throws IllegalArgumentException cgiPath 为空、不以斜杠开头或包含协议/查询串时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default ApiQuotaResponse getApiQuota(String cgiPath) throws WxErrorException {
+    throw new UnsupportedOperationException("getApiQuota is not implemented");
   }
 
   /**
