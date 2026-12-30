@@ -100,6 +100,12 @@ public class WxMpOpenApiTest {
     service.getApiQuota("cgi-bin/message/custom/send");
   }
 
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testGetApiQuotaRejectsQueryOrDomain() throws WxErrorException {
+    WxMpServiceHttpClientImpl service = buildService("http://127.0.0.1:8080", "wx_appid", "wx_secret");
+    service.getApiQuota("/cgi-bin/message/custom/send?access_token=bad");
+  }
+
   @Test
   public void testGetRidInfoSuccessAndNoSensitiveLeakInToString() throws Exception {
     final AtomicReference<String> capturedBody = new AtomicReference<>();

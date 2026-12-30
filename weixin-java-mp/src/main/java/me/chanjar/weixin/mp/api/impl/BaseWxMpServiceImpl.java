@@ -692,8 +692,8 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public WxMpApiQuotaResult getApiQuota(String cgiPath) throws WxErrorException {
-    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/")) {
-      throw new IllegalArgumentException("cgi_path 不能为空且必须以 '/' 开头");
+    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/") || cgiPath.contains("://") || cgiPath.contains("?")) {
+      throw new IllegalArgumentException("cgi_path 不能为空且必须以 '/' 开头，且不能包含域名或查询参数");
     }
     JsonObject params = new JsonObject();
     params.addProperty("cgi_path", cgiPath);

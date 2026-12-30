@@ -292,6 +292,19 @@ public class WxMpXmlMessageTest {
     assertEquals(checkResult.getResultList().get(0).getNeedShowReprintSource(), Integer.valueOf(1));
     assertEquals(checkResult.getResultList().get(1).getArticleIdx(), Integer.valueOf(2));
     assertEquals(checkResult.getResultList().get(1).getOriginalArticleUrl(), "Url_2");
+
+    String emptyResultXml = "<xml><ToUserName><![CDATA[gh_3]]></ToUserName>"
+      + "<FromUserName><![CDATA[oEmpty]]></FromUserName><CreateTime>1408090607</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[MASSSENDJOBFINISH]]></Event>"
+      + "<MsgID>2001</MsgID><Status><![CDATA[send success]]></Status>"
+      + "<TotalCount>10</TotalCount><FilterCount>10</FilterCount><SentCount>10</SentCount><ErrorCount>0</ErrorCount>"
+      + "<CopyrightCheckResult><Count>0</Count><ResultList/><CheckState>1</CheckState></CopyrightCheckResult>"
+      + "</xml>";
+    WxMpXmlMessage emptyMsg = WxMpXmlMessage.fromXml(emptyResultXml);
+    assertThat(emptyMsg.getCopyrightCheckResult()).isNotNull();
+    assertEquals(emptyMsg.getCopyrightCheckResult().getCount(), Long.valueOf(0L));
+    assertEquals(emptyMsg.getCopyrightCheckResult().getCheckState(), Integer.valueOf(1));
+    assertThat(emptyMsg.getCopyrightCheckResult().getResultList()).isNullOrEmpty();
   }
 
   public void testCustomMenuPushEventsFromXml() {

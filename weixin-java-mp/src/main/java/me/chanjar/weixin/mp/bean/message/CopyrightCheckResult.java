@@ -1,6 +1,7 @@
 package me.chanjar.weixin.mp.bean.message;
 
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
+import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 import lombok.EqualsAndHashCode;
@@ -39,7 +40,8 @@ public class CopyrightCheckResult implements Serializable {
    * 各个单图文校验结果列表
    */
   @WxXmlAlias("ResultList")
-  @JacksonXmlProperty(localName = "ResultList")
+  @JacksonXmlElementWrapper(localName = "ResultList")
+  @JacksonXmlProperty(localName = "item")
   private List<Item> resultList;
 
   /**
