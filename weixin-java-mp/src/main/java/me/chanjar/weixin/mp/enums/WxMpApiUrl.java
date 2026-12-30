@@ -272,7 +272,23 @@ public interface WxMpApiUrl {
     /**
      * showqrcode.
      */
-    SHOW_QRCODE_WITH_TICKET(MP_DEFAULT_HOST_URL, "/cgi-bin/showqrcode?ticket=%s");
+    SHOW_QRCODE_WITH_TICKET(MP_DEFAULT_HOST_URL, "/cgi-bin/showqrcode?ticket=%s"),
+    /**
+     * 获取已设置的二维码规则.
+     */
+    QRCODE_JUMP_GET(API_DEFAULT_HOST_URL, "/cgi-bin/wxopen/qrcodejumpget"),
+    /**
+     * 增加或修改二维码规则.
+     */
+    QRCODE_JUMP_ADD(API_DEFAULT_HOST_URL, "/cgi-bin/wxopen/qrcodejumpadd"),
+    /**
+     * 发布已设置的二维码规则.
+     */
+    QRCODE_JUMP_PUBLISH(API_DEFAULT_HOST_URL, "/cgi-bin/wxopen/qrcodejumppublish"),
+    /**
+     * 删除已设置的二维码规则.
+     */
+    QRCODE_JUMP_DELETE(API_DEFAULT_HOST_URL, "/cgi-bin/wxopen/qrcodejumpdelete");
 
     private final String prefix;
     private final String path;

@@ -1,6 +1,10 @@
 package me.chanjar.weixin.mp.api;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpAddRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpDeleteRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpGetRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpGetResult;
 import me.chanjar.weixin.mp.bean.result.WxMpQrCodeTicket;
 
 import java.io.File;
@@ -103,5 +107,82 @@ public interface WxMpQrcodeService {
      * @throws WxErrorException 微信API调用异常
      */
     String qrCodePictureUrl(String ticket) throws WxErrorException;
+
+    /**
+     * 获取已设置的二维码规则（支持“扫普通二维码打开小程序”及“扫服务号二维码打开小程序”）.
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/cgi-bin/wxopen/qrcodejumpget?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/qrcode/qrcodejump/api_qrcodejumpget.html
+     * </pre>
+     *
+     * @param request 查询参数（获取普通二维码规则可传 {@code null}；获取服务号二维码规则需传 appid、get_type 等）
+     * @return 二维码规则列表与配额信息
+     * @throws IllegalArgumentException 参数组合无效（如 get_type=1 缺少 prefix_list 或超过 200 条、get_type=2 缺少分页参数）时抛出
+     * @throws WxErrorException         微信接口调用失败
+     */
+    default WxMpQrcodeJumpGetResult getQrcodeJump(WxMpQrcodeJumpGetRequest request) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供获取已设置的二维码规则");
+    }
+
+    /**
+     * 增加或修改二维码规则（支持“扫普通二维码打开小程序”及“扫服务号二维码打开小程序”）.
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/cgi-bin/wxopen/qrcodejumpadd?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/qrcode/qrcodejump/api_qrcodejumpadd.html
+     * </pre>
+     *
+     * @param request 二维码规则请求参数
+     * @throws IllegalArgumentException 必填参数缺失或测试链接超过 5 条时抛出
+     * @throws WxErrorException         微信接口调用失败
+     */
+    default void addQrcodeJump(WxMpQrcodeJumpAddRequest request) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供增加或修改二维码规则");
+    }
+
+    /**
+     * 发布已设置的二维码规则.
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/cgi-bin/wxopen/qrcodejumppublish?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/qrcode/qrcodejump/api_qrcodejumppublish.html
+     * </pre>
+     *
+     * @param prefix 二维码规则（如果是服务号，则是服务号带参二维码 url）
+     * @throws IllegalArgumentException prefix 为空时抛出
+     * @throws WxErrorException         微信接口调用失败
+     */
+    default void publishQrcodeJump(String prefix) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供发布已设置的二维码规则");
+    }
+
+    /**
+     * 删除已设置的二维码规则.
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/cgi-bin/wxopen/qrcodejumpdelete?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/qrcode/qrcodejump/api_qrcodejumpdelete.html
+     * </pre>
+     *
+     * @param request 删除规则请求参数
+     * @throws IllegalArgumentException prefix 为空时抛出
+     * @throws WxErrorException         微信接口调用失败
+     */
+    default void deleteQrcodeJump(WxMpQrcodeJumpDeleteRequest request) throws WxErrorException {
+      throw new UnsupportedOperationException("当前服务实现未提供删除已设置的二维码规则");
+    }
+
+    /**
+     * 删除已设置的二维码规则.
+     * <pre>
+     * 请求地址：POST https://api.weixin.qq.com/cgi-bin/wxopen/qrcodejumpdelete?access_token=ACCESS_TOKEN
+     * 文档地址：https://developers.weixin.qq.com/doc/service/api/qrcode/qrcodejump/api_qrcodejumpdelete.html
+     * </pre>
+     *
+     * @param prefix 二维码规则
+     * @param appid  小程序 appid（删除“扫服务号二维码打开小程序”规则时传入，删除普通二维码规则可传 {@code null}）
+     * @throws IllegalArgumentException prefix 为空时抛出
+     * @throws WxErrorException         微信接口调用失败
+     */
+    default void deleteQrcodeJump(String prefix, String appid) throws WxErrorException {
+      deleteQrcodeJump(WxMpQrcodeJumpDeleteRequest.builder().prefix(prefix).appid(appid).build());
+    }
 
 }

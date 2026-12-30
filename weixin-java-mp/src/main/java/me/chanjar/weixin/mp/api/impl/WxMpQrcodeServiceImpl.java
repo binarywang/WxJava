@@ -5,7 +5,12 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpQrcodeService;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpAddRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpDeleteRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpGetRequest;
+import me.chanjar.weixin.mp.bean.qrcode.WxMpQrcodeJumpGetResult;
 import me.chanjar.weixin.mp.bean.result.WxMpQrCodeTicket;
+import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 import me.chanjar.weixin.mp.util.requestexecuter.qrcode.QrCodeRequestExecutor;
 import org.apache.commons.lang3.StringUtils;
 
@@ -116,6 +121,68 @@ public class WxMpQrcodeServiceImpl implements WxMpQrcodeService {
   @Override
   public String qrCodePictureUrl(String ticket) throws WxErrorException {
     return this.qrCodePictureUrl(ticket, false);
+  }
+
+  @Override
+  public WxMpQrcodeJumpGetResult getQrcodeJump(WxMpQrcodeJumpGetRequest request) throws WxErrorException {
+    if (request == null) {
+      return WxMpQrcodeJumpGetResult.fromJson(this.wxMpService.post(QRCODE_JUMP_GET, "{}"));
+    }
+    Integer getType = request.getGetType();
+    if (getType != null) {
+      if (getType == 1) {
+        if (request.getPrefixList() == null || request.getPrefixList().isEmpty()
+          || request.getPrefixList().size() > 200) {
+          throw new IllegalArgumentException("get_type=1 时 prefix_list 不能为空且最多 200 个");
+        }
+      } else if (getType == 2) {
+        if (request.getPageNum() == null || request.getPageNum() < 1
+          || request.getPageSize() == null || request.getPageSize() < 1 || request.getPageSize() > 200) {
+          throw new IllegalArgumentException("get_type=2 时 page_num(>=1) 和 page_size(1~200) 必填");
+        }
+      } else if (getType != 0) {
+        throw new IllegalArgumentException("get_type 仅支持 0、1 或 2");
+      }
+    }
+    String response = this.wxMpService.post(QRCODE_JUMP_GET, WxMpGsonBuilder.create().toJson(request));
+    return WxMpQrcodeJumpGetResult.fromJson(response);
+  }
+
+  @Override
+  public void addQrcodeJump(WxMpQrcodeJumpAddRequest request) throws WxErrorException {
+    if (request == null
+      || StringUtils.isBlank(request.getPrefix())
+      || StringUtils.isBlank(request.getPath())
+      || request.getIsEdit() == null
+      || (request.getIsEdit() != 0 && request.getIsEdit() != 1)) {
+      throw new IllegalArgumentException("prefix、path 和有效的 is_edit(0/1) 不能为空");
+    }
+    if (request.getDebugUrl() != null && request.getDebugUrl().size() > 5) {
+      throw new IllegalArgumentException("debug_url 至多填写 5 个测试链接");
+    }
+    if (StringUtils.isBlank(request.getAppid())
+      && (request.getOpenVersion() == null || request.getPermitSubRule() == null)) {
+      throw new IllegalArgumentException("未传 appid（普通二维码规则）时 open_version 和 permit_sub_rule 不能为空");
+    }
+    this.wxMpService.post(QRCODE_JUMP_ADD, WxMpGsonBuilder.create().toJson(request));
+  }
+
+  @Override
+  public void publishQrcodeJump(String prefix) throws WxErrorException {
+    if (StringUtils.isBlank(prefix)) {
+      throw new IllegalArgumentException("prefix 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("prefix", prefix);
+    this.wxMpService.post(QRCODE_JUMP_PUBLISH, body.toString());
+  }
+
+  @Override
+  public void deleteQrcodeJump(WxMpQrcodeJumpDeleteRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getPrefix())) {
+      throw new IllegalArgumentException("prefix 不能为空");
+    }
+    this.wxMpService.post(QRCODE_JUMP_DELETE, WxMpGsonBuilder.create().toJson(request));
   }
 
 }
