@@ -422,4 +422,9 @@ public class BaseWxCpServiceImplLogTest {
     assertSensitiveLogs("checkin/punch_correction", "checkin/add_checkin_record");
     assertSensitiveLogs("hardware/get_hardware_checkin_data", "hardware/get_hardware_checkin_data");
   }
+
+  @Test
+  public void shouldHideOaJournalLogs() throws Exception {
+    assertSensitiveLogs("oa/journal/get_record_detail", "oa/journal/download_wedrive_file");
+  }
 }

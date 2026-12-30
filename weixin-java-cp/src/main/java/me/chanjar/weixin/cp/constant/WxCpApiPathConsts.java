@@ -356,6 +356,14 @@ public interface WxCpApiPathConsts {
     String ADD_CHECKIN_RECORD = "/cgi-bin/checkin/add_checkin_record";
     /** 获取设备打卡数据（94126）。 */
     String GET_HARDWARE_CHECKIN_DATA = "/cgi-bin/hardware/get_hardware_checkin_data";
+    /** 批量获取汇报记录单号（93393）。 */
+    String JOURNAL_GET_RECORD_LIST = "/cgi-bin/oa/journal/get_record_list";
+    /** 获取汇报记录详情（93394）。 */
+    String JOURNAL_GET_RECORD_DETAIL = "/cgi-bin/oa/journal/get_record_detail";
+    /** 获取汇报统计数据（93395）。 */
+    String JOURNAL_GET_STAT_LIST = "/cgi-bin/oa/journal/get_stat_list";
+    /** 下载汇报关联微盘文件（98021）。 */
+    String JOURNAL_DOWNLOAD_WEDRIVE_FILE = "/cgi-bin/oa/journal/download_wedrive_file";
 
     /**
      * 审批

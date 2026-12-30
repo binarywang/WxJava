@@ -70,6 +70,7 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private final WxCpChatDataService chatDataService = new WxCpChatDataServiceImpl(this);
   private final WxCpPstnccService pstnccService = new WxCpPstnccServiceImpl(this);
   private final WxCpAdvancedFeatureService advancedFeatureService = new WxCpAdvancedFeatureServiceImpl(this);
+  private final WxCpOaJournalService oaJournalService = new WxCpOaJournalServiceImpl(this);
   private final WxCpSecurityVipService securityVipService = new WxCpSecurityVipServiceImpl(this);
   private final WxCpMiniAppPayService miniAppPayService = new WxCpMiniAppPayServiceImpl(this);
   private final WxCpExternalPayService externalPayService = new WxCpExternalPayServiceImpl(this);
@@ -482,7 +483,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/auth/get_tfa_info")
       || uri.contains("/cgi-bin/checkin/punch_correction")
       || uri.contains("/cgi-bin/checkin/add_checkin_record")
-      || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data");
+      || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data")
+      || uri.contains("/cgi-bin/oa/journal/");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 
@@ -935,5 +937,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   @Override
   public WxCpAdvancedFeatureService getAdvancedFeatureService() {
     return advancedFeatureService;
+  }
+
+  @Override
+  public WxCpOaJournalService getOaJournalService() {
+    return oaJournalService;
   }
 }
