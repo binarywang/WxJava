@@ -27,6 +27,8 @@ public class WxStoreApiUrlConstants {
     String BATCH_ADD_LEAGUE_ITEMS = "https://api.weixin.qq.com/channels/ec/league/item/batchadd";
     /** 获取联盟推广计划详情 */
     String GET_LEAGUE_ITEM = "https://api.weixin.qq.com/channels/ec/league/item/get";
+    /** 获取联盟商品列表 */
+    String LIST_LEAGUE_ITEMS = "https://api.weixin.qq.com/channels/ec/league/item/list/get";
   }
 
   /** 小店合作送礼。 */

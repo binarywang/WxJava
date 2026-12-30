@@ -134,4 +134,16 @@ public interface WxStoreLeagueProductService {
   default LeagueItemGetResponse getLeagueItem(LeagueItemGetParam param) throws WxErrorException {
     throw new UnsupportedOperationException("getLeagueItem is not implemented");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/item/api_getitemlist.html">获取联盟商品列表</a>。
+   *
+   * @param param 获取联盟商品列表参数（pageSize 为 1~100，pageIndex 如传入须大于等于 1）
+   * @return 联盟商品列表响应
+   * @throws IllegalArgumentException 参数缺失、pageSize 不在 1..100 或 pageIndex 小于 1 时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeagueItemListResponse listLeagueItems(LeagueItemListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("listLeagueItems is not implemented");
+  }
 }

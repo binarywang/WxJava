@@ -5,6 +5,8 @@ import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddParam;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemBatchAddResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeagueItemGetResponse;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemListParam;
+import com.binarywang.wxjava.store.bean.league.product.LeagueItemListResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetResponse;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListParam;
@@ -197,5 +199,36 @@ public class WxStoreLeagueExtensionTest extends WxStoreJsonRequestTestSupport {
     badType.setType(200);
     badType.setProductId(100L);
     Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.getLeagueItem(badType));
+  }
+
+  @Test
+  public void testListLeagueItemsSuccessAndValidation() throws Exception {
+    response = "{\"errcode\":0,\"errmsg\":\"ok\",\"items\":[{\"product_id\":1000001,\"status\":1}],\"has_more\":true,\"total_num\":15}";
+
+    LeagueItemListParam param = new LeagueItemListParam();
+    param.setPageSize(20);
+    param.setPageIndex(1);
+    param.setNeedTotalNum(true);
+
+    LeagueItemListResponse res = service.getLeagueProductService().listLeagueItems(param);
+    verifyPost("/channels/ec/league/item/list/get",
+      "{\"page_size\":20,\"page_index\":1,\"need_total_num\":true}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getItems().size(), 1);
+    Assert.assertEquals(res.getItems().get(0).getProductId(), Long.valueOf(1000001L));
+    Assert.assertEquals(res.getItems().get(0).getStatus(), Integer.valueOf(1));
+    Assert.assertTrue(res.getHasMore());
+    Assert.assertEquals(res.getTotalNum(), Long.valueOf(15L));
+
+    WxStoreLeagueProductService leagueService = service.getLeagueProductService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listLeagueItems(null));
+    LeagueItemListParam badSize = new LeagueItemListParam();
+    badSize.setPageSize(101);
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listLeagueItems(badSize));
+    LeagueItemListParam badIdx = new LeagueItemListParam();
+    badIdx.setPageSize(10);
+    badIdx.setPageIndex(0);
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listLeagueItems(badIdx));
   }
 }
