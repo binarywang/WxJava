@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractResult;
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderQueryResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderResult;
@@ -10,6 +12,7 @@ import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusPreSignResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusSceneInfo;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.MobilePlusService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -119,6 +122,20 @@ public class MobilePlusServiceImpl implements MobilePlusService {
       this.payService.getPayBaseUrl(), encode(outTradeNo));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, MobilePlusOrderQueryResult.class);
+  }
+
+  @Override
+  public MobilePlusContractNotifyResult parseContractNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      MobilePlusContractNotifyResult.class, MobilePlusContractNotifyResult.DecryptNotifyResult.class);
+  }
+
+  @Override
+  public MobilePlusOrderNotifyResult parseOrderNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      MobilePlusOrderNotifyResult.class, MobilePlusOrderNotifyResult.DecryptNotifyResult.class);
   }
 
   protected static void validateRequiredId(String value, String name, int maxLen) throws WxPayException {

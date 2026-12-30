@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractResult;
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderQueryResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderResult;
@@ -10,8 +12,12 @@ import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusPreSignResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusSceneInfo;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.config.WxPayConfig;
+import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.auth.PublicCertificateVerifier;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.apache.http.HttpEntityEnclosingRequest;
@@ -26,13 +32,23 @@ import org.apache.http.protocol.HttpContext;
 import org.apache.http.util.EntityUtils;
 import org.testng.annotations.Test;
 
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PrivateKey;
+import java.security.Signature;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertThrows;
 
 /**
  * 高速手机+免密支付服务离线单元测试.
@@ -256,6 +272,213 @@ public class MobilePlusServiceImplTest {
       assertFalse(result.toString().contains("oUpF8uMuAJO_M2pxb1Q9zNjWeS6o"));
       assertFalse(result.toString().contains("粤B888888"));
     }
+  }
+
+  @Test
+  public void parseContractNotifyVerifiesAndDecryptsBothMchIdFormatsAndMasksSensitiveFields() throws Exception {
+    String publicKeyId = "PUB_KEY_ID_MOBILEPLUS_TEST";
+    String apiV3Key = "0123456789abcdef0123456789abcdef";
+    KeyPair wechatPayPair = generateRsaKeyPair();
+    KeyPair wrongPair = generateRsaKeyPair();
+
+    JsonObject plain = new JsonObject();
+    plain.addProperty("mch_id", "1900000109");
+    plain.addProperty("sub_mchid", "1900000110");
+    plain.addProperty("appid", "wx8888888888888888");
+    plain.addProperty("sub_appid", "wx9999999999999999");
+    plain.addProperty("openid", "mp_contract_openid_secret");
+    plain.addProperty("sub_openid", "mp_contract_sub_openid_secret");
+    plain.addProperty("plan_id", "101164396123311331");
+    plain.addProperty("contract_id", "2045011120563805041758214605");
+    plain.addProperty("contract_code", "20190806125346");
+    plain.addProperty("change_type", "ADD");
+    plain.addProperty("operate_time", "2026-09-03T10:00:00+08:00");
+    plain.addProperty("plate_number", "粤B88888");
+    plain.addProperty("plate_color", "1");
+
+    String nonce = "123456789012";
+    String aad = "entrust";
+    String ciphertext = encryptAesGcm(plain.toString(), aad, nonce, apiV3Key);
+    String notifyBody = buildNotifyJson("ENTRUST.SIGN", "entrust", ciphertext, nonce, aad);
+    SignatureHeader header = signNotify(notifyBody, wechatPayPair.getPrivate(), publicKeyId);
+    SignatureHeader badHeader = signNotify(notifyBody, wrongPair.getPrivate(), publicKeyId);
+
+    for (WxPayService service : new WxPayService[]{
+      new WxPayServiceApacheHttpImpl(),
+      new WxPayServiceHttpComponentsImpl()
+    }) {
+      configureNotifyVerifier(service, wechatPayPair, publicKeyId, apiV3Key);
+      MobilePlusContractNotifyResult parsed = service.getMobilePlusService()
+        .parseContractNotifyResult(notifyBody, header);
+
+      assertNotNull(parsed.getResult());
+      assertEquals(parsed.getResult().getMchid(), "1900000109");
+      assertEquals(parsed.getResult().getSubMchid(), "1900000110");
+      assertEquals(parsed.getResult().getChangeType(), "ADD");
+      assertEquals(parsed.getResult().getOpenid(), "mp_contract_openid_secret");
+      assertEquals(parsed.getResult().getSubOpenid(), "mp_contract_sub_openid_secret");
+      assertEquals(parsed.getResult().getPlateNumber(), "粤B88888");
+      assertFalse(parsed.toString().contains("mp_contract_openid_secret"));
+      assertFalse(parsed.toString().contains("mp_contract_sub_openid_secret"));
+      assertFalse(parsed.toString().contains("粤B88888"));
+      assertFalse(parsed.toString().contains(ciphertext));
+
+      assertThrows(WxPayException.class,
+        () -> service.getMobilePlusService().parseContractNotifyResult(notifyBody, badHeader));
+
+      byte[] rawCipher = Base64.getDecoder().decode(ciphertext);
+      rawCipher[0] ^= 0x01;
+      String tamperedBody = buildNotifyJson("ENTRUST.SIGN", "entrust",
+        Base64.getEncoder().encodeToString(rawCipher), nonce, aad);
+      SignatureHeader tamperedHeader = signNotify(tamperedBody, wechatPayPair.getPrivate(), publicKeyId);
+      assertThrows(WxPayException.class,
+        () -> service.getMobilePlusService().parseContractNotifyResult(tamperedBody, tamperedHeader));
+    }
+  }
+
+  @Test
+  public void parseOrderNotifyVerifiesAndDecryptsAndMasksSensitiveFields() throws Exception {
+    String publicKeyId = "PUB_KEY_ID_MOBILEPLUS_TEST";
+    String apiV3Key = "0123456789abcdef0123456789abcdef";
+    KeyPair wechatPayPair = generateRsaKeyPair();
+    KeyPair wrongPair = generateRsaKeyPair();
+
+    JsonObject payer = new JsonObject();
+    payer.addProperty("openid", "mp_order_openid_secret");
+    payer.addProperty("sub_openid", "mp_order_sub_openid_secret");
+
+    JsonObject amount = new JsonObject();
+    amount.addProperty("total", 1200);
+    amount.addProperty("payer_total", 1000);
+    amount.addProperty("currency", "CNY");
+    amount.addProperty("discount_total", 200);
+
+    JsonObject deviceInfo = new JsonObject();
+    deviceInfo.addProperty("device_id", "GATE_001");
+    deviceInfo.addProperty("device_ip", "192.168.10.25");
+
+    JsonObject promo = new JsonObject();
+    promo.addProperty("promotion_id", "promo_1");
+    promo.addProperty("name", "ETC立减");
+    promo.addProperty("scope", "GLOBAL");
+    promo.addProperty("type", "CASH");
+    promo.addProperty("amount", 200);
+    promo.addProperty("activity_id", "act_1");
+    promo.addProperty("wxpay_contribute", 200);
+    promo.addProperty("merchant_contribute", 0);
+    promo.addProperty("other_contribute", 0);
+    JsonArray promos = new JsonArray();
+    promos.add(promo);
+
+    JsonObject plain = new JsonObject();
+    plain.addProperty("mchid", "10000100");
+    plain.addProperty("sub_mchid", "1900000109");
+    plain.addProperty("appid", "wx2421b1c4370ec43b");
+    plain.addProperty("sub_appid", "wx2421b1c4370ec999");
+    plain.addProperty("out_trade_no", "20150806125346");
+    plain.addProperty("transaction_id", "4200000001201508061234567890");
+    plain.addProperty("attach", "高速通行费");
+    plain.addProperty("trade_type", "AUTH");
+    plain.addProperty("trade_state", "SUCCESS");
+    plain.addProperty("trade_state_desc", "支付成功");
+    plain.addProperty("bank_type", "CMC_SECRET_BANK");
+    plain.addProperty("success_time", "2026-09-03T10:43:39+08:00");
+    plain.add("payer", payer);
+    plain.add("amount", amount);
+    plain.add("device_info", deviceInfo);
+    plain.add("promotion_detail", promos);
+
+    String nonce = "123456789012";
+    String aad = "transaction";
+    String ciphertext = encryptAesGcm(plain.toString(), aad, nonce, apiV3Key);
+    String notifyBody = buildNotifyJson("TRANSACTION.INDUSTRY_SUCCESS", "transaction", ciphertext, nonce, aad);
+    SignatureHeader header = signNotify(notifyBody, wechatPayPair.getPrivate(), publicKeyId);
+    SignatureHeader badHeader = signNotify(notifyBody, wrongPair.getPrivate(), publicKeyId);
+
+    for (WxPayService service : new WxPayService[]{
+      new WxPayServiceApacheHttpImpl(),
+      new WxPayServiceHttpComponentsImpl()
+    }) {
+      configureNotifyVerifier(service, wechatPayPair, publicKeyId, apiV3Key);
+      MobilePlusOrderNotifyResult parsed = service.getMobilePlusService()
+        .parseOrderNotifyResult(notifyBody, header);
+
+      assertNotNull(parsed.getResult());
+      assertEquals(parsed.getResult().getOutTradeNo(), "20150806125346");
+      assertEquals(parsed.getResult().getAmount().getDiscountTotal(), Integer.valueOf(200));
+      assertEquals(parsed.getResult().getDeviceInfo().getDeviceIp(), "192.168.10.25");
+      assertEquals(parsed.getResult().getPromotionDetail().get(0).getPromotionId(), "promo_1");
+      assertEquals(parsed.getResult().getPayer().getSubOpenid(), "mp_order_sub_openid_secret");
+
+      assertFalse(parsed.toString().contains("mp_order_openid_secret"));
+      assertFalse(parsed.toString().contains("mp_order_sub_openid_secret"));
+      assertFalse(parsed.toString().contains("CMC_SECRET_BANK"));
+      assertFalse(parsed.toString().contains("192.168.10.25"));
+      assertFalse(parsed.toString().contains(ciphertext));
+
+      assertThrows(WxPayException.class,
+        () -> service.getMobilePlusService().parseOrderNotifyResult(notifyBody, badHeader));
+    }
+  }
+
+  private static void configureNotifyVerifier(WxPayService service, KeyPair wechatPayPair,
+                                              String publicKeyId, String apiV3Key) {
+    WxPayConfig config = new WxPayConfig();
+    config.setApiV3Key(apiV3Key);
+    config.setPublicKeyId(publicKeyId);
+    config.setVerifier(new PublicCertificateVerifier(wechatPayPair.getPublic(), publicKeyId));
+    service.setConfig(config);
+  }
+
+  private static String buildNotifyJson(String eventType, String originalType, String ciphertext,
+                                        String nonce, String associatedData) {
+    JsonObject resource = new JsonObject();
+    resource.addProperty("algorithm", "AEAD_AES_256_GCM");
+    resource.addProperty("ciphertext", ciphertext);
+    resource.addProperty("nonce", nonce);
+    resource.addProperty("associated_data", associatedData);
+    resource.addProperty("original_type", originalType);
+
+    JsonObject notify = new JsonObject();
+    notify.addProperty("id", "EV-MP-001");
+    notify.addProperty("create_time", "2026-09-03T10:00:00+08:00");
+    notify.addProperty("resource_type", "encrypt-resource");
+    notify.addProperty("event_type", eventType);
+    notify.addProperty("summary", "回调通知");
+    notify.add("resource", resource);
+    return notify.toString();
+  }
+
+  private static SignatureHeader signNotify(String body, PrivateKey privateKey, String publicKeyId) throws Exception {
+    String timestamp = "1756864800";
+    String signNonce = "nonce-mp-123";
+    String msg = timestamp + "\n" + signNonce + "\n" + body + "\n";
+    Signature sig = Signature.getInstance("SHA256withRSA");
+    sig.initSign(privateKey);
+    sig.update(msg.getBytes(StandardCharsets.UTF_8));
+    return SignatureHeader.builder()
+      .serial(publicKeyId)
+      .timeStamp(timestamp)
+      .nonce(signNonce)
+      .signature(Base64.getEncoder().encodeToString(sig.sign()))
+      .build();
+  }
+
+  private static String encryptAesGcm(String plaintext, String aad, String nonce, String apiV3Key) throws Exception {
+    Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+    SecretKeySpec key = new SecretKeySpec(apiV3Key.getBytes(StandardCharsets.UTF_8), "AES");
+    GCMParameterSpec spec = new GCMParameterSpec(128, nonce.getBytes(StandardCharsets.UTF_8));
+    cipher.init(Cipher.ENCRYPT_MODE, key, spec);
+    if (aad != null) {
+      cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+    }
+    return Base64.getEncoder().encodeToString(cipher.doFinal(plaintext.getBytes(StandardCharsets.UTF_8)));
+  }
+
+  private static KeyPair generateRsaKeyPair() throws Exception {
+    KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
+    generator.initialize(2048);
+    return generator.generateKeyPair();
   }
 
   protected static void configureMock(WxPayService service, String respJson,

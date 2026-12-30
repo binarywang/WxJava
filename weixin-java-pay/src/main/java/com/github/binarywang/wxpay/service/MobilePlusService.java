@@ -1,6 +1,8 @@
 package com.github.binarywang.wxpay.service;
 
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusContractResult;
+import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderNotifyResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderQueryResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusOrderResult;
@@ -8,6 +10,7 @@ import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusPreSignRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusPreSignResult;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractRequest;
 import com.github.binarywang.wxpay.bean.mobileplus.MobilePlusTerminateContractResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
 /**
@@ -106,4 +109,44 @@ public interface MobilePlusService {
    * @throws WxPayException 参数校验失败或微信支付调用失败
    */
   MobilePlusOrderQueryResult queryOrderByOutTradeNo(String outTradeNo) throws WxPayException;
+
+  /**
+   * <pre>
+   * 解析高速手机+免密支付签解约回调通知（ENTRUST.SIGN / ENTRUST.TERMINATE）
+   * 完成请求头签名校验并使用 APIv3 密钥解密回调业务数据。
+   * 文档详见:
+   * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4070042543">直连商户签解约通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4070042606">服务商签解约通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的签解约回调结果
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default MobilePlusContractNotifyResult parseContractNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析高速手机+免密支付签解约通知");
+  }
+
+  /**
+   * <pre>
+   * 解析高速手机+免密支付结果回调通知（TRANSACTION.INDUSTRY_SUCCESS / TRANSACTION.INDUSTRY_FAILED）
+   * 完成请求头签名校验并使用 APIv3 密钥解密回调业务数据。
+   * 文档详见:
+   * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4070042569">直连商户支付结果通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4070042615">服务商支付结果通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的支付结果回调数据
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default MobilePlusOrderNotifyResult parseOrderNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析高速手机+免密支付结果通知");
+  }
 }
