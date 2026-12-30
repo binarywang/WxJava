@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -15,7 +18,10 @@ import java.io.Serializable;
  * @author copilot
  * created on  2024/12/24
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"rawData", "accountNumber", "accountName"})
 @NoArgsConstructor
 public class WithdrawNotifyResult implements Serializable {
 
@@ -251,4 +257,34 @@ public class WithdrawNotifyResult implements Serializable {
    */
   @SerializedName(value = "bank_name")
   private String bankName;
+
+  /**
+   * 提现总金额，单位：分（平台商户给二级商户按日终余额预约提现状态通知返回）
+   */
+  @SerializedName(value = "total_amount")
+  private Long totalAmount;
+
+  /**
+   * 提现成功金额，单位：分（平台商户给二级商户按日终余额预约提现状态通知返回）
+   */
+  @SerializedName(value = "success_amount")
+  private Long successAmount;
+
+  /**
+   * 提现失败金额，单位：分（平台商户给二级商户按日终余额预约提现状态通知返回）
+   */
+  @SerializedName(value = "fail_amount")
+  private Long failAmount;
+
+  /**
+   * 提现退票金额，单位：分（平台商户给二级商户按日终余额预约提现状态通知返回）
+   */
+  @SerializedName(value = "refund_amount")
+  private Long refundAmount;
+
+  /**
+   * 出款户名（加密，不在 toString() 输出）
+   */
+  @SerializedName(value = "account_name")
+  private String accountName;
 }

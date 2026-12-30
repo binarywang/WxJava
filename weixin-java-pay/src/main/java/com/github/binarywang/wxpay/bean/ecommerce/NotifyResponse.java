@@ -1,15 +1,21 @@
 package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * 通知数据
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"resource"})
 @NoArgsConstructor
 public class NotifyResponse implements Serializable {
   private static final long serialVersionUID = 341873114458149365L;
@@ -31,7 +37,10 @@ public class NotifyResponse implements Serializable {
   @SerializedName(value = "summary")
   private String summary;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"ciphertext", "associatedData", "nonce"})
   @NoArgsConstructor
   public static class Resource implements Serializable {
 
