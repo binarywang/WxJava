@@ -111,8 +111,9 @@ public class BaseWxCpServiceImplLogTest {
     try {
       assertEquals(service.getForContact(uri, "userid=private-user"), response);
       assertEquals(service.postForContact(uri, "private-contact-body"), response);
+      assertEquals(service.getForMsgAudit(uri, "robot_id=private-robot"), response);
       assertEquals(service.postForMsgAudit(uri, "private-audit-body"), response);
-      String[] operations = {"getForContact", "postForContact", "postForMsgAudit"};
+      String[] operations = {"getForContact", "postForContact", "getForMsgAudit", "postForMsgAudit"};
       assertEquals(appender.list.size(), operations.length);
       for (int i = 0; i < operations.length; i++) {
         String message = appender.list.get(i).getFormattedMessage();

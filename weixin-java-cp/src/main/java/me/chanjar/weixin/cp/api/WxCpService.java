@@ -261,6 +261,18 @@ public interface WxCpService extends WxService {
   String postForMsgAudit(String url, String postData) throws WxErrorException;
 
   /**
+   * 使用会话存档 access token 发起 GET 请求.
+   *
+   * @param url        接口地址
+   * @param queryParam 请求参数（不含 access_token）
+   * @return 响应正文
+   * @throws WxErrorException 异常
+   */
+  default String getForMsgAudit(String url, String queryParam) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供会话存档 GET 请求接口");
+  }
+
+  /**
    * <pre>
    * 使用通讯录同步access token发起get请求
    * 通讯录同步相关API需要使用通讯录同步专用的secret获取独立的access token

@@ -7,6 +7,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpMsgAuditService;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -18,6 +19,9 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -318,6 +322,28 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(CHECK_SINGLE_AGREE);
     String responseContent = this.cpService.postForMsgAudit(apiUrl, checkAgreeRequest.toJson());
     return WxCpAgreeInfo.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpMsgAuditRobotInfoResult getRobotInfo(String robotId) throws WxErrorException {
+    if (StringUtils.isBlank(robotId)) {
+      throw new IllegalArgumentException("robotId 不能为空");
+    }
+    String encodedRobotId;
+    try {
+      encodedRobotId = URLEncoder.encode(robotId, StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException("UTF-8 编码不可用", e);
+    }
+    try {
+      String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_ROBOT_INFO);
+      String responseContent = this.cpService.getForMsgAudit(apiUrl, "robot_id=" + encodedRobotId);
+      return WxCpMsgAuditRobotInfoResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

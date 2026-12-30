@@ -216,6 +216,19 @@ public interface WxCpMsgAuditService {
   WxCpAgreeInfo checkSingleAgree(@NonNull WxCpCheckAgreeRequest checkAgreeRequest) throws WxErrorException;
 
   /**
+   * 获取机器人信息（仅可使用会话存档 access_token 调用，限流 600 次/分钟）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/91774">获取机器人信息</a></p>
+   *
+   * @param robotId 机器人 ID，不能为空
+   * @return 机器人名称与创建者等信息
+   * @throws IllegalArgumentException robotId 为空
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpMsgAuditRobotInfoResult getRobotInfo(String robotId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取机器人信息");
+  }
+
+  /**
    * 关闭当前线程持有的SDK，释放本地资源。
    * <p>
    * 在线程池场景下，任务结束后必须在 finally 块中调用此方法，防止SDK实例随线程复用而泄漏。

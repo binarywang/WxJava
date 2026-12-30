@@ -1469,6 +1469,10 @@ public interface WxCpApiPathConsts {
      * The constant CHECK_SINGLE_AGREE.
      */
     String CHECK_SINGLE_AGREE = "/cgi-bin/msgaudit/check_single_agree";
+    /**
+     * 获取机器人信息（91774）.
+     */
+    String GET_ROBOT_INFO = "/cgi-bin/msgaudit/get_robot_info";
   }
 
   /**

@@ -356,6 +356,16 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   }
 
   @Override
+  public String getForMsgAudit(String url, String queryParam) throws WxErrorException {
+    String msgAuditAccessToken = getMsgAuditAccessToken(false);
+    String urlWithToken = url + (url.contains("?") ? "&" : "?") + "access_token=" + msgAuditAccessToken;
+    if (queryParam != null && !queryParam.isEmpty()) {
+      urlWithToken = urlWithToken + "&" + queryParam;
+    }
+    return this.executeNormal("getForMsgAudit", SimpleGetRequestExecutor.create(this), urlWithToken, null);
+  }
+
+  @Override
   public String getForContact(String url, String queryParam) throws WxErrorException {
     // 获取通讯录同步专用的access token
     String contactAccessToken = getContactAccessToken(false);
