@@ -13,6 +13,7 @@ import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeReque
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfRequest;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbInvokeCloudFunctionResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfListResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTrigger;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTriggersResult;
@@ -165,6 +166,20 @@ public class WxOpenComponentTcbScfServiceImpl implements WxOpenComponentTcbScfSe
     String response = postSensitiveWithAccessTokenKey(API_BATCH_UPLOAD_SCF_CODE,
       WxOpenGsonBuilder.create().toJson(request));
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenTcbBatchUploadScfCodeResult.class);
+  }
+
+  @Override
+  public WxOpenTcbInvokeCloudFunctionResult invokeCloudFunction(String env, String name, String reqData)
+    throws WxErrorException {
+    if (StringUtils.isBlank(env) || StringUtils.isBlank(name) || StringUtils.isBlank(reqData)) {
+      throw new IllegalArgumentException("请提供有效的环境 ID、云函数名与请求参数 JSON 字符串");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("env", env);
+    body.addProperty("name", name);
+    body.addProperty("req_data", reqData);
+    String response = postSensitiveWithAccessTokenKey(API_INVOKE_CLOUD_FUNCTION, body.toString());
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenTcbInvokeCloudFunctionResult.class);
   }
 
   private String postSensitiveWithAccessTokenKey(String url, String postData) throws WxErrorException {

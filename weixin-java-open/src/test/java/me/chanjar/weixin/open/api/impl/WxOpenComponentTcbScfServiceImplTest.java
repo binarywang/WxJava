@@ -13,6 +13,7 @@ import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeReque
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfRequest;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbInvokeCloudFunctionResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfListResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTrigger;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTriggersResult;
@@ -303,7 +304,8 @@ public class WxOpenComponentTcbScfServiceImplTest {
     for (String sensitiveUrl : Arrays.asList(
       WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF,
       WxOpenComponentTcbScfService.API_UPDATE_SCF_CONFIG,
-      WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE
+      WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE,
+      WxOpenComponentTcbScfService.API_INVOKE_CLOUD_FUNCTION
     )) {
       assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl));
       assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(sensitiveUrl + TOKEN_PARAM));
@@ -351,5 +353,49 @@ public class WxOpenComponentTcbScfServiceImplTest {
       assertFalse(e.getMessage().contains("secret-scf-payload"));
       assertNull(e.getCause());
     }
+  }
+
+  @Test
+  public void testInvokeCloudFunctionAndSanitization() throws Exception {
+    WxOpenService openService = mock(WxOpenService.class);
+    WxOpenComponentTcbScfService scfService = createScfService(openService);
+
+    String url = WxOpenComponentTcbScfService.API_INVOKE_CLOUD_FUNCTION + TOKEN_PARAM;
+    String expectedBody = "{\"env\":\"env-1\",\"name\":\"login\",\"req_data\":\"{\\\"key\\\":\\\"secret-req\\\"}\"}";
+    when(openService.post(url, expectedBody))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"resp_data\":\"{\\\"result\\\":\\\"secret-resp\\\"}\"}")
+      .thenThrow(new WxErrorException(new WxError(40097, "invalid secret-req")))
+      .thenThrow(new WxRuntimeException("transport failed secret-req"));
+
+    WxOpenTcbInvokeCloudFunctionResult result =
+      scfService.invokeCloudFunction("env-1", "login", "{\"key\":\"secret-req\"}");
+    assertTrue(result.isSuccess());
+    assertEquals(result.getRespData(), "{\"result\":\"secret-resp\"}");
+    assertFalse(result.toString().contains("secret-resp"));
+    verify(openService).post(url, expectedBody);
+    assertTrue(WxOpenComponentTcbScfService.class.getMethod("invokeCloudFunction",
+      String.class, String.class, String.class).isDefault());
+
+    try {
+      scfService.invokeCloudFunction("env-1", "login", "{\"key\":\"secret-req\"}");
+      fail("预期抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40097);
+      assertFalse(e.getMessage().contains("secret-req"));
+      assertNull(e.getCause());
+    }
+
+    try {
+      scfService.invokeCloudFunction("env-1", "login", "{\"key\":\"secret-req\"}");
+      fail("预期抛出脱敏后的 RuntimeException");
+    } catch (WxRuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-req"));
+      assertNull(e.getCause());
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testInvokeCloudFunctionRejectsBlankReqData() throws Exception {
+    createScfService(mock(WxOpenService.class)).invokeCloudFunction("env-1", "login", " ");
   }
 }

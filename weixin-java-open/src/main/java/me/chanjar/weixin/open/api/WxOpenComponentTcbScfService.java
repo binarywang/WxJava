@@ -8,6 +8,7 @@ import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeReque
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfCodeResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfRequest;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbBatchUploadScfResult;
+import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbInvokeCloudFunctionResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfListResult;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTrigger;
 import me.chanjar.weixin.open.bean.tcbComponent.WxOpenTcbScfTriggersResult;
@@ -56,6 +57,11 @@ public interface WxOpenComponentTcbScfService {
    * 批量更新云函数代码接口地址.
    */
   String API_BATCH_UPLOAD_SCF_CODE = "https://api.weixin.qq.com/componenttcb/batchuploadscfcode";
+
+  /**
+   * 批量代云开发触发云函数接口地址.
+   */
+  String API_INVOKE_CLOUD_FUNCTION = "https://api.weixin.qq.com/tcb/invokecloudfunction";
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/scf-mgnt/api_batchuuloadcloudfunction.html">批量创建云函数</a>。
@@ -184,4 +190,21 @@ public interface WxOpenComponentTcbScfService {
    */
   WxOpenTcbBatchUploadScfCodeResult batchUploadScfCode(WxOpenTcbBatchUploadScfCodeRequest request)
     throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/scf-mgnt/api_invokecloudfunction.html">触发云函数（批量代云开发）</a>。
+   * <p>使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}）。
+   * 注意：普通代云开发（{@code authorizer_access_token}）请使用 {@link me.chanjar.weixin.open.api.WxOpenMaService#getCloudService()} 的 {@code invokeCloudFunction}。</p>
+   *
+   * @param env     云开发环境 ID
+   * @param name    云函数名称
+   * @param reqData 传递给云函数的输入参数（JSON 字符串格式，无参数可传 {@code "{}"}）
+   * @return 触发云函数返回结果（含 {@code resp_data}）
+   * @throws IllegalArgumentException env、name 或 reqData 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenTcbInvokeCloudFunctionResult invokeCloudFunction(String env, String name, String reqData)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持批量代云开发触发云函数");
+  }
 }

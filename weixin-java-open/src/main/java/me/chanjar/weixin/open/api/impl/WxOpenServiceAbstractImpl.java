@@ -111,6 +111,8 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenComponentTcbScfService.API_UPDATE_SCF_CONFIG + "?")
       || uri.equals(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE)
       || uri.startsWith(WxOpenComponentTcbScfService.API_BATCH_UPLOAD_SCF_CODE + "?")
+      || uri.equals(WxOpenComponentTcbScfService.API_INVOKE_CLOUD_FUNCTION)
+      || uri.startsWith(WxOpenComponentTcbScfService.API_INVOKE_CLOUD_FUNCTION + "?")
       || uri.equals(WxOpenComponentTcbDbService.API_DB_EXPORT)
       || uri.startsWith(WxOpenComponentTcbDbService.API_DB_EXPORT + "?")
       || uri.equals(WxOpenComponentTcbDbService.API_DB_MIGRATION_STATE)
