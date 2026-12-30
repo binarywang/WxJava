@@ -236,6 +236,36 @@ public class WxCpConsts {
      */
     public static final String UPLOAD_MEDIA_JOB_FINISH = "upload_media_job_finish";
 
+    /** <a href="https://developer.work.weixin.qq.com/document/path/95796">上下游变更回调事件</a>。 */
+    public static final String CHANGE_CHAIN = "change_chain";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/100080">安全管理回调通知（域名IP变更）</a>。 */
+    public static final String SECURITY = "security";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/99998">数据与智能专区应用接收通知事件</a>。 */
+    public static final String PROGRAM_NOTIFY = "program_notify";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97833">文档/收集表变更回调事件</a>。 */
+    public static final String DOC_CHANGE = "doc_change";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/100987">智能表格字段/记录变更回调事件</a>。 */
+    public static final String SMART_SHEET_CHANGE = "smart_sheet_change";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/99876">高级功能成员申请提交回调事件</a>。 */
+    public static final String SUBMIT_VIP_ACCOUNT_APPROVAL = "submit_vip_account_approval";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/99877">高级功能成员申请终止回调事件</a>。 */
+    public static final String FINISH_VIP_ACCOUNT_APPROVAL = "finish_vip_account_approval";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97898">微盘容量不足事件</a>。 */
+    public static final String WEDRIVE_INSUFFICIENT_CAPACITY = "wedrive_insufficient_capacity";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97899">微盘空间变更事件</a>。 */
+    public static final String WEDRIVE_SPACE_CHANGE = "wedrive_space_change";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97900">微盘文件变更事件</a>。 */
+    public static final String WEDRIVE_FILE_CHANGE = "wedrive_file_change";
+
   }
 
   /**
@@ -906,5 +936,112 @@ public class WxCpConsts {
   public static class MeetingStatisticsType {
     /** <a href="https://developer.work.weixin.qq.com/document/path/99648">会议发起事件</a>。 */
     public static final String START_MEETING = "start_meeting";
+  }
+
+  /**
+   * 上下游变更回调事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/95796">上下游变更回调</a></p>
+   */
+  @UtilityClass
+  public static class ChainChangeType {
+    /** 创建上下游空间。 */
+    public static final String CREATE_CHAIN = "create_chain";
+    /** 更新上下游空间。 */
+    public static final String UPDATE_CHAIN = "update_chain";
+    /** 删除上下游空间。 */
+    public static final String DELETE_CHAIN = "delete_chain";
+    /** 新增上下游分组。 */
+    public static final String CREATE_GROUP = "create_group";
+    /** 更新上下游分组。 */
+    public static final String UPDATE_GROUP = "update_group";
+    /** 删除上下游分组。 */
+    public static final String DELETE_GROUP = "delete_group";
+    /** 企业加入上下游。 */
+    public static final String CORP_JOIN = "corp_join";
+    /** 更新企业。 */
+    public static final String UPDATE_CORP = "update_corp";
+    /** 移除企业。 */
+    public static final String REMOVE_CORP = "remove_corp";
+  }
+
+  /**
+   * 安全管理回调通知事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/100080">企业微信域名IP变更事件</a></p>
+   */
+  @UtilityClass
+  public static class SecurityChangeType {
+    /** 企业微信域名或 IP 变更。 */
+    public static final String CHANGE_DOMAIN_IP = "change_domain_ip";
+  }
+
+  /**
+   * 文档/收集表变更事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97316">文档回调通知</a></p>
+   */
+  @UtilityClass
+  public static class DocChangeType {
+    /** 修改文档成员事件（97833）。 */
+    public static final String DOC_MEMBER_CHANGE = "doc_member_change";
+    /** 删除文档事件（97834）。 */
+    public static final String DELETE_DOC = "delete_doc";
+    /** 收集表完成事件（97835）。 */
+    public static final String FORM_COMPLETE = "form_complete";
+    /** 删除收集表事件（98095）。 */
+    public static final String DELETE_FORM = "delete_form";
+    /** 修改收集表设置事件（98096）。 */
+    public static final String FORM_SETTINGS_CHANGE = "form_settings_change";
+  }
+
+  /**
+   * 智能表格变更事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/100987">字段变更事件</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/100986">记录变更事件</a></p>
+   */
+  @UtilityClass
+  public static class SmartSheetChangeType {
+    /** 新增字段（注意官方接口实际值拼写为 add_filed）。 */
+    public static final String ADD_FIELD = "add_filed";
+    /** 更新字段（注意官方接口实际值拼写为 update_filed）。 */
+    public static final String UPDATE_FIELD = "update_filed";
+    /** 删除字段（注意官方接口实际值拼写为 delete_filed）。 */
+    public static final String DELETE_FIELD = "delete_filed";
+    /** 新增记录。 */
+    public static final String ADD_RECORD = "add_record";
+    /** 更新记录。 */
+    public static final String UPDATE_RECORD = "update_record";
+    /** 删除记录。 */
+    public static final String DELETE_RECORD = "delete_record";
+  }
+
+  /**
+   * 微盘空间变更事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97482">微盘回调通知</a></p>
+   */
+  @UtilityClass
+  public static class WedriveSpaceChangeType {
+    /** 解散空间（97899/97901）。 */
+    public static final String DISMISS_SPACE = "dismiss_space";
+    /** 修改空间成员（97902）。 */
+    public static final String SPACE_MEMBER_CHANGE = "space_member_change";
+    /** 修改空间安全设置（97903）。 */
+    public static final String SPACE_SECURITY_SETTINGS_CHANGE = "space_security_settings_change";
+  }
+
+  /**
+   * 微盘文件变更事件 ChangeType.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97900">文件变更事件</a></p>
+   */
+  @UtilityClass
+  public static class WedriveFileChangeType {
+    /** 创建文件。 */
+    public static final String CREATE_FILE = "create_file";
+    /** 重命名文件。 */
+    public static final String RENAME_FILE = "rename_file";
+    /** 更新文件内容。 */
+    public static final String UPDATE_FILE = "update_file";
+    /** 删除文件。 */
+    public static final String DELETE_FILE = "delete_file";
+    /** 移动文件。 */
+    public static final String MOVE_FILE = "move_file";
   }
 }

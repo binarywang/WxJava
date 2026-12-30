@@ -330,6 +330,109 @@ public class WxCpXmlMessage implements Serializable {
   private String sessionId;
 
   /**
+   * 上下游 ID（上下游变更回调事件）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/95796">上下游变更回调</a></p>
+   */
+  @WxXmlAlias("ChainId")
+  @WxXmlCData
+  private String chainId;
+
+  /**
+   * 上下游分组 ID 列表（新增/更新/删除上下游分组事件）.
+   */
+  @WxXmlAlias(value = "GroupIds", item = "GroupId")
+  private List<Long> groupIds;
+
+  /**
+   * 上下游企业 ID 列表（企业加入/更新/移除上下游事件）.
+   */
+  @WxXmlAlias(value = "CorpIds", item = "CorpId")
+  private List<String> corpIds;
+
+  /**
+   * 数据与智能专区通知 ID（program_notify 事件）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99998">应用接收专区通知</a></p>
+   */
+  @WxXmlAlias("NotifyId")
+  @WxXmlCData
+  private String notifyId;
+
+  /**
+   * 数据与智能专区通知场景值（program_notify 事件）.
+   */
+  @WxXmlAlias("NotifyScene")
+  private Integer notifyScene;
+
+  /**
+   * 文档 ID 列表（文档/智能表格变更回调事件，支持多个同级 DocId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "DocId")
+  private List<String> docIds;
+
+  /**
+   * 收集表 ID 列表（收集表变更回调事件，支持多个同级 FormId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "FormId")
+  private List<String> formIds;
+
+  /**
+   * 智能表格子表 ID（智能表格变更回调事件）.
+   */
+  @WxXmlAlias("SheetId")
+  @WxXmlCData
+  private String sheetId;
+
+  /**
+   * 智能表格字段 ID 列表（字段变更回调事件，支持多个同级 FieldId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "FieldId")
+  private List<String> fieldIds;
+
+  /**
+   * 智能表格记录 ID 列表（记录变更回调事件，支持多个同级 RecordId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "RecordId")
+  private List<String> recordIds;
+
+  /**
+   * 高级功能成员申请原因（submit_vip_account_approval 事件）.
+   */
+  @WxXmlAlias("ApplyReason")
+  @WxXmlCData
+  private String applyReason;
+
+  /**
+   * 高级账号业务类型：1-邮件 2-文档 3-微盘 4-会议（submit_vip_account_approval 事件）.
+   */
+  @WxXmlAlias("BusinessType")
+  private Integer businessType;
+
+  /**
+   * 高级功能申请 ID（成员申请提交/终止回调事件）.
+   */
+  @WxXmlAlias("ApplyId")
+  @WxXmlCData
+  private String applyId;
+
+  /**
+   * 高级功能申请终止类型：1-管理员驳回 2-高级账号分配 3-成员删除申请（finish_vip_account_approval 事件）.
+   */
+  @WxXmlAlias("FinishType")
+  private Integer finishType;
+
+  /**
+   * 微盘变更空间 ID 列表（支持多个同级 SpaceId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "SpaceId")
+  private List<String> spaceIds;
+
+  /**
+   * 微盘变更文件 ID 列表（支持多个同级 FileId 节点）.
+   */
+  @WxXmlImplicit(itemFieldName = "FileId")
+  private List<String> fileIds;
+
+  /**
    * 通讯录变更事件.
    * 请参考常量 me.chanjar.weixin.cp.constant.WxCpConsts.ContactChangeType
    */
@@ -745,14 +848,19 @@ public class WxCpXmlMessage implements Serializable {
 
   @Override
   public String toString() {
-    if (chatKey == null && (allFieldsMap == null || !allFieldsMap.containsKey("ChatKey"))) {
+    boolean hasChatKey = chatKey != null || (allFieldsMap != null && allFieldsMap.containsKey("ChatKey"));
+    boolean hasApplyReason = applyReason != null || (allFieldsMap != null && allFieldsMap.containsKey("ApplyReason"));
+    if (!hasChatKey && !hasApplyReason) {
       return WxCpGsonBuilder.create().toJson(this);
     }
     JsonObject copy = WxCpGsonBuilder.create().toJsonTree(this).getAsJsonObject();
     copy.remove("chatKey");
+    copy.remove("applyReason");
 
     if (copy.has("allFieldsMap")) {
-      copy.getAsJsonObject("allFieldsMap").remove("ChatKey");
+      JsonObject allFields = copy.getAsJsonObject("allFieldsMap");
+      allFields.remove("ChatKey");
+      allFields.remove("ApplyReason");
     }
     return copy.toString();
   }
