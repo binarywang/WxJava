@@ -21,6 +21,9 @@ import com.github.binarywang.wxpay.bean.invoice.InviteMerchantQuery;
 import com.github.binarywang.wxpay.bean.invoice.InviteMerchantResult;
 import com.github.binarywang.wxpay.bean.invoice.InvoiceFileUploadRequest;
 import com.github.binarywang.wxpay.bean.invoice.InvoiceFileUploadResult;
+import com.github.binarywang.wxpay.bean.invoice.InvoiceStatusNotifyResult;
+import com.github.binarywang.wxpay.bean.invoice.InvoiceUserAppliedNotifyResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import java.io.IOException;
 import com.github.binarywang.wxpay.exception.WxPayException;
 
@@ -123,4 +126,45 @@ public interface PartnerInvoiceService {
   InviteMerchantResult listInviteMerchants(InviteMerchantQuery query) throws WxPayException;
 
   InvoiceFileUploadResult uploadInvoiceFile(InvoiceFileUploadRequest request) throws WxPayException, IOException;
+
+  /**
+   * <pre>
+   * 解析用户发票抬头填写完成通知（FAPIAO.USER_APPLIED）
+   * 完成请求头签名校验并使用 APIv3 密钥解密回调业务数据。
+   * 文档详见：<a href="https://pay.weixin.qq.com/doc/v3/partner/4015792559">用户发票抬头填写完成通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的用户发票抬头填写完成通知结果
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default InvoiceUserAppliedNotifyResult parseUserAppliedNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析用户发票抬头填写完成通知");
+  }
+
+  /**
+   * <pre>
+   * 解析电子发票状态变更回调通知
+   * 涵盖 FAPIAO.ISSUED、FAPIAO.CARD_INSERTED、FAPIAO.REVERSED 与 FAPIAO.CARD_DISCARDED 事件，
+   * 完成请求头签名校验并使用 APIv3 密钥解密回调业务数据。
+   * 文档详见：
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015792570">发票开具结果通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015792578">发票插入用户卡包成功通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015792571">发票冲红结果通知</a>、
+   * <a href="https://pay.weixin.qq.com/doc/v3/partner/4015792560">发票卡券作废通知</a>
+   * </pre>
+   *
+   * @param notifyData 回调通知报文体（JSON）
+   * @param header     微信支付回调请求头（可选；传入时强制校验签名）
+   * @return 解析并解密后的电子发票状态变更通知结果
+   * @throws WxPayException 签名校验或解密失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default InvoiceStatusNotifyResult parseInvoiceStatusNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析电子发票状态变更通知");
+  }
 }

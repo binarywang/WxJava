@@ -21,6 +21,9 @@ import com.github.binarywang.wxpay.bean.invoice.InviteMerchantQuery;
 import com.github.binarywang.wxpay.bean.invoice.InviteMerchantResult;
 import com.github.binarywang.wxpay.bean.invoice.InvoiceFileUploadRequest;
 import com.github.binarywang.wxpay.bean.invoice.InvoiceFileUploadResult;
+import com.github.binarywang.wxpay.bean.invoice.InvoiceStatusNotifyResult;
+import com.github.binarywang.wxpay.bean.invoice.InvoiceUserAppliedNotifyResult;
+import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.PartnerInvoiceService;
@@ -196,6 +199,20 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
         .withFapiaoFile(request.getFile().getName(), GSON.toJson(meta), inputStream).buildFapiaoFile();
       return GSON.fromJson(this.payService.postV3(url, post), InvoiceFileUploadResult.class);
     }
+  }
+
+  @Override
+  public InvoiceUserAppliedNotifyResult parseUserAppliedNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      InvoiceUserAppliedNotifyResult.class, InvoiceUserAppliedNotifyResult.DecryptNotifyResult.class);
+  }
+
+  @Override
+  public InvoiceStatusNotifyResult parseInvoiceStatusNotifyResult(String notifyData, SignatureHeader header)
+    throws WxPayException {
+    return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
+      InvoiceStatusNotifyResult.class, InvoiceStatusNotifyResult.DecryptNotifyResult.class);
   }
 
   private static String query(String key, Object value) {
