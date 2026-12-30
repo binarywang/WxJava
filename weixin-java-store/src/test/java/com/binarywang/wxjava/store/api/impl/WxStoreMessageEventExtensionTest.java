@@ -17,8 +17,10 @@ import com.binarywang.wxjava.store.bean.message.vip.VipUserAutoAddMessage;
 import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetMessage;
 import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetReply;
 import com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl;
+import com.binarywang.wxjava.store.constant.MessageEventConstants;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouter;
+import com.binarywang.wxjava.store.message.WxStoreMessageRouterRule;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.XmlUtils;
 import me.chanjar.weixin.common.session.WxSessionManager;
@@ -387,6 +389,19 @@ public class WxStoreMessageEventExtensionTest {
       Assert.assertNotNull(parsedInitXml);
       Assert.assertEquals(parsedInitXml.getGenOrderInfo().getScene(), Integer.valueOf(2));
       Assert.assertEquals(parsedInitXml.getGenOrderInfo().getProductInfos().get(0).getSkuId(), "sk1");
+
+      // 追加同事件同步后置规则，验证 addSyncReplyRule 关闭 next 穿透后不会被覆盖返回值
+      WxStoreMessageRouterRule<VipUserInfoGetMessage> trailingSyncRule = new WxStoreMessageRouterRule<>();
+      trailingSyncRule.setMessageClass(VipUserInfoGetMessage.class)
+        .setEvent(MessageEventConstants.VIP_USER_INFO_GET)
+        .setAsync(false);
+      trailingSyncRule.getHandlers().add((message, content, appId, context, sessionManager) -> "audit_override");
+      customService.addRule(trailingSyncRule);
+
+      Object nonOverriddenReply = customService.route(
+        JsonUtils.decode(infoGetJson, WxStoreMessage.class), infoGetJson, "wx_wxa_1", storeService);
+      Assert.assertTrue(nonOverriddenReply instanceof VipUserInfoGetReply);
+      Assert.assertTrue(((VipUserInfoGetReply) nonOverriddenReply).getInfo().getIsVip());
     } finally {
       router.shutDownExecutorService();
     }

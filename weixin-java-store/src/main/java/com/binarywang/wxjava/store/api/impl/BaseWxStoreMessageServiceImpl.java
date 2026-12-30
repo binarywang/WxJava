@@ -218,7 +218,7 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
     WxStoreMessageRouterRule<T> rule = new WxStoreMessageRouterRule<>();
     rule.setMessageClass(clazz).setEvent(event).setAsync(false);
     rule.getHandlers().add(handler);
-    rule.setNext(true);
+    rule.setNext(false);
     this.addRule(rule);
   }
 
