@@ -8,6 +8,7 @@ import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpOaService;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -16,8 +17,10 @@ import me.chanjar.weixin.cp.bean.oa.*;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Oa.*;
 
@@ -32,6 +35,8 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   private static final int MONTH_SECONDS = 31 * 24 * 60 * 60;
   private static final int USER_IDS_LIMIT = 100;
+  private static final Pattern WIFI_MAC_PATTERN =
+    Pattern.compile("^[A-Fa-f0-9]{2}(:[A-Fa-f0-9]{2}){5}$");
 
   @Override
   public String apply(WxCpOaApplyEventRequest request) throws WxErrorException {
@@ -504,5 +509,121 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CHECKIN_OPTION);
     this.mainService.post(url, body.toString());
+  }
+
+  @Override
+  public void punchCorrection(@NonNull WxCpCheckinPunchCorrectionRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(request.getUserId())) {
+      throw new IllegalArgumentException("userid 不能为空");
+    }
+    if (request.getScheduleDateTime() == null || request.getScheduleDateTime() <= 0) {
+      throw new IllegalArgumentException("scheduleDateTime 必须大于 0");
+    }
+    if (request.getCheckinTime() == null || request.getCheckinTime() <= 0) {
+      throw new IllegalArgumentException("checkinTime 必须大于 0");
+    }
+    if (request.getRemark() != null && request.getRemark().getBytes(StandardCharsets.UTF_8).length > 512) {
+      throw new IllegalArgumentException("remark 不能超过 512 字节");
+    }
+    postAndSanitize(PUNCH_CORRECTION, request.toJson());
+  }
+
+  @Override
+  public void addCheckinRecord(@NonNull WxCpCheckinRecordAddRequest request) throws WxErrorException {
+    List<WxCpCheckinRecordAddRequest.RecordItem> records = request.getRecords();
+    if (records == null || records.isEmpty() || records.size() > 200) {
+      throw new IllegalArgumentException("records 数量必须在 1 到 200 之间");
+    }
+    for (int i = 0; i < records.size(); i++) {
+      validateCheckinRecordItem(records.get(i), i);
+    }
+    postAndSanitize(ADD_CHECKIN_RECORD, request.toJson());
+  }
+
+  private static void validateCheckinRecordItem(WxCpCheckinRecordAddRequest.RecordItem item, int idx) {
+    if (item == null || StringUtils.isBlank(item.getUserId())) {
+      throw new IllegalArgumentException("records[" + idx + "].userid 不能为空");
+    }
+    if (item.getCheckinTime() == null || item.getCheckinTime() <= 0) {
+      throw new IllegalArgumentException("records[" + idx + "].checkin_time 必须大于 0");
+    }
+    if (StringUtils.isBlank(item.getLocationTitle()) || item.getLocationTitle().length() > 1024) {
+      throw new IllegalArgumentException("records[" + idx + "].location_title 不能为空且不超过 1024 字符");
+    }
+    if (StringUtils.isBlank(item.getLocationDetail()) || item.getLocationDetail().length() > 1024) {
+      throw new IllegalArgumentException("records[" + idx + "].location_detail 不能为空且不超过 1024 字符");
+    }
+    if (item.getNotes() != null && item.getNotes().length() > 1024) {
+      throw new IllegalArgumentException("records[" + idx + "].notes 不能超过 1024 字符");
+    }
+    if (item.getWifiName() != null) {
+      if (item.getWifiName().length() > 1024) {
+        throw new IllegalArgumentException("records[" + idx + "].wifiname 不能超过 1024 字符");
+      }
+      if (StringUtils.isBlank(item.getWifiMac())) {
+        throw new IllegalArgumentException("传入 wifiname 时 wifimac 必填");
+      }
+    }
+    if (item.getWifiMac() != null && !WIFI_MAC_PATTERN.matcher(item.getWifiMac()).matches()) {
+      throw new IllegalArgumentException("records[" + idx + "].wifimac 格式不合法");
+    }
+    if (item.getMediaIds() != null && item.getMediaIds().size() > 1) {
+      throw new IllegalArgumentException("records[" + idx + "].mediaids 最多传 1 个");
+    }
+    if (item.getLat() != null && (item.getLat() < -90000000 || item.getLat() > 90000000)) {
+      throw new IllegalArgumentException("records[" + idx + "].lat 必须在 [-90000000, 90000000] 之间");
+    }
+    if (item.getLng() != null && (item.getLng() < -180000000 || item.getLng() > 180000000)) {
+      throw new IllegalArgumentException("records[" + idx + "].lng 必须在 [-180000000, 180000000] 之间");
+    }
+    if (item.getDeviceType() == null || item.getDeviceType() < 1 || item.getDeviceType() > 3) {
+      throw new IllegalArgumentException("records[" + idx + "].device_type 必须为 1、2 或 3");
+    }
+    if (StringUtils.isBlank(item.getDeviceDetail()) || item.getDeviceDetail().length() > 40) {
+      throw new IllegalArgumentException("records[" + idx + "].device_detail 不能为空且不超过 40 字符");
+    }
+  }
+
+  @Override
+  public WxCpHardwareCheckinDataResult getHardwareCheckinData(
+    Integer filterType, @NonNull Date startTime, @NonNull Date endTime, @NonNull List<String> userIdList)
+    throws WxErrorException {
+    if (filterType != null && filterType != 1 && filterType != 2) {
+      throw new IllegalArgumentException("filterType 仅支持 1 或 2");
+    }
+    long startTs = startTime.getTime() / 1000L;
+    long endTs = endTime.getTime() / 1000L;
+    if (endTs < startTs || endTs - startTs > MONTH_SECONDS) {
+      throw new IllegalArgumentException("获取设备打卡数据时间跨度必须在 0 到 31 天之内");
+    }
+    if (userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
+      throw new IllegalArgumentException("useridlist 数量必须在 1 到 100 之间");
+    }
+    JsonObject body = new JsonObject();
+    if (filterType != null) {
+      body.addProperty("filter_type", filterType);
+    }
+    body.addProperty("starttime", startTs);
+    body.addProperty("endtime", endTs);
+    JsonArray users = new JsonArray();
+    for (String uid : userIdList) {
+      if (StringUtils.isBlank(uid)) {
+        throw new IllegalArgumentException("useridlist 元素不能为空");
+      }
+      users.add(uid);
+    }
+    body.add("useridlist", users);
+    return WxCpHardwareCheckinDataResult.fromJson(postAndSanitize(GET_HARDWARE_CHECKIN_DATA, body.toString()));
+  }
+
+  private String postAndSanitize(String path, String requestJson) throws WxErrorException {
+    try {
+      String url = this.mainService.getWxCpConfigStorage().getApiUrl(path);
+      return this.mainService.post(url, requestJson);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

@@ -350,6 +350,12 @@ public interface WxCpApiPathConsts {
     String CLEAR_CHECKIN_OPTION_ARRAY_FIELD = "/cgi-bin/checkin/clear_checkin_option_array_field";
     /** 删除打卡规则。 */
     String DEL_CHECKIN_OPTION = "/cgi-bin/checkin/del_checkin_option";
+    /** 为打卡人员补卡（95803）。 */
+    String PUNCH_CORRECTION = "/cgi-bin/checkin/punch_correction";
+    /** 添加打卡记录（99647）。 */
+    String ADD_CHECKIN_RECORD = "/cgi-bin/checkin/add_checkin_record";
+    /** 获取设备打卡数据（94126）。 */
+    String GET_HARDWARE_CHECKIN_DATA = "/cgi-bin/hardware/get_hardware_checkin_data";
 
     /**
      * 审批

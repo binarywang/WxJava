@@ -479,7 +479,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/wedoc/file_upload")
       || uri.contains("/cgi-bin/miniprogram/transfer_session")
       || uri.contains("/cgi-bin/auth/getuserdetail")
-      || uri.contains("/cgi-bin/auth/get_tfa_info");
+      || uri.contains("/cgi-bin/auth/get_tfa_info")
+      || uri.contains("/cgi-bin/checkin/punch_correction")
+      || uri.contains("/cgi-bin/checkin/add_checkin_record")
+      || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data");
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 

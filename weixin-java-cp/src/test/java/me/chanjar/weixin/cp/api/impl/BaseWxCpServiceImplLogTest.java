@@ -416,4 +416,10 @@ public class BaseWxCpServiceImplLogTest {
     assertSensitiveLogs("miniprogram/transfer_session", "auth/getuserdetail");
     assertSensitiveLogs("auth/get_tfa_info", "auth/get_tfa_info");
   }
+
+  @Test
+  public void shouldHideCheckinSupplementLogs() throws Exception {
+    assertSensitiveLogs("checkin/punch_correction", "checkin/add_checkin_record");
+    assertSensitiveLogs("hardware/get_hardware_checkin_data", "hardware/get_hardware_checkin_data");
+  }
 }

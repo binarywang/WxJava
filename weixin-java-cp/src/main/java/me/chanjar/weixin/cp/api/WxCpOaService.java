@@ -390,4 +390,46 @@ public interface WxCpOaService {
   default void delCheckinOption(long groupId, Boolean effectiveNow) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现未提供删除打卡规则接口");
   }
+
+  /**
+   * 为打卡人员补卡.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/95803">为打卡人员补卡</a></p>
+   *
+   * @param request 补卡请求参数
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void punchCorrection(@NonNull WxCpCheckinPunchCorrectionRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供打卡补卡接口");
+  }
+
+  /**
+   * 添加打卡记录（每批最多 200 条）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99647">添加打卡记录</a></p>
+   *
+   * @param request 添加打卡记录请求参数
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void addCheckinRecord(@NonNull WxCpCheckinRecordAddRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供添加打卡记录接口");
+  }
+
+  /**
+   * 获取考勤设备原始打卡数据（时间跨度不超过 1 个月，用户列表最多 100 人）.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/94126">获取设备打卡数据</a></p>
+   *
+   * @param filterType 过滤类型：1-按打卡时间过滤，2-按设备上传时间过滤，传 null 默认 1
+   * @param startTime  开始时间，不能为空
+   * @param endTime    结束时间，不能为空
+   * @param userIdList 用户 userid 列表（1~100 人）
+   * @return 设备打卡数据列表
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default WxCpHardwareCheckinDataResult getHardwareCheckinData(
+    Integer filterType, @NonNull Date startTime, @NonNull Date endTime, @NonNull List<String> userIdList)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供获取设备打卡数据接口");
+  }
 }
