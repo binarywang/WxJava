@@ -1,19 +1,30 @@
 package com.github.binarywang.wxpay.bean.marketing;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 核销事件回调内容
+ * <p>
+ * 官方文档：
+ * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012285250">直连商户核销事件回调通知</a>、
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012285807">服务商核销事件回调通知</a>
+ * </p>
  *
  * @author thinsstar
  */
 @NoArgsConstructor
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid"})
 public class FavorCouponsUseResult implements Serializable {
 
   private static final long serialVersionUID = 1L;
@@ -77,6 +88,7 @@ public class FavorCouponsUseResult implements Serializable {
    * SENDED：可用
    * USED：已实扣
    * EXPIRED：已过期
+   * RECOVER：已回收
    * 示例值：EXPIRED
    */
   @SerializedName("status")
@@ -167,7 +179,25 @@ public class FavorCouponsUseResult implements Serializable {
   @SerializedName("consume_information")
   private ConsumeInformation consumeInformation;
 
-  @Data
+  /**
+   * 细分业务类型
+   * <p>
+   * 枚举值：MULTIUSE（消费金），仅有当 business_type=MULTIUSE 时返回。
+   * </p>
+   */
+  @SerializedName("business_type")
+  private String businessType;
+
+  /**
+   * 核销用户 OpenID（仅当设置回调地址时填入有效 appid 时返回，不在 toString() 输出）
+   */
+  @SerializedName("openid")
+  private String openid;
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SingleitemDiscountOff implements Serializable {
 
@@ -182,7 +212,10 @@ public class FavorCouponsUseResult implements Serializable {
     private Long singlePriceMax;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class DiscountTo implements Serializable {
 
@@ -206,7 +239,10 @@ public class FavorCouponsUseResult implements Serializable {
     private Long maxPrice;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class NormalCouponInformation implements Serializable {
 
@@ -230,7 +266,10 @@ public class FavorCouponsUseResult implements Serializable {
     private Long transactionMinimum;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class ConsumeInformation implements Serializable {
 
@@ -263,6 +302,12 @@ public class FavorCouponsUseResult implements Serializable {
     private String transactionId;
 
     /**
+     * 核销金额，单位：分（仅有当 business_type=MULTIUSE 时返回）
+     */
+    @SerializedName(value = "consume_amount")
+    private Long consumeAmount;
+
+    /**
      * 单品信息
      * <p>
      * 商户下单接口传的单品信息。
@@ -271,7 +316,10 @@ public class FavorCouponsUseResult implements Serializable {
     private List<GoodsDetail> goodsDetail;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
 

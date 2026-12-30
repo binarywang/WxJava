@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.marketing;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -12,7 +15,10 @@ import java.io.Serializable;
  * @author thinsstar
  */
 @NoArgsConstructor
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"resource"})
 public class UseNotifyData implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -53,7 +59,11 @@ public class UseNotifyData implements Serializable {
   @SerializedName("resource")
   private Resource resource;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"cipherText", "associatedData", "nonce"})
+  @NoArgsConstructor
   public static class Resource implements Serializable {
     private static final long serialVersionUID = 1L;
     /**
