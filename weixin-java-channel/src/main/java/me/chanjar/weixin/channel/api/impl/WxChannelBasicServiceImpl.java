@@ -161,8 +161,8 @@ public class WxChannelBasicServiceImpl implements WxChannelBasicService {
 
   @Override
   public ApiQuotaResponse getApiQuota(String cgiPath) throws WxErrorException {
-    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/")) {
-      throw new IllegalArgumentException("cgi_path 不能为空且必须以 '/' 开头");
+    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/") || cgiPath.contains("://") || cgiPath.contains("?")) {
+      throw new IllegalArgumentException("cgi_path 不能为空且必须以 '/' 开头，且不能包含域名或查询参数");
     }
     String request = GsonHelper.buildJsonObject("cgi_path", cgiPath).toString();
     String response = shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),

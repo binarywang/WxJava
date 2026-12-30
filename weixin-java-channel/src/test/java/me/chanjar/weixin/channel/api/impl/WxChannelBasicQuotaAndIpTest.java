@@ -98,6 +98,11 @@ public class WxChannelBasicQuotaAndIpTest {
     new WxChannelServiceImpl().getBasicService().getApiQuota("channels/ec/basics/info/get");
   }
 
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void shouldRejectQueryOrDomainInCgiPathForGetApiQuota() throws WxErrorException {
+    new WxChannelServiceImpl().getBasicService().getApiQuota("https://api.weixin.qq.com/cgi-bin/getcallbackip?a=1");
+  }
+
   @Test
   public void shouldClearQuotaUsingConfigAppId() throws WxErrorException {
     WxChannelDefaultConfigImpl config = new WxChannelDefaultConfigImpl();
