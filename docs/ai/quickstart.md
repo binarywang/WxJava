@@ -61,14 +61,16 @@ python3 -B scripts/ai-docs/wxjava.py install --agent codex --project "/path/to/m
 ```shell
 python3 -m venv .venv-wxjava
 .venv-wxjava/bin/python -m pip install -r scripts/ai-docs/mcp-requirements.txt
-.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --check
 ```
 
 Codex 用户把最后一条命令换成下面这条，将输出的 TOML 配置合并到 `config.toml`，已有同名段时更新该段。
 
 ```shell
-.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex --check
 ```
+
+看到 `MCP 自检通过` 后，只复制配置部分。自检会临时启动本地服务并查询小程序登录，无需微信凭据。
 
 默认输出 JSON。在支持 `mcpServers` 的客户端把输出中的 `wxjava` 项合并到已有配置。其他客户端选择 stdio，分别填入 `command` 和 `args`，见[连接客户端](mcp.md#连接客户端)。默认不传业务项目路径。重新连接后发送下面的指令，确认工具返回的步骤包含 `miniapp-login`。
 

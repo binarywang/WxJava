@@ -1130,7 +1130,35 @@ def manage(action, dest, root=ROOT):
   return list(changes)
 
 
-def mcp_config(output_format, project):
+async def check_mcp_connection(server):
+  """Exercise the generated stdio command with a local guide lookup."""
+  import asyncio
+  from mcp import ClientSession, StdioServerParameters
+  from mcp.client.stdio import stdio_client
+
+  async def query():
+    async with stdio_client(StdioServerParameters(**server)) as streams:
+      async with ClientSession(*streams) as session:
+        await session.initialize()
+        return await session.call_tool("search_capability", {"query": "小程序登录"})
+
+  try:
+    result = await asyncio.wait_for(query(), timeout=20)
+  except asyncio.TimeoutError as error:
+    raise ValueError("MCP 自检超时，请检查本地服务启动和 stdio 通信") from error
+  except Exception as error:
+    # Transport failures may be wrapped in an exception group by the MCP SDK.
+    raise ValueError("MCP 自检连接失败，请核对虚拟环境依赖和服务启动日志") from error
+  if result.isError or not result.content:
+    raise ValueError("MCP 自检调用 search_capability 失败，请检查服务和文档包版本")
+  data = json.loads(result.content[0].text)
+  matches = data.get("matches", [])
+  if not matches or matches[0].get("id") != "miniapp-login":
+    raise ValueError("MCP 自检未找到 miniapp-login，请核对场景目录")
+  print("MCP 自检通过：search_capability → miniapp-login", file=sys.stderr)
+
+
+def mcp_config(output_format, project, check=False):
   """Validate the local server and print a client snippet without changing client files."""
   if sys.version_info < (3, 10):
     raise ValueError("MCP 需要 Python 3.10+，请使用安装 MCP 依赖的虚拟环境")
@@ -1147,6 +1175,9 @@ def mcp_config(output_format, project):
   create_server(project)
   # Keep the virtual environment's interpreter path even when it is a symlink.
   server = {"command": sys.executable, "args": args}
+  if check:
+    import asyncio
+    asyncio.run(check_mcp_connection(server))
   if output_format == "codex":
     print("[mcp_servers.wxjava]")
     for key, value in server.items():
@@ -1160,6 +1191,7 @@ def main():
   actions = parser.add_subparsers(required=True, dest="action")
   config = actions.add_parser("mcp-config", help="检查本地 MCP 服务并输出客户端配置")
   config.add_argument("--format", choices=("json", "codex"), default="json")
+  config.add_argument("--check", action="store_true", help="输出配置前通过 stdio 启动服务并查询小程序登录")
   config.add_argument("--project", type=Path, help="可选，启用指定业务目录的只读诊断")
   planner = actions.add_parser("plan")
   planner.add_argument("topic")
@@ -1222,7 +1254,7 @@ def main():
   args = parser.parse_args()
   if args.action == "mcp-config":
     try:
-      mcp_config(args.format, args.project)
+      mcp_config(args.format, args.project, args.check)
     except (ValueError, OSError, KeyError) as error:
       parser.error(str(error))
     return

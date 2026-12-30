@@ -853,8 +853,10 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       config = json.loads(subprocess.check_output(command, cwd=tmp))["mcpServers"]["wxjava"]
       self.assertEqual(config["command"], sys.executable)
       self.assertEqual(config["args"], ["-B", str(ROOT / "scripts/ai-docs/wxjava_mcp.py")])
-      raw = subprocess.check_output([*command, "--format", "codex", "--project", project.name], cwd=tmp)
-      codex = tomllib.loads(raw.decode())["mcp_servers"]["wxjava"]
+      checked = subprocess.run([*command, "--format", "codex", "--project", project.name, "--check"],
+                               cwd=tmp, capture_output=True, check=True, timeout=35)
+      self.assertIn("miniapp-login", checked.stderr.decode())
+      codex = tomllib.loads(checked.stdout.decode())["mcp_servers"]["wxjava"]
       self.assertEqual(codex["args"], [*config["args"], "--project", str(project.resolve())])
       self.assertFalse(list(project.iterdir()))
       invalid = subprocess.run([*command, "--project", command[2]], capture_output=True)
@@ -911,7 +913,8 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       with ZipFile(bundle(directory=folder)) as archive:
         archive.extractall(folder)
       cli = folder / "scripts/ai-docs/wxjava.py"
-      raw = subprocess.check_output([sys.executable, "-B", str(cli), "mcp-config"])
+      check = [sys.executable, "-B", str(cli), "mcp-config", "--check"]
+      raw = subprocess.check_output(check, timeout=35)
       server = json.loads(raw)["mcpServers"]["wxjava"]
       self.assertEqual(server["args"], ["-B", str(cli.with_name("wxjava_mcp.py").resolve())])
       await self.check_tenant_guides(folder)
@@ -976,6 +979,12 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
       await self.connect(folder / "scripts/ai-docs/wxjava_mcp.py", *options)
       if os.getenv("WXJAVA_MCP_COMMAND"):
         await self.connect(None, *options)
+      # The server can start even when its guide catalog is missing.
+      (folder / "docs/ai/capabilities.json").unlink()
+      failed = subprocess.run(check, capture_output=True, timeout=35)
+      self.assertEqual(failed.returncode, 2)
+      self.assertFalse(failed.stdout)
+      self.assertIn("MCP 自检调用 search_capability 失败", failed.stderr.decode())
 
 
 if __name__ == "__main__":
