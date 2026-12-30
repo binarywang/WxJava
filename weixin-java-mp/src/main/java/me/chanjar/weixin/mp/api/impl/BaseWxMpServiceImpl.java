@@ -27,7 +27,9 @@ import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.mp.api.*;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
+import me.chanjar.weixin.mp.bean.result.WxMpApiQuotaResult;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
+import me.chanjar.weixin.mp.bean.result.WxMpRidInfoResult;
 import me.chanjar.weixin.mp.bean.result.WxMpSemanticQueryResult;
 import me.chanjar.weixin.mp.bean.result.WxMpShortKeyResult;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
@@ -686,6 +688,79 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
     JsonObject params = new JsonObject();
     params.addProperty("cgi_path", cgiPath);
     this.post(CLEAR_API_QUOTA_URL, params.toString());
+  }
+
+  @Override
+  public WxMpApiQuotaResult getApiQuota(String cgiPath) throws WxErrorException {
+    if (StringUtils.isBlank(cgiPath) || !cgiPath.startsWith("/")) {
+      throw new IllegalArgumentException("cgi_path 不能为空且必须以 '/' 开头");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("cgi_path", cgiPath);
+    return WxMpApiQuotaResult.fromJson(this.post(GET_API_QUOTA_URL, params.toString()));
+  }
+
+  @Override
+  public WxMpRidInfoResult getRidInfo(String rid) throws WxErrorException {
+    if (StringUtils.isBlank(rid)) {
+      throw new IllegalArgumentException("rid 不能为空");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("rid", rid);
+    try {
+      return WxMpRidInfoResult.fromJson(this.post(GET_RID_INFO_URL, params.toString()));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public void clearQuotaByAppSecret() throws WxErrorException {
+    WxMpConfigStorage configStorage = this.getWxMpConfigStorage();
+    if (configStorage == null
+      || StringUtils.isBlank(configStorage.getAppId())
+      || StringUtils.isBlank(configStorage.getSecret())) {
+      throw new IllegalArgumentException("当前未配置有效的 appid 或 appsecret");
+    }
+    this.clearQuotaByAppSecret(configStorage.getAppId(), configStorage.getSecret());
+  }
+
+  @Override
+  public void clearQuotaByAppSecret(String appid, String appsecret) throws WxErrorException {
+    if (StringUtils.isBlank(appid) || StringUtils.isBlank(appsecret)) {
+      throw new IllegalArgumentException("appid 和 appsecret 不能为空");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("appid", appid);
+    params.addProperty("appsecret", appsecret);
+    try {
+      this.postWithoutAccessToken(CLEAR_QUOTA_V2_URL, params.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  /**
+   * 发送无需 access_token 的敏感 POST 请求（不打印请求体或响应明文）.
+   */
+  protected String postWithoutAccessToken(WxMpApiUrl url, String postData) throws WxErrorException {
+    String targetUrl = url.getUrl(this.getWxMpConfigStorage());
+    String logUri = StringUtils.substringBefore(targetUrl, "?");
+    try {
+      String result = SimplePostRequestExecutor.create(this).execute(targetUrl, postData, WxType.MP);
+      log.debug("请求成功，地址 {}", logUri);
+      return result;
+    } catch (WxErrorException e) {
+      log.warn("请求失败，地址 {}，错误码 {}", logUri, e.getError().getErrorCode());
+      throw e;
+    } catch (IOException e) {
+      log.warn("请求失败，地址 {}，异常类型 {}", logUri, e.getClass().getSimpleName());
+      throw new WxErrorException(new WxError(-1, "Sensitive request IO failure"));
+    }
   }
 
   @Override

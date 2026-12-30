@@ -17,7 +17,9 @@ import me.chanjar.weixin.mp.api.impl.WxMpMarketCodeServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpNontaxPayServiceImpl;
 import me.chanjar.weixin.mp.api.impl.WxMpStoreMiniProgramServiceImpl;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
+import me.chanjar.weixin.mp.bean.result.WxMpApiQuotaResult;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
+import me.chanjar.weixin.mp.bean.result.WxMpRidInfoResult;
 import me.chanjar.weixin.mp.bean.result.WxMpSemanticQueryResult;
 import me.chanjar.weixin.mp.bean.result.WxMpShortKeyResult;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
@@ -898,6 +900,72 @@ public interface WxMpService extends WxService {
    */
   default void clearApiQuota(String cgiPath) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供重置指定接口调用次数");
+  }
+
+  /**
+   * 查询 API 调用额度.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/cgi-bin/openapi/quota/get?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/service/api/apimanage/api_getapiquota.html
+   * </pre>
+   *
+   * @param cgiPath api 的请求地址，必须以 {@code /} 开头、不含域名，例如 {@code /cgi-bin/message/custom/send}
+   * @return API 调用额度与频率限制详情
+   * @throws IllegalArgumentException      cgiPath 为空或不以 {@code /} 开头时抛出
+   * @throws WxErrorException              微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default WxMpApiQuotaResult getApiQuota(String cgiPath) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供查询 API 调用额度");
+  }
+
+  /**
+   * 查询 rid 信息.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/cgi-bin/openapi/rid/get?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/service/api/apimanage/api_getridinfo.html
+   * </pre>
+   *
+   * @param rid 调用接口报错返回的 rid（仅支持查询最近 7 天）
+   * @return 该 rid 对应的请求详情
+   * @throws IllegalArgumentException      rid 为空时抛出
+   * @throws WxErrorException              微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default WxMpRidInfoResult getRidInfo(String rid) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供查询 rid 信息");
+  }
+
+  /**
+   * 使用当前配置的 AppID 和 AppSecret 重置 API 调用次数（无需 access_token）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/cgi-bin/clear_quota/v2
+   * 文档地址：https://developers.weixin.qq.com/doc/service/api/apimanage/api_clearquotabyappsecret.html
+   * </pre>
+   *
+   * @throws IllegalArgumentException      未配置 appid 或 secret 时抛出
+   * @throws WxErrorException              微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default void clearQuotaByAppSecret() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供使用 AppSecret 重置 API 调用次数");
+  }
+
+  /**
+   * 使用指定 AppID 和 AppSecret 重置 API 调用次数（无需 access_token）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/cgi-bin/clear_quota/v2
+   * 文档地址：https://developers.weixin.qq.com/doc/service/api/apimanage/api_clearquotabyappsecret.html
+   * </pre>
+   *
+   * @param appid     要被清空的账号 appid
+   * @param appsecret 唯一凭证密钥 AppSecret
+   * @throws IllegalArgumentException      appid 或 appsecret 为空时抛出
+   * @throws WxErrorException              微信接口调用失败
+   * @throws UnsupportedOperationException 当前服务实现未提供此能力
+   */
+  default void clearQuotaByAppSecret(String appid, String appsecret) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供使用 AppSecret 重置 API 调用次数");
   }
 
   /**

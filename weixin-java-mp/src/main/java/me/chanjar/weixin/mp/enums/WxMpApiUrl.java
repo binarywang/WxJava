@@ -180,7 +180,16 @@ public interface WxMpApiUrl {
     GET_API_DOMAIN_IP_URL(API_DEFAULT_HOST_URL, "/cgi-bin/get_api_domain_ip"),
 
     /** 重置指定接口调用次数。 */
-    CLEAR_API_QUOTA_URL(API_DEFAULT_HOST_URL, "/cgi-bin/openapi/quota/clear");
+    CLEAR_API_QUOTA_URL(API_DEFAULT_HOST_URL, "/cgi-bin/openapi/quota/clear"),
+
+    /** 查询 API 调用额度。 */
+    GET_API_QUOTA_URL(API_DEFAULT_HOST_URL, "/cgi-bin/openapi/quota/get"),
+
+    /** 查询 rid 信息。 */
+    GET_RID_INFO_URL(API_DEFAULT_HOST_URL, "/cgi-bin/openapi/rid/get"),
+
+    /** 使用 AppSecret 重置 API 调用次数。 */
+    CLEAR_QUOTA_V2_URL(API_DEFAULT_HOST_URL, "/cgi-bin/clear_quota/v2");
 
     private final String prefix;
     private final String path;
