@@ -125,6 +125,7 @@ public class VehicleParkingServiceImplTest {
 
     JsonObject plain = new JsonObject();
     plain.addProperty("sp_mchid", "10000100");
+    plain.addProperty("sub_mchid", "1230000109");
     plain.addProperty("parking_id", "5K8264ILTKCH16CQ250");
     plain.addProperty("out_parking_no", "1212313");
     plain.addProperty("plate_number", "粤B888888");
@@ -141,9 +142,11 @@ public class VehicleParkingServiceImplTest {
 
     VehicleParkingNotifyResult result = service.getVehicleParkingService().parseParkingNotifyResult(notifyBody, header);
     assertEquals(result.getResult().getSpMchid(), "10000100");
+    assertEquals(result.getResult().getSubMchid(), "1230000109");
     assertEquals(result.getResult().getParkingId(), "5K8264ILTKCH16CQ250");
     assertEquals(result.getResult().getParkingState(), "BLOCKED");
     assertEquals(result.getResult().getBlockedStateDescription(), "PAUSE");
+    assertFalse(result.toString().contains("粤B888888"));
   }
 
   @Test(expectedExceptions = UnsupportedOperationException.class)
@@ -292,12 +295,37 @@ public class VehicleParkingServiceImplTest {
     config.setVerifier(new PublicCertificateVerifier(wechatPayPair.getPublic(), PUBLIC_KEY_ID));
     service.setConfig(config);
 
-    String notifyBody = buildEncryptedNotifyBody("TRANSACTION.PAY_BACK", "transaction", respJson);
+    String notifyJson = "{"
+      + "\"appid\":\"wxcbda96de0b165486\","
+      + "\"sub_appid\":\"wxd678efh567hg6797\","
+      + "\"sp_mchid\":\"1230000109\","
+      + "\"sub_mchid\":\"10000109\","
+      + "\"description\":\"停车场扣费\","
+      + "\"create_time\":\"2017-08-26T10:43:39+08:00\","
+      + "\"out_trade_no\":\"20150806125346\","
+      + "\"transaction_id\":\"1009660380201506130728806387\","
+      + "\"trade_state\":\"SUCCESS\","
+      + "\"user_repaid\":\"Y\","
+      + "\"bank_type\":\"BPA\","
+      + "\"trade_scene\":\"PARKING\","
+      + "\"payer\":{\"openid\":\"oUpF8uMuAJOM2pxb1Q\",\"sub_openid\":\"oSubOpenId123\"},"
+      + "\"amount\":{\"total\":888,\"currency\":\"CNY\",\"payer_total\":883,\"discount_total\":5},"
+      + "\"parking_info\":{\"parking_id\":\"5K8264ILTKCH16CQ250\",\"plate_number\":\"粤B888888\",\"plate_color\":\"BLUE\"}"
+      + "}";
+
+    String notifyBody = buildEncryptedNotifyBody("TRANSACTION.PAY_BACK", "transaction", notifyJson);
     SignatureHeader header = signNotify(notifyBody, wechatPayPair);
     VehicleTransactionNotifyResult notifyResult = service.getVehicleParkingService().parseTransactionNotifyResult(notifyBody, header);
     assertEquals(notifyResult.getRawData().getEventType(), "TRANSACTION.PAY_BACK");
+    assertEquals(notifyResult.getResult().getSubAppid(), "wxd678efh567hg6797");
+    assertEquals(notifyResult.getResult().getSubMchid(), "10000109");
+    assertEquals(notifyResult.getResult().getPayer().getSubOpenid(), "oSubOpenId123");
     assertEquals(notifyResult.getResult().getTransactionId(), "1009660380201506130728806387");
     assertEquals(notifyResult.getResult().getAmount().getPayerTotal(), Long.valueOf(883L));
+    assertFalse(notifyResult.toString().contains("oUpF8uMuAJOM2pxb1Q"));
+    assertFalse(notifyResult.toString().contains("oSubOpenId123"));
+    assertFalse(notifyResult.toString().contains("粤B888888"));
+    assertFalse(notifyResult.toString().contains("BPA"));
   }
 
   private static ParkingCreateRequest validParkingCreateRequest() {

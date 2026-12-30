@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.parking;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -11,10 +14,14 @@ import java.util.List;
  * 微信支付分停车服务 - 扣费受理及订单查询/支付结果通知应答对象.
  * <p>
  * 官方文档：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012534352">扣费受理</a>、
- * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012534308">查询订单</a>
+ * <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012534308">查询订单</a>、
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012284313">服务商订单支付结果通知</a>
  * </p>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"bankType", "payer", "parkingInfo"})
 @NoArgsConstructor
 public class ParkingTransactionResult implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -26,10 +33,22 @@ public class ParkingTransactionResult implements Serializable {
   private String appid;
 
   /**
+   * 子商户公众账号ID（服务商模式）
+   */
+  @SerializedName("sub_appid")
+  private String subAppid;
+
+  /**
    * 商户号
    */
   @SerializedName("sp_mchid")
   private String spMchid;
+
+  /**
+   * 子商户号（服务商模式）
+   */
+  @SerializedName("sub_mchid")
+  private String subMchid;
 
   /**
    * 服务描述
@@ -127,7 +146,10 @@ public class ParkingTransactionResult implements Serializable {
   /**
    * 支付者信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid", "subOpenid"})
   @NoArgsConstructor
   public static class Payer implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -137,12 +159,21 @@ public class ParkingTransactionResult implements Serializable {
      */
     @SerializedName("openid")
     private String openid;
+
+    /**
+     * 用户在子商户 AppID 下的唯一标识（服务商模式）
+     */
+    @SerializedName("sub_openid")
+    private String subOpenid;
   }
 
   /**
    * 订单金额信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class OrderAmount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -175,7 +206,10 @@ public class ParkingTransactionResult implements Serializable {
   /**
    * 优惠功能信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class PromotionDetail implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -1,18 +1,25 @@
 package com.github.binarywang.wxpay.bean.notify;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * 微信支付分停车服务 - 停车入场状态变更通知结果.
  * <p>
- * 官方文档：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012284177">停车入场状态变更通知</a>
+ * 官方文档：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012284177">停车入场状态变更通知</a>、
+ * <a href="https://pay.weixin.qq.com/doc/v3/partner/4012284175">服务商停车入场状态变更通知</a>
  * </p>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"rawData"})
 @NoArgsConstructor
 public class VehicleParkingNotifyResult implements Serializable,
   WxPayBaseNotifyV3Result<VehicleParkingNotifyResult.DecryptNotifyResult> {
@@ -31,7 +38,10 @@ public class VehicleParkingNotifyResult implements Serializable,
   /**
    * 解密后的停车入场状态变更数据
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"plateNumber"})
   @NoArgsConstructor
   public static class DecryptNotifyResult implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -41,6 +51,12 @@ public class VehicleParkingNotifyResult implements Serializable,
      */
     @SerializedName("sp_mchid")
     private String spMchid;
+
+    /**
+     * 调用接口提交的子商户号（服务商模式必填）
+     */
+    @SerializedName("sub_mchid")
+    private String subMchid;
 
     /**
      * 车主服务为商户分配的入场ID（必填）
