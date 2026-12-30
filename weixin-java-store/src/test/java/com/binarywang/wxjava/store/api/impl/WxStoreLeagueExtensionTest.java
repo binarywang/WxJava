@@ -3,6 +3,8 @@ package com.binarywang.wxjava.store.api.impl;
 import com.binarywang.wxjava.store.api.WxStoreLeagueProductService;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetParam;
 import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterGetResponse;
+import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListParam;
+import com.binarywang.wxjava.store.bean.league.product.LeaguePromoterListResponse;
 import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -75,5 +77,31 @@ public class WxStoreLeagueExtensionTest extends WxStoreJsonRequestTestSupport {
     } catch (WxErrorException ex) {
       Assert.assertFalse(ex.getMessage().contains("secret-promoter-tok"));
     }
+  }
+
+  @Test
+  public void testListPromotersSuccessToStringAndValidation() throws Exception {
+    response = "{"
+      + "\"errcode\":0,\"errmsg\":\"ok\","
+      + "\"total_num\":25,\"continue_flag\":true,"
+      + "\"list\":[{\"talent_appid\":\"wxaaaaaa\",\"nickname\":\"达人A\"}]"
+      + "}";
+
+    LeaguePromoterListResponse res = service.getLeagueProductService().listPromoters(1, 10);
+    verifyPost("/channels/ec/league/promoter/list/get", "{\"page_index\":1,\"page_size\":10}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getTotalNum(), Long.valueOf(25L));
+    Assert.assertEquals(res.getContinueFlag(), Boolean.TRUE);
+    Assert.assertEquals(res.getList().get(0).getTalentAppid(), "wxaaaaaa");
+    Assert.assertEquals(res.getList().get(0).getNickname(), "达人A");
+    Assert.assertFalse(res.getList().get(0).toString().contains("wxaaaaaa"));
+
+    WxStoreLeagueProductService leagueService = service.getLeagueProductService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listPromoters(null));
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listPromoters(1, 21));
+    Assert.assertThrows(IllegalArgumentException.class, () -> leagueService.listPromoters(0, 10));
+    Assert.assertThrows(IllegalArgumentException.class,
+      () -> leagueService.listPromoters(new LeaguePromoterListParam()));
   }
 }

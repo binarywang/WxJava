@@ -65,6 +65,15 @@ public class WxStoreLeagueProductServiceImpl implements WxStoreLeagueProductServ
     return postSensitive(LeagueProduct.GET_PROMOTER, param, LeaguePromoterGetResponse.class);
   }
 
+  @Override
+  public LeaguePromoterListResponse listPromoters(LeaguePromoterListParam param) throws WxErrorException {
+    if (param == null || param.getPageSize() == null || param.getPageSize() < 1 || param.getPageSize() > 20
+      || (param.getPageIndex() != null && param.getPageIndex() < 1)) {
+      throw new IllegalArgumentException("param与pageSize(1..20)不能为空且pageIndex(如传入)必须大于等于1");
+    }
+    return postSensitive(LeagueProduct.LIST_PROMOTERS, param, LeaguePromoterListResponse.class);
+  }
+
   private <T extends WxStoreBaseResponse> T post(String url, Object body, Class<T> type) throws WxErrorException {
     String response = service.executeWithoutLog(SimplePostRequestExecutor.create(service), url, JsonUtils.encode(body));
     T result = JsonUtils.decodeWithoutLog(response, type);

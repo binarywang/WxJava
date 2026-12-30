@@ -21,6 +21,8 @@ public class WxStoreApiUrlConstants {
     String UPDATE_TALENT = "https://api.weixin.qq.com/channels/ec/league/talent/update";
     /** 获取带货者详情信息 */
     String GET_PROMOTER = "https://api.weixin.qq.com/channels/ec/league/promoter/get";
+    /** 获取带货者列表 */
+    String LIST_PROMOTERS = "https://api.weixin.qq.com/channels/ec/league/promoter/list/get";
   }
 
   /** 小店合作送礼。 */

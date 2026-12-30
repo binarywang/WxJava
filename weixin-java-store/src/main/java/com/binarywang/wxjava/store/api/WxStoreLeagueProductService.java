@@ -82,4 +82,32 @@ public interface WxStoreLeagueProductService {
   default LeaguePromoterGetResponse getPromoter(LeaguePromoterGetParam param) throws WxErrorException {
     throw new UnsupportedOperationException("getPromoter is not implemented");
   }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_getpromoterlist.html">获取带货者列表</a>。
+   *
+   * @param param 分页参数（pageSize 必填且 1..20，pageIndex 可选且 >= 1）
+   * @return 带货者列表与分页状态
+   * @throws IllegalArgumentException param为空、pageSize不在1..20或pageIndex小于1时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeaguePromoterListResponse listPromoters(LeaguePromoterListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("listPromoters is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/league/promoter/api_getpromoterlist.html">获取带货者列表</a>。
+   *
+   * @param pageIndex 页面下标（从 1 开始，可选）
+   * @param pageSize  单页带货者数（必填，不超过 20）
+   * @return 带货者列表与分页状态
+   * @throws IllegalArgumentException pageSize不在1..20或pageIndex小于1时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default LeaguePromoterListResponse listPromoters(Integer pageIndex, Integer pageSize) throws WxErrorException {
+    LeaguePromoterListParam param = new LeaguePromoterListParam();
+    param.setPageIndex(pageIndex);
+    param.setPageSize(pageSize);
+    return listPromoters(param);
+  }
 }
