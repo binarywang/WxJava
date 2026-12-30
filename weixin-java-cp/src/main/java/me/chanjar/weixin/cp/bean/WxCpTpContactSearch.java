@@ -37,6 +37,12 @@ public class WxCpTpContactSearch implements Serializable {
   private Integer type;
 
   /**
+   * 查询范围，仅查询类型包含用户时有效。0：只查询在职用户，1：同时查询在职和离职用户
+   */
+  @SerializedName("query_range")
+  private Integer queryRange;
+
+  /**
    * 应用id，若非0则只返回应用可见范围内的用户或者部门信息
    */
   @SerializedName("agentid")

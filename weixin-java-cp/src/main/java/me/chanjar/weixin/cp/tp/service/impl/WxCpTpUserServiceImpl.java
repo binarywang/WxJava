@@ -7,17 +7,24 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.reflect.TypeToken;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.bean.WxCpInviteResult;
+import me.chanjar.weixin.cp.bean.WxCpTpMemberAuthListResp;
+import me.chanjar.weixin.cp.bean.WxCpTpSelectedTicketUserResp;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 import me.chanjar.weixin.cp.bean.WxCpUserExternalContactInfo;
 import me.chanjar.weixin.cp.tp.service.WxCpTpService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpUserService;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 import java.util.Map;
 
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.CHECK_MEMBER_AUTH;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.LIST_MEMBER_AUTH;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.LIST_SELECTED_TICKET_USER;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.User.*;
 
 /**
@@ -237,5 +244,53 @@ public class WxCpTpUserServiceImpl implements WxCpTpUserService {
     String url = mainService.getWxCpTpConfigStorage().getApiUrl(GET_EXTERNAL_CONTACT + userId);
     String responseContent = this.mainService.get(url, null);
     return WxCpUserExternalContactInfo.fromJson(responseContent);
+  }
+
+  private String buildCorpUrl(String path, String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    String token = mainService.getWxCpTpConfigStorage().getAccessToken(corpId);
+    if (StringUtils.isBlank(token)) {
+      throw new WxErrorException("授权企业 access_token 不能为空");
+    }
+    return mainService.getWxCpTpConfigStorage().getApiUrl(path)
+      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(token);
+  }
+
+  @Override
+  public WxCpTpMemberAuthListResp listMemberAuth(String corpId, String cursor, Integer limit) throws WxErrorException {
+    JsonObject jsonObject = new JsonObject();
+    if (StringUtils.isNotBlank(cursor)) {
+      jsonObject.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      jsonObject.addProperty("limit", limit);
+    }
+    String responseContent = this.mainService.post(buildCorpUrl(LIST_MEMBER_AUTH, corpId), jsonObject.toString(), true);
+    return WxCpTpMemberAuthListResp.fromJson(responseContent);
+  }
+
+  @Override
+  public Boolean checkMemberAuth(String corpId, String openUserId) throws WxErrorException {
+    if (StringUtils.isBlank(openUserId)) {
+      throw new IllegalArgumentException("openUserId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("open_userid", openUserId);
+    String responseContent = this.mainService.post(buildCorpUrl(CHECK_MEMBER_AUTH, corpId), jsonObject.toString(), true);
+    JsonObject tmpJsonElement = GsonParser.parse(responseContent);
+    return tmpJsonElement.has("is_member_auth") ? tmpJsonElement.get("is_member_auth").getAsBoolean() : Boolean.FALSE;
+  }
+
+  @Override
+  public WxCpTpSelectedTicketUserResp listSelectedTicketUser(String corpId, String selectedTicket) throws WxErrorException {
+    if (StringUtils.isBlank(selectedTicket)) {
+      throw new IllegalArgumentException("selectedTicket 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("selected_ticket", selectedTicket);
+    String responseContent = this.mainService.post(buildCorpUrl(LIST_SELECTED_TICKET_USER, corpId), jsonObject.toString(), true);
+    return WxCpTpSelectedTicketUserResp.fromJson(responseContent);
   }
 }

@@ -2,6 +2,8 @@ package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpInviteResult;
+import me.chanjar.weixin.cp.bean.WxCpTpMemberAuthListResp;
+import me.chanjar.weixin.cp.bean.WxCpTpSelectedTicketUserResp;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 import me.chanjar.weixin.cp.bean.WxCpUserExternalContactInfo;
 
@@ -202,6 +204,49 @@ public interface WxCpTpUserService {
    * @throws WxErrorException .
    */
   WxCpUserExternalContactInfo getExternalContact(String userId) throws WxErrorException;
+
+  /**
+   * 获取成员授权列表
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/94513">获取成员授权列表</a>
+   *
+   * @param corpId 授权企业corpid
+   * @param cursor 分页游标，首次调用可传null
+   * @param limit  每次拉取的数据量，最大值1000，可传null
+   * @return 成员授权列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpMemberAuthListResp listMemberAuth(String corpId, String cursor, Integer limit) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取成员授权列表");
+  }
+
+  /**
+   * 查询成员用户是否已授权
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/94514">查询成员用户是否已授权</a>
+   *
+   * @param corpId     授权企业corpid
+   * @param openUserId 企业成员的open_userid
+   * @return 是否已授权
+   * @throws WxErrorException 微信错误异常
+   */
+  default Boolean checkMemberAuth(String corpId, String openUserId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持查询成员用户是否已授权");
+  }
+
+  /**
+   * 获取选人ticket对应的用户
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/94894">获取选人ticket对应的用户</a>
+   *
+   * @param corpId         授权企业corpid
+   * @param selectedTicket 选人jsapi返回的selectedTicket
+   * @return 选人ticket对应的用户列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpSelectedTicketUserResp listSelectedTicketUser(String corpId, String selectedTicket) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取选人ticket对应的用户");
+  }
 
 
 }

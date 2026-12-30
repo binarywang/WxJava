@@ -1677,6 +1677,36 @@ public interface WxCpApiPathConsts {
     String PAYTOOL_MARK_INVOICE_STATUS = "/cgi-bin/paytool/mark_invoice_status";
 
     /**
+     * 通讯录批量搜索.
+     */
+    String CONTACT_BATCH_SEARCH = "/cgi-bin/service/contact/batchsearch";
+
+    /**
+     * 异步通讯录id转译.
+     */
+    String CONTACT_ID_TRANSLATE = "/cgi-bin/service/contact/id_translate";
+
+    /**
+     * 通讯录userid排序.
+     */
+    String CONTACT_SORT = "/cgi-bin/service/contact/sort";
+
+    /**
+     * 获取成员授权列表.
+     */
+    String LIST_MEMBER_AUTH = "/cgi-bin/user/list_member_auth";
+
+    /**
+     * 查询成员用户是否已授权.
+     */
+    String CHECK_MEMBER_AUTH = "/cgi-bin/user/check_member_auth";
+
+    /**
+     * 获取选人ticket对应的用户.
+     */
+    String LIST_SELECTED_TICKET_USER = "/cgi-bin/user/list_selected_ticket_user";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";

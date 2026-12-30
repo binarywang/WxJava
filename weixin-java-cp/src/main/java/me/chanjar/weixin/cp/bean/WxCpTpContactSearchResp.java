@@ -38,6 +38,11 @@ public class WxCpTpContactSearchResp extends WxCpBaseResp {
     private User user;
     @SerializedName("party")
     private Party party;
+    /**
+     * 返回的离职用户信息（通过用户名称，拼音匹配）
+     */
+    @SerializedName("dismiss_user")
+    private User dismissUser;
 
     /**
      * The type User.
