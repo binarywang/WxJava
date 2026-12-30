@@ -372,6 +372,41 @@ public class WxMaConstants {
     /** 物流助手-运单轨迹更新事件. */
     public static final String ADD_EXPRESS_PATH = "add_express_path";
     /**
+     * 物流助手-快递服务商：用户催单事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/User_reminder.html">用户催单</a>
+     */
+    public static final String REMIND_WAYBILL = "remind_waybill";
+    /**
+     * 物流助手-快递服务商：运力下单事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a>
+     */
+    public static final String ADD_SINGLE_WAYBILL = "add_single_waybill";
+    /**
+     * 物流助手-快递服务商：取消订单事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/cancel_order.html">取消订单</a>
+     */
+    public static final String CANCEL_SINGLE_WAYBILL = "cancel_single_waybill";
+    /**
+     * 物流助手-快递服务商：通过收发件地址查询标准运费事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_standard_shipping.html">通过收发件地址查询标准运费</a>
+     */
+    public static final String QUERY_SINGLE_WAYBILL_FEE = "query_single_waybill_fee";
+    /**
+     * 物流助手-快递服务商：查询运单事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/query_waybill.html">查询运单</a>
+     */
+    public static final String QUERY_SINGLE_WAYBILL = "query_single_waybill";
+    /**
+     * 物流助手-快递服务商：查询所在城市的预约时间段事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a>
+     */
+    public static final String WAYBILL_QUERY_EXPECT_TIME_RANGE = "waybill_query_expect_time_range";
+    /**
+     * 物流助手-快递服务商：给小哥评价事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/rate_my_brother.html">给小哥评价</a>
+     */
+    public static final String WAYBILL_EVALUATE_AGENT = "waybill_evaluate_agent";
+    /**
      * 物流助手-快递服务商：支付完成通知事件.
      * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a>
      */
@@ -445,5 +480,43 @@ public class WxMaConstants {
     public static final int SERVICE_ATTITUDE = 1007;
     /** 其他. */
     public static final int OTHER = 1008;
+  }
+
+  /**
+   * 物流助手-快递服务商运力下单/查运费场景值枚举（add_single_waybill / query_single_waybill_fee）.
+   * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a>
+   */
+  @UtilityClass
+  public static final class SingleWaybillScene {
+    /** C端散单. */
+    public static final int C_SCATTER = 1;
+    /** B端退货. */
+    public static final int B_RETURN = 2;
+    /** B端发货. */
+    public static final int B_DELIVERY = 3;
+  }
+
+  /**
+   * 物流助手-快递服务商取消订单原因 ID 枚举（cancel_single_waybill）.
+   * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/cancel_order.html">取消订单</a>
+   */
+  @UtilityClass
+  public static final class SingleWaybillCancelId {
+    /** 不想寄了. */
+    public static final int NO_LONGER_SEND = 1;
+    /** 下错单. */
+    public static final int WRONG_ORDER = 2;
+    /** 重复下单. */
+    public static final int DUPLICATE_ORDER = 3;
+    /** 运费太贵. */
+    public static final int TOO_EXPENSIVE = 4;
+    /** 无人联系. */
+    public static final int NO_CONTACT = 5;
+    /** 取件太慢. */
+    public static final int PICKUP_TOO_SLOW = 6;
+    /** 态度差. */
+    public static final int BAD_ATTITUDE = 7;
+    /** 其他原因. */
+    public static final int OTHER = 8;
   }
 }

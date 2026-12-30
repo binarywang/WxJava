@@ -8,6 +8,7 @@ import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryAgent;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressAction;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventCargo;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventContact;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventGoodDetail;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventInsured;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventService;
 import cn.binarywang.wx.miniapp.bean.live.WxMaLiveFollowNotify;
@@ -204,6 +205,11 @@ public class WxMaMessage implements Serializable {
   @WxXmlImplicit
   private List<WxMaMediaAsyncCheckResult.DetailBean> detail;
 
+  /**
+   * 场景值（含物流助手 add_single_waybill / query_single_waybill_fee：1-C端散单，2-B端退货，3-B端发货）.
+   *
+   * @see cn.binarywang.wx.miniapp.constant.WxMaConstants.SingleWaybillScene
+   */
   @SerializedName("Scene")
   @WxXmlAlias("Scene")
   private Integer scene;
@@ -966,6 +972,170 @@ public class WxMaMessage implements Serializable {
   @WxXmlCData
   private String complaintPhone;
 
+  /**
+   * 物品详情（add_single_waybill / query_single_waybill_fee）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("GoodDetail")
+  @WxXmlAlias("GoodDetail")
+  private WxMaExpressEventGoodDetail goodDetail;
+
+  /**
+   * 期望上门取件起始时间，Unix 时间戳（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("ExpectStartTime")
+  @WxXmlAlias("ExpectStartTime")
+  private Long expectStartTime;
+
+  /**
+   * 期望上门取件结束时间，Unix 时间戳（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("ExpectEndTime")
+  @WxXmlAlias("ExpectEndTime")
+  private Long expectEndTime;
+
+  /**
+   * 结算方式：0-现结，1-到付，2-月结，3-支付分（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("Settingment")
+  @WxXmlAlias("Settingment")
+  private Integer settingment;
+
+  /**
+   * 中通大客户 CompanyID，结算方式为 2 且选中通时需填（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("CompanyID")
+  @WxXmlAlias("CompanyID")
+  @WxXmlCData
+  private String companyId;
+
+  /**
+   * 月结账号，结算方式为 2 时需填（add_single_waybill，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("Account")
+  @WxXmlAlias("Account")
+  @WxXmlCData
+  private String account;
+
+  /**
+   * 月结账号密码，结算方式为 2 时需填（add_single_waybill，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("AccountPwd")
+  @WxXmlAlias("AccountPwd")
+  @WxXmlCData
+  private String accountPwd;
+
+  /**
+   * 上门时间段开始时间（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("PickUpStartTime")
+  @WxXmlAlias("PickUpStartTime")
+  private Long pickUpStartTime;
+
+  /**
+   * 上门时间段结束时间（add_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></p>
+   */
+  @SerializedName("PickUpEndTime")
+  @WxXmlAlias("PickUpEndTime")
+  private Long pickUpEndTime;
+
+  /**
+   * 取消原因 ID（cancel_single_waybill）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/cancel_order.html">取消订单</a></p>
+   *
+   * @see cn.binarywang.wx.miniapp.constant.WxMaConstants.SingleWaybillCancelId
+   */
+  @SerializedName("CancelID")
+  @WxXmlAlias("CancelID")
+  private Integer cancelId;
+
+  /**
+   * 取消原因说明（cancel_single_waybill / transport_cancel_order / transport_precancel_order）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/cancel_order.html">取消订单</a></p>
+   */
+  @SerializedName(value = "CancelReason", alternate = {"cancel_reason"})
+  @WxXmlAlias(value = "CancelReason", alternate = "cancel_reason")
+  @WxXmlCData
+  private String cancelReason;
+
+  /**
+   * 省份（waybill_query_expect_time_range）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("Province")
+  @WxXmlAlias("Province")
+  @WxXmlCData
+  private String province;
+
+  /**
+   * 地区/市（waybill_query_expect_time_range）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("City")
+  @WxXmlAlias("City")
+  @WxXmlCData
+  private String city;
+
+  /**
+   * 区/县（waybill_query_expect_time_range）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("Area")
+  @WxXmlAlias("Area")
+  @WxXmlCData
+  private String area;
+
+  /**
+   * 街道（waybill_query_expect_time_range，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("Street")
+  @WxXmlAlias("Street")
+  @WxXmlCData
+  private String street;
+
+  /**
+   * 详细地址（waybill_query_expect_time_range，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("Address")
+  @WxXmlAlias("Address")
+  @WxXmlCData
+  private String address;
+
+  /**
+   * 地址 ID（waybill_query_expect_time_range）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/check_reservation.html">查询所在城市的预约时间段</a></p>
+   */
+  @SerializedName("Id")
+  @WxXmlAlias("Id")
+  @WxXmlCData
+  private String addressId;
+
+  /**
+   * 小哥类型：0-取件员，1-派件员（waybill_evaluate_agent）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/rate_my_brother.html">给小哥评价</a></p>
+   */
+  @SerializedName("CourierType")
+  @WxXmlAlias("CourierType")
+  private Integer courierType;
+
+  /**
+   * 评分：1-5 分（waybill_evaluate_agent）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/rate_my_brother.html">给小哥评价</a></p>
+   */
+  @SerializedName("Score")
+  @WxXmlAlias("Score")
+  private Integer score;
+
   /** 错误码（update_business_bind_result）. */
   @SerializedName("errcode")
   @WxXmlAlias("errcode")
@@ -1390,6 +1560,15 @@ public class WxMaMessage implements Serializable {
   public String toString() {
     boolean isWaybillPay = WxMaConstants.EventType.NOTIFY_SINGLE_WAYBILL_PAY.equalsIgnoreCase(this.event);
     boolean isWaybillComplaint = WxMaConstants.EventType.WAYBILL_COMPLAINT.equalsIgnoreCase(this.event);
+    boolean isExpressProviderEvent = isWaybillPay || isWaybillComplaint
+      || WxMaConstants.EventType.REMIND_WAYBILL.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.ADD_SINGLE_WAYBILL.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.CANCEL_SINGLE_WAYBILL.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.QUERY_SINGLE_WAYBILL_FEE.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.QUERY_SINGLE_WAYBILL.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.WAYBILL_QUERY_EXPECT_TIME_RANGE.equalsIgnoreCase(this.event)
+      || WxMaConstants.EventType.WAYBILL_EVALUATE_AGENT.equalsIgnoreCase(this.event)
+      || this.accountPwd != null || this.account != null;
     boolean isChargeNotify =
       WxMaConstants.EventType.CHARGE_MP_SERVICE_QUOTA_NOTIFY.equalsIgnoreCase(this.event)
         || WxMaConstants.EventType.CHARGE_MP_SERVICE_VALIDITY_NOTIFY.equalsIgnoreCase(this.event)
@@ -1397,7 +1576,7 @@ public class WxMaMessage implements Serializable {
           || Integer.valueOf(WxMaConstants.ChargeEventType.VALIDITY_NOTIFY).equals(this.eventType)));
     boolean hasComplaintSensitiveFields =
       this.complaintName != null || this.complaintPhone != null || this.complaintPic != null;
-    if (!hasComplaintSensitiveFields && !isWaybillPay && !isWaybillComplaint && !isChargeNotify) {
+    if (!hasComplaintSensitiveFields && !isExpressProviderEvent && !isChargeNotify) {
       return this.toJson();
     }
     JsonObject obj = WxMaGsonBuilder.create().toJsonTree(this).getAsJsonObject();
@@ -1408,7 +1587,7 @@ public class WxMaMessage implements Serializable {
         obj.getAsJsonObject("allFieldsMap").remove("FromUserName");
       }
     }
-    if (hasComplaintSensitiveFields || isWaybillPay || isWaybillComplaint) {
+    if (hasComplaintSensitiveFields || isExpressProviderEvent) {
       removeExpressSensitiveKeys(obj, isWaybillComplaint);
       if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
         removeExpressSensitiveKeys(obj.getAsJsonObject("allFieldsMap"), isWaybillComplaint);
@@ -1430,6 +1609,14 @@ public class WxMaMessage implements Serializable {
     target.remove("WayBillId");
     target.remove("WaybillId");
     target.remove("FromUserName");
+    target.remove("Account");
+    target.remove("AccountPwd");
+    target.remove("BizPwd");
+    target.remove("CompanyID");
+    target.remove("Sender");
+    target.remove("Receiver");
+    target.remove("Street");
+    target.remove("Address");
     if (includeContent) {
       target.remove("Content");
     }

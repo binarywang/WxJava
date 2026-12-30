@@ -11,9 +11,15 @@ import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 
 /**
- * 物流助手下单事件发件人/收件人信息（add_waybill）.
+ * 物流助手下单及运力事件发件人/收件人信息（add_waybill / add_single_waybill / query_single_waybill_fee / query_single_waybill）.
  *
- * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/Request_an_order_event.html">请求下单事件</a>
+ * <p>文档：
+ * <ul>
+ *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/Request_an_order_event.html">请求下单事件</a></li>
+ *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/shipping_capacity_order.html">运力下单</a></li>
+ *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/query_waybill.html">查询运单</a></li>
+ * </ul>
+ * </p>
  */
 @Getter
 @Setter
@@ -77,9 +83,21 @@ public class WxMaExpressEventContact implements Serializable {
   @WxXmlCData
   private String area;
 
+  /** 街道（add_single_waybill / query_single_waybill_fee / query_single_waybill）. */
+  @SerializedName("Street")
+  @WxXmlAlias("Street")
+  @WxXmlCData
+  private String street;
+
   /** 详细地址. */
   @SerializedName("Address")
   @WxXmlAlias("Address")
   @WxXmlCData
   private String address;
+
+  /** 地址 ID（add_single_waybill）. */
+  @SerializedName("Id")
+  @WxXmlAlias("Id")
+  @WxXmlCData
+  private String id;
 }

@@ -6,11 +6,15 @@ import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 
 import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryWaybillStatusResponse;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventContact;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventGoodDetail;
+import cn.binarywang.wx.miniapp.bean.express.WxMaExpressEventInsured;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressProviderEventResponse;
 import cn.binarywang.wx.miniapp.config.impl.WxMaDefaultConfigImpl;
 import cn.binarywang.wx.miniapp.constant.WxMaConstants;
 import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
 import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
 import me.chanjar.weixin.common.util.crypto.SHA1;
@@ -400,5 +404,290 @@ public class WxMaExpressDeliveryEventTest {
     assertFalse(decryptedComplaintStr.contains("ord_cmp_001"));
     assertFalse(decryptedComplaintStr.contains("wb_cmp_001"));
     assertFalse(decryptedComplaintStr.contains("wx_team_openid"));
+  }
+
+  @Test
+  public void testRemindCancelAndEvaluateProviderEvents() {
+    String remindXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710001001</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[REMIND_WAYBILL]]></Event>\n"
+        + "  <Token><![CDATA[tok_rem_001]]></Token>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <OrderID><![CDATA[ord_rem_001]]></OrderID>\n"
+        + "</xml>";
+    WxMaMessage remindMsg = WxMaMessage.fromXml(remindXml);
+    assertEquals(remindMsg.getExpressToken(), "tok_rem_001");
+    assertEquals(remindMsg.getWxAppId(), "wxMerchant001");
+    assertEquals(remindMsg.getOrderId(), "ord_rem_001");
+    assertFalse(remindMsg.toString().contains("tok_rem_001"));
+    assertFalse(remindMsg.toString().contains("ord_rem_001"));
+
+    WxMaExpressProviderEventResponse remindResp = new WxMaExpressProviderEventResponse()
+        .setToUserName(remindMsg.getFromUser())
+        .setFromUserName(remindMsg.getToUser())
+        .setCreateTime(1710001002L)
+        .setEvent(WxMaConstants.EventType.REMIND_WAYBILL)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setWayBillId("wb_rem_001")
+        .setEstimatedDeliveryTime("2026-12-31");
+    assertTrue(remindResp.toXml().contains("<EstimatedDeliveryTime><![CDATA[2026-12-31]]></EstimatedDeliveryTime>"));
+    assertTrue(remindResp.toJson().contains("\"EstimatedDeliveryTime\":\"2026-12-31\""));
+
+    String cancelJson = "{\"ToUserName\":\"gh_express_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710001003,\"MsgType\":\"event\",\"Event\":\"cancel_single_waybill\","
+        + "\"Token\":\"tok_c_001\",\"WXAppId\":\"wxMerchant001\",\"OrderID\":\"ord_c_001\","
+        + "\"WayBillID\":\"wb_c_001\",\"CancelID\":2,\"CancelReason\":\"填错地址重新下单\"}";
+    WxMaMessage cancelMsg = WxMaMessage.fromJson(cancelJson);
+    assertEquals(cancelMsg.getEvent(), WxMaConstants.EventType.CANCEL_SINGLE_WAYBILL);
+    assertEquals(cancelMsg.getCancelId(), Integer.valueOf(WxMaConstants.SingleWaybillCancelId.WRONG_ORDER));
+    assertEquals(cancelMsg.getCancelReason(), "填错地址重新下单");
+    assertFalse(cancelMsg.toString().contains("tok_c_001"));
+    assertFalse(cancelMsg.toString().contains("wb_c_001"));
+
+    String evalXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710001004</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[waybill_evaluate_agent]]></Event>\n"
+        + "  <Token><![CDATA[tok_eval_001]]></Token>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <OrderID><![CDATA[ord_eval_001]]></OrderID>\n"
+        + "  <WayBillID><![CDATA[wb_eval_001]]></WayBillID>\n"
+        + "  <CourierType>1</CourierType>\n"
+        + "  <Score>5</Score>\n"
+        + "</xml>";
+    WxMaMessage evalMsg = WxMaMessage.fromXml(evalXml);
+    assertEquals(evalMsg.getEvent(), WxMaConstants.EventType.WAYBILL_EVALUATE_AGENT);
+    assertEquals(evalMsg.getCourierType(), Integer.valueOf(1));
+    assertEquals(evalMsg.getScore(), Integer.valueOf(5));
+    assertFalse(evalMsg.toString().contains("tok_eval_001"));
+    assertFalse(evalMsg.toString().contains("wb_eval_001"));
+  }
+
+  @Test
+  public void testAddSingleWaybillAndQueryFeeAndQueryWaybill() {
+    String addSingleXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710002001</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[add_single_waybill]]></Event>\n"
+        + "  <Token><![CDATA[tok_add_001]]></Token>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <OrderID><![CDATA[ord_add_001]]></OrderID>\n"
+        + "  <Sender><Name><![CDATA[寄件甲]]></Name><Tel><![CDATA[020-88888888]]></Tel>"
+        + "<Mobile><![CDATA[13811110001]]></Mobile><Province><![CDATA[广东省]]></Province>"
+        + "<City><![CDATA[广州市]]></City><Area><![CDATA[海珠区]]></Area>"
+        + "<Street><![CDATA[新港中路]]></Street><Address><![CDATA[397号]]></Address><Id><![CDATA[addr_s_1]]></Id></Sender>\n"
+        + "  <Receiver><Name><![CDATA[收件乙]]></Name><Mobile><![CDATA[13922220002]]></Mobile>"
+        + "<Province><![CDATA[北京市]]></Province><City><![CDATA[北京市]]></City>"
+        + "<Area><![CDATA[朝阳区]]></Area><Street><![CDATA[建国路]]></Street>"
+        + "<Address><![CDATA[88号]]></Address><Id><![CDATA[addr_r_1]]></Id></Receiver>\n"
+        + "  <GoodDetail><Weight>2.5</Weight><Special>1</Special></GoodDetail>\n"
+        + "  <Insured><UseInsured>1</UseInsured><InsuredValue>20000</InsuredValue></Insured>\n"
+        + "  <ExpectStartTime>1710003000</ExpectStartTime>\n"
+        + "  <ExpectEndTime>1710006600</ExpectEndTime>\n"
+        + "  <Settingment>2</Settingment>\n"
+        + "  <CompanyID><![CDATA[zto_comp_01]]></CompanyID>\n"
+        + "  <Account><![CDATA[monthly_acc_01]]></Account>\n"
+        + "  <AccountPwd><![CDATA[secret_pwd_999]]></AccountPwd>\n"
+        + "  <Remark><![CDATA[轻拿轻放]]></Remark>\n"
+        + "  <PickUpStartTime>1710004000</PickUpStartTime>\n"
+        + "  <PickUpEndTime>1710007600</PickUpEndTime>\n"
+        + "  <Scene>1</Scene>\n"
+        + "</xml>";
+
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid("wxMerchant001");
+    config.setToken("single_token");
+    config.setAesKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    WxMaCryptUtils cryptUtils = new WxMaCryptUtils(config);
+    String timestamp = "1710002001";
+    String nonce = "nonce_single";
+    String encPayload = cryptUtils.encrypt("1234567890abcdef", addSingleXml);
+    String sig = SHA1.gen(config.getToken(), timestamp, nonce, encPayload);
+    WxMaMessage addMsg = WxMaMessage.fromEncryptedXml(
+        "<xml><Encrypt><![CDATA[" + encPayload + "]]></Encrypt></xml>", config, timestamp, nonce, sig);
+
+    assertEquals(addMsg.getEvent(), WxMaConstants.EventType.ADD_SINGLE_WAYBILL);
+    assertEquals(addMsg.getSender().getStreet(), "新港中路");
+    assertEquals(addMsg.getSender().getId(), "addr_s_1");
+    assertEquals(addMsg.getReceiver().getStreet(), "建国路");
+    assertEquals(addMsg.getGoodDetail().getWeight(), Double.valueOf(2.5));
+    assertEquals(addMsg.getGoodDetail().getSpecial(), Integer.valueOf(1));
+    assertEquals(addMsg.getExpectStartTime(), Long.valueOf(1710003000L));
+    assertEquals(addMsg.getExpectEndTime(), Long.valueOf(1710006600L));
+    assertEquals(addMsg.getSettingment(), Integer.valueOf(2));
+    assertEquals(addMsg.getCompanyId(), "zto_comp_01");
+    assertEquals(addMsg.getAccount(), "monthly_acc_01");
+    assertEquals(addMsg.getAccountPwd(), "secret_pwd_999");
+    assertEquals(addMsg.getPickUpStartTime(), Long.valueOf(1710004000L));
+    assertEquals(addMsg.getPickUpEndTime(), Long.valueOf(1710007600L));
+    assertEquals(addMsg.getScene(), Integer.valueOf(WxMaConstants.SingleWaybillScene.C_SCATTER));
+
+    String addMsgStr = addMsg.toString();
+    assertFalse(addMsgStr.contains("<xml>"));
+    assertFalse(addMsgStr.contains("\"context\""));
+    assertFalse(addMsgStr.contains("secret_pwd_999"));
+    assertFalse(addMsgStr.contains("monthly_acc_01"));
+    assertFalse(addMsgStr.contains("13811110001"));
+    assertFalse(addMsgStr.contains("13922220002"));
+    assertFalse(addMsgStr.contains("寄件甲"));
+    assertFalse(addMsgStr.contains("tok_add_001"));
+
+    WxMaExpressProviderEventResponse addResp = new WxMaExpressProviderEventResponse()
+        .setToUserName(addMsg.getFromUser())
+        .setFromUserName(addMsg.getToUser())
+        .setCreateTime(1710002002L)
+        .setEvent(WxMaConstants.EventType.ADD_SINGLE_WAYBILL)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setWayBillId("wb_single_001")
+        .setEstimatedDeliveryTime("2026-12-30")
+        .setJumpPath("/pages/order/detail?id=1")
+        .setPickCode("8912");
+    String addRespXml = addResp.toXml();
+    assertTrue(addRespXml.contains("<JumpPath><![CDATA[/pages/order/detail?id=1]]></JumpPath>"));
+    assertTrue(addRespXml.contains("<PickCode><![CDATA[8912]]></PickCode>"));
+
+    String queryFeeJson = "{\"ToUserName\":\"gh_express_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710002003,\"MsgType\":\"event\",\"Event\":\"query_single_waybill_fee\","
+        + "\"Sender\":{\"Name\":\"发件A\",\"Mobile\":\"13800001111\",\"Province\":\"广东省\",\"City\":\"深圳市\","
+        + "\"Area\":\"南山区\",\"Street\":\"高新南一道\",\"Address\":\"9号\"},"
+        + "\"Receiver\":{\"Name\":\"收件B\",\"Mobile\":\"13900002222\",\"Province\":\"上海市\",\"City\":\"上海市\","
+        + "\"Area\":\"浦东新区\",\"Street\":\"世纪大道\",\"Address\":\"1号\"},"
+        + "\"GoodDetail\":{\"Weight\":1.5,\"Special\":0},\"Scene\":3}";
+    WxMaMessage feeMsg = WxMaMessage.fromJson(queryFeeJson);
+    assertEquals(feeMsg.getEvent(), WxMaConstants.EventType.QUERY_SINGLE_WAYBILL_FEE);
+    assertEquals(feeMsg.getGoodDetail().getWeight(), Double.valueOf(1.5));
+    assertEquals(feeMsg.getScene(), Integer.valueOf(WxMaConstants.SingleWaybillScene.B_DELIVERY));
+    assertFalse(feeMsg.toString().contains("13800001111"));
+    assertFalse(feeMsg.toString().contains("13900002222"));
+
+    String queryWaybillXml = "<xml><ToUserName><![CDATA[gh_express_001]]></ToUserName>"
+        + "<FromUserName><![CDATA[wx_team_openid]]></FromUserName><CreateTime>1710002004</CreateTime>"
+        + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[query_single_waybill]]></Event>"
+        + "<Token><![CDATA[tok_qw_001]]></Token><WXAppId><![CDATA[wxMerchant001]]></WXAppId>"
+        + "<WaybillId><![CDATA[wb_qw_001]]></WaybillId><OrderID><![CDATA[ord_qw_001]]></OrderID></xml>";
+    WxMaMessage qwMsg = WxMaMessage.fromXml(queryWaybillXml);
+    assertEquals(qwMsg.getEvent(), WxMaConstants.EventType.QUERY_SINGLE_WAYBILL);
+    assertEquals(qwMsg.getWayBillId(), "wb_qw_001");
+    assertFalse(qwMsg.toString().contains("tok_qw_001"));
+    assertFalse(qwMsg.toString().contains("wb_qw_001"));
+
+    WxMaExpressProviderEventResponse qwResp = new WxMaExpressProviderEventResponse()
+        .setToUserName(qwMsg.getFromUser())
+        .setFromUserName(qwMsg.getToUser())
+        .setCreateTime(1710002005L)
+        .setEvent(WxMaConstants.EventType.QUERY_SINGLE_WAYBILL)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setWayBillId("wb_qw_001")
+        .setSender(new WxMaExpressEventContact().setName("寄件人").setMobile("13800000001"))
+        .setReceiver(new WxMaExpressEventContact().setName("收件人").setMobile("13900000002"))
+        .setGoodDetail(new WxMaExpressEventGoodDetail().setWeight(1.8).setSpecial(0))
+        .setInsured(new WxMaExpressEventInsured().setUseInsured(1).setInsuredValue(5000L))
+        .setPathInfo(new WxMaExpressProviderEventResponse.PathInfo()
+            .setPathInfo(Collections.singletonList(
+                new WxMaExpressProviderEventResponse.SingleWaybillPathItem()
+                    .setActionTime(1710002000L)
+                    .setActionType(100001)
+                    .setActionMsg("已揽件")
+                    .setPickupCourierName("王取件")
+                    .setPickupCourierPhone("13700003333"))))
+        .setFee(1200L)
+        .setOriginalFee(1500L)
+        .setOnlinePay(1)
+        .setPayResult(1);
+    String qwRespXml = qwResp.toXml();
+    String qwRespJson = qwResp.toJson();
+    assertTrue(qwRespXml.contains("<OnlinePay>1</OnlinePay>"));
+    assertTrue(qwRespXml.contains("<PayResult>1</PayResult>"));
+    assertTrue(qwRespXml.contains("<action_type>100001</action_type>"));
+    assertTrue(qwRespJson.contains("\"path_info\""));
+    assertTrue(qwRespJson.contains("\"Fee\":1200"));
+    assertFalse(qwResp.toString().contains("13700003333"));
+  }
+
+  @Test
+  public void testWaybillQueryExpectTimeRange() {
+    String xml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710003001</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[waybill_query_expect_time_range]]></Event>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <Province><![CDATA[广东省]]></Province>\n"
+        + "  <City><![CDATA[广州市]]></City>\n"
+        + "  <Area><![CDATA[海珠区]]></Area>\n"
+        + "  <Street><![CDATA[新港中路]]></Street>\n"
+        + "  <Address><![CDATA[397号T.I.T创意园]]></Address>\n"
+        + "  <Id><![CDATA[addr_range_1]]></Id>\n"
+        + "</xml>";
+    WxMaDefaultConfigImpl config = new WxMaDefaultConfigImpl();
+    config.setAppid("wxMerchant001");
+    config.setToken("range_token");
+    config.setAesKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    String encPayload = new WxMaCryptUtils(config).encrypt("1234567890abcdef", xml);
+    String timestamp = "1710003001";
+    String nonce = "nonce_range";
+    String sig = SHA1.gen(config.getToken(), timestamp, nonce, encPayload);
+    WxMaMessage msg = WxMaMessage.fromEncryptedXml(
+        "<xml><Encrypt><![CDATA[" + encPayload + "]]></Encrypt></xml>", config, timestamp, nonce, sig);
+
+    assertEquals(msg.getEvent(), WxMaConstants.EventType.WAYBILL_QUERY_EXPECT_TIME_RANGE);
+    assertEquals(msg.getProvince(), "广东省");
+    assertEquals(msg.getCity(), "广州市");
+    assertEquals(msg.getArea(), "海珠区");
+    assertEquals(msg.getStreet(), "新港中路");
+    assertEquals(msg.getAddress(), "397号T.I.T创意园");
+    assertEquals(msg.getAddressId(), "addr_range_1");
+
+    String msgStr = msg.toString();
+    assertFalse(msgStr.contains("<xml>"));
+    assertFalse(msgStr.contains("\"context\""));
+    assertFalse(msgStr.contains("397号T.I.T创意园"));
+    assertFalse(msgStr.contains("新港中路"));
+    assertFalse(msgStr.contains("wx_team_openid"));
+
+    WxMaExpressProviderEventResponse resp = new WxMaExpressProviderEventResponse()
+        .setToUserName(msg.getFromUser())
+        .setFromUserName(msg.getToUser())
+        .setCreateTime(1710003002L)
+        .setEvent(WxMaConstants.EventType.WAYBILL_QUERY_EXPECT_TIME_RANGE)
+        .setResultCode(0)
+        .setResultMsg("ok")
+        .setExpectTimeRange(2)
+        .setValidTimeRange(Arrays.asList(
+            new WxMaExpressProviderEventResponse.TimeRangeItem()
+                .setStartTime(9).setEndTime(11).setDayDelta(0).setStatus(0),
+            new WxMaExpressProviderEventResponse.TimeRangeItem()
+                .setStartTime(14).setEndTime(16).setDayDelta(1).setStatus(1)))
+        .setAsap(new WxMaExpressProviderEventResponse.TimeRangeItem()
+            .setStartTime(10).setEndTime(12).setDayDelta(0).setStatus(0));
+    String respXml = resp.toXml();
+    String respJson = resp.toJson();
+    assertTrue(respXml.contains("<ValidTimeRange>"));
+    assertTrue(respXml.contains("<StartTime>9</StartTime>"));
+    assertTrue(respXml.contains("<Asap>"));
+    assertTrue(respJson.contains("\"ValidTimeRange\":["));
+    assertTrue(respJson.contains("\"Asap\":{"));
+
+    // 校验 7 项事件 Router 匹配
+    WxMaMessageRouter router = new WxMaMessageRouter(null);
+    AtomicReference<String> routed = new AtomicReference<>();
+    router.rule().async(false).msgType("event").event(WxMaConstants.EventType.WAYBILL_QUERY_EXPECT_TIME_RANGE)
+        .handler((m, ctx, svc, mgr) -> {
+          routed.set(m.getAddressId());
+          return null;
+        }).end();
+    router.route(msg);
+    assertEquals(routed.get(), "addr_range_1");
   }
 }
