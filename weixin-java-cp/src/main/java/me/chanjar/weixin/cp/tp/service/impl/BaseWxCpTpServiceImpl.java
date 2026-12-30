@@ -20,6 +20,7 @@ import me.chanjar.weixin.common.util.RandomUtils;
 import me.chanjar.weixin.common.util.crypto.SHA1;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -311,7 +312,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   public String getPreAuthUrl(String redirectUri, String state, int authType) throws WxErrorException {
     String result = get(configStorage.getApiUrl(GET_PREAUTH_CODE), null);
     WxCpTpPreauthCode preAuthCode = WxCpTpPreauthCode.fromJson(result);
-    String setSessionUrl = "https://qyapi.weixin.qq.com/cgi-bin/service/set_session_info";
+    String setSessionUrl = configStorage.getApiUrl(SET_SESSION_INFO);
 
     Map<String, Object> sessionInfo = new HashMap<>(1);
     sessionInfo.put("auth_type", authType);
@@ -449,11 +450,59 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
    * @return the t
    * @throws WxErrorException the wx error exception
    */
+  protected static boolean isSensitiveRequest(String uri) {
+    if (uri == null) {
+      return false;
+    }
+    return uri.contains("/cgi-bin/devicedata/")
+      || uri.contains("/cgi-bin/service/get_suite_token")
+      || uri.contains("/cgi-bin/service/get_provider_token")
+      || uri.contains("/cgi-bin/service/get_pre_auth_code")
+      || uri.contains("/cgi-bin/service/set_session_info")
+      || uri.contains("/cgi-bin/service/get_permanent_code")
+      || uri.contains("/cgi-bin/service/v2/get_permanent_code")
+      || uri.contains("/cgi-bin/service/get_corp_token")
+      || uri.contains("/cgi-bin/service/get_auth_info")
+      || uri.contains("/cgi-bin/service/get_register_info")
+      || uri.contains("/cgi-bin/service/get_login_info")
+      || uri.contains("/cgi-bin/service/auth/getuserinfo3rd")
+      || uri.contains("/cgi-bin/service/auth/getuserdetail3rd")
+      || uri.contains("/cgi-bin/service/miniprogram/jscode2session")
+      || uri.contains("/cgi-bin/service/get_order")
+      || uri.contains("/cgi-bin/service/get_order_list")
+      || uri.contains("/cgi-bin/service/get_account_balance")
+      || uri.contains("/cgi-bin/service/finish_openid_migration")
+      || uri.contains("/cgi-bin/service/corpid_to_opencorpid")
+      || uri.contains("/cgi-bin/service/externalcontact/")
+      || uri.contains("/cgi-bin/service/customer_acquisition/")
+      || uri.contains("/cgi-bin/service/contact/")
+      || uri.contains("/cgi-bin/license/")
+      || uri.contains("/cgi-bin/paytool/")
+      || uri.contains("/cgi-bin/agent/set_scope")
+      || uri.contains("/cgi-bin/agent/get_permissions")
+      || uri.contains("/cgi-bin/user/list_member_auth")
+      || uri.contains("/cgi-bin/user/check_member_auth")
+      || uri.contains("/cgi-bin/user/list_selected_ticket_user")
+      || uri.contains("/cgi-bin/idconvert/")
+      || uri.contains("/cgi-bin/corp/apply_mass_call_ticket")
+      || uri.contains("/cgi-bin/corp/get_openid_migration")
+      || uri.contains("/cgi-bin/externalcontact/batch_to_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/customer_acquisition");
+  }
+
+  static String redactQueryString(String uri) {
+    if (uri == null) {
+      return null;
+    }
+    int queryStart = uri.indexOf('?');
+    return queryStart < 0 ? uri : uri.substring(0, queryStart) + "?******";
+  }
+
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data,
                                      boolean withoutSuiteAccessToken) throws WxErrorException {
-    boolean deviceData = uri.contains("/cgi-bin/devicedata/");
-    Object dataForLog = deviceData ? "[redacted]" : DataUtils.handleDataWithSecret(data);
-    String uriForLog = StringUtils.substringBefore(uri, "?");
+    boolean sensitiveRequest = isSensitiveRequest(uri);
+    Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
+    String uriForLog = redactQueryString(uri);
 
     if (uri.contains("suite_access_token=")) {
       throw new IllegalArgumentException("uri参数中不允许有suite_access_token: " + uriForLog);
@@ -470,7 +519,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     try {
       T result = executor.execute(uriWithAccessToken, data, WxType.CP);
       log.debug("\n【请求地址】: {}\n【请求参数】：{}\n【响应数据】：{}", uriForLog, dataForLog,
-        deviceData ? "[redacted]" : result);
+        sensitiveRequest ? "[redacted]" : result);
       return result;
     } catch (WxErrorException e) {
       WxError error = e.getError();
@@ -478,24 +527,26 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
        * 发生以下情况时尝试刷新suite_access_token
        * 42009 suite_access_token已过期
        */
-      if (!deviceData && error.getErrorCode() == WxCpErrorMsgEnum.CODE_42009.getCode()) {
+      if (!uri.contains("/cgi-bin/devicedata/") && !withoutSuiteAccessToken
+        && error.getErrorCode() == WxCpErrorMsgEnum.CODE_42009.getCode()) {
         // 强制设置wxCpTpConfigStorage它的suite access token过期了，这样在下一次请求里就会刷新suite access token
         this.configStorage.expireSuiteAccessToken();
         if (this.configStorage.autoRefreshToken()) {
-          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(), error.getErrorMsg());
-          return this.execute(executor, uri, data);
+          log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
+            sensitiveRequest ? "[redacted]" : error.getErrorMsg());
+          return this.execute(executor, uri, data, withoutSuiteAccessToken);
         }
       }
 
       if (error.getErrorCode() != 0) {
         log.error("\n【请求地址】: {}\n【请求参数】：{}\n【错误信息】：{}", uriForLog, dataForLog,
-          deviceData ? error.getErrorCode() : error);
+          sensitiveRequest ? error.getErrorCode() : error);
         throw new WxErrorException(error, e);
       }
       return null;
     } catch (IOException e) {
       log.error("\n【请求地址】: {}\n【请求参数】：{}\n【异常信息】：{}", uriForLog, dataForLog,
-        deviceData ? e.getClass().getSimpleName() : e.getMessage());
+        sensitiveRequest ? e.getClass().getSimpleName() : e.getMessage());
       throw new WxRuntimeException(e);
     }
   }
@@ -548,7 +599,8 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   @Override
   public WxCpTpUserInfo getUserInfo3rd(String code) throws WxErrorException {
     String url = configStorage.getApiUrl(GET_USERINFO3RD);
-    String result = get(url + "?code=" + code, null);
+    String encodedCode = code == null ? "" : SensitiveRequestUtils.encodeQueryValue(code);
+    String result = get(url + "?code=" + encodedCode, null);
     return WxCpTpUserInfo.fromJson(result);
   }
 
@@ -564,8 +616,9 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
   public WxTpLoginInfo getLoginInfo(String authCode) throws WxErrorException {
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("auth_code", authCode);
-    String access_token = getWxCpProviderToken();
-    String responseText = post(configStorage.getApiUrl(GET_LOGIN_INFO) + "?access_token=" + access_token,
+    String accessToken = getWxCpProviderToken();
+    String encodedToken = accessToken == null ? "" : SensitiveRequestUtils.encodeQueryValue(accessToken);
+    String responseText = post(configStorage.getApiUrl(GET_LOGIN_INFO) + "?access_token=" + encodedToken,
       jsonObject.toString(), true);
     return WxTpLoginInfo.fromJson(responseText);
   }
@@ -576,7 +629,9 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     jsonObject.addProperty("state", state);
     jsonObject.add("templateid_list", WxGsonBuilder.create().toJsonTree(templateIdList).getAsJsonArray());
 
-    String responseText = post(configStorage.getApiUrl(GET_CUSTOMIZED_AUTH_URL) + "?provider_access_token=" + getWxCpProviderToken(), jsonObject.toString(), true);
+    String providerToken = getWxCpProviderToken();
+    String encodedToken = providerToken == null ? "" : SensitiveRequestUtils.encodeQueryValue(providerToken);
+    String responseText = post(configStorage.getApiUrl(GET_CUSTOMIZED_AUTH_URL) + "?provider_access_token=" + encodedToken, jsonObject.toString(), true);
     return WxTpCustomizedAuthUrl.fromJson(responseText);
   }
 

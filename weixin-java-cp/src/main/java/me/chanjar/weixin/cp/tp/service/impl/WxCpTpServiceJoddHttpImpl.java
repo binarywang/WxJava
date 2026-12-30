@@ -11,6 +11,7 @@ import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.impl.BaseWxCpServiceImpl;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -74,7 +75,7 @@ public class WxCpTpServiceJoddHttpImpl extends BaseWxCpTpServiceImpl<HttpConnect
       String resultContent = response.bodyText();
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
-        throw new WxErrorException(error);
+        throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
 
       // 更新 access token

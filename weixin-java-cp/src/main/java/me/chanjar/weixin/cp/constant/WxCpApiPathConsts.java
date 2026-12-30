@@ -1570,6 +1570,10 @@ public interface WxCpApiPathConsts {
      */
     String GET_PREAUTH_CODE = "/cgi-bin/service/get_pre_auth_code";
     /**
+     * 设置授权配置.
+     */
+    String SET_SESSION_INFO = "/cgi-bin/service/set_session_info";
+    /**
      * The constant GET_AUTH_INFO.
      */
     String GET_AUTH_INFO = "/cgi-bin/service/get_auth_info";

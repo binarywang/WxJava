@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.okhttp.DefaultOkHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -75,17 +76,17 @@ public class WxCpTpServiceOkHttpImpl extends BaseWxCpTpServiceImpl<OkHttpClient,
       String resultContent = null;
       try (Response response = client.newCall(request).execute()) {
         if (!response.isSuccessful()) {
-          throw new IOException("Unexpected response code: " + response);
+          throw new IOException("Unexpected response code: " + response.code());
         }
         resultContent = response.body().string();
       } catch (IOException e) {
-        log.error("获取 suite token 失败: {}", e.getMessage(), e);
-        throw new WxRuntimeException("获取 suite token 失败", e);
+        log.error("获取 suite token 失败: {}", e.getClass().getSimpleName());
+        throw new WxRuntimeException("获取 suite token 失败");
       }
 
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
-        throw new WxErrorException(error);
+        throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
 
       jsonObject = GsonParser.parse(resultContent);

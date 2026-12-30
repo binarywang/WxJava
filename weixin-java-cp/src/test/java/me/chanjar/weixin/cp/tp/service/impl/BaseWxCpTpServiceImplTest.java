@@ -1,10 +1,17 @@
 package me.chanjar.weixin.cp.tp.service.impl;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.google.gson.JsonObject;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.redis.RedissonWxRedisOps;
 import me.chanjar.weixin.common.test.MockRedisSupport;
 import me.chanjar.weixin.common.test.MockWeixinServer;
+import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.bean.WxCpTpAuthInfo;
 import me.chanjar.weixin.cp.bean.WxCpTpCorp;
@@ -20,6 +27,7 @@ import org.mockito.Mockito;
 import org.redisson.Redisson;
 import org.redisson.api.RedissonClient;
 import org.redisson.config.Config;
+import org.slf4j.LoggerFactory;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
@@ -31,6 +39,9 @@ import java.util.Objects;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_AUTH_INFO;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_PERMANENT_CODE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_PREAUTH_CODE;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_USERINFO3RD;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.SET_SESSION_INFO;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -532,5 +543,85 @@ public class BaseWxCpTpServiceImplTest {
     final WxTpCustomizedAuthUrl customizedAuthUrl = wxCpTpService.getCustomizedAuthUrl(state, templateIdList);
     Assert.assertNotNull(customizedAuthUrl);
     Assert.assertEquals((long) customizedAuthUrl.getErrcode(), 0);
+  }
+
+  /**
+   * 测试敏感接口路径识别、日志脱敏与查询串隐藏.
+   */
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testSensitiveRequestRedaction() throws Exception {
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/get_provider_token"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/get_register_info"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/license/active_account"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/paytool/open_order"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/externalcontact/batch_to_external_userid"));
+    Assert.assertEquals(BaseWxCpTpServiceImpl.redactQueryString("https://qyapi.weixin.qq.com/cgi-bin/paytool/open_order?provider_access_token=secret123"),
+      "https://qyapi.weixin.qq.com/cgi-bin/paytool/open_order?******");
+
+    WxCpTpServiceImpl client = Mockito.spy(new WxCpTpServiceImpl());
+    WxCpTpDefaultConfigImpl cfg = new WxCpTpDefaultConfigImpl();
+    cfg.setSuiteId("ww_suite");
+    client.setWxCpTpConfigStorage(cfg);
+    Mockito.doReturn("secret-suite-token").when(client).getSuiteAccessToken(false);
+
+    RequestExecutor<String, String> executor = Mockito.mock(RequestExecutor.class);
+    Mockito.when(executor.execute(Mockito.anyString(), Mockito.anyString(), Mockito.eq(WxType.CP)))
+      .thenReturn("{\"permanent_code\":\"secret-perm-code\"}")
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(40001).errorMsg("secret-err-detail").build()));
+
+    Logger logger = (Logger) LoggerFactory.getLogger(BaseWxCpTpServiceImpl.class);
+    Level previous = logger.getLevel();
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    logger.setLevel(Level.DEBUG);
+    try {
+      String url = "https://qyapi.weixin.qq.com/cgi-bin/service/get_permanent_code?foo=secret-query";
+      String resp = client.execute(executor, url, "{\"auth_code\":\"secret-auth-code\"}", false);
+      Assert.assertTrue(resp.contains("secret-perm-code"));
+
+      try {
+        client.execute(executor, url, "{\"auth_code\":\"secret-auth-code\"}", false);
+        Assert.fail("预期应抛出 WxErrorException");
+      } catch (WxErrorException expected) {
+        Assert.assertEquals(expected.getError().getErrorCode(), 40001);
+      }
+
+      Assert.assertFalse(appender.list.isEmpty());
+      for (ILoggingEvent event : appender.list) {
+        String msg = event.getFormattedMessage();
+        Assert.assertFalse(msg.contains("secret-"), "日志不得泄露敏感凭据: " + msg);
+      }
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previous);
+      appender.stop();
+    }
+  }
+
+  /**
+   * 测试 getUserInfo3rd 编码与 getPreAuthUrl 使用可配置 BaseApiUrl.
+   */
+  @Test
+  public void testGetUserInfo3rdEncodingAndPreAuthUrlApiBase() throws Exception {
+    WxCpTpServiceImpl client = Mockito.spy(new WxCpTpServiceImpl());
+    WxCpTpDefaultConfigImpl cfg = new WxCpTpDefaultConfigImpl();
+    cfg.setSuiteId("ww_suite");
+    cfg.setBaseApiUrl("https://custom.api.local");
+    client.setWxCpTpConfigStorage(cfg);
+
+    Mockito.doReturn("{\"errcode\":0,\"userid\":\"u1\"}")
+      .when(client).get("https://custom.api.local" + GET_USERINFO3RD + "?code=a%26b%3Dc", null);
+    Assert.assertEquals(client.getUserInfo3rd("a&b=c").getUserId(), "u1");
+
+    Mockito.doReturn("{\"errcode\":0,\"pre_auth_code\":\"pac_1\",\"expires_in\":1200}")
+      .when(client).get("https://custom.api.local" + GET_PREAUTH_CODE, null);
+    Mockito.doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .when(client).post(Mockito.eq("https://custom.api.local" + SET_SESSION_INFO), Mockito.anyString());
+
+    String url = client.getPreAuthUrl("https://example.com/cb", "s1", 1);
+    Assert.assertTrue(url.contains("pre_auth_code=pac_1"));
+    Mockito.verify(client).post(Mockito.eq("https://custom.api.local" + SET_SESSION_INFO), Mockito.anyString());
   }
 }
