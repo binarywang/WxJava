@@ -2,6 +2,8 @@ package com.binarywang.wxjava.store.api;
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.CallbackCheckParam;
+import com.binarywang.wxjava.store.bean.base.CallbackCheckResponse;
 import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import java.io.File;
 import java.util.List;
@@ -285,6 +287,34 @@ public interface WxStoreBasicService {
    */
   default WxStoreBaseResponse clearQuotaByAppSecret(String appid, String appsecret) throws WxErrorException {
     throw new UnsupportedOperationException("clearQuotaByAppSecret is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_callbackcheck.html">网络通信检测</a>.
+   *
+   * @param param 检测参数（action 与 checkOperator）
+   * @return DNS 解析与 PING 检测结果
+   * @throws IllegalArgumentException param 为空、action 非 dns/ping/all 或 checkOperator 非 CHINANET/UNICOM/CAP/DEFAULT 时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default CallbackCheckResponse checkCallback(CallbackCheckParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("checkCallback is not implemented");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/apimgnt/common/api_callbackcheck.html">网络通信检测</a>.
+   *
+   * @param action        检测动作：dns / ping / all
+   * @param checkOperator 检测运营商：CHINANET / UNICOM / CAP / DEFAULT
+   * @return DNS 解析与 PING 检测结果
+   * @throws IllegalArgumentException action 或 checkOperator 不合法时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default CallbackCheckResponse checkCallback(String action, String checkOperator) throws WxErrorException {
+    CallbackCheckParam param = new CallbackCheckParam();
+    param.setAction(action);
+    param.setCheckOperator(checkOperator);
+    return checkCallback(param);
   }
 
   /**

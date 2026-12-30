@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CALLBACK_CHECK;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_API_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_QUOTA;
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Basics.CLEAR_QUOTA_BY_APPSECRET;
@@ -25,6 +26,8 @@ import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Wecom.
 
 import com.binarywang.wxjava.store.bean.base.ApiDomainIpResponse;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.CallbackCheckParam;
+import com.binarywang.wxjava.store.bean.base.CallbackCheckResponse;
 import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
@@ -297,6 +300,17 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
     payload.put("appsecret", appsecret);
     return shopService.postWithoutTokenSensitive(CLEAR_QUOTA_BY_APPSECRET,
       JsonUtils.encode(payload), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public CallbackCheckResponse checkCallback(CallbackCheckParam param) throws WxErrorException {
+    if (param == null
+      || (!"dns".equals(param.getAction()) && !"ping".equals(param.getAction()) && !"all".equals(param.getAction()))
+      || (!"CHINANET".equals(param.getCheckOperator()) && !"UNICOM".equals(param.getCheckOperator())
+      && !"CAP".equals(param.getCheckOperator()) && !"DEFAULT".equals(param.getCheckOperator()))) {
+      throw new IllegalArgumentException("action必须为dns/ping/all且checkOperator必须为CHINANET/UNICOM/CAP/DEFAULT");
+    }
+    return shopService.postSensitive(CALLBACK_CHECK, JsonUtils.encode(param), CallbackCheckResponse.class);
   }
 
   @Override

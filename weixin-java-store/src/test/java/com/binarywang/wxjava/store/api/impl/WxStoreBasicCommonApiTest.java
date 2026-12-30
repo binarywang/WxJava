@@ -2,6 +2,7 @@ package com.binarywang.wxjava.store.api.impl;
 
 import com.binarywang.wxjava.store.api.WxStoreBasicService;
 import com.binarywang.wxjava.store.bean.base.ApiQuotaResponse;
+import com.binarywang.wxjava.store.bean.base.CallbackCheckResponse;
 import com.binarywang.wxjava.store.bean.base.RidInfoResponse;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants;
@@ -185,5 +186,29 @@ public class WxStoreBasicCommonApiTest extends WxStoreJsonRequestTestSupport {
         .errorCode(40013).errorMsg("invalid").build()));
     WxStoreBasicServiceImpl impl = new WxStoreBasicServiceImpl(mockService);
     Assert.assertThrows(WxErrorException.class, () -> impl.clearQuotaByAppSecret("wx1", "sec1"));
+  }
+
+  @Test
+  public void testCallbackCheckSuccessAndValidation() throws Exception {
+    response = "{"
+      + "\"dns\":[{\"ip\":\"111.161.64.40\",\"real_operator\":\"UNICOM\"}],"
+      + "\"ping\":[{\"ip\":\"111.161.64.40\",\"from_operator\":\"UNICOM\",\"package_loss\":\"0%\",\"time\":\"23.079ms\"}]"
+      + "}";
+
+    CallbackCheckResponse res = service.getBasicService().checkCallback("all", "DEFAULT");
+    verifyPost("/cgi-bin/callback/check", "{\"action\":\"all\",\"check_operator\":\"DEFAULT\"}");
+
+    Assert.assertTrue(res.isSuccess());
+    Assert.assertEquals(res.getDns().size(), 1);
+    Assert.assertEquals(res.getDns().get(0).getIp(), "111.161.64.40");
+    Assert.assertEquals(res.getDns().get(0).getRealOperator(), "UNICOM");
+    Assert.assertEquals(res.getPing().size(), 1);
+    Assert.assertEquals(res.getPing().get(0).getPackageLoss(), "0%");
+    Assert.assertEquals(res.getPing().get(0).getTime(), "23.079ms");
+
+    WxStoreBasicService basicService = service.getBasicService();
+    Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback(null));
+    Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback("invalid", "DEFAULT"));
+    Assert.assertThrows(IllegalArgumentException.class, () -> basicService.checkCallback("all", "UNKNOWN"));
   }
 }
