@@ -125,6 +125,42 @@ public interface ComplaintService {
 
   /**
    * <pre>
+   * 回复需要即时服务的投诉单API
+   * 商户可通过调用此接口，使用新版结构化消息格式回复需要即时服务的投诉单，支持文本、图片、链接、FAQ、按钮和按钮组。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/merchant/4017151596">回复需要即时服务的投诉单</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/merchant-service/complaints-v2/{complaint_id}/response-immediate-service
+   * </pre>
+   *
+   * @param request {@link ResponseImmediateServiceRequest} 请求数据（需包含 complaintId）
+   * @return {@link ResponseImmediateServiceResult} 操作流水号信息
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  default ResponseImmediateServiceResult responseImmediateService(ResponseImmediateServiceRequest request)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前 ComplaintService 实现暂不支持 responseImmediateService");
+  }
+
+  /**
+   * <pre>
+   * 回复需要即时服务的投诉单API
+   * 商户可通过调用此接口，使用新版结构化消息格式回复需要即时服务的投诉单，支持文本、图片、链接、FAQ、按钮和按钮组。
+   * 文档详见: <a href="https://pay.weixin.qq.com/doc/v3/merchant/4017151596">回复需要即时服务的投诉单</a>
+   * 接口链接：https://api.mch.weixin.qq.com/v3/merchant-service/complaints-v2/{complaint_id}/response-immediate-service
+   * </pre>
+   *
+   * @param complaintId 投诉单号，必填，长度不超过64
+   * @param request     {@link ResponseImmediateServiceRequest} 请求数据
+   * @return {@link ResponseImmediateServiceResult} 操作流水号信息
+   * @throws WxPayException 参数不合法或微信支付调用失败
+   */
+  default ResponseImmediateServiceResult responseImmediateService(String complaintId,
+                                                                  ResponseImmediateServiceRequest request)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前 ComplaintService 实现暂不支持 responseImmediateService");
+  }
+
+  /**
+   * <pre>
    * 反馈处理完成API
    * 商户可通过调用此接口，反馈投诉单已处理完成。
    * 文档详见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter10_2_15.shtml">...</a>

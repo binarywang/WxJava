@@ -9,6 +9,7 @@ import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -105,6 +106,38 @@ public class ComplaintServiceImpl implements ComplaintService {
     // 上面url已经含有complaintId，这里设置为空，避免在body中再次传递，否则微信会报错
     request.setComplaintId(null);
     this.payService.postV3(url, GSON.toJson(request));
+  }
+
+  @Override
+  public ResponseImmediateServiceResult responseImmediateService(ResponseImmediateServiceRequest request)
+    throws WxPayException {
+    return responseImmediateService(request == null ? null : request.getComplaintId(), request);
+  }
+
+  @Override
+  public ResponseImmediateServiceResult responseImmediateService(String complaintId,
+                                                                 ResponseImmediateServiceRequest request)
+    throws WxPayException {
+    if (StringUtils.isBlank(complaintId) || complaintId.length() > 64
+      || ".".equals(complaintId) || "..".equals(complaintId)) {
+      throw new WxPayException("complaintId不能为空且长度不能超过64");
+    }
+    if (request == null || StringUtils.isAnyBlank(request.getComplaintedMchid(), request.getIdempotentId())
+      || request.getMessage() == null) {
+      throw new WxPayException("回复即时服务投诉单必填参数不能为空");
+    }
+    String encodedComplaintId;
+    try {
+      encodedComplaintId = URLEncoder.encode(complaintId, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+    String url = String.format("%s/v3/merchant-service/complaints-v2/%s/response-immediate-service",
+      this.payService.getPayBaseUrl(), encodedComplaintId);
+    JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
+    body.remove("complaint_id");
+    String response = this.payService.postV3(url, GSON.toJson(body));
+    return GSON.fromJson(response, ResponseImmediateServiceResult.class);
   }
 
   @Override
