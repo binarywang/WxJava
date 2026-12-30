@@ -15,7 +15,14 @@ import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 
 /**
- * 物流助手-物流公司侧回调事件统一回复报文（支持 cancel_waybill / check_biz / add_waybill / get_quota / waybill_notify_query）.
+ * 物流助手-物流公司侧回调事件统一回复报文（支持 cancel_waybill / check_biz / add_waybill / get_quota / waybill_notify_query / query_single_waybill_pay / waybill_complaint）.
+ * <p>
+ * 官方文档：
+ * <ul>
+ *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a></li>
+ *   <li><a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a></li>
+ * </ul>
+ * </p>
  */
 @Getter
 @Setter
@@ -49,7 +56,7 @@ public class WxMaExpressProviderEventResponse implements Serializable {
   @WxXmlCData
   private String msgType = "event";
 
-  /** 事件类型（cancel_waybill / check_biz / add_waybill / get_quota / waybill_notify_query）. */
+  /** 事件类型（cancel_waybill / check_biz / add_waybill / get_quota / waybill_notify_query / query_single_waybill_pay / waybill_complaint）. */
   @SerializedName("Event")
   @WxXmlAlias("Event")
   @WxXmlCData

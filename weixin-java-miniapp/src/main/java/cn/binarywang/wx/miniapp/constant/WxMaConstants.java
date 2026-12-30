@@ -371,6 +371,21 @@ public class WxMaConstants {
     public static final String WAYBILL_NOTIFY_QUERY = "waybill_notify_query";
     /** 物流助手-运单轨迹更新事件. */
     public static final String ADD_EXPRESS_PATH = "add_express_path";
+    /**
+     * 物流助手-快递服务商：支付完成通知事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a>
+     */
+    public static final String NOTIFY_SINGLE_WAYBILL_PAY = "notify_single_waybill_pay";
+    /**
+     * 物流助手-快递服务商：支付完成通知同步返回报文事件类型.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a>
+     */
+    public static final String QUERY_SINGLE_WAYBILL_PAY = "query_single_waybill_pay";
+    /**
+     * 物流助手-快递服务商：用户投诉事件.
+     * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a>
+     */
+    public static final String WAYBILL_COMPLAINT = "waybill_complaint";
     /** 物流助手-商家侧：绑定商户审核结果更新事件. */
     public static final String UPDATE_BUSINESS_BIND_RESULT = "update_business_bind_result";
     /** 物流助手-商家侧：无忧退理赔结果推送事件. */
@@ -385,5 +400,23 @@ public class WxMaConstants {
     public static final String WXALIVE_FOLLOW_NOTIFY = "wxalive_follow_notify";
     /** 直播长期订阅：长期订阅群发结果通知. */
     public static final String WXALIVE_PUSH_MESSAGE_NOTIFY = "wxalive_push_message_notify";
+  }
+
+  /**
+   * 物流助手-快递服务商用户投诉类型枚举（waybill_complaint）.
+   * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a>
+   */
+  @UtilityClass
+  public static final class WaybillComplainType {
+    /** 快件延误. */
+    public static final int DELAY = 1004;
+    /** 快件丢失. */
+    public static final int LOST = 1005;
+    /** 快件破损短少. */
+    public static final int DAMAGED_OR_SHORT = 1006;
+    /** 服务态度. */
+    public static final int SERVICE_ATTITUDE = 1007;
+    /** 其他. */
+    public static final int OTHER = 1008;
   }
 }

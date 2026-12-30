@@ -18,6 +18,7 @@ import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayGoodsInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayTeamInfo;
 import cn.binarywang.wx.miniapp.bean.xpay.WxMaXPayWeChatPayInfo;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
+import cn.binarywang.wx.miniapp.constant.WxMaConstants;
 import cn.binarywang.wx.miniapp.util.crypt.WxMaCryptUtils;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import cn.binarywang.wx.miniapp.util.xml.XStreamTransformer;
@@ -597,11 +598,11 @@ public class WxMaMessage implements Serializable {
   private String provideStatus;
 
   /**
-   * 退款对应支付订单号.
-   * xpay_subscribe_ios_refund_query_notify
+   * 退款对应支付订单号 / 物流助手支付完成通知支付订单号.
+   * xpay_subscribe_ios_refund_query_notify, notify_single_waybill_pay
    */
-  @SerializedName("pay_order_id")
-  @WxXmlAlias("pay_order_id")
+  @SerializedName(value = "pay_order_id", alternate = {"PayOrderId"})
+  @WxXmlAlias(value = "pay_order_id", alternate = "PayOrderId")
   @WxXmlCData
   private String payOrderId;
 
@@ -890,6 +891,76 @@ public class WxMaMessage implements Serializable {
   @WxXmlAlias("Actions")
   @WxXmlImplicit
   private List<WxMaExpressAction> actions;
+
+  /**
+   * 商户在微信端的 AppID（notify_single_waybill_pay / waybill_complaint）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a></p>
+   */
+  @SerializedName("WXAppId")
+  @WxXmlAlias("WXAppId")
+  @WxXmlCData
+  private String wxAppId;
+
+  /**
+   * 支付金额，单位分（notify_single_waybill_pay）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a></p>
+   */
+  @SerializedName("Fee")
+  @WxXmlAlias("Fee")
+  private Long fee;
+
+  /**
+   * 原价，单位分（notify_single_waybill_pay）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a></p>
+   */
+  @SerializedName("OriginalFee")
+  @WxXmlAlias("OriginalFee")
+  private Long originalFee;
+
+  /**
+   * 支付成功时间，10 位时间戳（notify_single_waybill_pay）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/payment_completion_notification.html">支付完成通知</a></p>
+   */
+  @SerializedName("PayFinishTime")
+  @WxXmlAlias("PayFinishTime")
+  private Long payFinishTime;
+
+  /**
+   * 投诉类型（waybill_complaint）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a></p>
+   *
+   * @see cn.binarywang.wx.miniapp.constant.WxMaConstants.WaybillComplainType
+   */
+  @SerializedName("ComplainType")
+  @WxXmlAlias("ComplainType")
+  private Integer complainType;
+
+  /**
+   * 多张投诉材料图片链接，竖线分割（waybill_complaint，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a></p>
+   */
+  @SerializedName("Pic")
+  @WxXmlAlias("Pic")
+  @WxXmlCData
+  private String complaintPic;
+
+  /**
+   * 投诉联系人姓名（waybill_complaint，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a></p>
+   */
+  @SerializedName("Name")
+  @WxXmlAlias("Name")
+  @WxXmlCData
+  private String complaintName;
+
+  /**
+   * 投诉联系人电话（waybill_complaint，toString 脱敏排除）.
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/event_push/express/provider/user_complaints.html">用户投诉事件</a></p>
+   */
+  @SerializedName("Phone")
+  @WxXmlAlias("Phone")
+  @WxXmlCData
+  private String complaintPhone;
 
   /** 错误码（update_business_bind_result）. */
   @SerializedName("errcode")
@@ -1269,7 +1340,37 @@ public class WxMaMessage implements Serializable {
 
   @Override
   public String toString() {
-    return this.toJson();
+    boolean isWaybillPay = WxMaConstants.EventType.NOTIFY_SINGLE_WAYBILL_PAY.equalsIgnoreCase(this.event);
+    boolean isWaybillComplaint = WxMaConstants.EventType.WAYBILL_COMPLAINT.equalsIgnoreCase(this.event);
+    boolean hasComplaintSensitiveFields =
+      this.complaintName != null || this.complaintPhone != null || this.complaintPic != null;
+    if (!hasComplaintSensitiveFields && !isWaybillPay && !isWaybillComplaint) {
+      return this.toJson();
+    }
+    JsonObject obj = WxMaGsonBuilder.create().toJsonTree(this).getAsJsonObject();
+    removeExpressSensitiveKeys(obj, isWaybillComplaint);
+    if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
+      removeExpressSensitiveKeys(obj.getAsJsonObject("allFieldsMap"), isWaybillComplaint);
+    }
+    return obj.toString();
+  }
+
+  private static void removeExpressSensitiveKeys(JsonObject target, boolean includeContent) {
+    target.remove("Name");
+    target.remove("Phone");
+    target.remove("Pic");
+    target.remove("Token");
+    target.remove("PayOrderId");
+    target.remove("pay_order_id");
+    target.remove("OrderID");
+    target.remove("OrderId");
+    target.remove("WayBillID");
+    target.remove("WayBillId");
+    target.remove("WaybillId");
+    target.remove("FromUserName");
+    if (includeContent) {
+      target.remove("Content");
+    }
   }
 
   public String toJson() {

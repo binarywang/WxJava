@@ -8,7 +8,9 @@ import static org.testng.Assert.assertTrue;
 import cn.binarywang.wx.miniapp.bean.delivery.WxMaDeliveryWaybillStatusResponse;
 import cn.binarywang.wx.miniapp.bean.express.WxMaExpressProviderEventResponse;
 import cn.binarywang.wx.miniapp.constant.WxMaConstants;
+import cn.binarywang.wx.miniapp.message.WxMaMessageRouter;
 import java.util.Collections;
+import java.util.concurrent.atomic.AtomicReference;
 import org.testng.annotations.Test;
 
 /** 物流助手与即时配送推送事件单元测试. */
@@ -218,5 +220,140 @@ public class WxMaExpressDeliveryEventTest {
     assertTrue(deliveryResp.toJson().contains("\"resultcode\":0"));
     assertTrue(deliveryResp.toXml().contains("<resultcode>0</resultcode>"));
     assertFalse(deliveryResp.toString().contains("fromUser"));
+  }
+
+  @Test
+  public void testNotifySingleWaybillPayAndWaybillComplaint() {
+    String payXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710000100</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[NOTIFY_SINGLE_WAYBILL_PAY]]></Event>\n"
+        + "  <Token><![CDATA[tok_pay_001]]></Token>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <OrderID><![CDATA[ord_pay_001]]></OrderID>\n"
+        + "  <WayBillID><![CDATA[wb_pay_001]]></WayBillID>\n"
+        + "  <Fee>1250</Fee>\n"
+        + "  <OriginalFee>1500</OriginalFee>\n"
+        + "  <PayOrderId><![CDATA[420000123456789]]></PayOrderId>\n"
+        + "  <PayFinishTime>1710000099</PayFinishTime>\n"
+        + "</xml>";
+    WxMaMessage payXmlMsg = WxMaMessage.fromXml(payXml);
+    assertEquals(payXmlMsg.getEvent(), "NOTIFY_SINGLE_WAYBILL_PAY");
+    assertEquals(payXmlMsg.getExpressToken(), "tok_pay_001");
+    assertEquals(payXmlMsg.getWxAppId(), "wxMerchant001");
+    assertEquals(payXmlMsg.getOrderId(), "ord_pay_001");
+    assertEquals(payXmlMsg.getWayBillId(), "wb_pay_001");
+    assertEquals(payXmlMsg.getFee(), Long.valueOf(1250L));
+    assertEquals(payXmlMsg.getOriginalFee(), Long.valueOf(1500L));
+    assertEquals(payXmlMsg.getPayOrderId(), "420000123456789");
+    assertEquals(payXmlMsg.getPayFinishTime(), Long.valueOf(1710000099L));
+    assertFalse(payXmlMsg.toString().contains("tok_pay_001"));
+    assertFalse(payXmlMsg.toString().contains("420000123456789"));
+    assertFalse(payXmlMsg.toString().contains("ord_pay_001"));
+    assertFalse(payXmlMsg.toString().contains("wb_pay_001"));
+    assertFalse(payXmlMsg.toString().contains("wx_team_openid"));
+
+    String payJson = "{\"ToUserName\":\"gh_express_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710000100,\"MsgType\":\"event\",\"Event\":\"notify_single_waybill_pay\","
+        + "\"Token\":\"tok_pay_002\",\"WXAppId\":\"wxMerchant002\",\"OrderID\":\"ord_pay_002\","
+        + "\"WayBillID\":\"wb_pay_002\",\"Fee\":880,\"OriginalFee\":1000,"
+        + "\"PayOrderId\":\"420000987654321\",\"PayFinishTime\":1710000199}";
+    WxMaMessage payJsonMsg = WxMaMessage.fromJson(payJson);
+    assertEquals(payJsonMsg.getEvent(), WxMaConstants.EventType.NOTIFY_SINGLE_WAYBILL_PAY);
+    assertEquals(payJsonMsg.getPayOrderId(), "420000987654321");
+    assertEquals(payJsonMsg.getFee(), Long.valueOf(880L));
+    assertEquals(payJsonMsg.getOriginalFee(), Long.valueOf(1000L));
+    assertFalse(payJsonMsg.toString().contains("tok_pay_002"));
+    assertFalse(payJsonMsg.toString().contains("420000987654321"));
+
+    WxMaExpressProviderEventResponse payResp = new WxMaExpressProviderEventResponse()
+        .setToUserName(payXmlMsg.getFromUser())
+        .setFromUserName(payXmlMsg.getToUser())
+        .setCreateTime(1710000101L)
+        .setEvent(WxMaConstants.EventType.QUERY_SINGLE_WAYBILL_PAY)
+        .setResultCode(0)
+        .setResultMsg("ok");
+    assertTrue(payResp.toXml().contains("<Event><![CDATA[query_single_waybill_pay]]></Event>"));
+    assertTrue(payResp.toXml().contains("<ResultCode>0</ResultCode>"));
+    assertFalse(payResp.toString().contains("wx_team_openid"));
+
+    String complaintXml = "<xml>\n"
+        + "  <ToUserName><![CDATA[gh_express_001]]></ToUserName>\n"
+        + "  <FromUserName><![CDATA[wx_team_openid]]></FromUserName>\n"
+        + "  <CreateTime>1710000200</CreateTime>\n"
+        + "  <MsgType><![CDATA[event]]></MsgType>\n"
+        + "  <Event><![CDATA[waybill_complaint]]></Event>\n"
+        + "  <Token><![CDATA[tok_cmp_001]]></Token>\n"
+        + "  <WXAppId><![CDATA[wxMerchant001]]></WXAppId>\n"
+        + "  <OrderID><![CDATA[ord_cmp_001]]></OrderID>\n"
+        + "  <WayBillID><![CDATA[wb_cmp_001]]></WayBillID>\n"
+        + "  <ComplainType>1004</ComplainType>\n"
+        + "  <Content><![CDATA[快件派送延迟两天]]></Content>\n"
+        + "  <Pic><![CDATA[https://example.com/1.jpg|https://example.com/2.jpg]]></Pic>\n"
+        + "  <Name><![CDATA[李四]]></Name>\n"
+        + "  <Phone><![CDATA[13900001111]]></Phone>\n"
+        + "</xml>";
+    WxMaMessage complaintXmlMsg = WxMaMessage.fromXml(complaintXml);
+    assertEquals(complaintXmlMsg.getEvent(), WxMaConstants.EventType.WAYBILL_COMPLAINT);
+    assertEquals(complaintXmlMsg.getWxAppId(), "wxMerchant001");
+    assertEquals(complaintXmlMsg.getComplainType(), Integer.valueOf(WxMaConstants.WaybillComplainType.DELAY));
+    assertEquals(complaintXmlMsg.getContent(), "快件派送延迟两天");
+    assertEquals(complaintXmlMsg.getComplaintPic(), "https://example.com/1.jpg|https://example.com/2.jpg");
+    assertEquals(complaintXmlMsg.getComplaintName(), "李四");
+    assertEquals(complaintXmlMsg.getComplaintPhone(), "13900001111");
+    assertFalse(complaintXmlMsg.toString().contains("李四"));
+    assertFalse(complaintXmlMsg.toString().contains("13900001111"));
+    assertFalse(complaintXmlMsg.toString().contains("https://example.com/1.jpg"));
+    assertFalse(complaintXmlMsg.toString().contains("快件派送延迟两天"));
+    assertFalse(complaintXmlMsg.toString().contains("tok_cmp_001"));
+    assertFalse(complaintXmlMsg.toString().contains("ord_cmp_001"));
+    assertFalse(complaintXmlMsg.toString().contains("wb_cmp_001"));
+    assertFalse(complaintXmlMsg.toString().contains("wx_team_openid"));
+
+    String complaintJson = "{\"ToUserName\":\"gh_express_001\",\"FromUserName\":\"wx_team_openid\","
+        + "\"CreateTime\":1710000201,\"MsgType\":\"event\",\"Event\":\"WAYBILL_COMPLAINT\","
+        + "\"Token\":\"tok_cmp_002\",\"WXAppId\":\"wxMerchant002\",\"OrderID\":\"ord_cmp_002\","
+        + "\"WayBillID\":\"wb_cmp_002\",\"ComplainType\":1006,\"Content\":\"外包装破损\","
+        + "\"Pic\":\"https://example.com/3.jpg\",\"Name\":\"王五\",\"Phone\":\"13700002222\"}";
+    WxMaMessage complaintJsonMsg = WxMaMessage.fromJson(complaintJson);
+    assertEquals(complaintJsonMsg.getComplainType(),
+        Integer.valueOf(WxMaConstants.WaybillComplainType.DAMAGED_OR_SHORT));
+    assertEquals(complaintJsonMsg.getComplaintName(), "王五");
+    assertEquals(complaintJsonMsg.getComplaintPhone(), "13700002222");
+    assertFalse(complaintJsonMsg.toString().contains("王五"));
+    assertFalse(complaintJsonMsg.toString().contains("13700002222"));
+    assertFalse(complaintJsonMsg.toString().contains("https://example.com/3.jpg"));
+    assertFalse(complaintJsonMsg.toString().contains("外包装破损"));
+    assertFalse(complaintJsonMsg.toString().contains("tok_cmp_002"));
+
+    WxMaExpressProviderEventResponse complaintResp = new WxMaExpressProviderEventResponse()
+        .setToUserName(complaintXmlMsg.getFromUser())
+        .setFromUserName(complaintXmlMsg.getToUser())
+        .setCreateTime(1710000202L)
+        .setEvent(WxMaConstants.EventType.WAYBILL_COMPLAINT)
+        .setResultCode(0)
+        .setResultMsg("received");
+    assertTrue(complaintResp.toXml().contains("<Event><![CDATA[waybill_complaint]]></Event>"));
+
+    // 验证 WxMaMessageRouter 不区分大小写事件路由命中
+    WxMaMessageRouter router = new WxMaMessageRouter(null);
+    AtomicReference<String> routed = new AtomicReference<>();
+    router.rule().async(false).msgType("event").event(WxMaConstants.EventType.NOTIFY_SINGLE_WAYBILL_PAY)
+        .handler((msg, ctx, svc, mgr) -> {
+          routed.set("pay:" + msg.getPayOrderId());
+          return null;
+        }).end()
+        .rule().async(false).msgType("event").event(WxMaConstants.EventType.WAYBILL_COMPLAINT)
+        .handler((msg, ctx, svc, mgr) -> {
+          routed.set("complaint:" + msg.getComplainType());
+          return null;
+        }).end();
+
+    router.route(payXmlMsg);
+    assertEquals(routed.get(), "pay:420000123456789");
+    router.route(complaintJsonMsg);
+    assertEquals(routed.get(), "complaint:1006");
   }
 }
