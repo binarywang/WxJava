@@ -189,6 +189,37 @@ public interface WxEntrustPapService {
   }
 
   /**
+   * <pre>
+   *   委托代扣扣款结果通知解析（支持扣款成功及扣款失败通知，自动校验签名）
+   *   详见：<a href="https://pay.weixin.qq.com/doc/v2/merchant/4011987465">扣款结果通知</a>
+   * </pre>
+   *
+   * @param xmlData 扣款结果通知 XML 报文
+   * @return 解析并验签后的扣款结果通知对象
+   * @throws WxPayException 报文为空、签名缺失或签名校验失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default WxWithholdNotifyResult parseWithholdNotifyResult(String xmlData) throws WxPayException {
+    return parseWithholdNotifyResult(xmlData, null);
+  }
+
+  /**
+   * <pre>
+   *   委托代扣扣款结果通知解析（显式指定签名类型，支持 MD5 / HMAC-SHA256）
+   *   详见：<a href="https://pay.weixin.qq.com/doc/v2/merchant/4011987465">扣款结果通知</a>
+   * </pre>
+   *
+   * @param xmlData  扣款结果通知 XML 报文
+   * @param signType 签名类型（可选，未传时优先取配置 signType，默认 MD5）
+   * @return 解析并验签后的扣款结果通知对象
+   * @throws WxPayException 报文为空、签名缺失或签名校验失败时抛出
+   * @throws UnsupportedOperationException 当前实现未覆写该方法时抛出
+   */
+  default WxWithholdNotifyResult parseWithholdNotifyResult(String xmlData, String signType) throws WxPayException {
+    throw new UnsupportedOperationException("当前实现不支持解析委托代扣扣款结果通知");
+  }
+
+  /**
    * <a href="https://pay.weixin.qq.com/doc/v2/merchant/4011986804">APP 纯签约的服务端预签约</a>。
    * 返回小程序参数后，移动端应立即按<a href="https://pay.weixin.qq.com/doc/v2/merchant/4015996790">调起签约指引</a>
    * 调用 WXLaunchMiniProgram。仅有原权限的存量模板可继续使用 OpenBusinessWebview。

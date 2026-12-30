@@ -274,6 +274,75 @@ public class WxPayNotifySignCheckTest {
       .hasMessageContaining("rejected");
   }
 
+  @Test
+  public void testParseWithholdNotifyResultRequiresSignSupportsFailNotifyAndMasksSensitiveFields() throws Exception {
+    WxEntrustPapService papService = new WxEntrustPapServiceImpl(this.wxPayService);
+    Map<String, String> params = new LinkedHashMap<>();
+    params.put("return_code", "SUCCESS");
+    params.put("result_code", "SUCCESS");
+    params.put("appid", TEST_APP_ID);
+    params.put("mch_id", TEST_MCH_ID);
+    params.put("nonce_str", TEST_NONCE_STR);
+    params.put("openid", TEST_OPEN_ID);
+    params.put("sub_openid", "sub_openid_secret");
+    params.put("bank_type", "CFT_SECRET_BANK");
+    params.put("total_fee", "100");
+    params.put("cash_fee", "100");
+    params.put("trade_state", "SUCCESS");
+    params.put("transaction_id", TEST_TRANSACTION_ID);
+    params.put("out_trade_no", TEST_OUT_TRADE_NO);
+    params.put("time_end", "20240101120000");
+    params.put("contract_id", "Wx15463511252015071056489715");
+
+    // 缺失签名拒绝
+    assertThatThrownBy(() -> papService.parseWithholdNotifyResult(toXml(params)))
+      .isInstanceOf(WxPayException.class)
+      .hasMessageContaining("伪造的通知");
+
+    // 非法签名拒绝
+    params.put("sign", "INVALID_SIGN_VALUE");
+    assertThatThrownBy(() -> papService.parseWithholdNotifyResult(toXml(params)))
+      .isInstanceOf(WxPayException.class);
+
+    // 扣款成功验签+敏感字段脱敏
+    params.put("sign", SignUtils.createSign(params, WxPayConstants.SignType.MD5, TEST_MCH_KEY, new String[0]));
+    WxWithholdNotifyResult success = papService.parseWithholdNotifyResult(toXml(params));
+    assertThat(success.getContractId()).isEqualTo("Wx15463511252015071056489715");
+    assertThat(success.getOpenId()).isEqualTo(TEST_OPEN_ID);
+    assertThat(success.getSubOpenId()).isEqualTo("sub_openid_secret");
+    assertThat(success.toString()).doesNotContain(TEST_OPEN_ID);
+    assertThat(success.toString()).doesNotContain("sub_openid_secret");
+    assertThat(success.toString()).doesNotContain("CFT_SECRET_BANK");
+
+    // 扣款失败通知（result_code=FAIL）合法验签应正常返回失败详情，支持 HMAC-SHA256
+    String hmacKey = "test_mch_key_1234567890abcdef1234";
+    WxPayConfig hmacConfig = new WxPayConfig();
+    hmacConfig.setAppId(TEST_APP_ID);
+    hmacConfig.setMchId(TEST_MCH_ID);
+    hmacConfig.setMchKey(hmacKey);
+    WxPayService hmacPayService = new WxPayServiceImpl();
+    hmacPayService.setConfig(hmacConfig);
+    WxEntrustPapService hmacPapService = new WxEntrustPapServiceImpl(hmacPayService);
+
+    Map<String, String> failParams = new LinkedHashMap<>();
+    failParams.put("return_code", "SUCCESS");
+    failParams.put("result_code", "FAIL");
+    failParams.put("err_code", "NOTENOUGH");
+    failParams.put("err_code_des", "余额不足");
+    failParams.put("appid", TEST_APP_ID);
+    failParams.put("mch_id", TEST_MCH_ID);
+    failParams.put("sub_appid", "wxsubappid");
+    failParams.put("sub_mch_id", "1900000109");
+    failParams.put("nonce_str", TEST_NONCE_STR);
+    failParams.put("out_trade_no", TEST_OUT_TRADE_NO);
+    failParams.put("contract_id", "Wx15463511252015071056489715");
+    failParams.put("sign", SignUtils.createSign(failParams, WxPayConstants.SignType.HMAC_SHA256, hmacKey, new String[0]));
+    WxWithholdNotifyResult failNotify = hmacPapService.parseWithholdNotifyResult(toXml(failParams), WxPayConstants.SignType.HMAC_SHA256);
+    assertThat(failNotify.getResultCode()).isEqualTo("FAIL");
+    assertThat(failNotify.getErrCode()).isEqualTo("NOTENOUGH");
+    assertThat(failNotify.getSubMchId()).isEqualTo("1900000109");
+  }
+
   private Map<String, String> buildBaseOrderNotifyParams(String returnCode) {
     Map<String, String> params = new LinkedHashMap<>();
     params.put("appid", TEST_APP_ID);

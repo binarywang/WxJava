@@ -157,6 +157,24 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
   }
 
   @Override
+  public WxWithholdNotifyResult parseWithholdNotifyResult(String xmlData) throws WxPayException {
+    return parseWithholdNotifyResult(xmlData, null);
+  }
+
+  @Override
+  public WxWithholdNotifyResult parseWithholdNotifyResult(String xmlData, String signType) throws WxPayException {
+    if (StringUtils.isBlank(xmlData)) {
+      throw new WxPayException("扣款结果通知报文不能为空");
+    }
+    WxWithholdNotifyResult result = WxWithholdNotifyResult.fromXML(xmlData);
+    String resolvedSignType = StringUtils.isNotBlank(signType)
+      ? signType
+      : StringUtils.defaultIfBlank(payService.getConfig().getSignType(), WxPayConstants.SignType.MD5);
+    result.checkResult(payService, resolvedSignType, false);
+    return result;
+  }
+
+  @Override
   public WxAppEntrustResult appSign(WxAppEntrustRequest request) throws WxPayException {
     request.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/papay/preentrustweb";

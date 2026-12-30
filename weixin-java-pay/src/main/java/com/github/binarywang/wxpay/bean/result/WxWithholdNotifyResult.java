@@ -7,10 +7,11 @@ import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.chanjar.weixin.common.util.json.WxGsonBuilder;
+import lombok.Setter;
+import lombok.ToString;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
@@ -24,10 +25,13 @@ import java.util.Map;
  *
  * <pre>
  *   微信代扣扣款回调结果
+ *   文档地址：<a href="https://pay.weixin.qq.com/doc/v2/merchant/4011987465">扣款结果通知</a>
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openId", "subOpenId", "bankType"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxWithholdNotifyResult extends BaseWxPayResult {
@@ -240,11 +244,6 @@ public class WxWithholdNotifyResult extends BaseWxPayResult {
       coupon.setCouponFee(fields.number("coupon_fee_" + i));
       couponList.add(coupon);
     }
-  }
-
-  @Override
-  public String toString() {
-    return WxGsonBuilder.create().toJson(this);
   }
 
 }
