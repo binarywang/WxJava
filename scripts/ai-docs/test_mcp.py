@@ -845,6 +845,23 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
   async def test_checkout_defaults(self):
     await self.connect(ROOT / "scripts/ai-docs/wxjava_mcp.py")
 
+  async def test_client_config_business_checks(self):
+    command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "mcp-config"]
+    plain = subprocess.check_output(command)
+    for topic, expected in (("小程序登录后绑定手机号", "miniapp-login, miniapp-phone"),
+                            ("微信支付 V3 退款查询", "pay-refund-query")):
+      with self.subTest(topic=topic):
+        result = subprocess.run([*command, "--check", topic], capture_output=True, timeout=35)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(result.stdout, plain)
+        self.assertTrue(result.stderr.decode().strip().endswith(expected))
+    for topic, hint in (("企业微信发消息", "群机器人"), ("没有匹配的意图", "未匹配"), ("  ", "不能为空")):
+      with self.subTest(topic=topic):
+        result = subprocess.run([*command, "--check", topic], capture_output=True, timeout=35)
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(result.stdout)
+        self.assertIn(hint, result.stderr.decode())
+
   async def test_client_config(self):
     command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "mcp-config"]
     with tempfile.TemporaryDirectory() as tmp:

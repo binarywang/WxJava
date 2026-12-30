@@ -1130,7 +1130,7 @@ def manage(action, dest, root=ROOT):
   return list(changes)
 
 
-async def check_mcp_connection(server):
+async def check_mcp_connection(server, topic="小程序登录"):
   """Exercise the generated stdio command with a local guide lookup."""
   import asyncio
   from mcp import ClientSession, StdioServerParameters
@@ -1140,7 +1140,7 @@ async def check_mcp_connection(server):
     async with stdio_client(StdioServerParameters(**server)) as streams:
       async with ClientSession(*streams) as session:
         await session.initialize()
-        return await session.call_tool("search_capability", {"query": "小程序登录"})
+        return await session.call_tool("search_capability", {"query": topic})
 
   try:
     result = await asyncio.wait_for(query(), timeout=20)
@@ -1152,13 +1152,17 @@ async def check_mcp_connection(server):
   if result.isError or not result.content:
     raise ValueError("MCP 自检调用 search_capability 失败，请检查服务和文档包版本")
   data = json.loads(result.content[0].text)
-  matches = data.get("matches", [])
-  if not matches or matches[0].get("id") != "miniapp-login":
+  if data.get("question"):
+    raise ValueError("MCP 已连接，需求待确认：" + data["question"])
+  scenarios = [match["id"] for match in data.get("matches", [])]
+  if topic == "小程序登录" and scenarios[:1] != ["miniapp-login"]:
     raise ValueError("MCP 自检未找到 miniapp-login，请核对场景目录")
-  print("MCP 自检通过：search_capability → miniapp-login", file=sys.stderr)
+  if not scenarios:
+    raise ValueError("MCP 已连接，未匹配业务场景，请补充微信产品和操作名称")
+  print("MCP 自检通过：search_capability → " + ", ".join(scenarios), file=sys.stderr)
 
 
-def mcp_config(output_format, project, check=False):
+def mcp_config(output_format, project, check=False, topic="小程序登录"):
   """Validate the local server and print a client snippet without changing client files."""
   if sys.version_info < (3, 10):
     raise ValueError("MCP 需要 Python 3.10+，请使用安装 MCP 依赖的虚拟环境")
@@ -1177,7 +1181,7 @@ def mcp_config(output_format, project, check=False):
   server = {"command": sys.executable, "args": args}
   if check:
     import asyncio
-    asyncio.run(check_mcp_connection(server))
+    asyncio.run(check_mcp_connection(server, topic))
   if output_format == "codex":
     print("[mcp_servers.wxjava]")
     for key, value in server.items():
@@ -1191,7 +1195,8 @@ def main():
   actions = parser.add_subparsers(required=True, dest="action")
   config = actions.add_parser("mcp-config", help="检查本地 MCP 服务并输出客户端配置")
   config.add_argument("--format", choices=("json", "codex"), default="json")
-  config.add_argument("--check", action="store_true", help="输出配置前通过 stdio 启动服务并查询小程序登录")
+  config.add_argument("--check", nargs="?", const="小程序登录", metavar="需求",
+                      help="通过 stdio 查询指定业务场景，省略需求时检查小程序登录")
   config.add_argument("--project", type=Path, help="可选，启用指定业务目录的只读诊断")
   planner = actions.add_parser("plan")
   planner.add_argument("topic")
@@ -1254,7 +1259,9 @@ def main():
   args = parser.parse_args()
   if args.action == "mcp-config":
     try:
-      mcp_config(args.format, args.project, args.check)
+      if args.check is not None and not args.check.strip():
+        parser.error("自检需求不能为空")
+      mcp_config(args.format, args.project, check=args.check is not None, topic=(args.check or "").strip())
     except (ValueError, OSError, KeyError) as error:
       parser.error(str(error))
     return

@@ -41,7 +41,15 @@ python3 -m venv .venv-wxjava
 
 给任一命令追加 `--check`，可在配置客户端前验证本地连接。脚本按生成的命令启动临时 stdio 服务，完成握手后用 `search_capability` 查询“小程序登录”，确认首个匹配为 `miniapp-login` 后关闭服务。自检不调用微信，也不检查客户端是否加载了配置。
 
-- 成功时，标准输出只包含配置，标准错误显示自检结果。
+也可以在 `--check` 后传入一句业务需求。只填写产品和操作，避免在命令历史中留下凭据或用户数据。
+
+```shell
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --check "小程序登录后绑定手机号"
+.venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex --check "微信支付 V3 退款查询"
+```
+
+- 第一条应返回 `miniapp-login, miniapp-phone`，第二条应只返回 `pay-refund-query`。请核对场景是否符合预期。成功时标准输出只包含配置，标准错误列出匹配的场景 ID。需求不会写入配置。
+- 如果提示“MCP 已连接”，说明握手成功，但需求需要澄清或没有匹配的场景。例如把“企业微信发消息”改为“企业微信应用消息”或“企业微信群机器人”后重试。这两种未通过的情况都不会输出配置。
 - 连接失败或 20 秒内未完成查询时，先检查虚拟环境和服务启动日志。工具调用失败或场景不匹配时，检查同版文档包的 `docs/ai/capabilities.json`。失败时命令以非零状态退出，不输出配置。不要直接重定向到已有配置文件，Shell 会提前清空它。
 
 默认不读取业务项目。需要启用下方的项目诊断时，在生成命令末尾追加 `--project "/path/to/my-app"`。输出包含本机绝对路径，分享前请脱敏。

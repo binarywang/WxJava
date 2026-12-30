@@ -70,7 +70,7 @@ Codex 用户把最后一条命令换成下面这条，将输出的 TOML 配置�
 .venv-wxjava/bin/python -B scripts/ai-docs/wxjava.py mcp-config --format codex --check
 ```
 
-看到 `MCP 自检通过` 后，只复制配置部分。自检会临时启动本地服务并查询小程序登录，无需微信凭据。
+看到 `MCP 自检通过` 后，只复制配置部分。自检默认查询小程序登录，无需微信凭据。也可以把 `--check` 换为 `--check "微信支付 V3 退款查询"`，检查是否只匹配 `pay-refund-query`。更多示例见[连接客户端](mcp.md#连接客户端)。
 
 默认输出 JSON。在支持 `mcpServers` 的客户端把输出中的 `wxjava` 项合并到已有配置。其他客户端选择 stdio，分别填入 `command` 和 `args`，见[连接客户端](mcp.md#连接客户端)。默认不传业务项目路径。重新连接后发送下面的指令，确认工具返回的步骤包含 `miniapp-login`。
 
