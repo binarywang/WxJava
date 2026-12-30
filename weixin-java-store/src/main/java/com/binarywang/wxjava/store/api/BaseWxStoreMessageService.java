@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.api;
 import java.util.Map;
 import com.binarywang.wxjava.store.bean.message.after.AfterSaleMessage;
 import com.binarywang.wxjava.store.bean.message.after.ComplaintMessage;
+import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponActionMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponReceiveMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
@@ -21,8 +22,11 @@ import com.binarywang.wxjava.store.bean.message.product.BrandMessage;
 import com.binarywang.wxjava.store.bean.message.product.CategoryAuditMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuAuditMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuStockMessage;
+import com.binarywang.wxjava.store.bean.message.product.SpuTimingOnSaleMessage;
 import com.binarywang.wxjava.store.bean.message.store.CloseStoreMessage;
+import com.binarywang.wxjava.store.bean.message.store.HeadImgUpdateMessage;
 import com.binarywang.wxjava.store.bean.message.store.NicknameUpdateMessage;
+import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
 import com.binarywang.wxjava.store.bean.message.supplier.SupplierItemMessage;
 import com.binarywang.wxjava.store.bean.message.vip.ExchangeInfoMessage;
 import com.binarywang.wxjava.store.bean.message.vip.UserInfoMessage;
@@ -537,4 +541,56 @@ public interface BaseWxStoreMessageService {
    */
   void sharerChange(WxStoreMessage message, final String content, final String appId,
                     final Map<String, Object> context, final WxSessionManager sessionManager);
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/common_callback/API_change_log_callback.html">API 变更日志回调</a>（api_diff）.
+   *
+   * @param message        变更日志消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void apiDiff(ApiDiffMessage message, final String content, final String appId,
+                       final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/storebasics_callback/channels_ec_basic_change_status.html">小店状态变更回调事件</a>（channels_ec_change_status）.
+   *
+   * @param message        小店状态变更消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void storeStatusChange(StoreStatusChangeMessage message, final String content, final String appId,
+                                 final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/storebasics_callback/set_headimg.html">小店修改头像事件</a>（set_shop_headimg）.
+   *
+   * @param message        修改头像消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void updateHeadImg(HeadImgUpdateMessage message, final String content, final String appId,
+                             final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/product_callback/Product_TimingOnSale_Event_Notification.html">商品定时开售</a>（product_spu_timing_onsale）.
+   *
+   * @param message        商品定时开售消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void spuTimingOnSale(SpuTimingOnSaleMessage message, final String content, final String appId,
+                               final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
 }

@@ -6,6 +6,7 @@ import com.binarywang.wxjava.store.api.BaseWxStoreMessageService;
 import com.binarywang.wxjava.store.api.WxStoreService;
 import com.binarywang.wxjava.store.bean.message.after.AfterSaleMessage;
 import com.binarywang.wxjava.store.bean.message.after.ComplaintMessage;
+import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponActionMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.CouponReceiveMessage;
 import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
@@ -24,9 +25,12 @@ import com.binarywang.wxjava.store.bean.message.product.BrandMessage;
 import com.binarywang.wxjava.store.bean.message.product.CategoryAuditMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuAuditMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuStockMessage;
+import com.binarywang.wxjava.store.bean.message.product.SpuTimingOnSaleMessage;
 import com.binarywang.wxjava.store.bean.message.sharer.SharerChangeMessage;
 import com.binarywang.wxjava.store.bean.message.store.CloseStoreMessage;
+import com.binarywang.wxjava.store.bean.message.store.HeadImgUpdateMessage;
 import com.binarywang.wxjava.store.bean.message.store.NicknameUpdateMessage;
+import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
 import com.binarywang.wxjava.store.bean.message.supplier.SupplierItemMessage;
 import com.binarywang.wxjava.store.bean.message.vip.ExchangeInfoMessage;
 import com.binarywang.wxjava.store.bean.message.vip.UserInfoMessage;
@@ -138,6 +142,14 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
     this.addRule(CloseStoreMessage.class, CLOSE_STORE, this::closeStore);
     /* 小店修改名称 */
     this.addRule(NicknameUpdateMessage.class, SET_SHOP_NICKNAME, this::updateNickname);
+    /* 小店状态变更 */
+    this.addRule(StoreStatusChangeMessage.class, CHANGE_STATUS, this::storeStatusChange);
+    /* 小店修改头像 */
+    this.addRule(HeadImgUpdateMessage.class, SET_SHOP_HEADIMG, this::updateHeadImg);
+    /* API 变更日志回调 */
+    this.addRule(ApiDiffMessage.class, API_DIFF, this::apiDiff);
+    /* 商品定时开售 */
+    this.addRule(SpuTimingOnSaleMessage.class, PRODUCT_SPU_TIMING_ONSALE, this::spuTimingOnSale);
   }
 
   /**
@@ -414,5 +426,29 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
   public void updateNickname(NicknameUpdateMessage message, String content, String appId,
     Map<String, Object> context, WxSessionManager sessionManager) {
     log.info("小店修改名称, event={}", message.getEvent());
+  }
+
+  @Override
+  public void apiDiff(ApiDiffMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("API变更日志回调, event={}", message.getEvent());
+  }
+
+  @Override
+  public void storeStatusChange(StoreStatusChangeMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("小店状态变更, event={}", message.getEvent());
+  }
+
+  @Override
+  public void updateHeadImg(HeadImgUpdateMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("小店修改头像, event={}", message.getEvent());
+  }
+
+  @Override
+  public void spuTimingOnSale(SpuTimingOnSaleMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("商品定时开售, event={}", message.getEvent());
   }
 }

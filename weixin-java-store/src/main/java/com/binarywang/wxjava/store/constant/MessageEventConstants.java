@@ -95,4 +95,14 @@ public interface MessageEventConstants {
     String CLOSE_STORE = "channels_ec_close_store";
     /** 小店修改 */
     String SET_SHOP_NICKNAME = "set_shop_nickname";
+    /** 小店状态变更 */
+    String CHANGE_STATUS = "channels_ec_change_status";
+    /** 小店修改头像 */
+    String SET_SHOP_HEADIMG = "set_shop_headimg";
+
+    // 通用与商品定时开售
+    /** API变更日志回调 */
+    String API_DIFF = "api_diff";
+    /** 商品定时开售 */
+    String PRODUCT_SPU_TIMING_ONSALE = "product_spu_timing_onsale";
 }
