@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.WxMaAuditMediaUploadResult;
 import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
 import cn.binarywang.wx.miniapp.bean.WxMaUploadAuthMaterialResult;
 import cn.binarywang.wx.miniapp.config.WxMaConfig;
+import cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants;
 import cn.binarywang.wx.miniapp.executor.UploadAuthMaterialRequestExecutor;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.Gson;
@@ -600,7 +601,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || WxOpenMaTcbService.API_WX_PAY_LIST.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_WX_PAY_LIST + "?")
       || WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH.equals(uri)
-      || uri.startsWith(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH + "?");
+      || uri.startsWith(WxOpenMaTcbService.API_WX_PAY_OPEN_AUTH + "?")
+      || WxMaApiUrlConstants.OpenApi.GET_RID_INFO.equals(uri)
+      || uri.startsWith(WxMaApiUrlConstants.OpenApi.GET_RID_INFO + "?");
   }
 
   private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)

@@ -1484,4 +1484,48 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     String response = post(API_GET_DEFAULT_AMS_INFO + "?action=get_share_ratio", body.toString(), "access_token");
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenAmsShareRatioResult.class);
   }
+
+  @Override
+  public WxOpenResult clearQuota() throws WxErrorException {
+    return clearQuota(getWxOpenConfigStorage().getComponentAppId());
+  }
+
+  @Override
+  public WxOpenResult clearQuota(String appid) throws WxErrorException {
+    if (StringUtils.isBlank(appid)) {
+      throw new IllegalArgumentException("请提供有效的 AppID");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("appid", appid);
+    String response = post(API_CLEAR_QUOTA_URL, body.toString(), "access_token");
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenApiQuotaResult getApiQuota(String cgiPath) throws WxErrorException {
+    if (StringUtils.isBlank(cgiPath)) {
+      throw new IllegalArgumentException("请提供有效的 cgiPath");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("cgi_path", cgiPath);
+    String response = post(API_OPENAPI_QUOTA_GET, body.toString(), "access_token");
+    return WxOpenGsonBuilder.create().fromJson(response, WxOpenApiQuotaResult.class);
+  }
+
+  @Override
+  public WxOpenApiRidInfoResult getRidInfo(String rid) throws WxErrorException {
+    if (StringUtils.isBlank(rid)) {
+      throw new IllegalArgumentException("请提供有效的 rid");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("rid", rid);
+    try {
+      String response = post(API_OPENAPI_RID_GET, body.toString(), "access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenApiRidInfoResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
 }

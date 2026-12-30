@@ -1333,4 +1333,69 @@ public interface WxOpenComponentService {
   default WxOpenComponentTcbService getTcbService() {
     throw new UnsupportedOperationException("当前服务实现不支持第三方平台云开发批处理服务");
   }
+
+  /**
+   * 重置 API 调用次数接口地址.
+   */
+  String API_CLEAR_QUOTA_URL = "https://api.weixin.qq.com/cgi-bin/clear_quota";
+
+  /**
+   * 查询 API 调用额度接口地址.
+   */
+  String API_OPENAPI_QUOTA_GET = "https://api.weixin.qq.com/cgi-bin/openapi/quota/get";
+
+  /**
+   * 查询 rid 信息接口地址.
+   */
+  String API_OPENAPI_RID_GET = "https://api.weixin.qq.com/cgi-bin/openapi/rid/get";
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_clearquota.html">重置API调用次数</a>。
+   * <p>使用当前第三方平台 {@code component_appid} 及 {@code component_access_token} 清零每日调用接口次数。</p>
+   *
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult clearQuota() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持重置 API 调用次数");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_clearquota.html">重置API调用次数</a>。
+   * <p>使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}）。</p>
+   *
+   * @param appid 需要被清空调用次数的账号 AppID
+   * @return 微信操作结果
+   * @throws IllegalArgumentException appid 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenResult clearQuota(String appid) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持重置指定账号 API 调用次数");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_getapiquota.html">查询API调用额度</a>。
+   * <p>使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}），查询第三方平台接口每日额度与频率限制。</p>
+   *
+   * @param cgiPath API 请求路径（不含域名，以 {@code /} 开头，例如 {@code /wxa/gettemplatedraftlist}）
+   * @return API 调用额度查询结果
+   * @throws IllegalArgumentException cgiPath 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenApiQuotaResult getApiQuota(String cgiPath) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询 API 调用额度");
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_getridinfo.html">查询rid信息</a>。
+   * <p>使用 {@code component_access_token} 调用（查询参数名为 {@code access_token}），查询调用服务端接口报错返回的 rid 详情。</p>
+   *
+   * @param rid 接口报错返回的 rid
+   * @return rid 请求详情查询结果
+   * @throws IllegalArgumentException rid 为空白时抛出
+   * @throws WxErrorException         微信接口调用失败
+   */
+  default WxOpenApiRidInfoResult getRidInfo(String rid) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持查询 rid 信息");
+  }
 }

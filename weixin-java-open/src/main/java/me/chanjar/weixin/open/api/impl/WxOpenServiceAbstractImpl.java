@@ -129,6 +129,8 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || uri.startsWith(WxOpenComponentTcbFileService.API_BATCH_DOWNLOAD_FILE + "?")
       || uri.equals(WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE)
       || uri.startsWith(WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE + "?")
+      || uri.equals(WxOpenComponentService.API_OPENAPI_RID_GET)
+      || uri.startsWith(WxOpenComponentService.API_OPENAPI_RID_GET + "?")
       || uri.equals(registrationUrl) || uri.startsWith(registrationUrl + "?")
       || uri.equals(queryAuthUrl) || uri.startsWith(queryAuthUrl + "?");
   }
