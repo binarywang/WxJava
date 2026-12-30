@@ -159,6 +159,11 @@ public class WxCpTpConsts {
      */
     public static final String CANCEL_DATA_PERMISSION = "cancel_data_permission";
 
+    /**
+     * 企业同意 external_userid 迁移通知.
+     */
+    public static final String AGREE_EXTERNAL_USERID_MIGRATION = "agree_external_userid_migration";
+
   }
 
   /**

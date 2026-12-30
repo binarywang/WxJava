@@ -1,0 +1,97 @@
+package me.chanjar.weixin.cp.tp.service.impl;
+
+import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
+import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
+import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
+import me.chanjar.weixin.cp.bean.message.WxCpTpXmlMessage;
+import me.chanjar.weixin.cp.config.impl.WxCpTpDefaultConfigImpl;
+import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
+import me.chanjar.weixin.cp.constant.WxCpTpConsts;
+import me.chanjar.weixin.cp.tp.service.WxCpTpIdConvertService;
+import org.mockito.Mockito;
+import org.testng.Assert;
+import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.Test;
+
+import java.util.Arrays;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+
+/**
+ * 第三方应用账号 ID 转换与迁移接口单元测试.
+ */
+public class WxCpTpIdConvertExtendedServiceTest {
+
+  private WxCpTpServiceApacheHttpClientImpl tpService;
+  private WxCpTpDefaultConfigImpl configStorage;
+  private WxCpTpIdConvertService idConvertService;
+
+  @BeforeMethod
+  public void setUp() throws WxErrorException {
+    tpService = Mockito.mock(WxCpTpServiceApacheHttpClientImpl.class);
+    configStorage = new WxCpTpDefaultConfigImpl();
+    configStorage.updateAccessToken("ww1", "corp_tok", 7200);
+    Mockito.when(tpService.getWxCpTpConfigStorage()).thenReturn(configStorage);
+    Mockito.when(tpService.getWxCpProviderToken()).thenReturn("provider_tok");
+    idConvertService = new WxCpTpIdConvertServiceImpl(tpService);
+  }
+
+  private String corpUrl(String path) {
+    return configStorage.getApiUrl(path) + "?access_token=corp_tok";
+  }
+
+  private String providerUrl(String path) {
+    return configStorage.getApiUrl(path) + "?provider_access_token=provider_tok";
+  }
+
+  @Test
+  public void testMassCallTicketAndUnionidWithTicket() throws WxErrorException {
+    Mockito.when(tpService.get(eq(corpUrl(WxCpApiPathConsts.IdConvert.APPLY_MASS_CALL_TICKET)), Mockito.isNull(), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"mass_call_ticket\":\"SECRET_MASS_TICKET\"}");
+    WxCpTpMassCallTicketResp ticketResp = idConvertService.applyMassCallTicket("ww1");
+    Assert.assertEquals(ticketResp.getMassCallTicket(), "SECRET_MASS_TICKET");
+    Assert.assertFalse(ticketResp.toString().contains("SECRET_MASS_TICKET"));
+
+    Mockito.when(tpService.post(eq(corpUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID)),
+      Mockito.contains("SECRET_MASS_TICKET"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"external_userid\":\"ext_u1\"}");
+    WxCpTpUnionidToExternalUseridResult result = idConvertService.unionidToExternalUserid(
+      "ww1", "u_1", "o_1", 1, "SECRET_MASS_TICKET");
+    Assert.assertEquals(result.getExternalUserid(), "ext_u1");
+  }
+
+  @Test
+  public void testIdMigrationApisAndCallbackXml() throws WxErrorException {
+    Mockito.when(tpService.post(eq(providerUrl(WxCpApiPathConsts.IdConvert.FINISH_EXTERNAL_USERID_MIGRATION)), anyString(), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    Assert.assertTrue(idConvertService.finishExternalUseridMigration("ww1").success());
+
+    Mockito.when(tpService.post(eq(corpUrl(WxCpApiPathConsts.IdConvert.GET_OPENID_MIGRATION)), eq("{}"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"\",\"migration_info\":[{\"openid_type\":1,\"status\":0},{\"openid_type\":3,\"status\":1}]}");
+    WxCpTpOpenidMigrationResp migrationResp = idConvertService.getOpenidMigration("ww1");
+    Assert.assertEquals(migrationResp.getMigrationInfo().size(), 2);
+    Assert.assertEquals(migrationResp.getMigrationInfo().get(1).getStatus(), Integer.valueOf(1));
+
+    Mockito.when(tpService.post(eq(providerUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION)), anyString(), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    Assert.assertTrue(idConvertService.finishOpenidMigration("ww1", Arrays.asList(1, 3)).success());
+
+    String xml = "<xml>\n" +
+      "  <AuthCorpId><![CDATA[ww1]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[agree_external_userid_migration]]></InfoType>\n" +
+      "  <ServiceCorpId><![CDATA[ww_srv]]></ServiceCorpId>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "</xml>";
+    WxCpTpXmlMessage msg = WxCpTpXmlMessage.fromXml(xml);
+    Assert.assertEquals(msg.getInfoType(), WxCpTpConsts.InfoType.AGREE_EXTERNAL_USERID_MIGRATION);
+    Assert.assertEquals(msg.getAuthCorpId(), "ww1");
+    Assert.assertEquals(msg.getServiceCorpId(), "ww_srv");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectEmptyOpenidTypes() throws WxErrorException {
+    idConvertService.finishOpenidMigration("ww1", Arrays.asList());
+  }
+}

@@ -1,10 +1,15 @@
 package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
+import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
+import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpTagIdListConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
+
+import java.util.List;
 
 /**
  * <pre>
@@ -62,4 +67,75 @@ public interface WxCpTpIdConvertService {
    * @throws WxErrorException .
    */
   WxCpTpConvertTmpExternalUserIdResult convertTmpExternalUserId(String corpId, int businessType, int userType, String... tmpExternalUserIdList) throws WxErrorException;
+
+  /**
+   * 获取接口大批量调用凭据
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96168">获取接口大批量调用凭据</a>
+   *
+   * @param corpId 授权企业corpid
+   * @return 大批量调用凭据
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpMassCallTicketResp applyMassCallTicket(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取接口大批量调用凭据");
+  }
+
+  /**
+   * unionid与external_userid的关联（支持大批量调用凭据）
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96168">获取接口大批量调用凭据</a>
+   *
+   * @param corpId         企业ID
+   * @param unionid        微信客户的unionid
+   * @param openid         微信客户的openid
+   * @param subjectType    程序或公众号的主体类型：0表示企业，1表示服务商
+   * @param massCallTicket 大批量调用凭据，可为null
+   * @return 转换结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpUnionidToExternalUseridResult unionidToExternalUserid(String corpId, String unionid, String openid,
+                                                                       Integer subjectType, String massCallTicket) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持带 mass_call_ticket 的 unionid 转换");
+  }
+
+  /**
+   * 完成第三方应用 external_userid 迁移
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96516">企业微信账号ID安全性全面升级</a>
+   *
+   * @param corpId 授权企业corpid
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp finishExternalUseridMigration(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持完成 external_userid 迁移");
+  }
+
+  /**
+   * 获取企业 ID 迁移状态
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96518">代开发应用安全性升级</a>
+   *
+   * @param corpId 授权企业corpid
+   * @return 企业 ID 迁移状态
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpOpenidMigrationResp getOpenidMigration(String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取企业 ID 迁移状态");
+  }
+
+  /**
+   * ID 迁移完成状态的设置
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99375">ID迁移完成状态的设置</a>
+   *
+   * @param corpId      授权企业corpid
+   * @param openidTypes id类型列表：1-userid与corpid; 3-external_userid
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp finishOpenidMigration(String corpId, List<Integer> openidTypes) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置 ID 迁移完成状态");
+  }
 }

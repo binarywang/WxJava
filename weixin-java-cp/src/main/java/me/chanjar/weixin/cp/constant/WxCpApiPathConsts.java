@@ -2565,6 +2565,26 @@ public interface WxCpApiPathConsts {
      * 将应用获取的外部用户临时idtmp_external_userid，转换为external_userid。
      */
     String CONVERT_TMP_EXTERNAL_USER_ID = "/cgi-bin/idconvert/convert_tmp_external_userid";
+
+    /**
+     * 获取接口大批量调用凭据.
+     */
+    String APPLY_MASS_CALL_TICKET = "/cgi-bin/corp/apply_mass_call_ticket";
+
+    /**
+     * 完成第三方应用 external_userid 迁移.
+     */
+    String FINISH_EXTERNAL_USERID_MIGRATION = "/cgi-bin/service/externalcontact/finish_external_userid_migration";
+
+    /**
+     * 获取企业 ID 迁移状态.
+     */
+    String GET_OPENID_MIGRATION = "/cgi-bin/corp/get_openid_migration";
+
+    /**
+     * ID 迁移完成状态的设置.
+     */
+    String FINISH_OPENID_MIGRATION = "/cgi-bin/service/finish_openid_migration";
   }
 
   /**

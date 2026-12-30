@@ -5,14 +5,21 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
+import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
+import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpTagIdListConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
 import me.chanjar.weixin.cp.tp.service.WxCpTpIdConvertService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpService;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.List;
 
 
 /**
@@ -84,5 +91,90 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
     return WxCpTpConvertTmpExternalUserIdResult.fromJson(responseContent);
   }
 
+  private String buildCorpUrl(String path, String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    WxCpTpConfigStorage storage = mainService.getWxCpTpConfigStorage();
+    String accessToken = storage.getAccessToken(corpId);
+    if (StringUtils.isBlank(accessToken)) {
+      throw new WxErrorException("授权企业 access_token 不能为空");
+    }
+    return storage.getApiUrl(path) + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(accessToken);
+  }
+
+  private String buildProviderUrl(String path) throws WxErrorException {
+    String token = mainService.getWxCpProviderToken();
+    return mainService.getWxCpTpConfigStorage().getApiUrl(path)
+      + "?provider_access_token=" + (token == null ? "" : SensitiveRequestUtils.encodeQueryValue(token));
+  }
+
+  @Override
+  public WxCpTpMassCallTicketResp applyMassCallTicket(String corpId) throws WxErrorException {
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.APPLY_MASS_CALL_TICKET, corpId);
+    String responseContent = mainService.get(url, null, true);
+    return WxCpTpMassCallTicketResp.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpTpUnionidToExternalUseridResult unionidToExternalUserid(String corpId, String unionid, String openid,
+                                                                       Integer subjectType, String massCallTicket) throws WxErrorException {
+    if (StringUtils.isBlank(unionid) || StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("unionid 和 openid 不能为空");
+    }
+    JsonObject json = new JsonObject();
+    json.addProperty("unionid", unionid);
+    json.addProperty("openid", openid);
+    if (subjectType != null) {
+      json.addProperty("subject_type", subjectType);
+    }
+    if (StringUtils.isNotBlank(massCallTicket)) {
+      json.addProperty("mass_call_ticket", massCallTicket);
+    }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID, corpId);
+    String responseContent = this.mainService.post(url, json.toString(), true);
+    return WxCpTpUnionidToExternalUseridResult.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpBaseResp finishExternalUseridMigration(String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    JsonObject json = new JsonObject();
+    json.addProperty("corpid", corpId);
+    String responseContent = mainService.post(buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_EXTERNAL_USERID_MIGRATION),
+      json.toString(), true);
+    return WxCpBaseResp.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpTpOpenidMigrationResp getOpenidMigration(String corpId) throws WxErrorException {
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.GET_OPENID_MIGRATION, corpId);
+    String responseContent = mainService.post(url, "{}", true);
+    return WxCpTpOpenidMigrationResp.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpBaseResp finishOpenidMigration(String corpId, List<Integer> openidTypes) throws WxErrorException {
+    if (StringUtils.isBlank(corpId) || openidTypes == null || openidTypes.isEmpty()) {
+      throw new IllegalArgumentException("corpId 和 openidTypes 不能为空");
+    }
+    JsonObject json = new JsonObject();
+    json.addProperty("corpid", corpId);
+    JsonArray array = new JsonArray();
+    for (Integer type : openidTypes) {
+      if (type != null) {
+        array.add(new JsonPrimitive(type));
+      }
+    }
+    if (array.size() == 0) {
+      throw new IllegalArgumentException("openidTypes 不能为空");
+    }
+    json.add("openid_type", array);
+    String responseContent = mainService.post(buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION),
+      json.toString(), true);
+    return WxCpBaseResp.fromJson(responseContent);
+  }
 
 }
