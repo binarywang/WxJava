@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api.impl;
 
+import java.util.Collections;
 import java.util.Map;
 import lombok.extern.slf4j.Slf4j;
 import com.binarywang.wxjava.store.api.BaseWxStoreMessageService;
@@ -36,11 +37,20 @@ import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
 import com.binarywang.wxjava.store.bean.message.supplier.SupplierItemMessage;
 import com.binarywang.wxjava.store.bean.message.vip.ExchangeInfoMessage;
 import com.binarywang.wxjava.store.bean.message.vip.UserInfoMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUnuseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserAutoAddMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetReply;
 import com.binarywang.wxjava.store.bean.message.voucher.VoucherMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouter;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouterRule;
 import com.binarywang.wxjava.store.message.rule.HandlerConsumer;
+import com.binarywang.wxjava.store.message.rule.WxStoreMessageHandler;
 import me.chanjar.weixin.common.session.WxSessionManager;
 
 import static com.binarywang.wxjava.store.constant.MessageEventConstants.*;
@@ -156,6 +166,12 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
     this.addRule(GuaranteeMessage.class, GUARANTEE_UPDATE, this::guaranteeUpdate);
     /* 电子面单物流轨迹推送通知 */
     this.addRule(EwaybillPushPathMessage.class, EWAYBILL_PUSH_PATH, this::ewaybillPushPath);
+    /* 小程序会员静默关联与下单权益回调 */
+    this.addSyncReplyRule(VipUserInfoGetMessage.class, VIP_USER_INFO_GET, this::vipUserInfoGet);
+    this.addRule(VipUserAutoAddMessage.class, VIP_USER_AUTO_ADD, this::vipUserAutoAdd);
+    this.addSyncReplyRule(VipGenOrderInfoInitMessage.class, GEN_ORDER_INFO_INIT, this::genOrderInfoInit);
+    this.addSyncReplyRule(VipOrderUseDiscountMessage.class, ORDER_USE_VIP_DISCOUNT, this::orderUseVipDiscount);
+    this.addRule(VipOrderUnuseDiscountMessage.class, ORDER_UNUSE_VIP_DISCOUNT, this::orderUnuseVipDiscount);
   }
 
   /**
@@ -181,6 +197,23 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
   protected <T extends WxStoreMessage> void addRule(Class<T> clazz, String event,
     HandlerConsumer<T, String, String, Map<String, Object>, WxSessionManager> consumer) {
     this.addRule(clazz, event, true, consumer);
+  }
+
+  /**
+   * 添加同步返回结果的消息回调规则.
+   *
+   * @param clazz   消息类型
+   * @param event   事件类型
+   * @param handler 同步处理器
+   * @param <T>     消息类型
+   */
+  protected <T extends WxStoreMessage> void addSyncReplyRule(Class<T> clazz, String event,
+                                                             WxStoreMessageHandler<T> handler) {
+    WxStoreMessageRouterRule<T> rule = new WxStoreMessageRouterRule<>();
+    rule.setMessageClass(clazz).setEvent(event).setAsync(false);
+    rule.getHandlers().add(handler);
+    rule.setNext(true);
+    this.addRule(rule);
   }
 
   @Override
@@ -468,5 +501,56 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
   public void ewaybillPushPath(EwaybillPushPathMessage message, String content, String appId,
     Map<String, Object> context, WxSessionManager sessionManager) {
     log.info("电子面单物流轨迹推送, event={}", message.getEvent());
+  }
+
+  @Override
+  public VipUserInfoGetReply vipUserInfoGet(VipUserInfoGetMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("静默关联时获取小程序会员信息, event={}", message.getEvent());
+    VipUserInfoGetReply reply = new VipUserInfoGetReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    VipUserInfoGetReply.ReplyInfo info = new VipUserInfoGetReply.ReplyInfo();
+    info.setIsVip(false);
+    reply.setInfo(info);
+    return reply;
+  }
+
+  @Override
+  public void vipUserAutoAdd(VipUserAutoAddMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("用户静默关联小店会员通知, event={}", message.getEvent());
+  }
+
+  @Override
+  public VipGenOrderInfoInitReply genOrderInfoInit(VipGenOrderInfoInitMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("用户进入下单页获取初始会员权益, event={}", message.getEvent());
+    VipGenOrderInfoInitReply reply = new VipGenOrderInfoInitReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    VipGenOrderInfoInitReply.ReplyInfo info = new VipGenOrderInfoInitReply.ReplyInfo();
+    info.setVipDiscountedPrice(0L);
+    info.setProductInfos(Collections.emptyList());
+    info.setUnuseShopDiscount(0);
+    reply.setInfo(info);
+    return reply;
+  }
+
+  @Override
+  public VipOrderUseDiscountReply orderUseVipDiscount(VipOrderUseDiscountMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("用户下单使用会员权益确认, event={}", message.getEvent());
+    VipOrderUseDiscountReply reply = new VipOrderUseDiscountReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    reply.setResult(2);
+    return reply;
+  }
+
+  @Override
+  public void orderUnuseVipDiscount(VipOrderUnuseDiscountMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("用户取消使用会员权益, event={}", message.getEvent());
   }
 }

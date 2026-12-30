@@ -6,6 +6,14 @@ import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuTimingOnSaleMessage;
 import com.binarywang.wxjava.store.bean.message.store.HeadImgUpdateMessage;
 import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUnuseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserAutoAddMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetReply;
 import com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouter;
@@ -203,6 +211,180 @@ public class WxStoreMessageEventExtensionTest {
       Assert.assertNotNull(parsedXml);
       Assert.assertEquals(parsedXml.getWaybillInfo().getWaybillId(), "YT888");
       Assert.assertEquals(parsedXml.getWaybillInfo().getStatus(), Integer.valueOf(1));
+    } finally {
+      router.shutDownExecutorService();
+    }
+  }
+
+  @Test
+  public void testMiniProgramVipCallbacksAndSyncReplies() throws Exception {
+    WxStoreDefaultConfigImpl config = new WxStoreDefaultConfigImpl();
+    config.setMsgDataFormat("JSON");
+    WxStoreServiceImpl storeService = new WxStoreServiceImpl();
+    storeService.setConfig(config);
+
+    // 1. 验证默认实现的安全同步返回值（不允许未校验放行）
+    WxStoreMessageRouter defaultRouter = new WxStoreMessageRouter();
+    defaultRouter.setMessageDuplicateChecker(messageId -> false);
+    BaseWxStoreMessageServiceImpl defaultService = new BaseWxStoreMessageServiceImpl(defaultRouter) {
+    };
+    try {
+      String infoGetJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480011,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_vip_user_info_get\","
+        + "\"info\":{\"shop_appid\":\"shop_appid_1\"}}";
+      Object defaultInfoReply = defaultService.route(JsonUtils.decode(infoGetJson, WxStoreMessage.class),
+        infoGetJson, "wx_wxa_1", storeService);
+      Assert.assertTrue(defaultInfoReply instanceof VipUserInfoGetReply);
+      Assert.assertFalse(((VipUserInfoGetReply) defaultInfoReply).getInfo().getIsVip());
+
+      String useDiscountJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480013,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_order_use_vip_discount\","
+        + "\"order_info\":{\"shop_appid\":\"shop_appid_1\",\"order_session_id\":\"sess_1\",\"scene\":1,"
+        + "\"unique_id\":\"uniq_123\",\"price_info\":{\"product_price_before_vip_discount\":10000,"
+        + "\"vip_discounted_price\":1000,\"product_price_after_vip_discount\":9000}}}";
+      Object defaultUseReply = defaultService.route(JsonUtils.decode(useDiscountJson, WxStoreMessage.class),
+        useDiscountJson, "wx_wxa_1", storeService);
+      Assert.assertTrue(defaultUseReply instanceof VipOrderUseDiscountReply);
+      Assert.assertEquals(((VipOrderUseDiscountReply) defaultUseReply).getResult(), Integer.valueOf(2));
+    } finally {
+      defaultRouter.shutDownExecutorService();
+    }
+
+    // 2. 验证子类覆写同步返回与异步通知事件
+    WxStoreMessageRouter router = new WxStoreMessageRouter();
+    router.setMessageDuplicateChecker(messageId -> false);
+    CountDownLatch latch = new CountDownLatch(2);
+    AtomicReference<VipUserAutoAddMessage> autoAddRef = new AtomicReference<>();
+    AtomicReference<VipOrderUnuseDiscountMessage> unuseRef = new AtomicReference<>();
+    AtomicReference<VipGenOrderInfoInitMessage> initMsgRef = new AtomicReference<>();
+
+    BaseWxStoreMessageServiceImpl customService = new BaseWxStoreMessageServiceImpl(router) {
+      @Override
+      public VipUserInfoGetReply vipUserInfoGet(VipUserInfoGetMessage message, String content, String appId,
+                                                Map<String, Object> context, WxSessionManager sessionManager) {
+        VipUserInfoGetReply reply = new VipUserInfoGetReply();
+        reply.setErrcode(0);
+        reply.setErrmsg("ok");
+        VipUserInfoGetReply.ReplyInfo info = new VipUserInfoGetReply.ReplyInfo();
+        info.setIsVip(true);
+        info.setIdentity("Lv.1");
+        info.setOuterUserid("outer_u_001");
+        reply.setInfo(info);
+        return reply;
+      }
+
+      @Override
+      public void vipUserAutoAdd(VipUserAutoAddMessage message, String content, String appId,
+                                 Map<String, Object> context, WxSessionManager sessionManager) {
+        autoAddRef.set(message);
+        latch.countDown();
+      }
+
+      @Override
+      public VipGenOrderInfoInitReply genOrderInfoInit(VipGenOrderInfoInitMessage message, String content, String appId,
+                                                       Map<String, Object> context, WxSessionManager sessionManager) {
+        initMsgRef.set(message);
+        VipGenOrderInfoInitReply reply = new VipGenOrderInfoInitReply();
+        reply.setErrcode(0);
+        reply.setErrmsg("ok");
+        VipGenOrderInfoInitReply.ReplyInfo info = new VipGenOrderInfoInitReply.ReplyInfo();
+        info.setVipDiscountedPrice(100L);
+        VipGenOrderInfoInitReply.ReplyProductInfo pInfo = new VipGenOrderInfoInitReply.ReplyProductInfo();
+        pInfo.setProductId("12345");
+        pInfo.setSkuId("23456");
+        pInfo.setVipDiscountedPrice(100L);
+        info.setProductInfos(java.util.Collections.singletonList(pInfo));
+        info.setUnuseShopDiscount(0);
+        reply.setInfo(info);
+        return reply;
+      }
+
+      @Override
+      public VipOrderUseDiscountReply orderUseVipDiscount(VipOrderUseDiscountMessage message, String content,
+                                                          String appId, Map<String, Object> context,
+                                                          WxSessionManager sessionManager) {
+        VipOrderUseDiscountReply reply = new VipOrderUseDiscountReply();
+        reply.setErrcode(0);
+        reply.setErrmsg("ok");
+        reply.setResult(1);
+        return reply;
+      }
+
+      @Override
+      public void orderUnuseVipDiscount(VipOrderUnuseDiscountMessage message, String content, String appId,
+                                        Map<String, Object> context, WxSessionManager sessionManager) {
+        unuseRef.set(message);
+        latch.countDown();
+      }
+    };
+
+    try {
+      String infoGetJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480011,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_vip_user_info_get\","
+        + "\"info\":{\"shop_appid\":\"shop_appid_1\"}}";
+      VipUserInfoGetReply infoReply = (VipUserInfoGetReply) customService.route(
+        JsonUtils.decode(infoGetJson, WxStoreMessage.class), infoGetJson, "wx_wxa_1", storeService);
+      Assert.assertTrue(infoReply.getInfo().getIsVip());
+      Assert.assertEquals(infoReply.getInfo().getIdentity(), "Lv.1");
+      Assert.assertEquals(infoReply.getInfo().getOuterUserid(), "outer_u_001");
+      Assert.assertFalse(infoReply.toString().contains("outer_u_001"));
+      Assert.assertTrue(infoReply.toJson().contains("\"outer_userid\":\"outer_u_001\""));
+      Assert.assertTrue(infoReply.toXml().contains("<outer_userid>outer_u_001</outer_userid>"));
+
+      String initJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480012,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_gen_order_info_init\","
+        + "\"gen_order_info\":{\"shop_appid\":\"shop_appid_1\",\"order_session_id\":\"sess_1\",\"scene\":1,"
+        + "\"product_infos\":[{\"product_id\":\"1234567\",\"sku_id\":\"2345678\",\"sku_cnt\":1,\"sale_price\":10000,"
+        + "\"shop_discounted_price\":1000,\"order_product_coupon_info_list\":[{\"user_coupon_id\":\"cp_999\","
+        + "\"coupon_type\":1,\"discounted_price\":1000}]}],"
+        + "\"price_info\":{\"product_price_before_vip_discount\":9000,\"product_price\":10000,\"shop_discounted_price\":1000}}}";
+      VipGenOrderInfoInitReply initReply = (VipGenOrderInfoInitReply) customService.route(
+        JsonUtils.decode(initJson, WxStoreMessage.class), initJson, "wx_wxa_1", storeService);
+      Assert.assertEquals(initReply.getInfo().getVipDiscountedPrice(), Long.valueOf(100L));
+      Assert.assertEquals(initReply.getInfo().getProductInfos().get(0).getProductId(), "12345");
+      Assert.assertTrue(initReply.toXml().contains("<vip_discounted_price>100</vip_discounted_price>"));
+      Assert.assertEquals(initMsgRef.get().getGenOrderInfo().getProductInfos().get(0)
+        .getOrderProductCouponInfoList().get(0).getUserCouponId(), "cp_999");
+      Assert.assertFalse(initMsgRef.get().toString().contains("cp_999"));
+      Assert.assertFalse(initReply.toString().contains("12345"));
+
+      String useDiscountJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480013,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_order_use_vip_discount\","
+        + "\"order_info\":{\"shop_appid\":\"shop_appid_1\",\"order_session_id\":\"sess_1\",\"scene\":1,"
+        + "\"unique_id\":\"uniq_123\",\"price_info\":{\"product_price_before_vip_discount\":10000,"
+        + "\"vip_discounted_price\":1000,\"product_price_after_vip_discount\":9000}}}";
+      VipOrderUseDiscountReply useReply = (VipOrderUseDiscountReply) customService.route(
+        JsonUtils.decode(useDiscountJson, WxStoreMessage.class), useDiscountJson, "wx_wxa_1", storeService);
+      Assert.assertEquals(useReply.getResult(), Integer.valueOf(1));
+
+      String autoAddJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480014,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_vip_user_auto_add\","
+        + "\"info\":{\"shop_appid\":\"shop_appid_1\",\"outer_userid\":\"outer_u_001\",\"identity\":\"V1\",\"add_time\":1666673734}}";
+      String unuseJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oVipUserCustom\",\"CreateTime\":1662480015,"
+        + "\"MsgType\":\"event\",\"Event\":\"channels_ec_order_unuse_vip_discount\","
+        + "\"order_info\":{\"shop_appid\":\"shop_appid_1\",\"order_session_id\":\"sess_1\",\"unique_id\":\"uniq_123\"}}";
+
+      customService.route(JsonUtils.decode(autoAddJson, WxStoreMessage.class), autoAddJson, "wx_wxa_1", storeService);
+      customService.route(JsonUtils.decode(unuseJson, WxStoreMessage.class), unuseJson, "wx_wxa_1", storeService);
+      Assert.assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+      Assert.assertEquals(autoAddRef.get().getInfo().getOuterUserid(), "outer_u_001");
+      Assert.assertEquals(autoAddRef.get().getInfo().getAddTime(), Long.valueOf(1666673734L));
+      Assert.assertFalse(autoAddRef.get().toString().contains("outer_u_001"));
+
+      Assert.assertEquals(unuseRef.get().getOrderInfo().getUniqueId(), "uniq_123");
+      Assert.assertFalse(unuseRef.get().toString().contains("uniq_123"));
+
+      // XML 反序列化验证
+      String initXml = "<xml><ToUserName>gh_1</ToUserName><FromUserName>oXml</FromUserName><CreateTime>1</CreateTime>"
+        + "<MsgType>event</MsgType><Event>channels_ec_gen_order_info_init</Event>"
+        + "<gen_order_info><shop_appid>s1</shop_appid><order_session_id>os1</order_session_id><scene>2</scene>"
+        + "<product_infos><product_id>p1</product_id><sku_id>sk1</sku_id><sku_cnt>2</sku_cnt></product_infos>"
+        + "</gen_order_info></xml>";
+      VipGenOrderInfoInitMessage parsedInitXml = XmlUtils.decode(initXml, VipGenOrderInfoInitMessage.class);
+      Assert.assertNotNull(parsedInitXml);
+      Assert.assertEquals(parsedInitXml.getGenOrderInfo().getScene(), Integer.valueOf(2));
+      Assert.assertEquals(parsedInitXml.getGenOrderInfo().getProductInfos().get(0).getSkuId(), "sk1");
     } finally {
       router.shutDownExecutorService();
     }

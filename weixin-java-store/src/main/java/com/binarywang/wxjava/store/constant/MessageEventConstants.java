@@ -111,4 +111,16 @@ public interface MessageEventConstants {
     String GUARANTEE_UPDATE = "channels_ec_guarantee_update";
     /** 电子面单物流轨迹推送通知 */
     String EWAYBILL_PUSH_PATH = "ewaybill_push_path";
+
+    // 小程序会员关联与下单权益回调
+    /** 静默关联时获取小程序会员信息 */
+    String VIP_USER_INFO_GET = "channels_ec_vip_user_info_get";
+    /** 用户静默关联小店会员通知 */
+    String VIP_USER_AUTO_ADD = "channels_ec_vip_user_auto_add";
+    /** 用户进入下单页获取初始会员权益 */
+    String GEN_ORDER_INFO_INIT = "channels_ec_gen_order_info_init";
+    /** 用户下单使用会员权益 */
+    String ORDER_USE_VIP_DISCOUNT = "channels_ec_order_use_vip_discount";
+    /** 用户取消使用会员权益 */
+    String ORDER_UNUSE_VIP_DISCOUNT = "channels_ec_order_unuse_vip_discount";
 }

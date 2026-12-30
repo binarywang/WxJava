@@ -1,5 +1,6 @@
 package com.binarywang.wxjava.store.api;
 
+import java.util.Collections;
 import java.util.Map;
 import com.binarywang.wxjava.store.bean.message.after.AfterSaleMessage;
 import com.binarywang.wxjava.store.bean.message.after.ComplaintMessage;
@@ -32,6 +33,14 @@ import com.binarywang.wxjava.store.bean.message.store.StoreStatusChangeMessage;
 import com.binarywang.wxjava.store.bean.message.supplier.SupplierItemMessage;
 import com.binarywang.wxjava.store.bean.message.vip.ExchangeInfoMessage;
 import com.binarywang.wxjava.store.bean.message.vip.UserInfoMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipGenOrderInfoInitReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUnuseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipOrderUseDiscountReply;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserAutoAddMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetMessage;
+import com.binarywang.wxjava.store.bean.message.vip.VipUserInfoGetReply;
 import com.binarywang.wxjava.store.bean.message.voucher.VoucherMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouterRule;
@@ -620,5 +629,99 @@ public interface BaseWxStoreMessageService {
    */
   default void ewaybillPushPath(EwaybillPushPathMessage message, final String content, final String appId,
                                 final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/wxa_callback/channels_ec_vip_user_info_get.html">静默关联时获取小程序会员信息</a>（channels_ec_vip_user_info_get）.
+   * <p>默认安全返回 {@code is_vip=false}，业务方需覆写并返回实时会员身份信息。</p>
+   *
+   * @param message        获取小程序会员信息回调消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   * @return 同步响应对象（JSON/XML 格式取决于服务配置）
+   */
+  default VipUserInfoGetReply vipUserInfoGet(VipUserInfoGetMessage message, final String content, final String appId,
+                                             final Map<String, Object> context, final WxSessionManager sessionManager) {
+    VipUserInfoGetReply reply = new VipUserInfoGetReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    VipUserInfoGetReply.ReplyInfo info = new VipUserInfoGetReply.ReplyInfo();
+    info.setIsVip(false);
+    reply.setInfo(info);
+    return reply;
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/wxa_callback/channels_ec_vip_user_auto_add.html">用户静默关联小店会员通知</a>（channels_ec_vip_user_auto_add）.
+   *
+   * @param message        静默关联小店会员消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void vipUserAutoAdd(VipUserAutoAddMessage message, final String content, final String appId,
+                              final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/wxa_callback/channels_ec_gen_order_info_init.html">用户进入下单页获取初始会员权益</a>（channels_ec_gen_order_info_init）.
+   * <p>默认返回 0 优惠，业务方需覆写并计算实际会员优惠金额。</p>
+   *
+   * @param message        下单页获取初始会员权益消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   * @return 同步响应对象
+   */
+  default VipGenOrderInfoInitReply genOrderInfoInit(VipGenOrderInfoInitMessage message, final String content,
+                                                    final String appId, final Map<String, Object> context,
+                                                    final WxSessionManager sessionManager) {
+    VipGenOrderInfoInitReply reply = new VipGenOrderInfoInitReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    VipGenOrderInfoInitReply.ReplyInfo info = new VipGenOrderInfoInitReply.ReplyInfo();
+    info.setVipDiscountedPrice(0L);
+    info.setProductInfos(Collections.emptyList());
+    info.setUnuseShopDiscount(0);
+    reply.setInfo(info);
+    return reply;
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/wxa_callback/channels_ec_order_use_vip_discount.html">用户下单使用会员权益</a>（channels_ec_order_use_vip_discount）.
+   * <p>重要提醒：业务方必须在提交订单时对券可用性及会员优惠金额做二次核验后才能返回 {@code result=1}；默认返回 {@code result=2}（不允许下单）以防止未校验放行。</p>
+   *
+   * @param message        下单使用会员权益消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   * @return 同步响应对象
+   */
+  default VipOrderUseDiscountReply orderUseVipDiscount(VipOrderUseDiscountMessage message, final String content,
+                                                       final String appId, final Map<String, Object> context,
+                                                       final WxSessionManager sessionManager) {
+    VipOrderUseDiscountReply reply = new VipOrderUseDiscountReply();
+    reply.setErrcode(0);
+    reply.setErrmsg("ok");
+    reply.setResult(2);
+    return reply;
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/wxa_callback/channels_ec_order_unuse_vip_discount.html">用户取消使用会员权益</a>（channels_ec_order_unuse_vip_discount）.
+   *
+   * @param message        取消使用会员权益消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void orderUnuseVipDiscount(VipOrderUnuseDiscountMessage message, final String content, final String appId,
+                                     final Map<String, Object> context, final WxSessionManager sessionManager) {
   }
 }
