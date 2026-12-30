@@ -84,6 +84,11 @@ public class WxCpTpConsts {
     public static final String CHANGE_ORDER = "change_order";
 
     /**
+     * 取消订单通知.
+     */
+    public static final String CANCEL_ORDER = "cancel_order";
+
+    /**
      * 支付成功通知
      */
     public static final String PAY_FOR_APP_SUCCESS = "pay_for_app_success";

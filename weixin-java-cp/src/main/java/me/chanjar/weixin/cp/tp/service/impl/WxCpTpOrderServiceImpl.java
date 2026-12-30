@@ -3,15 +3,34 @@ package me.chanjar.weixin.cp.tp.service.impl;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderDetails;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderListGetResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolCloseOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolInvoiceListRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolInvoiceListResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolMarkInvoiceStatusRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOpenOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOpenOrderResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOrderDetailRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOrderDetailResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOrderListRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolOrderListResult;
 import me.chanjar.weixin.cp.tp.service.WxCpTpOrderService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpService;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Date;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_ORDER;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_ORDER_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_CLOSE_ORDER;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_GET_INVOICE_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_GET_ORDER_DETAIL;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_GET_ORDER_LIST;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_MARK_INVOICE_STATUS;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_OPEN_ORDER;
 
 /**
  * 应用版本付费订单相关接口实现
@@ -66,5 +85,72 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
     jsonObject.addProperty("test_mode", testMode);
     String result = this.mainService.post(url, jsonObject.toString());
     return WxCpTpOrderListGetResult.fromJson(result);
+  }
+
+  private String buildProviderUrl(String path) throws WxErrorException {
+    String token = this.mainService.getWxCpProviderToken();
+    return this.mainService.getWxCpTpConfigStorage().getApiUrl(path)
+      + "?provider_access_token=" + (token == null ? "" : SensitiveRequestUtils.encodeQueryValue(token));
+  }
+
+  @Override
+  public WxCpTpPaytoolOpenOrderResult openPaytoolOrder(WxCpTpPaytoolOpenOrderRequest request) throws WxErrorException {
+    if (request == null || request.getBusinessType() == null || request.getPayType() == null
+      || request.getProductList() == null || StringUtils.isBlank(request.getNonceStr())
+      || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
+      throw new IllegalArgumentException("创建收款订单必填参数不能为空");
+    }
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_OPEN_ORDER), request.toJson(), true);
+    return WxCpTpPaytoolOpenOrderResult.fromJson(result);
+  }
+
+  @Override
+  public WxCpBaseResp closePaytoolOrder(WxCpTpPaytoolCloseOrderRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getOrderId())
+      || StringUtils.isBlank(request.getNonceStr())
+      || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
+      throw new IllegalArgumentException("取消收款订单必填参数不能为空");
+    }
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_CLOSE_ORDER), request.toJson(), true);
+    return WxCpBaseResp.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpPaytoolOrderListResult getPaytoolOrderList(WxCpTpPaytoolOrderListRequest request) throws WxErrorException {
+    if (request == null || request.getLimit() == null || StringUtils.isBlank(request.getNonceStr())
+      || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
+      throw new IllegalArgumentException("获取收款订单列表必填参数不能为空");
+    }
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_LIST), request.toJson(), true);
+    return WxCpTpPaytoolOrderListResult.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpPaytoolOrderDetailResult getPaytoolOrderDetail(WxCpTpPaytoolOrderDetailRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getOrderId())
+      || StringUtils.isBlank(request.getNonceStr())
+      || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
+      throw new IllegalArgumentException("获取收款订单详情必填参数不能为空");
+    }
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_DETAIL), request.toJson(), true);
+    return WxCpTpPaytoolOrderDetailResult.fromJson(result);
+  }
+
+  @Override
+  public WxCpTpPaytoolInvoiceListResult getPaytoolInvoiceList(WxCpTpPaytoolInvoiceListRequest request) throws WxErrorException {
+    WxCpTpPaytoolInvoiceListRequest body = request == null ? new WxCpTpPaytoolInvoiceListRequest() : request;
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_INVOICE_LIST), body.toJson(), true);
+    return WxCpTpPaytoolInvoiceListResult.fromJson(result);
+  }
+
+  @Override
+  public WxCpBaseResp markPaytoolInvoiceStatus(WxCpTpPaytoolMarkInvoiceStatusRequest request) throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getOrderId())
+      || StringUtils.isBlank(request.getOperUserId())
+      || request.getInvoiceStatus() == null || StringUtils.isBlank(request.getInvoiceNote())) {
+      throw new IllegalArgumentException("标记开票状态必填参数不能为空");
+    }
+    String result = this.mainService.post(buildProviderUrl(PAYTOOL_MARK_INVOICE_STATUS), request.toJson(), true);
+    return WxCpBaseResp.fromJson(result);
   }
 }

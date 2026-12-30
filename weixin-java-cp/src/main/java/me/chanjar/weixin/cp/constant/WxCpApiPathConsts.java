@@ -1647,6 +1647,36 @@ public interface WxCpApiPathConsts {
     String GET_AGENT_PERMISSIONS = "/cgi-bin/agent/get_permissions";
 
     /**
+     * 收银台创建收款订单.
+     */
+    String PAYTOOL_OPEN_ORDER = "/cgi-bin/paytool/open_order";
+
+    /**
+     * 收银台取消收款订单.
+     */
+    String PAYTOOL_CLOSE_ORDER = "/cgi-bin/paytool/close_order";
+
+    /**
+     * 收银台获取收款订单列表.
+     */
+    String PAYTOOL_GET_ORDER_LIST = "/cgi-bin/paytool/get_order_list";
+
+    /**
+     * 收银台获取收款订单详情.
+     */
+    String PAYTOOL_GET_ORDER_DETAIL = "/cgi-bin/paytool/get_order_detail";
+
+    /**
+     * 收银台获取发票列表.
+     */
+    String PAYTOOL_GET_INVOICE_LIST = "/cgi-bin/paytool/get_invoice_list";
+
+    /**
+     * 收银台标记开票状态.
+     */
+    String PAYTOOL_MARK_INVOICE_STATUS = "/cgi-bin/paytool/mark_invoice_status";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";
