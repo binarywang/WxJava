@@ -3,6 +3,8 @@ package com.github.binarywang.wxpay.service.impl;
 import com.github.binarywang.wxpay.bean.WxPayApiData;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillRequest;
 import com.github.binarywang.wxpay.bean.ecommerce.FundBillResult;
+import com.github.binarywang.wxpay.bean.request.WxPayApplyAbnormalRefundV3Request;
+import com.github.binarywang.wxpay.bean.result.WxPayRefundV3Result;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.AiPayService;
 import com.github.binarywang.wxpay.service.BrandApplymentService;
@@ -399,5 +401,15 @@ public class WxPayServiceJoddHttpImpl extends BaseWxPayServiceImpl {
   @Override
   public MobilePlusService getMobilePlusService() {
     throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 高速手机+免密支付，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public WxPayRefundV3Result applyAbnormalRefundV3(WxPayApplyAbnormalRefundV3Request request) {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 发起异常退款，请使用 ApacheHttp 或 HttpComponents 客户端");
+  }
+
+  @Override
+  public WxPayRefundV3Result applyAbnormalRefundV3(String refundId, WxPayApplyAbnormalRefundV3Request request) {
+    throw new UnsupportedOperationException("Jodd 客户端不支持 APIv3 发起异常退款，请使用 ApacheHttp 或 HttpComponents 客户端");
   }
 }

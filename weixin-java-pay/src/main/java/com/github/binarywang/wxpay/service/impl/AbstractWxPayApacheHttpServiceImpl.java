@@ -575,6 +575,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     if (url.contains("/v3/vehicle/")) {
       return "[vehicle-parking]";
     }
+    if (url.contains("/v3/refund/domestic/refunds/") && url.contains("/apply-abnormal-refund")) {
+      return "[domestic-abnormal-refund]";
+    }
     if (url.contains("/apply-abnormal-refund")) {
       return "[ecommerce-abnormal-refund]";
     }

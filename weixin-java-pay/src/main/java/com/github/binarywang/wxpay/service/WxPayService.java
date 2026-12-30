@@ -998,6 +998,40 @@ public interface WxPayService {
 
   /**
    * <pre>
+   * 微信支付 APIv3 - 发起异常退款.
+   * 当原路退回银行卡失败导致退款状态为 ABNORMAL（退款异常）时，可调用此接口将款项退到用户指定的其他银行卡或退至交易商户银行账户。
+   * 详见 <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791864">发起异常退款</a>
+   * 接口地址：https://api.mch.weixin.qq.com/v3/refund/domestic/refunds/{refund_id}/apply-abnormal-refund
+   * </pre>
+   *
+   * @param request 请求对象（需包含 refundId）
+   * @return 退款操作结果
+   * @throws WxPayException 微信支付接口、加密或校验异常
+   */
+  default WxPayRefundV3Result applyAbnormalRefundV3(WxPayApplyAbnormalRefundV3Request request) throws WxPayException {
+    throw new UnsupportedOperationException("当前 WxPayService 实现暂不支持 applyAbnormalRefundV3");
+  }
+
+  /**
+   * <pre>
+   * 微信支付 APIv3 - 发起异常退款.
+   * 当原路退回银行卡失败导致退款状态为 ABNORMAL（退款异常）时，可调用此接口将款项退到用户指定的其他银行卡或退至交易商户银行账户。
+   * 详见 <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791864">发起异常退款</a>
+   * 接口地址：https://api.mch.weixin.qq.com/v3/refund/domestic/refunds/{refund_id}/apply-abnormal-refund
+   * </pre>
+   *
+   * @param refundId 微信支付退款单号
+   * @param request  请求对象
+   * @return 退款操作结果
+   * @throws WxPayException 微信支付接口、加密或校验异常
+   */
+  default WxPayRefundV3Result applyAbnormalRefundV3(String refundId, WxPayApplyAbnormalRefundV3Request request)
+    throws WxPayException {
+    throw new UnsupportedOperationException("当前 WxPayService 实现暂不支持 applyAbnormalRefundV3");
+  }
+
+  /**
+   * <pre>
    * 微信支付-查询退款.
    * 应用场景：
    *  提交退款申请后，通过调用该接口查询退款状态。退款有一定延时，用零钱支付的退款20分钟内到账，

@@ -25,7 +25,9 @@ import com.github.binarywang.wxpay.service.*;
 import com.github.binarywang.wxpay.util.SignUtils;
 import com.github.binarywang.wxpay.util.XmlConfig;
 import com.github.binarywang.wxpay.util.ZipUtils;
+import com.github.binarywang.wxpay.v3.auth.Verifier;
 import com.github.binarywang.wxpay.v3.util.AesUtils;
+import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.Maps;
@@ -46,11 +48,14 @@ import org.apache.http.entity.ContentType;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.GeneralSecurityException;
+import java.security.cert.X509Certificate;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.zip.ZipException;
@@ -495,6 +500,58 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     }
     String url = String.format("%s/v3/refund/domestic/refunds", this.getPayBaseUrl());
     String response = this.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    return GSON.fromJson(response, WxPayRefundV3Result.class);
+  }
+
+  @Override
+  public WxPayRefundV3Result applyAbnormalRefundV3(WxPayApplyAbnormalRefundV3Request request) throws WxPayException {
+    return applyAbnormalRefundV3(request == null ? null : request.getRefundId(), request);
+  }
+
+  @Override
+  public WxPayRefundV3Result applyAbnormalRefundV3(String refundId, WxPayApplyAbnormalRefundV3Request request)
+    throws WxPayException {
+    if (StringUtils.isBlank(refundId) || refundId.length() > 32 || ".".equals(refundId) || "..".equals(refundId)) {
+      throw new WxPayException("refundId不能为空且长度不能超过32");
+    }
+    if (request == null || StringUtils.isAnyBlank(request.getOutRefundNo(), request.getType())) {
+      throw new WxPayException("发起异常退款必填参数不能为空");
+    }
+    if (!StringUtils.equalsAny(request.getType(), "USER_BANK_CARD", "MERCHANT_BANK_CARD")) {
+      throw new WxPayException("不支持的异常退款处理方式: " + request.getType());
+    }
+    if ("USER_BANK_CARD".equals(request.getType()) && StringUtils.isAnyBlank(
+      request.getBankType(), request.getBankAccount(), request.getRealName())) {
+      throw new WxPayException("退款到用户银行卡时 bankType、bankAccount 和 realName 不能为空");
+    }
+    WxPayApplyAbnormalRefundV3Request payload = WxPayApplyAbnormalRefundV3Request.newBuilder()
+      .outRefundNo(request.getOutRefundNo())
+      .type(request.getType())
+      .bankType(StringUtils.trimToNull(request.getBankType()))
+      .bankAccount(StringUtils.trimToNull(request.getBankAccount()))
+      .realName(StringUtils.trimToNull(request.getRealName()))
+      .build();
+    boolean hasSensitiveFields = payload.getBankAccount() != null || payload.getRealName() != null;
+    if (hasSensitiveFields) {
+      Verifier verifier = this.getConfig().getVerifier();
+      X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+      if (certificate == null) {
+        throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+      }
+      RsaCryptoUtil.encryptFields(payload, certificate);
+    }
+    String encodedRefundId;
+    try {
+      encodedRefundId = URLEncoder.encode(refundId, StandardCharsets.UTF_8.name()).replace("+", "%20");
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+    String url = String.format("%s/v3/refund/domestic/refunds/%s/apply-abnormal-refund",
+      this.getPayBaseUrl(), encodedRefundId);
+    String body = GSON.toJson(payload);
+    String response = hasSensitiveFields
+      ? this.postV3WithWechatpaySerial(url, body)
+      : this.postV3(url, body);
     return GSON.fromJson(response, WxPayRefundV3Result.class);
   }
 
