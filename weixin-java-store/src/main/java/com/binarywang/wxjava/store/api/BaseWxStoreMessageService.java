@@ -12,6 +12,8 @@ import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
 import com.binarywang.wxjava.store.bean.message.fund.AccountNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.QrNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.WithdrawNotifyMessage;
+import com.binarywang.wxjava.store.bean.message.kf.CommKfMsgEventMessage;
+import com.binarywang.wxjava.store.bean.message.kf.PlatformKfTicketMessage;
 import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderCancelMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderConfirmMessage;
@@ -723,5 +725,44 @@ public interface BaseWxStoreMessageService {
    */
   default void orderUnuseVipDiscount(VipOrderUnuseDiscountMessage message, final String content, final String appId,
                                      final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/platformkf/ec_platform_kf_create_mch_ticket.html">工单创建通知</a>（ec_platform_kf_create_mch_ticket）.
+   *
+   * @param message        工单创建通知消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void platformKfCreateMchTicket(PlatformKfTicketMessage message, final String content, final String appId,
+                                         final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/platformkf/ec_platform_kf_ticket_timeout.html">工单超时通知</a>（ec_platform_kf_ticket_timeout）.
+   *
+   * @param message        工单超时通知消息
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void platformKfTicketTimeout(PlatformKfTicketMessage message, final String content, final String appId,
+                                       final Map<String, Object> context, final WxSessionManager sessionManager) {
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/notify/kf_callback/kf_msg_event.html">客服消息事件</a>（commkf_send_msg_to_kf）.
+   *
+   * @param message        客服消息事件
+   * @param content        消息原始内容
+   * @param appId          appId
+   * @param context        上下文
+   * @param sessionManager session管理器
+   */
+  default void commKfSendMsgToKf(CommKfMsgEventMessage message, final String content, final String appId,
+                                 final Map<String, Object> context, final WxSessionManager sessionManager) {
   }
 }

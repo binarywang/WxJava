@@ -123,4 +123,12 @@ public interface MessageEventConstants {
     String ORDER_USE_VIP_DISCOUNT = "channels_ec_order_use_vip_discount";
     /** 用户取消使用会员权益 */
     String ORDER_UNUSE_VIP_DISCOUNT = "channels_ec_order_unuse_vip_discount";
+
+    // 客诉工单与商家客服消息
+    /** 客诉工单创建通知 */
+    String PLATFORM_KF_CREATE_MCH_TICKET = "ec_platform_kf_create_mch_ticket";
+    /** 客诉工单超时通知 */
+    String PLATFORM_KF_TICKET_TIMEOUT = "ec_platform_kf_ticket_timeout";
+    /** 商家客服消息事件 */
+    String COMMKF_SEND_MSG_TO_KF = "commkf_send_msg_to_kf";
 }

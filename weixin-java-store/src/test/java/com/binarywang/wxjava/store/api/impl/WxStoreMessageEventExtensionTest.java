@@ -2,6 +2,8 @@ package com.binarywang.wxjava.store.api.impl;
 
 import com.binarywang.wxjava.store.bean.message.after.GuaranteeMessage;
 import com.binarywang.wxjava.store.bean.message.common.ApiDiffMessage;
+import com.binarywang.wxjava.store.bean.message.kf.CommKfMsgEventMessage;
+import com.binarywang.wxjava.store.bean.message.kf.PlatformKfTicketMessage;
 import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuTimingOnSaleMessage;
 import com.binarywang.wxjava.store.bean.message.store.HeadImgUpdateMessage;
@@ -385,6 +387,111 @@ public class WxStoreMessageEventExtensionTest {
       Assert.assertNotNull(parsedInitXml);
       Assert.assertEquals(parsedInitXml.getGenOrderInfo().getScene(), Integer.valueOf(2));
       Assert.assertEquals(parsedInitXml.getGenOrderInfo().getProductInfos().get(0).getSkuId(), "sk1");
+    } finally {
+      router.shutDownExecutorService();
+    }
+  }
+
+  @Test
+  public void testPlatformKfTicketAndCommKfMsgEvents() throws Exception {
+    WxStoreDefaultConfigImpl config = new WxStoreDefaultConfigImpl();
+    config.setMsgDataFormat("JSON");
+    WxStoreServiceImpl storeService = new WxStoreServiceImpl();
+    storeService.setConfig(config);
+
+    WxStoreMessageRouter router = new WxStoreMessageRouter();
+    router.setMessageDuplicateChecker(messageId -> false);
+    CountDownLatch latch = new CountDownLatch(3);
+    AtomicReference<PlatformKfTicketMessage> createTicketRef = new AtomicReference<>();
+    AtomicReference<PlatformKfTicketMessage> timeoutTicketRef = new AtomicReference<>();
+    AtomicReference<CommKfMsgEventMessage> kfMsgRef = new AtomicReference<>();
+
+    BaseWxStoreMessageServiceImpl msgService = new BaseWxStoreMessageServiceImpl(router) {
+      @Override
+      public void platformKfCreateMchTicket(PlatformKfTicketMessage message, String content, String appId,
+                                            Map<String, Object> context, WxSessionManager sessionManager) {
+        createTicketRef.set(message);
+        latch.countDown();
+      }
+
+      @Override
+      public void platformKfTicketTimeout(PlatformKfTicketMessage message, String content, String appId,
+                                          Map<String, Object> context, WxSessionManager sessionManager) {
+        timeoutTicketRef.set(message);
+        latch.countDown();
+      }
+
+      @Override
+      public void commKfSendMsgToKf(CommKfMsgEventMessage message, String content, String appId,
+                                    Map<String, Object> context, WxSessionManager sessionManager) {
+        kfMsgRef.set(message);
+        latch.countDown();
+      }
+    };
+
+    try {
+      String createTicketJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oKfUser\",\"CreateTime\":1662480000,"
+        + "\"MsgType\":\"event\",\"Event\":\"ec_platform_kf_create_mch_ticket\","
+        + "\"request_data\":{\"ticket_id\":\"T1001\"}}";
+
+      String timeoutTicketJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oKfUser\",\"CreateTime\":1662480001,"
+        + "\"MsgType\":\"event\",\"Event\":\"ec_platform_kf_ticket_timeout\","
+        + "\"request_data\":{\"ticket_id\":\"T1002\"}}";
+
+      String kfMsgJson = "{\"ToUserName\":\"gh_1\",\"FromUserName\":\"oKfCustomer\",\"CreateTime\":1756000000,"
+        + "\"MsgType\":\"event\",\"Event\":\"commkf_send_msg_to_kf\","
+        + "\"msg_id\":\"10086\",\"msg_type\":{\"reference\":{}},\"msg_event\":{\"EVENT_TYPE_SEND_MSG\":{}},"
+        + "\"union_id\":\"u_secret_union_1\",\"text\":{\"content\":\"测试消息123\"},"
+        + "\"reference\":{\"content\":\"回复这个问题\",\"ref_msg\":{\"msg_id\":\"10085\",\"msg_type\":1,"
+        + "\"content\":\"上一条内容\",\"from_name\":\"昵称A\"}},"
+        + "\"evaluate_result\":{\"value\":3,\"reason_list\":[\"响应快\"],\"room_id\":555,\"msg_id\":666,\"evaluate_time\":1756000010},"
+        + "\"video\":{\"play_length\":24,\"cos_url\":\"https://cos/v?encrypted_param=secret\",\"ld_img_url\":\"https://cos/img\"},"
+        + "\"product_share\":{\"product_id\":\"100001\"},\"order_share\":{\"order_id\":\"37265222601\"},"
+        + "\"voice\":{\"translated_msg\":\"语音转文字\",\"play_length\":2287,\"translation_succ\":true}}";
+
+      msgService.route(JsonUtils.decode(createTicketJson, WxStoreMessage.class), createTicketJson, "wx_shop_1", storeService);
+      msgService.route(JsonUtils.decode(timeoutTicketJson, WxStoreMessage.class), timeoutTicketJson, "wx_shop_1", storeService);
+      msgService.route(JsonUtils.decode(kfMsgJson, WxStoreMessage.class), kfMsgJson, "wx_shop_1", storeService);
+
+      Assert.assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+      Assert.assertEquals(createTicketRef.get().getRequestData().getTicketId(), "T1001");
+      Assert.assertFalse(createTicketRef.get().toString().contains("oKfUser"));
+      Assert.assertEquals(timeoutTicketRef.get().getRequestData().getTicketId(), "T1002");
+
+      CommKfMsgEventMessage kf = kfMsgRef.get();
+      Assert.assertEquals(kf.getKfMsgId(), "10086");
+      Assert.assertNotNull(kf.getMsgTypeInfo().getReference());
+      Assert.assertNotNull(kf.getMsgEventInfo().getEventTypeSendMsg());
+      Assert.assertEquals(kf.getUnionId(), "u_secret_union_1");
+      Assert.assertEquals(kf.getText().getContent(), "测试消息123");
+      Assert.assertEquals(kf.getReference().getRefMsg().getMsgId(), "10085");
+      Assert.assertEquals(kf.getReference().getRefMsg().getFromName(), "昵称A");
+      Assert.assertEquals(kf.getEvaluateResult().getValue(), Integer.valueOf(3));
+      Assert.assertEquals(kf.getEvaluateResult().getReasonList(), java.util.Collections.singletonList("响应快"));
+      Assert.assertEquals(kf.getVideo().getPlayLength(), Long.valueOf(24L));
+      Assert.assertEquals(kf.getProductShare().getProductId(), "100001");
+      Assert.assertEquals(kf.getOrderShare().getOrderId(), "37265222601");
+      Assert.assertEquals(kf.getVoice().getTranslatedMsg(), "语音转文字");
+      Assert.assertTrue(kf.getVoice().getTranslationSucc());
+
+      Assert.assertFalse(kf.toString().contains("u_secret_union_1"));
+      Assert.assertFalse(kf.toString().contains("oKfCustomer"));
+      Assert.assertFalse(kf.toString().contains("测试消息123"));
+      Assert.assertFalse(kf.toString().contains("encrypted_param=secret"));
+      Assert.assertFalse(kf.toString().contains("37265222601"));
+
+      String kfXml = "<xml><ToUserName>gh_1</ToUserName><FromUserName>oXml</FromUserName><CreateTime>1</CreateTime>"
+        + "<MsgType>event</MsgType><Event>commkf_send_msg_to_kf</Event><msg_id>2001</msg_id>"
+        + "<union_id>u_xml</union_id><image><cos_url>https://cos/i</cos_url></image>"
+        + "<file><cos_url>https://cos/f</cos_url></file>"
+        + "<evaluate_result><value>2</value><reason_list>原因1</reason_list><room_id>10</room_id></evaluate_result></xml>";
+      CommKfMsgEventMessage parsedKfXml = XmlUtils.decode(kfXml, CommKfMsgEventMessage.class);
+      Assert.assertNotNull(parsedKfXml);
+      Assert.assertEquals(parsedKfXml.getKfMsgId(), "2001");
+      Assert.assertEquals(parsedKfXml.getImage().getCosUrl(), "https://cos/i");
+      Assert.assertEquals(parsedKfXml.getFile().getCosUrl(), "https://cos/f");
+      Assert.assertEquals(parsedKfXml.getEvaluateResult().getReasonList(), java.util.Collections.singletonList("原因1"));
     } finally {
       router.shutDownExecutorService();
     }

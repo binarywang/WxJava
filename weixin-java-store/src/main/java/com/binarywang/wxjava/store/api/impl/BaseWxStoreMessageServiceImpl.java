@@ -15,6 +15,8 @@ import com.binarywang.wxjava.store.bean.message.coupon.UserCouponExpireMessage;
 import com.binarywang.wxjava.store.bean.message.fund.AccountNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.QrNotifyMessage;
 import com.binarywang.wxjava.store.bean.message.fund.WithdrawNotifyMessage;
+import com.binarywang.wxjava.store.bean.message.kf.CommKfMsgEventMessage;
+import com.binarywang.wxjava.store.bean.message.kf.PlatformKfTicketMessage;
 import com.binarywang.wxjava.store.bean.message.order.EwaybillPushPathMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderCancelMessage;
 import com.binarywang.wxjava.store.bean.message.order.OrderConfirmMessage;
@@ -172,6 +174,10 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
     this.addSyncReplyRule(VipGenOrderInfoInitMessage.class, GEN_ORDER_INFO_INIT, this::genOrderInfoInit);
     this.addSyncReplyRule(VipOrderUseDiscountMessage.class, ORDER_USE_VIP_DISCOUNT, this::orderUseVipDiscount);
     this.addRule(VipOrderUnuseDiscountMessage.class, ORDER_UNUSE_VIP_DISCOUNT, this::orderUnuseVipDiscount);
+    /* 客诉工单与商家客服消息 */
+    this.addRule(PlatformKfTicketMessage.class, PLATFORM_KF_CREATE_MCH_TICKET, this::platformKfCreateMchTicket);
+    this.addRule(PlatformKfTicketMessage.class, PLATFORM_KF_TICKET_TIMEOUT, this::platformKfTicketTimeout);
+    this.addRule(CommKfMsgEventMessage.class, COMMKF_SEND_MSG_TO_KF, this::commKfSendMsgToKf);
   }
 
   /**
@@ -552,5 +558,23 @@ public abstract class BaseWxStoreMessageServiceImpl implements BaseWxStoreMessag
   public void orderUnuseVipDiscount(VipOrderUnuseDiscountMessage message, String content, String appId,
     Map<String, Object> context, WxSessionManager sessionManager) {
     log.info("用户取消使用会员权益, event={}", message.getEvent());
+  }
+
+  @Override
+  public void platformKfCreateMchTicket(PlatformKfTicketMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("客诉工单创建通知, event={}", message.getEvent());
+  }
+
+  @Override
+  public void platformKfTicketTimeout(PlatformKfTicketMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("客诉工单超时通知, event={}", message.getEvent());
+  }
+
+  @Override
+  public void commKfSendMsgToKf(CommKfMsgEventMessage message, String content, String appId,
+    Map<String, Object> context, WxSessionManager sessionManager) {
+    log.info("商家客服消息事件, event={}", message.getEvent());
   }
 }
