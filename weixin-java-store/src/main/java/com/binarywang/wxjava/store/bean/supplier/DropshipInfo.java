@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.supplier;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 代发单信息。
  *
  * @author <a href="https://github.com/github-copilot">GitHub Copilot</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"orderId", "supplierId", "dropshipId"})
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class DropshipInfo implements Serializable {

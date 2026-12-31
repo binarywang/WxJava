@@ -86,6 +86,9 @@ public class WxStoreSupplierServiceImpl implements WxStoreSupplierService {
 
   @Override
   public WxStoreBaseResponse setAllDistribute(String supplierId) throws WxErrorException {
+    if (StringUtils.isBlank(supplierId)) {
+      throw new IllegalArgumentException("supplierId不能为空");
+    }
     JsonObject req = GsonHelper.buildJsonObject("supplier_id", supplierId);
     String respJson = shopService.post(SET_ALL_DISTRIBUTION_URL, req);
     return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
@@ -93,12 +96,19 @@ public class WxStoreSupplierServiceImpl implements WxStoreSupplierService {
 
   @Override
   public WxStoreBaseResponse setProductDistribute(ProductDistributeRequest req) throws WxErrorException {
+    if (req == null || StringUtils.isBlank(req.getSupplierId())
+      || req.getProductIdList() == null || req.getProductIdList().isEmpty()) {
+      throw new IllegalArgumentException("req、supplierId与productIdList不能为空");
+    }
     String respJson = shopService.post(SET_PRODUCT_DISTRIBUTE_URL, req);
     return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public SupplierInfoResponse getProductDefaultDistribute(String productId) throws WxErrorException {
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
+    }
     JsonObject req = GsonHelper.buildJsonObject("product_id", productId);
     String respJson = shopService.post(GET_PRODUCT_DEFAULT_DISTRIBUTE_URL, req);
     return ResponseUtils.decode(respJson, SupplierInfoResponse.class);
@@ -106,6 +116,9 @@ public class WxStoreSupplierServiceImpl implements WxStoreSupplierService {
 
   @Override
   public ProductListResponse getProductList(String supplierId) throws WxErrorException {
+    if (StringUtils.isBlank(supplierId)) {
+      throw new IllegalArgumentException("supplierId不能为空");
+    }
     JsonObject req = GsonHelper.buildJsonObject("supplier_id", supplierId);
     String respJson = shopService.post(GET_PRODUCT_LIST_URL, req);
     return ResponseUtils.decode(respJson, ProductListResponse.class);
@@ -113,34 +126,45 @@ public class WxStoreSupplierServiceImpl implements WxStoreSupplierService {
 
   @Override
   public DropshipResponse assignOrder(DropshipAssignRequest req) throws WxErrorException {
-    String respJson = shopService.post(ASSIGN_DROPSHIP_URL, req);
-    return ResponseUtils.decode(respJson, DropshipResponse.class);
+    if (req == null || StringUtils.isBlank(req.getOrderId())
+      || (StringUtils.isBlank(req.getSupplierId()) && StringUtils.isBlank(req.getSupplierAppid()))) {
+      throw new IllegalArgumentException("req、orderId与supplierId/supplierAppid不能为空");
+    }
+    return shopService.postSensitive(ASSIGN_DROPSHIP_URL, JsonUtils.encode(req), DropshipResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse cancelDropship(String orderId) throws WxErrorException {
+    if (StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("orderId不能为空");
+    }
     JsonObject req = GsonHelper.buildJsonObject("order_id", orderId);
-    String respJson = shopService.post(CANCEL_DROPSHIP_URL, req);
-    return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(CANCEL_DROPSHIP_URL, req.toString(), WxStoreBaseResponse.class);
   }
 
   @Override
   public DropshipDetailResponse getDropship(String orderId) throws WxErrorException {
+    if (StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("orderId不能为空");
+    }
     JsonObject req = GsonHelper.buildJsonObject("order_id", orderId);
-    String respJson = shopService.post(GET_DROPSHIP_URL, req);
-    return ResponseUtils.decode(respJson, DropshipDetailResponse.class);
+    return shopService.postSensitive(GET_DROPSHIP_URL, req.toString(), DropshipDetailResponse.class);
   }
 
   @Override
   public DropshipListResponse listDropship(DropshipListRequest req) throws WxErrorException {
-    String respJson = shopService.post(GET_DROPSHIP_LIST_URL, req);
-    return ResponseUtils.decode(respJson, DropshipListResponse.class);
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
+    return shopService.postSensitive(GET_DROPSHIP_LIST_URL, JsonUtils.encode(req), DropshipListResponse.class);
   }
 
   @Override
   public DropshipListResponse searchDropship(DropshipSearchRequest req) throws WxErrorException {
-    String respJson = shopService.post(SEARCH_DROPSHIP_URL, req);
-    return ResponseUtils.decode(respJson, DropshipListResponse.class);
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
+    return shopService.postSensitive(SEARCH_DROPSHIP_URL, JsonUtils.encode(req), DropshipListResponse.class);
   }
 
   @Override

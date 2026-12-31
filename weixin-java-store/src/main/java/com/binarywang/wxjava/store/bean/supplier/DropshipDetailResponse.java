@@ -1,9 +1,11 @@
 package com.binarywang.wxjava.store.bean.supplier;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 
 /**
@@ -11,9 +13,11 @@ import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
  *
  * @author <a href="https://github.com/github-copilot">GitHub Copilot</a>
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "dropshipInfo")
 public class DropshipDetailResponse extends WxStoreBaseResponse {
   private static final long serialVersionUID = 5548774863400272707L;
 
