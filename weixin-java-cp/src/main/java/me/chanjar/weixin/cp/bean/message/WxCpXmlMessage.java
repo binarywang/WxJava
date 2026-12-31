@@ -1031,7 +1031,7 @@ public class WxCpXmlMessage implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "errMsg")
   @WxXmlAlias("BatchJob")
   public static class BatchJob implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -634,7 +634,7 @@ public class WxCpXmlMessageTest {
       + "<JobId><![CDATA[jobid_export_001]]></JobId>"
       + "<JobType><![CDATA[export_user]]></JobType>"
       + "<ErrCode>0</ErrCode>"
-      + "<ErrMsg><![CDATA[ok]]></ErrMsg>"
+      + "<ErrMsg><![CDATA[SECRET_BATCH_ERR_MSG]]></ErrMsg>"
       + "</BatchJob>"
       + "</xml>";
     WxCpXmlMessage batchMsg = WxCpXmlMessage.fromXml(batchJobXml);
@@ -643,7 +643,8 @@ public class WxCpXmlMessageTest {
     assertEquals(batchMsg.getBatchJob().getJobId(), "jobid_export_001");
     assertEquals(batchMsg.getBatchJob().getJobType(), "export_user");
     assertEquals(batchMsg.getBatchJob().getErrCode(), Integer.valueOf(0));
-    assertEquals(batchMsg.getBatchJob().getErrMsg(), "ok");
+    assertEquals(batchMsg.getBatchJob().getErrMsg(), "SECRET_BATCH_ERR_MSG");
+    assertThat(batchMsg.getBatchJob().toString()).doesNotContain("SECRET_BATCH_ERR_MSG");
 
     String contactXml = "<xml>"
       + "<ToUserName><![CDATA[toUser]]></ToUserName>"

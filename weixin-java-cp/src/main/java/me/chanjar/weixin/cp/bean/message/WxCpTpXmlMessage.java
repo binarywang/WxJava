@@ -1018,7 +1018,7 @@ public class WxCpTpXmlMessage implements Serializable {
     @Getter
     @Setter
     @EqualsAndHashCode
-    @ToString
+    @ToString(exclude = {"text", "web"})
     @WxXmlAlias("Item")
     public static class Item implements Serializable {
       private static final long serialVersionUID = 1L;
@@ -1043,7 +1043,7 @@ public class WxCpTpXmlMessage implements Serializable {
     @Getter
     @Setter
     @EqualsAndHashCode
-    @ToString
+    @ToString(exclude = "value")
     @WxXmlAlias("Text")
     public static class Text implements Serializable {
       private static final long serialVersionUID = 1L;

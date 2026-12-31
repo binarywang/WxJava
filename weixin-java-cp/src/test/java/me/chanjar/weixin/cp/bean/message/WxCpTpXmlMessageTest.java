@@ -496,8 +496,9 @@ public class WxCpTpXmlMessageTest {
   }
 
   /**
-   * 测试第三方客户群变更回调中的 MemChangeList、LastMemVer、CurMemVer 解析与脱敏.
+   * 测试第三方客户群变更回调中的 MemChangeList、LastMemVer、CurMemVer 解析与脱敏，以及 ExtAttr 内部类脱敏.
    */
+  @Test
   public void testExternalChatMemChangeListAndVersions() {
     String xml = "<xml>"
       + "<SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>"
@@ -525,5 +526,41 @@ public class WxCpTpXmlMessageTest {
     assertEquals(msg.getCurMemVer(), "71217227bbd112ecfe3a49c482195cb4");
     assertFalse(msg.toString().contains("SECRET_MEM_JACK"));
     assertFalse(msg.toString().contains("SECRET_MEM_ROSE"));
+
+    String singleXml = "<xml>"
+      + "<SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>"
+      + "<AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>"
+      + "<InfoType><![CDATA[change_external_chat]]></InfoType>"
+      + "<TimeStamp>1403610513</TimeStamp>"
+      + "<ChatId><![CDATA[CHAT_ID]]></ChatId>"
+      + "<ChangeType><![CDATA[update]]></ChangeType>"
+      + "<UpdateDetail><![CDATA[del_member]]></UpdateDetail>"
+      + "<MemChangeCnt>1</MemChangeCnt>"
+      + "<MemChangeList><Item><![CDATA[SECRET_MEM_SINGLE]]></Item></MemChangeList>"
+      + "</xml>";
+    WxCpTpXmlMessage singleMsg = WxCpTpXmlMessage.fromXml(singleXml);
+    assertEquals(singleMsg.getMemChangeList(), "SECRET_MEM_SINGLE");
+    assertFalse(singleMsg.toString().contains("SECRET_MEM_SINGLE"));
+
+    String extAttrXml = "<xml>"
+      + "<SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>"
+      + "<AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>"
+      + "<InfoType><![CDATA[change_contact]]></InfoType>"
+      + "<TimeStamp>1403610513</TimeStamp>"
+      + "<ChangeType><![CDATA[create_user]]></ChangeType>"
+      + "<UserID><![CDATA[zhangsan]]></UserID>"
+      + "<ExtAttr>"
+      + "<Item><Name><![CDATA[爱好]]></Name><Type>0</Type><Text><Value><![CDATA[SECRET_TP_TEXT]]></Value></Text></Item>"
+      + "<Item><Name><![CDATA[卡号]]></Name><Type>1</Type><Web><Title><![CDATA[SECRET_TP_WEB_TITLE]]></Title><Url><![CDATA[https://work.weixin.qq.com]]></Url></Web></Item>"
+      + "</ExtAttr>"
+      + "</xml>";
+    WxCpTpXmlMessage contactMsg = WxCpTpXmlMessage.fromXml(extAttrXml);
+    assertNotNull(contactMsg.getExtAttr());
+    assertEquals(contactMsg.getExtAttr().getItems().size(), 2);
+    assertEquals(contactMsg.getExtAttr().getItems().get(0).getText().getValue(), "SECRET_TP_TEXT");
+    assertFalse(contactMsg.toString().contains("SECRET_TP_TEXT"));
+    assertFalse(contactMsg.getExtAttr().getItems().get(0).toString().contains("SECRET_TP_TEXT"));
+    assertFalse(contactMsg.getExtAttr().getItems().get(0).getText().toString().contains("SECRET_TP_TEXT"));
+    assertFalse(contactMsg.getExtAttr().getItems().get(1).toString().contains("SECRET_TP_WEB_TITLE"));
   }
 }
