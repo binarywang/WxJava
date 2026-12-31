@@ -1,8 +1,12 @@
 package me.chanjar.weixin.open.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.io.Serializable;
 
 /**
  * 快速创建的小程序的账号基本信息.
@@ -10,8 +14,10 @@ import lombok.EqualsAndHashCode;
  * @author Hipple
  * @since 2019/1/23 14:39
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"principalName", "credential"})
 public class WxFastMaAccountBasicInfoResult extends WxOpenResult {
   private static final long serialVersionUID = -8713680081353954208L;
 
@@ -104,8 +110,13 @@ public class WxFastMaAccountBasicInfoResult extends WxOpenResult {
   @SerializedName("customer_type")
   private Integer customerType;
 
-  @Data
-  public static class NicknameInfo {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class NicknameInfo implements Serializable {
+    private static final long serialVersionUID = -8713680081353954209L;
+
     /**
      * 小程序名称
      */
@@ -124,8 +135,13 @@ public class WxFastMaAccountBasicInfoResult extends WxOpenResult {
   }
 
 
-  @Data
-  public static class WxVerifyInfo {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class WxVerifyInfo implements Serializable {
+    private static final long serialVersionUID = -8713680081353954210L;
+
     /**
      * 是否资质认证（true：是，false：否）若是，拥有微信认证相关的权限
      */
@@ -156,8 +172,13 @@ public class WxFastMaAccountBasicInfoResult extends WxOpenResult {
   }
 
 
-  @Data
-  public static class SignatureInfo {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class SignatureInfo implements Serializable {
+    private static final long serialVersionUID = -8713680081353954211L;
+
     /**
      * 功能介绍
      */
@@ -176,8 +197,12 @@ public class WxFastMaAccountBasicInfoResult extends WxOpenResult {
   }
 
 
-  @Data
-  public static class HeadImageInfo {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class HeadImageInfo implements Serializable {
+    private static final long serialVersionUID = -8713680081353954212L;
     /**
      * 头像url
      */

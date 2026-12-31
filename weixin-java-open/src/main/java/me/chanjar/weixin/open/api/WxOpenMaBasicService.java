@@ -112,6 +112,21 @@ public interface WxOpenMaBasicService {
                                        String namingOtherStuff2) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/basic-info-management/api_setnickname.html">小程序名称设置及改名（支持最多 5 个补充证明材料）</a>.
+   *
+   * @param nickname          昵称，不支持包含“小程序”关键字
+   * @param idCard            身份证照片临时素材 media_id（个人号必填，组织号可为 null）
+   * @param license           组织机构代码证或营业执照临时素材 media_id（组织号必填，个人号可为 null）
+   * @param namingOtherStuffs 其他证明材料临时素材 media_id 列表（最多 5 项，对应 naming_other_stuff_1 ~ 5）
+   * @return 名称设置结果（未返回 audit_id 说明直接设置成功）
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxFastMaSetNickameResult setNickname(String nickname, String idCard, String license,
+                                               List<String> namingOtherStuffs) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置小程序名称多材料重载");
+  }
+
+  /**
    * 3 小程序改名审核状态查询
    *
    * @param auditId 审核单id
@@ -189,6 +204,17 @@ public interface WxOpenMaBasicService {
    * 8.2获取不同类型主体可设置的类目
    */
   WxOpenGetAllCategoriesByTypeResult getAllCategoriesByType(String verifyType) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/category-management/api_getallcategoriesbytype.html">获取不同类型主体可设置的类目（数字类型参数）</a>.
+   *
+   * @param verifyType 主体类型：0 个人，1 企业，2 政府，3 媒体，4 其他组织；传 null 时按默认查询（发送空对象）
+   * @return 可设置类目信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenGetAllCategoriesByTypeResult getAllCategoriesByType(Integer verifyType) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持按整数 verifyType 获取可设置类目");
+  }
 
   /**
    * 8.3添加类目

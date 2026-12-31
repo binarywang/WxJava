@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -39,7 +40,8 @@ public class WxFastMaBeenSetCategoryResult extends WxOpenResult {
   private List<CategoriesBean> categories;
 
   @Data
-  public static class CategoriesBean {
+  public static class CategoriesBean implements Serializable {
+    private static final long serialVersionUID = -7662344448437700645L;
     /**
      * 一级类目ID
      */

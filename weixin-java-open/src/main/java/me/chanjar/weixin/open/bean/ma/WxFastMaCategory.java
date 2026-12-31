@@ -31,7 +31,8 @@ public class WxFastMaCategory implements Serializable {
   private List<Certificate> certicates;
 
   @Data
-  public static class Certificate {
+  public static class Certificate implements Serializable {
+    private static final long serialVersionUID = 1595589596066509156L;
     private String key;
     private String value;
   }

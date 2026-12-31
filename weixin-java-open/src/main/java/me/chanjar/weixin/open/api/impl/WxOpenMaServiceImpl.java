@@ -229,6 +229,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult changeWxaSearchStatus(Integer status) throws WxErrorException {
+    if (status == null || (status != 0 && status != 1)) {
+      throw new IllegalArgumentException("status 只能为 0（可搜索）或 1（不可搜索）");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty("status", status);
     String response = post(API_CHANGE_WXA_SEARCH_STATUS, GSON.toJson(paramJson));
@@ -599,6 +602,12 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || API_VERIFY_BETA_WEAPP.equals(uri) || uri.startsWith(API_VERIFY_BETA_WEAPP + "?")
       || WxOpenMaBasicService.OPEN_COMPONENT_REBIND_ADMIN.equals(uri)
       || uri.startsWith(WxOpenMaBasicService.OPEN_COMPONENT_REBIND_ADMIN + "?")
+      || WxOpenMaBasicService.OPEN_GET_ACCOUNT_BASIC_INFO.equals(uri)
+      || uri.startsWith(WxOpenMaBasicService.OPEN_GET_ACCOUNT_BASIC_INFO + "?")
+      || WxOpenMaBasicService.OPEN_SET_NICKNAME.equals(uri)
+      || uri.startsWith(WxOpenMaBasicService.OPEN_SET_NICKNAME + "?")
+      || WxOpenMaBasicService.OPEN_GET_ORDER_PATH_INFO.equals(uri)
+      || uri.startsWith(WxOpenMaBasicService.OPEN_GET_ORDER_PATH_INFO + "?")
       || WxOpenMaTcbService.API_CHECK_MOBILE.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_CHECK_MOBILE + "?")
       || WxOpenMaTcbService.API_SET_CALLBACK_CONFIG.equals(uri)

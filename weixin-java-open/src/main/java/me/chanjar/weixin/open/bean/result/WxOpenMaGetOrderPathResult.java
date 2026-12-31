@@ -1,8 +1,10 @@
 package me.chanjar.weixin.open.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -12,8 +14,10 @@ import java.util.List;
  * @Description 获取订单页path信息接口返回结果
  * @createTime 2023/05/23 15:07
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"msg"})
 public class WxOpenMaGetOrderPathResult extends WxOpenResult {
 
   private static final long serialVersionUID = 1988636135032104851L;
@@ -24,7 +28,10 @@ public class WxOpenMaGetOrderPathResult extends WxOpenResult {
   @SerializedName("msg")
   private MsgBean msg;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"testAccount", "testPwd", "testRemark"})
   public static class MsgBean implements Serializable {
     private static final long serialVersionUID = 2153432209800394925L;
 
@@ -66,6 +73,11 @@ public class WxOpenMaGetOrderPathResult extends WxOpenResult {
      */
     @SerializedName("status")
     private int status;
+    /**
+     * 申请来源
+     */
+    @SerializedName("come_from")
+    private Integer comeFrom;
     /**
      * 申请时间
      */

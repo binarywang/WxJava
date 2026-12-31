@@ -3,8 +3,11 @@ package me.chanjar.weixin.open.bean.ma;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,10 +17,13 @@ import java.util.List;
  * @Description 申请设置订单页path信息 接口的相关信息
  * @createTime 2023/05/23 15:19
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"batchReq"})
 public class WxOpenMaApplyOrderPathInfo implements Serializable {
 
   private static final long serialVersionUID = -1812688861780119219L;
@@ -27,10 +33,13 @@ public class WxOpenMaApplyOrderPathInfo implements Serializable {
   @SerializedName("batch_req")
   private BatchReqBean batchReq;
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"testAccount", "testPwd", "testRemark"})
   public static class BatchReqBean implements Serializable {
 
     private static final long serialVersionUID = 1816976472441827961L;

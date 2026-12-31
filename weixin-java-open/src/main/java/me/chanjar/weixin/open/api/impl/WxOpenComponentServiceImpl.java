@@ -1619,8 +1619,21 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
    */
   @Override
   public WxOpenResult applySetOrderPathInfo(WxOpenMaApplyOrderPathInfo info) throws WxErrorException {
-    String response = post(OPEN_APPLY_SET_ORDER_PATH_INFO, DEFAULT_GSON.toJson(info));
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    if (info == null || info.getBatchReq() == null) {
+      throw new IllegalArgumentException("请提供有效的订单页 path 申请信息");
+    }
+    List<String> appIds = info.getBatchReq().getAppIdList();
+    if (appIds != null && appIds.size() > 100) {
+      throw new IllegalArgumentException("一次提交的 appid 数量不能超过 100 个");
+    }
+    try {
+      String response = post(OPEN_APPLY_SET_ORDER_PATH_INFO, DEFAULT_GSON.toJson(info));
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
