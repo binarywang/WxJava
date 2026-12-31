@@ -5,6 +5,8 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 
+import java.io.Serializable;
+
 /**
  * 小程序版本信息
  *
@@ -29,7 +31,8 @@ public class WxOpenVersioninfoResult extends WxOpenResult  {
   }
 
   @Data
-  public static class ReleaseInfo {
+  public static class ReleaseInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 发布线上版的时间
      */
@@ -49,19 +52,20 @@ public class WxOpenVersioninfoResult extends WxOpenResult  {
 
 
   @Data
-  public static class ExpInfo {
+  public static class ExpInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 提交体验版的时间
      */
     @SerializedName("exp_time")
     private Long expTime;
     /**
-     * 头像已使用修改次数（本月）
+     * 体验版版本信息
      */
     @SerializedName("exp_version")
     private String expVersion;
     /**
-     * 头像修改次数总额度（本月）
+     * 体验版版本描述
      */
     @SerializedName("exp_desc")
     private String expDesc;

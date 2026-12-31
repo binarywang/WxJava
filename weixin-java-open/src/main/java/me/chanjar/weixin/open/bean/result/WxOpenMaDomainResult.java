@@ -78,6 +78,11 @@ public class WxOpenMaDomainResult extends WxOpenResult {
    */
   @SerializedName("invalid_tcpdomain")
   private List<String> invalidTcpDomain;
+  /**
+   * 没有经过icp备案的域名
+   */
+  @SerializedName("no_icp_domain")
+  private List<String> noIcpDomain;
 
   public static WxOpenMaDomainResult fromJson(String json) {
     return WxGsonBuilder.create().fromJson(json, WxOpenMaDomainResult.class);

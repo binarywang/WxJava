@@ -313,7 +313,7 @@ public interface WxOpenMaService extends WxMaService {
    * 修改域名
    * <a href="https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/Mini_Program_Basic_Info/Server_Address_Configuration.html">文档地址</a>
    *
-   * @param action           delete删除, set覆盖, get获取
+   * @param action           add添加, delete删除, set覆盖, get获取
    * @param requestDomains   request 合法域名；当 action 是 get 时不需要此字段
    * @param wsRequestDomains socket 合法域名；当 action 是 get 时不需要此字段
    * @param uploadDomains    uploadFile 合法域名；当 action 是 get 时不需要此字段
@@ -363,8 +363,9 @@ public interface WxOpenMaService extends WxMaService {
 
   /**
    * 设置小程序的业务域名
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/domain-management/api_modifyjumpdomain.html">文档地址</a>
    *
-   * @param action     add添加, delete删除, set覆盖
+   * @param action     add添加, delete删除, set覆盖, get获取；传 null 则默认将第三方平台登记的业务域名全部添加
    * @param domainList the domain list
    * @return 直接返回字符串 web view domain
    * @throws WxErrorException the wx error exception

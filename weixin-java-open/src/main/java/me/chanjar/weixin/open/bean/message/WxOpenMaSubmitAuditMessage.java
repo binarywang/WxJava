@@ -2,6 +2,7 @@ package me.chanjar.weixin.open.bean.message;
 
 import cn.binarywang.wx.miniapp.bean.code.WxMaCodeSubmitAuditItem;
 import cn.binarywang.wx.miniapp.bean.code.WxMaCodeSubmitAuditPreviewInfo;
+import cn.binarywang.wx.miniapp.bean.code.WxMaCodeSubmitAuditUgcDeclare;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 
@@ -60,6 +61,12 @@ public class WxOpenMaSubmitAuditMessage implements Serializable {
    */
   @SerializedName("preview_info")
   private WxMaCodeSubmitAuditPreviewInfo previewInfo;
+
+  /**
+   * 用户生成内容场景（UGC）信息安全声明
+   */
+  @SerializedName("ugc_declare")
+  private WxMaCodeSubmitAuditUgcDeclare ugcDeclare;
 
   /**
    * 小程序版本说明和功能解释

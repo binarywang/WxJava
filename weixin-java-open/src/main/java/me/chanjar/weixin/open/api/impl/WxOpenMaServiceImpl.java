@@ -106,6 +106,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   public WxOpenMaDomainResult modifyDomain(String action, List<String> requestDomains, List<String> wsRequestDomains,
                                            List<String> uploadDomains, List<String> downloadDomains,
                                            List<String> udpDomains, List<String> tcpDomains) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("action 不能为空");
+    }
     JsonObject requestJson = new JsonObject();
     requestJson.addProperty(ACTION, action);
     if (!ACTION_GET.equals(action)) {
@@ -125,6 +128,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   public WxOpenMaDomainResult modifyDomainDirectly(String action, List<String> requestDomains, List<String> wsRequestDomains,
                                                    List<String> uploadDomains, List<String> downloadDomains,
                                                    List<String> udpDomains, List<String> tcpDomains) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("action 不能为空");
+    }
     JsonObject requestJson = new JsonObject();
     requestJson.addProperty(ACTION, action);
     if (!ACTION_GET.equals(action)) {
@@ -153,8 +159,12 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   @Override
   public String setWebViewDomain(String action, List<String> domainList) throws WxErrorException {
     JsonObject requestJson = new JsonObject();
-    requestJson.addProperty(ACTION, action);
-    if (!ACTION_GET.equals(action)) {
+    if (StringUtils.isNotBlank(action)) {
+      requestJson.addProperty(ACTION, action);
+      if (!ACTION_GET.equals(action)) {
+        requestJson.add("webviewdomain", toJsonArray(domainList));
+      }
+    } else if (domainList != null) {
       requestJson.add("webviewdomain", toJsonArray(domainList));
     }
     return post(API_SET_WEBVIEW_DOMAIN, GSON.toJson(requestJson));
@@ -169,6 +179,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public String setWebViewDomainDirectly(String action, List<String> domainList) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("action 不能为空");
+    }
     JsonObject requestJson = new JsonObject();
     requestJson.addProperty(ACTION, action);
     if (!ACTION_GET.equals(action)) {
@@ -316,12 +329,21 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenMaSubmitAuditResult submitAudit(WxOpenMaSubmitAuditMessage submitAuditMessage) throws WxErrorException {
+    if (submitAuditMessage == null) {
+      throw new IllegalArgumentException("submitAuditMessage 不能为空");
+    }
+    if (submitAuditMessage.getItemList() != null && submitAuditMessage.getItemList().size() > 5) {
+      throw new IllegalArgumentException("审核项 item_list 至多填写 5 项");
+    }
     String response = post(API_SUBMIT_AUDIT, GSON.toJson(submitAuditMessage));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenMaSubmitAuditResult.class);
   }
 
   @Override
   public WxOpenMaQueryAuditResult getAuditStatus(Long auditId) throws WxErrorException {
+    if (auditId == null) {
+      throw new IllegalArgumentException("auditId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("auditid", auditId);
     String response = post(API_GET_AUDIT_STATUS, GSON.toJson(params));
@@ -343,6 +365,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult changeVisitStatus(String action) throws WxErrorException {
+    if (!"open".equals(action) && !"close".equals(action)) {
+      throw new IllegalArgumentException("action 只能为 open 或 close");
+    }
     JsonObject params = new JsonObject();
     params.addProperty(ACTION, action);
     String response = post(API_CHANGE_VISITSTATUS, GSON.toJson(params));
@@ -394,6 +419,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public String setSupportVersion(String version) throws WxErrorException {
+    if (StringUtils.isBlank(version)) {
+      throw new IllegalArgumentException("version 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("version", version);
     return post(API_SET_WEAPP_SUPPORT_VERSION, GSON.toJson(params));
@@ -451,6 +479,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public Boolean speedAudit(Long auditId) throws WxErrorException {
+    if (auditId == null) {
+      throw new IllegalArgumentException("auditId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("auditid", auditId);
     String response = post(API_SPEED_AUDIT, GSON.toJson(params));
@@ -529,6 +560,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxMaAuditMediaUploadResult uploadMedia(File file) throws WxErrorException {
+    if (file == null) {
+      throw new IllegalArgumentException("上传素材 file 不能为空");
+    }
     CommonUploadParam param = CommonUploadParam.fromFile("media", file);
     String result = upload(API_AUDIT_UPLOAD_MEDIA, param);
     return WxMaAuditMediaUploadResult.fromJson(result);
@@ -553,6 +587,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult setPrefetchDomain(WxMaPrefetchDomain domain) throws WxErrorException {
+    if (domain == null) {
+      throw new IllegalArgumentException("domain 不能为空");
+    }
     String response = post(API_WX_SET_PREFETCH_DOMAIN, GSON.toJson(domain));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }

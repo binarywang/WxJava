@@ -18,7 +18,8 @@ public class WxMaPrefetchDomain implements Serializable {
   private List<DnsDomain> prefetchDnsDomain;
 
   @Data
-  public static class DnsDomain {
+  public static class DnsDomain implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String url;
   }
 }

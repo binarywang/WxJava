@@ -13,6 +13,11 @@ import lombok.EqualsAndHashCode;
 @Data
 @EqualsAndHashCode(callSuper = false)
 public class WxOpenMaVisitStatusResult extends WxOpenResult {
+  private static final long serialVersionUID = -3560260725792079184L;
+
+  /**
+   * 服务状态。0 表示已暂停服务，1 表示未暂停服务
+   */
   private Integer status;
 
   public static WxOpenMaVisitStatusResult fromJson(String json) {

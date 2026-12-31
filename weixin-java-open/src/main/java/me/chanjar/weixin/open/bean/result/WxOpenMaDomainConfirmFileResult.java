@@ -1,8 +1,10 @@
 package me.chanjar.weixin.open.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
 /**
@@ -11,8 +13,10 @@ import me.chanjar.weixin.common.util.json.WxGsonBuilder;
  * @author <a href="https://github.com/vostro2013">vostro2013</a>
  * @date 2023/06/06
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"fileContent"})
 public class WxOpenMaDomainConfirmFileResult extends WxOpenResult {
   private static final long serialVersionUID = -4920184726109482711L;
   /**

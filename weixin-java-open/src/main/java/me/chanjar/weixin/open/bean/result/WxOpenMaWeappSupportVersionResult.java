@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -25,7 +26,8 @@ public class WxOpenMaWeappSupportVersionResult extends WxOpenResult {
 
 
   @Data
-  public static class UvInfoBean {
+  public static class UvInfoBean implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("items")
     List<VersionPercentageBean> items;
@@ -33,7 +35,8 @@ public class WxOpenMaWeappSupportVersionResult extends WxOpenResult {
   }
 
   @Data
-  public static class VersionPercentageBean {
+  public static class VersionPercentageBean implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("percentage")
     private Integer percentage;

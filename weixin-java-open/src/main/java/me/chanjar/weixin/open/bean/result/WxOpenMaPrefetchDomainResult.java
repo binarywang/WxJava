@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -12,7 +13,8 @@ import java.util.List;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class WxOpenMaPrefetchDomainResult extends WxOpenResult{
+public class WxOpenMaPrefetchDomainResult extends WxOpenResult {
+  private static final long serialVersionUID = 2594726105194650311L;
 
   @SerializedName("prefetch_dns_domain")
   private List<PreDnsDomain> prefetchDnsDomain;
@@ -21,7 +23,8 @@ public class WxOpenMaPrefetchDomainResult extends WxOpenResult{
   private Integer sizeLimit;
 
   @Data
-  public static class PreDnsDomain {
+  public static class PreDnsDomain implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("url")
     private String url;
