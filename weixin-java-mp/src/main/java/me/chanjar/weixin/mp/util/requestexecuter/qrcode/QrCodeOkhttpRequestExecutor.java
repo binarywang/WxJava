@@ -42,15 +42,18 @@ public class QrCodeOkhttpRequestExecutor extends QrCodeRequestExecutor<OkHttpCli
 
     OkHttpClient client = requestHttp.getRequestHttpClient();
     Request request = new Request.Builder().url(uri).get().build();
-    Response response = client.newCall(request).execute();
-    String contentTypeHeader = response.header("Content-Type");
-    if ("text/plain".equals(contentTypeHeader)) {
-      String responseContent = response.body().string();
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
-    }
-
-    try (InputStream inputStream = response.body().byteStream()) {
-      return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
+    try (Response response = client.newCall(request).execute()) {
+      String contentTypeHeader = response.header("Content-Type");
+      if ("text/plain".equals(contentTypeHeader)) {
+        String responseContent = response.body() != null ? response.body().string() : "";
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
+      }
+      if (response.body() == null) {
+        throw new IOException("二维码响应体为空");
+      }
+      try (InputStream inputStream = response.body().byteStream()) {
+        return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
+      }
     }
 
   }

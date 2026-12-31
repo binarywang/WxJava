@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpCommentService;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.comment.WxMpCommentListVo;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Comment.*;
 
@@ -19,6 +20,9 @@ public class WxMpCommentServiceImpl implements WxMpCommentService {
 
   @Override
   public void open(String msgDataId, Integer index) throws WxErrorException {
+    if (StringUtils.isBlank(msgDataId)) {
+      throw new IllegalArgumentException("msg_data_id 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("msg_data_id", msgDataId);
     if (index != null) {
@@ -30,6 +34,9 @@ public class WxMpCommentServiceImpl implements WxMpCommentService {
 
   @Override
   public void close(String msgDataId, Integer index) throws WxErrorException {
+    if (StringUtils.isBlank(msgDataId)) {
+      throw new IllegalArgumentException("msg_data_id 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("msg_data_id", msgDataId);
     if (index != null) {
@@ -41,6 +48,9 @@ public class WxMpCommentServiceImpl implements WxMpCommentService {
 
   @Override
   public WxMpCommentListVo list(String msgDataId, Integer index, int begin, int count, int type) throws WxErrorException {
+    if (StringUtils.isBlank(msgDataId) || begin < 0 || count <= 0 || count >= 50) {
+      throw new IllegalArgumentException("msg_data_id 不能为空，begin >= 0 且 count 必须在 1~49 之间");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("msg_data_id", msgDataId);
     json.addProperty("begin", begin);
@@ -75,6 +85,9 @@ public class WxMpCommentServiceImpl implements WxMpCommentService {
 
   @Override
   public void replyAdd(String msgDataId, Integer index, Long userCommentId, String content) throws WxErrorException {
+    if (StringUtils.isBlank(content)) {
+      throw new IllegalArgumentException("回复内容 content 不能为空");
+    }
     JsonObject json = this.buildJson(msgDataId, index, userCommentId);
     json.addProperty("content", content);
 
@@ -88,6 +101,9 @@ public class WxMpCommentServiceImpl implements WxMpCommentService {
   }
 
   private JsonObject buildJson(String msgDataId, Integer index, Long userCommentId) {
+    if (StringUtils.isBlank(msgDataId) || userCommentId == null) {
+      throw new IllegalArgumentException("msg_data_id 和 user_comment_id 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("msg_data_id", msgDataId);
     json.addProperty("user_comment_id", userCommentId);

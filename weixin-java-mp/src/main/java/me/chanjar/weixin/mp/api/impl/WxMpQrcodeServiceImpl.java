@@ -95,16 +95,25 @@ public class WxMpQrcodeServiceImpl implements WxMpQrcodeService {
 
   @Override
   public WxMpQrCodeTicket qrCodeCreateLastTicket(String sceneStr) throws WxErrorException {
+    if (StringUtils.isBlank(sceneStr)) {
+      throw new IllegalArgumentException("永久二维码场景值 sceneStr 不能为空");
+    }
     return this.getQrCodeTicket("QR_LIMIT_STR_SCENE", sceneStr, null, null);
   }
 
   @Override
   public File qrCodePicture(WxMpQrCodeTicket ticket) throws WxErrorException {
+    if (ticket == null || StringUtils.isBlank(ticket.getTicket())) {
+      throw new IllegalArgumentException("二维码 ticket 不能为空");
+    }
     return this.wxMpService.execute(QrCodeRequestExecutor.create(this.wxMpService.getRequestHttp()), SHOW_QRCODE, ticket);
   }
 
   @Override
   public String qrCodePictureUrl(String ticket, boolean needShortUrl) throws WxErrorException {
+    if (StringUtils.isBlank(ticket)) {
+      throw new IllegalArgumentException("二维码 ticket 不能为空");
+    }
     try {
       String resultUrl = String.format(SHOW_QRCODE_WITH_TICKET.getUrl(this.wxMpService.getWxMpConfigStorage()),
         URLEncoder.encode(ticket, StandardCharsets.UTF_8.name()));

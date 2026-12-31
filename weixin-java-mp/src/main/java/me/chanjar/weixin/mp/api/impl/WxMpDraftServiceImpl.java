@@ -35,6 +35,9 @@ public class WxMpDraftServiceImpl implements WxMpDraftService {
 
   @Override
   public String addDraft(String title, String content, String thumbMediaId) throws WxErrorException {
+    if (StringUtils.isAnyBlank(title, content, thumbMediaId)) {
+      throw new IllegalArgumentException("草稿标题、内容和封面媒体ID不能为空");
+    }
     List<WxMpDraftArticles> draftArticleList = new ArrayList<>();
     WxMpDraftArticles draftArticle = WxMpDraftArticles.builder()
       .title(title).content(content).thumbMediaId(thumbMediaId).build();
@@ -45,24 +48,37 @@ public class WxMpDraftServiceImpl implements WxMpDraftService {
 
   @Override
   public String addDraft(WxMpAddDraft addDraft) throws WxErrorException {
+    if (addDraft == null || addDraft.getArticles() == null || addDraft.getArticles().isEmpty()) {
+      throw new IllegalArgumentException("草稿文章列表不能为空");
+    }
     String json = this.mpService.post(WxMpApiUrl.Draft.ADD_DRAFT, addDraft);
     return GsonParser.parse(json).get(MEDIA_ID).getAsString();
   }
 
   @Override
   public Boolean updateDraft(WxMpUpdateDraft updateDraftInfo) throws WxErrorException {
+    if (updateDraftInfo == null || StringUtils.isBlank(updateDraftInfo.getMediaId())
+      || updateDraftInfo.getArticles() == null) {
+      throw new IllegalArgumentException("待更新草稿 media_id 与文章内容不能为空");
+    }
     String json = this.mpService.post(WxMpApiUrl.Draft.UPDATE_DRAFT, updateDraftInfo);
     return GsonParser.parse(json).get(WxConsts.ERR_CODE).getAsString().equals(ERRCODE_SUCCESS);
   }
 
   @Override
   public WxMpDraftInfo getDraft(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("草稿 media_id 不能为空");
+    }
     return WxMpDraftInfo.fromJson(this.mpService.post(WxMpApiUrl.Draft.GET_DRAFT,
       GsonHelper.buildJsonObject(MEDIA_ID, mediaId)));
   }
 
   @Override
   public Boolean delDraft(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("草稿 media_id 不能为空");
+    }
     String json = this.mpService.post(WxMpApiUrl.Draft.DEL_DRAFT,
       GsonHelper.buildJsonObject(MEDIA_ID, mediaId));
     return GsonParser.parse(json).get(WxConsts.ERR_CODE).getAsString().equals(ERRCODE_SUCCESS);
@@ -70,6 +86,9 @@ public class WxMpDraftServiceImpl implements WxMpDraftService {
 
   @Override
   public WxMpDraftList listDraft(int offset, int count, int noContent) throws WxErrorException {
+    if (offset < 0 || count < 1 || count > 20) {
+      throw new IllegalArgumentException("offset 不能小于 0 且 count 必须在 1~20 之间");
+    }
     return WxMpDraftList.fromJson(this.mpService.post(WxMpApiUrl.Draft.LIST_DRAFT,
       GsonHelper.buildJsonObject("offset", offset, "count", count, "no_content", noContent)));
   }

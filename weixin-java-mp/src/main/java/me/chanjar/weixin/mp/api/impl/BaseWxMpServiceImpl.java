@@ -176,9 +176,14 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public String genShorten(String longData, Integer expireSeconds) throws WxErrorException {
+    if (StringUtils.isBlank(longData)) {
+      throw new IllegalArgumentException("long_data 不能为空");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("long_data", longData);
-    param.addProperty("expire_seconds", expireSeconds);
+    if (expireSeconds != null) {
+      param.addProperty("expire_seconds", expireSeconds);
+    }
     String responseContent = this.post(GEN_SHORTEN_URL, param.toString());
     JsonObject tmpJsonObject = GsonParser.parse(responseContent);
     return tmpJsonObject.get("short_key").getAsString();
@@ -186,6 +191,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public WxMpShortKeyResult fetchShorten(String shortKey) throws WxErrorException {
+    if (StringUtils.isBlank(shortKey)) {
+      throw new IllegalArgumentException("short_key 不能为空");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("short_key", shortKey);
     String responseContent = this.post(FETCH_SHORTEN_URL, param.toString());
@@ -360,6 +368,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public String shortUrl(String longUrl) throws WxErrorException {
+    if (StringUtils.isBlank(longUrl)) {
+      throw new IllegalArgumentException("longUrl 不能为空");
+    }
     if (longUrl.contains("&access_token=")) {
       throw new WxErrorException("要转换的网址中存在非法字符｛&access_token=｝，" +
         "会导致微信接口报错，属于微信bug，请调整地址，否则不建议使用此方法！");
@@ -402,6 +413,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public WxNetCheckResult netCheck(String action, String operator) throws WxErrorException {
+    if (StringUtils.isAnyBlank(action, operator)) {
+      throw new IllegalArgumentException("检测动作 action 和运营商 check_operator 不能为空");
+    }
     JsonObject o = new JsonObject();
     o.addProperty("action", action);
     o.addProperty("check_operator", operator);
@@ -416,6 +430,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public void clearQuota(String appid) throws WxErrorException {
+    if (StringUtils.isBlank(appid)) {
+      throw new IllegalArgumentException("appid 不能为空");
+    }
     JsonObject o = new JsonObject();
     o.addProperty("appid", appid);
     this.post(CLEAR_QUOTA_URL, o.toString());

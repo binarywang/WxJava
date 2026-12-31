@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean.result;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -10,7 +13,10 @@ import java.io.Serializable;
  *
  * @author chanjarster
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"ticket", "url"})
 public class WxMpQrCodeTicket implements Serializable {
   private static final long serialVersionUID = 5777119669111011584L;
 
@@ -23,10 +29,5 @@ public class WxMpQrCodeTicket implements Serializable {
 
   public static WxMpQrCodeTicket fromJson(String json) {
     return WxMpGsonBuilder.create().fromJson(json, WxMpQrCodeTicket.class);
-  }
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
   }
 }

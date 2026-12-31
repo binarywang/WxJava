@@ -11,6 +11,7 @@ import me.chanjar.weixin.mp.bean.freepublish.WxMpFreePublishInfo;
 import me.chanjar.weixin.mp.bean.freepublish.WxMpFreePublishList;
 import me.chanjar.weixin.mp.bean.freepublish.WxMpFreePublishStatus;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 发布能力-service实现类.
@@ -29,22 +30,31 @@ public class WxMpFreePublishServiceImpl implements WxMpFreePublishService {
 
   @Override
   public String submit(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("待发布草稿 media_id 不能为空");
+    }
     String json = this.mpService.post(WxMpApiUrl.FreePublish.SUBMIT,
       GsonHelper.buildJsonObject(MEDIA_ID, mediaId));
-    return GsonParser.parse(json).get(PUBLISH_ID).toString();
+    return GsonParser.parse(json).get(PUBLISH_ID).getAsString();
   }
 
   @Override
   public WxMpFreePublishStatus getPushStatus(String publishId) throws WxErrorException {
+    if (StringUtils.isBlank(publishId)) {
+      throw new IllegalArgumentException("publish_id 不能为空");
+    }
     return WxMpFreePublishStatus.fromJson(this.mpService.post(WxMpApiUrl.FreePublish.GET_PUSH_STATUS,
       GsonHelper.buildJsonObject(PUBLISH_ID, publishId)));
   }
 
   @Override
   public Boolean deletePush(String articleId, Integer index) throws WxErrorException {
+    if (StringUtils.isBlank(articleId)) {
+      throw new IllegalArgumentException("article_id 不能为空");
+    }
     String json = this.mpService.post(WxMpApiUrl.FreePublish.DEL_PUSH,
       GsonHelper.buildJsonObject(ARTICLE_ID, articleId, "index", index));
-    return GsonParser.parse(json).get(WxConsts.ERR_CODE).toString().equals(ERRCODE_SUCCESS);
+    return GsonParser.parse(json).get(WxConsts.ERR_CODE).getAsString().equals(ERRCODE_SUCCESS);
   }
 
   @Override
@@ -55,12 +65,18 @@ public class WxMpFreePublishServiceImpl implements WxMpFreePublishService {
 
   @Override
   public WxMpFreePublishInfo getArticleFromId(String articleId) throws WxErrorException {
+    if (StringUtils.isBlank(articleId)) {
+      throw new IllegalArgumentException("article_id 不能为空");
+    }
     return WxMpFreePublishInfo.fromJson(this.mpService.post(WxMpApiUrl.FreePublish.GET_ARTICLE,
       GsonHelper.buildJsonObject(ARTICLE_ID, articleId)));
   }
 
   @Override
   public WxMpFreePublishList getPublicationRecords(int offset, int count, int noContent) throws WxErrorException {
+    if (offset < 0 || count < 1 || count > 20) {
+      throw new IllegalArgumentException("offset 不能小于 0 且 count 必须在 1~20 之间");
+    }
     return WxMpFreePublishList.fromJson(this.mpService.post(WxMpApiUrl.FreePublish.BATCH_GET,
       GsonHelper.buildJsonObject("offset", offset, "count", count, "no_content", noContent)));
   }
