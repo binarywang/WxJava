@@ -122,6 +122,12 @@ public class WxMpDataCubeServiceImpl implements WxMpDataCubeService {
   }
 
   private String buildParams(Date beginDate, Date endDate) {
+    if (beginDate == null || endDate == null) {
+      throw new IllegalArgumentException("beginDate 和 endDate 不能为空");
+    }
+    if (beginDate.after(endDate)) {
+      throw new IllegalArgumentException("beginDate 不能晚于 endDate");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("begin_date", this.dateFormat.format(beginDate));
     param.addProperty("end_date", this.dateFormat.format(endDate));
