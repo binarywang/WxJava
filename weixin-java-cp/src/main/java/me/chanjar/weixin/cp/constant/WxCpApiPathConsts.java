@@ -1768,6 +1768,11 @@ public interface WxCpApiPathConsts {
     String ADVANCED_API_GET_CORP_BUY_INFO = "/cgi-bin/advanced_api/get_corp_buy_info";
 
     /**
+     * 自建应用迁移成代开发应用.
+     */
+    String CLAIM_CUSTOMIZED_APP = "/cgi-bin/agent/claim_customized_app";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";
@@ -1827,7 +1832,14 @@ public interface WxCpApiPathConsts {
     /**
      * The constant BATCH_ACTIVE_ACCOUNT.
      */
+    /**
+     * 批量激活账号.
+     */
     String BATCH_ACTIVE_ACCOUNT = "/cgi-bin/license/batch_active_account";
+    /**
+     * 指定账号类型激活.
+     */
+    String ACTIVE_ACCOUNT_BY_TYPE = "/cgi-bin/license/active_account_by_type";
     /**
      * The constant GET_ACTIVE_INFO_BY_CODE.
      */
@@ -2364,6 +2376,11 @@ public interface WxCpApiPathConsts {
      */
     String CUSTOMER_ACQUISITION_STATISTIC = "/cgi-bin/externalcontact/customer_acquisition/statistic";
 
+    /**
+     * 检查用户是否配置了客户联系功能使用权限.
+     */
+    String CHECK_FOLLOW_USER = "/cgi-bin/externalcontact/check_follow_user";
+
     /** 获取成员多次收消息详情。 */
     String CUSTOMER_ACQUISITION_GET_CHAT_INFO = "/cgi-bin/externalcontact/customer_acquisition/get_chat_info";
 
@@ -2666,6 +2683,16 @@ public interface WxCpApiPathConsts {
      * ID 迁移完成状态的设置.
      */
     String FINISH_OPENID_MIGRATION = "/cgi-bin/service/finish_openid_migration";
+
+    /**
+     * 申请群 ID 的升级.
+     */
+    String APPLY_TO_UPGRADE_CHAT_ID = "/cgi-bin/idconvert/apply_to_upgrade_chatid";
+
+    /**
+     * 群 ID 转换接口.
+     */
+    String CHAT_ID = "/cgi-bin/idconvert/chatid";
   }
 
   /**

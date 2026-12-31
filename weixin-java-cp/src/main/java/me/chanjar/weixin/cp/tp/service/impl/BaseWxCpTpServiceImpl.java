@@ -485,6 +485,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/paytool/")
       || uri.contains("/cgi-bin/agent/set_scope")
       || uri.contains("/cgi-bin/agent/get_permissions")
+      || uri.contains("/cgi-bin/agent/claim_customized_app")
       || uri.contains("/cgi-bin/user/list_member_auth")
       || uri.contains("/cgi-bin/user/check_member_auth")
       || uri.contains("/cgi-bin/user/list_selected_ticket_user")
@@ -492,6 +493,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/corp/apply_mass_call_ticket")
       || uri.contains("/cgi-bin/corp/get_openid_migration")
       || uri.contains("/cgi-bin/externalcontact/batch_to_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/check_follow_user")
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition")
       || uri.contains("/cgi-bin/chatdata/")
       || uri.contains("/cgi-bin/docdata/")
@@ -1017,6 +1019,21 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     return executeSensitive(() -> {
       String result = post(configStorage.getApiUrl(CUSTOMER_ACQUISITION_GET_BILL_LIST), request.toJson());
       return WxCpTpCustomerAcquisitionBillListResult.fromJson(result);
+    });
+  }
+
+  @Override
+  public WxCpBaseResp claimCustomizedApp(String corpAccessToken, String suiteAccessToken) throws WxErrorException {
+    if (StringUtils.isBlank(corpAccessToken) || StringUtils.isBlank(suiteAccessToken)) {
+      throw new IllegalArgumentException("corpAccessToken 和 suiteAccessToken 不能为空");
+    }
+    return executeSensitive(() -> {
+      JsonObject body = new JsonObject();
+      body.addProperty("suite_access_token", suiteAccessToken);
+      String url = configStorage.getApiUrl(CLAIM_CUSTOMIZED_APP)
+        + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(corpAccessToken);
+      String result = post(url, body.toString(), true);
+      return WxCpBaseResp.fromJson(result);
     });
   }
 }

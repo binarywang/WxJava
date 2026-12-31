@@ -381,5 +381,20 @@ public interface WxCpTpLicenseService {
     throw new UnsupportedOperationException("当前实现不支持充值账户余额查询");
   }
 
+  /**
+   * 指定账号类型激活.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97188">激活账号</a>
+   *
+   * @param type   账号类型：1-基础账号，2-互通账号
+   * @param corpId 激活码所属企业 corpid
+   * @param userId 待绑定激活的企业成员 userid
+   * @return 激活结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp activeAccountByType(Integer type, String corpId, String userId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持指定账号类型激活");
+  }
+
 
 }

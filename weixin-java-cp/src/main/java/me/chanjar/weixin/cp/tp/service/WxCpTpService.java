@@ -812,4 +812,18 @@ public interface WxCpTpService {
     WxCpTpCustomerAcquisitionBillListRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持获取代支付流水");
   }
+
+  /**
+   * 自建应用迁移成代开发应用.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99617">自建应用迁移成代开发应用</a>
+   *
+   * @param corpAccessToken  待迁移或尚未验证归属的自建应用 access_token
+   * @param suiteAccessToken 代开发应用模板的 suite_access_token
+   * @return 校验结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp claimCustomizedApp(String corpAccessToken, String suiteAccessToken) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持自建应用迁移成代开发应用");
+  }
 }

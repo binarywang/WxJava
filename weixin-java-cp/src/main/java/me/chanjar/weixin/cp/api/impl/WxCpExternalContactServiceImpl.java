@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.ExternalContact.*;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
@@ -1027,6 +1028,41 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     return executeSensitive(() -> {
       String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_APP_GET_PERMIT);
       return WxCpCustomerAcquisitionPermitResult.fromJson(mainService.get(url, null));
+    });
+  }
+
+  @Override
+  public WxCpCheckFollowUserResult checkFollowUser(List<String> userIds, List<Long> partyIds)
+    throws WxErrorException {
+    boolean hasUsers = userIds != null && !userIds.isEmpty();
+    boolean hasParties = partyIds != null && !partyIds.isEmpty();
+    if (!hasUsers && !hasParties) {
+      throw new IllegalArgumentException("userIds 和 partyIds 不能同时为空");
+    }
+    return executeSensitive(() -> {
+      JsonObject body = new JsonObject();
+      if (hasUsers) {
+        JsonArray userArr = new JsonArray();
+        for (String userId : userIds) {
+          if (StringUtils.isBlank(userId)) {
+            throw new IllegalArgumentException("userIds 不能包含空白元素");
+          }
+          userArr.add(userId);
+        }
+        body.add("userid", userArr);
+      }
+      if (hasParties) {
+        JsonArray partyArr = new JsonArray();
+        for (Long partyId : partyIds) {
+          if (partyId == null) {
+            throw new IllegalArgumentException("partyIds 不能包含 null");
+          }
+          partyArr.add(partyId);
+        }
+        body.add("partyid", partyArr);
+      }
+      String url = mainService.getWxCpConfigStorage().getApiUrl(CHECK_FOLLOW_USER);
+      return WxCpCheckFollowUserResult.fromJson(mainService.post(url, body.toString()));
     });
   }
 }

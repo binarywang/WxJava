@@ -394,6 +394,23 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     });
   }
 
+  @Override
+  public WxCpBaseResp activeAccountByType(Integer type, String corpId, String userId) throws WxErrorException {
+    if (type == null || (type != 1 && type != 2)
+      || StringUtils.isBlank(corpId) || StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("type(1或2)、corpId 和 userId 不能为空");
+    }
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("type", type);
+      jsonObject.addProperty("corpid", corpId);
+      jsonObject.addProperty("userid", userId);
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(ACTIVE_ACCOUNT_BY_TYPE)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpBaseResp.fromJson(resultText);
+    });
+  }
+
 
   /**
    * 获取tp参数配置

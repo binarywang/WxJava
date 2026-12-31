@@ -1485,4 +1485,19 @@ public interface WxCpExternalContactService {
   default WxCpCustomerAcquisitionPermitResult customerAcquisitionAppGetPermit() throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现获取客户可建联成员");
   }
+
+  /**
+   * 检查用户是否配置了客户联系功能使用权限.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96312">检查用户是否配置了客户联系功能使用权限</a>
+   *
+   * @param userIds  用户 userid 列表，与 partyIds 至少传一项
+   * @param partyIds 部门 ID 列表，与 userIds 至少传一项
+   * @return 授权与未授权成员/部门详情
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCheckFollowUserResult checkFollowUser(List<String> userIds, List<Long> partyIds)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现检查客户联系使用权限");
+  }
 }

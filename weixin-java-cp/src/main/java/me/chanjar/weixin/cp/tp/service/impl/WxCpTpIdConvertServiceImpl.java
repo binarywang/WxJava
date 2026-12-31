@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.WxCpTpChatIdConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
@@ -197,6 +198,39 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
     String responseContent = mainService.post(buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION),
       json.toString(), true);
     return WxCpBaseResp.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpBaseResp applyToUpgradeChatId(String corpId, Long upgradeTime) throws WxErrorException {
+    if (upgradeTime == null || upgradeTime <= 0) {
+      throw new IllegalArgumentException("upgradeTime 不能为空且必须为正整数时间戳");
+    }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.APPLY_TO_UPGRADE_CHAT_ID, corpId);
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      json.addProperty("upgrade_time", upgradeTime);
+      String responseContent = mainService.post(url, json.toString(), true);
+      return WxCpBaseResp.fromJson(responseContent);
+    });
+  }
+
+  @Override
+  public WxCpTpChatIdConvertResult convertChatId(String corpId, List<String> chatIdList) throws WxErrorException {
+    if (chatIdList == null || chatIdList.isEmpty() || chatIdList.size() > 100
+      || chatIdList.stream().anyMatch(StringUtils::isBlank)) {
+      throw new IllegalArgumentException("chatIdList 不能为空，元素不能为空白且最多100个");
+    }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.CHAT_ID, corpId);
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      JsonArray array = new JsonArray();
+      for (String chatId : chatIdList) {
+        array.add(new JsonPrimitive(chatId));
+      }
+      json.add("chat_id_list", array);
+      String responseContent = mainService.post(url, json.toString(), true);
+      return WxCpTpChatIdConvertResult.fromJson(responseContent);
+    });
   }
 
 }

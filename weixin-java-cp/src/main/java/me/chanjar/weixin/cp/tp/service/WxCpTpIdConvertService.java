@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.WxCpTpChatIdConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
@@ -137,5 +138,33 @@ public interface WxCpTpIdConvertService {
    */
   default WxCpBaseResp finishOpenidMigration(String corpId, List<Integer> openidTypes) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持设置 ID 迁移完成状态");
+  }
+
+  /**
+   * 申请代开发应用群 ID 升级.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99601">群ID的升级转换</a>
+   *
+   * @param corpId      授权企业 corpid
+   * @param upgradeTime 完成升级的时间戳（不得早于当前时间或 7 天之后）
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp applyToUpgradeChatId(String corpId, Long upgradeTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持申请群 ID 升级");
+  }
+
+  /**
+   * 代开发应用群 ID 转换（升级前企业主体群 ID 转服务商主体群 ID）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99601">群ID的升级转换</a>
+   *
+   * @param corpId     授权企业 corpid
+   * @param chatIdList 需要转换的群 ID 列表（最多 100 个）
+   * @return 转换结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpChatIdConvertResult convertChatId(String corpId, List<String> chatIdList) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持群 ID 转换");
   }
 }
