@@ -1213,6 +1213,7 @@ def main():
                        help="配合 --review，仅采信晚于指定 Unix 毫秒时间戳的测试报告")
   planner.add_argument("--save-snapshot", type=Path, help="将本次完整 review 的验收指标保存到新文件")
   planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
+  planner.add_argument("--fail-on-gaps", action="store_true", help="完整 review 未通过离线验收时返回 1")
   planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
   planner.add_argument("--patch", action="store_true", help="仅输出新增 Java 源码与测试的 Git 补丁")
   planner.add_argument("--handoff", action="store_true", help="以 Markdown 输出配置清单、验收和上线注意事项")
@@ -1317,6 +1318,8 @@ def main():
     from launch import sdk_version, select_root
     from plan import plan
     try:
+      if args.fail_on_gaps and (not args.review or args.injection_summary or args.injection_detail is not None or args.handoff):
+        parser.error("--fail-on-gaps 需要完整的 JSON review")
       if args.fail_on_regression and not args.baseline:
         parser.error("--fail-on-regression 需要 --baseline")
       if args.env_checklist and not args.handoff:
@@ -1349,6 +1352,8 @@ def main():
       print(handoff(result, env_checklist=args.env_checklist)["markdown"], end="")
     else:
       print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.fail_on_gaps and result.get("acceptance", {}).get("status") != "passed":
+      raise SystemExit(1)
     if args.fail_on_regression and result["incremental"]["regressions"]:
       raise SystemExit(1)
     return

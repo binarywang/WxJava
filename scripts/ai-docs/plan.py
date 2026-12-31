@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 if __package__:
-  from .acceptance import compare_snapshots, snapshot
+  from .acceptance import acceptance, compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
   from .doctor import diagnose, files, guide_placeholders, index_version
   from .http_clients import check_client
@@ -22,7 +22,7 @@ if __package__:
                           starter_for, suggestion, template, template_spec, valid_package)
   from .wxjava import MP_MODE_QUESTION, MP_PLAIN_NOTE, POST_PAYMENT_FLOWS, normalized, search
 else:
-  from acceptance import compare_snapshots, snapshot
+  from acceptance import acceptance, compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
   from doctor import diagnose, files, guide_placeholders, index_version
   from http_clients import check_client
@@ -810,6 +810,8 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
     result["packageSelection"] = evidence["packageSelection"]
   if reports_after_ms is not None:
     result["reportsAfterMs"] = reports_after_ms
+  if review:
+    result["acceptance"] = acceptance(result)
   if with_snapshot or baseline is not None:
     result["snapshot"] = snapshot(result, selected.values(), answers, verify, compare_qualifiers)
     if baseline is not None:

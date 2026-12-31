@@ -33,6 +33,26 @@ def fixture_classpath(folder):
 
 
 class IntegrationTests(unittest.TestCase):
+  def test_acceptance_gate(self):
+    from acceptance import acceptance
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"),
+                 "plan", "小程序登录", "--project", str(root), "--review", "--fail-on-gaps"]
+      run = subprocess.run(command, capture_output=True)
+      self.assertEqual(run.returncode, 1, run.stderr)
+      result = json.loads(run.stdout)
+      issues = result["acceptance"]["issues"]
+      self.assertTrue(all(issue["action"] for issue in issues))
+      checks = {key for issue in issues for key in issue["checks"]}
+      self.assertTrue({"reportWindow", "missingTests", "preflight"} <= checks)
+      result["reportsAfterMs"] = 1700000000000
+      with patch("acceptance.metrics", return_value={"gaps": {}, "evidence": {"compiled": 1}}):
+        self.assertEqual(acceptance(result)["status"], "passed")
+        result["project"]["findings"].append({"code": "duplicate_wx_property"})
+        self.assertEqual(acceptance(result)["status"], "review")
+
   def test_project_patch(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

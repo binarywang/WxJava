@@ -1250,3 +1250,14 @@ python3 scripts/ai-docs/wxjava.py preflight miniapp-phone --classpath-file /abso
 ## 维护者构建
 
 在仓库根目录执行 scripts/ai-docs/check.sh 后，安装 setuptools 和 wheel，再运行 `python3 -B scripts/ai-docs/build_wheel.py`。产物位于 target。开发版的 Python 包版本使用 b0 和提交标识，SDK 版本以 api/version.txt 为准。
+
+## 按本次结果验收
+
+完整 `plan --review` 和 MCP 的 `review=true` 返回 `acceptance`。按 `issues[].scope` 定位模块或场景，逐项检查 `checks` 和修复建议 `action`。需要自动阻止验收缺项时，在业务测试前记录毫秒时间戳，运行测试后从工具根目录执行以下命令。
+
+```shell
+python3 -B scripts/ai-docs/wxjava.py plan "小程序登录" --project /path/to/app --review --verify \
+  --classpath-file /path/to/classpath.txt --reports-after-ms "$started_ms" --fail-on-gaps
+```
+
+退出码 1 表示仍有待确认项或未完成场景选择，参数错误返回 2。缺少本次报告时间范围、未编译预检、缺失测试或存在诊断提示时均需复核。通过仅表示所选范围内的离线检查未发现缺项，仍需人工确认现有路由、真实业务断言及联调结果。

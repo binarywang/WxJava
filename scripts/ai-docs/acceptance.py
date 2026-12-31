@@ -144,3 +144,36 @@ def load_snapshot(path):
   if not isinstance(data, dict):
     raise ValueError("验收快照应为 JSON 对象")
   return data
+
+
+def acceptance(result):
+  """Collect actionable offline evidence gaps without treating missing reports as passes."""
+  issues = []
+
+  def add(scope, codes, action):
+    if codes:
+      issues.append({"scope": scope, "checks": sorted(codes), "action": action})
+
+  if "reportsAfterMs" not in result:
+    add("project", ["reportWindow"], "运行测试前记录 Unix 毫秒时间戳，再用 --reports-after-ms 核对本次报告")
+  for project in [result["project"], *result.get("includedProjects", [])]:
+    add(project["build"], {f["code"] for f in project.get("findings", [])},
+        "按 doctor 的文件和行号核对依赖版本、配置及 Bean 注册条件")
+  for step in result["steps"]:
+    name = step["scenario"]
+    row = metrics(step)
+    gaps = {key for key, count in row["gaps"].items() if count}
+    if not row["evidence"]["compiled"]:
+      gaps.add("preflight")
+    for keys, action in (
+        ({"preflight", "blockedPreflight", "failedPreflight", "unresolvedDependency", "httpClient"},
+         "重新导出启动模块 classpath，核对 SDK 和 HTTP 客户端，使用 --verify 预检"),
+        ({"missingKeys", "configurationChecks", "unconfirmedKeys", "injectionWarnings", "starterTest"},
+         "核实生效配置和注入候选，补齐启动装配测试"),
+        ({"missingTests", "noAssertions", "failedMethods", "failedClasses", "unverifiedMethods",
+          "ignoredReports", "flowTest", "eventIsolationTest", "checkoutTest"},
+         "补充成功和失败路径断言，修复失败测试并重新运行目标模块")):
+      add(name, gaps & keys, action)
+      gaps -= keys
+    add(name, gaps, "检查该场景 review 中的调用位置、业务规则及未读文件，修复后复查")
+  return {"status": "review" if issues or not result["steps"] else "passed", "issues": issues}
