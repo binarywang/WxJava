@@ -1,18 +1,28 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.kf.msg.*;
+
+import java.io.Serializable;
 
 /**
  * The type Wx cp kf msg send request.
  *
  * @author leiin  created on  2022/1/26 7:00 下午
  */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"code", "toUser", "text", "image", "voice", "video", "file",
+  "link", "miniProgram", "msgMenu", "location"})
 @NoArgsConstructor
-@Data
-public class WxCpKfMsgSendRequest {
+public class WxCpKfMsgSendRequest implements Serializable {
+  private static final long serialVersionUID = 1L;
   /**
    * (发送欢迎语等事件响应消息) 事件响应消息对应的code。通过事件回调下发，仅可使用一次。
    */

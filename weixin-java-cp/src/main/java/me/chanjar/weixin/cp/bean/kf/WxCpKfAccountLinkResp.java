@@ -1,9 +1,11 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,9 +14,11 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
  *
  * @author Fu  created on  2022/1/19 19:18
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "url")
 @NoArgsConstructor
-@Data
 public class WxCpKfAccountLinkResp extends WxCpBaseResp {
 
   private static final long serialVersionUID = 910205439597092481L;

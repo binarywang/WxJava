@@ -214,6 +214,21 @@ public interface WxCpKfService {
     throws WxErrorException;
 
   /**
+   * 获取客户基础信息（支持指定是否返回 48 小时内最后一次进入会话的上下文信息）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95159">获取客户基础信息</a>
+   *
+   * @param externalUserIdList       external_userid列表（1 ~ 100个）
+   * @param needEnterSessionContext  是否需要返回客户48小时内最后一次进入会话的上下文信息（0-不返回 1-返回，可为null）
+   * @return 客户基础信息响应
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpKfCustomerBatchGetResp customerBatchGet(List<String> externalUserIdList, Integer needEnterSessionContext)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供带会话上下文参数的获取客户基础信息接口");
+  }
+
+  /**
    * <pre>
    * 获取「客户数据统计」企业汇总数据
    * 通过此接口，可以获取咨询会话数、咨询客户数等企业汇总统计数据

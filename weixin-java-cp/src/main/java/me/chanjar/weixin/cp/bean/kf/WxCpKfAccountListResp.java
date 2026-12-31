@@ -1,12 +1,15 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -14,9 +17,11 @@ import java.util.List;
  *
  * @author Fu  created on  2022/1/19 19:13
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "accountList")
 @NoArgsConstructor
-@Data
 public class WxCpKfAccountListResp extends WxCpBaseResp {
 
   private static final long serialVersionUID = -1317201649692262217L;
@@ -30,9 +35,13 @@ public class WxCpKfAccountListResp extends WxCpBaseResp {
   /**
    * The type Account list dto.
    */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "avatar")
   @NoArgsConstructor
-  @Data
-  public static class AccountListDTO {
+  public static class AccountListDTO implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 客服帐号ID
      */

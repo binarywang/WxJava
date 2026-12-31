@@ -1,13 +1,16 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.kf.msg.*;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,9 +18,11 @@ import java.util.List;
  *
  * @author leiin  created on  2022/1/26 5:24 下午
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "msgList")
 @NoArgsConstructor
-@Data
 public class WxCpKfMsgListResp extends WxCpBaseResp {
 
   private static final long serialVersionUID = -3115552079069452091L;
@@ -33,9 +38,15 @@ public class WxCpKfMsgListResp extends WxCpBaseResp {
   /**
    * The type Wx cp kf msg item.
    */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"externalUserId", "servicerUserId", "text", "image", "voice", "video",
+    "file", "location", "link", "businessCard", "miniProgram", "msgMenu", "event",
+    "channelsShopProduct", "channelsShopOrder", "channels"})
   @NoArgsConstructor
-  @Data
-  public static class WxCpKfMsgItem {
+  public static class WxCpKfMsgItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("msgid")
     private String msgId;
     @SerializedName("open_kfid")

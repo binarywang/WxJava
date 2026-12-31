@@ -1,12 +1,15 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -14,9 +17,11 @@ import java.util.List;
  *
  * @author leiin  created on  2022/4/26 5:21 下午
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"memberRange", "groupchatRange"})
 @NoArgsConstructor
-@Data
 public class WxCpKfServiceUpgradeConfigResp extends WxCpBaseResp {
 
   private static final long serialVersionUID = -3212550906238196617L;
@@ -40,9 +45,14 @@ public class WxCpKfServiceUpgradeConfigResp extends WxCpBaseResp {
   /**
    * The type Member range.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "useridList")
   @NoArgsConstructor
-  public static class MemberRange {
+  public static class MemberRange implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     @SerializedName("userid_list")
     private List<String> useridList;
 
@@ -53,9 +63,14 @@ public class WxCpKfServiceUpgradeConfigResp extends WxCpBaseResp {
   /**
    * The type Groupchat range.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
-  public static class GroupchatRange {
+  public static class GroupchatRange implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     @SerializedName("chat_id_list")
     private List<String> chatIdList;
   }

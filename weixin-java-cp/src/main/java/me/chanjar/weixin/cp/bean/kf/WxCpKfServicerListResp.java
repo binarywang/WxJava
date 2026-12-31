@@ -1,12 +1,15 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -14,9 +17,11 @@ import java.util.List;
  *
  * @author leiin  created on  2022/1/26 4:29 下午
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "servicerList")
 @NoArgsConstructor
-@Data
 public class WxCpKfServicerListResp extends WxCpBaseResp {
 
   private static final long serialVersionUID = -5079770046571012449L;
@@ -26,12 +31,19 @@ public class WxCpKfServicerListResp extends WxCpBaseResp {
   /**
    * The type Wx cp kf servicer status.
    */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   @NoArgsConstructor
-  @Data
-  public static class WxCpKfServicerStatus {
+  public static class WxCpKfServicerStatus implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     @SerializedName("userid")
     private String userId;
     private Integer status;
+    @SerializedName("department_id")
+    private Integer departmentId;
   }
 
   /**

@@ -13,6 +13,9 @@ import java.util.List;
  */
 @Getter
 @Setter
+@EqualsAndHashCode
+@ToString(exclude = {"externalUserId", "name", "nickname", "avatar", "unionId",
+  "externalProfile", "enterSessionContext"})
 public class ExternalContact implements Serializable {
   private static final long serialVersionUID = -1049085217436072418L;
 
@@ -48,6 +51,49 @@ public class ExternalContact implements Serializable {
 
   @SerializedName("external_profile")
   private ExternalProfile externalProfile;
+
+  /**
+   * 48小时内最后一次进入会话的上下文信息（微信客服接口 need_enter_session_context=1 时返回）.
+   */
+  @SerializedName("enter_session_context")
+  private EnterSessionContext enterSessionContext;
+
+  /**
+   * The type Enter session context.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"sceneParam", "wechatChannels"})
+  public static class EnterSessionContext implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @SerializedName("scene")
+    private String scene;
+
+    @SerializedName("scene_param")
+    private String sceneParam;
+
+    @SerializedName("wechat_channels")
+    private WechatChannelContext wechatChannels;
+  }
+
+  /**
+   * The type Wechat channel context.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "nickname")
+  public static class WechatChannelContext implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @SerializedName("nickname")
+    private String nickname;
+
+    @SerializedName("scene")
+    private Integer scene;
+  }
 
   /**
    * The type External profile.

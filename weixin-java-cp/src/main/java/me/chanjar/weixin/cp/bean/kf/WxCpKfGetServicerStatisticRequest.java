@@ -1,17 +1,26 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.io.Serializable;
 
 /**
  * 获取「客户数据统计」接待人员明细数据
  *
  * @author MsThink  created on  2023/5/13
  */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "servicerUserid")
 @NoArgsConstructor
-@Data
-public class WxCpKfGetServicerStatisticRequest {
+public class WxCpKfGetServicerStatisticRequest implements Serializable {
+  private static final long serialVersionUID = 1L;
   /**
    * 客服帐号ID
    */
