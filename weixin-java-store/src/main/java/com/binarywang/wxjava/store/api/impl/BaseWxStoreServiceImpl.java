@@ -1,7 +1,11 @@
 package com.binarywang.wxjava.store.api.impl;
 
 
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_ACCESS_TOKEN_URL;
+import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_STABLE_ACCESS_TOKEN_URL;
+
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
+import com.binarywang.wxjava.store.bean.token.StableTokenParam;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import com.google.gson.JsonObject;
@@ -117,13 +121,71 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
         response = doGetAccessTokenRequest();
       }
       return extractAccessToken(response);
-    } catch (IOException | InterruptedException e) {
-      throw new WxRuntimeException(e);
+    } catch (IOException e) {
+      throw new WxRuntimeException("获取access_token请求失败 (" + e.getClass().getSimpleName() + ")");
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new WxRuntimeException("获取access_token等待锁中断", e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     } finally {
       if (locked) {
         lock.unlock();
       }
     }
+  }
+
+  /**
+   * 构造普通 access_token 请求 URL，校验并编码凭据参数。
+   */
+  protected String buildAccessTokenRequestUrl() {
+    WxStoreConfig cfg = this.getConfig();
+    if (cfg == null || StringUtils.isBlank(cfg.getAppid()) || StringUtils.isBlank(cfg.getSecret())) {
+      throw new IllegalArgumentException("appid与secret不能为空");
+    }
+    String url = StringUtils.isNotEmpty(cfg.getAccessTokenUrl()) ? cfg.getAccessTokenUrl() :
+      StringUtils.isNotEmpty(cfg.getApiHostUrl()) ?
+        GET_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", cfg.getApiHostUrl()) : GET_ACCESS_TOKEN_URL;
+    if (url.contains("%s")) {
+      return String.format(url,
+        SensitiveRequestUtils.encodeQueryValue(cfg.getAppid()),
+        SensitiveRequestUtils.encodeQueryValue(cfg.getSecret()));
+    }
+    return url;
+  }
+
+  /**
+   * 构造稳定版 access_token 请求 URL。
+   */
+  protected String buildStableAccessTokenRequestUrl() {
+    WxStoreConfig cfg = this.getConfig();
+    if (cfg == null) {
+      throw new IllegalArgumentException("config不能为空");
+    }
+    return StringUtils.isNotEmpty(cfg.getAccessTokenUrl()) ?
+      cfg.getAccessTokenUrl() : StringUtils.isNotEmpty(cfg.getApiHostUrl()) ?
+      GET_STABLE_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", cfg.getApiHostUrl()) :
+      GET_STABLE_ACCESS_TOKEN_URL;
+  }
+
+  /**
+   * 构造稳定版 access_token 请求 JSON 体。
+   */
+  protected String buildStableAccessTokenRequestJson(boolean forceRefresh) {
+    WxStoreConfig cfg = this.getConfig();
+    if (cfg == null || StringUtils.isBlank(cfg.getAppid()) || StringUtils.isBlank(cfg.getSecret())) {
+      throw new IllegalArgumentException("appid与secret不能为空");
+    }
+    StableTokenParam requestParam = new StableTokenParam();
+    requestParam.setAppId(cfg.getAppid());
+    requestParam.setSecret(cfg.getSecret());
+    requestParam.setGrantType("client_credential");
+    requestParam.setForceRefresh(forceRefresh);
+    String requestJson = JsonUtils.encode(requestParam);
+    if (requestJson == null) {
+      throw new IllegalStateException("序列化StableTokenParam失败");
+    }
+    return requestJson;
   }
 
   /**

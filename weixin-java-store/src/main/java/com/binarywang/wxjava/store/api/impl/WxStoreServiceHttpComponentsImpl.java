@@ -1,14 +1,11 @@
 package com.binarywang.wxjava.store.api.impl;
 
 import lombok.extern.slf4j.Slf4j;
-import com.binarywang.wxjava.store.bean.token.StableTokenParam;
 import com.binarywang.wxjava.store.config.WxStoreConfig;
-import com.binarywang.wxjava.store.util.JsonUtils;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.hc.BasicResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.DefaultHttpComponentsClientBuilder;
 import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
-import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.classic.HttpClient;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
@@ -19,9 +16,6 @@ import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.http.io.entity.StringEntity;
 
 import java.io.IOException;
-
-import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_ACCESS_TOKEN_URL;
-import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_STABLE_ACCESS_TOKEN_URL;
 
 /**
  * @author altusea
@@ -66,12 +60,7 @@ public class WxStoreServiceHttpComponentsImpl extends BaseWxStoreServiceImpl<Htt
 
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
-    WxStoreConfig config = this.getConfig();
-    String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ? config.getAccessTokenUrl() :
-      StringUtils.isNotEmpty(config.getApiHostUrl()) ?
-        GET_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) : GET_ACCESS_TOKEN_URL;
-
-    url = String.format(url, config.getAppid(), config.getSecret());
+    String url = buildAccessTokenRequestUrl();
 
     HttpGet httpGet = new HttpGet(url);
     if (this.getRequestHttpProxy() != null) {
@@ -90,24 +79,14 @@ public class WxStoreServiceHttpComponentsImpl extends BaseWxStoreServiceImpl<Htt
    */
   @Override
   protected String doGetStableAccessTokenRequest(boolean forceRefresh) throws IOException {
-    WxStoreConfig config = this.getConfig();
-    String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ?
-      config.getAccessTokenUrl() : StringUtils.isNotEmpty(config.getApiHostUrl()) ?
-      GET_STABLE_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) :
-      GET_STABLE_ACCESS_TOKEN_URL;
+    String url = buildStableAccessTokenRequestUrl();
 
     HttpPost httpPost = new HttpPost(url);
     if (this.getRequestHttpProxy() != null) {
       RequestConfig requestConfig = RequestConfig.custom().setProxy(this.getRequestHttpProxy()).build();
       httpPost.setConfig(requestConfig);
     }
-    StableTokenParam requestParam = new StableTokenParam();
-    requestParam.setAppId(config.getAppid());
-    requestParam.setSecret(config.getSecret());
-    requestParam.setGrantType("client_credential");
-    requestParam.setForceRefresh(forceRefresh);
-    String requestJson = JsonUtils.encode(requestParam);
-    assert requestJson != null;
+    String requestJson = buildStableAccessTokenRequestJson(forceRefresh);
 
     httpPost.setEntity(new StringEntity(requestJson, ContentType.APPLICATION_JSON));
     return getRequestHttpClient().execute(httpPost, BasicResponseHandler.INSTANCE);

@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.brand;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 品牌注册信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"registrant", "registerNo", "registerCertifications", "renewCertifications"})
 @NoArgsConstructor
 public class BrandRegisterDetail implements Serializable {
 

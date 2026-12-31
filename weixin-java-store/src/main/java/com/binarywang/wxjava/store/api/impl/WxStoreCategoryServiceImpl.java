@@ -12,10 +12,12 @@ import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.category.*;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
-import me.chanjar.weixin.common.util.http.SimpleGetRequestExecutor;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
+import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.Category.*;
 
@@ -36,9 +38,9 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
 
   @Override
   public CategoryQualificationResponse listAllCategory() throws WxErrorException {
-    // 数据量太大了，不记录日志
-    String resJson = (String) shopService.executeWithoutLog(SimpleGetRequestExecutor.create(shopService),
-      LIST_ALL_CATEGORY_URL, null);
+    // 数据量太大了，不记录日志（官方文档为 POST 请求）
+    String resJson = (String) shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
+      LIST_ALL_CATEGORY_URL, "{}");
     return ResponseUtils.decode(resJson, CategoryQualificationResponse.class);
   }
 
@@ -50,18 +52,29 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
       log.error("parentId必须为数字, {}", parentId, e);
       return Collections.emptyList();
     }
-    String reqJson = "{\"f_cat_id\": " + pid + "}";
+    JsonObject req = new JsonObject();
+    req.addProperty("f_cat_id", pid);
     String resJson = (String) shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
-      AVAILABLE_CATEGORY_URL, reqJson);
+      AVAILABLE_CATEGORY_URL, req.toString());
     ShopCategoryResponse response = ResponseUtils.decode(resJson, ShopCategoryResponse.class);
     return response.getCategories();
   }
 
   @Override
   public ShopCategoryResponse listAvailableCategories(String fCatId) throws WxErrorException {
-    String reqJson = "{\"f_cat_id\": " + fCatId + "}";
+    if (StringUtils.isBlank(fCatId)) {
+      throw new IllegalArgumentException("fCatId不能为空");
+    }
+    long pid;
+    try {
+      pid = Long.parseLong(fCatId.trim());
+    } catch (NumberFormatException e) {
+      throw new IllegalArgumentException("fCatId必须为数字");
+    }
+    JsonObject req = new JsonObject();
+    req.addProperty("f_cat_id", pid);
     String resJson = (String) shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
-      AVAILABLE_CATEGORY_URL, reqJson);
+      AVAILABLE_CATEGORY_URL, req.toString());
     return ResponseUtils.decode(resJson, ShopCategoryResponse.class);
   }
 
@@ -74,9 +87,10 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
       log.error("id必须为数字, {}", id, e);
       return ResponseUtils.internalError(CategoryDetailResult.class);
     }
-    String reqJson = "{\"cat_id\": " + catId + "}";
+    JsonObject req = new JsonObject();
+    req.addProperty("cat_id", catId);
     String resJson = (String) shopService.executeWithoutLog(SimplePostRequestExecutor.create(shopService),
-      GET_CATEGORY_DETAIL_URL, reqJson);
+      GET_CATEGORY_DETAIL_URL, req.toString());
     return ResponseUtils.decode(resJson, CategoryDetailResult.class);
   }
 
@@ -97,6 +111,9 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
 
   @Override
   public AuditApplyResponse addCategory(CategoryAuditInfo info) throws WxErrorException {
+    if (info == null) {
+      throw new IllegalArgumentException("CategoryAuditInfo不能为空");
+    }
     String reqJson = JsonUtils.encode(new CategoryAuditRequest(info));
     if (reqJson == null) {
       return ResponseUtils.internalError(AuditApplyResponse.class);
@@ -107,13 +124,21 @@ public class WxStoreCategoryServiceImpl implements WxStoreCategoryService {
 
   @Override
   public WxStoreBaseResponse cancelCategoryAudit(String auditId) throws WxErrorException {
-    String resJson = shopService.post(CANCEL_CATEGORY_AUDIT_URL, "{\"audit_id\": \"" + auditId + "\"}");
+    if (StringUtils.isBlank(auditId)) {
+      throw new IllegalArgumentException("auditId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("audit_id", auditId).toString();
+    String resJson = shopService.post(CANCEL_CATEGORY_AUDIT_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public AuditResponse getAudit(String auditId) throws WxErrorException {
-    String resJson = shopService.post(GET_CATEGORY_AUDIT_URL, "{\"audit_id\": \"" + auditId + "\"}");
+    if (StringUtils.isBlank(auditId)) {
+      throw new IllegalArgumentException("auditId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("audit_id", auditId).toString();
+    String resJson = shopService.post(GET_CATEGORY_AUDIT_URL, reqJson);
     return ResponseUtils.decode(resJson, AuditResponse.class);
   }
 

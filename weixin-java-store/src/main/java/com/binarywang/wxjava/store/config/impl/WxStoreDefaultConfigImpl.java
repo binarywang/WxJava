@@ -5,7 +5,6 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.Getter;
 import com.binarywang.wxjava.store.config.WxStoreConfig;
-import com.binarywang.wxjava.store.util.JsonUtils;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
 
@@ -206,7 +205,13 @@ public class WxStoreDefaultConfigImpl implements WxStoreConfig {
 
   @Override
   public String toString() {
-    return JsonUtils.encode(this);
+    return "WxStoreDefaultConfigImpl{" +
+      "appid='" + this.appid + '\'' +
+      ", apiHostUrl='" + this.apiHostUrl + '\'' +
+      ", accessTokenUrl='" + this.accessTokenUrl + '\'' +
+      ", stableAccessToken=" + this.stableAccessToken +
+      ", expiresTime=" + this.expiresTime +
+      '}';
   }
 
   @Override

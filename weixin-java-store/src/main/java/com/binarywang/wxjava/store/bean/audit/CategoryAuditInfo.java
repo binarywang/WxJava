@@ -1,19 +1,27 @@
 package com.binarywang.wxjava.store.bean.audit;
 
+import com.binarywang.wxjava.store.bean.category.BizCatFlowAuditInfo;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 类目审核信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"certificates", "baobeihan", "jingyingzhengming", "daihuokoubei",
+  "ruzhuzhizhi", "jingyingliushui", "buchongcailiao", "zhanghaomingcheng", "licenseGroupList"})
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -76,4 +84,18 @@ public class CategoryAuditInfo implements Serializable {
   /** 品牌列表，获取类目信息中的attr.is_limit_brand为true时必传 */
   @JsonProperty("brand_list")
   private List<CategoryBrand> brandList;
+
+  /** 新版证照组列表 */
+  @JsonProperty("license_group_list")
+  private List<BizCatFlowAuditInfo.LicenseGroup> licenseGroupList;
+
+  public CategoryAuditInfo(Long level1, Long level2, Long level3, List<CatsV2> catsV2,
+    List<String> certificates, List<String> baobeihan, List<String> jingyingzhengming,
+    List<String> daihuokoubei, List<String> ruzhuzhizhi, List<String> jingyingliushui,
+    List<String> buchongcailiao, String jingyingpingtai, String zhanghaomingcheng,
+    List<CategoryBrand> brandList) {
+    this(level1, level2, level3, catsV2, certificates, baobeihan, jingyingzhengming,
+      daihuokoubei, ruzhuzhizhi, jingyingliushui, buchongcailiao, jingyingpingtai,
+      zhanghaomingcheng, brandList, null);
+  }
 }

@@ -22,8 +22,10 @@ import com.binarywang.wxjava.store.bean.brand.BrandListResponse;
 import com.binarywang.wxjava.store.bean.brand.BrandParam;
 import com.binarywang.wxjava.store.bean.brand.BrandSearchParam;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 品牌服务实现
@@ -42,6 +44,9 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
 
   @Override
   public BrandListResponse listAllBrand(Integer pageSize, String nextKey) throws WxErrorException {
+    if (pageSize != null && pageSize <= 0) {
+      throw new IllegalArgumentException("pageSize必须为正整数");
+    }
     StreamPageParam param = new StreamPageParam(pageSize, nextKey);
     String resJson = shopService.post(ALL_BRAND_URL, param);
     return ResponseUtils.decode(resJson, BrandListResponse.class);
@@ -49,6 +54,9 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
 
   @Override
   public AuditApplyResponse addBrandApply(Brand brand) throws WxErrorException {
+    if (brand == null) {
+      throw new IllegalArgumentException("brand不能为空");
+    }
     BrandParam param = new BrandParam(brand);
     String resJson = shopService.post(ADD_BRAND_URL, param);
     return ResponseUtils.decode(resJson, AuditApplyResponse.class);
@@ -56,6 +64,9 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
 
   @Override
   public AuditApplyResponse updateBrandApply(Brand brand) throws WxErrorException {
+    if (brand == null) {
+      throw new IllegalArgumentException("brand不能为空");
+    }
     BrandParam param = new BrandParam(brand);
     String resJson = shopService.post(UPDATE_BRAND_URL, param);
     return ResponseUtils.decode(resJson, AuditApplyResponse.class);
@@ -63,21 +74,32 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
 
   @Override
   public WxStoreBaseResponse cancelBrandApply(String brandId, String auditId) throws WxErrorException {
-    String reqJson = "{\"brand_id\":\"" + brandId + "\",\"audit_id\":\"" + auditId + "\"}";
-    String resJson = shopService.post(CANCEL_BRAND_AUDIT_URL, reqJson);
+    if (StringUtils.isBlank(brandId) || StringUtils.isBlank(auditId)) {
+      throw new IllegalArgumentException("brandId与auditId不能为空");
+    }
+    JsonObject req = new JsonObject();
+    req.addProperty("brand_id", brandId);
+    req.addProperty("audit_id", auditId);
+    String resJson = shopService.post(CANCEL_BRAND_AUDIT_URL, req.toString());
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse deleteBrandApply(String brandId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("brand_id", String.valueOf(brandId)).toString();
+    if (StringUtils.isBlank(brandId)) {
+      throw new IllegalArgumentException("brandId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("brand_id", brandId).toString();
     String resJson = shopService.post(DELETE_BRAND_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public BrandInfoResponse getBrandApply(String brandId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("brand_id", String.valueOf(brandId)).toString();
+    if (StringUtils.isBlank(brandId)) {
+      throw new IllegalArgumentException("brandId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("brand_id", brandId).toString();
     String resJson = shopService.post(GET_BRAND_URL, reqJson);
     return ResponseUtils.decode(resJson, BrandInfoResponse.class);
   }
@@ -85,6 +107,9 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
   @Override
   public BrandApplyListResponse listBrandApply(Integer pageSize, String nextKey, Integer status)
     throws WxErrorException {
+    if (pageSize != null && pageSize <= 0) {
+      throw new IllegalArgumentException("pageSize必须为正整数");
+    }
     BrandSearchParam param = new BrandSearchParam(pageSize, nextKey, status);
     String resJson = shopService.post(LIST_BRAND_URL, param);
     return ResponseUtils.decode(resJson, BrandApplyListResponse.class);
@@ -92,6 +117,9 @@ public class WxStoreBrandServiceImpl implements WxStoreBrandService {
 
   @Override
   public BrandApplyListResponse listValidBrandApply(Integer pageSize, String nextKey) throws WxErrorException {
+    if (pageSize != null && pageSize <= 0) {
+      throw new IllegalArgumentException("pageSize必须为正整数");
+    }
     StreamPageParam param = new StreamPageParam(pageSize, nextKey);
     String resJson = shopService.post(LIST_BRAND_VALID_URL, param);
     return ResponseUtils.decode(resJson, BrandApplyListResponse.class);

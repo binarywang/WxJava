@@ -1,14 +1,8 @@
 package com.binarywang.wxjava.store.api.impl;
 
-import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_ACCESS_TOKEN_URL;
-import static com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.GET_STABLE_ACCESS_TOKEN_URL;
-
 import java.io.IOException;
 import java.util.Objects;
 import lombok.extern.slf4j.Slf4j;
-import com.binarywang.wxjava.store.bean.token.StableTokenParam;
-import com.binarywang.wxjava.store.config.WxStoreConfig;
-import com.binarywang.wxjava.store.util.JsonUtils;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.okhttp.DefaultOkHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
@@ -20,7 +14,6 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.Route;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * @author : zhenyun.su
@@ -71,12 +64,7 @@ public class WxStoreServiceOkHttpImpl extends BaseWxStoreServiceImpl<OkHttpClien
 
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
-    WxStoreConfig config = this.getConfig();
-    String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ? config.getAccessTokenUrl() :
-      StringUtils.isNotEmpty(config.getApiHostUrl()) ?
-        GET_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) : GET_ACCESS_TOKEN_URL;
-
-    url = String.format(url, config.getAppid(), config.getSecret());
+    String url = buildAccessTokenRequestUrl();
 
     Request request = new Request.Builder().url(url).get().build();
     try (Response response = getRequestHttpClient().newCall(request).execute()) {
@@ -86,19 +74,8 @@ public class WxStoreServiceOkHttpImpl extends BaseWxStoreServiceImpl<OkHttpClien
 
   @Override
   protected String doGetStableAccessTokenRequest(boolean forceRefresh) throws IOException {
-    WxStoreConfig config = this.getConfig();
-    String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ?
-      config.getAccessTokenUrl() : StringUtils.isNotEmpty(config.getApiHostUrl()) ?
-      GET_STABLE_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) :
-      GET_STABLE_ACCESS_TOKEN_URL;
-
-    StableTokenParam requestParam = new StableTokenParam();
-    requestParam.setAppId(config.getAppid());
-    requestParam.setSecret(config.getSecret());
-    requestParam.setGrantType("client_credential");
-    requestParam.setForceRefresh(forceRefresh);
-    String requestJson = JsonUtils.encode(requestParam);
-    assert requestJson != null;
+    String url = buildStableAccessTokenRequestUrl();
+    String requestJson = buildStableAccessTokenRequestJson(forceRefresh);
 
     RequestBody body = RequestBody.Companion.create(requestJson, MediaType.parse("application/json; charset=utf-8"));
     Request request = new Request.Builder().url(url).post(body).build();

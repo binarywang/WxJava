@@ -98,8 +98,11 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public StoreImageInfo uploadImg(int respType, String imgUrl) throws WxErrorException {
+    if ((respType != 0 && respType != 1) || StringUtils.isBlank(imgUrl)) {
+      throw new IllegalArgumentException("respType必须为0或1且imgUrl不能为空");
+    }
     String url = IMG_UPLOAD_URL + "?upload_type=1&resp_type=" + respType;
-    String reqJson = GsonHelper.buildJsonObject("img_url", String.valueOf(imgUrl)).toString();
+    String reqJson = GsonHelper.buildJsonObject("img_url", imgUrl).toString();
     String resJson = shopService.post(url, reqJson);
     UploadImageResponse response = ResponseUtils.decode(resJson, UploadImageResponse.class);
     return response.getImgInfo();
@@ -107,6 +110,10 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public StoreImageInfo uploadImg(int respType, File file, int height, int width) throws WxErrorException {
+    if ((respType != 0 && respType != 1) || file == null || !file.isFile() || file.length() == 0L
+      || height < 0 || width < 0) {
+      throw new IllegalArgumentException("respType必须为0或1，file必须为非空文件且height/width不能为负数");
+    }
     String url = IMG_UPLOAD_URL + "?upload_type=0&resp_type=" + respType + "&height=" + height + "&width=" + width;
     RequestExecutor<String, File> executor = StoreFileUploadRequestExecutor.create(shopService);
     String resJson = shopService.execute(executor, url, file);
@@ -116,6 +123,9 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public QualificationFileResponse uploadQualificationFile(File file) throws WxErrorException {
+    if (file == null || !file.isFile() || file.length() == 0L) {
+      throw new IllegalArgumentException("file必须为非空文件");
+    }
     RequestExecutor<String, File> executor = StoreFileUploadRequestExecutor.create(shopService);
     String resJson = shopService.execute(executor, UPLOAD_QUALIFICATION_FILE, file);
     return ResponseUtils.decode(resJson, QualificationFileResponse.class);
@@ -123,10 +133,13 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public StoreImageResponse getImg(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("mediaId不能为空");
+    }
     String appId = shopService.getConfig().getAppid();
     StoreImageResponse rs;
     try {
-      String url = GET_IMG_URL + "?media_id=" + mediaId;
+      String url = GET_IMG_URL + "?media_id=" + SensitiveRequestUtils.encodeQueryValue(mediaId);
       File tempDirectory = new File(System.getProperty("java.io.tmpdir"), "wxjava-store-" + appId);
       if (!tempDirectory.exists() && !tempDirectory.mkdirs()) {
         throw new IOException("无法创建临时目录: " + tempDirectory);
@@ -145,8 +158,12 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public AddressCodeResponse getAddressCode(Integer code) throws WxErrorException {
-    String reqJson = "{\"addr_code\": " + code + "}";
-    String resJson = shopService.post(GET_ADDRESS_CODE, reqJson);
+    if (code == null) {
+      throw new IllegalArgumentException("addr_code不能为空");
+    }
+    JsonObject req = new JsonObject();
+    req.addProperty("addr_code", code);
+    String resJson = shopService.post(GET_ADDRESS_CODE, req.toString());
     return ResponseUtils.decode(resJson, AddressCodeResponse.class);
   }
 
@@ -158,8 +175,9 @@ public class WxStoreBasicServiceImpl implements WxStoreBasicService {
 
   @Override
   public ShopQrCodeResponse getShopQrCode(int qrcodeType) throws WxErrorException {
-    String reqJson = "{\"qrcode_type\":" + qrcodeType + "}";
-    String resJson = shopService.post(GET_SHOP_QRCODE, reqJson);
+    JsonObject req = new JsonObject();
+    req.addProperty("qrcode_type", qrcodeType);
+    String resJson = shopService.post(GET_SHOP_QRCODE, req.toString());
     return ResponseUtils.decode(resJson, ShopQrCodeResponse.class);
   }
 
