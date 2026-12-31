@@ -6,7 +6,9 @@ import me.chanjar.weixin.cp.bean.Gender;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 
 import java.lang.reflect.Type;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.IntStream;
 
 import static me.chanjar.weixin.cp.bean.WxCpUser.*;
@@ -34,6 +36,8 @@ public class WxCpUserGsonAdapter implements JsonDeserializer<WxCpUser>, JsonSeri
   private static final String GENDER = "gender";
   private static final String EMAIL = "email";
   private static final String BIZ_MAIL = "biz_mail";
+  private static final String BIZ_MAIL_ALIAS = "biz_mail_alias";
+  private static final String ITEM = "item";
   private static final String AVATAR = "avatar";
   private static final String THUMB_AVATAR = "thumb_avatar";
   private static final String ADDRESS = "address";
@@ -79,6 +83,19 @@ public class WxCpUserGsonAdapter implements JsonDeserializer<WxCpUser>, JsonSeri
     user.setGender(Gender.fromCode(GsonHelper.getString(o, GENDER)));
     user.setEmail(GsonHelper.getString(o, EMAIL));
     user.setBizMail(GsonHelper.getString(o, BIZ_MAIL));
+    if (GsonHelper.isNotNull(o.get(BIZ_MAIL_ALIAS)) && o.get(BIZ_MAIL_ALIAS).isJsonObject()) {
+      JsonElement itemElement = o.getAsJsonObject(BIZ_MAIL_ALIAS).get(ITEM);
+      if (itemElement != null && itemElement.isJsonArray()) {
+        List<String> aliasList = new ArrayList<>();
+        for (JsonElement element : itemElement.getAsJsonArray()) {
+          if (element != null && !element.isJsonNull()) {
+            aliasList.add(element.getAsString());
+          }
+        }
+        user.setBizMailAlias(aliasList);
+      }
+    }
+    user.setNickname(GsonHelper.getString(o, NICKNAME));
     user.setAvatar(GsonHelper.getString(o, AVATAR));
     user.setThumbAvatar(GsonHelper.getString(o, THUMB_AVATAR));
     user.setAddress(GsonHelper.getString(o, ADDRESS));
@@ -259,6 +276,18 @@ public class WxCpUserGsonAdapter implements JsonDeserializer<WxCpUser>, JsonSeri
     }
     addProperty(o, EMAIL, user.getEmail());
     addProperty(o, BIZ_MAIL, user.getBizMail());
+    if (user.getBizMailAlias() != null) {
+      JsonArray aliasArray = new JsonArray();
+      for (String item : user.getBizMailAlias()) {
+        if (item != null) {
+          aliasArray.add(item);
+        }
+      }
+      JsonObject aliasObj = new JsonObject();
+      aliasObj.add(ITEM, aliasArray);
+      o.add(BIZ_MAIL_ALIAS, aliasObj);
+    }
+    addProperty(o, NICKNAME, user.getNickname());
     addProperty(o, AVATAR, user.getAvatar());
     addProperty(o, THUMB_AVATAR, user.getThumbAvatar());
     addProperty(o, ADDRESS, user.getAddress());

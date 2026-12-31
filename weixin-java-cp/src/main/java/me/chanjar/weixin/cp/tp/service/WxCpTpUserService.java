@@ -5,6 +5,7 @@ import me.chanjar.weixin.cp.bean.WxCpInviteResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMemberAuthListResp;
 import me.chanjar.weixin.cp.bean.WxCpTpSelectedTicketUserResp;
 import me.chanjar.weixin.cp.bean.WxCpUser;
+import me.chanjar.weixin.cp.bean.WxCpUserCreateResult;
 import me.chanjar.weixin.cp.bean.WxCpUserExternalContactInfo;
 
 import java.util.List;
@@ -248,5 +249,34 @@ public interface WxCpTpUserService {
     throw new UnsupportedOperationException("当前实现不支持获取选人ticket对应的用户");
   }
 
+  /**
+   * 为指定授权企业创建成员并返回自动创建的部门列表结果.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90331">创建成员</a>
+   *
+   * @param corpId 授权企业 corpid
+   * @param user   成员对象
+   * @return 创建结果（含因部门不存在而新增的 {@code created_department_list}）
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpUserCreateResult createWithResult(String corpId, WxCpUser user) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持返回创建成员结果");
+  }
+
+  /**
+   * 通过邮箱获取其所对应的 userid.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95892">邮箱获取userid（第三方）</a> /
+   * <a href="https://developer.work.weixin.qq.com/document/path/96268">邮箱获取userid（代开发）</a>
+   *
+   * @param email     邮箱
+   * @param emailType 邮箱类型：1-企业邮箱（默认）；2-个人邮箱，可为 null
+   * @param corpId    授权企业 corpid
+   * @return 成员 userid（已升级 openid 的代开发或第三方为密文 userid）
+   * @throws WxErrorException 微信错误异常
+   */
+  default String getUserIdByEmail(String email, Integer emailType, String corpId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持通过邮箱获取 userid");
+  }
 
 }

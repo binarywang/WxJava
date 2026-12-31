@@ -8,12 +8,14 @@ import com.google.gson.reflect.TypeToken;
 import java.util.Collections;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.WxCpUserService;
 import me.chanjar.weixin.cp.bean.WxCpInviteResult;
 import me.chanjar.weixin.cp.bean.WxCpOpenUseridToUseridResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
+import me.chanjar.weixin.cp.bean.WxCpUserCreateResult;
 import me.chanjar.weixin.cp.bean.WxCpUseridToOpenUseridResult;
 import me.chanjar.weixin.cp.bean.external.contact.WxCpExternalContactInfo;
 import me.chanjar.weixin.cp.bean.user.WxCpContactRule;
@@ -63,6 +65,21 @@ public class WxCpUserServiceImpl implements WxCpUserService {
   public void create(WxCpUser user) throws WxErrorException {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CREATE);
     this.mainService.post(url, user.toJson());
+  }
+
+  @Override
+  public WxCpUserCreateResult createWithResult(WxCpUser user) throws WxErrorException {
+    if (user == null) {
+      throw new IllegalArgumentException("user 不能为空");
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CREATE);
+    try {
+      return WxCpUserCreateResult.fromJson(this.mainService.post(url, user.toJson()));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

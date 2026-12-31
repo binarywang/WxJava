@@ -3,15 +3,21 @@ package me.chanjar.weixin.cp.api.impl;
 import com.google.common.collect.Lists;
 import com.google.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.Gender;
 import me.chanjar.weixin.cp.bean.WxCpInviteResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
+import me.chanjar.weixin.cp.bean.WxCpUserCreateResult;
 import me.chanjar.weixin.cp.bean.user.WxCpDeptUserResult;
+import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
+import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
+import org.mockito.Mockito;
 import org.testng.annotations.Guice;
 import org.testng.annotations.Test;
 
@@ -19,8 +25,14 @@ import java.util.Date;
 import java.util.List;
 import java.util.Map;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
 /**
  * <pre>
@@ -222,6 +234,51 @@ public class WxCpUserServiceImplTest {
     WxCpDeptUserResult result = this.wxCpService.getUserService().getUserListId(null, 10);
     log.info("返回结果为：{}", result.toJson());
     assertNotNull(result);
+  }
+
+  /**
+   * 离线 Mock 单元测试（无需外部企业微信凭据）.
+   */
+  public static class MockTest {
+
+    /**
+     * 测试创建成员返回自动创建部门列表及异常脱敏.
+     *
+     * @throws Exception 异常
+     */
+    @Test
+    public void testCreateWithResultAndSensitiveCheck() throws Exception {
+      assertTrue(BaseWxCpServiceImpl.isSensitiveRequest(
+        "https://qyapi.weixin.qq.com/cgi-bin/user/create"));
+      assertTrue(BaseWxCpServiceImpl.isSensitiveRequest(
+        "https://qyapi.weixin.qq.com/cgi-bin/user/update"));
+      assertTrue(BaseWxCpServiceImpl.isSensitiveRequest(
+        "https://qyapi.weixin.qq.com/cgi-bin/user/get_userid_by_email"));
+
+      WxCpService wxService = Mockito.mock(WxCpService.class);
+      WxCpConfigStorage configStorage = new WxCpDefaultConfigImpl();
+      Mockito.when(wxService.getWxCpConfigStorage()).thenReturn(configStorage);
+      WxCpUserServiceImpl userService = new WxCpUserServiceImpl(wxService);
+
+      String createUrl = configStorage.getApiUrl(WxCpApiPathConsts.User.USER_CREATE);
+      WxCpUser user = new WxCpUser().setUserId("u1").setName("测试");
+      Mockito.when(wxService.post(eq(createUrl), eq(user.toJson())))
+        .thenReturn("{\"errcode\":0,\"errmsg\":\"created\",\"created_department_list\":{\"department_info\":[{\"name\":\"新部门\",\"id\":88}]}}");
+
+      WxCpUserCreateResult res = userService.createWithResult(user);
+      assertTrue(res.success());
+      assertEquals(res.getCreatedDepartmentList().getDepartmentInfo().get(0).getId(), Long.valueOf(88L));
+
+      Mockito.when(wxService.post(eq(createUrl), anyString()))
+        .thenThrow(new WxErrorException(WxError.builder().errorCode(60104).errorMsg("SECRET_MOBILE_ERR").build()));
+      try {
+        userService.createWithResult(user);
+        fail("预期应抛出脱敏后的 WxErrorException");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 60104);
+        assertFalse(e.getMessage().contains("SECRET_MOBILE_ERR"));
+      }
+    }
   }
 
 }

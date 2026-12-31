@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -44,6 +45,16 @@ public class WxCpUser implements Serializable {
    * 代开发自建应用类型于2022年6月20号后的新建应用将不再返回此字段，需要在【获取访问用户敏感信息】接口中获取
    */
   private String bizMail;
+  /**
+   * 企业邮箱别名（最多可设置5个，更新时为覆盖式更新，传空列表清空当前企业邮箱别名）.
+   */
+  @ToString.Exclude
+  private List<String> bizMailAlias;
+  /**
+   * 视频号名字（设置后，成员将对外展示该视频号）.
+   */
+  @ToString.Exclude
+  private String nickname;
   /**
    * 代开发自建应用类型于2022年6月20号后的新建应用将不再返回此字段，需要在【获取访问用户敏感信息】接口中获取
    */

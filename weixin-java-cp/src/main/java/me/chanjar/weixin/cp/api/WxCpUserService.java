@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpInviteResult;
 import me.chanjar.weixin.cp.bean.WxCpOpenUseridToUseridResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
+import me.chanjar.weixin.cp.bean.WxCpUserCreateResult;
 import me.chanjar.weixin.cp.bean.WxCpUseridToOpenUseridResult;
 import me.chanjar.weixin.cp.bean.external.contact.WxCpExternalContactInfo;
 import me.chanjar.weixin.cp.bean.user.WxCpContactRule;
@@ -89,6 +90,19 @@ public interface WxCpUserService {
    * @throws WxErrorException the wx error exception
    */
   void create(WxCpUser user) throws WxErrorException;
+
+  /**
+   * 新建用户并返回自动创建的部门列表结果.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90331">创建成员</a>
+   *
+   * @param user 用户对象
+   * @return 创建结果（含因部门不存在而新增的 {@code created_department_list}）
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpUserCreateResult createWithResult(WxCpUser user) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持返回创建成员结果");
+  }
 
   /**
    * 更新用户.

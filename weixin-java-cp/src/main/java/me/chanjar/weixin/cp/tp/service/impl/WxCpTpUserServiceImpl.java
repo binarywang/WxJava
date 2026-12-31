@@ -13,6 +13,7 @@ import me.chanjar.weixin.cp.bean.WxCpInviteResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMemberAuthListResp;
 import me.chanjar.weixin.cp.bean.WxCpTpSelectedTicketUserResp;
 import me.chanjar.weixin.cp.bean.WxCpUser;
+import me.chanjar.weixin.cp.bean.WxCpUserCreateResult;
 import me.chanjar.weixin.cp.bean.WxCpUserExternalContactInfo;
 import me.chanjar.weixin.cp.tp.service.WxCpTpService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpUserService;
@@ -292,5 +293,55 @@ public class WxCpTpUserServiceImpl implements WxCpTpUserService {
     jsonObject.addProperty("selected_ticket", selectedTicket);
     String responseContent = this.mainService.post(buildCorpUrl(LIST_SELECTED_TICKET_USER, corpId), jsonObject.toString(), true);
     return WxCpTpSelectedTicketUserResp.fromJson(responseContent);
+  }
+
+  @FunctionalInterface
+  private interface SensitiveAction<T> {
+    T run() throws WxErrorException;
+  }
+
+  private <T> T executeSensitive(SensitiveAction<T> action) throws WxErrorException {
+    try {
+      return action.run();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public WxCpUserCreateResult createWithResult(String corpId, WxCpUser user) throws WxErrorException {
+    if (user == null) {
+      throw new IllegalArgumentException("user 不能为空");
+    }
+    String url = buildCorpUrl(USER_CREATE, corpId);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, user.toJson(), true);
+      return WxCpUserCreateResult.fromJson(responseContent);
+    });
+  }
+
+  @Override
+  public String getUserIdByEmail(String email, Integer emailType, String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(email)) {
+      throw new IllegalArgumentException("email 不能为空");
+    }
+    if (emailType != null && emailType != 1 && emailType != 2) {
+      throw new IllegalArgumentException("emailType 仅支持 1（企业邮箱）或 2（个人邮箱）");
+    }
+    String url = buildCorpUrl(GET_USER_ID_BY_EMAIL, corpId);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("email", email);
+      if (emailType != null) {
+        jsonObject.addProperty("email_type", emailType);
+      }
+      String responseContent = this.mainService.post(url, jsonObject.toString(), true);
+      JsonObject tmpJsonElement = GsonParser.parse(responseContent);
+      return tmpJsonElement.has("userid") && !tmpJsonElement.get("userid").isJsonNull()
+        ? tmpJsonElement.get("userid").getAsString()
+        : null;
+    });
   }
 }
