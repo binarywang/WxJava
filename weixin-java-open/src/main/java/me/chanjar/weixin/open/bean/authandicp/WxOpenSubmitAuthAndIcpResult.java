@@ -14,6 +14,8 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"procedureId", "payUrl"})
 public class WxOpenSubmitAuthAndIcpResult extends WxOpenResult {
 
   private static final long serialVersionUID = -1175687058498454852L;

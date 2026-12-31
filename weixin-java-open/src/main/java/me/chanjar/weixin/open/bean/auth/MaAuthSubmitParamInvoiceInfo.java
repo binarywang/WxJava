@@ -1,10 +1,15 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.lang.Nullable;
+
+import java.io.Serializable;
 
 /**
  * 发票信息
@@ -12,9 +17,13 @@ import org.springframework.lang.Nullable;
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  * created on 2024/01/11
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-public class MaAuthSubmitParamInvoiceInfo {
+@EqualsAndHashCode
+@ToString(exclude = {"electronic", "vat"})
+public class MaAuthSubmitParamInvoiceInfo implements Serializable {
+  private static final long serialVersionUID = 2910293847561029384L;
 
   /**
    * 发票类型 1不开发票 2电子发票 3增值税专票，服务商代缴时只能为1，即不开发票

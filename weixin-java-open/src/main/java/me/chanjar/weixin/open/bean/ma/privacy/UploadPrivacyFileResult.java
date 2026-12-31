@@ -13,6 +13,7 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 @Getter
 @Setter
 public class UploadPrivacyFileResult extends WxOpenResult {
+  private static final long serialVersionUID = 5820194810294810291L;
 
   /**
    * 文件的media_id

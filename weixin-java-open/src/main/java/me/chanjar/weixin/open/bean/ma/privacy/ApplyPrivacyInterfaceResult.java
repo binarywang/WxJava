@@ -13,6 +13,7 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 @Getter
 @Setter
 public class ApplyPrivacyInterfaceResult extends WxOpenResult {
+  private static final long serialVersionUID = -3910294810294810291L;
 
   /**
    * 审核ID

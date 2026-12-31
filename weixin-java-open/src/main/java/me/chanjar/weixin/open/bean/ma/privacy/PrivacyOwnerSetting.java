@@ -3,19 +3,28 @@ package me.chanjar.weixin.open.bean.ma.privacy;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.io.Serializable;
 
 /**
  * 小程序用户隐私保护指引 收集方（开发者）信息配置
  *
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class PrivacyOwnerSetting {
+@EqualsAndHashCode
+@ToString(exclude = {"contactEmail", "contactPhone", "contactQq", "contactWeixin"})
+public class PrivacyOwnerSetting implements Serializable {
+  private static final long serialVersionUID = -8412095610948271101L;
 
   /**
    * 信息收集方（开发者）的邮箱地址，4种联系方式至少要填一种

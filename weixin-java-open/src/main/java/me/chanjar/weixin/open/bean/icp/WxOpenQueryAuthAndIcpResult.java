@@ -4,6 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.*;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -14,6 +15,8 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"icpAudit"})
 public class WxOpenQueryAuthAndIcpResult extends WxOpenResult {
   private static final long serialVersionUID = 1626895037788760364L;
 
@@ -60,8 +63,13 @@ public class WxOpenQueryAuthAndIcpResult extends WxOpenResult {
   @SerializedName("icp_audit")
   private IcpAudit icpAudit;
 
-  @Data
-  public static class IcpAudit {
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"hints", "auditData"})
+  public static class IcpAudit implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 错误提示，创建备案审核单失败时返回（procedure_status 为 21）

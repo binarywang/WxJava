@@ -1,9 +1,11 @@
 package me.chanjar.weixin.open.bean.icp;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 
 /**
  * @author xzh
@@ -13,6 +15,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"procedureId", "payUrl"})
 public class WxOpenSubmitAuthAndIcpResult extends WxOpenApplyIcpFilingResult {
   private static final long serialVersionUID = 2338143380820535842L;
 

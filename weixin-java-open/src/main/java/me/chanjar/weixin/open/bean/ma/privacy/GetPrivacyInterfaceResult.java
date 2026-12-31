@@ -6,6 +6,7 @@ import lombok.Setter;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import org.springframework.lang.Nullable;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -16,6 +17,7 @@ import java.util.List;
 @Getter
 @Setter
 public class GetPrivacyInterfaceResult extends WxOpenResult {
+  private static final long serialVersionUID = 8102948102948102911L;
 
   /**
    * 隐私接口列表
@@ -29,7 +31,8 @@ public class GetPrivacyInterfaceResult extends WxOpenResult {
    */
   @Getter
   @Setter
-  public static class Interface {
+  public static class Interface implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 接口英文名称，如：wx.chooseAddress/wx.choosePoi/wx.getLocation/wx.onLocationChange/wx.chooseLocation

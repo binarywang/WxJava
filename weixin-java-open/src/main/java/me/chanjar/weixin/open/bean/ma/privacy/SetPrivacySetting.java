@@ -4,7 +4,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,10 +18,13 @@ import java.util.List;
  *
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"ownerSetting"})
 public class SetPrivacySetting implements Serializable {
   private static final long serialVersionUID = -4309547831976480043L;
 
@@ -38,6 +45,23 @@ public class SetPrivacySetting implements Serializable {
    */
   @SerializedName("setting_list")
   private List<Setting> settingList;
+
+  /**
+   * 该小程序中引用了第三方 sdk 的信息说明
+   */
+  @SerializedName("sdk_privacy_info_list")
+  private List<SdkPrivacyInfo> sdkPrivacyInfoList;
+
+  /**
+   * 保留原有 3 参构造器向后兼容.
+   *
+   * @param privacyVer   隐私保护指引版本
+   * @param ownerSetting 收集方信息配置
+   * @param settingList  收集的用户信息配置
+   */
+  public SetPrivacySetting(Integer privacyVer, PrivacyOwnerSetting ownerSetting, List<Setting> settingList) {
+    this(privacyVer, ownerSetting, settingList, null);
+  }
 
 
   @Data
@@ -62,5 +86,34 @@ public class SetPrivacySetting implements Serializable {
      */
     @SerializedName("privacy_text")
     private String privacyText;
+  }
+
+  /**
+   * 第三方 SDK 收集隐私信息说明.
+   */
+  @Data
+  @Builder
+  @NoArgsConstructor
+  @AllArgsConstructor
+  public static class SdkPrivacyInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * sdk 的名称
+     */
+    @SerializedName("sdk_name")
+    private String sdkName;
+
+    /**
+     * sdk 提供方的主体名称
+     */
+    @SerializedName("sdk_biz_name")
+    private String sdkBizName;
+
+    /**
+     * sdk 收集的信息以及用途
+     */
+    @SerializedName("sdk_list")
+    private List<Setting> sdkList;
   }
 }

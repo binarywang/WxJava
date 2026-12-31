@@ -3,6 +3,8 @@ package me.chanjar.weixin.open.bean.auth;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
+
 /**
  * 职业身份叶子信息
  *
@@ -11,7 +13,8 @@ import lombok.NoArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-public class MaAuthQueryIdentityTreeResultIdentityLeaf {
+public class MaAuthQueryIdentityTreeResultIdentityLeaf implements Serializable {
+  private static final long serialVersionUID = 3928374650192837422L;
 
   /**
    * 要求说明

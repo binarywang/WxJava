@@ -1,9 +1,14 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.jetbrains.annotations.NotNull;
+
+import java.io.Serializable;
 
 /**
  * 小程序认证 查询操作 响应数据 - 审核提供商分配信息
@@ -11,9 +16,13 @@ import org.jetbrains.annotations.NotNull;
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  * created on 2024/01/11
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-public class MaAuthQueryResultDispatchInfo {
+@EqualsAndHashCode
+@ToString(exclude = {"contact"})
+public class MaAuthQueryResultDispatchInfo implements Serializable {
+  private static final long serialVersionUID = -6827364501928374651L;
 
   /**
    * 提供商，如：上海倍通企业信用征信有限公司

@@ -19,6 +19,7 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 public class MaAuthQueryIdentityTreeResult extends WxOpenResult {
+  private static final long serialVersionUID = -5192837465019283741L;
 
   /**
    * 子节点信息 非叶子节点必有

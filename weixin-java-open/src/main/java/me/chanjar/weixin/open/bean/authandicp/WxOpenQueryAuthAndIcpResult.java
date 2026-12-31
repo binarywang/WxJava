@@ -15,6 +15,8 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"icpAudit"})
 public class WxOpenQueryAuthAndIcpResult extends WxOpenResult {
 
   private static final long serialVersionUID = -1175687030580654852L;
@@ -82,7 +84,25 @@ public class WxOpenQueryAuthAndIcpResult extends WxOpenResult {
      * 驳回原因，备案不通过时返回（procedure_status 为 23、25）
      */
     @SerializedName("audit_data")
-    private AuditData auditData;
+    private List<AuditData> auditDataList;
+
+    /**
+     * 获取首条驳回原因（向后兼容旧版单对象返回签名；完整列表请调用 {@link #getAuditDataList()}）.
+     *
+     * @return 首条驳回原因或 null
+     */
+    public AuditData getAuditData() {
+      return auditDataList != null && !auditDataList.isEmpty() ? auditDataList.get(0) : null;
+    }
+
+    /**
+     * 设置单条驳回原因（向后兼容旧版 setter）.
+     *
+     * @param auditData 驳回原因
+     */
+    public void setAuditData(AuditData auditData) {
+      this.auditDataList = auditData == null ? null : java.util.Collections.singletonList(auditData);
+    }
 
     /**
      * 管局短信核验状态，仅当任务流程状态为 24（备案管局审核中）的时候才有效。1：等待核验中，2：核验完成，3：核验超时。

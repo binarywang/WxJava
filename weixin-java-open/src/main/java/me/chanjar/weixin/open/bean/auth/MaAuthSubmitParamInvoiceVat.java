@@ -1,10 +1,15 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.lang.Nullable;
+
+import java.io.Serializable;
 
 /**
  * 发票 - 增值税专票
@@ -12,9 +17,13 @@ import org.springframework.lang.Nullable;
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  * created on 2024/01/11
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-public class MaAuthSubmitParamInvoiceVat {
+@EqualsAndHashCode
+@ToString(exclude = {"enterprisePhone", "id", "enterpriseAddress", "bankAccount", "mailingAddress", "address", "name", "phone"})
+public class MaAuthSubmitParamInvoiceVat implements Serializable {
+  private static final long serialVersionUID = -7719283746102938471L;
 
 
   /**

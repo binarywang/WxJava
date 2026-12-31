@@ -1,9 +1,11 @@
 package me.chanjar.weixin.open.bean.ma.privacy;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -13,7 +15,9 @@ import java.util.List;
  */
 @Getter
 @Setter
-public class ApplyPrivacyInterface {
+@EqualsAndHashCode
+public class ApplyPrivacyInterface implements Serializable {
+  private static final long serialVersionUID = 6401928374650192837L;
 
   /**
    * 接口英文名称，如：wx.chooseAddress/wx.choosePoi/wx.getLocation/wx.onLocationChange/wx.chooseLocation

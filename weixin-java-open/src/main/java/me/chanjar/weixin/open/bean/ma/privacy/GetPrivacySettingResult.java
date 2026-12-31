@@ -2,10 +2,13 @@ package me.chanjar.weixin.open.bean.ma.privacy;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,7 +18,10 @@ import java.util.List;
  */
 @Getter
 @Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"ownerSetting"})
 public class GetPrivacySettingResult extends WxOpenResult {
+  private static final long serialVersionUID = 3981204718293041921L;
 
   /**
    * 代码是否存在， 0 不存在， 1 存在 。如果最近没有通过commit接口上传代码，则会出现 code_exist=0的情况。
@@ -48,14 +54,21 @@ public class GetPrivacySettingResult extends WxOpenResult {
   private PrivacyOwnerSetting ownerSetting;
 
   /**
-   * 收集方（开发者）信息配置
+   * 用户信息类型对应的中英文描述
    */
   @SerializedName("privacy_desc")
   private PrivacyDesc privacyDesc;
 
+  /**
+   * 该小程序中引用了第三方 sdk 的信息说明
+   */
+  @SerializedName("sdk_privacy_info_list")
+  private List<SetPrivacySetting.SdkPrivacyInfo> sdkPrivacyInfoList;
+
 
   @Data
-  public static class Setting {
+  public static class Setting implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 官方的可选值参考下方说明；该字段也支持自定义
@@ -84,7 +97,8 @@ public class GetPrivacySettingResult extends WxOpenResult {
 
 
   @Data
-  public static class PrivacyDesc {
+  public static class PrivacyDesc implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 用户信息类型
@@ -94,7 +108,8 @@ public class GetPrivacySettingResult extends WxOpenResult {
   }
 
   @Data
-  public static class PrivacyDescItem {
+  public static class PrivacyDescItem implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 用户信息类型的英文key

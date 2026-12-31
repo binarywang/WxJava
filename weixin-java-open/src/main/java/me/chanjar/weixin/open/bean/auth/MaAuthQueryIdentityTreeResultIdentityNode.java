@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -16,7 +17,8 @@ import java.util.List;
  */
 @Data
 @NoArgsConstructor
-public class MaAuthQueryIdentityTreeResultIdentityNode {
+public class MaAuthQueryIdentityTreeResultIdentityNode implements Serializable {
+  private static final long serialVersionUID = 1928374650192837411L;
 
   /**
    * 职业身份名

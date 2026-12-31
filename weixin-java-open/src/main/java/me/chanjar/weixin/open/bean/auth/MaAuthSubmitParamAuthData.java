@@ -1,11 +1,17 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
+import org.apache.commons.lang3.StringUtils;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.lang.Nullable;
 
+import java.io.Serializable;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -14,9 +20,13 @@ import java.util.List;
  * @author <a href="https://www.sacoc.cn">广州跨界</a>
  * created on 2024/01/11
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-public class MaAuthSubmitParamAuthData {
+@EqualsAndHashCode
+@ToString(exclude = {"contactInfo", "invoiceInfo", "qualification", "qualificationOther", "authIdentMaterialList", "thirdPartyPhone"})
+public class MaAuthSubmitParamAuthData implements Serializable {
+  private static final long serialVersionUID = 6401928374651928374L;
 
   /**
    * 1企业 12个体户 15个人 参考:https://developers.weixin.qq.com/doc/oplatform/openApi/OpenApiDoc/miniprogram-management/basic-info-management/getAccountBasicInfo.html#realname-status-%E5%AE%9E%E5%90%8D%E8%AE%A4%E8%AF%81%E7%8A%B6%E6%80%81%E6%9E%9A%E4%B8%BE%E5%80%BC
@@ -88,11 +98,42 @@ public class MaAuthSubmitParamAuthData {
   private String authIdentification;
 
   /**
-   * 填了auth_identification则必填。身份证明材料 media_id （1）基于不同认证身份上传不同的材料；（2）认证类型=1时选填，支持上传10张图片（3）支持jpg,jpeg .bmp.gif .png格式
+   * 填了auth_identification则必填。身份证明材料 media_id 列表 （1）基于不同认证身份上传不同的材料；（2）认证类型=1时选填，支持上传10张图片（3）支持jpg,jpeg .bmp.gif .png格式
    */
   @Nullable
   @SerializedName("auth_ident_material")
-  private String authIdentMaterial;
+  private List<String> authIdentMaterialList;
+
+  /**
+   * @deprecated 请使用 {@link #getAuthIdentMaterialList()} / {@link #setAuthIdentMaterialList(List)}；仅保留用于向后兼容旧版单字符串传参
+   */
+  @Deprecated
+  private transient String authIdentMaterial;
+
+  /**
+   * 获取身份证明材料首个 media_id（向后兼容方法）.
+   *
+   * @return 首个 media_id 或 null
+   */
+  @Nullable
+  public String getAuthIdentMaterial() {
+    if (authIdentMaterialList != null && !authIdentMaterialList.isEmpty()) {
+      return authIdentMaterialList.get(0);
+    }
+    return authIdentMaterial;
+  }
+
+  /**
+   * 设置单张身份证明材料 media_id（自动转换为官方 array 格式，向后兼容方法）.
+   *
+   * @param authIdentMaterial 媒体 ID
+   */
+  public void setAuthIdentMaterial(@Nullable String authIdentMaterial) {
+    this.authIdentMaterial = authIdentMaterial;
+    this.authIdentMaterialList = StringUtils.isBlank(authIdentMaterial)
+      ? null
+      : Collections.singletonList(authIdentMaterial);
+  }
 
   /**
    * 第三方联系电话

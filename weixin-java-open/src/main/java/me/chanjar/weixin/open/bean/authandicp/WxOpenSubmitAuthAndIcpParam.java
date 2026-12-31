@@ -4,7 +4,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.api.WxOpenMaIcpService;
 
 import java.io.Serializable;
@@ -15,10 +19,13 @@ import java.util.List;
  * @Description
  * @createTime 2025/06/18 23:00
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"authData", "icpSubject", "icpApplets", "icpMaterials"})
 public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   private static final long serialVersionUID = 5545621231231213158L;
@@ -48,10 +55,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
   private IcpMaterials icpMaterials;
 
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"contactInfo", "invoiceInfo", "qualificationOther", "authIdentMaterial", "thirdPartyPhone"})
   public static class AuthData implements Serializable {
 
     private static final long serialVersionUID = 5545289494161613158L;
@@ -130,10 +140,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "email", "mobile"})
   public static class ContactInfo implements Serializable {
 
     private static final long serialVersionUID = -2962862643438222305L;
@@ -158,10 +171,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"electronic", "vat"})
   public static class InvoiceInfo implements Serializable {
 
     private static final long serialVersionUID = 4564894651613131322L;
@@ -186,10 +202,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"id"})
   public static class Electronic implements Serializable {
 
     private static final long serialVersionUID = 189498465135131444L;
@@ -208,10 +227,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"enterprisePhone", "id", "enterpriseAddress", "bankAccount"})
   public static class Vat implements Serializable {
 
     private static final long serialVersionUID = 829892829816551512L;
@@ -254,10 +276,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"personalInfo", "organizeInfo", "principalInfo", "legalPersonInfo"})
   public static class IcpSubject implements Serializable {
 
     private static final long serialVersionUID = -1256165165165165165L;
@@ -293,10 +318,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
     private SubjectLegalPersonInfo legalPersonInfo;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"address"})
   public static class SubjectBaseInfo implements Serializable {
 
     private static final long serialVersionUID = -1561561613212313445L;
@@ -352,10 +380,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"residencePermit"})
   public static class SubjectPersonalInfo implements Serializable {
 
     private static final long serialVersionUID = -2151981561916519288L;
@@ -368,10 +399,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"certificateNumber", "certificateAddress", "certificatePhoto"})
   public static class SubjectOrganizeInfo implements Serializable {
 
     private static final long serialVersionUID = -1181121318132185161L;
@@ -402,10 +436,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
     private String certificatePhoto;
 
   }
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "mobile", "email", "emergencyContact", "certificateNumber", "certificatePhotoFront", "certificatePhotoBack", "authorizationLetter", "verifyTaskId"})
   public static class SubjectPrincipalInfo implements Serializable {
 
     private static final long serialVersionUID = -2984191321918916511L;
@@ -484,10 +521,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
     private String verifyTaskId;
 
   }
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "certificateNumber"})
   public static class SubjectLegalPersonInfo implements Serializable {
 
     private static final long serialVersionUID = -1259198165316516161L;
@@ -506,10 +546,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"principalInfo"})
   public static class IcpApplets implements Serializable {
 
     private static final long serialVersionUID = -2156129841651651651L;
@@ -604,10 +647,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
     private String media;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "mobile", "email", "emergencyContact", "certificateNumber", "certificatePhotoFront", "certificatePhotoBack", "authorizationLetter", "verifyTaskId"})
   public static class AppletsPrincipalInfo implements Serializable {
 
     private static final long serialVersionUID = 5088256283066784463L;
@@ -694,10 +740,13 @@ public class WxOpenSubmitAuthAndIcpParam implements Serializable {
     private String verifyTaskId;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"commitmentLetter", "businessNameChangeLetter", "partyBuildingConfirmationLetter", "promiseVideo", "authenticityResponsibilityLetter", "authenticityCommitmentLetter", "websiteConstructionProposal", "subjectOtherMaterials", "appletsOtherMaterials", "holdingCertificatePhoto"})
   public static class IcpMaterials implements Serializable {
 
     private static final long serialVersionUID = -2651654844198165191L;

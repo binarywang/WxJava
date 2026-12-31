@@ -17,6 +17,7 @@ import org.jetbrains.annotations.NotNull;
 @Setter
 @NoArgsConstructor
 public class MaAuthUploadResult extends WxOpenResult {
+  private static final long serialVersionUID = 7419283746501928374L;
 
   /**
    * 媒体ID

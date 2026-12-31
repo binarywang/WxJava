@@ -1,8 +1,10 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +17,10 @@ import org.jetbrains.annotations.Nullable;
  */
 @Getter
 @Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"authUrl", "dispatchInfo"})
 public class MaAuthQueryResult extends WxOpenResult {
+  private static final long serialVersionUID = 2918374650192837461L;
 
   /**
    * 小程序ID
