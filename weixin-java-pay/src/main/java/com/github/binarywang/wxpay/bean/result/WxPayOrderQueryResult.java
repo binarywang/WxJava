@@ -23,8 +23,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openid", "subOpenid", "bankType"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxPayOrderQueryResult extends BaseWxPayResult implements Serializable {

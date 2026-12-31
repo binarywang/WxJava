@@ -452,6 +452,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayRefundResult refund(WxPayRefundRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("申请退款请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/secapi/pay/refund";
@@ -803,6 +806,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayOrderQueryResult queryOrder(WxPayOrderQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询订单请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/pay/orderquery";
@@ -902,6 +908,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayOrderCloseResult closeOrder(WxPayOrderCloseRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("关闭订单请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/pay/closeorder";
@@ -1065,6 +1074,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayUnifiedOrderResult unifiedOrder(WxPayUnifiedOrderRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("统一下单请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/pay/unifiedorder";
@@ -1605,6 +1617,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayMicropayResult micropay(WxPayMicropayRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("付款码支付请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/pay/micropay";
@@ -1654,6 +1669,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayOrderReverseResult reverseOrder(WxPayOrderReverseRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("撤销订单请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/secapi/pay/reverse";
@@ -1690,6 +1708,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public String shorturl(WxPayShorturlRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("转换短链接请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/tools/shorturl";
@@ -1706,6 +1727,9 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public String authcode2Openid(WxPayAuthcode2OpenidRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("授权码查询openid请求参数不能为空");
+    }
     request.checkAndSign(this.getConfig());
 
     String url = this.getPayBaseUrl() + "/tools/authcodetoopenid";
@@ -1889,6 +1913,10 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/")
       || url.endsWith("/papay/preentrustweb")
       || url.contains("/mmpaymkttransfers/sendworkwxredpack")
-      || url.contains("/mmpaymkttransfers/promotion/paywwsptrans2pocket"));
+      || url.contains("/mmpaymkttransfers/promotion/paywwsptrans2pocket")
+      || url.contains("/tools/authcodetoopenid")
+      || url.contains("/pay/profitsharing")
+      || url.contains("/secapi/pay/profitsharing")
+      || url.contains("/secapi/pay/multiprofitsharing"));
   }
 }

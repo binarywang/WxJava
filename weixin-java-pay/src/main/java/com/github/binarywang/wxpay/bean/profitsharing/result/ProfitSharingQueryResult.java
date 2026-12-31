@@ -6,9 +6,11 @@ import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -18,8 +20,10 @@ import java.util.List;
  * @author Wang GuangXin 2019/10/22 15:51
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"receiversJson", "receivers"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class ProfitSharingQueryResult extends BaseWxPayResult implements Serializable {
@@ -91,7 +95,11 @@ public class ProfitSharingQueryResult extends BaseWxPayResult implements Seriali
     description = readXmlString(d, "description");
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account"})
+  @NoArgsConstructor
   public static class Receiver {
     /**
      * 分账接收方类型
@@ -125,19 +133,5 @@ public class ProfitSharingQueryResult extends BaseWxPayResult implements Seriali
      * 分账明细单号
      */
     private String detailId;
-
-    @Override
-    public String toString() {
-      return "Receivers{" +
-        "type='" + type + '\'' +
-        ", account='" + account + '\'' +
-        ", amount=" + amount +
-        ", description='" + description + '\'' +
-        ", result='" + result + '\'' +
-        ", finishTime='" + finishTime + '\'' +
-        ", failReason='" + failReason + '\'' +
-        ", detailId='" + detailId + '\'' +
-        '}';
-    }
   }
 }

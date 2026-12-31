@@ -15,8 +15,10 @@ import java.util.Map;
  * @author Wang GuangXin 2019/10/22 13:41
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"receiver"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

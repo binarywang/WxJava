@@ -14,8 +14,10 @@ import java.util.Map;
  * @author Wang GuangXin 2019/10/23 14:27
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"returnAccount"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

@@ -38,6 +38,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingResult profitSharing(ProfitSharingRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求分账参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/secapi/pay/profitsharing";
 
@@ -49,6 +52,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingResult multiProfitSharing(ProfitSharingRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求多次分账参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/secapi/pay/multiprofitsharing";
 
@@ -83,6 +89,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingResult profitSharingFinish(ProfitSharingUnfreezeRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("完结分账参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/secapi/pay/profitsharingfinish";
 
@@ -94,6 +103,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReceiverResult addReceiver(ProfitSharingReceiverRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("添加分账接收方参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingaddreceiver";
 
@@ -105,6 +117,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReceiverResult removeReceiver(ProfitSharingReceiverRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("删除分账接收方参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingremovereceiver";
 
@@ -140,15 +155,27 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingQueryResult profitSharingQuery(ProfitSharingQueryRequest request) throws WxPayException {
-    request.setAppid(null);
+    if (request == null) {
+      throw new WxPayException("查询分账结果参数不能为空");
+    }
+    ProfitSharingQueryRequest payload = ProfitSharingQueryRequest.newBuilder()
+      .transactionId(request.getTransactionId())
+      .outOrderNo(request.getOutOrderNo())
+      .build();
+    payload.setMchId(request.getMchId());
+    payload.setSubMchId(request.getSubMchId());
+    payload.setSubAppId(request.getSubAppId());
+    payload.setNonceStr(request.getNonceStr());
+    payload.setSignType(request.getSignType());
+    payload.setAppid(null);
 
-    request.checkAndSign(this.payService.getConfig());
+    payload.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingquery";
 
-    String responseContent = this.payService.post(url, request.toXML(), true);
+    String responseContent = this.payService.post(url, payload.toXML(), true);
     ProfitSharingQueryResult result = BaseWxPayResult.fromXML(responseContent, ProfitSharingQueryResult.class);
     result.formatReceivers();
-    result.checkResult(this.payService, request.getSignType(), true);
+    result.checkResult(this.payService, payload.getSignType(), true);
     return result;
   }
 
@@ -195,6 +222,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingOrderAmountQueryResult profitSharingOrderAmountQuery(ProfitSharingOrderAmountQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询订单待分账金额参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingorderamountquery";
 
@@ -235,6 +265,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReturnResult profitSharingReturn(ProfitSharingReturnRequest returnRequest) throws WxPayException {
+    if (returnRequest == null) {
+      throw new WxPayException("分账回退参数不能为空");
+    }
     returnRequest.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/secapi/pay/profitsharingreturn";
 
@@ -256,6 +289,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReturnResult profitSharingReturnQuery(ProfitSharingReturnQueryRequest queryRequest) throws WxPayException {
+    if (queryRequest == null) {
+      throw new WxPayException("查询分账回退结果参数不能为空");
+    }
     queryRequest.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingreturnquery";
 

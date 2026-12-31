@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -16,8 +18,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openid"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxPayAuthcode2OpenidResult extends BaseWxPayResult implements Serializable {

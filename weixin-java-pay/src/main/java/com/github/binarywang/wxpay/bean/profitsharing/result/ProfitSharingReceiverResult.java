@@ -2,9 +2,11 @@ package com.github.binarywang.wxpay.bean.profitsharing.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -13,8 +15,10 @@ import java.io.Serializable;
  * @author Wang GuangXin 2019/10/22 14:54
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"receiver"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class ProfitSharingReceiverResult extends BaseWxPayResult implements Serializable {

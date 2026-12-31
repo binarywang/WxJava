@@ -6,9 +6,11 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.apache.commons.lang3.StringUtils;
 import org.w3c.dom.Document;
 
@@ -20,8 +22,10 @@ import java.util.List;
  * @author Wang GuangXin 2019/10/22 10:06
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"receivers", "receiverList"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class ProfitSharingResult extends BaseWxPayResult implements Serializable {
@@ -95,7 +99,11 @@ public class ProfitSharingResult extends BaseWxPayResult implements Serializable
   /**
    * 分账接收方列表对象
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account"})
+  @NoArgsConstructor
   public static class Receiver implements Serializable {
     private static final long serialVersionUID = 4240983048700956806L;
 
