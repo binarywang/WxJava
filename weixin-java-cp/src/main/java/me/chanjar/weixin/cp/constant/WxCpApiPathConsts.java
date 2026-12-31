@@ -1748,6 +1748,11 @@ public interface WxCpApiPathConsts {
     String CUSTOMER_ACQUISITION_GET_BILL_LIST = "/cgi-bin/service/customer_acquisition/get_bill_list";
 
     /**
+     * 服务商上传临时素材.
+     */
+    String SERVICE_MEDIA_UPLOAD = "/cgi-bin/service/media/upload";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";

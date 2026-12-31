@@ -67,4 +67,42 @@ public interface WxCpTpMediaService {
    * @throws WxErrorException 异常信息
    */
   String uploadImg(File file, String corpId) throws WxErrorException;
+
+  /**
+   * <pre>
+   * 服务商上传临时素材（使用 provider_access_token）.
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99310">服务商上传临时素材</a>
+   * </pre>
+   *
+   * @param mediaType      媒体文件类型：image / voice / video / file
+   * @param attachmentType 附件类型（如 3 表示收银台），普通场景传 null
+   * @param file           上传的文件（大小须大于 5 字节）
+   * @return 上传结果（含 type、media_id、created_at）
+   * @throws IllegalArgumentException 参数不合法或文件大小不大于 5 字节
+   * @throws WxErrorException         微信错误异常
+   */
+  default WxMediaUploadResult uploadByProvider(String mediaType, Integer attachmentType, File file)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持服务商上传临时素材");
+  }
+
+  /**
+   * <pre>
+   * 服务商上传临时素材（输入流方式）.
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99310">服务商上传临时素材</a>
+   * </pre>
+   *
+   * @param mediaType      媒体文件类型：image / voice / video / file
+   * @param attachmentType 附件类型（如 3 表示收银台），普通场景传 null
+   * @param fileType       文件后缀名（如 jpg、csv）
+   * @param inputStream    输入流（由调用方控制关闭）
+   * @return 上传结果
+   * @throws IllegalArgumentException 参数不合法或文件大小不大于 5 字节
+   * @throws WxErrorException         微信错误异常
+   * @throws IOException              IO异常
+   */
+  default WxMediaUploadResult uploadByProvider(String mediaType, Integer attachmentType, String fileType,
+                                               InputStream inputStream) throws WxErrorException, IOException {
+    throw new UnsupportedOperationException("当前实现不支持服务商上传临时素材");
+  }
 }

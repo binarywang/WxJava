@@ -322,6 +322,23 @@ public interface WxCpTpService {
   <T, E> T execute(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException;
 
   /**
+   * 底层执行器，支持控制是否跳过自动附加 suite_access_token.
+   *
+   * @param <T>                     返回值类型
+   * @param <E>                     请求参数类型
+   * @param executor                执行器
+   * @param uri                     请求地址
+   * @param data                    请求数据
+   * @param withoutSuiteAccessToken 是否不自动拼接 suite_access_token
+   * @return 执行结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default <T, E> T execute(RequestExecutor<T, E> executor, String uri, E data, boolean withoutSuiteAccessToken)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持自定义跳过 suite_access_token 的执行方法");
+  }
+
+  /**
    * <pre>
    * 设置当微信系统响应系统繁忙时，要等待多少 retrySleepMillis(ms) * 2^(重试次数 - 1) 再发起重试.
    * 默认：1000ms

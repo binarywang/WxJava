@@ -3,6 +3,11 @@ package me.chanjar.weixin.cp.bean.message;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.api.WxConsts.KefuMsgType;
 import me.chanjar.weixin.cp.bean.article.MpnewsArticle;
 import me.chanjar.weixin.cp.bean.article.NewArticle;
@@ -26,6 +31,11 @@ import static me.chanjar.weixin.common.api.WxConsts.KefuMsgType.*;
 @Data
 public class WxCpMessage implements Serializable {
   private static final long serialVersionUID = -2082278303476631708L;
+
+  /**
+   * 第三方应用模板消息类型.
+   */
+  public static final String TEMPLATE_MSG = "template_msg";
 
   /**
    * 指定接收消息的成员，成员ID列表（多个接收者用‘|’分隔，最多支持1000个）。
@@ -259,6 +269,24 @@ public class WxCpMessage implements Serializable {
   private String cardActionAppid;
 
   /**
+   * 第三方应用发送模板消息时的选人 ticket 列表（最多10个）.
+   */
+  @ToString.Exclude
+  private List<String> selectedTicketList;
+
+  /**
+   * 是否仅向 selected_ticket_list 中未授权的用户发送模板消息.
+   */
+  private Boolean onlyUnauth;
+
+  /**
+   * 第三方应用模板消息内容.
+   * <p>文档地址：<a href="https://developer.work.weixin.qq.com/document/path/94515">发送应用模板消息</a></p>
+   */
+  @ToString.Exclude
+  private TemplateMsg templateMsg;
+
+  /**
    * 跳转事件的小程序的pagepath，card_action.type是2时选填
    */
   private String cardActionPagepath;
@@ -475,6 +503,18 @@ public class WxCpMessage implements Serializable {
 
     if (this.getDuplicateCheckInterval() != null) {
       messageJson.addProperty("duplicate_check_interval", this.getDuplicateCheckInterval());
+    }
+
+    if (this.getSelectedTicketList() != null && !this.getSelectedTicketList().isEmpty()) {
+      JsonArray ticketArray = new JsonArray();
+      for (String ticket : this.getSelectedTicketList()) {
+        ticketArray.add(ticket);
+      }
+      messageJson.add("selected_ticket_list", ticketArray);
+    }
+
+    if (this.getOnlyUnauth() != null) {
+      messageJson.addProperty("only_unauth", this.getOnlyUnauth());
     }
 
     this.handleMsgType(messageJson);
@@ -770,6 +810,39 @@ public class WxCpMessage implements Serializable {
         messageJson.add("template_card", template);
         break;
       }
+      case TEMPLATE_MSG: {
+        if (this.getTemplateMsg() != null) {
+          JsonObject tpl = new JsonObject();
+          if (StringUtils.isNotBlank(this.getTemplateMsg().getTemplateId())) {
+            tpl.addProperty("template_id", this.getTemplateMsg().getTemplateId());
+          }
+          if (StringUtils.isNotBlank(this.getTemplateMsg().getUrl())) {
+            tpl.addProperty("url", this.getTemplateMsg().getUrl());
+          }
+          if (this.getTemplateMsg().getMiniProgram() != null) {
+            JsonObject mp = new JsonObject();
+            if (StringUtils.isNotBlank(this.getTemplateMsg().getMiniProgram().getAppId())) {
+              mp.addProperty("appid", this.getTemplateMsg().getMiniProgram().getAppId());
+            }
+            if (StringUtils.isNotBlank(this.getTemplateMsg().getMiniProgram().getPagePath())) {
+              mp.addProperty("pagepath", this.getTemplateMsg().getMiniProgram().getPagePath());
+            }
+            tpl.add("miniprogram", mp);
+          }
+          if (this.getTemplateMsg().getContentItem() != null && !this.getTemplateMsg().getContentItem().isEmpty()) {
+            JsonArray items = new JsonArray();
+            for (TemplateMsgContentItem item : this.getTemplateMsg().getContentItem()) {
+              JsonObject itemJson = new JsonObject();
+              itemJson.addProperty("key", item.getKey());
+              itemJson.addProperty("value", item.getValue());
+              items.add(itemJson);
+            }
+            tpl.add("content_item", items);
+          }
+          messageJson.add("template_msg", tpl);
+        }
+        break;
+      }
       default: {
         // do nothing
       }
@@ -806,6 +879,53 @@ public class WxCpMessage implements Serializable {
     articleJson.addProperty("digest", article.getDigest());
     articleJson.addProperty("show_cover_pic", article.getShowCoverPic());
     articleJsonArray.add(articleJson);
+  }
+
+  /**
+   * 第三方应用模板消息主体.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"url", "contentItem"})
+  @Accessors(chain = true)
+  public static class TemplateMsg implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private String templateId;
+    private String url;
+    private TemplateMsgMiniProgram miniProgram;
+    private List<TemplateMsgContentItem> contentItem;
+  }
+
+  /**
+   * 第三方应用模板消息小程序跳转配置.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "pagePath")
+  @Accessors(chain = true)
+  public static class TemplateMsgMiniProgram implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private String appId;
+    private String pagePath;
+  }
+
+  /**
+   * 第三方应用模板消息内容键值对.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "value")
+  @Accessors(chain = true)
+  public static class TemplateMsgContentItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    private String key;
+    private String value;
   }
 
 }

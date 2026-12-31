@@ -391,6 +391,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
    * @return the t
    * @throws WxErrorException the wx error exception
    */
+  @Override
   public <T, E> T execute(RequestExecutor<T, E> executor, String uri, E data, boolean withoutSuiteAccessToken) throws WxErrorException {
     int retryTimes = 0;
     do {
@@ -477,6 +478,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/service/corpid_to_opencorpid")
       || uri.contains("/cgi-bin/service/externalcontact/")
       || uri.contains("/cgi-bin/service/customer_acquisition/")
+      || uri.contains("/cgi-bin/service/media/upload")
       || uri.contains("/cgi-bin/service/contact/")
       || uri.contains("/cgi-bin/sync/contact_sync_success")
       || uri.contains("/cgi-bin/license/")
