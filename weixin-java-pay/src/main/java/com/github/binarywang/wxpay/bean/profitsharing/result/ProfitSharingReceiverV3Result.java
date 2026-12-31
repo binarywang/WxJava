@@ -2,15 +2,22 @@ package com.github.binarywang.wxpay.bean.profitsharing.result;
 
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012528995">添加分账接收方</a>
  * @author 添加/删除分账接收方结果
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"account", "name"})
 public class ProfitSharingReceiverV3Result implements Serializable {
   private static final long serialVersionUID = 876204163877798066L;
   /**

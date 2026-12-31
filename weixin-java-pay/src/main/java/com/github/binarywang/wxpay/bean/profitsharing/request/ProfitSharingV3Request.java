@@ -4,8 +4,11 @@ import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,10 +17,15 @@ import java.util.List;
  * 微信V3接口
  * 请求分账API请求实体
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012524936">请求分账</a>
+ *
  * @author pg
  * created on  2021-6-24
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"receivers"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -99,7 +107,10 @@ public class ProfitSharingV3Request implements Serializable {
   /**
    * 分账接收方实体
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account", "name"})
   @NoArgsConstructor
   public static class Receiver implements Serializable {
     private static final long serialVersionUID = 1L;

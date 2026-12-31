@@ -2,17 +2,28 @@ package com.github.binarywang.wxpay.bean.profitsharing.request;
 
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * 添加/删除分账接受方请求对象
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012528995">添加分账接收方</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012529590">删除分账接收方</a>
  * @author lyt 2023-08-23 10:09:21
  * @version 1.0
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"account", "name"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

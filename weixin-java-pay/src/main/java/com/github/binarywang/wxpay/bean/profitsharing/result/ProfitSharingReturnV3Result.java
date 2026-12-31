@@ -9,6 +9,8 @@ import java.io.Serializable;
  * 微信V3接口
  * 请求分账回退API返回实体
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012525287">请求分账回退</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012526279">查询分账回退结果</a>
  * @author pg
  * created on  2021-6-25
  */
@@ -113,10 +115,13 @@ public class ProfitSharingReturnV3Result implements Serializable {
   /**
    * <pre>
    * 字段名：失败原因
-   * 是否必填：是
+   * 是否必填：否
    * 描述：失败原因。包含以下枚举值：
-   * ACCOUNT_ABNORMAL : 分账接收方账户异常
+   * ACCOUNT_ABNORMAL : 原分账接收方账户异常
+   * BALANCE_NOT_ENOUGH : 余额不足
    * TIME_OUT_CLOSED : 超时关单
+   * PAYER_ACCOUNT_ABNORMAL : 原分账分出方账户异常
+   * INVALID_REQUEST : 描述参数设置失败
    * </pre>
    */
   @SerializedName("fail_reason")

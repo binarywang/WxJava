@@ -15,11 +15,13 @@ import com.github.binarywang.wxpay.v3.util.AesUtils;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.cert.X509Certificate;
 import java.util.Objects;
 
 /**
@@ -58,9 +60,24 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingV3Result profitSharingV3(ProfitSharingV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求分账参数不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/orders", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    ProfitSharingV3Request payload = GSON.fromJson(GSON.toJsonTree(request), ProfitSharingV3Request.class);
+    boolean hasSensitiveName = false;
+    if (payload.getReceivers() != null) {
+      for (ProfitSharingV3Request.Receiver receiver : payload.getReceivers()) {
+        if (receiver != null && StringUtils.isNotBlank(receiver.getName())) {
+          hasSensitiveName = true;
+          break;
+        }
+      }
+    }
+    if (hasSensitiveName) {
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
+    }
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, ProfitSharingV3Result.class);
   }
 
@@ -99,16 +116,24 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReceiverV3Result addReceiverV3(ProfitSharingReceiverV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("添加分账接收方参数不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/receivers/add", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    ProfitSharingReceiverV3Request payload = GSON.fromJson(GSON.toJsonTree(request), ProfitSharingReceiverV3Request.class);
+    if (StringUtils.isNotBlank(payload.getName())) {
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
+    }
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, ProfitSharingReceiverV3Result.class);
   }
 
   @Override
   public ProfitSharingReceiverV3Result removeReceiverV3(ProfitSharingReceiverV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("删除分账接收方参数不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/receivers/delete", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
     String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
     return GSON.fromJson(result, ProfitSharingReceiverV3Result.class);
   }
@@ -129,8 +154,12 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingV3Result profitSharingQueryV3(String outOrderNo, String transactionId) throws WxPayException {
+    validatePathSegment(outOrderNo, "outOrderNo");
+    if (StringUtils.isBlank(transactionId)) {
+      throw new WxPayException("微信支付订单号transactionId不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/orders/%s?transaction_id=%s", this.payService.getPayBaseUrl(),
-      outOrderNo, transactionId);
+      encodePathSegment(outOrderNo), SensitiveRequestUtils.encodeQueryValue(transactionId));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingV3Result.class);
   }
@@ -138,18 +167,27 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
   @Override
   public ProfitSharingV3Result profitSharingQueryV3(String outOrderNo, String transactionId, String subMchId)
     throws WxPayException {
+    validatePathSegment(outOrderNo, "outOrderNo");
+    if (StringUtils.isAnyBlank(transactionId, subMchId)) {
+      throw new WxPayException("微信支付订单号transactionId和子商户号subMchId不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/orders/%s?sub_mchid=%s&transaction_id=%s",
-      this.payService.getPayBaseUrl(), outOrderNo, subMchId, transactionId);
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo),
+      SensitiveRequestUtils.encodeQueryValue(subMchId), SensitiveRequestUtils.encodeQueryValue(transactionId));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingV3Result.class);
   }
 
   @Override
   public ProfitSharingV3Result profitSharingQueryV3(ProfitSharingQueryV3Request request) throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getOutOrderNo(), request.getTransactionId())) {
+      throw new WxPayException("商户分账单号和微信支付订单号不能为空");
+    }
+    validatePathSegment(request.getOutOrderNo(), "outOrderNo");
     String url = String.format("%s/v3/profitsharing/orders/%s?transaction_id=%s", this.payService.getPayBaseUrl(),
-      request.getOutOrderNo(), request.getTransactionId());
-    if(StringUtils.isNotEmpty(request.getSubMchId())){
-      url += "&sub_mchid=" + request.getSubMchId();
+      encodePathSegment(request.getOutOrderNo()), SensitiveRequestUtils.encodeQueryValue(request.getTransactionId()));
+    if (StringUtils.isNotBlank(request.getSubMchId())) {
+      url += "&sub_mchid=" + SensitiveRequestUtils.encodeQueryValue(request.getSubMchId());
     }
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingV3Result.class);
@@ -168,7 +206,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingOrderAmountQueryV3Result profitSharingUnsplitAmountQueryV3(String transactionId) throws WxPayException {
-    String url = String.format("%s/v3/profitsharing/transactions/%s/amounts", this.payService.getPayBaseUrl(), transactionId);
+    validatePathSegment(transactionId, "transactionId");
+    String url = String.format("%s/v3/profitsharing/transactions/%s/amounts",
+      this.payService.getPayBaseUrl(), encodePathSegment(transactionId));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingOrderAmountQueryV3Result.class);
   }
@@ -186,7 +226,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingMerchantRatioQueryV3Result profitSharingMerchantRatioQueryV3(String subMchId) throws WxPayException {
-    String url = String.format("%s/v3/profitsharing/merchant-configs/%s", this.payService.getPayBaseUrl(), subMchId);
+    validatePathSegment(subMchId, "subMchId");
+    String url = String.format("%s/v3/profitsharing/merchant-configs/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchId));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingMerchantRatioQueryV3Result.class);
   }
@@ -204,8 +246,10 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReturnV3Result profitSharingReturnV3(ProfitSharingReturnV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求分账回退参数不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/return-orders", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
     String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
     return GSON.fromJson(result, ProfitSharingReturnV3Result.class);
   }
@@ -223,8 +267,12 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingReturnV3Result profitSharingReturnQueryV3(String outOrderNo, String outReturnNo) throws WxPayException {
+    validatePathSegment(outReturnNo, "outReturnNo");
+    if (StringUtils.isBlank(outOrderNo)) {
+      throw new WxPayException("商户分账单号outOrderNo不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/return-orders/%s?out_order_no=%s", this.payService.getPayBaseUrl(),
-      outReturnNo, outOrderNo);
+      encodePathSegment(outReturnNo), SensitiveRequestUtils.encodeQueryValue(outOrderNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingReturnV3Result.class);
   }
@@ -232,16 +280,23 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
   @Override
   public ProfitSharingReturnV3Result profitSharingReturnQueryV3(String outOrderNo, String outReturnNo, String subMchId)
     throws WxPayException {
+    validatePathSegment(outReturnNo, "outReturnNo");
+    if (StringUtils.isAnyBlank(outOrderNo, subMchId)) {
+      throw new WxPayException("商户分账单号outOrderNo和子商户号subMchId不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/return-orders/%s?sub_mchid=%s&out_order_no=%s",
-      this.payService.getPayBaseUrl(), outReturnNo, subMchId, outOrderNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(outReturnNo),
+      SensitiveRequestUtils.encodeQueryValue(subMchId), SensitiveRequestUtils.encodeQueryValue(outOrderNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingReturnV3Result.class);
   }
 
   @Override
   public ProfitSharingUnfreezeV3Result profitSharingUnfreeze(ProfitSharingUnfreezeV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("解冻剩余资金参数不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/orders/unfreeze", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
     String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
     return GSON.fromJson(result, ProfitSharingUnfreezeV3Result.class);
   }
@@ -264,17 +319,39 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingBillV3Result profitSharingBill(ProfitSharingBillV3Request request) throws WxPayException {
+    if (request == null || StringUtils.isBlank(request.getBillDate())) {
+      throw new WxPayException("账单日期billDate不能为空");
+    }
     String url = String.format("%s/v3/profitsharing/bills?bill_date=%s", this.payService.getPayBaseUrl(),
-      request.getBillDate());
+      SensitiveRequestUtils.encodeQueryValue(request.getBillDate()));
 
     if (StringUtils.isNotBlank(request.getSubMchId())) {
-      url = String.format("%s&sub_mchid=%s", url, request.getSubMchId());
+      url = String.format("%s&sub_mchid=%s", url, SensitiveRequestUtils.encodeQueryValue(request.getSubMchId()));
     }
     if (StringUtils.isNotBlank(request.getTarType())) {
-      url = String.format("%s&tar_type=%s", url, request.getTarType());
+      url = String.format("%s&tar_type=%s", url, SensitiveRequestUtils.encodeQueryValue(request.getTarType()));
     }
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ProfitSharingBillV3Result.class);
+  }
+
+  private X509Certificate requireValidCertificate() throws WxPayException {
+    Verifier verifier = this.payService.getConfig().getVerifier();
+    X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+    if (certificate == null) {
+      throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+    }
+    return certificate;
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    return SensitiveRequestUtils.encodeQueryValue(value).replace("+", "%20");
   }
 
 

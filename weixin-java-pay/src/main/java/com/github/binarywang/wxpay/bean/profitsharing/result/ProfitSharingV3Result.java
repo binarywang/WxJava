@@ -2,7 +2,10 @@ package com.github.binarywang.wxpay.bean.profitsharing.result;
 
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -11,10 +14,16 @@ import java.util.List;
  * 微信V3接口
  * 请求分账API返回的分账结果实体
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012524936">请求分账</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012525210">查询分账结果</a>
+ *
  * @author pg
  * created on  2021-6-24
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"receivers"})
 public class ProfitSharingV3Result implements Serializable {
   private static final long serialVersionUID = -6201692412535987502L;
 
@@ -76,7 +85,10 @@ public class ProfitSharingV3Result implements Serializable {
   @SerializedName("receivers")
   private List<Receiver> receivers;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account"})
   public static class Receiver implements Serializable {
     private static final long serialVersionUID = 4240983048700956806L;
 
@@ -140,13 +152,16 @@ public class ProfitSharingV3Result implements Serializable {
     /**
      * <pre>
      * 字段名：分账失败原因
-     * 是否必填：是
+     * 是否必填：否
      * 描述：包含以下枚举值：
      * 1、ACCOUNT_ABNORMAL : 分账接收账户异常
      * 2、NO_RELATION : 分账关系已解除
      * 3、RECEIVER_HIGH_RISK : 高风险接收方
      * 4、RECEIVER_REAL_NAME_NOT_VERIFIED : 接收方未实名
      * 5、NO_AUTH : 分账权限已解除
+     * 6、RECEIVER_RECEIPT_LIMIT : 超出用户月收款限额
+     * 7、PAYER_ACCOUNT_ABNORMAL : 分出方账户异常
+     * 8、INVALID_REQUEST : 描述参数设置失败
      * </pre>
      */
     @SerializedName("fail_reason")
