@@ -2,8 +2,11 @@ package me.chanjar.weixin.channel.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.channel.bean.base.AddressInfo;
 
 /**
@@ -12,7 +15,10 @@ import me.chanjar.weixin.channel.bean.base.AddressInfo;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.after.AfterSaleExchangeDeliveryInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"waybillId", "addressInfo"})
 @NoArgsConstructor
 @Deprecated
 public class AfterSaleExchangeDeliveryInfo implements Serializable {

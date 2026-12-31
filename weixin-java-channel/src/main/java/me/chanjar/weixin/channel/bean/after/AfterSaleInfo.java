@@ -18,7 +18,7 @@ import lombok.ToString;
 @Setter
 @EqualsAndHashCode
 @ToString(exclude = {"openid", "unionid", "presentGiverOpenid", "presentGiverUnionid",
-  "details", "returnInfo", "virtualTelNumInfo"})
+  "details", "returnInfo", "exchangeDeliveryInfo", "virtualTelNumInfo"})
 @NoArgsConstructor
 @Deprecated
 public class AfterSaleInfo implements Serializable {

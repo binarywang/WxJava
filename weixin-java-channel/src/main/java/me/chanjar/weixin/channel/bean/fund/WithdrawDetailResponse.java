@@ -1,9 +1,11 @@
 package me.chanjar.weixin.channel.bean.fund;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 
 /**
@@ -12,9 +14,11 @@ import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.fund.WithdrawDetailResponse}。
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"bankNum", "bankMemo"})
 @Deprecated
 public class WithdrawDetailResponse extends WxChannelBaseResponse {
 

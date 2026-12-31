@@ -4,8 +4,8 @@ import java.io.File;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import lombok.Getter;
+import lombok.ToString;
 import me.chanjar.weixin.channel.config.WxChannelConfig;
-import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
 
@@ -15,6 +15,8 @@ import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
 @Getter
+@ToString(exclude = {"secret", "accessToken", "aesKey", "token", "httpProxyPassword", "httpProxyUsername",
+  "accessTokenLock", "apacheHttpClientBuilder"})
 public class WxChannelDefaultConfigImpl implements WxChannelConfig {
 
   protected volatile String appid;
@@ -202,11 +204,6 @@ public class WxChannelDefaultConfigImpl implements WxChannelConfig {
 
   public void setMaxRetryTimes(int maxRetryTimes) {
     this.maxRetryTimes = maxRetryTimes;
-  }
-
-  @Override
-  public String toString() {
-    return JsonUtils.encode(this);
   }
 
   @Override

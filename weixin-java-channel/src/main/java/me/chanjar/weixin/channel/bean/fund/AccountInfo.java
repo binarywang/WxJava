@@ -3,8 +3,11 @@ package me.chanjar.weixin.channel.bean.fund;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 账户信息
@@ -12,7 +15,10 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.fund.AccountInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"accountNumber", "accountName", "bankBranchId"})
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Deprecated

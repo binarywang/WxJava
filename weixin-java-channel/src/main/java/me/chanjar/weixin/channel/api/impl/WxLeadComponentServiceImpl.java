@@ -99,7 +99,11 @@ public class WxLeadComponentServiceImpl implements WxLeadComponentService {
       return ResponseUtils.internalError(LeadInfoResponse.class);
     }
     try {
-      ObjectNode rootNode = (ObjectNode) objectMapper.readTree(resJson);
+      JsonNode root = objectMapper.readTree(resJson);
+      if (root == null || !root.isObject()) {
+        return ResponseUtils.internalError(LeadInfoResponse.class);
+      }
+      ObjectNode rootNode = (ObjectNode) root;
       JsonNode userDataRaw = rootNode.get("user_data");
       if (userDataRaw != null && userDataRaw.isArray()) {
         ArrayNode convertedUserDataArray = objectMapper.createArrayNode();

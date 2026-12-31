@@ -48,6 +48,9 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
 
   @JsonGetter("product")
   public String getProduct() {
+    if (this.product == null && this.productDetail != null) {
+      return JsonUtils.encode(this.productDetail);
+    }
     return this.product;
   }
 
@@ -332,8 +335,38 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
     @JsonProperty("platform_name")
     private String platformName;
 
-    @JsonProperty("is_hide_for_window")
-    private Integer isHideForWindow;
+    @JsonIgnore
+    private Boolean isHideForWindow;
+
+    @JsonGetter("is_hide_for_window")
+    public Boolean getIsHideForWindow() {
+      return this.isHideForWindow;
+    }
+
+    @JsonIgnore
+    public void setIsHideForWindow(Boolean isHideForWindow) {
+      this.isHideForWindow = isHideForWindow;
+    }
+
+    @JsonSetter("is_hide_for_window")
+    public void setIsHideForWindowFromJson(JsonNode node) {
+      if (node == null || node.isNull()) {
+        this.isHideForWindow = null;
+      } else if (node.isBoolean()) {
+        this.isHideForWindow = node.asBoolean();
+      } else if (node.isNumber()) {
+        this.isHideForWindow = node.asInt() != 0;
+      } else {
+        String text = node.asText();
+        if ("1".equals(text) || "true".equalsIgnoreCase(text)) {
+          this.isHideForWindow = Boolean.TRUE;
+        } else if ("0".equals(text) || "false".equalsIgnoreCase(text)) {
+          this.isHideForWindow = Boolean.FALSE;
+        } else {
+          this.isHideForWindow = null;
+        }
+      }
+    }
 
     private Boolean banned;
 

@@ -21,19 +21,30 @@ import java.io.ObjectOutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import me.chanjar.weixin.channel.bean.after.AfterSaleDetail;
+import me.chanjar.weixin.channel.bean.after.AfterSaleExchangeDeliveryInfo;
 import me.chanjar.weixin.channel.bean.after.AfterSaleInfo;
 import me.chanjar.weixin.channel.bean.after.AfterSaleInfoResponse;
 import me.chanjar.weixin.channel.bean.after.AfterSaleVirtualNumberInfo;
 import me.chanjar.weixin.channel.bean.after.ReturnInfo;
+import me.chanjar.weixin.channel.bean.base.AddressInfo;
 import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
+import me.chanjar.weixin.channel.bean.fund.AccountInfo;
 import me.chanjar.weixin.channel.bean.fund.FlowListResponse;
 import me.chanjar.weixin.channel.bean.fund.FundsListParam;
+import me.chanjar.weixin.channel.bean.fund.WithdrawDetailResponse;
 import me.chanjar.weixin.channel.bean.lead.component.request.GetLeadInfoByComponentRequest;
 import me.chanjar.weixin.channel.bean.lead.component.request.GetLeadsInfoByRequestIdRequest;
 import me.chanjar.weixin.channel.bean.lead.component.response.GetLeadsComponentPromoteRecordResponse;
 import me.chanjar.weixin.channel.bean.lead.component.response.LeadInfoResponse;
+import me.chanjar.weixin.channel.bean.order.DecodeAddressInfo;
+import me.chanjar.weixin.channel.bean.order.DeliveryProductInfo;
+import me.chanjar.weixin.channel.bean.order.OrderAddressInfo;
+import me.chanjar.weixin.channel.bean.order.OrderDeliveryInfo;
 import me.chanjar.weixin.channel.bean.order.OrderInfo;
 import me.chanjar.weixin.channel.bean.order.OrderInfoResponse;
+import me.chanjar.weixin.channel.bean.order.PrivateNumberPhoneInfo;
+import me.chanjar.weixin.channel.bean.order.VirtualNumberInfo;
+import me.chanjar.weixin.channel.bean.order.VirtualTelNumberResponse;
 import me.chanjar.weixin.channel.bean.product.SkuStockResponse;
 import me.chanjar.weixin.channel.bean.token.StableTokenParam;
 import me.chanjar.weixin.channel.bean.window.request.GetWindowProductListRequest;
@@ -313,5 +324,112 @@ public class WxChannelCoreAudit1Test {
     } finally {
       svc.getRequestHttpClient().close();
     }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testP2RedactionAndFallbackCompatibility() throws Exception {
+    // P2-1 运单号与关联 PII 脱敏
+    AfterSaleExchangeDeliveryInfo exInfo = new AfterSaleExchangeDeliveryInfo();
+    exInfo.setWaybillId("WB_EX_SECRET");
+    AddressInfo addr = new AddressInfo();
+    addr.setTelNumber("13800001111");
+    addr.setUserName("换货收件人");
+    exInfo.setAddressInfo(addr);
+    assertFalse(exInfo.toString().contains("WB_EX_SECRET"));
+    assertFalse(exInfo.toString().contains("13800001111"));
+
+    AfterSaleInfo asInfo = new AfterSaleInfo();
+    asInfo.setExchangeDeliveryInfo(exInfo);
+    assertFalse(asInfo.toString().contains("WB_EX_SECRET"));
+
+    DeliveryProductInfo dpInfo = new DeliveryProductInfo();
+    dpInfo.setWaybillId("WB_ORD_SECRET");
+    OrderAddressInfo oa = new OrderAddressInfo();
+    oa.setDetailInfo("某街道秘密地址");
+    dpInfo.setDeliveryAddress(oa);
+    assertFalse(dpInfo.toString().contains("WB_ORD_SECRET"));
+    assertFalse(dpInfo.toString().contains("某街道秘密地址"));
+
+    OrderDeliveryInfo odInfo = new OrderDeliveryInfo();
+    odInfo.setDeliveryProductInfos(java.util.Collections.singletonList(dpInfo));
+    assertFalse(odInfo.toString().contains("WB_ORD_SECRET"));
+
+    DecodeAddressInfo decAddr = new DecodeAddressInfo();
+    decAddr.setUserName("解码收件人");
+    decAddr.setVirtualOrderTelNumber("17011112222");
+    assertFalse(decAddr.toString().contains("解码收件人"));
+    assertFalse(decAddr.toString().contains("17011112222"));
+
+    VirtualNumberInfo vnInfo = new VirtualNumberInfo();
+    vnInfo.setVirtualNumber("17033334444");
+    vnInfo.setExtension("8899");
+    assertFalse(vnInfo.toString().contains("17033334444"));
+    assertFalse(vnInfo.toString().contains("8899"));
+
+    VirtualTelNumberResponse vtResp = new VirtualTelNumberResponse();
+    vtResp.setVirtualTelNumber("17055556666");
+    assertFalse(vtResp.toString().contains("17055556666"));
+
+    PrivateNumberPhoneInfo pnInfo = new PrivateNumberPhoneInfo();
+    pnInfo.setPhone("13966667777");
+    assertFalse(pnInfo.toString().contains("13966667777"));
+
+    AccountInfo accInfo = new AccountInfo();
+    accInfo.setAccountNumber("6222021001SECRET");
+    accInfo.setAccountName("机密公司名");
+    accInfo.setBankBranchId("BR_SECRET_1");
+    assertFalse(accInfo.toString().contains("6222021001SECRET"));
+    assertFalse(accInfo.toString().contains("机密公司名"));
+    assertFalse(accInfo.toString().contains("BR_SECRET_1"));
+
+    WithdrawDetailResponse wdResp = new WithdrawDetailResponse();
+    wdResp.setBankNum("62148300SECRET");
+    wdResp.setBankMemo("机密附言");
+    assertFalse(wdResp.toString().contains("62148300SECRET"));
+    assertFalse(wdResp.toString().contains("机密附言"));
+
+    WxChannelDefaultConfigImpl secCfg = new WxChannelDefaultConfigImpl();
+    secCfg.setAppid("wx_ch_pub_1");
+    secCfg.setSecret("CFG_SECRET_XYZ");
+    secCfg.setAccessToken("CFG_TOKEN_XYZ");
+    secCfg.setAesKey("CFG_AES_XYZ");
+    secCfg.setToken("CFG_CB_TOKEN_XYZ");
+    secCfg.setHttpProxyPassword("PROXY_PASS_XYZ");
+    secCfg.setHttpProxyUsername("PROXY_USER_XYZ");
+    String cfgStr = secCfg.toString();
+    assertTrue(cfgStr.contains("wx_ch_pub_1"));
+    assertFalse(cfgStr.contains("CFG_SECRET_XYZ"));
+    assertFalse(cfgStr.contains("CFG_TOKEN_XYZ"));
+    assertFalse(cfgStr.contains("CFG_AES_XYZ"));
+    assertFalse(cfgStr.contains("CFG_CB_TOKEN_XYZ"));
+    assertFalse(cfgStr.contains("PROXY_PASS_XYZ"));
+    assertFalse(cfgStr.contains("PROXY_USER_XYZ"));
+
+    // P2-2 非对象根节点 JSON 保护
+    BaseWxChannelServiceImpl<?, ?> mockService = mock(BaseWxChannelServiceImpl.class);
+    when(mockService.getRequestType()).thenReturn(HttpClientType.APACHE_HTTP);
+    when(mockService.executeWithoutLog(any(RequestExecutor.class),
+      eq(WxChannelApiUrlConstants.LeadComponent.GET_LEADS_INFO_BY_REQUEST_ID), anyString()))
+      .thenReturn("[]");
+    WxLeadComponentServiceImpl leadService = new WxLeadComponentServiceImpl(mockService);
+    GetLeadsInfoByRequestIdRequest leadReq = new GetLeadsInfoByRequestIdRequest();
+    leadReq.setRequestId("req_non_obj");
+    LeadInfoResponse nonObjResp = leadService.getLeadsInfoByRequestId(leadReq);
+    assertFalse(nonObjResp.isSuccess());
+
+    // P2-3 GetWindowProductResponse 回退与 is_hide_for_window Boolean/0-1 双兼容
+    GetWindowProductResponse objOnlyResp = new GetWindowProductResponse();
+    GetWindowProductResponse.Product prod = new GetWindowProductResponse.Product();
+    prod.setProductId("p_fallback");
+    objOnlyResp.setProductDetail(prod);
+    assertTrue(objOnlyResp.getProduct().contains("p_fallback"));
+    assertTrue(JsonUtils.encode(objOnlyResp).contains("\\\"product_id\\\":\\\"p_fallback\\\""));
+
+    String cpsBoolJson = "{\"errcode\":0,\"errmsg\":\"ok\",\"cps_products\":[{\"product_id\":\"c1\",\"is_hide_for_window\":true},{\"product_id\":\"c2\",\"is_hide_for_window\":0},{\"product_id\":\"c3\",\"is_hide_for_window\":1}]}";
+    GetWindowProductResponse cpsResp = JsonUtils.decode(cpsBoolJson, GetWindowProductResponse.class);
+    assertEquals(cpsResp.getCpsProducts().get(0).getIsHideForWindow(), Boolean.TRUE);
+    assertEquals(cpsResp.getCpsProducts().get(1).getIsHideForWindow(), Boolean.FALSE);
+    assertEquals(cpsResp.getCpsProducts().get(2).getIsHideForWindow(), Boolean.TRUE);
   }
 }
