@@ -229,8 +229,14 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
     params.addProperty("env", this.wxMaService.getWxMaConfig().getCloudEnv());
     params.addProperty("query", query);
 
-    String responseContent = wxMaService.post(DATABASE_QUERY_URL, params.toString());
-    return WxGsonBuilder.create().fromJson(responseContent, WxCloudDatabaseQueryResult.class);
+    try {
+      String responseContent = wxMaService.post(DATABASE_QUERY_URL, params.toString());
+      return WxGsonBuilder.create().fromJson(responseContent, WxCloudDatabaseQueryResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -244,8 +250,14 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
     if (StringUtils.isAnyBlank(env, query)) {
       throw new WxErrorException("云环境 env 和查询语句 query 不能为空");
     }
-    String response = this.wxMaService.post(DATABASE_QUERY_URL, ImmutableMap.of("env", env, "query", query));
-    return WxGsonBuilder.create().fromJson(response, WxCloudDatabaseQueryResult.class);
+    try {
+      String response = this.wxMaService.post(DATABASE_QUERY_URL, ImmutableMap.of("env", env, "query", query));
+      return WxGsonBuilder.create().fromJson(response, WxCloudDatabaseQueryResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

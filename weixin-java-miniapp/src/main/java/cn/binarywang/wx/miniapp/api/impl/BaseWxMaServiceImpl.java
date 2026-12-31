@@ -539,6 +539,7 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/tcb/getqcloudtoken")
       || uri.endsWith("/tcb/uploadfile")
       || uri.endsWith("/tcb/batchdownloadfile")
+      || uri.endsWith("/tcb/databasequery")
       || uri.endsWith("/tcb/databasemigratequeryinfo")
       || uri.contains("/tcb/invokecloudfunction")
       || uri.endsWith("/wxa/business/retailbusinessapply")

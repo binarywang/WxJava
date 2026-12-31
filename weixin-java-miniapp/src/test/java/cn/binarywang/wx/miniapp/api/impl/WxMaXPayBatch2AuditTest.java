@@ -167,15 +167,42 @@ public class WxMaXPayBatch2AuditTest {
     xpay.refundOrder(rfReq, sig);
     assertTrue(uriRef.get().contains("/xpay/refund_order?pay_sig="));
 
-    // #7 #8 #12 #29 账单与媒体上传
-    respRef.set("{\"errcode\":0,\"url\":\"https://bill.example/1\"}");
-    xpay.downloadAdverfundsOrder(WxMaXPayDownloadAdverfundsOrderRequest.builder().fundId("F1").env(0).build(), sig);
+    // #7 #8 #12 #29 账单与媒体上传 + 脱敏与构造器/序列化兼容
+    respRef.set("{\"errcode\":0,\"url\":\"https://bill.example/secret_adver_1?sig=abc\"}");
+    WxMaXPayDownloadAdverfundsOrderResponse adverDlRes = xpay.downloadAdverfundsOrder(
+      WxMaXPayDownloadAdverfundsOrderRequest.builder().fundId("F1").env(0).build(), sig);
     assertTrue(uriRef.get().contains("/xpay/download_adverfunds_order?pay_sig="));
-    xpay.downloadBill(WxMaXPayDownloadBillRequest.builder().beginDs(20261201).endDs(20261230).build(), sig);
+    assertFalse(adverDlRes.toString().contains("secret_adver_1"));
+    assertTrue(adverDlRes instanceof Serializable);
+    assertNotNull(new WxMaXPayDownloadAdverfundsOrderResponse("https://bill.example/secret"));
+
+    respRef.set("{\"errcode\":0,\"url\":\"https://bill.example/secret_bill_2?sig=xyz\"}");
+    WxMaXPayDownloadBillResponse billDlRes = xpay.downloadBill(
+      WxMaXPayDownloadBillRequest.builder().beginDs(20261201).endDs(20261230).build(), sig);
     assertTrue(uriRef.get().contains("/xpay/download_bill?pay_sig="));
-    xpay.getUploadFileSign(WxMaXPayGetUploadFileSignRequest.builder().env(0).wxpayUrl("https://wx.example/img").build(), sig);
+    assertFalse(billDlRes.toString().contains("secret_bill_2"));
+    assertTrue(billDlRes instanceof Serializable);
+    assertNotNull(new WxMaXPayDownloadBillResponse("https://bill.example/secret"));
+
+    WxMaXPayGetUploadFileSignRequest signReq = WxMaXPayGetUploadFileSignRequest.builder()
+      .env(0).wxpayUrl("https://wx.example/secret_img_99").complaintId("CMP_SIGN_1").build();
+    assertFalse(signReq.toString().contains("secret_img_99"));
+    assertTrue(signReq.toString().contains("CMP_SIGN_1"));
+    respRef.set("{\"errcode\":0,\"sign\":\"secret_upload_sign_11\",\"cos_url\":\"https://cos.example/secret_cos_22\"}");
+    WxMaXPayGetUploadFileSignResponse signRes = xpay.getUploadFileSign(signReq, sig);
     assertTrue(uriRef.get().contains("/xpay/get_upload_file_sign?pay_sig="));
-    xpay.uploadVpFile(WxMaXPayUploadVpFileRequest.builder().env(0).fileName("a.png").imgUrl("https://img.example/a.png").build(), sig);
+    assertFalse(signRes.toString().contains("secret_upload_sign_11"));
+    assertFalse(signRes.toString().contains("secret_cos_22"));
+    assertTrue(signRes instanceof Serializable);
+    assertNotNull(new WxMaXPayGetUploadFileSignResponse("s", "u"));
+
+    WxMaXPayUploadVpFileRequest vpFileReq = WxMaXPayUploadVpFileRequest.builder()
+      .env(0).fileName("a.png").base64Img("SECRET_BASE64_DATA").imgUrl("https://img.example/secret_vp.png").build();
+    assertFalse(vpFileReq.toString().contains("SECRET_BASE64_DATA"));
+    assertFalse(vpFileReq.toString().contains("secret_vp.png"));
+    assertTrue(vpFileReq.toString().contains("a.png"));
+    respRef.set("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    xpay.uploadVpFile(vpFileReq, sig);
     assertTrue(uriRef.get().contains("/xpay/upload_vp_file?pay_sig="));
 
     // #9 #10 #11 投诉详情、列表、协商历史 + 脱敏

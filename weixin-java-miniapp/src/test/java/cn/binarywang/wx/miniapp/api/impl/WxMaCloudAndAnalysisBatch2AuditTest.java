@@ -158,8 +158,18 @@ public class WxMaCloudAndAnalysisBatch2AuditTest {
     assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/getqcloudtoken"));
     assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/uploadfile"));
     assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/batchdownloadfile"));
+    assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/databasequery"));
     assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/databasemigratequeryinfo"));
     assertTrue(maService.isSensitiveRequest("https://api.weixin.qq.com/tcb/invokecloudfunction?env=e&name=n"));
+
+    WxErrorException dbQueryErr = expectThrows(WxErrorException.class,
+      () -> cloud.databaseQuery("db.collection('trigger_secret_err').get()"));
+    assertFalse(dbQueryErr.getMessage().contains("tok_cloud_secret_1"));
+    assertFalse(dbQueryErr.getMessage().contains("sk_secret_2"));
+    WxErrorException queryErr = expectThrows(WxErrorException.class,
+      () -> cloud.query("trigger_secret_err", "{}", null, 0, 10));
+    assertFalse(queryErr.getMessage().contains("tok_cloud_secret_1"));
+    assertFalse(queryErr.getMessage().contains("sk_secret_2"));
   }
 
   @Test
