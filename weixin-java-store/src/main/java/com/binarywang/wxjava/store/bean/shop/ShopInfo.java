@@ -2,17 +2,25 @@ package com.binarywang.wxjava.store.bean.shop;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 店铺信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "username")
 @NoArgsConstructor
 public class ShopInfo implements Serializable {
+
+  private static final long serialVersionUID = 1L;
 
   /** 店铺名称 */
   @JsonProperty("nickname")

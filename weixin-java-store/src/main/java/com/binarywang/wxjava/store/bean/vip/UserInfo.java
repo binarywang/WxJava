@@ -1,18 +1,24 @@
 package com.binarywang.wxjava.store.bean.vip;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
- * 微信小店-会员功能 - 订单详情
+ * 微信小店-会员功能 - 用户手机信息
  *
  * @author <a href="https://github.com/asushiye">asushiye</a>
  *
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "phoneNumber")
 @NoArgsConstructor
 public class UserInfo implements Serializable {
 

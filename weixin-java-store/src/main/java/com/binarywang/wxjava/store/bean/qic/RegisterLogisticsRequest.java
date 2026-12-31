@@ -2,13 +2,19 @@ package com.binarywang.wxjava.store.bean.qic;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"orderIdList", "logisticsInfo"})
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class RegisterLogisticsRequest implements Serializable {
@@ -20,7 +26,10 @@ public class RegisterLogisticsRequest implements Serializable {
   @JsonProperty("logistics_info")
   private LogisticsInfo logisticsInfo;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "waybillId")
   @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class LogisticsInfo implements Serializable {

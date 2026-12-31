@@ -1,8 +1,11 @@
 package com.binarywang.wxjava.store.bean.shop;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 
 /**
@@ -10,9 +13,14 @@ import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 @NoArgsConstructor
 public class ShopInfoResponse extends WxStoreBaseResponse {
+
+  private static final long serialVersionUID = 1L;
 
   @JsonProperty("info")
   private ShopInfo info;

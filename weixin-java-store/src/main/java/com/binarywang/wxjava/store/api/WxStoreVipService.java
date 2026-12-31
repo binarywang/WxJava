@@ -6,6 +6,7 @@ import com.binarywang.wxjava.store.bean.vip.MiniappVipListResponse;
 import com.binarywang.wxjava.store.bean.vip.MiniappVipShopListResponse;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.vip.VipInfoResponse;
+import com.binarywang.wxjava.store.bean.vip.VipListParam;
 import com.binarywang.wxjava.store.bean.vip.VipListResponse;
 import com.binarywang.wxjava.store.bean.vip.VipScoreFlowRecordParam;
 import com.binarywang.wxjava.store.bean.vip.VipScoreFlowRecordResponse;
@@ -220,5 +221,20 @@ public interface WxStoreVipService {
    */
   default VipWxaInfoResponse getVipWxaInfo() throws WxErrorException {
     throw new UnsupportedOperationException("getVipWxaInfo is not implemented");
+  }
+
+  /**
+   * 获取会员用户列表（支持 last_id 深度游标分页）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/vip/user/list/get?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/vip/api_getuserlist.html
+   * </pre>
+   *
+   * @param param 查询参数
+   * @return 会员用户列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default VipListResponse getVipList(VipListParam param) throws WxErrorException {
+    throw new UnsupportedOperationException("getVipList(VipListParam) is not implemented");
   }
 }

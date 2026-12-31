@@ -2,11 +2,17 @@ package com.binarywang.wxjava.store.bean.kf;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /** 发送客服消息请求参数。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openId", "text", "image", "video", "file", "orderShare"})
 @NoArgsConstructor
 public class WxStoreKfSendMsgParam implements Serializable {
 
@@ -48,7 +54,10 @@ public class WxStoreKfSendMsgParam implements Serializable {
   @JsonProperty("order_share")
   private OrderShareMessage orderShare;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "content")
   @NoArgsConstructor
   public static class Text implements Serializable {
 
@@ -58,7 +67,10 @@ public class WxStoreKfSendMsgParam implements Serializable {
     private String content;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "cosUrl")
   @NoArgsConstructor
   public static class CosUrlMessage implements Serializable {
 
@@ -68,7 +80,10 @@ public class WxStoreKfSendMsgParam implements Serializable {
     private String cosUrl;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class ProductShareMessage implements Serializable {
 
@@ -78,7 +93,10 @@ public class WxStoreKfSendMsgParam implements Serializable {
     private String productId;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "orderId")
   @NoArgsConstructor
   public static class OrderShareMessage implements Serializable {
 

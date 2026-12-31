@@ -2,14 +2,20 @@ package com.binarywang.wxjava.store.bean.qic;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 
 import java.io.Serializable;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "data")
 @NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class InspectCodeResponse extends WxStoreBaseResponse {
@@ -17,7 +23,10 @@ public class InspectCodeResponse extends WxStoreBaseResponse {
 
   private DataPayload data;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"orderId", "inspectCode", "printInfo", "merchantName"})
   @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class DataPayload implements Serializable {
@@ -96,7 +105,10 @@ public class InspectCodeResponse extends WxStoreBaseResponse {
     private Boolean needLabel;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class BoxInfo implements Serializable {

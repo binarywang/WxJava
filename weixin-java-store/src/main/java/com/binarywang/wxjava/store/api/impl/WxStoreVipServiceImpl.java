@@ -31,44 +31,61 @@ public class WxStoreVipServiceImpl implements WxStoreVipService {
 
   @Override
   public VipInfoResponse getVipInfo(String openId, Boolean needPhoneNumber) throws WxErrorException {
+    if (StringUtils.isBlank(openId)) {
+      throw new IllegalArgumentException("openId不能为空");
+    }
     VipInfoParam param = new VipInfoParam(openId, needPhoneNumber);
-    String respJson = shopService.post(VIP_USER_INFO_URL, param);
-    return ResponseUtils.decode(respJson, VipInfoResponse.class);
+    return shopService.postSensitive(VIP_USER_INFO_URL, JsonUtils.encode(param), VipInfoResponse.class);
   }
 
   @Override
   public VipListResponse getVipList(Boolean needPhoneNumber, Integer pageNum, Integer pageSize) throws WxErrorException {
     VipListParam param = new VipListParam(needPhoneNumber, pageNum, pageSize);
-    String respJson = shopService.post(VIP_USER_LIST_URL, param);
-    return ResponseUtils.decode(respJson, VipListResponse.class);
+    return getVipList(param);
+  }
+
+  @Override
+  public VipListResponse getVipList(VipListParam param) throws WxErrorException {
+    if (param == null || param.getPageSize() == null || param.getPageSize() <= 0) {
+      throw new IllegalArgumentException("param与正整数pageSize不能为空");
+    }
+    return shopService.postSensitive(VIP_USER_LIST_URL, JsonUtils.encode(param), VipListResponse.class);
   }
 
   @Override
   public VipScoreResponse getVipScore(String openId) throws WxErrorException {
+    if (StringUtils.isBlank(openId)) {
+      throw new IllegalArgumentException("openId不能为空");
+    }
     VipOpenIdParam param = new VipOpenIdParam(openId);
-    String respJson = shopService.post(VIP_SCORE_URL, param);
-    return ResponseUtils.decode(respJson, VipScoreResponse.class);
+    return shopService.postSensitive(VIP_SCORE_URL, JsonUtils.encode(param), VipScoreResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse increaseVipScore(String openId, String score, String remark, String requestId) throws WxErrorException {
+    if (StringUtils.isBlank(openId) || StringUtils.isBlank(score)) {
+      throw new IllegalArgumentException("openId与score不能为空");
+    }
     VipScoreParam param = new VipScoreParam(openId, score, remark, requestId);
-    String respJson = shopService.post(SCORE_INCREASE_URL, param);
-    return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(SCORE_INCREASE_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse decreaseVipScore(String openId, String score, String remark, String requestId) throws WxErrorException {
+    if (StringUtils.isBlank(openId) || StringUtils.isBlank(score)) {
+      throw new IllegalArgumentException("openId与score不能为空");
+    }
     VipScoreParam param = new VipScoreParam(openId, score, remark, requestId);
-    String respJson = shopService.post(SCORE_DECREASE_URL, param);
-    return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(SCORE_DECREASE_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse updateVipGrade(String openId, Integer score) throws WxErrorException {
+    if (StringUtils.isBlank(openId) || score == null) {
+      throw new IllegalArgumentException("openId与grade不能为空");
+    }
     VipGradeParam param = new VipGradeParam(openId, score);
-    String respJson = shopService.post(GRADE_UPDATE_URL, param);
-    return ResponseUtils.decode(respJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(GRADE_UPDATE_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override

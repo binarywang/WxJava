@@ -22,7 +22,10 @@ import com.binarywang.wxjava.store.util.ResponseUtils;
 import java.util.Collections;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.executor.CommonUploadRequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
+import org.apache.commons.lang3.StringUtils;
 
 /** 微信小店商家客服服务实现。 */
 public class WxStoreKfServiceImpl implements WxStoreKfService {
@@ -40,18 +43,30 @@ public class WxStoreKfServiceImpl implements WxStoreKfService {
 
   @Override
   public String uploadMedia(String openId, String msgType, String fileName, byte[] file) throws WxErrorException {
+    if (StringUtils.isBlank(openId) || StringUtils.isBlank(msgType) || file == null || file.length == 0) {
+      throw new IllegalArgumentException("openId、msgType与非空file不能为空");
+    }
     CommonUploadParam uploadParam = CommonUploadParam.fromBytes("file", fileName, file)
       .addFormField("open_id", openId)
       .addFormField("msg_type", msgType);
-    String responseJson = channelService.upload(COS_UPLOAD_URL, uploadParam);
-    return ResponseUtils.decode(responseJson, WxStoreKfCosUploadResponse.class).getCosUrl();
+    try {
+      String responseJson = channelService.executeWithoutLog(
+        CommonUploadRequestExecutor.create(channelService), COS_UPLOAD_URL, uploadParam);
+      WxStoreKfCosUploadResponse decoded = JsonUtils.decodeWithoutLog(responseJson, WxStoreKfCosUploadResponse.class);
+      return decoded == null ? null : decoded.getCosUrl();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxStoreKfSendMsgResponse sendMessage(WxStoreKfSendMsgParam param) throws WxErrorException {
-    String responseJson = channelService.executeWithoutLog(SimplePostRequestExecutor.create(channelService), SEND_MSG_URL,
-      JsonUtils.encode(param));
-    return ResponseUtils.decode(responseJson, WxStoreKfSendMsgResponse.class);
+    if (param == null || StringUtils.isBlank(param.getOpenId()) || StringUtils.isBlank(param.getMsgType())) {
+      throw new IllegalArgumentException("param、openId与msgType不能为空");
+    }
+    return channelService.postSensitive(SEND_MSG_URL, JsonUtils.encode(param), WxStoreKfSendMsgResponse.class);
   }
 
   @Override
@@ -61,23 +76,39 @@ public class WxStoreKfServiceImpl implements WxStoreKfService {
 
   @Override
   public MchTicketListResponse getMchTicketList(MchTicketListParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postTicket(GET_MCH_TICKET_LIST, param, MchTicketListResponse.class);
   }
 
   @Override
   public MchTicketDetailResponse getMchTicketDetail(String ticketId) throws WxErrorException {
+    if (StringUtils.isBlank(ticketId)) {
+      throw new IllegalArgumentException("ticketId不能为空");
+    }
     return postTicket(GET_MCH_TICKET_DETAIL, Collections.singletonMap("ticket_id", ticketId), MchTicketDetailResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse operateMchTicket(MchTicketOperateParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postTicket(OPERATE_MCH_TICKET, param, WxStoreBaseResponse.class);
   }
 
   private <T extends WxStoreBaseResponse> T postTicket(String url, Object request, Class<T> responseType)
     throws WxErrorException {
-    String json = channelService.executeWithoutLog(SimplePostRequestExecutor.create(channelService), url,
-      JsonUtils.encode(request));
-    return ResponseUtils.decode(json, responseType);
+    try {
+      String json = channelService.executeWithoutLog(SimplePostRequestExecutor.create(channelService), url,
+        JsonUtils.encode(request));
+      T decoded = JsonUtils.decodeWithoutLog(json, responseType);
+      return decoded == null ? ResponseUtils.internalError(responseType) : decoded;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

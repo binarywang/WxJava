@@ -3,10 +3,18 @@ package com.binarywang.wxjava.store.bean.kf;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /** 微信小店商家工单，时间均为秒级 Unix 时间戳。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"description", "orderId", "orderInfo", "userInfo", "merchantOperate", "platformOperate"})
+@NoArgsConstructor
 public class MchTicket implements Serializable {
   private static final long serialVersionUID = 1L;
 
@@ -61,7 +69,11 @@ public class MchTicket implements Serializable {
   @JsonProperty("update_time")
   private Long updateTime;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "orderId")
+  @NoArgsConstructor
   public static class OrderInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -76,7 +88,11 @@ public class MchTicket implements Serializable {
     private List<Goods> goodsList;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @NoArgsConstructor
   public static class Goods implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -96,7 +112,11 @@ public class MchTicket implements Serializable {
     private String thumbImg;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "description")
+  @NoArgsConstructor
   public static class UserInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -104,7 +124,11 @@ public class MchTicket implements Serializable {
     private String description;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "description")
+  @NoArgsConstructor
   public static class MerchantOperate implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -118,7 +142,11 @@ public class MchTicket implements Serializable {
     private Long conferTime;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"reason", "replyDescription"})
+  @NoArgsConstructor
   public static class PlatformOperate implements Serializable {
     private static final long serialVersionUID = 1L;
 

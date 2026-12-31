@@ -1,29 +1,24 @@
 package com.binarywang.wxjava.store.bean.vip;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
- * 微信小店-会员功能 - 订单详情
+ * 微信小店-会员功能 - 用户详情
  *
  * @author <a href="https://github.com/asushiye">asushiye</a>
- *
- * "info": {
- *     "openid": "OPENID",
- *     "unionid": "UNIONID",
- *     "user_info": {
- *       "phone_number": "123456789"
- *     },
- *     "user_grade_info": {
- *       "grade": 1,
- *       "experience_value": "100"
- *     }
- *   }
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openId", "unionId", "userInfo"})
 @NoArgsConstructor
 public class VipInfo implements Serializable {
   private static final long serialVersionUID = -215590991862774701L;
@@ -34,6 +29,7 @@ public class VipInfo implements Serializable {
 
   /** 视频号union_id */
   @JsonProperty("union_id")
+  @JsonAlias("unionid")
   protected String unionId;
 
   /** 用户信息 */
