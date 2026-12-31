@@ -4,9 +4,17 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "workOrderInfo")
+@NoArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SyncWorkOrderParam implements Serializable {
   private static final long serialVersionUID = -7336088606071452113L;
@@ -17,7 +25,11 @@ public class SyncWorkOrderParam implements Serializable {
   @JsonProperty("work_order_info")
   private WorkOrderInfo workOrderInfo;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
+  @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class WorkOrderInfo implements Serializable {
     private static final long serialVersionUID = 8573016851280130766L;
@@ -32,7 +44,11 @@ public class SyncWorkOrderParam implements Serializable {
     private String workOrderId;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"desc", "mediaList"})
+  @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class WorkOrderItem implements Serializable {
     private static final long serialVersionUID = 6925580701152256736L;
@@ -56,7 +72,11 @@ public class SyncWorkOrderParam implements Serializable {
     private List<WorkOrderMedia> mediaList;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "picture")
+  @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class WorkOrderMedia implements Serializable {
     private static final long serialVersionUID = 2258990333977395631L;
@@ -68,7 +88,11 @@ public class SyncWorkOrderParam implements Serializable {
     private WorkOrderPicture picture;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "tmpMediaId")
+  @NoArgsConstructor
   @JsonInclude(JsonInclude.Include.NON_NULL)
   public static class WorkOrderPicture implements Serializable {
     private static final long serialVersionUID = -3339842364541603289L;

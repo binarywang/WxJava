@@ -178,14 +178,16 @@ public interface WxStoreConfig {
   String getApiHostUrl();
 
   /**
-   * 获取自定义的获取accessToken地址，用于向自定义统一服务获取accessToken
+   * 获取自定义的获取accessToken地址，用于向自定义统一服务获取accessToken；
+   * 若地址中包含两个 {@code %s} 占位符，请求时将依次替换为 URL 编码后的 appid 与 secret
    *
    * @return 自定义的获取accessToken地址
    */
   String getAccessTokenUrl();
 
   /**
-   * 设置自定义的获取accessToken地址 可用于设置获取accessToken的自定义服务
+   * 设置自定义的获取accessToken地址 可用于设置获取accessToken的自定义服务；
+   * 若地址中包含两个 {@code %s} 占位符，请求时将依次替换为 URL 编码后的 appid 与 secret
    *
    * @param accessTokenUrl 自定义的获取accessToken地址
    */

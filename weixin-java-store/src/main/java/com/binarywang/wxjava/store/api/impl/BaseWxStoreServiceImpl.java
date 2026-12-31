@@ -121,6 +121,8 @@ public abstract class BaseWxStoreServiceImpl<H, P> implements WxStoreService, Re
         response = doGetAccessTokenRequest();
       }
       return extractAccessToken(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     } catch (IOException e) {
       throw new WxRuntimeException("获取access_token请求失败 (" + e.getClass().getSimpleName() + ")");
     } catch (InterruptedException e) {

@@ -94,8 +94,7 @@ public class WxStoreAfterSaleServiceImpl implements WxStoreAfterSaleService {
       throw new IllegalArgumentException("afterSaleOrderId不能为空");
     }
     RefundEvidenceParam param = new RefundEvidenceParam(afterSaleOrderId, desc, certificates);
-    String resJson = shopService.post(AFTER_SALE_UPLOAD_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(AFTER_SALE_UPLOAD_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
@@ -196,8 +195,7 @@ public class WxStoreAfterSaleServiceImpl implements WxStoreAfterSaleService {
       throw new IllegalArgumentException("guaranteeOrderId不能为空");
     }
     GuaranteeOrderIdParam param = new GuaranteeOrderIdParam(guaranteeOrderId);
-    String resJson = shopService.post(GUARANTEE_ORDER_ACCEPT_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(GUARANTEE_ORDER_ACCEPT_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
@@ -205,8 +203,7 @@ public class WxStoreAfterSaleServiceImpl implements WxStoreAfterSaleService {
     if (request == null || StringUtils.isBlank(request.getGuaranteeOrderId())) {
       throw new IllegalArgumentException("request与guaranteeOrderId不能为空");
     }
-    String resJson = shopService.post(GUARANTEE_ORDER_MODIFY_URL, request);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(GUARANTEE_ORDER_MODIFY_URL, JsonUtils.encode(request), WxStoreBaseResponse.class);
   }
 
   @Override

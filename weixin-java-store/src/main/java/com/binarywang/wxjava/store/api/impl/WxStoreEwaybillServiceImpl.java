@@ -45,8 +45,6 @@ import com.binarywang.wxjava.store.bean.ewaybill.TemplateIdParam;
 import com.binarywang.wxjava.store.bean.ewaybill.TemplateIdResponse;
 import com.binarywang.wxjava.store.bean.ewaybill.TemplateInfoResponse;
 import com.binarywang.wxjava.store.bean.ewaybill.TemplateUpdateRequest;
-import com.binarywang.wxjava.store.bean.ewaybill.WaybillIdParam;
-import com.binarywang.wxjava.store.bean.ewaybill.WaybillIdsParam;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
