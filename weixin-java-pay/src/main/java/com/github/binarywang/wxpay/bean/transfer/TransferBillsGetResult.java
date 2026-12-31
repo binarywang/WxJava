@@ -2,8 +2,11 @@ package com.github.binarywang.wxpay.bean.transfer;
 
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -16,7 +19,10 @@ import java.io.Serializable;
  * @author Nor
  * @date 2025/1/17
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "userName"})
 @NoArgsConstructor
 public class TransferBillsGetResult implements Serializable {
   private static final long serialVersionUID = -6376955113492371763L;

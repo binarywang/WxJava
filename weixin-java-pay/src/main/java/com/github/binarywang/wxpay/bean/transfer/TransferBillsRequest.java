@@ -4,8 +4,11 @@ import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -13,10 +16,14 @@ import java.util.List;
 /**
  * 发起商家转账API参数
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012716434">发起转账</a>
  * @author allovine
  * created on  2025/1/15
  **/
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "userName"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -145,7 +152,10 @@ public class TransferBillsRequest implements Serializable {
   private String receiptAuthorizationMode;
 
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @Builder(builderMethodName = "newBuilder")
   @AllArgsConstructor
   @NoArgsConstructor
@@ -166,7 +176,10 @@ public class TransferBillsRequest implements Serializable {
   /**
    * 用户收款样式。
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @Builder(builderMethodName = "newBuilder")
   @AllArgsConstructor
   @NoArgsConstructor
@@ -178,7 +191,10 @@ public class TransferBillsRequest implements Serializable {
     private String type;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userDisplayName"})
   @Builder(builderMethodName = "newBuilder")
   @AllArgsConstructor
   @NoArgsConstructor

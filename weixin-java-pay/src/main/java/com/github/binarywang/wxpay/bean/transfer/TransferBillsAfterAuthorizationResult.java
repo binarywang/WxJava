@@ -2,8 +2,11 @@ package com.github.binarywang.wxpay.bean.transfer;
 
 import com.github.binarywang.wxpay.constant.WxPayConstants;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -12,7 +15,10 @@ import java.io.Serializable;
  *
  * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4014399371">用户授权后转账</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "userName"})
 @NoArgsConstructor
 public class TransferBillsAfterAuthorizationResult implements Serializable {
   private static final long serialVersionUID = 1L;

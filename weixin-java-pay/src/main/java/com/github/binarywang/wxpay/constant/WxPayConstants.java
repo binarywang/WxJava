@@ -545,4 +545,79 @@ public class WxPayConstants {
     public static final String NO_CONFIRM_RECEIPT_AUTHORIZATION = "NO_CONFIRM_RECEIPT_AUTHORIZATION";
   }
 
+  /**
+   * 商家转账用户收款样式类型.
+   *
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012716434">发起转账</a>
+   */
+  @UtilityClass
+  public static class UserRecvStyleType {
+    /**
+     * 收款确认页样式（默认值）
+     */
+    public static final String CONFIRM_PAGE = "CONFIRM_PAGE";
+
+    /**
+     * 红包样式（单笔金额需小于等于 200 元，仅支持部分转账场景使用）
+     */
+    public static final String RED_PACKET = "RED_PACKET";
+  }
+
+  /**
+   * 免确认收款授权单据状态.
+   *
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4014399423">商户单号查询授权结果</a>
+   */
+  @UtilityClass
+  public static class UserConfirmAuthorizationState {
+    /**
+     * 已受理商户的授权申请，待用户确认
+     */
+    public static final String WAIT_USER_CONFIRM = "WAIT_USER_CONFIRM";
+
+    /**
+     * 用户已确认授权，授权生效中，可发起转账到授权对应的用户
+     */
+    public static final String TAKING_EFFECT = "TAKING_EFFECT";
+
+    /**
+     * 用户或商户系统关闭，无法转账至该授权对应的用户
+     */
+    public static final String CLOSED = "CLOSED";
+  }
+
+  /**
+   * 免确认收款授权关闭原因.
+   *
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4014399423">商户单号查询授权结果</a>
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4014512908">免确认收款授权结果通知</a>
+   */
+  @UtilityClass
+  public static class UserConfirmAuthorizationCloseReason {
+    /**
+     * 商户通过 API 主动关闭授权
+     */
+    public static final String CLOSE_VIA_MCH_API = "CLOSE_VIA_MCH_API";
+
+    /**
+     * 用户确认后，主动关闭授权
+     */
+    public static final String USER_CLOSE = "USER_CLOSE";
+
+    /**
+     * 用户超时未确认授权
+     */
+    public static final String USER_OVERDUE_UNCONFIRMED = "USER_OVERDUE_UNCONFIRMED";
+
+    /**
+     * 转账风险导致关闭
+     */
+    public static final String TRANSFER_RISK = "TRANSFER_RISK";
+
+    /**
+     * 用户账号异常导致关闭
+     */
+    public static final String USER_ACCOUNT_ABNORMAL = "USER_ACCOUNT_ABNORMAL";
+  }
+
 }

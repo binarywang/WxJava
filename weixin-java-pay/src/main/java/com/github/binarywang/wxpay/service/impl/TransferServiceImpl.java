@@ -5,10 +5,12 @@ import com.github.binarywang.wxpay.bean.transfer.*;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.TransferService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.auth.Verifier;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.security.cert.X509Certificate;
@@ -87,12 +89,15 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public TransferBillsResult transferBills(TransferBillsRequest request) throws WxPayException {
-    String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills", this.payService.getPayBaseUrl());
-    if (request.getUserName() != null && !request.getUserName().isEmpty()) {
-      X509Certificate validCertificate = this.payService.getConfig().getVerifier().getValidCertificate();
-      RsaCryptoUtil.encryptFields(request, validCertificate);
+    if (request == null) {
+      throw new WxPayException("发起转账请求参数不能为空");
     }
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills", this.payService.getPayBaseUrl());
+    TransferBillsRequest payload = GSON.fromJson(GSON.toJsonTree(request), TransferBillsRequest.class);
+    if (StringUtils.isNotBlank(payload.getUserName())) {
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
+    }
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, TransferBillsResult.class);
   }
 
@@ -101,11 +106,12 @@ public class TransferServiceImpl implements TransferService {
     this.checkTransferBillsWithAuthorizationRequest(request);
     String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills/pre-transfer-with-authorization",
       this.payService.getPayBaseUrl());
-    if (request.getUserName() != null && !request.getUserName().isEmpty()) {
-      X509Certificate validCertificate = this.payService.getConfig().getVerifier().getValidCertificate();
-      RsaCryptoUtil.encryptFields(request, validCertificate);
+    PreTransferWithAuthorizationRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), PreTransferWithAuthorizationRequest.class);
+    if (StringUtils.isNotBlank(payload.getUserName())) {
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
     }
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, PreTransferWithAuthorizationResult.class);
   }
 
@@ -115,11 +121,12 @@ public class TransferServiceImpl implements TransferService {
     this.checkTransferBillsAfterAuthorizationRequest(request);
     String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills/transfer",
       this.payService.getPayBaseUrl());
-    if (request.getUserName() != null && !request.getUserName().isEmpty()) {
-      X509Certificate validCertificate = this.payService.getConfig().getVerifier().getValidCertificate();
-      RsaCryptoUtil.encryptFields(request, validCertificate);
+    TransferBillsAfterAuthorizationRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), TransferBillsAfterAuthorizationRequest.class);
+    if (StringUtils.isNotBlank(payload.getUserName())) {
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
     }
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, TransferBillsAfterAuthorizationResult.class);
   }
 
@@ -151,8 +158,9 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public TransferBillsCancelResult transformBillsCancel(String outBillNo) throws WxPayException {
+    validatePathSegment(outBillNo, "商户单号outBillNo");
     String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills/out-bill-no/%s/cancel",
-      this.payService.getPayBaseUrl(), outBillNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(outBillNo));
     String result = this.payService.postV3(url, "");
 
     return GSON.fromJson(result, TransferBillsCancelResult.class);
@@ -160,16 +168,18 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public TransferBillsGetResult getBillsByOutBillNo(String outBillNo) throws WxPayException {
+    validatePathSegment(outBillNo, "商户单号outBillNo");
     String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills/out-bill-no/%s",
-      this.payService.getPayBaseUrl(), outBillNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(outBillNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, TransferBillsGetResult.class);
   }
 
   @Override
   public TransferBillsGetResult getBillsByTransferBillNo(String transferBillNo) throws WxPayException {
+    validatePathSegment(transferBillNo, "微信转账单号transferBillNo");
     String url = String.format("%s/v3/fund-app/mch-transfer/transfer-bills/transfer-bill-no/%s",
-      this.payService.getPayBaseUrl(), transferBillNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(transferBillNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, TransferBillsGetResult.class);
   }
@@ -192,14 +202,12 @@ public class TransferServiceImpl implements TransferService {
   public UserConfirmAuthorizationResult getUserConfirmAuthorizationByOutAuthorizationNo(String outAuthorizationNo,
                                                                                        Boolean isDisplayAuthorization)
     throws WxPayException {
-    if (StringUtils.isBlank(outAuthorizationNo)) {
-      throw new WxPayException("商户侧授权单号outAuthorizationNo不能为空");
-    }
+    validatePathSegment(outAuthorizationNo, "商户侧授权单号outAuthorizationNo");
 
     StringBuilder url = new StringBuilder();
     url.append(this.payService.getPayBaseUrl())
       .append("/v3/fund-app/mch-transfer/user-confirm-authorization/out-authorization-no/")
-      .append(outAuthorizationNo);
+      .append(encodePathSegment(outAuthorizationNo));
     if (isDisplayAuthorization != null) {
       url.append("?is_display_authorization=").append(isDisplayAuthorization);
     }
@@ -209,12 +217,10 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public UserConfirmAuthorizationResult closeUserConfirmAuthorization(String outAuthorizationNo) throws WxPayException {
-    if (StringUtils.isBlank(outAuthorizationNo)) {
-      throw new WxPayException("商户侧授权单号outAuthorizationNo不能为空");
-    }
+    validatePathSegment(outAuthorizationNo, "商户侧授权单号outAuthorizationNo");
 
     String url = String.format("%s/v3/fund-app/mch-transfer/user-confirm-authorization/out-authorization-no/%s/close",
-      this.payService.getPayBaseUrl(), outAuthorizationNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(outAuthorizationNo));
     String result = this.payService.postV3(url, "");
     return GSON.fromJson(result, UserConfirmAuthorizationResult.class);
   }
@@ -306,5 +312,24 @@ public class TransferServiceImpl implements TransferService {
     String url = String.format("%s/v3/fund-app/mch-transfer/reservation/transfer-batches/out-batch-no/%s/close",
       this.payService.getPayBaseUrl(), outBatchNo);
     this.payService.postV3(url, "");
+  }
+
+  private X509Certificate requireValidCertificate() throws WxPayException {
+    Verifier verifier = this.payService.getConfig().getVerifier();
+    X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+    if (certificate == null) {
+      throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+    }
+    return certificate;
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    return SensitiveRequestUtils.encodeQueryValue(value).replace("+", "%20");
   }
 }

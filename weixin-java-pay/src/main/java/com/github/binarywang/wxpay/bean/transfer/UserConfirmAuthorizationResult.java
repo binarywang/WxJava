@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.transfer;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -15,7 +18,10 @@ import java.io.Serializable;
  * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4014399423">商户单号查询授权结果</a>
  * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4015653811">解除免确认收款授权</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "userDisplayName"})
 @NoArgsConstructor
 public class UserConfirmAuthorizationResult implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -97,7 +103,10 @@ public class UserConfirmAuthorizationResult implements Serializable {
   /**
    * 授权关闭信息.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class CloseInfo implements Serializable {
     private static final long serialVersionUID = 1L;
