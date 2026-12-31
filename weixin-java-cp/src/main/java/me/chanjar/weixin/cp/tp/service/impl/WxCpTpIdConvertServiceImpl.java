@@ -49,32 +49,50 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
 
   @Override
   public WxCpTpTagIdListConvertResult externalTagId(String corpId, String... externalTagIdList) throws WxErrorException {
-    WxCpTpConfigStorage wxCpTpConfigStorage = mainService.getWxCpTpConfigStorage();
-    String url = wxCpTpConfigStorage.getApiUrl(WxCpApiPathConsts.IdConvert.EXTERNAL_TAG_ID ) + "?access_token=" + mainService.getWxCpTpConfigStorage().getAccessToken(corpId);
-
-    JsonObject jsonObject = new JsonObject();
+    if (externalTagIdList == null || externalTagIdList.length == 0) {
+      throw new IllegalArgumentException("externalTagIdList 不能为空");
+    }
+    if (externalTagIdList.length > 1000) {
+      throw new IllegalArgumentException("externalTagIdList 每次最多转换1000个");
+    }
     JsonArray jsonArray = new JsonArray();
     for (String tagId : externalTagIdList) {
+      if (StringUtils.isBlank(tagId)) {
+        throw new IllegalArgumentException("externalTagIdList 中不能包含空标签ID");
+      }
       jsonArray.add(new JsonPrimitive(tagId));
     }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.EXTERNAL_TAG_ID, corpId);
+    JsonObject jsonObject = new JsonObject();
     jsonObject.add("external_tagid_list", jsonArray);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
-
-    return WxCpTpTagIdListConvertResult.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, jsonObject.toString(), true);
+      return WxCpTpTagIdListConvertResult.fromJson(responseContent);
+    });
   }
 
   @Override
   public WxCpTpOpenKfIdConvertResult ConvertOpenKfId(String corpId, String... openKfIdList) throws WxErrorException {
-    WxCpTpConfigStorage wxCpTpConfigStorage = mainService.getWxCpTpConfigStorage();
-    String url = wxCpTpConfigStorage.getApiUrl(WxCpApiPathConsts.IdConvert.OPEN_KF_ID + "?access_token=" + mainService.getWxCpTpConfigStorage().getAccessToken(corpId));
-    JsonObject jsonObject = new JsonObject();
+    if (openKfIdList == null || openKfIdList.length == 0) {
+      throw new IllegalArgumentException("openKfIdList 不能为空");
+    }
+    if (openKfIdList.length > 1000) {
+      throw new IllegalArgumentException("openKfIdList 每次最多转换1000个");
+    }
     JsonArray jsonArray = new JsonArray();
     for (String kfId : openKfIdList) {
+      if (StringUtils.isBlank(kfId)) {
+        throw new IllegalArgumentException("openKfIdList 中不能包含空客服ID");
+      }
       jsonArray.add(new JsonPrimitive(kfId));
     }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.OPEN_KF_ID, corpId);
+    JsonObject jsonObject = new JsonObject();
     jsonObject.add("open_kfid_list", jsonArray);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
-    return WxCpTpOpenKfIdConvertResult.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, jsonObject.toString(), true);
+      return WxCpTpOpenKfIdConvertResult.fromJson(responseContent);
+    });
   }
 
   @Override

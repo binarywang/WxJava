@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.kf;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -10,7 +13,10 @@ import java.util.List;
 /**
  * 微信客服知识库问答。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"question", "similarQuestions", "answers"})
 public class WxCpKfKnowledgeIntent implements Serializable {
   private static final long serialVersionUID = -3777712166335763935L;
 
@@ -31,7 +37,10 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     return WxCpGsonBuilder.create().fromJson(json, WxCpKfKnowledgeIntent.class);
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"text", "similarQuestions", "answers"})
   public static class Question implements Serializable {
     private static final long serialVersionUID = -1833564733770700525L;
     private Text text;
@@ -40,26 +49,38 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     private List<Answer> answers;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "content")
   public static class Text implements Serializable {
     private static final long serialVersionUID = -4775152873471313775L;
     private String content;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
   public static class SimilarQuestions implements Serializable {
     private static final long serialVersionUID = -3338135520171174537L;
     private List<Question> items;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"text", "attachments"})
   public static class Answer implements Serializable {
     private static final long serialVersionUID = 482114683168970317L;
     private Text text;
     private List<Attachment> attachments;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"image", "video", "link", "miniProgram"})
   public static class Attachment implements Serializable {
     private static final long serialVersionUID = 547601649734690079L;
     @SerializedName("msgtype")
@@ -71,7 +92,10 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     private MiniProgram miniProgram;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"mediaId", "name"})
   public static class Image implements Serializable {
     private static final long serialVersionUID = -6305485241850490695L;
     @SerializedName("media_id")
@@ -79,7 +103,10 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     private String name;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"mediaId", "name"})
   public static class Video implements Serializable {
     private static final long serialVersionUID = 4002145709503795505L;
     @SerializedName("media_id")
@@ -87,7 +114,10 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     private String name;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"title", "picUrl", "desc", "url"})
   public static class Link implements Serializable {
     private static final long serialVersionUID = -1844812819777892606L;
     private String title;
@@ -97,7 +127,10 @@ public class WxCpKfKnowledgeIntent implements Serializable {
     private String url;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"title", "thumbMediaId", "appid", "pagepath"})
   public static class MiniProgram implements Serializable {
     private static final long serialVersionUID = 6893025025270416975L;
     private String title;

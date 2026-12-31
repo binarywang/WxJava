@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.bean.workbench;
 import com.google.gson.annotations.SerializedName;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 
@@ -12,6 +13,7 @@ import java.util.List;
 /** 成员工作台展示数据。 */
 @Getter
 @Setter
+@ToString(exclude = "data")
 @Accessors(chain = true)
 public class WxCpWorkBenchDataResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
@@ -53,6 +55,7 @@ public class WxCpWorkBenchDataResult extends WxCpBaseResp {
 
   @Getter
   @Setter
+  @ToString(exclude = {"key", "data", "jumpUrl", "pagePath"})
   @Accessors(chain = true)
   public static class KeyDataItem implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -72,6 +75,7 @@ public class WxCpWorkBenchDataResult extends WxCpBaseResp {
 
   @Getter
   @Setter
+  @ToString(exclude = {"url", "jumpUrl", "pagePath"})
   @Accessors(chain = true)
   public static class Image implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -98,6 +102,7 @@ public class WxCpWorkBenchDataResult extends WxCpBaseResp {
 
   @Getter
   @Setter
+  @ToString(exclude = {"title", "jumpUrl", "pagePath"})
   @Accessors(chain = true)
   public static class ListItem implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -114,6 +119,7 @@ public class WxCpWorkBenchDataResult extends WxCpBaseResp {
 
   @Getter
   @Setter
+  @ToString(exclude = {"url", "jumpUrl", "pagePath"})
   @Accessors(chain = true)
   public static class WebView implements Serializable {
     private static final long serialVersionUID = 1L;

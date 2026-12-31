@@ -1,6 +1,9 @@
 package me.chanjar.weixin.cp.bean.workbench;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -10,8 +13,12 @@ import java.io.Serializable;
  * @author songshiyu  created on  : create in 10:21 2020/9/28
  * 关键数据型模板类型
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"key", "data", "jumpUrl", "pagePath"})
 public class WorkBenchKeyData implements Serializable {
+  private static final long serialVersionUID = 1L;
   /*
    * 关键数据名称
    * */

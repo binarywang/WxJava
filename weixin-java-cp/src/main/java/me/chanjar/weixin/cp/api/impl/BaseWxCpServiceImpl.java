@@ -541,7 +541,12 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/oa/calendar/")
       || uri.contains("/cgi-bin/todo/")
       || uri.contains("/cgi-bin/checkin/")
-      || uri.contains("/cgi-bin/living/");
+      || uri.contains("/cgi-bin/living/")
+      || uri.contains("/cgi-bin/agent/get?")
+      || uri.contains("/cgi-bin/agent/set_workbench_data")
+      || uri.contains("/cgi-bin/agent/batch_set_workbench_data")
+      || uri.contains("/cgi-bin/agent/get_workbench_data")
+      || uri.contains("/cgi-bin/report/");
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {

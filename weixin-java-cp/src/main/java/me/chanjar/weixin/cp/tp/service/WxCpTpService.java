@@ -189,6 +189,15 @@ public interface WxCpTpService {
   @Deprecated
   WxCpTpCorp getPermanentCode(String authCode) throws WxErrorException;
 
+  /**
+   * 代开发或第三方应用获取企业永久授权码 v2 接口.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97163">代开发授权应用secret的获取</a>
+   *
+   * @param authCode 临时授权码
+   * @return 授权企业及永久授权码
+   * @throws WxErrorException 企业微信接口调用失败
+   */
   WxCpTpCorp getV2PermanentCode(String authCode) throws WxErrorException;
 
   /**
@@ -205,6 +214,15 @@ public interface WxCpTpService {
    */
   WxCpTpPermanentCodeInfo getPermanentCodeInfo(String authCode) throws WxErrorException;
 
+  /**
+   * 代开发或第三方应用获取企业永久授权码详情 v2 接口.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97163">代开发授权应用secret的获取</a>
+   *
+   * @param authCode 临时授权码
+   * @return 永久授权码详情（含授权企业、管理员及推广码信息等）
+   * @throws WxErrorException 企业微信接口调用失败
+   */
   WxCpTpPermanentCodeInfo getV2PermanentCodeInfo(String authCode) throws WxErrorException;
 
   /**
@@ -234,7 +252,9 @@ public interface WxCpTpService {
   String getPreAuthUrl(String redirectUri, String state, int authType) throws WxErrorException;
 
   /**
-   * 获取企业的授权信息
+   * 获取企业的授权信息（含企业主体认证/验证状态等）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95153">获取企业状态信息</a>
    *
    * @param authCorpId    授权企业的corpId
    * @param permanentCode 授权企业的永久授权码
@@ -595,8 +615,9 @@ public interface WxCpTpService {
   WxCpTpAppQrcode getAppQrcode(String suiteId, String appId, String state, Integer style, Integer resultType) throws WxErrorException ;
 
   /**
-   * 明文corpid转换为加密corpid 为更好地保护企业与用户的数据，第三方应用获取的corpid不再是明文的corpid，将升级为第三方服务商级别的加密corpid。<a href="https://developer.work.weixin.qq.com/document/path/95327">文档说明</a>
-   * 第三方可以将已有的明文corpid转换为第三方的加密corpid。
+   * 明文corpid转换为加密corpid。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97061">corpid的转换</a>
    *
    * @param corpId 企业ID
    * @return 加密的企业ID

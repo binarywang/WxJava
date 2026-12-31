@@ -393,8 +393,8 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpKfKnowledgeGroupAddResp addKnowledgeGroup(WxCpKfKnowledgeGroup group) throws WxErrorException {
-    if (group == null) {
-      throw new IllegalArgumentException("group不能为空");
+    if (group == null || StringUtils.isBlank(group.getName())) {
+      throw new IllegalArgumentException("group 和分组 name 不能为空");
     }
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_ADD_GROUP);
     String responseContent = postAndSanitize(url, GSON.toJson(group));
@@ -408,8 +408,8 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpBaseResp modKnowledgeGroup(WxCpKfKnowledgeGroup group) throws WxErrorException {
-    if (group == null) {
-      throw new IllegalArgumentException("group不能为空");
+    if (group == null || StringUtils.isBlank(group.getGroupId()) || StringUtils.isBlank(group.getName())) {
+      throw new IllegalArgumentException("group、groupId 和 name 不能为空");
     }
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_MOD_GROUP);
     String responseContent = postAndSanitize(url, GSON.toJson(group));
@@ -418,6 +418,7 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpKfKnowledgeGroupListResp listKnowledgeGroup(String cursor, Integer limit, String groupId) throws WxErrorException {
+    validateKnowledgeLimit(limit);
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_LIST_GROUP);
     String responseContent = postAndSanitize(url, GSON.toJson(listKnowledgeJson(cursor, limit, groupId, null)));
     return WxCpKfKnowledgeGroupListResp.fromJson(responseContent);
@@ -425,9 +426,11 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpKfKnowledgeIntentAddResp addKnowledgeIntent(WxCpKfKnowledgeIntent intent) throws WxErrorException {
-    if (intent == null) {
-      throw new IllegalArgumentException("intent不能为空");
+    if (intent == null || StringUtils.isBlank(intent.getGroupId())
+      || intent.getQuestion() == null || intent.getAnswers() == null || intent.getAnswers().isEmpty()) {
+      throw new IllegalArgumentException("intent、groupId、question 和 answers 不能为空");
     }
+    validateKnowledgeIntentLimits(intent);
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_ADD_INTENT);
     String responseContent = postAndSanitize(url, GSON.toJson(intent));
     return WxCpKfKnowledgeIntentAddResp.fromJson(responseContent);
@@ -440,9 +443,10 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpBaseResp modKnowledgeIntent(WxCpKfKnowledgeIntent intent) throws WxErrorException {
-    if (intent == null) {
-      throw new IllegalArgumentException("intent不能为空");
+    if (intent == null || StringUtils.isBlank(intent.getIntentId())) {
+      throw new IllegalArgumentException("intent 和 intentId 不能为空");
     }
+    validateKnowledgeIntentLimits(intent);
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_MOD_INTENT);
     String responseContent = postAndSanitize(url, GSON.toJson(intent));
     return WxCpBaseResp.fromJson(responseContent);
@@ -450,9 +454,33 @@ public class WxCpKfServiceImpl implements WxCpKfService {
 
   @Override
   public WxCpKfKnowledgeIntentListResp listKnowledgeIntent(String cursor, Integer limit, String groupId, String intentId) throws WxErrorException {
+    validateKnowledgeLimit(limit);
     String url = cpService.getWxCpConfigStorage().getApiUrl(KNOWLEDGE_LIST_INTENT);
     String responseContent = postAndSanitize(url, GSON.toJson(listKnowledgeJson(cursor, limit, groupId, intentId)));
     return WxCpKfKnowledgeIntentListResp.fromJson(responseContent);
+  }
+
+  private void validateKnowledgeLimit(Integer limit) {
+    if (limit != null && (limit <= 0 || limit > 1000)) {
+      throw new IllegalArgumentException("limit 必须在 1 到 1000 之间");
+    }
+  }
+
+  private void validateKnowledgeIntentLimits(WxCpKfKnowledgeIntent intent) {
+    if (intent.getSimilarQuestions() != null && intent.getSimilarQuestions().getItems() != null
+      && intent.getSimilarQuestions().getItems().size() > 100) {
+      throw new IllegalArgumentException("similar_questions 最多支持100个相似问题");
+    }
+    if (intent.getAnswers() != null) {
+      if (intent.getAnswers().size() > 1) {
+        throw new IllegalArgumentException("answers 目前仅支持1个回答");
+      }
+      for (WxCpKfKnowledgeIntent.Answer answer : intent.getAnswers()) {
+        if (answer != null && answer.getAttachments() != null && answer.getAttachments().size() > 4) {
+          throw new IllegalArgumentException("answers.attachments 最多支持4个附件");
+        }
+      }
+    }
   }
 
   private WxCpBaseResp knowledgeBaseResp(String apiPath, String key, String value) throws WxErrorException {

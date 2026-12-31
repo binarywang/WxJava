@@ -258,42 +258,64 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
 
   @Override
   public WxCpTpCorp getPermanentCode(String authCode) throws WxErrorException {
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("auth_code", authCode);
-
-    String result = post(configStorage.getApiUrl(GET_PERMANENT_CODE), jsonObject.toString());
-    jsonObject = GsonParser.parse(result);
-    WxCpTpCorp wxCpTpCorp = WxCpTpCorp.fromJson(jsonObject.get("auth_corp_info").getAsJsonObject().toString());
-    wxCpTpCorp.setPermanentCode(jsonObject.get("permanent_code").getAsString());
-    return wxCpTpCorp;
+    return parsePermanentCodeCorp(GET_PERMANENT_CODE, authCode);
   }
 
   @Override
   public WxCpTpCorp getV2PermanentCode(String authCode) throws WxErrorException {
+    return parsePermanentCodeCorp(GET_V2_PERMANENT_CODE, authCode);
+  }
+
+  private WxCpTpCorp parsePermanentCodeCorp(String path, String authCode) throws WxErrorException {
+    if (StringUtils.isBlank(authCode)) {
+      throw new IllegalArgumentException("authCode 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("auth_code", authCode);
-
-    String result = post(configStorage.getApiUrl(GET_V2_PERMANENT_CODE), jsonObject.toString());
-    jsonObject = GsonParser.parse(result);
-    WxCpTpCorp wxCpTpCorp = WxCpTpCorp.fromJson(jsonObject.get("auth_corp_info").getAsJsonObject().toString());
-    wxCpTpCorp.setPermanentCode(jsonObject.get("permanent_code").getAsString());
-    return wxCpTpCorp;
+    try {
+      String result = post(configStorage.getApiUrl(path), jsonObject.toString());
+      JsonObject respJson = GsonParser.parse(result);
+      WxCpTpCorp wxCpTpCorp;
+      if (respJson.has("auth_corp_info") && respJson.get("auth_corp_info").isJsonObject()) {
+        wxCpTpCorp = WxCpTpCorp.fromJson(respJson.get("auth_corp_info").getAsJsonObject().toString());
+      } else {
+        wxCpTpCorp = new WxCpTpCorp();
+      }
+      if (respJson.has("permanent_code") && !respJson.get("permanent_code").isJsonNull()) {
+        wxCpTpCorp.setPermanentCode(respJson.get("permanent_code").getAsString());
+      }
+      return wxCpTpCorp;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxCpTpPermanentCodeInfo getPermanentCodeInfo(String authCode) throws WxErrorException {
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("auth_code", authCode);
-    String result = post(configStorage.getApiUrl(GET_PERMANENT_CODE), jsonObject.toString());
-    return WxCpTpPermanentCodeInfo.fromJson(result);
+    return parsePermanentCodeInfo(GET_PERMANENT_CODE, authCode);
   }
 
   @Override
   public WxCpTpPermanentCodeInfo getV2PermanentCodeInfo(String authCode) throws WxErrorException {
+    return parsePermanentCodeInfo(GET_V2_PERMANENT_CODE, authCode);
+  }
+
+  private WxCpTpPermanentCodeInfo parsePermanentCodeInfo(String path, String authCode) throws WxErrorException {
+    if (StringUtils.isBlank(authCode)) {
+      throw new IllegalArgumentException("authCode 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("auth_code", authCode);
-    String result = post(configStorage.getApiUrl(GET_V2_PERMANENT_CODE), jsonObject.toString());
-    return WxCpTpPermanentCodeInfo.fromJson(result);
+    try {
+      String result = post(configStorage.getApiUrl(path), jsonObject.toString());
+      return WxCpTpPermanentCodeInfo.fromJson(result);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -335,11 +357,20 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
 
   @Override
   public WxCpTpAuthInfo getAuthInfo(String authCorpId, String permanentCode) throws WxErrorException {
+    if (StringUtils.isBlank(authCorpId) || StringUtils.isBlank(permanentCode)) {
+      throw new IllegalArgumentException("authCorpId 和 permanentCode 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("auth_corpid", authCorpId);
     jsonObject.addProperty("permanent_code", permanentCode);
-    String result = post(configStorage.getApiUrl(GET_AUTH_INFO), jsonObject.toString());
-    return WxCpTpAuthInfo.fromJson(result);
+    try {
+      String result = post(configStorage.getApiUrl(GET_AUTH_INFO), jsonObject.toString());
+      return WxCpTpAuthInfo.fromJson(result);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -801,11 +832,27 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     return WxCpTpAppQrcode.fromJson(result);
   }
 
+  @Override
   public WxCpTpCorpId2OpenCorpId corpId2OpenCorpId(String corpId) throws WxErrorException {
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("corpid", corpId);
-    String result = post(configStorage.getApiUrl(CORPID_TO_OPENCORPID) +"?provider_access_token=" + getWxCpProviderToken(), jsonObject.toString());
-    return WxCpTpCorpId2OpenCorpId.fromJson(result);
+    try {
+      String providerToken = getWxCpProviderToken();
+      if (StringUtils.isBlank(providerToken)) {
+        throw new WxErrorException("服务商 provider_access_token 不能为空");
+      }
+      String url = configStorage.getApiUrl(CORPID_TO_OPENCORPID)
+        + "?provider_access_token=" + SensitiveRequestUtils.encodeQueryValue(providerToken);
+      String result = post(url, jsonObject.toString(), true);
+      return WxCpTpCorpId2OpenCorpId.fromJson(result);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

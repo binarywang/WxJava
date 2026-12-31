@@ -14,7 +14,8 @@ import me.chanjar.weixin.cp.bean.report.WxCpGridReportStatus;
 public interface WxCpGridReportService {
 
   /**
-   * <a href="https://developer.work.weixin.qq.com/document/path/93531">查询巡查上报网格及负责人</a>。
+   * <a href="https://developer.work.weixin.qq.com/document/path/93531">查询巡查上报网格及负责人</a>
+   * （代开发文档：<a href="https://developer.work.weixin.qq.com/document/path/97146">97146</a>，GET）.
    *
    * @return 网格列表和各网格管理员的 userid
    * @throws WxErrorException 企业微信接口调用失败
@@ -74,7 +75,8 @@ public interface WxCpGridReportService {
   WxCpGridReportDetail getPatrolOrder(String orderId) throws WxErrorException;
 
   /**
-   * <a href="https://developer.work.weixin.qq.com/document/path/93514">查询居民上报网格及负责人</a>。
+   * <a href="https://developer.work.weixin.qq.com/document/path/93514">查询居民上报网格及负责人</a>
+   * （代开发文档：<a href="https://developer.work.weixin.qq.com/document/path/97153">97153</a>，GET）.
    *
    * @return 网格列表和各网格管理员的 userid
    * @throws WxErrorException 企业微信接口调用失败

@@ -427,4 +427,11 @@ public class BaseWxCpServiceImplLogTest {
   public void shouldHideOaJournalLogs() throws Exception {
     assertSensitiveLogs("oa/journal/get_record_detail", "oa/journal/download_wedrive_file");
   }
+
+  @Test
+  public void shouldHideAgentGetWorkBenchAndGridReportLogs() throws Exception {
+    assertSensitiveLogs("agent/get?agentid=1000005", "agent/get?agentid=1000005");
+    assertSensitiveLogs("agent/set_workbench_data", "agent/batch_set_workbench_data");
+    assertSensitiveLogs("agent/get_workbench_data", "report/patrol/get_grid_info");
+  }
 }

@@ -4,12 +4,15 @@ package me.chanjar.weixin.cp.bean;
 import com.google.gson.annotations.SerializedName;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 @Getter
 @Setter
+@ToString(exclude = {"items", "invalidExternalTagIdList"})
 public class WxCpTpTagIdListConvertResult extends WxCpBaseResp {
 
   private static final long serialVersionUID = -6153589164415497369L;
@@ -30,7 +33,9 @@ public class WxCpTpTagIdListConvertResult extends WxCpBaseResp {
 
   @Getter
   @Setter
-  public static class Item {
+  @ToString(exclude = {"externalTagId", "openExternalTagId"})
+  public static class Item implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 企业主体下的客户标签ID

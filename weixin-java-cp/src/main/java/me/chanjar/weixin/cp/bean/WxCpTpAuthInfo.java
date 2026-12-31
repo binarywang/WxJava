@@ -197,6 +197,18 @@ public class WxCpTpAuthInfo extends WxCpBaseResp {
     private Boolean isCustomizedApp;
 
     /**
+     * 来自第三方应用接口唤起（代开发自建应用）
+     */
+    @SerializedName("auth_from_thirdapp")
+    private Boolean authFromThirdapp;
+
+    /**
+     * 共享了应用的企业信息（企业互联或上下游共享应用安装时返回）
+     */
+    @SerializedName("shared_from")
+    private SharedFrom sharedFrom;
+
+    /**
      * 应用权限
      */
     @SerializedName("privilege")
@@ -264,6 +276,24 @@ public class WxCpTpAuthInfo extends WxCpBaseResp {
      */
     @SerializedName("is_shared_from_other_corp")
     private Boolean isSharedFromOtherCorp;
+  }
+
+  /**
+   * 共享了应用的企业信息.
+   */
+  @Getter
+  @Setter
+  public static class SharedFrom implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @SerializedName("corpid")
+    private String corpId;
+
+    /**
+     * 共享了途径：0表示企业互联，1表示上下游
+     */
+    @SerializedName("share_type")
+    private Integer shareType;
   }
 
   /**

@@ -68,14 +68,24 @@ public class WxCpAgentServiceImpl implements WxCpAgentService {
   @Override
   public List<WxCpAgent> list() throws WxErrorException {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(AGENT_LIST);
-    String responseContent = this.mainService.get(url, null);
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.CP));
+    try {
+      String responseContent = this.mainService.get(url, null);
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject.get(WxConsts.ERR_CODE) != null
+        && !jsonObject.get(WxConsts.ERR_CODE).isJsonNull()
+        && jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.CP));
+      }
+      if (jsonObject.get("agentlist") == null || jsonObject.get("agentlist").isJsonNull()) {
+        return java.util.Collections.emptyList();
+      }
+      return WxCpGsonBuilder.create().fromJson(jsonObject.get("agentlist").toString(), new TypeToken<List<WxCpAgent>>() {
+      }.getType());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
-
-    return WxCpGsonBuilder.create().fromJson(jsonObject.get("agentlist").toString(), new TypeToken<List<WxCpAgent>>() {
-    }.getType());
   }
 
   @Override

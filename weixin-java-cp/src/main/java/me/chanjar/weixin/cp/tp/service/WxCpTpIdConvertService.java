@@ -39,22 +39,26 @@ public interface WxCpTpIdConvertService {
 
 
   /**
-   * 将企业主体下的客户标签ID转换成服务商主体下的客户标签ID
+   * 将企业主体下的客户标签ID转换成服务商主体下的客户标签ID.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96169">客户标签ID的转换</a>
    *
    * @param corpId            企业微信 ID
    * @param externalTagIdList 企业主体下的客户标签ID列表，最多不超过1000个
    * @return 客户标签转换结果
-   * @throws WxErrorException .
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpTpTagIdListConvertResult externalTagId(String corpId, String... externalTagIdList) throws WxErrorException;
 
   /**
-   * 将企业主体下的微信客服ID转换成服务商主体下的微信客服ID
+   * 将企业主体下的微信客服ID转换成服务商主体下的微信客服ID.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97064">微信客服ID的转换</a>
    *
    * @param corpId       企业微信 ID
    * @param openKfIdList 微信客服ID列表，最多不超过1000个
    * @return 微信客服ID转换结果
-   * @throws WxErrorException .
+   * @throws WxErrorException 企业微信接口调用失败
    */
   WxCpTpOpenKfIdConvertResult ConvertOpenKfId(String corpId, String... openKfIdList) throws WxErrorException;
 

@@ -309,6 +309,8 @@ public interface WxCpKfService {
 
   /**
    * 添加知识库分组。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95971">知识库分组管理</a>
    *
    * @param group 分组信息
    * @return 新增结果，包含分组 ID
@@ -318,6 +320,8 @@ public interface WxCpKfService {
 
   /**
    * 删除知识库分组。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95971">知识库分组管理</a>
    *
    * @param groupId 分组 ID
    * @return 接口返回结果
@@ -327,6 +331,8 @@ public interface WxCpKfService {
 
   /**
    * 修改知识库分组。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95971">知识库分组管理</a>
    *
    * @param group 分组信息，必须包含分组 ID 和名称
    * @return 接口返回结果
@@ -336,9 +342,11 @@ public interface WxCpKfService {
 
   /**
    * 分页获取知识库分组。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95971">知识库分组管理</a>
    *
    * @param cursor 分页游标，可为空
-   * @param limit 每页数量，可为空
+   * @param limit 每页数量（1~1000），可为空
    * @param groupId 指定分组 ID，可为空
    * @return 分组列表
    * @throws WxErrorException 异常
@@ -347,6 +355,8 @@ public interface WxCpKfService {
 
   /**
    * 添加知识库问答。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95972">知识库问答管理</a>
    *
    * @param intent 问答信息
    * @return 新增结果，包含问答 ID
@@ -356,6 +366,8 @@ public interface WxCpKfService {
 
   /**
    * 删除知识库问答。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95972">知识库问答管理</a>
    *
    * @param intentId 问答 ID
    * @return 接口返回结果
@@ -365,6 +377,8 @@ public interface WxCpKfService {
 
   /**
    * 修改知识库问答。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95972">知识库问答管理</a>
    *
    * @param intent 问答信息，必须包含问答 ID
    * @return 接口返回结果
@@ -374,9 +388,11 @@ public interface WxCpKfService {
 
   /**
    * 分页获取知识库问答。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/95972">知识库问答管理</a>
    *
    * @param cursor 分页游标，可为空
-   * @param limit 每页数量，可为空
+   * @param limit 每页数量（1~1000），可为空
    * @param groupId 指定分组 ID，可为空
    * @param intentId 指定问答 ID，可为空
    * @return 问答列表

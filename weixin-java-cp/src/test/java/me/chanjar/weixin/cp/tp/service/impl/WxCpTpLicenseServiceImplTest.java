@@ -534,7 +534,7 @@ public class WxCpTpLicenseServiceImplTest {
 
     String url =
       configStorage.getApiUrl(BATCH_TRANSFER_LICENSE) + "?provider_access_token=" + wxCpTpService.getWxCpProviderToken();
-    when(wxCpTpService.post(eq(url), any(String.class))).thenReturn(result);
+    when(wxCpTpService.post(eq(url), any(String.class), eq(true))).thenReturn(result);
     List<WxCpTpLicenseTransfer> transferList = new ArrayList<>();
     transferList.add(WxCpTpLicenseTransfer.builder().handoverUserId(handoverUserid).takeoverUserId(takeoverUserid).build());
     WxCpTpLicenseBatchTransferResp licenseBatchTransferResp = wxCpTpLicenseService.batchTransferLicense("123456",

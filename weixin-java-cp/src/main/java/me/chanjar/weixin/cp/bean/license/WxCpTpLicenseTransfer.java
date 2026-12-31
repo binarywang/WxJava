@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.license;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -13,7 +16,10 @@ import java.io.Serializable;
  *
  * @author Totoro  created on  2022/6/27 15:50
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"handoverUserId", "takeoverUserId"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

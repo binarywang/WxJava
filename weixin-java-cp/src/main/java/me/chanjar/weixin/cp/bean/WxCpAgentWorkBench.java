@@ -4,8 +4,11 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.cp.bean.workbench.WorkBenchKeyData;
 import me.chanjar.weixin.cp.bean.workbench.WorkBenchList;
@@ -19,7 +22,10 @@ import java.util.List;
  *
  * @author songshiyu  created on  : create in 16:09 2020/9/27 工作台自定义展示
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "useridList", "url", "jumpUrl", "pagePath", "keyDataList", "lists"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -84,12 +90,16 @@ public class WxCpAgentWorkBench implements Serializable {
    */
   public String toTemplateString() {
     JsonObject templateObject = new JsonObject();
-    templateObject.addProperty("agentid", this.agentId);
-    templateObject.addProperty("type", this.type);
+    if (this.agentId != null) {
+      templateObject.addProperty("agentid", this.agentId);
+    }
+    if (this.type != null) {
+      templateObject.addProperty("type", this.type);
+    }
     if (this.replaceUserData != null) {
       templateObject.addProperty("replace_user_data", this.replaceUserData);
     }
-    this.handle(templateObject);
+    this.appendTypePayload(templateObject);
     return templateObject.toString();
   }
 
@@ -100,10 +110,16 @@ public class WxCpAgentWorkBench implements Serializable {
    */
   public String toUserDataString() {
     JsonObject userDataObject = new JsonObject();
-    userDataObject.addProperty("agentid", this.agentId);
-    userDataObject.addProperty("userid", this.userId);
-    userDataObject.addProperty("type", this.type);
-    this.handle(userDataObject);
+    if (this.agentId != null) {
+      userDataObject.addProperty("agentid", this.agentId);
+    }
+    if (this.userId != null) {
+      userDataObject.addProperty("userid", this.userId);
+    }
+    if (this.type != null) {
+      userDataObject.addProperty("type", this.type);
+    }
+    this.appendTypePayload(userDataObject);
     return userDataObject.toString();
   }
 
@@ -114,148 +130,98 @@ public class WxCpAgentWorkBench implements Serializable {
    */
   public String toBatchUserDataString() {
     JsonObject userDataObject = new JsonObject();
-    userDataObject.addProperty("agentid", this.agentId);
-    JsonArray useridList = WxGsonBuilder.create().toJsonTree(this.useridList).getAsJsonArray();
-    userDataObject.add("userid_list", useridList);
-    this.handleBatch(userDataObject);
+    if (this.agentId != null) {
+      userDataObject.addProperty("agentid", this.agentId);
+    }
+    JsonArray useridArray = this.useridList == null
+      ? new JsonArray()
+      : WxGsonBuilder.create().toJsonTree(this.useridList).getAsJsonArray();
+    userDataObject.add("userid_list", useridArray);
+    JsonObject dataObject = new JsonObject();
+    if (this.type != null) {
+      dataObject.addProperty("type", this.type);
+    }
+    this.appendTypePayload(dataObject);
+    userDataObject.add("data", dataObject);
     return userDataObject.toString();
   }
 
-  /**
-   * 处理不用类型的工作台数据
-   */
-  private void handle(JsonObject templateObject) {
-    switch (this.getType()) {
+  private void appendTypePayload(JsonObject targetObject) {
+    if (this.type == null) {
+      return;
+    }
+    switch (this.type) {
       case WxCpConsts.WorkBenchType.KEYDATA: {
         JsonArray keyDataArray = new JsonArray();
         JsonObject itemsObject = new JsonObject();
-        for (WorkBenchKeyData keyDataItem : this.keyDataList) {
-          JsonObject keyDataObject = new JsonObject();
-          keyDataObject.addProperty("key", keyDataItem.getKey());
-          keyDataObject.addProperty("data", keyDataItem.getData());
-          keyDataObject.addProperty("jump_url", keyDataItem.getJumpUrl());
-          keyDataObject.addProperty("pagepath", keyDataItem.getPagePath());
-          keyDataArray.add(keyDataObject);
+        if (this.keyDataList != null) {
+          for (WorkBenchKeyData keyDataItem : this.keyDataList) {
+            if (keyDataItem == null) {
+              continue;
+            }
+            JsonObject keyDataObject = new JsonObject();
+            addIfNotNull(keyDataObject, "key", keyDataItem.getKey());
+            addIfNotNull(keyDataObject, "data", keyDataItem.getData());
+            addIfNotNull(keyDataObject, "jump_url", keyDataItem.getJumpUrl());
+            addIfNotNull(keyDataObject, "pagepath", keyDataItem.getPagePath());
+            keyDataArray.add(keyDataObject);
+          }
         }
         itemsObject.add("items", keyDataArray);
-        templateObject.add("keydata", itemsObject);
+        targetObject.add("keydata", itemsObject);
         break;
       }
       case WxCpConsts.WorkBenchType.IMAGE: {
         JsonObject image = new JsonObject();
-        image.addProperty("url", this.url);
-        image.addProperty("jump_url", this.jumpUrl);
-        image.addProperty("pagepath", this.pagePath);
-        templateObject.add("image", image);
+        addIfNotNull(image, "url", this.url);
+        addIfNotNull(image, "jump_url", this.jumpUrl);
+        addIfNotNull(image, "pagepath", this.pagePath);
+        targetObject.add("image", image);
         break;
       }
       case WxCpConsts.WorkBenchType.LIST: {
         JsonArray listArray = new JsonArray();
         JsonObject itemsObject = new JsonObject();
-        for (WorkBenchList listItem : this.lists) {
-          JsonObject listObject = new JsonObject();
-          listObject.addProperty("title", listItem.getTitle());
-          listObject.addProperty("jump_url", listItem.getJumpUrl());
-          listObject.addProperty("pagepath", listItem.getPagePath());
-          listArray.add(listObject);
+        if (this.lists != null) {
+          for (WorkBenchList listItem : this.lists) {
+            if (listItem == null) {
+              continue;
+            }
+            JsonObject listObject = new JsonObject();
+            addIfNotNull(listObject, "title", listItem.getTitle());
+            addIfNotNull(listObject, "jump_url", listItem.getJumpUrl());
+            addIfNotNull(listObject, "pagepath", listItem.getPagePath());
+            listArray.add(listObject);
+          }
         }
         itemsObject.add("items", listArray);
-        templateObject.add("list", itemsObject);
+        targetObject.add("list", itemsObject);
         break;
       }
       case WxCpConsts.WorkBenchType.WEBVIEW: {
         JsonObject webview = new JsonObject();
-        webview.addProperty("url", this.url);
-        webview.addProperty("jump_url", this.jumpUrl);
-        webview.addProperty("pagepath", this.pagePath);
+        addIfNotNull(webview, "url", this.url);
+        addIfNotNull(webview, "jump_url", this.jumpUrl);
+        addIfNotNull(webview, "pagepath", this.pagePath);
         if (this.enableWebviewClick != null) {
           webview.addProperty("enable_webview_click", this.enableWebviewClick);
         }
-        webview.addProperty("height", this.height);
+        addIfNotNull(webview, "height", this.height);
         if (this.hideTitle != null) {
           webview.addProperty("hide_title", this.hideTitle);
         }
-        templateObject.add("webview", webview);
+        targetObject.add("webview", webview);
         break;
       }
       default: {
-        //do nothing
+        // do nothing
       }
     }
   }
 
-  /**
-   * 处理不用类型的工作台数据
-   */
-  private void handleBatch(JsonObject templateObject) {
-    switch (this.getType()) {
-      case WxCpConsts.WorkBenchType.KEYDATA: {
-        JsonArray keyDataArray = new JsonArray();
-        JsonObject itemsObject = new JsonObject();
-        for (WorkBenchKeyData keyDataItem : this.keyDataList) {
-          JsonObject keyDataObject = new JsonObject();
-          keyDataObject.addProperty("key", keyDataItem.getKey());
-          keyDataObject.addProperty("data", keyDataItem.getData());
-          keyDataObject.addProperty("jump_url", keyDataItem.getJumpUrl());
-          keyDataObject.addProperty("pagepath", keyDataItem.getPagePath());
-          keyDataArray.add(keyDataObject);
-        }
-        itemsObject.add("items", keyDataArray);
-        JsonObject dataObject = new JsonObject();
-        dataObject.addProperty("type", WxCpConsts.WorkBenchType.KEYDATA);
-        dataObject.add("keydata", itemsObject);
-        templateObject.add("data", dataObject);
-        break;
-      }
-      case WxCpConsts.WorkBenchType.IMAGE: {
-        JsonObject image = new JsonObject();
-        image.addProperty("url", this.url);
-        image.addProperty("jump_url", this.jumpUrl);
-        image.addProperty("pagepath", this.pagePath);
-        JsonObject dataObject = new JsonObject();
-        dataObject.addProperty("type", WxCpConsts.WorkBenchType.IMAGE);
-        dataObject.add("image", image);
-        templateObject.add("data", dataObject);
-        break;
-      }
-      case WxCpConsts.WorkBenchType.LIST: {
-        JsonArray listArray = new JsonArray();
-        JsonObject itemsObject = new JsonObject();
-        for (WorkBenchList listItem : this.lists) {
-          JsonObject listObject = new JsonObject();
-          listObject.addProperty("title", listItem.getTitle());
-          listObject.addProperty("jump_url", listItem.getJumpUrl());
-          listObject.addProperty("pagepath", listItem.getPagePath());
-          listArray.add(listObject);
-        }
-        itemsObject.add("items", listArray);
-        JsonObject dataObject = new JsonObject();
-        dataObject.addProperty("type", WxCpConsts.WorkBenchType.LIST);
-        dataObject.add("list", itemsObject);
-        templateObject.add("data", dataObject);
-        break;
-      }
-      case WxCpConsts.WorkBenchType.WEBVIEW: {
-        JsonObject webview = new JsonObject();
-        webview.addProperty("url", this.url);
-        webview.addProperty("jump_url", this.jumpUrl);
-        webview.addProperty("pagepath", this.pagePath);
-        if (this.enableWebviewClick != null) {
-          webview.addProperty("enable_webview_click", this.enableWebviewClick);
-        }
-        webview.addProperty("height", this.height);
-        if (this.hideTitle != null) {
-          webview.addProperty("hide_title", this.hideTitle);
-        }
-        JsonObject dataObject = new JsonObject();
-        dataObject.addProperty("type", WxCpConsts.WorkBenchType.WEBVIEW);
-        dataObject.add("webview", webview);
-        templateObject.add("data", dataObject);
-        break;
-      }
-      default: {
-        //do nothing
-      }
+  private static void addIfNotNull(JsonObject target, String key, String value) {
+    if (value != null) {
+      target.addProperty(key, value);
     }
   }
 

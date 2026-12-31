@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.api.impl;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpGridReportService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.report.WxCpGridReportDetail;
@@ -26,12 +27,24 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
 
   @Override
   public WxCpGridReportGrids listPatrolGrids() throws WxErrorException {
-    String response = cpService.get(url(PATROL_GET_GRID_INFO), null);
-    return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
+    try {
+      String response = cpService.get(url(PATROL_GET_GRID_INFO), null);
+      return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private <T> T post(String path, JsonObject body, Class<T> type) throws WxErrorException {
-    return WxCpGsonBuilder.create().fromJson(cpService.post(url(path), body.toString()), type);
+    try {
+      return WxCpGsonBuilder.create().fromJson(cpService.post(url(path), body.toString()), type);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private JsonObject optionalId(String key, String value) {
@@ -99,8 +112,14 @@ public class WxCpGridReportServiceImpl implements WxCpGridReportService {
 
   @Override
   public WxCpGridReportGrids listResidentGrids() throws WxErrorException {
-    String response = cpService.get(url(RESIDENT_GET_GRID_INFO), null);
-    return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
+    try {
+      String response = cpService.get(url(RESIDENT_GET_GRID_INFO), null);
+      return WxCpGsonBuilder.create().fromJson(response, WxCpGridReportGrids.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

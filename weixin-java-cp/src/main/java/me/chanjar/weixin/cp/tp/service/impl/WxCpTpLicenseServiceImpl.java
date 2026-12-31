@@ -168,13 +168,30 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
 
   @Override
   public WxCpTpLicenseBatchTransferResp batchTransferLicense(String corpId, List<WxCpTpLicenseTransfer> transferList) throws WxErrorException {
-    Map<String, Object> map = new HashMap<>(2);
-    map.put("corpid", corpId);
-    map.put("transfer_list", transferList);
-    GsonBuilder gsonBuilder = new GsonBuilder();
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(BATCH_TRANSFER_LICENSE) +
-      getProviderAccessToken(), gsonBuilder.create().toJson(map));
-    return WxCpTpLicenseBatchTransferResp.fromJson(resultText);
+    if (StringUtils.isBlank(corpId)) {
+      throw new IllegalArgumentException("corpId 不能为空");
+    }
+    if (transferList == null || transferList.isEmpty()) {
+      throw new IllegalArgumentException("transferList 不能为空");
+    }
+    if (transferList.size() > 1000) {
+      throw new IllegalArgumentException("transferList 单次最多继承1000个账号");
+    }
+    for (WxCpTpLicenseTransfer transfer : transferList) {
+      if (transfer == null || StringUtils.isBlank(transfer.getHandoverUserId())
+        || StringUtils.isBlank(transfer.getTakeoverUserId())) {
+        throw new IllegalArgumentException("transferList 中 handoverUserId 和 takeoverUserId 不能为空");
+      }
+    }
+    return executeSensitive(() -> {
+      Map<String, Object> map = new HashMap<>(2);
+      map.put("corpid", corpId);
+      map.put("transfer_list", transferList);
+      GsonBuilder gsonBuilder = new GsonBuilder();
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(BATCH_TRANSFER_LICENSE)
+        + getProviderAccessToken(), gsonBuilder.create().toJson(map), true);
+      return WxCpTpLicenseBatchTransferResp.fromJson(resultText);
+    });
   }
 
 

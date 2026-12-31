@@ -197,9 +197,11 @@ public interface WxCpTpLicenseService {
   /**
    * 账号继承
    * 在企业员工离职或者工作范围的有变更时，允许将其许可账号继承给其他员工。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97192">账号继承</a>
    *
    * @param corpId       企业ID
-   * @param transferList 转移列表
+   * @param transferList 转移列表（最多不超过1000个）
    * @return 转移结果 wx cp tp license batch transfer resp
    * @throws WxErrorException ;
    */

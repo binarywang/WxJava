@@ -259,6 +259,9 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CONVERT_TO_USERID);
     String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson.get("userid") == null || tmpJson.get("userid").isJsonNull()) {
+      throw new WxErrorException("接口未返回userid");
+    }
     return tmpJson.get("userid").getAsString();
   }
 

@@ -1,17 +1,21 @@
 package me.chanjar.weixin.cp.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 /**
- * 应用的管理员
+ * 明文corpid转密文corpid结果
  *
  * @author huangxiaoming
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "openCorpId")
 public class WxCpTpCorpId2OpenCorpId extends WxCpBaseResp {
   private static final long serialVersionUID = -5028321625140879571L;
 

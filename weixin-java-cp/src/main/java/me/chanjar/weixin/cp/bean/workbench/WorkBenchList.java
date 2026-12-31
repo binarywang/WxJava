@@ -1,6 +1,9 @@
 package me.chanjar.weixin.cp.bean.workbench;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -10,7 +13,10 @@ import java.io.Serializable;
  * @author songshiyu
  * created at 10:21 2020/9/28
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"title", "jumpUrl", "pagePath"})
 public class WorkBenchList implements Serializable {
   private static final long serialVersionUID = -7892708831294949257L;
 
