@@ -394,4 +394,17 @@ public class WxCpKfServiceImpl implements WxCpKfService {
     return json;
   }
 
+  @Override
+  public WxCpKfGetStatisticResp getStatistic(Long startTime, Long endTime) throws WxErrorException {
+    if (startTime == null || endTime == null || endTime < startTime) {
+      throw new IllegalArgumentException("startTime 和 endTime 不能为空且 endTime 不得小于 startTime");
+    }
+    String url = cpService.getWxCpConfigStorage().getApiUrl(GET_STATISTIC);
+    JsonObject json = new JsonObject();
+    json.addProperty("start_time", startTime);
+    json.addProperty("end_time", endTime);
+    String responseContent = cpService.post(url, json.toString());
+    return WxCpKfGetStatisticResp.fromJson(responseContent);
+  }
+
 }

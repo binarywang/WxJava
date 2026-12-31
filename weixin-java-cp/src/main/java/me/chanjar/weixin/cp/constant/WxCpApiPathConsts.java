@@ -2412,6 +2412,11 @@ public interface WxCpApiPathConsts {
     String GET_CORP_STATISTIC = "/cgi-bin/kf/get_corp_statistic";
 
     /**
+     * 微信客服组件获取客服数据统计.
+     */
+    String GET_STATISTIC = "/cgi-bin/kf/get_statistic";
+
+    /**
      * The constant GET_SERVICER_STATISTIC.
      */
     String GET_SERVICER_STATISTIC = "/cgi-bin/kf/get_servicer_statistic";

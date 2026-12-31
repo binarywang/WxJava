@@ -368,4 +368,18 @@ public interface WxCpKfService {
    * @throws WxErrorException 异常
    */
   WxCpKfKnowledgeIntentListResp listKnowledgeIntent(String cursor, Integer limit, String groupId, String intentId) throws WxErrorException;
+
+  /**
+   * 微信客服组件获取客服数据统计
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99367">获取客服数据统计</a>
+   *
+   * @param startTime 起始日期时间戳（秒级，建议为当天0点）
+   * @param endTime   结束日期时间戳（秒级，建议为当天0点，最大查询跨度31天）
+   * @return 客服数据统计列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpKfGetStatisticResp getStatistic(Long startTime, Long endTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取微信客服组件数据统计");
+  }
 }
