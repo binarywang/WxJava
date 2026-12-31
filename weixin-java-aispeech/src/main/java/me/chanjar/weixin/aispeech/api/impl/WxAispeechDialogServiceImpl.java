@@ -14,6 +14,7 @@ import me.chanjar.weixin.aispeech.bean.dialog.BotIntent;
 import me.chanjar.weixin.aispeech.bean.dialog.DialogQueryRequest;
 import me.chanjar.weixin.aispeech.bean.dialog.DialogResult;
 import me.chanjar.weixin.aispeech.bean.dialog.PublishProgress;
+import me.chanjar.weixin.aispeech.config.WxAispeechConfigStorage;
 import me.chanjar.weixin.aispeech.util.WxAispeechSignUtil;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
@@ -38,7 +39,11 @@ public class WxAispeechDialogServiceImpl implements WxAispeechDialogService {
     Type type = new TypeToken<AispeechApiResponse<JsonObject>>() { } .getType();
     AispeechApiResponse<JsonObject> result = WxGsonBuilder.create().fromJson(response, type);
     ensureSuccess(result);
-    String token = result.getData().get("access_token").getAsString();
+    JsonObject data = result.getData();
+    if (data == null || !data.has("access_token") || data.get("access_token").isJsonNull()) {
+      throw new WxErrorException("获取 AccessToken 响应缺少 access_token");
+    }
+    String token = data.get("access_token").getAsString();
     service.getConfigStorage().setOpenAiToken(token);
     return token;
   }
@@ -53,7 +58,11 @@ public class WxAispeechDialogServiceImpl implements WxAispeechDialogService {
     Type type = new TypeToken<AispeechApiResponse<JsonObject>>() { } .getType();
     AispeechApiResponse<JsonObject> result = WxGsonBuilder.create().fromJson(response, type);
     ensureSuccess(result);
-    return result.getData().get("task_id").getAsString();
+    JsonObject respData = result.getData();
+    if (respData == null || !respData.has("task_id") || respData.get("task_id").isJsonNull()) {
+      throw new WxErrorException("简单问答导入响应缺少 task_id");
+    }
+    return respData.get("task_id").getAsString();
   }
 
   @Override
@@ -62,6 +71,13 @@ public class WxAispeechDialogServiceImpl implements WxAispeechDialogService {
     Type type = new TypeToken<AispeechApiResponse<JsonObject>>() { } .getType();
     AispeechApiResponse<JsonObject> result = WxGsonBuilder.create().fromJson(response, type);
     ensureSuccess(result);
+    JsonObject respData = result.getData();
+    if (respData != null && respData.has("task_id") && !respData.get("task_id").isJsonNull()) {
+      String taskId = respData.get("task_id").getAsString();
+      if (StringUtils.isNotBlank(taskId)) {
+        return taskId;
+      }
+    }
     return result.getRequestId();
   }
 
@@ -79,6 +95,9 @@ public class WxAispeechDialogServiceImpl implements WxAispeechDialogService {
 
   @Override
   public AsyncTaskResult queryAsyncTask(String taskId) throws WxErrorException {
+    if (StringUtils.isBlank(taskId)) {
+      throw new WxErrorException("异步任务查询 task_id 不能为空");
+    }
     Map<String, String> request = new HashMap<>();
     request.put("task_id", taskId);
 
@@ -86,18 +105,31 @@ public class WxAispeechDialogServiceImpl implements WxAispeechDialogService {
     Type type = new TypeToken<AispeechApiResponse<AsyncTaskResult>>() { } .getType();
     AispeechApiResponse<AsyncTaskResult> result = WxGsonBuilder.create().fromJson(response, type);
     ensureSuccess(result);
-    return result.getData();
+    AsyncTaskResult taskResult = result.getData();
+    if (taskResult != null && taskResult.getSuccessSkillInfo() != null
+        && taskResult.getSuccessSkillInfo().isJsonArray()) {
+      Type listType = new TypeToken<List<AsyncTaskResult.SkillInfo>>() { } .getType();
+      taskResult.setSuccessSkillInfoList(WxGsonBuilder.create().fromJson(taskResult.getSuccessSkillInfo(), listType));
+    }
+    return taskResult;
   }
 
   @Override
   public DialogResult query(DialogQueryRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("对话请求参数不能为空");
+    }
+    WxAispeechConfigStorage config = service.getConfigStorage();
+    if (config == null || StringUtils.isBlank(config.getAesKey())) {
+      throw new WxErrorException("机器人对话接口需要配置 EncodingAESKey");
+    }
     String json = WxGsonBuilder.create().toJson(request);
-    String encrypted = WxAispeechSignUtil.encryptAesCbcToBase64(json, service.getConfigStorage().getAesKey());
+    String encrypted = WxAispeechSignUtil.encryptAesCbcToBase64(json, config.getAesKey());
     String response = service.executeDialogPost("/v2/bot/query", encrypted, true, null);
 
     String responseJson = response;
     if (!looksLikeJson(response)) {
-      responseJson = WxAispeechSignUtil.decryptAesCbcFromBase64(response, service.getConfigStorage().getAesKey());
+      responseJson = WxAispeechSignUtil.decryptAesCbcFromBase64(response, config.getAesKey());
     }
 
     Type type = new TypeToken<AispeechApiResponse<DialogResult>>() { } .getType();

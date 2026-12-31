@@ -3,9 +3,19 @@ package me.chanjar.weixin.aispeech.bean.dialog;
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
-@Data
+/**
+ * 机器人智能对话响应结果（/v2/bot/query）.
+ * <p>文档：<a href="https://developers.weixin.qq.com/doc/aispeech/confapi/dialog/bot/query.html">机器人对话</a></p>
+ */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"answer", "rawAnswer", "slots"})
 public class DialogResult {
   private String answer;
   @SerializedName("answer_type")
@@ -29,7 +39,10 @@ public class DialogResult {
     this.rawAnswer = rawAnswer;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"answer"})
   public static class Option {
     @SerializedName("ans_node_name")
     private String ansNodeName;
@@ -38,7 +51,10 @@ public class DialogResult {
     private Float confidence;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"value", "norm"})
   public static class SlotDetail {
     private String name;
     private String value;

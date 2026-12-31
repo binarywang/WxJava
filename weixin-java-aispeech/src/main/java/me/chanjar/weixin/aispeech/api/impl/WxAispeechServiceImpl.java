@@ -85,6 +85,9 @@ public class WxAispeechServiceImpl implements WxAispeechService {
   }
 
   protected void initHttp() {
+    if (configStorage == null) {
+      throw new IllegalStateException("configStorage不能为空");
+    }
     HttpComponentsClientBuilder builder = configStorage.getHttpComponentsClientBuilder();
     if (builder == null) {
       builder = DefaultHttpComponentsClientBuilder.get();
@@ -107,6 +110,9 @@ public class WxAispeechServiceImpl implements WxAispeechService {
 
   protected String executeDialogPost(String path, Object requestBody, boolean withOpenToken, String appid)
     throws WxErrorException {
+    if (configStorage == null) {
+      throw new WxErrorException("智能对话接口需要设置配置");
+    }
     String body = toBody(requestBody);
     String requestId = UUID.randomUUID().toString();
     long timestamp = System.currentTimeMillis() / 1000;
@@ -132,7 +138,8 @@ public class WxAispeechServiceImpl implements WxAispeechService {
       request.setHeader("X-APPID", resolvedAppid);
     }
     request.setEntity(new StringEntity(body, ContentType.APPLICATION_JSON));
-    return executeRequest(request);
+    boolean sensitiveTokenEndpoint = "/v2/token".equals(path);
+    return executeRequest(request, sensitiveTokenEndpoint, sensitiveTokenEndpoint ? "获取AccessToken接口" : "智能对话接口");
   }
 
   String executeKefuPost(String path, Object requestBody) throws WxErrorException {
@@ -267,6 +274,9 @@ public class WxAispeechServiceImpl implements WxAispeechService {
   }
 
   private void enrichKnowledgeHeaders(HttpUriRequestBase request, String body) throws WxErrorException {
+    if (configStorage == null) {
+      throw new WxErrorException("知识助理请求需要设置配置");
+    }
     if (StringUtils.isBlank(configStorage.getAppid())) {
       throw new WxErrorException("知识助理请求需要配置appid");
     }
@@ -291,10 +301,15 @@ public class WxAispeechServiceImpl implements WxAispeechService {
   }
 
   private String executeRequest(HttpUriRequestBase request) throws WxErrorException {
-    return executeRequest(request, false);
+    return executeRequest(request, false, "智能对话接口");
   }
 
   private String executeRequest(HttpUriRequestBase request, boolean sensitivePath) throws WxErrorException {
+    return executeRequest(request, sensitivePath, "第三方客服接口");
+  }
+
+  private String executeRequest(HttpUriRequestBase request, boolean sensitivePath, String sceneLabel)
+    throws WxErrorException {
     if (this.proxy != null || sensitivePath) {
       RequestConfig requestConfig = RequestConfig.custom().setProxy(this.proxy)
         .setRedirectsEnabled(!sensitivePath).build();
@@ -308,14 +323,14 @@ public class WxAispeechServiceImpl implements WxAispeechService {
         return entity == null ? "" : EntityUtils.toString(entity, StandardCharsets.UTF_8);
       }
 
-      String errorMessage = "第三方客服接口 HTTP 请求失败";
+      String errorMessage = sceneLabel + " HTTP 请求失败";
       if (!sensitivePath) {
         errorMessage = entity == null ? "" : EntityUtils.toString(entity, StandardCharsets.UTF_8);
       }
       throw new WxErrorException(WxError.builder().errorCode(statusCode).errorMsg(errorMessage).build());
     } catch (IOException | ParseException e) {
       if (sensitivePath) {
-        throw new WxErrorException("第三方客服接口通信失败");
+        throw new WxErrorException(sceneLabel + "通信失败");
       }
       throw toWxErrorException(e);
     }
