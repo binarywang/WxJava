@@ -6,6 +6,7 @@ import me.chanjar.weixin.channel.bean.after.*;
 import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 import me.chanjar.weixin.channel.bean.complaint.ComplaintOrderResponse;
 import me.chanjar.weixin.channel.bean.complaint.ComplaintParam;
+import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
@@ -49,8 +50,7 @@ public class WxChannelAfterSaleServiceImpl implements WxChannelAfterSaleService 
   @Override
   public AfterSaleInfoResponse get(String afterSaleOrderId) throws WxErrorException {
     AfterSaleIdParam param = new AfterSaleIdParam(afterSaleOrderId);
-    String resJson = shopService.post(AFTER_SALE_GET_URL, param);
-    return ResponseUtils.decode(resJson, AfterSaleInfoResponse.class);
+    return shopService.postSensitive(AFTER_SALE_GET_URL, JsonUtils.encode(param), AfterSaleInfoResponse.class);
   }
 
   @Override

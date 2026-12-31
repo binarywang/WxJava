@@ -2,6 +2,7 @@ package me.chanjar.weixin.channel.bean.window.response;
 
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -20,6 +21,8 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 @Deprecated
 public class GetWindowProductListResponse extends WxChannelBaseResponse {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 商品列表
@@ -42,7 +45,9 @@ public class GetWindowProductListResponse extends WxChannelBaseResponse {
    * 商品信息类
    */
   @Data
-  public static class ProductInfo {
+  public static class ProductInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     /**
      * 橱窗商品id
      */
@@ -53,5 +58,17 @@ public class GetWindowProductListResponse extends WxChannelBaseResponse {
      * 商品来源店铺的appid
      */
     private String appid;
+
+    /**
+     * 对于带货商品会返回，代表商品在货源小店中的商品id
+     */
+    @JsonProperty("out_product_id")
+    private String outProductId;
+
+    /**
+     * 商品来源：0来源店铺的自营商品，1来源选品中心的带货商品
+     */
+    @JsonProperty("product_source")
+    private Integer productSource;
   }
 }

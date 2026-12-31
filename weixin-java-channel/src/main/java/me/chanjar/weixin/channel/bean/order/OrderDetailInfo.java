@@ -3,8 +3,11 @@ package me.chanjar.weixin.channel.bean.order;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 订单详细数据
@@ -12,7 +15,10 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.order.OrderDetailInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payInfo", "deliveryInfo", "extInfo", "greetingCardInfo", "customInfo"})
 @NoArgsConstructor
 @Deprecated
 public class OrderDetailInfo implements Serializable {
@@ -77,4 +83,41 @@ public class OrderDetailInfo implements Serializable {
   /** 商品定制信息 */
   @JsonProperty("custom_info")
   private OrderCustomInfo customInfo;
+
+  /** 订单导购信息 */
+  @JsonProperty("guide_info")
+  private OrderGuideInfo guideInfo;
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @NoArgsConstructor
+  public static class OrderGuideInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @JsonProperty("wecom_guide_infos")
+    private List<WecomGuideInfo> wecomGuideInfos;
+  }
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @NoArgsConstructor
+  public static class WecomGuideInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @JsonProperty("agency_id")
+    private String agencyId;
+
+    @JsonProperty("original_id")
+    private String originalId;
+
+    @JsonProperty("staff_id")
+    private String staffId;
+
+    @JsonProperty("share_time")
+    private Long shareTime;
+  }
 }

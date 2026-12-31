@@ -1,11 +1,18 @@
 package me.chanjar.weixin.channel.bean.window.response;
 
 
+import com.fasterxml.jackson.annotation.JsonGetter;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.databind.JsonNode;
+import java.io.Serializable;
+import java.util.List;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
+import me.chanjar.weixin.channel.util.JsonUtils;
 
 /**
  * 获取橱窗商品详情
@@ -19,14 +26,56 @@ import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 @Deprecated
 public class GetWindowProductResponse extends WxChannelBaseResponse {
 
+  private static final long serialVersionUID = 1L;
+
   /**
-   * 橱窗商品详情
+   * 橱窗商品详情（兼容旧 String 字段）
    */
-  @JsonProperty("product")
+  @JsonIgnore
   private String product;
 
+  /**
+   * 橱窗商品详情对象（官方标准对象）
+   */
+  @JsonIgnore
+  private Product productDetail;
+
+  /**
+   * 带货商品列表
+   */
+  @JsonProperty("cps_products")
+  private List<CpsProduct> cpsProducts;
+
+  @JsonGetter("product")
+  public String getProduct() {
+    return this.product;
+  }
+
+  @JsonIgnore
+  public void setProduct(String product) {
+    this.product = product;
+  }
+
+  @JsonSetter("product")
+  public void setProductFromJson(JsonNode node) {
+    if (node == null || node.isNull()) {
+      this.product = null;
+      this.productDetail = null;
+    } else if (node.isTextual()) {
+      this.product = node.asText();
+      if (this.product != null && this.product.trim().startsWith("{")) {
+        this.productDetail = JsonUtils.decode(this.product, Product.class);
+      }
+    } else {
+      String rawJson = node.toString();
+      this.product = rawJson;
+      this.productDetail = JsonUtils.decode(rawJson, Product.class);
+    }
+  }
+
   @Data
-  public static class Product {
+  public static class Product implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 橱窗商品ID
      */
@@ -138,7 +187,8 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
    * 商品详情页路径信息
    */
   @Data
-  public static class PagePath {
+  public static class PagePath implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 商品详情半屏页、全屏页所属appid
      */
@@ -161,7 +211,8 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
    * 商品禁售原因及申请相关信息
    */
   @Data
-  public static class BannedDetails {
+  public static class BannedDetails implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 禁售原因
      * 0	三级类目在橱窗禁售 或 商品在来源处被禁售
@@ -187,7 +238,8 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
    * 分店信息
    */
   @Data
-  public static class BranchInfo {
+  public static class BranchInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 分店ID
      */
@@ -213,7 +265,8 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
    * 抢购活动信息
    */
   @Data
-  public static class LimitDiscountInfo {
+  public static class LimitDiscountInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 是否有生效中的抢购活动
      */
@@ -236,5 +289,60 @@ public class GetWindowProductResponse extends WxChannelBaseResponse {
      * 抢购剩余库存
      */
     private Long stock;
+  }
+
+  /**
+   * 橱窗带货商品详情.
+   */
+  @Data
+  public static class CpsProduct implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @JsonProperty("product_id")
+    private String productId;
+
+    @JsonProperty("out_product_id")
+    private String outProductId;
+
+    private String title;
+
+    @JsonProperty("img_url")
+    private String imgUrl;
+
+    @JsonProperty("third_category_id")
+    private String thirdCategoryId;
+
+    private Integer status;
+
+    @JsonProperty("market_price")
+    private Long marketPrice;
+
+    @JsonProperty("selling_price")
+    private Long sellingPrice;
+
+    private Long stock;
+
+    private Long sales;
+
+    private String appid;
+
+    @JsonProperty("platform_id")
+    private Long platformId;
+
+    @JsonProperty("platform_name")
+    private String platformName;
+
+    @JsonProperty("is_hide_for_window")
+    private Integer isHideForWindow;
+
+    private Boolean banned;
+
+    /** 带货计划类型：0普通计划 1定向计划 2专属计划 3团长计划 */
+    @JsonProperty("cps_item_type")
+    private Integer cpsItemType;
+
+    /** 带货推广链接 */
+    @JsonProperty("product_promotion_link")
+    private String productPromotionLink;
   }
 }

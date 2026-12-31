@@ -28,4 +28,12 @@ public class AfterSaleProductInfo implements Serializable {
   /** 售后数量 */
   @JsonProperty("count")
   private Integer count;
+
+  /** 是否极速退款 */
+  @JsonProperty("fast_refund")
+  private Boolean fastRefund;
+
+  /** 商品skucode */
+  @JsonProperty("sku_code")
+  private String skuCode;
 }

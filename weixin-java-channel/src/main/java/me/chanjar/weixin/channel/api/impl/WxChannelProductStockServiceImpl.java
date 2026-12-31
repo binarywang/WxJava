@@ -17,6 +17,8 @@ import me.chanjar.weixin.channel.bean.product.stock.StockFlowResponse;
 import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店商品库存服务实现。
@@ -40,7 +42,10 @@ public class WxChannelProductStockServiceImpl implements WxChannelProductStockSe
 
   @Override
   public SkuStockResponse getSkuStock(String productId, String skuId) throws WxErrorException {
-    String reqJson = "{\"product_id\":\"" + productId + "\",\"sku_id\":\"" + skuId + "\"}";
+    if (StringUtils.isAnyBlank(productId, skuId)) {
+      throw new IllegalArgumentException("productId与skuId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("product_id", productId, "sku_id", skuId).toString();
     String resJson = shopService.post(SPU_GET_STOCK_URL, reqJson);
     return ResponseUtils.decode(resJson, SkuStockResponse.class);
   }

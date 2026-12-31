@@ -2,9 +2,12 @@ package me.chanjar.weixin.channel.bean.lead.component.response;
 
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import java.io.Serializable;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 
 import java.util.List;
@@ -14,10 +17,14 @@ import java.util.List;
  * @author imyzt
  * @date 2024/01/27
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"userData"})
 public class LeadInfoResponse extends WxChannelBaseResponse {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 用户留资信息列表
@@ -40,9 +47,13 @@ public class LeadInfoResponse extends WxChannelBaseResponse {
   /**
    * 用户留资信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"leadsData"})
   @NoArgsConstructor
-  public static class UserData {
+  public static class UserData implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 主播昵称
@@ -55,6 +66,18 @@ public class LeadInfoResponse extends WxChannelBaseResponse {
      */
     @JsonProperty("live_start_time")
     private Long liveStartTime;
+
+    /**
+     * 直播描述
+     */
+    @JsonProperty("live_description")
+    private String liveDescription;
+
+    /**
+     * 关闭标识
+     */
+    @JsonProperty("close_flag")
+    private Integer closeFlag;
 
     /**
      * 	用户留资信息列表
@@ -70,9 +93,13 @@ public class LeadInfoResponse extends WxChannelBaseResponse {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"value"})
   @NoArgsConstructor
-  public static class LeadsData {
+  public static class LeadsData implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 表单名称

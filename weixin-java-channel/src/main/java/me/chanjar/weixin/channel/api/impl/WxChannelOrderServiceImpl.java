@@ -61,6 +61,7 @@ import me.chanjar.weixin.channel.bean.order.PrivateNumberGetPhoneResponse;
 import me.chanjar.weixin.channel.bean.order.PrivateNumberSendVerifyCodeParam;
 import me.chanjar.weixin.channel.bean.order.RealNumberViewAuditResponse;
 import me.chanjar.weixin.channel.bean.order.VirtualTelNumberResponse;
+import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
@@ -84,15 +85,13 @@ public class WxChannelOrderServiceImpl implements WxChannelOrderService {
   @Override
   public OrderInfoResponse getOrder(String orderId) throws WxErrorException {
     OrderInfoParam param = new OrderInfoParam(orderId, null);
-    String resJson = shopService.post(ORDER_GET_URL, param);
-    return ResponseUtils.decode(resJson, OrderInfoResponse.class);
+    return shopService.postSensitive(ORDER_GET_URL, JsonUtils.encode(param), OrderInfoResponse.class);
   }
 
   @Override
   public OrderInfoResponse getOrder(String orderId, Boolean encodeSensitiveInfo) throws WxErrorException {
     OrderInfoParam param = new OrderInfoParam(orderId, encodeSensitiveInfo);
-    String resJson = shopService.post(ORDER_GET_URL, param);
-    return ResponseUtils.decode(resJson, OrderInfoResponse.class);
+    return shopService.postSensitive(ORDER_GET_URL, JsonUtils.encode(param), OrderInfoResponse.class);
   }
 
   @Override

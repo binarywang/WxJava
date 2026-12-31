@@ -2,8 +2,11 @@ package me.chanjar.weixin.channel.bean.base;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -12,7 +15,10 @@ import lombok.experimental.Accessors;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.base.AddressInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userName", "telNumber", "postalCode", "detailInfo", "houseNumber", "lat", "lng"})
 @NoArgsConstructor
 @Accessors(chain = true)
 @Deprecated

@@ -139,4 +139,20 @@ public class OrderPriceInfo implements Serializable {
   @JsonProperty("national_subsidy_merchant_discounted_price")
   private Integer nationalSubsidyMerchantDiscountedPrice;
 
+  /** 活动商家补贴 */
+  @JsonProperty("platform_activity_merchant_discounted_price")
+  private Integer platformActivityMerchantDiscountedPrice;
+
+  /** 限时抢购优惠金额 */
+  @JsonProperty("limited_discount_discounted_price")
+  private Integer limitedDiscountDiscountedPrice;
+
+  /** 商家点赞买优惠金额 */
+  @JsonProperty("normal_friends_like_discounted_price")
+  private Integer normalFriendsLikeDiscountedPrice;
+
+  /** 订单维度小店金币抵扣优惠金额 */
+  @JsonProperty("point_discounted_price")
+  private Integer pointDiscountedPrice;
+
 }

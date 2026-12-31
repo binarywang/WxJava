@@ -1,8 +1,11 @@
 package me.chanjar.weixin.channel.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -12,7 +15,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.order.OrderExtInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"customerNotes", "merchantNotes", "vipOrderSessionId"})
 @NoArgsConstructor
 @Deprecated
 public class OrderExtInfo implements Serializable {
@@ -53,4 +59,13 @@ public class OrderExtInfo implements Serializable {
    */
   @JsonProperty("order_scene")
   private Integer orderScene;
+
+  @JsonProperty("vip_order_session_id")
+  private String vipOrderSessionId;
+
+  @JsonProperty("commission_handling_progress")
+  private Integer commissionHandlingProgress;
+
+  @JsonProperty("merchant_notes_tag_color")
+  private Integer merchantNotesTagColor;
 }

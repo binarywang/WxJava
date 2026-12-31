@@ -2,8 +2,11 @@ package me.chanjar.weixin.channel.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 订单商品贺卡信息
@@ -11,7 +14,10 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.order.OrderGreetingCardInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"giverName", "receiverName", "greetingMessage"})
 @NoArgsConstructor
 @Deprecated
 public class OrderGreetingCardInfo implements Serializable {

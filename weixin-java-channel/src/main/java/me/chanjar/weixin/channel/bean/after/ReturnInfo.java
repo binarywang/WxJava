@@ -2,8 +2,11 @@ package me.chanjar.weixin.channel.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 用户退货信息
@@ -11,7 +14,10 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.after.ReturnInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"waybillId"})
 @NoArgsConstructor
 @Deprecated
 public class ReturnInfo implements Serializable {

@@ -2,6 +2,7 @@ package me.chanjar.weixin.channel.bean.lead.component.response;
 
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
@@ -18,6 +19,8 @@ import java.util.List;
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 public class GetLeadsComponentPromoteRecordResponse extends WxChannelBaseResponse {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 留资组件直播推广记录列表
@@ -42,7 +45,8 @@ public class GetLeadsComponentPromoteRecordResponse extends WxChannelBaseRespons
    */
   @Data
   @NoArgsConstructor
-  public static class RecordData {
+  public static class RecordData implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @JsonProperty("anchor_nickname")
     private String anchorNickname;
@@ -67,5 +71,9 @@ public class GetLeadsComponentPromoteRecordResponse extends WxChannelBaseRespons
 
     @JsonProperty("leads_num")
     private String leadsNum;
+
+    /** 关闭标识 */
+    @JsonProperty("close_flag")
+    private Integer closeFlag;
   }
 }

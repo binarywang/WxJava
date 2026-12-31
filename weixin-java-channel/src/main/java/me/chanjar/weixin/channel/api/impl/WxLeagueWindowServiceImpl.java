@@ -18,6 +18,8 @@ import me.chanjar.weixin.channel.bean.league.window.WindowProductParam;
 import me.chanjar.weixin.channel.bean.league.window.WindowProductResponse;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 
 /**
@@ -67,14 +69,20 @@ public class WxLeagueWindowServiceImpl implements WxLeagueWindowService {
 
   @Override
   public AuthInfoResponse getWindowAuthInfo(String finderId) throws WxErrorException {
-    String reqJson = "{\"finder_id\":\"" + finderId + "\"}";
+    if (StringUtils.isBlank(finderId)) {
+      throw new IllegalArgumentException("finderId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("finder_id", finderId).toString();
     String resJson = shopService.post(GET_SUPPLIER_AUTH_URL, reqJson);
     return ResponseUtils.decode(resJson, AuthInfoResponse.class);
   }
 
   @Override
   public AuthStatusResponse getWindowAuthStatus(String finderId) throws WxErrorException {
-    String reqJson = "{\"finder_id\":\"" + finderId + "\"}";
+    if (StringUtils.isBlank(finderId)) {
+      throw new IllegalArgumentException("finderId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("finder_id", finderId).toString();
     String resJson = shopService.post(GET_SUPPLIER_AUTH_STATUS_URL, reqJson);
     return ResponseUtils.decode(resJson, AuthStatusResponse.class);
   }

@@ -1,7 +1,12 @@
 package me.chanjar.weixin.channel.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import java.io.Serializable;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 联系方式信息
@@ -9,9 +14,15 @@ import lombok.Data;
  * @author <a href="https://github.com/imyzt">imyzt</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.order.TelNumberExtInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"realTelNumber", "virtualTelNumber"})
+@NoArgsConstructor
 @Deprecated
-public class TelNumberExtInfo {
+public class TelNumberExtInfo implements Serializable {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 脱敏手机号

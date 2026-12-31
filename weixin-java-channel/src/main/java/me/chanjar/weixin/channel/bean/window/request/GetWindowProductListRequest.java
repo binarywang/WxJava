@@ -3,6 +3,7 @@ package me.chanjar.weixin.channel.bean.window.request;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,7 +19,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Deprecated
-public class GetWindowProductListRequest {
+public class GetWindowProductListRequest implements Serializable {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 用于指定查询某个店铺来源的商品
@@ -55,5 +58,16 @@ public class GetWindowProductListRequest {
    */
   @JsonProperty("need_total_num")
   private int needTotalNum;
+
+  /**
+   * 是否仅查询橱窗中的带货商品
+   */
+  @JsonProperty("query_cps_product")
+  private Boolean queryCpsProduct;
+
+  public GetWindowProductListRequest(String appid, int branchId, int pageSize, int pageIndex, String lastBuffer,
+      int needTotalNum) {
+    this(appid, branchId, pageSize, pageIndex, lastBuffer, needTotalNum, null);
+  }
 
 }

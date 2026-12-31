@@ -2,8 +2,11 @@ package me.chanjar.weixin.channel.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 售后单信息
@@ -11,7 +14,11 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.after.AfterSaleInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "unionid", "presentGiverOpenid", "presentGiverUnionid",
+  "details", "returnInfo", "virtualTelNumInfo"})
 @NoArgsConstructor
 @Deprecated
 public class AfterSaleInfo implements Serializable {
@@ -36,6 +43,14 @@ public class AfterSaleInfo implements Serializable {
   /** 买家在开放平台的唯一标识符，若当前视频号小店已绑定到微信开放平台帐号下会返回 */
   @JsonProperty("unionid")
   private String unionid;
+
+  /** 礼物订单赠送者 openid */
+  @JsonProperty("present_giver_openid")
+  private String presentGiverOpenid;
+
+  /** 礼物订单赠送者 unionid */
+  @JsonProperty("present_giver_unionid")
+  private String presentGiverUnionid;
 
   /** 售后相关商品信息 */
   @JsonProperty("product_info")
@@ -100,4 +115,24 @@ public class AfterSaleInfo implements Serializable {
   /** 售后换货虚拟号码信息 */
   @JsonProperty("virtual_tel_num_info")
   private AfterSaleVirtualNumberInfo virtualTelNumInfo;
+
+  /** 商责额外赔付 */
+  @JsonProperty("compensation_liability_amount")
+  private Long compensationLiabilityAmount;
+
+  /** 售后子类型（DEFAULT:普通售后，REFUND_PRICE_DIFF:退差价售后） */
+  @JsonProperty("sub_type")
+  private String subType;
+
+  /** 售后完结秒级时间戳 */
+  @JsonProperty("complete_time")
+  private Long completeTime;
+
+  /** 是否需要线下退款 */
+  @JsonProperty("need_offline_refund")
+  private Boolean needOfflineRefund;
+
+  /** 售后单本地生活类型：1=未核销 2=已预约 3=已核销 */
+  @JsonProperty("aftersale_voucher_type")
+  private Integer aftersaleVoucherType;
 }

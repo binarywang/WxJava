@@ -3,8 +3,11 @@ package me.chanjar.weixin.channel.bean.order;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 物流信息
@@ -12,7 +15,10 @@ import lombok.NoArgsConstructor;
  * @author <a href="https://github.com/lixize">Zeyes</a>
  * @deprecated 请迁移至 {@link com.binarywang.wxjava.store.bean.order.OrderDeliveryInfo}。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"addressInfo", "addressUnderReview", "ewaybillOrderCode", "rechargeInfo", "snInfo"})
 @NoArgsConstructor
 @Deprecated
 public class OrderDeliveryInfo implements Serializable {
@@ -57,5 +63,38 @@ public class OrderDeliveryInfo implements Serializable {
   /** 虚拟商品充值账户信息 */
   @JsonProperty("recharge_info")
   private RechargeInfo rechargeInfo;
+
+  @JsonProperty("dropship_flag")
+  private Integer dropshipFlag;
+
+  @JsonProperty("predict_delivery_time")
+  private Long predictDeliveryTime;
+
+  @JsonProperty("delivery_time_type")
+  private Integer deliveryTimeType;
+
+  @JsonProperty("intracity_delivery_flag")
+  private Integer intracityDeliveryFlag;
+
+  @JsonProperty("express_type")
+  private Integer expressType;
+
+  @JsonProperty("sn_code_flag")
+  private Integer snCodeFlag;
+
+  @JsonProperty("sn_info")
+  private SnInfo snInfo;
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"snCode"})
+  @NoArgsConstructor
+  public static class SnInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @JsonProperty("sn_code")
+    private String snCode;
+  }
 
 }

@@ -3,6 +3,7 @@ package me.chanjar.weixin.channel.bean.window.request;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,7 +19,9 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Deprecated
-public class WindowProductRequest {
+public class WindowProductRequest implements Serializable {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 橱窗商品ID
@@ -31,4 +34,14 @@ public class WindowProductRequest {
    */
   @JsonProperty("appid")
   private String appid;
+
+  /**
+   * 是否查询带货商品
+   */
+  @JsonProperty("need_cps_product")
+  private Boolean needCpsProduct;
+
+  public WindowProductRequest(String productId, String appid) {
+    this(productId, appid, null);
+  }
 }

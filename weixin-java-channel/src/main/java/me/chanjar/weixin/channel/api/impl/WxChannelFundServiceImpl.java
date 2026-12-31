@@ -41,6 +41,7 @@ import me.chanjar.weixin.channel.bean.fund.bank.BranchInfoResponse;
 import me.chanjar.weixin.channel.bean.fund.bank.BranchSearchParam;
 import me.chanjar.weixin.channel.bean.fund.qrcode.QrCheckResponse;
 import me.chanjar.weixin.channel.bean.fund.qrcode.QrCodeResponse;
+import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.channel.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
@@ -82,8 +83,7 @@ public class WxChannelFundServiceImpl implements WxChannelFundService {
 
   @Override
   public FlowListResponse listFundsFlow(FundsListParam param) throws WxErrorException {
-    String resJson = shopService.post(GET_BALANCE_FLOW_LIST_URL, param);
-    return ResponseUtils.decode(resJson, FlowListResponse.class);
+    return shopService.postSensitive(GET_BALANCE_FLOW_LIST_URL, JsonUtils.encode(param), FlowListResponse.class);
   }
 
   @Override
