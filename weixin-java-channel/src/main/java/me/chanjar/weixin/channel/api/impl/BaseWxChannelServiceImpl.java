@@ -6,6 +6,8 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.channel.api.*;
 import me.chanjar.weixin.channel.config.WxChannelConfig;
 import me.chanjar.weixin.channel.util.JsonUtils;
+import me.chanjar.weixin.channel.util.ResponseUtils;
+import me.chanjar.weixin.channel.bean.base.WxChannelBaseResponse;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
 import me.chanjar.weixin.common.bean.ToJson;
@@ -190,6 +192,19 @@ public abstract class BaseWxChannelServiceImpl<H, P> implements WxChannelService
   @Override
   public <T, E> T executeWithoutLog(RequestExecutor<T, E> executor, String uri, E data) throws WxErrorException {
     return execute0(executor, uri, data, false);
+  }
+
+  <T extends WxChannelBaseResponse> T postSensitive(String uri, String body, Class<T> type)
+    throws WxErrorException {
+    try {
+      String response = executeWithoutLog(SimplePostRequestExecutor.create(this), uri, body);
+      T result = JsonUtils.decodeWithoutLog(response, type);
+      return result == null ? ResponseUtils.internalError(type) : result;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**

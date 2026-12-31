@@ -5,6 +5,7 @@ import me.chanjar.weixin.channel.bean.token.StableTokenParam;
 import me.chanjar.weixin.channel.config.WxChannelConfig;
 import me.chanjar.weixin.channel.util.JsonUtils;
 import me.chanjar.weixin.common.util.http.HttpClientType;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.hc.BasicResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.DefaultHttpComponentsClientBuilder;
 import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
@@ -67,11 +68,16 @@ public class WxChannelServiceHttpComponentsImpl extends BaseWxChannelServiceImpl
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
     WxChannelConfig config = this.getConfig();
+    if (StringUtils.isAnyBlank(config.getAppid(), config.getSecret())) {
+      throw new IllegalArgumentException("appid与secret不能为空");
+    }
     String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ? config.getAccessTokenUrl() :
       StringUtils.isNotEmpty(config.getApiHostUrl()) ?
         GET_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) : GET_ACCESS_TOKEN_URL;
 
-    url = String.format(url, config.getAppid(), config.getSecret());
+    url = String.format(url,
+      SensitiveRequestUtils.encodeQueryValue(config.getAppid()),
+      SensitiveRequestUtils.encodeQueryValue(config.getSecret()));
 
     HttpGet httpGet = new HttpGet(url);
     if (this.getRequestHttpProxy() != null) {
@@ -91,7 +97,13 @@ public class WxChannelServiceHttpComponentsImpl extends BaseWxChannelServiceImpl
   @Override
   protected String doGetStableAccessTokenRequest(boolean forceRefresh) throws IOException {
     WxChannelConfig config = this.getConfig();
-    String url = GET_STABLE_ACCESS_TOKEN_URL;
+    if (StringUtils.isAnyBlank(config.getAppid(), config.getSecret())) {
+      throw new IllegalArgumentException("appid与secret不能为空");
+    }
+    String url = StringUtils.isNotEmpty(config.getAccessTokenUrl()) ? config.getAccessTokenUrl() :
+      StringUtils.isNotEmpty(config.getApiHostUrl()) ?
+        GET_STABLE_ACCESS_TOKEN_URL.replace("https://api.weixin.qq.com", config.getApiHostUrl()) :
+        GET_STABLE_ACCESS_TOKEN_URL;
 
     HttpPost httpPost = new HttpPost(url);
     if (this.getRequestHttpProxy() != null) {

@@ -71,13 +71,31 @@ public class JsonUtils {
    * @return T
    */
   public static <T> T decode(String json, Class<T> valueType) {
+    return decode(json, valueType, true);
+  }
+
+  /**
+   * 将可能含有敏感字段的 JSON 反序列化，解析失败时省略异常内容。
+   *
+   * @param json 响应 JSON
+   * @param valueType 响应类型
+   * @param <T> 响应对象类型
+   * @return 转换后的对象，空响应或解析失败时返回 null
+   */
+  public static <T> T decodeWithoutLog(String json, Class<T> valueType) {
+    return decode(json, valueType, false);
+  }
+
+  private static <T> T decode(String json, Class<T> valueType, boolean logDetails) {
     if (json == null || json.length() <= 0) {
       return null;
     }
     try {
       return JSON_MAPPER.readValue(json, valueType);
     } catch (IOException e) {
-      log.info("decode(String, Class<T>)", e);
+      if (logDetails) {
+        log.info("decode(String, Class<T>)", e);
+      }
     }
     return null;
   }
