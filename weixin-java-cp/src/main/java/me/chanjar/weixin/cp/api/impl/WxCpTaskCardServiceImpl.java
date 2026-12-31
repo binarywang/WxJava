@@ -2,10 +2,12 @@ package me.chanjar.weixin.cp.api.impl;
 
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.WxCpTaskCardService;
 import me.chanjar.weixin.cp.bean.message.TemplateCardMessage;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +30,9 @@ public class WxCpTaskCardServiceImpl implements WxCpTaskCardService {
 
   @Override
   public void update(List<String> userIds, String taskId, String replaceName) throws WxErrorException {
+    if (StringUtils.isBlank(taskId) || StringUtils.isBlank(replaceName)) {
+      throw new IllegalArgumentException("taskId和replaceName不能为空");
+    }
     Long agentId = this.mainService.getWxCpConfigStorage().getAgentId();
 
     Map<String, Object> data = new HashMap<>(4);
@@ -38,13 +43,16 @@ public class WxCpTaskCardServiceImpl implements WxCpTaskCardService {
     data.put("clicked_key", replaceName);
 
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_TASK_CARD);
-    this.mainService.post(url, WxGsonBuilder.create().toJson(data));
+    postAndSanitize(url, WxGsonBuilder.create().toJson(data));
   }
 
   @Override
   public void updateTemplateCardButton(List<String> userIds, List<Integer> partyIds,
                                        List<Integer> tagIds, Integer atAll,
                                        String responseCode, String replaceName) throws WxErrorException {
+    if (StringUtils.isBlank(responseCode) || StringUtils.isBlank(replaceName)) {
+      throw new IllegalArgumentException("responseCode和replaceName不能为空");
+    }
     Long agentId = this.mainService.getWxCpConfigStorage().getAgentId();
     Map<String, Object> data = new HashMap<>(7);
     data.put("userids", userIds);
@@ -58,13 +66,26 @@ public class WxCpTaskCardServiceImpl implements WxCpTaskCardService {
     data.put("button", btnMap);
 
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_TEMPLATE_CARD);
-    this.mainService.post(url, WxGsonBuilder.create().toJson(data));
+    postAndSanitize(url, WxGsonBuilder.create().toJson(data));
 
   }
 
   @Override
   public void updateTemplateCardButton(TemplateCardMessage templateCardMessage) throws WxErrorException {
+    if (templateCardMessage == null) {
+      throw new IllegalArgumentException("templateCardMessage不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_TEMPLATE_CARD);
-    this.mainService.post(url, templateCardMessage.toJson());
+    postAndSanitize(url, templateCardMessage.toJson());
+  }
+
+  private void postAndSanitize(String url, String body) throws WxErrorException {
+    try {
+      this.mainService.post(url, body);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

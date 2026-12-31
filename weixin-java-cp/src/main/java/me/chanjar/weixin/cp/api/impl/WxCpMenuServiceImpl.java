@@ -28,6 +28,12 @@ public class WxCpMenuServiceImpl implements WxCpMenuService {
 
   @Override
   public void create(Long agentId, WxMenu menu) throws WxErrorException {
+    if (agentId == null) {
+      throw new IllegalArgumentException("agentId不能为空");
+    }
+    if (menu == null) {
+      throw new IllegalArgumentException("menu不能为空");
+    }
     String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(MENU_CREATE), agentId);
     this.mainService.post(url, menu.toJson());
   }
@@ -39,6 +45,9 @@ public class WxCpMenuServiceImpl implements WxCpMenuService {
 
   @Override
   public void delete(Long agentId) throws WxErrorException {
+    if (agentId == null) {
+      throw new IllegalArgumentException("agentId不能为空");
+    }
     String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(MENU_DELETE), agentId);
     this.mainService.get(url, null);
   }
@@ -50,6 +59,9 @@ public class WxCpMenuServiceImpl implements WxCpMenuService {
 
   @Override
   public WxMenu get(Long agentId) throws WxErrorException {
+    if (agentId == null) {
+      throw new IllegalArgumentException("agentId不能为空");
+    }
     String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(MENU_GET), agentId);
     try {
       String resultContent = this.mainService.get(url, null);

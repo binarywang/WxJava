@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.api.impl;
 
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.cp.api.WxCpChatService;
@@ -28,6 +29,9 @@ public class WxCpChatServiceImpl implements WxCpChatService {
 
   @Override
   public String create(String name, String owner, List<String> users, String chatId) throws WxErrorException {
+    if (users == null || users.isEmpty()) {
+      throw new IllegalArgumentException("users不能为空");
+    }
     Map<String, Object> data = new HashMap<>(4);
     if (StringUtils.isNotBlank(name)) {
       data.put("name", name);
@@ -35,24 +39,23 @@ public class WxCpChatServiceImpl implements WxCpChatService {
     if (StringUtils.isNotBlank(owner)) {
       data.put("owner", owner);
     }
-    if (users != null) {
-      data.put("userlist", users);
-    }
+    data.put("userlist", users);
     if (StringUtils.isNotBlank(chatId)) {
       data.put("chatid", chatId);
     }
     final String url = this.cpService.getWxCpConfigStorage().getApiUrl(APPCHAT_CREATE);
-    String result = this.cpService.post(url, WxGsonBuilder.create().toJson(data));
+    String result = postAndSanitize(url, WxGsonBuilder.create().toJson(data));
     return GsonParser.parse(result).get("chatid").getAsString();
   }
 
   @Override
   public void update(String chatId, String name, String owner, List<String> usersToAdd, List<String> usersToDelete)
     throws WxErrorException {
-    Map<String, Object> data = new HashMap<>(5);
-    if (StringUtils.isNotBlank(chatId)) {
-      data.put("chatid", chatId);
+    if (StringUtils.isBlank(chatId)) {
+      throw new IllegalArgumentException("chatId不能为空");
     }
+    Map<String, Object> data = new HashMap<>(5);
+    data.put("chatid", chatId);
     if (StringUtils.isNotBlank(name)) {
       data.put("name", name);
     }
@@ -67,20 +70,47 @@ public class WxCpChatServiceImpl implements WxCpChatService {
     }
 
     final String url = this.cpService.getWxCpConfigStorage().getApiUrl(APPCHAT_UPDATE);
-    this.cpService.post(url, WxGsonBuilder.create().toJson(data));
+    postAndSanitize(url, WxGsonBuilder.create().toJson(data));
   }
 
   @Override
   public WxCpChat get(String chatId) throws WxErrorException {
-    final String url = this.cpService.getWxCpConfigStorage().getApiUrl(APPCHAT_GET_CHATID + chatId);
-    String result = this.cpService.get(url, null);
+    if (StringUtils.isBlank(chatId)) {
+      throw new IllegalArgumentException("chatId不能为空");
+    }
+    final String url = this.cpService.getWxCpConfigStorage().getApiUrl(
+      APPCHAT_GET_CHATID + SensitiveRequestUtils.encodeQueryValue(chatId));
+    String result = getAndSanitize(url);
     final String chatInfo = GsonParser.parse(result).getAsJsonObject("chat_info").toString();
     return WxCpGsonBuilder.create().fromJson(chatInfo, WxCpChat.class);
   }
 
   @Override
   public void sendMsg(WxCpAppChatMessage message) throws WxErrorException {
-    this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(APPCHAT_SEND), message.toJson());
+    if (message == null) {
+      throw new IllegalArgumentException("message不能为空");
+    }
+    postAndSanitize(this.cpService.getWxCpConfigStorage().getApiUrl(APPCHAT_SEND), message.toJson());
+  }
+
+  private String getAndSanitize(String url) throws WxErrorException {
+    try {
+      return this.cpService.get(url, null);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String postAndSanitize(String url, String body) throws WxErrorException {
+    try {
+      return this.cpService.post(url, body);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
 }

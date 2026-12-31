@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.workbench;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -17,7 +20,10 @@ import java.io.Serializable;
  * <p>
  * <a href="https://developer.work.weixin.qq.com/document/path/99499">文档</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "tfaCode"})
 @Accessors(chain = true)
 @NoArgsConstructor
 @AllArgsConstructor
@@ -25,6 +31,7 @@ import java.io.Serializable;
 public class WxCpSecondVerificationInfo implements Serializable {
   private static final long serialVersionUID = -4301564507150486556L;
 
+  @SerializedName("userid")
   private String userId;
 
   @SerializedName("tfa_code")

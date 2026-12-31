@@ -19,6 +19,7 @@ public class WxCpChatGsonAdapter implements JsonSerializer<WxCpChat>, JsonDeseri
   public static final String FIELD_NAME = "name";
   public static final String FIELD_OWNER = "owner";
   public static final String FIELD_USER_LIST = "userlist";
+  public static final String FIELD_CHAT_TYPE = "chat_type";
 
   @Override
   public JsonElement serialize(WxCpChat chat, Type typeOfSrc, JsonSerializationContext context) {
@@ -30,6 +31,9 @@ public class WxCpChatGsonAdapter implements JsonSerializer<WxCpChat>, JsonDeseri
       JsonArray users = new JsonArray();
       chat.getUsers().forEach(users::add);
       json.add(FIELD_USER_LIST, users);
+    }
+    if (chat.getChatType() != null) {
+      json.addProperty(FIELD_CHAT_TYPE, chat.getChatType());
     }
     return json;
   }
@@ -47,6 +51,7 @@ public class WxCpChatGsonAdapter implements JsonSerializer<WxCpChat>, JsonDeseri
     chat.setId(GsonHelper.getAsString(chatJson.get("chatid")));
     chat.setName(GsonHelper.getAsString(chatJson.get("name")));
     chat.setOwner(GsonHelper.getAsString(chatJson.get("owner")));
+    chat.setChatType(GsonHelper.getInteger(chatJson, FIELD_CHAT_TYPE));
     JsonArray usersJson = chatJson.getAsJsonArray("userlist");
     if (usersJson != null && !usersJson.isEmpty()) {
       List<String> users = new ArrayList<>(usersJson.size());

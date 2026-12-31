@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.message;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -11,7 +14,10 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
  *
  * @author <a href="https://github.com/0katekate0">Wang_Wong</a> created on  2022-06-29
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"invalidParentUserId", "invalidStudentUserId", "invalidParty"})
 public class WxCpSchoolContactMessageSendResult extends WxCpBaseResp {
   private static final long serialVersionUID = 3990693822996824333L;
 

@@ -43,11 +43,20 @@ public class WxCpAgentServiceImpl implements WxCpAgentService {
     }
 
     final String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(AGENT_GET), agentId);
-    return WxCpAgent.fromJson(this.mainService.get(url, null));
+    try {
+      return WxCpAgent.fromJson(this.mainService.get(url, null));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public void set(WxCpAgent agentInfo) throws WxErrorException {
+    if (agentInfo == null) {
+      throw new IllegalArgumentException("agentInfo不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(AGENT_SET);
     String responseContent = this.mainService.post(url, agentInfo.toJson());
     JsonObject jsonObject = GsonParser.parse(responseContent);

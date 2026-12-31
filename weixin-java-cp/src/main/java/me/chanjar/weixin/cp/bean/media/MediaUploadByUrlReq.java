@@ -1,7 +1,12 @@
 package me.chanjar.weixin.cp.bean.media;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+
+import java.io.Serializable;
 
 /**
  * 生成异步上传任务
@@ -9,8 +14,12 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
  * @author <a href="https://github.com/imyzt">imyzt</a>
  * @since 2025/04/27
  */
-@Data
-public class MediaUploadByUrlReq {
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "url")
+public class MediaUploadByUrlReq implements Serializable {
+  private static final long serialVersionUID = 1L;
 
   /**
    * 场景值。1-客户联系入群欢迎语素材（目前仅支持1）。 注意：每个场景值有对应的使用范围，详见上面的「使用场景说明」

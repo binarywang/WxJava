@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -18,7 +21,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/huansinho">huansinho</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"allowUserInfos", "redirectDomain", "homeUrl"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -95,7 +101,10 @@ public class WxCpAgent implements Serializable {
   /**
    * The type Users.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "users")
   public static class Users implements Serializable {
     private static final long serialVersionUID = 8801100463558788565L;
 
@@ -106,7 +115,10 @@ public class WxCpAgent implements Serializable {
   /**
    * The type User.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class User implements Serializable {
     private static final long serialVersionUID = 7287632514385508024L;
 
@@ -117,8 +129,13 @@ public class WxCpAgent implements Serializable {
   /**
    * The type Parties.
    */
-  @Data
-  public static class Parties {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class Parties implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     @SerializedName("partyid")
     private List<Long> partyIds = null;
   }
@@ -126,8 +143,13 @@ public class WxCpAgent implements Serializable {
   /**
    * The type Tags.
    */
-  @Data
-  public static class Tags {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class Tags implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     @SerializedName("tagid")
     private List<Integer> tagIds = null;
   }

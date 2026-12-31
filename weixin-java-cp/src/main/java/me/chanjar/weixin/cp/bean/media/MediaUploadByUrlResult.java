@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.bean.media;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -14,8 +16,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/imyzt">imyzt</a>
  * @since 2025/4/27
  */
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
-@Data
+@ToString
 public class MediaUploadByUrlResult extends WxCpBaseResp implements Serializable {
 
   private static final long serialVersionUID = 330834334738622341L;
@@ -29,8 +33,12 @@ public class MediaUploadByUrlResult extends WxCpBaseResp implements Serializable
   @SerializedName("detail")
   private Detail detail;
 
-  @Data
-  public static class Detail {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class Detail implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 任务失败返回码。当status为3时返回非0，其他返回0
