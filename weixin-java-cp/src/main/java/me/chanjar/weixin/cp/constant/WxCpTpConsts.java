@@ -74,6 +74,16 @@ public class WxCpTpConsts {
     public static final String CHANGE_EXTERNAL_CONTACT = "change_external_contact";
 
     /**
+     * 客户群变更通知
+     */
+    public static final String CHANGE_EXTERNAL_CHAT = "change_external_chat";
+
+    /**
+     * 企业客户标签变更通知
+     */
+    public static final String CHANGE_EXTERNAL_TAG = "change_external_tag";
+
+    /**
      * 下单成功通知
      */
     public static final String OPEN_ORDER = "open_order";

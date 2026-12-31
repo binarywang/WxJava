@@ -126,6 +126,11 @@ public class WxCpConsts {
     public static final String TEMPLATE_CARD_MENU_EVENT = "template_card_menu_event";
 
     /**
+     * 长期未使用应用停用预警事件.
+     */
+    public static final String INACTIVE_ALERT = "inactive_alert";
+
+    /**
      * 长期未使用应用临时停用事件.
      */
     public static final String CLOSE_INACTIVE_AGENT = "close_inactive_agent";
@@ -134,6 +139,21 @@ public class WxCpConsts {
      * 长期未使用应用重新启用事件.
      */
     public static final String REOPEN_INACTIVE_AGENT = "reopen_inactive_agent";
+
+    /**
+     * 应用低活跃预警事件.
+     */
+    public static final String LOW_ACTIVE_ALERT = "low_active_alert";
+
+    /**
+     * 低活跃应用事件.
+     */
+    public static final String LOW_ACTIVE = "low_active";
+
+    /**
+     * 低活跃应用活跃恢复事件.
+     */
+    public static final String ACTIVE_RESTORED = "active_restored";
 
     /**
      * {@code 企业成员添加外部联系人事件推送 & 会话存档客户同意进行聊天内容存档事件回调事件}

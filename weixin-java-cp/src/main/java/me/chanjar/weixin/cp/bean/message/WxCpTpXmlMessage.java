@@ -424,6 +424,30 @@ public class WxCpTpXmlMessage implements Serializable {
   protected Integer memChangeCnt;
 
   /**
+   * 变更的成员列表（多个 Item 节点以逗号分隔拼接）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92277">客户联系回调通知</a>
+   */
+  @ToString.Exclude
+  @WxXmlAlias("MemChangeList")
+  @WxXmlCData(joinItems = true)
+  protected String memChangeList;
+
+  /**
+   * 成员版本号（变更前）.
+   */
+  @WxXmlAlias("LastMemVer")
+  @WxXmlCData
+  protected String lastMemVer;
+
+  /**
+   * 成员版本号（变更后）.
+   */
+  @WxXmlAlias("CurMemVer")
+  @WxXmlCData
+  protected String curMemVer;
+
+  /**
    * The Tag type.
    */
   @WxXmlAlias("TagType")

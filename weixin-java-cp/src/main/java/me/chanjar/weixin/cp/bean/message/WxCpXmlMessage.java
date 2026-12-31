@@ -56,6 +56,15 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlAlias("AgentID")
   private String agentId;
 
+  /**
+   * 生效时间戳（应用低活跃预警 low_active_alert、长期未使用应用停用预警 inactive_alert 事件）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90376">事件格式（第三方）</a> /
+   * <a href="https://developer.work.weixin.qq.com/document/path/96468">事件格式（代开发）</a>
+   */
+  @WxXmlAlias("EffectTime")
+  private Long effectTime;
+
   @WxXmlAlias("ToUserName")
   @WxXmlCData
   private String toUserName;

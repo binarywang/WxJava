@@ -672,4 +672,39 @@ public class WxCpXmlMessageTest {
     assertThat(contactMsg.toString()).doesNotContain("SECRET_ALIAS_VAL", "SECRET_TEXT_VAL", "lisi,wangwu");
     assertThat(contactMsg.getExtAttrs().getItems().get(0).toString()).doesNotContain("SECRET_TEXT_VAL");
   }
+
+  /**
+   * 测试应用低活跃与长期未使用停用预警及恢复回调事件解析.
+   */
+  public void testAgentActivityLifecycleEvents() {
+    String lowActiveAlertXml = "<xml>"
+      + "<ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[low_active_alert]]></Event>"
+      + "<AgentID>1</AgentID>"
+      + "<EffectTime>1764518400</EffectTime>"
+      + "</xml>";
+    WxCpXmlMessage lowAlert = WxCpXmlMessage.fromXml(lowActiveAlertXml);
+    assertEquals(lowAlert.getEvent(), WxCpConsts.EventType.LOW_ACTIVE_ALERT);
+    assertEquals(lowAlert.getAgentId(), "1");
+    assertEquals(lowAlert.getEffectTime(), Long.valueOf(1764518400L));
+
+    String inactiveAlertXml = "<xml>"
+      + "<ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[inactive_alert]]></Event>"
+      + "<AgentID>2</AgentID>"
+      + "<EffectTime>1764519999</EffectTime>"
+      + "</xml>";
+    WxCpXmlMessage inactiveAlert = WxCpXmlMessage.fromXml(inactiveAlertXml);
+    assertEquals(inactiveAlert.getEvent(), WxCpConsts.EventType.INACTIVE_ALERT);
+    assertEquals(inactiveAlert.getEffectTime(), Long.valueOf(1764519999L));
+
+    assertEquals(WxCpConsts.EventType.LOW_ACTIVE, "low_active");
+    assertEquals(WxCpConsts.EventType.ACTIVE_RESTORED, "active_restored");
+  }
 }

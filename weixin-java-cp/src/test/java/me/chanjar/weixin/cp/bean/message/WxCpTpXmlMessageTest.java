@@ -494,4 +494,36 @@ public class WxCpTpXmlMessageTest {
       appender.stop();
     }
   }
+
+  /**
+   * 测试第三方客户群变更回调中的 MemChangeList、LastMemVer、CurMemVer 解析与脱敏.
+   */
+  public void testExternalChatMemChangeListAndVersions() {
+    String xml = "<xml>"
+      + "<SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>"
+      + "<AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>"
+      + "<InfoType><![CDATA[change_external_chat]]></InfoType>"
+      + "<TimeStamp>1403610513</TimeStamp>"
+      + "<ChatId><![CDATA[CHAT_ID]]></ChatId>"
+      + "<ChangeType><![CDATA[update]]></ChangeType>"
+      + "<UpdateDetail><![CDATA[add_member]]></UpdateDetail>"
+      + "<JoinScene>1</JoinScene>"
+      + "<QuitScene>0</QuitScene>"
+      + "<MemChangeCnt>2</MemChangeCnt>"
+      + "<MemChangeList>"
+      + "<Item><![CDATA[SECRET_MEM_JACK]]></Item>"
+      + "<Item><![CDATA[SECRET_MEM_ROSE]]></Item>"
+      + "</MemChangeList>"
+      + "<LastMemVer><![CDATA[9c3f97c2ada667dfb5f6d03308d963e1]]></LastMemVer>"
+      + "<CurMemVer><![CDATA[71217227bbd112ecfe3a49c482195cb4]]></CurMemVer>"
+      + "</xml>";
+    WxCpTpXmlMessage msg = WxCpTpXmlMessage.fromXml(xml);
+    assertEquals(msg.getInfoType(), WxCpTpConsts.InfoType.CHANGE_EXTERNAL_CHAT);
+    assertEquals(msg.getMemChangeCnt(), Integer.valueOf(2));
+    assertEquals(msg.getMemChangeList(), "SECRET_MEM_JACK,SECRET_MEM_ROSE");
+    assertEquals(msg.getLastMemVer(), "9c3f97c2ada667dfb5f6d03308d963e1");
+    assertEquals(msg.getCurMemVer(), "71217227bbd112ecfe3a49c482195cb4");
+    assertFalse(msg.toString().contains("SECRET_MEM_JACK"));
+    assertFalse(msg.toString().contains("SECRET_MEM_ROSE"));
+  }
 }
