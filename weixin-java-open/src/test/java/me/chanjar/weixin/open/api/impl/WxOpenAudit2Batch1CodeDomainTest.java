@@ -6,6 +6,8 @@ import cn.binarywang.wx.miniapp.bean.code.WxMaCodeSubmitAuditUgcDeclare;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import me.chanjar.weixin.common.bean.CommonUploadParam;
+import me.chanjar.weixin.common.error.WxError;
+import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.open.api.WxOpenMaService;
 import me.chanjar.weixin.open.bean.ma.WxMaPrefetchDomain;
 import me.chanjar.weixin.open.bean.message.WxOpenMaSubmitAuditMessage;
@@ -35,12 +37,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
+import static org.testng.Assert.fail;
 
 /**
  * 开放平台审计清零 Batch1：代管小程序代码版本/审核与域名管理（项 1~17）单元测试.
@@ -86,8 +90,6 @@ public class WxOpenAudit2Batch1CodeDomainTest {
     doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}").when(maService).post(eq(WxOpenMaService.API_SPEED_AUDIT), anyString());
     assertTrue(maService.speedAudit(1001L));
 
-    doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"auditid\":2026L}")
-      .when(maService).post(eq(WxOpenMaService.API_SUBMIT_AUDIT), anyString());
     doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"auditid\":2026}")
       .when(maService).post(eq(WxOpenMaService.API_SUBMIT_AUDIT), anyString());
 
@@ -145,11 +147,23 @@ public class WxOpenAudit2Batch1CodeDomainTest {
     assertEquals(maService.setWebViewDomainDirectlyInfo("set", Collections.singletonList("https://wv2.com"))
       .getWebviewdomainList().get(0), "https://wv2.com");
 
+    assertTrue(maService.isSensitiveRequest(WxOpenMaService.API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE));
+    assertTrue(maService.isSensitiveRequest(WxOpenMaService.API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE + "?access_token=t"));
     doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"file_name\":\"verify.txt\",\"file_content\":\"secret-verify-content\"}")
       .when(maService).post(eq(WxOpenMaService.API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE), eq("{}"));
     WxOpenMaDomainConfirmFileResult confirmFile = maService.getWebviewDomainConfirmFile();
     assertEquals(confirmFile.getFileName(), "verify.txt");
     assertFalse(confirmFile.toString().contains("secret-verify-content"));
+
+    doThrow(new WxErrorException(new WxError(61095, "leak secret-verify-content")))
+      .when(maService).post(eq(WxOpenMaService.API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE), eq("{}"));
+    try {
+      maService.getWebviewDomainConfirmFile();
+      fail("预期 getWebviewDomainConfirmFile 抛出脱敏异常");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 61095);
+      assertFalse(e.getMessage().contains("secret-verify-content"));
+    }
 
     doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"prefetch_dns_domain\":[{\"url\":\"d1.com\",\"status\":0}],\"size_limit\":5}")
       .when(maService).get(WxOpenMaService.API_GET_PREFETCH_DOMAIN, null);

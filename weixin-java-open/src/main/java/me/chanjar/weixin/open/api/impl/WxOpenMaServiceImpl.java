@@ -198,8 +198,7 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenMaDomainConfirmFileResult getWebviewDomainConfirmFile() throws WxErrorException {
-    String responseContent = post(API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE, "{}");
-    return WxOpenMaDomainConfirmFileResult.fromJson(responseContent);
+    return postSensitive(API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE, new JsonObject(), WxOpenMaDomainConfirmFileResult.class);
   }
 
   @Override
@@ -711,6 +710,8 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || API_GET_TESTERLIST.equals(uri) || uri.startsWith(API_GET_TESTERLIST + "?")
       || API_UNBIND_TESTER.equals(uri) || uri.startsWith(API_UNBIND_TESTER + "?")
       || API_QRCODE_JUMP_DOWNLOAD.equals(uri) || uri.startsWith(API_QRCODE_JUMP_DOWNLOAD + "?")
+      || API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE.equals(uri)
+      || uri.startsWith(API_GET_WEBVIEW_DOMAIN_CONFIRM_FILE + "?")
       || WxOpenMaPrivacyService.OPEN_SET_PRIVACY_SETTING.equals(uri)
       || uri.startsWith(WxOpenMaPrivacyService.OPEN_SET_PRIVACY_SETTING + "?")
       || WxOpenMaPrivacyService.OPEN_GET_PRIVACY_SETTING.equals(uri)
