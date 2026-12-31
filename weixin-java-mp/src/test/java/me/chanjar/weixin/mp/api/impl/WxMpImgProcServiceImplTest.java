@@ -160,7 +160,7 @@ public class WxMpImgProcServiceImplTest {
         "        \"h\": 900\n" +
         "    }\n" +
         "}";
-      when(wxService.get(anyString(), nullable(String.class))).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxImgProcService wxMpImgProcService = new WxMpImgProcServiceImpl(wxService);
       final WxImgProcQrCodeResult result = wxMpImgProcService.qrCode("abc");
       assertThat(result).isNotNull();
@@ -174,7 +174,7 @@ public class WxMpImgProcServiceImplTest {
         "    \"errmsg\": \"ok\", \n" +
         "    \"media_id\": \"6WXsIXkG7lXuDLspD9xfm5dsvHzb0EFl0li6ySxi92ap8Vl3zZoD9DpOyNudeJGB\"\n" +
         "}";
-      when(wxService.get(anyString(), nullable(String.class))).thenReturn(returnJson);
+      when(wxService.post(anyString(), nullable(String.class))).thenReturn(returnJson);
       final WxImgProcService wxMpImgProcService = new WxMpImgProcServiceImpl(wxService);
       final WxImgProcSuperResolutionResult result = wxMpImgProcService.superResolution("abc");
       assertThat(result).isNotNull();

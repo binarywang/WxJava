@@ -5,12 +5,12 @@ import me.chanjar.weixin.common.service.WxOcrService;
 import me.chanjar.weixin.common.bean.ocr.*;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.requestexecuter.ocr.OcrDiscernRequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
+import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Ocr.*;
 
@@ -26,141 +26,100 @@ public class WxMpOcrServiceImpl implements WxOcrService {
 
   @Override
   public WxOcrIdCardResult idCard(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(IDCARD.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrIdCardResult.fromJson(result);
+    return WxOcrIdCardResult.fromJson(this.postOcrUrl(IDCARD, imgUrl));
   }
 
   @Override
   public WxOcrIdCardResult idCard(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILEIDCARD.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrIdCardResult.fromJson(result);
+    return WxOcrIdCardResult.fromJson(this.executeOcrFile(FILEIDCARD, imgFile));
   }
 
   @Override
   public WxOcrBankCardResult bankCard(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(BANK_CARD.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrBankCardResult.fromJson(result);
+    return WxOcrBankCardResult.fromJson(this.postOcrUrl(BANK_CARD, imgUrl));
   }
 
   @Override
   public WxOcrBankCardResult bankCard(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_BANK_CARD.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrBankCardResult.fromJson(result);
+    return WxOcrBankCardResult.fromJson(this.executeOcrFile(FILE_BANK_CARD, imgFile));
   }
 
   @Override
   public WxOcrDrivingResult driving(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(DRIVING.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrDrivingResult.fromJson(result);
+    return WxOcrDrivingResult.fromJson(this.postOcrUrl(DRIVING, imgUrl));
   }
 
   @Override
   public WxOcrDrivingResult driving(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_DRIVING.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrDrivingResult.fromJson(result);
+    return WxOcrDrivingResult.fromJson(this.executeOcrFile(FILE_DRIVING, imgFile));
   }
 
   @Override
   public WxOcrDrivingLicenseResult drivingLicense(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(DRIVING_LICENSE.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrDrivingLicenseResult.fromJson(result);
+    return WxOcrDrivingLicenseResult.fromJson(this.postOcrUrl(DRIVING_LICENSE, imgUrl));
   }
 
   @Override
   public WxOcrDrivingLicenseResult drivingLicense(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_DRIVING_LICENSE.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrDrivingLicenseResult.fromJson(result);
+    return WxOcrDrivingLicenseResult.fromJson(this.executeOcrFile(FILE_DRIVING_LICENSE, imgFile));
   }
 
   @Override
   public WxOcrBizLicenseResult bizLicense(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(BIZ_LICENSE.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrBizLicenseResult.fromJson(result);
+    return WxOcrBizLicenseResult.fromJson(this.postOcrUrl(BIZ_LICENSE, imgUrl));
   }
 
   @Override
   public WxOcrBizLicenseResult bizLicense(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_BIZ_LICENSE.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrBizLicenseResult.fromJson(result);
+    return WxOcrBizLicenseResult.fromJson(this.executeOcrFile(FILE_BIZ_LICENSE, imgFile));
   }
 
   @Override
   public WxOcrCommResult comm(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(COMM.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrCommResult.fromJson(result);
+    return WxOcrCommResult.fromJson(this.postOcrUrl(COMM, imgUrl));
   }
 
   @Override
   public WxOcrCommResult comm(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_COMM.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrCommResult.fromJson(result);
+    return WxOcrCommResult.fromJson(this.executeOcrFile(FILE_COMM, imgFile));
   }
 
   @Override
   public WxOcrMenuResult menu(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      // ignore cannot happen
-    }
-
-    final String result = this.mainService.post(String.format(MENU.getUrl(this.mainService.getWxMpConfigStorage()),
-      imgUrl), (String) null);
-    return WxOcrMenuResult.fromJson(result);
+    return WxOcrMenuResult.fromJson(this.postOcrUrl(MENU, imgUrl));
   }
 
   @Override
   public WxOcrMenuResult menu(File imgFile) throws WxErrorException {
-    String result = this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
-      FILE_MENU.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
-    return WxOcrMenuResult.fromJson(result);
+    return WxOcrMenuResult.fromJson(this.executeOcrFile(FILE_MENU, imgFile));
+  }
+
+  private String postOcrUrl(WxMpApiUrl apiUrl, String imgUrl) throws WxErrorException {
+    if (StringUtils.isBlank(imgUrl)) {
+      throw new IllegalArgumentException("imgUrl 不能为空");
+    }
+    try {
+      String url = String.format(apiUrl.getUrl(this.mainService.getWxMpConfigStorage()),
+        SensitiveRequestUtils.encodeQueryValue(imgUrl));
+      return this.mainService.post(url, (String) null);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String executeOcrFile(WxMpApiUrl apiUrl, File imgFile) throws WxErrorException {
+    if (imgFile == null || !imgFile.isFile()) {
+      throw new IllegalArgumentException("待识别图片文件不能为空");
+    }
+    try {
+      return this.mainService.execute(OcrDiscernRequestExecutor.create(this.mainService.getRequestHttp()),
+        apiUrl.getUrl(this.mainService.getWxMpConfigStorage()), imgFile);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

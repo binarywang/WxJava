@@ -46,9 +46,7 @@ public class MpHttpRequestExecutorFactoryTest {
       "MediaImgUpload" + imageSuffix + "RequestExecutor");
     assertEquals(QrCodeRequestExecutor.create(requestHttp).getClass().getSimpleName(),
       "QrCode" + suffix + "RequestExecutor");
-    if (type == HttpClientType.APACHE_HTTP || type == HttpClientType.HTTP_COMPONENTS) {
-      assertEquals(VoiceUploadRequestExecutor.create(requestHttp).getClass().getSimpleName(),
-        "VoiceUpload" + suffix + "RequestExecutor");
-    }
+    assertEquals(VoiceUploadRequestExecutor.create(requestHttp).getClass().getSimpleName(),
+      "VoiceUpload" + suffix + "RequestExecutor");
   }
 }

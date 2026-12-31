@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonSerializationContext;
 import com.google.gson.JsonSerializer;
 import me.chanjar.weixin.mp.bean.subscribe.WxMpSubscribeMessage;
+import org.apache.commons.lang3.StringUtils;
 
 import java.lang.reflect.Type;
 
@@ -26,6 +27,12 @@ public class WxMpSubscribeMessageGsonAdapter implements JsonSerializer<WxMpSubsc
 
     if (message.getPage() != null) {
       messageJson.addProperty("page", message.getPage());
+    }
+    if (StringUtils.isNotBlank(message.getMiniprogramState())) {
+      messageJson.addProperty("miniprogram_state", message.getMiniprogramState());
+    }
+    if (StringUtils.isNotBlank(message.getLang())) {
+      messageJson.addProperty("lang", message.getLang());
     }
 
     final WxMpSubscribeMessage.MiniProgram miniProgram = message.getMiniProgram();

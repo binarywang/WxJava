@@ -7,6 +7,7 @@ import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpTemplateMsgService;
@@ -14,6 +15,7 @@ import me.chanjar.weixin.mp.bean.template.WxMpBlockedTemplateResult;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplate;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateIndustry;
 import me.chanjar.weixin.mp.bean.template.WxMpTemplateMessage;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.Collections;
 import java.util.List;
@@ -34,12 +36,21 @@ public class WxMpTemplateMsgServiceImpl implements WxMpTemplateMsgService {
 
   @Override
   public String sendTemplateMsg(WxMpTemplateMessage templateMessage) throws WxErrorException {
-    String responseContent = this.wxMpService.post(MESSAGE_TEMPLATE_SEND, templateMessage.toJson());
-    final JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() == 0) {
-      return jsonObject.get("msgid").getAsString();
+    if (templateMessage == null || StringUtils.isAnyBlank(templateMessage.getToUser(), templateMessage.getTemplateId())) {
+      throw new IllegalArgumentException("模板消息接收者 touser 与 templateId 不能为空");
     }
-    throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
+    try {
+      String responseContent = this.wxMpService.post(MESSAGE_TEMPLATE_SEND, templateMessage.toJson());
+      final JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() == 0) {
+        return jsonObject.get("msgid").getAsString();
+      }
+      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -66,10 +77,15 @@ public class WxMpTemplateMsgServiceImpl implements WxMpTemplateMsgService {
 
   @Override
   public String addTemplate(String shortTemplateId, List<String> keywordNameList) throws WxErrorException {
+    if (StringUtils.isBlank(shortTemplateId)) {
+      throw new IllegalArgumentException("template_id_short 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
 
     JsonArray jsonArray = new JsonArray();
-    keywordNameList.forEach(jsonArray::add);
+    if (keywordNameList != null) {
+      keywordNameList.forEach(jsonArray::add);
+    }
 
     jsonObject.addProperty("template_id_short", shortTemplateId);
     jsonObject.add("keyword_name_list", jsonArray);
@@ -90,6 +106,9 @@ public class WxMpTemplateMsgServiceImpl implements WxMpTemplateMsgService {
 
   @Override
   public boolean delPrivateTemplate(String templateId) throws WxErrorException {
+    if (StringUtils.isBlank(templateId)) {
+      throw new IllegalArgumentException("template_id 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("template_id", templateId);
     String responseContent = this.wxMpService.post(TEMPLATE_DEL_PRIVATE_TEMPLATE, jsonObject.toString());
@@ -104,11 +123,20 @@ public class WxMpTemplateMsgServiceImpl implements WxMpTemplateMsgService {
   @Override
   public WxMpBlockedTemplateResult queryBlockedTemplateMessages(String templateMessageId, long largestId, int limit)
       throws WxErrorException {
+    if (StringUtils.isBlank(templateMessageId)) {
+      throw new IllegalArgumentException("tmpl_msg_id 不能为空");
+    }
     JsonObject body = new JsonObject();
     body.addProperty("tmpl_msg_id", templateMessageId);
     body.addProperty("largest_id", largestId);
     body.addProperty("limit", limit);
-    String response = wxMpService.post(QUERY_BLOCKED_TEMPLATE_MESSAGES, body.toString());
-    return WxMpGsonBuilder.create().fromJson(response, WxMpBlockedTemplateResult.class);
+    try {
+      String response = wxMpService.post(QUERY_BLOCKED_TEMPLATE_MESSAGES, body.toString());
+      return WxMpGsonBuilder.create().fromJson(response, WxMpBlockedTemplateResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

@@ -3,7 +3,11 @@ package me.chanjar.weixin.mp.bean.subscribe;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -13,11 +17,15 @@ import java.util.Map;
  * @author Mklaus
  * created on  2018-01-22 下午12:18
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"toUser", "contentValue", "dataMap"})
 @NoArgsConstructor
 @Builder
 @AllArgsConstructor
 public class WxMpSubscribeMessage implements Serializable {
+  private static final long serialVersionUID = 1L;
 
   /**
    * 接收者openid.
@@ -74,6 +82,25 @@ public class WxMpSubscribeMessage implements Serializable {
    * 订阅通知消息专用
    */
   private Map<String, String> dataMap;
+
+  /**
+   * 跳转小程序类型：developer为开发版；trial为体验版；formal为正式版；默认为正式版.
+   */
+  private String miniprogramState;
+
+  /**
+   * 进入小程序查看的语言类型：zh_CN / en_US / zh_HK / zh_TW，默认为 zh_CN.
+   */
+  private String lang;
+
+  /**
+   * 保留原 10 参全参构造器，确保向后兼容.
+   */
+  public WxMpSubscribeMessage(String toUser, String templateId, String url, MiniProgram miniProgram,
+                              String scene, String title, String contentValue, String contentColor,
+                              String page, Map<String, String> dataMap) {
+    this(toUser, templateId, url, miniProgram, scene, title, contentValue, contentColor, page, dataMap, null, null);
+  }
 
   public String toJson() {
     return WxMpGsonBuilder.create().toJson(this);

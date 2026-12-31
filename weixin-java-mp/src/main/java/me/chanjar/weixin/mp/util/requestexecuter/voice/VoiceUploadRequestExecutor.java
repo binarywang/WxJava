@@ -1,11 +1,15 @@
 package me.chanjar.weixin.mp.util.requestexecuter.voice;
 
+import jodd.http.HttpConnectionProvider;
+import jodd.http.ProxyInfo;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.HttpClientAvailability;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.ResponseHandler;
+import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
+import okhttp3.OkHttpClient;
 
 import java.io.File;
 import java.io.IOException;
@@ -41,6 +45,16 @@ public abstract class VoiceUploadRequestExecutor<H, P> implements RequestExecuto
         }
         return new VoiceUploadHttpComponentsRequestExecutor(
           (RequestHttp<org.apache.hc.client5.http.impl.classic.CloseableHttpClient, org.apache.hc.core5.http.HttpHost>) requestHttp);
+      case JODD_HTTP:
+        if (!HttpClientAvailability.JODD) {
+          throw new NoClassDefFoundError("jodd.http.HttpConnectionProvider");
+        }
+        return new VoiceUploadJoddHttpRequestExecutor((RequestHttp<HttpConnectionProvider, ProxyInfo>) requestHttp);
+      case OK_HTTP:
+        if (!HttpClientAvailability.OKHTTP) {
+          throw new NoClassDefFoundError("okhttp3.OkHttpClient");
+        }
+        return new VoiceUploadOkhttpRequestExecutor((RequestHttp<OkHttpClient, OkHttpProxyInfo>) requestHttp);
       default:
         throw new IllegalArgumentException("不支持的http执行器类型：" + requestHttp.getRequestType());
     }
