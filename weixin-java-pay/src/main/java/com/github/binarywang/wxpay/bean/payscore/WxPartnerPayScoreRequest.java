@@ -2,15 +2,23 @@ package com.github.binarywang.wxpay.bean.payscore;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import lombok.experimental.SuperBuilder;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
-
-@Data
+/**
+ * 微信支付分请求参数（普通服务商）
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4013138534">服务商创建支付分订单</a>
+ */
+@Getter
+@Setter
+@ToString(callSuper = true, exclude = {"subOpenid", "subMchid"})
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor

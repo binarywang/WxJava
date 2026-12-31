@@ -15,6 +15,7 @@ import com.google.common.base.Strings;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.client.utils.URIBuilder;
@@ -38,37 +39,39 @@ public class PayScoreServiceImpl implements PayScoreService {
 
   @Override
   public WxPayScoreResult permissions(WxPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     WxPayConfig config = this.payService.getConfig();
     String url = this.payService.getPayBaseUrl() + "/v3/payscore/permissions";
-    if(Strings.isNullOrEmpty(request.getAppid())){
-      request.setAppid(config.getAppId());
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (Strings.isNullOrEmpty(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if(Strings.isNullOrEmpty(request.getServiceId())){
-      request.setServiceId(config.getServiceId());
+    if (Strings.isNullOrEmpty(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    if(Strings.isNullOrEmpty(request.getNotifyUrl())){
+    if (Strings.isNullOrEmpty(payload.getNotifyUrl())) {
       String permissionNotifyUrl = config.getPayScorePermissionNotifyUrl();
       if (StringUtils.isBlank(permissionNotifyUrl)) {
         throw new WxPayException("授权回调地址未配置");
       }
-      request.setNotifyUrl(permissionNotifyUrl);
+      payload.setNotifyUrl(permissionNotifyUrl);
     }
-    String authorizationCode = request.getAuthorizationCode();
+    String authorizationCode = payload.getAuthorizationCode();
     if (StringUtils.isBlank(authorizationCode)) {
       throw new WxPayException("authorizationCode不允许为空");
     }
-    String result = this.payService.postV3(url, request.toJson());
+    String result = this.payService.postV3(url, payload.toJson());
     return WxPayScoreResult.fromJson(result);
-
   }
 
   @Override
   public WxPayScoreResult permissionsQueryByAuthorizationCode(String authorizationCode) throws WxPayException {
     WxPayConfig config = this.payService.getConfig();
-    if (StringUtils.isBlank(authorizationCode)) {
-      throw new WxPayException("authorizationCode不允许为空");
-    }
-    String url = String.format("%s/v3/payscore/permissions/authorization-code/%s", this.payService.getPayBaseUrl(), authorizationCode);
+    validatePathSegment(authorizationCode, "authorizationCode");
+    String url = String.format("%s/v3/payscore/permissions/authorization-code/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(authorizationCode));
     URIBuilder uriBuilder;
     try {
       uriBuilder = new URIBuilder(url);
@@ -76,38 +79,36 @@ public class PayScoreServiceImpl implements PayScoreService {
       throw new WxPayException("未知异常！", e);
     }
 
-    uriBuilder.setParameter("service_id", config.getServiceId());
+    if (StringUtils.isNotBlank(config.getServiceId())) {
+      uriBuilder.setParameter("service_id", config.getServiceId());
+    }
     try {
       String result = payService.getV3(uriBuilder.build().toString());
       return WxPayScoreResult.fromJson(result);
     } catch (URISyntaxException e) {
       throw new WxPayException("未知异常！", e);
     }
-
   }
 
   @Override
   public WxPayScoreResult permissionsTerminateByAuthorizationCode(String authorizationCode, String reason) throws WxPayException {
     WxPayConfig config = this.payService.getConfig();
-    if (StringUtils.isBlank(authorizationCode)) {
-      throw new WxPayException("authorizationCode不允许为空");
-    }
-    String url = String.format("%s/v3/payscore/permissions/authorization-code/%s/terminate", this.payService.getPayBaseUrl(), authorizationCode);
+    validatePathSegment(authorizationCode, "authorizationCode");
+    String url = String.format("%s/v3/payscore/permissions/authorization-code/%s/terminate",
+      this.payService.getPayBaseUrl(), encodePathSegment(authorizationCode));
     Map<String, Object> map = new HashMap<>(4);
     map.put("service_id", config.getServiceId());
     map.put("reason", reason);
     String result = payService.postV3(url, WxGsonBuilder.create().toJson(map));
     return WxPayScoreResult.fromJson(result);
-
   }
 
   @Override
   public WxPayScoreResult permissionsQueryByOpenId(String openId) throws WxPayException {
     WxPayConfig config = this.payService.getConfig();
-    if (StringUtils.isBlank(openId)) {
-      throw new WxPayException("openId不允许为空");
-    }
-    String url = String.format("%s/v3/payscore/permissions/openid/%s", this.payService.getPayBaseUrl(), openId);
+    validatePathSegment(openId, "openId");
+    String url = String.format("%s/v3/payscore/permissions/openid/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(openId));
     URIBuilder uriBuilder;
     try {
       uriBuilder = new URIBuilder(url);
@@ -115,48 +116,53 @@ public class PayScoreServiceImpl implements PayScoreService {
       throw new WxPayException("未知异常！", e);
     }
 
-    uriBuilder.setParameter("appid", config.getAppId());
-    uriBuilder.setParameter("service_id", config.getServiceId());
+    if (StringUtils.isNotBlank(config.getAppId())) {
+      uriBuilder.setParameter("appid", config.getAppId());
+    }
+    if (StringUtils.isNotBlank(config.getServiceId())) {
+      uriBuilder.setParameter("service_id", config.getServiceId());
+    }
     try {
       String result = payService.getV3(uriBuilder.build().toString());
       return WxPayScoreResult.fromJson(result);
     } catch (URISyntaxException e) {
       throw new WxPayException("未知异常！", e);
     }
-
   }
 
   @Override
   public WxPayScoreResult permissionsTerminateByOpenId(String openId, String reason) throws WxPayException {
     WxPayConfig config = this.payService.getConfig();
-    if (StringUtils.isBlank(openId)) {
-      throw new WxPayException("openId不允许为空");
-    }
-    String url = String.format("%s/v3/payscore/permissions/openid/%s/terminate", this.payService.getPayBaseUrl(), openId);
+    validatePathSegment(openId, "openId");
+    String url = String.format("%s/v3/payscore/permissions/openid/%s/terminate",
+      this.payService.getPayBaseUrl(), encodePathSegment(openId));
     Map<String, Object> map = new HashMap<>(4);
     map.put("service_id", config.getServiceId());
     map.put("appid", config.getAppId());
     map.put("reason", reason);
     String result = payService.postV3(url, WxGsonBuilder.create().toJson(map));
     return WxPayScoreResult.fromJson(result);
-
   }
 
   @Override
   public WxPayScoreResult createServiceOrder(WxPayScoreRequest request) throws WxPayException {
-    boolean needUserConfirm = request.getNeedUserConfirm();
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
+    boolean needUserConfirm = Boolean.TRUE.equals(request.getNeedUserConfirm());
     WxPayConfig config = this.payService.getConfig();
     String url = this.payService.getPayBaseUrl() + "/v3/payscore/serviceorder";
-    if(Strings.isNullOrEmpty(request.getAppid())){
-      request.setAppid(config.getAppId());
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (Strings.isNullOrEmpty(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if(Strings.isNullOrEmpty(request.getServiceId())){
-      request.setServiceId(config.getServiceId());
+    if (Strings.isNullOrEmpty(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    if(Strings.isNullOrEmpty(request.getNotifyUrl())){
-      request.setNotifyUrl(config.getPayScoreNotifyUrl());
+    if (Strings.isNullOrEmpty(payload.getNotifyUrl())) {
+      payload.setNotifyUrl(config.getPayScoreNotifyUrl());
     }
-    String result = this.payService.postV3(url, request.toJson());
+    String result = this.payService.postV3(url, payload.toJson());
     WxPayScoreResult wxPayScoreCreateResult = WxPayScoreResult.fromJson(result);
 
     //补充算一下签名给小程序跳转用
@@ -166,8 +172,8 @@ public class PayScoreServiceImpl implements PayScoreService {
     if (needUserConfirm) {
       signMap.put("package", wxPayScoreCreateResult.getPackageX());
     } else {
-      signMap.put("service_id", config.getServiceId());
-      signMap.put("out_order_no", request.getOutOrderNo());
+      signMap.put("service_id", payload.getServiceId());
+      signMap.put("out_order_no", payload.getOutOrderNo());
     }
     signMap.put("timestamp", currentTimeMillis);
     signMap.put("nonce_str", currentTimeMillis);
@@ -180,18 +186,22 @@ public class PayScoreServiceImpl implements PayScoreService {
 
   @Override
   public WxPayScoreResult directCompleteService(WxPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     WxPayConfig config = this.payService.getConfig();
-    if (StringUtils.isBlank(request.getAppid())) {
-      request.setAppid(config.getAppId());
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (StringUtils.isBlank(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if (StringUtils.isBlank(request.getServiceId())) {
-      request.setServiceId(config.getServiceId());
+    if (StringUtils.isBlank(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    if (request.getTotalAmount() != null && request.getTotalAmount() > 0 && StringUtils.isBlank(request.getNotifyUrl())) {
-      request.setNotifyUrl(config.getPayScoreNotifyUrl());
+    if (payload.getTotalAmount() != null && payload.getTotalAmount() > 0 && StringUtils.isBlank(payload.getNotifyUrl())) {
+      payload.setNotifyUrl(config.getPayScoreNotifyUrl());
     }
     String url = this.payService.getPayBaseUrl() + "/v3/payscore/serviceorder/direct-complete";
-    return WxPayScoreResult.fromJson(this.payService.postV3(url, request.toJson()));
+    return WxPayScoreResult.fromJson(this.payService.postV3(url, payload.toJson()));
   }
 
   @Override
@@ -215,21 +225,26 @@ public class PayScoreServiceImpl implements PayScoreService {
     if (StringUtils.isNotEmpty(queryId)) {
       uriBuilder.setParameter("query_id", queryId);
     }
-    uriBuilder.setParameter("service_id", config.getServiceId());
-    uriBuilder.setParameter("appid", config.getAppId());
+    if (StringUtils.isNotBlank(config.getServiceId())) {
+      uriBuilder.setParameter("service_id", config.getServiceId());
+    }
+    if (StringUtils.isNotBlank(config.getAppId())) {
+      uriBuilder.setParameter("appid", config.getAppId());
+    }
     try {
       String result = payService.getV3(uriBuilder.build().toString());
       return WxPayScoreResult.fromJson(result);
     } catch (URISyntaxException e) {
       throw new WxPayException("未知异常！", e);
     }
-
   }
 
   @Override
   public WxPayScoreResult cancelServiceOrder(String outOrderNo, String reason) throws WxPayException {
+    validatePathSegment(outOrderNo, "outOrderNo");
     WxPayConfig config = this.payService.getConfig();
-    String url = String.format("%s/v3/payscore/serviceorder/%s/cancel", this.payService.getPayBaseUrl(), outOrderNo);
+    String url = String.format("%s/v3/payscore/serviceorder/%s/cancel",
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo));
     Map<String, Object> map = new HashMap<>(4);
     map.put("appid", config.getAppId());
     map.put("service_id", config.getServiceId());
@@ -240,40 +255,54 @@ public class PayScoreServiceImpl implements PayScoreService {
 
   @Override
   public WxPayScoreResult modifyServiceOrder(WxPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     WxPayConfig config = this.payService.getConfig();
     String outOrderNo = request.getOutOrderNo();
-    String url = String.format("%s/v3/payscore/serviceorder/%s/modify", this.payService.getPayBaseUrl(), outOrderNo);
-    if(Strings.isNullOrEmpty(request.getAppid())){
-      request.setAppid(config.getAppId());
+    validatePathSegment(outOrderNo, "outOrderNo");
+    String url = String.format("%s/v3/payscore/serviceorder/%s/modify",
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo));
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (Strings.isNullOrEmpty(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if(Strings.isNullOrEmpty(request.getServiceId())){
-      request.setServiceId(config.getServiceId());
+    if (Strings.isNullOrEmpty(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    request.setOutOrderNo(null);
-    String result = payService.postV3(url, request.toJson());
+    payload.setOutOrderNo(null);
+    String result = payService.postV3(url, payload.toJson());
     return WxPayScoreResult.fromJson(result);
   }
 
   @Override
   public WxPayScoreResult completeServiceOrder(WxPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     WxPayConfig config = this.payService.getConfig();
     String outOrderNo = request.getOutOrderNo();
-    String url = String.format("%s/v3/payscore/serviceorder/%s/complete", this.payService.getPayBaseUrl(), outOrderNo);
-    if(Strings.isNullOrEmpty(request.getAppid())){
-      request.setAppid(config.getAppId());
+    validatePathSegment(outOrderNo, "outOrderNo");
+    String url = String.format("%s/v3/payscore/serviceorder/%s/complete",
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo));
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (Strings.isNullOrEmpty(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if(Strings.isNullOrEmpty(request.getServiceId())){
-      request.setServiceId(config.getServiceId());
+    if (Strings.isNullOrEmpty(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    request.setOutOrderNo(null);
-    String result = payService.postV3(url, request.toJson());
+    payload.setOutOrderNo(null);
+    String result = payService.postV3(url, payload.toJson());
     return WxPayScoreResult.fromJson(result);
   }
 
   @Override
   public WxPayScoreResult payServiceOrder(String outOrderNo) throws WxPayException {
+    validatePathSegment(outOrderNo, "outOrderNo");
     WxPayConfig config = this.payService.getConfig();
-    String url = String.format("%s/v3/payscore/serviceorder/%s/pay", this.payService.getPayBaseUrl(), outOrderNo);
+    String url = String.format("%s/v3/payscore/serviceorder/%s/pay",
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo));
     Map<String, Object> map = new HashMap<>(2);
     map.put("appid", config.getAppId());
     map.put("service_id", config.getServiceId());
@@ -283,17 +312,23 @@ public class PayScoreServiceImpl implements PayScoreService {
 
   @Override
   public WxPayScoreResult syncServiceOrder(WxPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     WxPayConfig config = this.payService.getConfig();
     String outOrderNo = request.getOutOrderNo();
-    String url = String.format("%s/v3/payscore/serviceorder/%s/sync", this.payService.getPayBaseUrl(), outOrderNo);
-    if(Strings.isNullOrEmpty(request.getAppid())){
-      request.setAppid(config.getAppId());
+    validatePathSegment(outOrderNo, "outOrderNo");
+    String url = String.format("%s/v3/payscore/serviceorder/%s/sync",
+      this.payService.getPayBaseUrl(), encodePathSegment(outOrderNo));
+    WxPayScoreRequest payload = GSON.fromJson(request.toJson(), WxPayScoreRequest.class);
+    if (Strings.isNullOrEmpty(payload.getAppid())) {
+      payload.setAppid(config.getAppId());
     }
-    if(Strings.isNullOrEmpty(request.getServiceId())){
-      request.setServiceId(config.getServiceId());
+    if (Strings.isNullOrEmpty(payload.getServiceId())) {
+      payload.setServiceId(config.getServiceId());
     }
-    request.setOutOrderNo(null);
-    String result = payService.postV3(url, request.toJson());
+    payload.setOutOrderNo(null);
+    String result = payService.postV3(url, payload.toJson());
     return WxPayScoreResult.fromJson(result);
   }
 
@@ -335,6 +370,16 @@ public class PayScoreServiceImpl implements PayScoreService {
     } catch (GeneralSecurityException | IOException e) {
       throw new WxPayException("解析报文异常！", e);
     }
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    return SensitiveRequestUtils.encodeQueryValue(value).replace("+", "%20");
   }
 
 }

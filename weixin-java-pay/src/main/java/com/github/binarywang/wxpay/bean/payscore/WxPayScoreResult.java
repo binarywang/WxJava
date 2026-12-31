@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.payscore;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
 import java.io.Serializable;
@@ -10,11 +13,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
+ * 微信支付分响应结果（直连商户）
+ *
  * @author doger.wang
  * created on  2020/5/12 17:05
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012587902">查询支付分订单</a>
  */
 @NoArgsConstructor
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "mchid", "applyPermissionsToken", "authorizationCode", "packageX", "payScoreSignInfo"})
 public class WxPayScoreResult implements Serializable {
   private static final long serialVersionUID = 8809250065540275770L;
 
@@ -130,7 +139,10 @@ public class WxPayScoreResult implements Serializable {
   /**
    * 收款信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Collection implements Serializable {
     private static final long serialVersionUID = 2279516555276133086L;

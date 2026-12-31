@@ -2,8 +2,11 @@ package com.github.binarywang.wxpay.bean.payscore;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import lombok.experimental.SuperBuilder;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
@@ -12,10 +15,16 @@ import java.io.Serializable;
 import java.util.List;
 
 /**
+ * 微信支付分请求参数（直连商户）
+ *
  * @author doger.wang
  * created on  2020/5/12 16:36
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012587900">创建支付分订单</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid"})
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor

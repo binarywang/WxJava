@@ -4,8 +4,11 @@ import java.io.Serializable;
 
 import com.google.gson.annotations.SerializedName;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 授权/解除授权服务回调通知结果
@@ -13,7 +16,10 @@ import lombok.NoArgsConstructor;
  *   文档地址：https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/payscore/chapter4_4.shtml
  * </pre>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "mchid", "authorizationCode"})
 @NoArgsConstructor
 public class UserAuthorizationStatusNotifyResult implements Serializable {
 
