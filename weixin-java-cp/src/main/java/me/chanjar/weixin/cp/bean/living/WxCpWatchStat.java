@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.living;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -14,7 +15,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "statInfo")
 public class WxCpWatchStat implements Serializable {
   private static final long serialVersionUID = -5028321625140879571L;
 
@@ -47,6 +51,8 @@ public class WxCpWatchStat implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userid", "invitorUserid", "invitorExternalUserid"})
   public static class User implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -61,6 +67,12 @@ public class WxCpWatchStat implements Serializable {
     @SerializedName("is_mic")
     private Integer isMic;
 
+    @SerializedName("invitor_userid")
+    private String invitorUserid;
+
+    @SerializedName("invitor_external_userid")
+    private String invitorExternalUserid;
+
   }
 
   /**
@@ -68,6 +80,8 @@ public class WxCpWatchStat implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "externalUserid", "invitorUserid", "invitorExternalUserid"})
   public static class ExternalUser implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -85,6 +99,12 @@ public class WxCpWatchStat implements Serializable {
 
     @SerializedName("is_mic")
     private Integer isMic;
+
+    @SerializedName("invitor_userid")
+    private String invitorUserid;
+
+    @SerializedName("invitor_external_userid")
+    private String invitorExternalUserid;
 
   }
 

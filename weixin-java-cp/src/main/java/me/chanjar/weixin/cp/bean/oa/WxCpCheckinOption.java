@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -10,7 +13,10 @@ import java.io.Serializable;
  *
  * @author Element  created on  2019-04-06 13:22
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "group"})
 public class WxCpCheckinOption implements Serializable {
   private static final long serialVersionUID = -1964233697990417482L;
 

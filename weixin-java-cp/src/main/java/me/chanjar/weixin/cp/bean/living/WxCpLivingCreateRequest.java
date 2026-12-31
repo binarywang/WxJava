@@ -13,7 +13,10 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2021-12-23
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"anchorUserid", "description", "activityDetail"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

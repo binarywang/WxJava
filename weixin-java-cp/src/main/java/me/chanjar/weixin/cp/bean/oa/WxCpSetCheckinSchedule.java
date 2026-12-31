@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -9,7 +12,10 @@ import java.util.List;
 /**
  * The type Wx cp set checkin schedule.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "items")
 public class WxCpSetCheckinSchedule implements Serializable {
   private static final long serialVersionUID = -7106074373528367075L;
 
@@ -35,7 +41,10 @@ public class WxCpSetCheckinSchedule implements Serializable {
   /**
    * The type Item.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userid")
   public static class Item implements Serializable {
 
     private static final long serialVersionUID = -918057757709951513L;

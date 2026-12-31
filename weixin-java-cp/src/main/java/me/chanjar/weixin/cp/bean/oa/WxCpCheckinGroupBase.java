@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -12,7 +15,10 @@ import java.util.List;
  * @author zhongjun96
  * @since 2023/7/7
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"wifiMacInfos", "locInfos", "schedulelist"})
 public class WxCpCheckinGroupBase implements Serializable {
 
   private static final long serialVersionUID = -2763570465930237249L;
@@ -103,11 +109,44 @@ public class WxCpCheckinGroupBase implements Serializable {
   @SerializedName("schedulelist")
   private List<Schedule> schedulelist;
 
+  /**
+   * 是否开启审批打卡，若未返回则默认开启
+   */
+  @SerializedName("open_sp_checkin")
+  private Boolean openSpCheckin;
+
+  /**
+   * 补卡指定异常类型，按比特位设置
+   */
+  @SerializedName("buka_restriction")
+  private Long bukaRestriction;
+
+  /**
+   * 自由上下班规则的跨天时间，表示为距离0点的秒数
+   */
+  @SerializedName("span_day_time")
+  private Integer spanDayTime;
+
+  /**
+   * 自由上下班规则的工作时长（秒），-1表示不限制
+   */
+  @SerializedName("standard_work_duration")
+  private Integer standardWorkDuration;
+
+  /**
+   * 打卡交替方式，0-多组交替，1-单组交替，2-仅记录打卡时间和位置
+   */
+  @SerializedName("checkin_method_type")
+  private Integer checkinMethodType;
+
 
   /**
    * The type Checkin date.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class CheckinDate implements Serializable {
     private static final long serialVersionUID = -8560643656775167406L;
     /**
@@ -175,12 +214,50 @@ public class WxCpCheckinGroupBase implements Serializable {
      */
     @SerializedName("max_allow_arrive_late")
     private Integer maxAllowArriveLate;
+
+    /**
+     * 大小周配置（固定上下班规则时有效）
+     */
+    @SerializedName("biweekly")
+    private Biweekly biweekly;
+  }
+
+  /**
+   * 大小周配置
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class Biweekly implements Serializable {
+    private static final long serialVersionUID = 610382450112947881L;
+
+    /**
+     * 固定上下班规则时有效，是否开启大小周
+     */
+    @SerializedName("enable_weekday_recurrence")
+    private Boolean enableWeekdayRecurrence;
+
+    /**
+     * 以20240101周次为第1周，后续的奇数周次的工作日
+     */
+    @SerializedName("odd_workdays")
+    private List<Integer> oddWorkdays;
+
+    /**
+     * 以20240101周次为第1周，后续的偶数周次的工作日
+     */
+    @SerializedName("even_workdays")
+    private List<Integer> evenWorkdays;
   }
 
   /**
    * The type Checkin time.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class CheckinTime implements Serializable {
 
     private static final long serialVersionUID = -5507709858609705279L;
@@ -273,7 +350,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Spe workday.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class SpeWorkday implements Serializable {
 
     private static final long serialVersionUID = -4620710297258742666L;
@@ -299,7 +379,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Spe off day.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class SpeOffDay implements Serializable {
     private static final long serialVersionUID = 9214798931489490993L;
     /**
@@ -318,7 +401,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Wifi mac info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"wifiname", "wifimac"})
   public static class WifiMacInfo implements Serializable {
 
     private static final long serialVersionUID = 6742659716677227089L;
@@ -339,7 +425,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Loc info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"lat", "lng", "locTitle", "locDetail"})
   public static class LocInfo implements Serializable {
 
     private static final long serialVersionUID = -5591379191341944101L;
@@ -378,7 +467,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Schedule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class Schedule implements Serializable {
 
     private static final long serialVersionUID = -2461113644925307266L;
@@ -461,7 +553,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Time section.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class TimeSection implements Serializable {
     private static final long serialVersionUID = 7497252128339062724L;
 
@@ -512,13 +607,45 @@ public class WxCpCheckinGroupBase implements Serializable {
      */
     @SerializedName("allow_rest")
     private Boolean allowRest;
+
+    /**
+     * 多组休息时间，不包括最早的一组休息时间
+     */
+    @SerializedName("rest_times")
+    private List<RestTime> restTimes;
+  }
+
+  /**
+   * 多组休息时间条目
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class RestTime implements Serializable {
+    private static final long serialVersionUID = 7497252128339062725L;
+
+    /**
+     * 休息开始时间，距离0点的秒
+     */
+    @SerializedName("rest_begin_time")
+    private Integer restBeginTime;
+
+    /**
+     * 休息结束时间，距离0点的秒
+     */
+    @SerializedName("rest_end_time")
+    private Integer restEndTime;
   }
 
 
   /**
    * The type Late rule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class LateRule implements Serializable {
 
     private static final long serialVersionUID = 5604969713950037053L;
@@ -552,7 +679,10 @@ public class WxCpCheckinGroupBase implements Serializable {
   /**
    * The type Time rule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class TimeRule implements Serializable {
 
     private static final long serialVersionUID = 5680614050081598333L;

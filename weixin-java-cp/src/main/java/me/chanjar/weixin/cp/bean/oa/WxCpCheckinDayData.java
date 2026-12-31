@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -9,7 +12,10 @@ import java.util.List;
 /**
  * 企业微信打卡日报数据
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"baseInfo", "holidayInfos"})
 public class WxCpCheckinDayData implements Serializable {
 
   private static final long serialVersionUID = 5950483201268226746L;
@@ -23,7 +29,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Base info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "nameEx", "departsName", "acctId"})
   public static class BaseInfo implements Serializable {
 
 
@@ -73,7 +82,10 @@ public class WxCpCheckinDayData implements Serializable {
     /**
      * The type Rule info.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public class RuleInfo implements Serializable {
       private static final long serialVersionUID = -5512479811648914189L;
       /**
@@ -109,7 +121,10 @@ public class WxCpCheckinDayData implements Serializable {
       /**
        * The type Checkin time.
        */
-      @Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString
       public class CheckinTime implements Serializable {
         private static final long serialVersionUID = 1582835435812966332L;
         /**
@@ -142,7 +157,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Summary info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class SummaryInfo implements Serializable {
     private static final long serialVersionUID = 3428576099259666595L;
     /**
@@ -185,7 +203,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Holiday infos.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"spTitle", "spDescription"})
   public static class HolidayInfos implements Serializable {
     private static final long serialVersionUID = -6671577072585561527L;
     /**
@@ -203,7 +224,10 @@ public class WxCpCheckinDayData implements Serializable {
     /**
      * The type Sp title.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "data")
     public class SpTitle implements Serializable {
       private static final long serialVersionUID = 2148815417115384998L;
       /**
@@ -215,7 +239,10 @@ public class WxCpCheckinDayData implements Serializable {
       /**
        * The type Data.
        */
-      @lombok.Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString(exclude = "text")
       public class Data implements Serializable {
         private static final long serialVersionUID = -1672692024530543180L;
         /**
@@ -241,7 +268,10 @@ public class WxCpCheckinDayData implements Serializable {
     /**
      * The type Sp description.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "data")
     public class SpDescription implements Serializable {
 
       private static final long serialVersionUID = 77680581771933449L;
@@ -254,7 +284,10 @@ public class WxCpCheckinDayData implements Serializable {
       /**
        * The type Data.
        */
-      @lombok.Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString(exclude = "text")
       public class Data implements Serializable {
         private static final long serialVersionUID = 3555479101375365805L;
         /**
@@ -281,7 +314,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Exception infos.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class ExceptionInfos implements Serializable {
     private static final long serialVersionUID = -5987438373762518299L;
     /**
@@ -312,7 +348,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Ot info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtInfo implements Serializable {
     private static final long serialVersionUID = -6557759801572150175L;
     /**
@@ -343,7 +382,10 @@ public class WxCpCheckinDayData implements Serializable {
   /**
    * The type Sp item.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class SpItem implements Serializable {
     private static final long serialVersionUID = 2423158264958352024L;
     /**

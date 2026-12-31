@@ -539,7 +539,9 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/wedoc/")
       || uri.contains("/cgi-bin/wedrive/")
       || uri.contains("/cgi-bin/oa/calendar/")
-      || uri.contains("/cgi-bin/todo/");
+      || uri.contains("/cgi-bin/todo/")
+      || uri.contains("/cgi-bin/checkin/")
+      || uri.contains("/cgi-bin/living/");
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {

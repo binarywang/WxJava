@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -11,7 +14,13 @@ import java.util.List;
  *
  * @author Element  created on  2019-04-06 11:01
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {
+  "userId", "locationTitle", "locationDetail", "wifiName", "wifiMac",
+  "notes", "mediaIds", "lat", "lng", "deviceId"
+})
 public class WxCpCheckinData implements Serializable {
   private static final long serialVersionUID = 1915820330847799605L;
 

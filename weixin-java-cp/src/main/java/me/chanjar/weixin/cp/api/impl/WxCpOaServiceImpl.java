@@ -18,6 +18,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -51,7 +52,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinData> getCheckinData(Integer openCheckinDataType, @NonNull Date startTime,
                                               @NonNull Date endTime,
                                               List<String> userIdList) throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
       throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
     }
 
@@ -75,9 +76,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
     jsonObject.add("useridlist", jsonArray);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CHECKIN_DATA);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CHECKIN_DATA, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("checkindata") == null || tmpJson.get("checkindata").isJsonNull()
+      || !tmpJson.get("checkindata").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("checkindata"),
       new TypeToken<List<WxCpCheckinData>>() {
       }.getType()
@@ -86,7 +90,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   @Override
   public List<WxCpCheckinOption> getCheckinOption(@NonNull Date datetime, List<String> userIdList) throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
       throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
     }
 
@@ -99,9 +103,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     jsonObject.addProperty("datetime", datetime.getTime() / 1000L);
     jsonObject.add("useridlist", jsonArray);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CHECKIN_OPTION);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CHECKIN_OPTION, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("info") == null || tmpJson.get("info").isJsonNull()
+      || !tmpJson.get("info").isJsonArray()) {
+      return Collections.emptyList();
+    }
 
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("info"),
       new TypeToken<List<WxCpCheckinOption>>() {
@@ -112,9 +119,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   @Override
   public List<WxCpCropCheckinOption> getCropCheckinOption() throws WxErrorException {
     JsonObject jsonObject = new JsonObject();
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_CHECKIN_OPTION);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CORP_CHECKIN_OPTION, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("group") == null || tmpJson.get("group").isJsonNull()
+      || !tmpJson.get("group").isJsonArray()) {
+      return Collections.emptyList();
+    }
 
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("group"),
       new TypeToken<List<WxCpCropCheckinOption>>() {
@@ -339,7 +349,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinDayData> getCheckinDayData(@NonNull Date startTime, @NonNull Date endTime,
                                                     List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
       throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
     }
 
@@ -357,9 +367,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     }
     jsonObject.add("useridlist", jsonArray);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CHECKIN_DAY_DATA);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CHECKIN_DAY_DATA, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("datas") == null || tmpJson.get("datas").isJsonNull()
+      || !tmpJson.get("datas").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("datas"),
       new TypeToken<List<WxCpCheckinDayData>>() {
       }.getType()
@@ -370,7 +383,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinMonthData> getCheckinMonthData(@NonNull Date startTime, @NonNull Date endTime,
                                                         List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
       throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
     }
 
@@ -388,9 +401,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     }
     jsonObject.add("useridlist", jsonArray);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CHECKIN_MONTH_DATA);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CHECKIN_MONTH_DATA, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("datas") == null || tmpJson.get("datas").isJsonNull()
+      || !tmpJson.get("datas").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("datas"),
       new TypeToken<List<WxCpCheckinMonthData>>() {
       }.getType()
@@ -401,13 +417,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinSchedule> getCheckinScheduleList(@NonNull Date startTime, @NonNull Date endTime,
                                                           List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
       throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
     }
 
     long endTimestamp = endTime.getTime() / 1000L;
     long startTimestamp = startTime.getTime() / 1000L;
-
 
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonArray = new JsonArray();
@@ -420,9 +435,12 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     }
     jsonObject.add("useridlist", jsonArray);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CHECKIN_SCHEDULE_DATA);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_CHECKIN_SCHEDULE_DATA, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || tmpJson.get("schedule_list") == null || tmpJson.get("schedule_list").isJsonNull()
+      || !tmpJson.get("schedule_list").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("schedule_list"),
       new TypeToken<List<WxCpCheckinSchedule>>() {
       }.getType()
@@ -431,17 +449,23 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   @Override
   public void setCheckinScheduleList(WxCpSetCheckinSchedule wxCpSetCheckinSchedule) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(SET_CHECKIN_SCHEDULE_DATA);
-    this.mainService.post(url, WxCpGsonBuilder.create().toJson(wxCpSetCheckinSchedule));
+    if (wxCpSetCheckinSchedule == null || wxCpSetCheckinSchedule.getGroupId() == null
+      || wxCpSetCheckinSchedule.getYearmonth() == null
+      || wxCpSetCheckinSchedule.getItems() == null || wxCpSetCheckinSchedule.getItems().isEmpty()) {
+      throw new IllegalArgumentException("排班参数及groupid、yearmonth、items均不能为空");
+    }
+    postAndSanitize(SET_CHECKIN_SCHEDULE_DATA, WxCpGsonBuilder.create().toJson(wxCpSetCheckinSchedule));
   }
 
   @Override
   public void addCheckInUserFace(String userId, String userFace) throws WxErrorException {
+    if (StringUtils.isBlank(userId) || StringUtils.isBlank(userFace)) {
+      throw new IllegalArgumentException("userId 和 userFace 均不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("userid", userId);
     jsonObject.addProperty("userface", userFace);
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CHECK_IN_USER_FACE);
-    this.mainService.post(url, jsonObject.toString());
+    postAndSanitize(ADD_CHECK_IN_USER_FACE, jsonObject.toString());
   }
 
   private void validateCheckinOptionRequest(WxCpCheckinOptionRequest request, boolean requireGroupId) {

@@ -35,7 +35,7 @@ public interface WxCpOaService {
   /**
    * <pre>
    *  获取打卡数据
-   *  <a href="https://work.weixin.qq.com/api/doc#90000/90135/90262">文档地址</a>
+   *  <a href="https://developer.work.weixin.qq.com/document/path/90262">文档地址</a>
    * </pre>
    *
    * @param openCheckinDataType 打卡类型。1：上下班打卡；2：外出打卡；3：全部打卡
@@ -51,7 +51,7 @@ public interface WxCpOaService {
   /**
    * <pre>
    *   获取打卡规则
-   *  <a href="https://work.weixin.qq.com/api/doc#90000/90135/90263">文档地址</a>
+   *  <a href="https://developer.work.weixin.qq.com/document/path/90263">文档地址</a>
    * </pre>
    *
    * @param datetime   需要获取规则的当天日期
@@ -65,7 +65,7 @@ public interface WxCpOaService {
   /**
    * <pre>
    *   获取企业所有打卡规则
-   * <a href="https://work.weixin.qq.com/api/doc/90000/90135/93384">文档地址</a>
+   * <a href="https://developer.work.weixin.qq.com/document/path/93384">文档地址</a>
    * </pre>
    *
    * @return 打卡规则列表 crop checkin option

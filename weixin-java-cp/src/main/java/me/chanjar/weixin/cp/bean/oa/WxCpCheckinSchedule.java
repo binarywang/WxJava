@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,7 +13,10 @@ import java.util.List;
 /**
  * 打卡人员排班信息
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userid", "schedule"})
 public class WxCpCheckinSchedule implements Serializable {
 
   private static final long serialVersionUID = 5515056962298169806L;
@@ -48,7 +54,10 @@ public class WxCpCheckinSchedule implements Serializable {
   /**
    * The type User schedule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class UserSchedule implements Serializable {
     private static final long serialVersionUID = 9138985222324576857L;
     /**
@@ -60,7 +69,10 @@ public class WxCpCheckinSchedule implements Serializable {
     /**
      * The type Schedule.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public class Schedule implements Serializable {
 
       private static final long serialVersionUID = 8344153237512495728L;
@@ -80,7 +92,10 @@ public class WxCpCheckinSchedule implements Serializable {
       /**
        * The type Schedule info.
        */
-      @Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString
       public class ScheduleInfo implements Serializable {
         private static final long serialVersionUID = 1317096341116256963L;
         /**
@@ -105,7 +120,10 @@ public class WxCpCheckinSchedule implements Serializable {
         /**
          * The type Time section.
          */
-        @Data
+        @Getter
+        @Setter
+        @EqualsAndHashCode
+        @ToString
         public class TimeSection implements Serializable {
           private static final long serialVersionUID = -3447467962751285748L;
           /**

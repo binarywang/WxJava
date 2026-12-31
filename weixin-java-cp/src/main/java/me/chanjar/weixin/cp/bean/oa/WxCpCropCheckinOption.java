@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -13,7 +15,9 @@ import java.util.List;
  * @author Liuwm
  */
 @EqualsAndHashCode(callSuper = true)
-@Data
+@Getter
+@Setter
+@ToString(exclude = {"range", "whiteUsers", "reporterInfo", "createUserid", "updateUserid"})
 public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Serializable {
   private static final long serialVersionUID = 1725954575430704232L;
 
@@ -105,7 +109,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Range.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userid")
   public static class Range implements Serializable {
 
     private static final long serialVersionUID = 8940086218556453088L;
@@ -134,7 +141,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Reporter info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "reporters")
   public static class ReporterInfo implements Serializable {
     private static final long serialVersionUID = 1132450350458936772L;
     /**
@@ -153,7 +163,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Reporter.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class Reporter implements Serializable {
 
     private static final long serialVersionUID = 4925417850482005397L;
@@ -165,7 +178,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Ot info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtInfo implements Serializable {
 
     private static final long serialVersionUID = 1610150484871066199L;
@@ -213,7 +229,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Ot check info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtCheckInfo implements Serializable {
 
     private static final long serialVersionUID = -2363047492489556390L;
@@ -270,7 +289,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Ot working day rest info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtWorkingDayRestInfo implements Serializable {
 
     private static final long serialVersionUID = -4011047369711928306L;
@@ -297,7 +319,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Fix time rule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class FixTimeRule implements Serializable {
 
     private static final long serialVersionUID = 5709478500196619664L;
@@ -318,7 +343,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Cal ot time rule.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class CalOtTimeRule implements Serializable {
 
     private static final long serialVersionUID = -2407839982631243413L;
@@ -334,7 +362,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Item.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class Item implements Serializable {
 
     private static final long serialVersionUID = 5235770378506228461L;
@@ -355,7 +386,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Ot nonworking day rest info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtNonworkingDayRestInfo implements Serializable {
 
     private static final long serialVersionUID = 3773846077049838088L;
@@ -382,7 +416,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * The type Ot apply info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtApplyInfo implements Serializable {
 
     private static final long serialVersionUID = 961217471918884103L;
@@ -428,7 +465,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   /**
    * 加班信息V2，新版API返回的加班信息结构
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class OtInfoV2 implements Serializable {
 
     private static final long serialVersionUID = 1610150484871066200L;
@@ -454,7 +494,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
     /**
      * 工作日加班配置
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public static class WorkdayConf implements Serializable {
       private static final long serialVersionUID = 1610150484871066201L;
 
@@ -477,7 +520,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
     /**
      * 非工作日加班配置
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public static class RestdayConf implements Serializable {
       private static final long serialVersionUID = 1610150484871066202L;
 
@@ -497,7 +543,10 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
     /**
      * 节假日加班配置
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public static class HolidayConf implements Serializable {
       private static final long serialVersionUID = 1610150484871066203L;
 
