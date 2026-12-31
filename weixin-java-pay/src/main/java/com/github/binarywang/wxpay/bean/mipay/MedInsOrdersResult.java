@@ -7,7 +7,11 @@ import com.github.binarywang.wxpay.bean.mipay.enums.OrderTypeEnum;
 import com.github.binarywang.wxpay.bean.mipay.enums.SelfPayStatusEnum;
 import com.google.gson.annotations.SerializedName;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 医保自费混合收款下单响应
@@ -17,7 +21,11 @@ import lombok.Data;
  * @author xgl
  * @date 2025/12/19 14:37
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "subOpenid", "geoLocation"})
+@NoArgsConstructor
 public class MedInsOrdersResult {
   /**
    * <pre>

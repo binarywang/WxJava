@@ -11,7 +11,11 @@ import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -22,7 +26,10 @@ import lombok.experimental.Accessors;
  * @author xgl
  * @date 2025/12/19 14:37
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "subOpenid", "payer", "relative", "geoLocation"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -464,7 +471,10 @@ public class MedInsOrdersRequest {
    * 支付人身份信息
    * </pre>
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "idDigest"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor

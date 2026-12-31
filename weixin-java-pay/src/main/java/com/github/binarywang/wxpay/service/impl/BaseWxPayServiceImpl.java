@@ -938,12 +938,11 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
       throw new WxPayException("关单请求参数不能为空");
     }
     validatePathSegment(request.getOutTradeNo(), "outTradeNo");
-    if (StringUtils.isBlank(request.getMchid())) {
-      request.setMchid(this.getConfig().getMchId());
-    }
+    WxPayOrderCloseV3Request payload = new WxPayOrderCloseV3Request()
+      .setMchid(StringUtils.isBlank(request.getMchid()) ? this.getConfig().getMchId() : request.getMchid());
     String url = String.format("%s/v3/pay/transactions/out-trade-no/%s/close",
       this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
-    this.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    this.postV3WithWechatpaySerial(url, GSON.toJson(payload));
   }
 
   @Override
@@ -952,15 +951,12 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
       throw new WxPayException("关单请求参数不能为空");
     }
     validatePathSegment(request.getOutTradeNo(), "outTradeNo");
-    if (StringUtils.isBlank(request.getSpMchId())) {
-      request.setSpMchId(this.getConfig().getMchId());
-    }
-    if (StringUtils.isBlank(request.getSubMchId())) {
-      request.setSubMchId(this.getConfig().getSubMchId());
-    }
+    WxPayPartnerOrderCloseV3Request payload = new WxPayPartnerOrderCloseV3Request()
+      .setSpMchId(StringUtils.isBlank(request.getSpMchId()) ? this.getConfig().getMchId() : request.getSpMchId())
+      .setSubMchId(StringUtils.isBlank(request.getSubMchId()) ? this.getConfig().getSubMchId() : request.getSubMchId());
     String url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s/close",
       this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
-    this.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    this.postV3WithWechatpaySerial(url, GSON.toJson(payload));
   }
 
   @Override
@@ -1206,21 +1202,28 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public CombineTransactionsResult combine(TradeTypeEnum tradeType, CombineTransactionsRequest request) throws WxPayException {
-    if (StringUtils.isBlank(request.getCombineAppid())) {
-      request.setCombineAppid(this.getConfig().getAppId());
+    if (tradeType == null || request == null) {
+      throw new WxPayException("合单支付类型和请求参数不能为空");
     }
-    if (StringUtils.isBlank(request.getCombineMchid())) {
-      request.setCombineMchid(this.getConfig().getMchId());
+    CombineTransactionsRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), CombineTransactionsRequest.class);
+    if (StringUtils.isBlank(payload.getCombineAppid())) {
+      payload.setCombineAppid(this.getConfig().getAppId());
+    }
+    if (StringUtils.isBlank(payload.getCombineMchid())) {
+      payload.setCombineMchid(this.getConfig().getMchId());
     }
     String url = this.getPayBaseUrl() + tradeType.getCombineUrl();
-    String response = this.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String response = this.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(response, CombineTransactionsResult.class);
   }
 
   @Override
   public <T> T combineTransactions(TradeTypeEnum tradeType, CombineTransactionsRequest request) throws WxPayException {
     CombineTransactionsResult result = this.combine(tradeType, request);
-    return result.getPayInfo(tradeType, request.getCombineAppid(), request.getCombineMchid(), this.getConfig().getPrivateKey());
+    String appid = StringUtils.defaultIfBlank(request.getCombineAppid(), this.getConfig().getAppId());
+    String mchid = StringUtils.defaultIfBlank(request.getCombineMchid(), this.getConfig().getMchId());
+    return result.getPayInfo(tradeType, appid, mchid, this.getConfig().getPrivateKey());
   }
 
   @Override

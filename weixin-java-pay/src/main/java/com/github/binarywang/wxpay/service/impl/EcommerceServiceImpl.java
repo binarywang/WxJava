@@ -324,6 +324,9 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ProfitSharingResult finishOrder(FinishOrderRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("解冻剩余资金请求参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/finish-order", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ProfitSharingResult.class);
@@ -603,6 +606,13 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public FundBillResult applyFundBill(FundBillTypeEnum billType, FundBillRequest request) throws WxPayException {
+    if (billType == null || request == null) {
+      throw new WxPayException("资金账单类型和请求参数不能为空");
+    }
+    if (FundBillTypeEnum.SUB_FUND_FLOW_BILL.equals(billType)
+      && StringUtils.isAnyBlank(request.getBillDate(), request.getAccountType(), request.getAlgorithm())) {
+      throw new WxPayException("申请二级商户资金账单时 billDate、accountType 和 algorithm 不能为空");
+    }
     String url = String.format(billType.getUrl(), this.payService.getPayBaseUrl(), this.parseURLPair(request));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, FundBillResult.class);
@@ -630,6 +640,9 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public SubsidiesCancelResult subsidiesCancel(SubsidiesCancelRequest subsidiesCancelRequest) throws WxPayException{
+    if (subsidiesCancelRequest == null) {
+      throw new WxPayException("取消补差请求参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/subsidies/cancel", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(subsidiesCancelRequest));
     return GSON.fromJson(response, SubsidiesCancelResult.class);
@@ -842,16 +855,26 @@ public class EcommerceServiceImpl implements EcommerceService {
    * @return 拼接好的string
    */
   private String parseURLPair(Object o) {
+    if (o == null) {
+      return "";
+    }
     Map<Object, Object> map = getObjectToMap(o);
-    Set<Map.Entry<Object, Object>> set = map.entrySet();
-    Iterator<Map.Entry<Object, Object>> it = set.iterator();
+    if (map == null || map.isEmpty()) {
+      return "";
+    }
     StringBuilder sb = new StringBuilder();
-    while (it.hasNext()) {
-      Map.Entry<Object, Object> e = it.next();
-      if (!"class".equals(e.getKey()) && e.getValue() != null) {
-        sb.append(CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, String.valueOf(e.getKey())))
-          .append("=").append(e.getValue()).append("&");
+    for (Map.Entry<Object, Object> e : map.entrySet()) {
+      Object val = e.getValue();
+      if (!"class".equals(e.getKey()) && val != null) {
+        String strVal = String.valueOf(val);
+        if (StringUtils.isNotBlank(strVal)) {
+          sb.append(CaseFormat.LOWER_CAMEL.to(CaseFormat.LOWER_UNDERSCORE, String.valueOf(e.getKey())))
+            .append("=").append(SensitiveRequestUtils.encodeQueryValue(strVal)).append("&");
+        }
       }
+    }
+    if (sb.length() == 0) {
+      return "";
     }
     return sb.deleteCharAt(sb.length() - 1).toString();
   }
