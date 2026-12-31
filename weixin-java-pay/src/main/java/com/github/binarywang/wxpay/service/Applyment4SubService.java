@@ -50,7 +50,7 @@ public interface Applyment4SubService {
 
   /**
    * 根据特约子商户ID查询结算账户
-   * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter11_1_4.shtml
+   * 文档详见: https://pay.weixin.qq.com/doc/v3/partner/4012761113
    * 接口链接：https://api.mch.weixin.qq.com/v3/apply4sub/sub_merchants/{sub_mchid}/settlement
    *
    * @param subMchid 本服务商进件、已签约的特约商户号。
@@ -60,14 +60,28 @@ public interface Applyment4SubService {
   SettlementInfoResult querySettlementBySubMchid(String subMchid) throws WxPayException;
 
   /**
+   * 根据特约子商户ID查询结算账户（支持指定银行账号展示规则）
+   * 文档详见: https://pay.weixin.qq.com/doc/v3/partner/4012761113
+   * 接口链接：https://api.mch.weixin.qq.com/v3/apply4sub/sub_merchants/{sub_mchid}/settlement
+   *
+   * @param subMchid          本服务商进件、已签约的特约商户号。
+   * @param accountNumberRule 银行账号展示规则（如 ACCOUNT_NUMBER_RULE_MASK_V1 / ACCOUNT_NUMBER_RULE_MASK_V2），选填
+   * @return the settlement info result
+   * @throws WxPayException the wx pay exception
+   */
+  default SettlementInfoResult querySettlementBySubMchid(String subMchid, String accountNumberRule) throws WxPayException {
+    return querySettlementBySubMchid(subMchid);
+  }
+
+  /**
    * 修改结算帐号
-   * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter11_1_3.shtml
+   * 文档详见: https://pay.weixin.qq.com/doc/v3/partner/4012761102
    * 接口链接：https://api.mch.weixin.qq.com/v3/apply4sub/sub_merchants/{sub_mchid}/modify-settlement
    *
    * @param subMchid 特约商户号
    * @param request  修改结算账户请求对象信息
+   * @return 微信支付返回的 JSON 响应（包含修改结算账户申请单号 application_no）
    * @throws WxPayException the wx pay exception
-   * @return
    */
   String modifySettlement(String subMchid, ModifySettlementRequest request) throws WxPayException;
 
@@ -76,13 +90,27 @@ public interface Applyment4SubService {
    *
    * @param subMchid      特约商户号
    * @param applicationNo 修改结算账户申请单号
-   *
    * @return {@link SettlementModifyStateQueryResult}
    * @throws WxPayException
-   * @apiNote <a href="https://pay.weixin.qq.com/docs/partner/apis/modify-settlement/sub-merchants/get-application.html">查询结算账户修改申请状态</a>
+   * @apiNote <a href="https://pay.weixin.qq.com/doc/v3/partner/4012761120">查询结算账户修改申请状态</a>
    *
    * <p>接口链接：https://api.mch.weixin.qq.com/v3/apply4sub/sub_merchants/{sub_mchid}/application/{applicationNo} </p>
    */
   SettlementModifyStateQueryResult querySettlementModifyStatusByApplicationNo(String subMchid, String applicationNo) throws WxPayException;
+
+  /**
+   * 查询结算账户修改申请状态（支持指定银行账号展示规则）
+   *
+   * @param subMchid          特约商户号
+   * @param applicationNo     修改结算账户申请单号
+   * @param accountNumberRule 银行账号展示规则（如 ACCOUNT_NUMBER_RULE_MASK_V1 / ACCOUNT_NUMBER_RULE_MASK_V2），选填
+   * @return {@link SettlementModifyStateQueryResult}
+   * @throws WxPayException
+   * @apiNote <a href="https://pay.weixin.qq.com/doc/v3/partner/4012761120">查询结算账户修改申请状态</a>
+   */
+  default SettlementModifyStateQueryResult querySettlementModifyStatusByApplicationNo(
+    String subMchid, String applicationNo, String accountNumberRule) throws WxPayException {
+    return querySettlementModifyStatusByApplicationNo(subMchid, applicationNo);
+  }
 
 }

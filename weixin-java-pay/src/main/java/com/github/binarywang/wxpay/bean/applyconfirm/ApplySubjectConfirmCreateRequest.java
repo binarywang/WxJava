@@ -6,7 +6,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -82,7 +86,10 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
   private ApplySubConfirmAdditionInfo additionInfo;
 
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"identificationName", "identificationNumber", "identificationAddress"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
@@ -207,7 +214,10 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"uboIdDocName", "uboIdDocNumber", "uboIdDocAddress"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
@@ -263,7 +273,10 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
   /**
    * 超级管理员需在开户后进行签约，并接收日常重要管理信息和进行资金操作，请确定其为商户法定代表人或负责人。
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "contactIdNumber", "mobile"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
@@ -458,7 +471,10 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
     private ApplySubConfirmFinanceInstitutionInfo financeInstitutionInfo;
 
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"legalPerson"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -474,7 +490,7 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
        * -18位阿拉伯数字或大写英文字母（不得包含英文字母I/O/Z/S/V），并且以9开头
        * 示例值：914201123033363296
        */
-      @SerializedName("license_number")
+      @SerializedName(value = "licence_number", alternate = {"license_number"})
       private String licenseNumber;
 
       /**
@@ -486,7 +502,7 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
        * 5、请填写通过《图片上传API》预先上传图片生成好的MediaID
        * 示例值：0P3ng6KTIW4-Q_l2FjKLZuhHjBWoMAjmVtCz7ScmhEIThCaV-4BBgVwtNkCHO_XXqK5dE5YdOmFJBZR9FwczhJehHhAZN6BKXQPcs-VvdSo
        */
-      @SerializedName("license_copy")
+      @SerializedName(value = "licence_copy", alternate = {"license_copy"})
       private String licenseCopy;
 
       /**
@@ -538,7 +554,10 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
       private String periodBegin;
     }
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"legalPerson"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -795,6 +814,18 @@ public class ApplySubjectConfirmCreateRequest implements Serializable {
      */
     @SerializedName("confirm_mchid_list")
     private List<String> confirmMchidList;
+
+    /**
+     * 补充材料（最多上传5个文件MediaID，支持照片或PDF文件）
+     */
+    @SerializedName("business_addition_pics")
+    private List<String> businessAdditionPics;
+
+    /**
+     * 补充说明（512字以内）
+     */
+    @SerializedName("business_addition_msg")
+    private String businessAdditionMsg;
   }
 
 }

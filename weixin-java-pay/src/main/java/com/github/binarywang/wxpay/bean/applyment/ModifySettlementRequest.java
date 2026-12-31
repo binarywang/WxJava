@@ -5,16 +5,24 @@ import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
 
 /**
  * 修改结算账户请求对象
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012761102">修改结算账户</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"accountName", "accountNumber"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

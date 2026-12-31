@@ -5,15 +5,24 @@ import com.github.binarywang.wxpay.bean.applyment.enums.SettlementVerifyStateEnu
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
-
 
 import java.io.Serializable;
 
-
-@Data
+/**
+ * 查询结算账户修改申请状态返回对象信息.
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012761120">查询结算账户修改申请状态</a>
+ */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"accountName", "accountNumber"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

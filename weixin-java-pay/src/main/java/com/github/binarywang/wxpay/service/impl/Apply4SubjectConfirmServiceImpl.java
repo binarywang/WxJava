@@ -7,11 +7,16 @@ import com.github.binarywang.wxpay.bean.applyconfirm.ApplySubjectConfirmStateQue
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.Apply4SubjectConfirmService;
 import com.github.binarywang.wxpay.service.WxPayService;
+import com.github.binarywang.wxpay.v3.auth.Verifier;
 import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import org.apache.commons.lang3.StringUtils;
+
+import java.security.cert.X509Certificate;
 
 
 /**
@@ -32,7 +37,7 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
   /**
    * <pre>
    * 提交申请单
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_1.shtml">间连商户开户意愿确认（提交申请单）</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012722388">间连商户开户意愿确认（提交申请单）</a>
    * </pre>
    *
    * @param request 申请请求参数
@@ -41,16 +46,21 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
    */
   @Override
   public ApplySubjectConfirmCreateResult applyment(ApplySubjectConfirmCreateRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("开户意愿确认申请参数不能为空");
+    }
     String url = String.format("%s/v3/apply4subject/applyment", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
-    String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    ApplySubjectConfirmCreateRequest payload = GSON.fromJson(
+      GSON.toJsonTree(request), ApplySubjectConfirmCreateRequest.class);
+    RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
+    String result = payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, ApplySubjectConfirmCreateResult.class);
   }
 
   /**
    * <pre>
    * 查询申请单审核结果
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_3.shtml">查询申请单审核结果</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012697715">查询申请单审核结果</a>
    * </pre>
    *
    * @param businessCode 业务申请编号
@@ -59,7 +69,11 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
    */
   @Override
   public ApplySubjectConfirmStateQueryResult queryApplyStatusByBusinessCode(String businessCode) throws WxPayException {
-    String url = String.format("%s/v3/apply4subject/applyment?business_code=%s", this.payService.getPayBaseUrl(), businessCode);
+    if (StringUtils.isBlank(businessCode)) {
+      throw new WxPayException("businessCode不能为空");
+    }
+    String url = String.format("%s/v3/apply4subject/applyment?business_code=%s",
+      this.payService.getPayBaseUrl(), SensitiveRequestUtils.encodeQueryValue(businessCode));
     String result = payService.getV3(url);
     return GSON.fromJson(result, ApplySubjectConfirmStateQueryResult.class);
   }
@@ -67,7 +81,7 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
   /**
    * <pre>
    * 查询申请单审核结果
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_3.shtml">查询申请单审核结果</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012697715">查询申请单审核结果</a>
    * </pre>
    *
    * @param applymentId 申请编号
@@ -76,7 +90,11 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
    */
   @Override
   public ApplySubjectConfirmStateQueryResult queryApplyStatusByApplymentId(String applymentId) throws WxPayException {
-    String url = String.format("%s/v3/apply4subject/applyment?applyment_id=%s", this.payService.getPayBaseUrl(), applymentId);
+    if (StringUtils.isBlank(applymentId)) {
+      throw new WxPayException("applymentId不能为空");
+    }
+    String url = String.format("%s/v3/apply4subject/applyment?applyment_id=%s",
+      this.payService.getPayBaseUrl(), SensitiveRequestUtils.encodeQueryValue(applymentId));
     String result = payService.getV3(url);
     return GSON.fromJson(result, ApplySubjectConfirmStateQueryResult.class);
   }
@@ -84,7 +102,7 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
   /**
    * <pre>
    * 获取商户开户意愿确认状态
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_4.shtml">获取商户开户意愿确认状态API</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012467549">获取商户开户意愿确认状态API</a>
    * </pre>
    *
    * @param subMchId 微信支付分配的特约商户的唯一标识。
@@ -93,7 +111,9 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
    */
   @Override
   public ApplySubjectConfirmMerchantStateQueryResult queryMerchantApplyStatusByMchId(String subMchId) throws WxPayException {
-    String url = String.format("%s/v3/apply4subject/applyment/merchants/%s/state", this.payService.getPayBaseUrl(), subMchId);
+    validatePathSegment(subMchId, "subMchId");
+    String url = String.format("%s/v3/apply4subject/applyment/merchants/%s/state",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchId));
     String result = payService.getV3(url);
     return GSON.fromJson(result, ApplySubjectConfirmMerchantStateQueryResult.class);
   }
@@ -101,32 +121,53 @@ public class Apply4SubjectConfirmServiceImpl implements Apply4SubjectConfirmServ
   /**
    * <pre>
    * 撤销申请单
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_2.shtml">撤销申请单API</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012697627">撤销申请单API</a>
    * </pre>
    *
    * @param businessCode 业务申请编号
-   * @return 返回结果
    * @throws WxPayException 异常
    */
   @Override
   public void cancelApplyByBusinessCode(String businessCode) throws WxPayException {
-    String url = String.format("%s/v3/apply4subject/applyment/%s/cancel", this.payService.getPayBaseUrl(), businessCode);
+    validatePathSegment(businessCode, "businessCode");
+    String url = String.format("%s/v3/apply4subject/applyment/%s/cancel",
+      this.payService.getPayBaseUrl(), encodePathSegment(businessCode));
     payService.postV3WithWechatpaySerial(url, "");
   }
 
   /**
    * <pre>
    * 撤销申请单
-   * 详情请见: <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter10_1_2.shtml">撤销申请单API</a>
+   * 详情请见: <a href="https://pay.weixin.qq.com/doc/v3/partner/4012697627">撤销申请单API</a>
    * </pre>
    *
    * @param applymentId 申请编号
-   * @return 返回结果
    * @throws WxPayException 异常
    */
   @Override
   public void cancelApplyByApplymentId(String applymentId) throws WxPayException {
-    String url = String.format("%s/v3/apply4subject/applyment/%s/cancel", this.payService.getPayBaseUrl(), applymentId);
+    validatePathSegment(applymentId, "applymentId");
+    String url = String.format("%s/v3/apply4subject/applyment/%s/cancel",
+      this.payService.getPayBaseUrl(), encodePathSegment(applymentId));
     payService.postV3WithWechatpaySerial(url, "");
+  }
+
+  private X509Certificate requireValidCertificate() throws WxPayException {
+    Verifier verifier = this.payService.getConfig().getVerifier();
+    X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+    if (certificate == null) {
+      throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+    }
+    return certificate;
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    return SensitiveRequestUtils.encodeQueryValue(value).replace("+", "%20");
   }
 }

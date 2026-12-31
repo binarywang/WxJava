@@ -6,7 +6,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -72,7 +76,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
   /**
    * 超级管理员需在开户后进行签约，并接收日常重要管理信息和进行资金操作，请确定其为商户法定代表人或负责人。
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"contactName", "contactIdNumber", "openid", "mobilePhone", "contactEmail"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
@@ -269,7 +276,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
     @SpecEncrypt
     private List<UboInfo> uboInfoList;
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"legalPerson"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -606,7 +616,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
 
     }
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"idCardInfo", "idDocInfo"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -656,7 +669,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
       @SerializedName("owner")
       private Boolean owner;
 
-      @Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString(exclude = {"idCardName", "idCardNumber", "idCardAddress"})
       @Builder
       @NoArgsConstructor
       @AllArgsConstructor
@@ -704,7 +720,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
 
       }
 
-      @Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString(exclude = {"idDocName", "idDocNumber", "idDocAddress"})
       @Builder
       @NoArgsConstructor
       @AllArgsConstructor
@@ -754,7 +773,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
       }
     }
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"uboIdDocName", "uboIdDocNumber", "uboIdDocAddress"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor
@@ -1144,7 +1166,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
   /**
    * 结算银行账户
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"accountName", "accountNumber"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor

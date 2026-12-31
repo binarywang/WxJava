@@ -3,8 +3,11 @@ package com.github.binarywang.wxpay.bean.applyment;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -12,9 +15,12 @@ import java.io.Serializable;
 /**
  * 查询结算账户返回对象信息
  *
- * @see <a href="https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter11_1_4.shtml">查询结算账户</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012761113">查询结算账户</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"accountNumber"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

@@ -9,6 +9,7 @@ import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.*;
 import java.net.URI;
@@ -24,6 +25,9 @@ public class MerchantMediaServiceImpl implements MerchantMediaService {
 
   @Override
   public ImageUploadResult imageUploadV3(File imageFile) throws WxPayException,IOException {
+    if (imageFile == null || !imageFile.isFile()) {
+      throw new WxPayException("上传图片文件不能为空且须为有效文件");
+    }
     String url = String.format("%s/v3/merchant/media/upload", this.payService.getPayBaseUrl());
 
     try (FileInputStream s1 = new FileInputStream(imageFile)) {
@@ -40,6 +44,9 @@ public class MerchantMediaServiceImpl implements MerchantMediaService {
 
   @Override
   public ImageUploadResult imageUploadV3(InputStream inputStream, String fileName) throws WxPayException, IOException {
+    if (inputStream == null || StringUtils.isBlank(fileName)) {
+      throw new WxPayException("上传图片流与文件名不能为空");
+    }
     String url = String.format("%s/v3/merchant/media/upload", this.payService.getPayBaseUrl());
     try (ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
       byte[] buffer = new byte[2048];
@@ -60,6 +67,9 @@ public class MerchantMediaServiceImpl implements MerchantMediaService {
 
   @Override
   public VideoUploadResult videoUploadV3(File videoFile) throws WxPayException, IOException {
+    if (videoFile == null || !videoFile.isFile()) {
+      throw new WxPayException("上传视频文件不能为空且须为有效文件");
+    }
     String url = String.format("%s/v3/merchant/media/video_upload", this.payService.getPayBaseUrl());
 
     try (FileInputStream s1 = new FileInputStream(videoFile)) {
@@ -76,6 +86,9 @@ public class MerchantMediaServiceImpl implements MerchantMediaService {
 
   @Override
   public VideoUploadResult videoUploadV3(InputStream inputStream, String fileName) throws WxPayException, IOException {
+    if (inputStream == null || StringUtils.isBlank(fileName)) {
+      throw new WxPayException("上传视频流与文件名不能为空");
+    }
     String url = String.format("%s/v3/merchant/media/video_upload", this.payService.getPayBaseUrl());
     try (ByteArrayOutputStream bos = new ByteArrayOutputStream()) {
       byte[] buffer = new byte[2048];
