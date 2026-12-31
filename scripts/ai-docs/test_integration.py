@@ -93,14 +93,22 @@ class IntegrationTests(unittest.TestCase):
       self.assertEqual(result["stack"]["buildTool"], "gradle")
       self.assertEqual(result["steps"][0]["template"]["testFramework"], "junit5")
       self.assertIn("junit5", str(handoff(result)))
-      local = LocalSdk(fixture_classpath(root))
-      local.test_frameworks = {"testng"}
-      conflict = plan(ROOT, root, local, "小程序登录", {}, build="app/build.gradle.kts")
-      self.assertIn("testReview", conflict["stack"])
       test.with_name("Other.java").write_text("import org.testng.annotations.Test;")
       self.assertIn("testReview", inspect()["stack"])
       test.unlink()
       self.assertEqual(inspect()["stack"]["testFramework"], "testng")
+
+  def test_stack_classpath_conflict(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      tests = root / "app/src/test/java"
+      tests.mkdir(parents=True)
+      (root / "app/build.gradle.kts").write_text("")
+      (tests / "LoginTest.java").write_text("import org.junit.jupiter.api.Test;")
+      local = LocalSdk(fixture_classpath(root))
+      local.test_frameworks = {"testng"}
+      conflict = plan(ROOT, root, local, "小程序登录", {}, build="app/build.gradle.kts")
+      self.assertIn("testReview", conflict["stack"])
 
   def test_decisions(self):
     docs = ROOT / "docs/ai"

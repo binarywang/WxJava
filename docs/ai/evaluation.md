@@ -783,3 +783,9 @@ AI docs 工作流在 PR、develop 推送及正式发布时运行参考实现，�
 - 工具不执行候选项目构建脚本，不检查所有构建脚本改动，也不启动 Spring Boot、Solon 或 Gradle。支付和公众号任务模拟 SDK 的验签结果。真实签名和证书、框架装配、数据库事务与并发、微信权限需另行验证。
 
 [只读项目诊断](doctor.md) · [离线业务流程测试](examples/README.md)
+
+## 快速验证接入流程
+
+在完整源码根目录运行 `python3 -B scripts/ai-docs/check_onboarding.py`。需要 Python 3.9+ 和 Git，无需预先编译 SDK。检查覆盖需求路由、项目级 Skill、技术栈、补丁应用、冲突诊断、验收缺项、错误码、组合业务和升级建议。任一用例失败、未加载或被跳过时退出码为 1，后续检查仍会执行。
+
+GitHub Actions 的 onboarding 作业在 PR 和 develop 推送时与完整验证并行运行，结果写入运行摘要。正式发布需两个作业都通过。实际 JAR、MCP 通信和 Java 模板编译仍由完整验证负责。

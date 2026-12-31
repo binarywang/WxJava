@@ -15,6 +15,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  onboarding:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check agent onboarding before SDK build results are available
+        run: python3 -B scripts/ai-docs/check_onboarding.py
+
   verify:
     if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
@@ -107,7 +121,7 @@ jobs:
 
   publish:
     if: github.event_name == 'release' && !github.event.release.prerelease
-    needs: verify
+    needs: [onboarding, verify]
     runs-on: ubuntu-latest
     permissions:
       contents: write
