@@ -160,6 +160,49 @@ public class FavorCouponsGetResult extends BaseWxPayV3Result {
   @SerializedName("normal_coupon_information")
   private NormalCouponInformation normalCouponInformation;
 
+  /**
+   * 券可使用金额（单位：分，多核销场景返回）.
+   */
+  @SerializedName("available_balance")
+  private Long availableBalance;
+
+  /**
+   * 业务类型（如 MULTIUSE）.
+   */
+  @SerializedName("business_type")
+  private String businessType;
+
+  /**
+   * 折扣券信息.
+   */
+  @SerializedName("discount_msg")
+  private DiscountMsg discountMsg;
+
+  @Data
+  @NoArgsConstructor
+  public static class DiscountMsg implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 最高优惠金额（单位：分）.
+     */
+    @SerializedName("discount_amount_max")
+    private Long discountAmountMax;
+
+    /**
+     * 折扣百分比（如 80 表示 8 折）.
+     */
+    @SerializedName("discount_percent")
+    private Long discountPercent;
+
+    /**
+     * 使用券金额门槛（单位：分）.
+     */
+    @SerializedName("transaction_minimum")
+    private Long transactionMinimum;
+  }
+
   @Data
   @NoArgsConstructor
   public static class CutToMessage implements Serializable {

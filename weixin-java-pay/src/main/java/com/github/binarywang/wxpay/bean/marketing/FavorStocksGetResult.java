@@ -175,6 +175,68 @@ public class FavorStocksGetResult extends BaseWxPayV3Result {
   @SerializedName("stock_type")
   private String stockType;
 
+  /**
+   * 卡包ID.
+   */
+  @SerializedName("card_id")
+  private String cardId;
+
+  /**
+   * 业务类型（如 MULTIUSE）.
+   */
+  @SerializedName("business_type")
+  private String businessType;
+
+  /**
+   * 适用地区范围列表.
+   */
+  @SerializedName("available_region_list")
+  private List<RegionInfo> availableRegionList;
+
+  /**
+   * 适用行业列表.
+   */
+  @SerializedName("available_industry_list")
+  private List<String> availableIndustryList;
+
+  @Data
+  @NoArgsConstructor
+  public static class RegionInfo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @SerializedName("type")
+    private String type;
+
+    @SerializedName("province")
+    private String province;
+
+    @SerializedName("city")
+    private String city;
+
+    @SerializedName("district")
+    private String district;
+
+    @SerializedName("country")
+    private String country;
+  }
+
+  @Data
+  @NoArgsConstructor
+  public static class DiscountMsg implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @SerializedName("discount_amount_max")
+    private Long discountAmountMax;
+
+    @SerializedName("discount_percent")
+    private Long discountPercent;
+
+    @SerializedName("transaction_minimum")
+    private Long transactionMinimum;
+  }
+
   @Data
   @NoArgsConstructor
   public static class CutToMessage implements Serializable {
@@ -295,6 +357,12 @@ public class FavorStocksGetResult extends BaseWxPayV3Result {
      */
     @SerializedName(value = "combine_use")
     private Boolean combineUse;
+
+    /**
+     * 固定折扣批次特定信息.
+     */
+    @SerializedName(value = "fixed_discount_coupon")
+    private DiscountMsg fixedDiscountCoupon;
   }
 
   @Data

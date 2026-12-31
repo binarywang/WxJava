@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.service.WxPayService;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -42,6 +43,12 @@ public class GoldPlanServiceImpl implements GoldPlanService {
    */
   private GoldPlanResult changeGoldPlanStatus(String subMchId, String operationType,
                                               String operationPayScene) throws WxPayException {
+    if (StringUtils.isBlank(subMchId)) {
+      throw new WxPayException("特约商户号subMchId不能为空");
+    }
+    if (StringUtils.isBlank(operationPayScene)) {
+      throw new WxPayException("点金计划支付场景operationPayScene不能为空");
+    }
     String url = String.format("%s/v3/goldplan/merchants/changegoldplanstatus", this.payService.getPayBaseUrl());
     Map<String, Object> request = new HashMap<>(4);
     request.put("sub_mchid", subMchId);
@@ -70,6 +77,9 @@ public class GoldPlanServiceImpl implements GoldPlanService {
    * @throws WxPayException 微信支付请求异常
    */
   private GoldPlanResult changeCustomPageStatus(String subMchId, String operationType) throws WxPayException {
+    if (StringUtils.isBlank(subMchId)) {
+      throw new WxPayException("特约商户号subMchId不能为空");
+    }
     String url = String.format("%s/v3/goldplan/merchants/changecustompagestatus", this.payService.getPayBaseUrl());
     Map<String, String> request = new HashMap<>(2);
     request.put("sub_mchid", subMchId);
@@ -86,6 +96,12 @@ public class GoldPlanServiceImpl implements GoldPlanService {
   @Override
   public void setAdvertisingIndustryFilter(String subMchId, List<String> advertisingIndustryFilters)
     throws WxPayException {
+    if (StringUtils.isBlank(subMchId)) {
+      throw new WxPayException("特约商户号subMchId不能为空");
+    }
+    if (advertisingIndustryFilters == null || advertisingIndustryFilters.isEmpty()) {
+      throw new WxPayException("同业过滤标签列表advertisingIndustryFilters不能为空");
+    }
     String url = String.format("%s/v3/goldplan/merchants/set-advertising-industry-filter",
       this.payService.getPayBaseUrl());
     Map<String, Object> request = new HashMap<>(2);
@@ -96,15 +112,23 @@ public class GoldPlanServiceImpl implements GoldPlanService {
 
   @Override
   public void openAdvertisingShow(String subMchId, List<String> advertisingIndustryFilters) throws WxPayException {
+    if (StringUtils.isBlank(subMchId)) {
+      throw new WxPayException("特约商户号subMchId不能为空");
+    }
     String url = String.format("%s/v3/goldplan/merchants/open-advertising-show", this.payService.getPayBaseUrl());
     Map<String, Object> request = new HashMap<>(2);
     request.put("sub_mchid", subMchId);
-    request.put("advertising_industry_filters", advertisingIndustryFilters);
+    if (advertisingIndustryFilters != null && !advertisingIndustryFilters.isEmpty()) {
+      request.put("advertising_industry_filters", advertisingIndustryFilters);
+    }
     this.payService.patchV3(url, GSON.toJson(request));
   }
 
   @Override
   public void closeAdvertisingShow(String subMchId) throws WxPayException {
+    if (StringUtils.isBlank(subMchId)) {
+      throw new WxPayException("特约商户号subMchId不能为空");
+    }
     String url = String.format("%s/v3/goldplan/merchants/close-advertising-show", this.payService.getPayBaseUrl());
     Map<String, String> request = new HashMap<>(1);
     request.put("sub_mchid", subMchId);

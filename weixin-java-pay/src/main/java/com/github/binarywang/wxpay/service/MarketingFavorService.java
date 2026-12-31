@@ -168,6 +168,22 @@ public interface MarketingFavorService {
 
   /**
    * <pre>
+   * 代金券接口-查询消息通知地址API
+   * 文档详见: https://pay.weixin.qq.com/doc/v3/merchant/4012464070
+   * 接口链接：https://api.mch.weixin.qq.com/v3/marketing/favor/callbacks
+   * </pre>
+   *
+   * @param mchid 微信支付商户号（必填）
+   * @param appid 公众账号ID（选填，不传或空白时不拼接）
+   * @return FavorCallbacksGetResult 查询到的消息通知配置
+   * @throws WxPayException the wx pay exception
+   */
+  default FavorCallbacksGetResult getFavorCallbacksV3(String mchid, String appid) throws WxPayException {
+    throw new UnsupportedOperationException("当前 MarketingFavorService 实现暂不支持 getFavorCallbacksV3");
+  }
+
+  /**
+   * <pre>
    * 代金券接口-设置消息通知地址API
    * 文档详见: https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/marketing/convention/chapter3_12.shtml
    * 接口链接：https://api.mch.weixin.qq.com/v3/marketing/favor/callbacks

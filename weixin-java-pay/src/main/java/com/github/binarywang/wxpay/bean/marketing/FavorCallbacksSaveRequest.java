@@ -67,4 +67,26 @@ public class FavorCallbacksSaveRequest implements Serializable {
    */
   @SerializedName(value = "switch")
   private Boolean switchBool;
+
+  /**
+   * <pre>
+   * 字段名：公众账号ID
+   * 变量名：appid
+   * 是否必填：否
+   * 类型：string[1,32]
+   * 描述：
+   *  公众账号ID，传入本字段时会更新配置。
+   * </pre>
+   */
+  @SerializedName(value = "appid")
+  private String appid;
+
+  /**
+   * 保留 3 参构造器以保持向后兼容.
+   */
+  public FavorCallbacksSaveRequest(String mchid, String notifyUrl, Boolean switchBool) {
+    this.mchid = mchid;
+    this.notifyUrl = notifyUrl;
+    this.switchBool = switchBool;
+  }
 }

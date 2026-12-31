@@ -34,4 +34,10 @@ public class FavorCallbacksSaveResult implements Serializable {
    */
   @SerializedName("notify_url")
   private String notifyUrl;
+
+  /**
+   * 公众账号ID（选填）.
+   */
+  @SerializedName("appid")
+  private String appid;
 }
