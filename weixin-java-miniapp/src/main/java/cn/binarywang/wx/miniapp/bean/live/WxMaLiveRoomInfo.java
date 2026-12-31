@@ -1,6 +1,9 @@
 package cn.binarywang.wx.miniapp.bean.live;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -9,7 +12,10 @@ import java.io.Serializable;
  *
  * @author unkown
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"anchorWechat", "subAnchorWechat", "createrWechat"})
 public class WxMaLiveRoomInfo implements Serializable {
   private static final long serialVersionUID = 7745775280267417154L;
 

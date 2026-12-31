@@ -1,14 +1,20 @@
 package cn.binarywang.wx.miniapp.bean.live;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * @author linlinjava
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"cdnUrl", "posterUrl"})
 public class WxMaLiveSharedCode implements Serializable {
     private static final long serialVersionUID = 8525117884393611947L;
     /**

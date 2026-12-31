@@ -1,7 +1,10 @@
 package cn.binarywang.wx.miniapp.bean.live;
 
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -11,7 +14,10 @@ import java.util.List;
  *
  * @author GaoMinZhu
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 public class WxMaAssistantResult implements Serializable {
   private static final long serialVersionUID = 5829108618580715870L;
 
@@ -25,7 +31,10 @@ public class WxMaAssistantResult implements Serializable {
     return WxMaGsonBuilder.create().fromJson(json, WxMaAssistantResult.class);
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"alias", "openid"})
   public static class Assistant implements Serializable {
     private static final long serialVersionUID = 6362128855371134033L;
     /**

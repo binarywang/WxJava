@@ -1,6 +1,9 @@
 package cn.binarywang.wx.miniapp.bean.live;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -9,7 +12,10 @@ import java.io.Serializable;
  *
  * @author GaoMinZhu
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"username", "alias", "openid"})
 public class WxMaLiveAssistantInfo implements Serializable {
   private static final long serialVersionUID = -5603581848069320808L;
   /**

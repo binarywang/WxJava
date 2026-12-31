@@ -1,7 +1,10 @@
 package cn.binarywang.wx.miniapp.bean.live;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -11,7 +14,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  * created on  2020-11-29
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"qrcodeUrl"})
 public class WxMaCreateRoomResult implements Serializable {
   private static final long serialVersionUID = -335928442728127170L;
 

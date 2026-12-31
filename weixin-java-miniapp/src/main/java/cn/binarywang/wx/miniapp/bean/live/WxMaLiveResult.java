@@ -2,7 +2,10 @@ package cn.binarywang.wx.miniapp.bean.live;
 
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
@@ -16,7 +19,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/lipengjun92">lipengjun (939961241@qq.com)</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 public class WxMaLiveResult implements Serializable {
   private static final long serialVersionUID = 1L;
   private Integer total;
@@ -43,7 +49,10 @@ public class WxMaLiveResult implements Serializable {
   /**
    * 商品列表
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class Goods implements Serializable {
     private static final long serialVersionUID = 5769245932149287574L;
     @SerializedName("goods_id")
@@ -84,7 +93,10 @@ public class WxMaLiveResult implements Serializable {
   /**
    * 直播列表
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"anchorWechat", "createrOpenid"})
   public static class RoomInfo implements Serializable {
     private static final long serialVersionUID = 7745775280267417154L;
     private String name;
@@ -132,7 +144,10 @@ public class WxMaLiveResult implements Serializable {
   /**
    * 回放数据列表
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"mediaUrl"})
   public static class LiveReplay implements Serializable {
     private static final long serialVersionUID = 7683927205627536320L;
     @SerializedName("expire_time")
