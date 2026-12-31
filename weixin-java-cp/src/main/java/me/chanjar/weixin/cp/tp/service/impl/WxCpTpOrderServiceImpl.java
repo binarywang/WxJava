@@ -5,6 +5,11 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCorpBuyInfoResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCreateOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCreateOrderResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiListOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiListOrderResult;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderDetails;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderListGetResult;
 import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolCloseOrderRequest;
@@ -23,6 +28,9 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Date;
 
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.ADVANCED_API_CREATE_ORDER;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.ADVANCED_API_GET_CORP_BUY_INFO;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.ADVANCED_API_LIST_ORDER;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_ORDER;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_ORDER_LIST;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.PAYTOOL_CLOSE_ORDER;
@@ -178,6 +186,64 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
     return executeSensitive(() -> {
       String result = this.mainService.post(buildProviderUrl(PAYTOOL_MARK_INVOICE_STATUS), request.toJson(), true);
       return WxCpBaseResp.fromJson(result);
+    });
+  }
+
+  @Override
+  public WxCpTpAdvancedApiCreateOrderResult createAdvancedApiOrder(WxCpTpAdvancedApiCreateOrderRequest request)
+    throws WxErrorException {
+    if (request == null || StringUtils.isBlank(request.getCustomCorpId())
+      || StringUtils.isBlank(request.getBuyerUserId())) {
+      throw new IllegalArgumentException("customCorpId 和 buyerUserId 不能为空");
+    }
+    Integer type = request.getAdvancedApiType();
+    if (type != null && type != 1 && type != 2) {
+      throw new IllegalArgumentException("advancedApiType 必须为 1 或 2");
+    }
+    if (Integer.valueOf(1).equals(type) && request.getChatArchiveApi() == null) {
+      throw new IllegalArgumentException("advancedApiType 为 1 时 chatArchiveApi 不能为空");
+    }
+    if (Integer.valueOf(2).equals(type) && request.getDocArchiveApi() == null) {
+      throw new IllegalArgumentException("advancedApiType 为 2 时 docArchiveApi 不能为空");
+    }
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(ADVANCED_API_CREATE_ORDER), request.toJson(), true);
+      return WxCpTpAdvancedApiCreateOrderResult.fromJson(result);
+    });
+  }
+
+  @Override
+  public WxCpTpAdvancedApiListOrderResult listAdvancedApiOrder(WxCpTpAdvancedApiListOrderRequest request)
+    throws WxErrorException {
+    if (request == null || request.getAdvancedApiType() == null
+      || (request.getAdvancedApiType() != 1 && request.getAdvancedApiType() != 2)) {
+      throw new IllegalArgumentException("advancedApiType 必须为 1 或 2");
+    }
+    if ((request.getStartTime() == null) != (request.getEndTime() == null)) {
+      throw new IllegalArgumentException("startTime 和 endTime 必须同时指定或同时为空");
+    }
+    if (request.getLimit() != null && (request.getLimit() < 1 || request.getLimit() > 1000)) {
+      throw new IllegalArgumentException("limit 必须在 1 到 1000 之间");
+    }
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(ADVANCED_API_LIST_ORDER), request.toJson(), true);
+      return WxCpTpAdvancedApiListOrderResult.fromJson(result);
+    });
+  }
+
+  @Override
+  public WxCpTpAdvancedApiCorpBuyInfoResult getAdvancedApiCorpBuyInfo(Integer advancedApiType, String customCorpId)
+    throws WxErrorException {
+    if (advancedApiType == null || (advancedApiType != 1 && advancedApiType != 2)
+      || StringUtils.isBlank(customCorpId)) {
+      throw new IllegalArgumentException("advancedApiType(1或2) 和 customCorpId 不能为空");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("advanced_api_type", advancedApiType);
+    body.addProperty("custom_corpid", customCorpId);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(ADVANCED_API_GET_CORP_BUY_INFO), body.toString(), true);
+      return WxCpTpAdvancedApiCorpBuyInfoResult.fromJson(result);
     });
   }
 }

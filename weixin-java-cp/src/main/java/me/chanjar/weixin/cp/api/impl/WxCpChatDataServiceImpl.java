@@ -21,12 +21,14 @@ import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAsyncProgramTaskRequest;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAsyncProgramTaskResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAuthUserListResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataCheckDebugModeResult;
+import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataCorpAuthInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataHideSensitiveInfoConfig;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataHideSensitiveInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataLogLevelResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataSyncCallProgramRequest;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataSyncCallProgramResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataUploadMediaResult;
+import me.chanjar.weixin.cp.bean.chatdata.WxCpDocDataAuthInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpDocDataAuthUserListResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
@@ -70,6 +72,16 @@ public class WxCpChatDataServiceImpl implements WxCpChatDataService {
   public WxCpDocDataAuthUserListResult getDocDataAuthUserList(String cursor, Integer limit) throws WxErrorException {
     JsonObject request = buildAuthUserListRequest(cursor, limit);
     return post(DOCDATA_GET_AUTH_USER_LIST, request.toString(), WxCpDocDataAuthUserListResult.class);
+  }
+
+  @Override
+  public WxCpChatDataCorpAuthInfoResult getCorpAuthInfo() throws WxErrorException {
+    return post(GET_CORP_AUTH_INFO, "{}", WxCpChatDataCorpAuthInfoResult.class);
+  }
+
+  @Override
+  public WxCpDocDataAuthInfoResult getDocDataAuthInfo() throws WxErrorException {
+    return post(DOCDATA_GET_AUTH_INFO, "{}", WxCpDocDataAuthInfoResult.class);
   }
 
   @Override

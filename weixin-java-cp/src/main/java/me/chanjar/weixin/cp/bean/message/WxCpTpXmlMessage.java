@@ -599,6 +599,32 @@ public class WxCpTpXmlMessage implements Serializable {
   private DeviceTemperatureDataList deviceTemperatureDataList;
 
   /**
+   * 数据与智能专区高级接口类型（1-会话内容数据接口，2-文件内容存档接口）.
+   */
+  @WxXmlAlias("AdvanceApiType")
+  private Integer advanceApiType;
+
+  /**
+   * 数据与智能专区下单人 UserID.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("BuyerUserId")
+  @WxXmlCData
+  private String buyerUserId;
+
+  /**
+   * 订单状态（如高级接口退款结果：1-退款成功，2-退款被拒绝）.
+   */
+  @WxXmlAlias("OrderStatus")
+  private Integer orderStatus;
+
+  /**
+   * 数据与智能专区会话内容数据接口相关信息.
+   */
+  @WxXmlAlias("ChatArchiveApi")
+  private ChatArchiveApi chatArchiveApi;
+
+  /**
    * The type Contact sync.
    */
   @Data
@@ -1181,6 +1207,21 @@ public class WxCpTpXmlMessage implements Serializable {
 
     @WxXmlAlias("Status")
     private Integer status;
+  }
+
+  /**
+   * 数据与智能专区会话内容数据接口回调详情.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("ChatArchiveApi")
+  public static class ChatArchiveApi implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("Edition")
+    private Integer edition;
   }
 
 

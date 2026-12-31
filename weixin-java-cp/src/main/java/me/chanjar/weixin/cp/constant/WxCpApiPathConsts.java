@@ -1753,6 +1753,21 @@ public interface WxCpApiPathConsts {
     String SERVICE_MEDIA_UPLOAD = "/cgi-bin/service/media/upload";
 
     /**
+     * 数据与智能专区下单购买.
+     */
+    String ADVANCED_API_CREATE_ORDER = "/cgi-bin/advanced_api/create_order";
+
+    /**
+     * 数据与智能专区获取订单列表.
+     */
+    String ADVANCED_API_LIST_ORDER = "/cgi-bin/advanced_api/list_order";
+
+    /**
+     * 数据与智能专区获取企业已购信息.
+     */
+    String ADVANCED_API_GET_CORP_BUY_INFO = "/cgi-bin/advanced_api/get_corp_buy_info";
+
+    /**
      * The constant CORPID_TO_OPENCORPID.
      */
     String CORPID_TO_OPENCORPID = "/cgi-bin/service/corpid_to_opencorpid";
@@ -3107,6 +3122,12 @@ public interface WxCpApiPathConsts {
 
     /** 获取专区调试模式状态。 */
     String CHECK_DEBUG_MODE = "/cgi-bin/chatdata/check_debug_mode";
+
+    /** 获取数据与智能专区授权信息。 */
+    String GET_CORP_AUTH_INFO = "/cgi-bin/chatdata/get_corp_auth_info";
+
+    /** 获取文件内容存档授权信息。 */
+    String DOCDATA_GET_AUTH_INFO = "/cgi-bin/docdata/get_auth_info";
   }
 
   /**

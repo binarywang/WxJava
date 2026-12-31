@@ -2,6 +2,11 @@ package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCorpBuyInfoResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCreateOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiCreateOrderResult;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiListOrderRequest;
+import me.chanjar.weixin.cp.bean.order.WxCpTpAdvancedApiListOrderResult;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderDetails;
 import me.chanjar.weixin.cp.bean.order.WxCpTpOrderListGetResult;
 import me.chanjar.weixin.cp.bean.order.WxCpTpPaytoolCloseOrderRequest;
@@ -128,5 +133,48 @@ public interface WxCpTpOrderService {
    */
   default WxCpBaseResp markPaytoolInvoiceStatus(WxCpTpPaytoolMarkInvoiceStatusRequest request) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持标记开票状态");
+  }
+
+  /**
+   * 数据与智能专区高级接口下单购买.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/101395">下单购买</a>
+   *
+   * @param request 下单购买请求
+   * @return 订单结果（含 orderId）
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAdvancedApiCreateOrderResult createAdvancedApiOrder(WxCpTpAdvancedApiCreateOrderRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持数据与智能专区高级接口下单购买");
+  }
+
+  /**
+   * 数据与智能专区高级接口获取订单列表.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/101398">获取订单列表</a>
+   *
+   * @param request 订单列表查询请求
+   * @return 订单列表响应
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAdvancedApiListOrderResult listAdvancedApiOrder(WxCpTpAdvancedApiListOrderRequest request)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取数据与智能专区高级接口订单列表");
+  }
+
+  /**
+   * 数据与智能专区获取企业已购信息.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/101400">获取企业已购信息</a>
+   *
+   * @param advancedApiType 高级接口类型：1-会话内容数据接口，2-文件内容存档接口
+   * @param customCorpId    客户企业 ID
+   * @return 企业已购信息
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAdvancedApiCorpBuyInfoResult getAdvancedApiCorpBuyInfo(Integer advancedApiType, String customCorpId)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取企业已购信息");
   }
 }

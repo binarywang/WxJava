@@ -9,12 +9,14 @@ import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAsyncProgramTaskRequest;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAsyncProgramTaskResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataAuthUserListResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataCheckDebugModeResult;
+import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataCorpAuthInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataHideSensitiveInfoConfig;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataHideSensitiveInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataLogLevelResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataSyncCallProgramRequest;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataSyncCallProgramResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpChatDataUploadMediaResult;
+import me.chanjar.weixin.cp.bean.chatdata.WxCpDocDataAuthInfoResult;
 import me.chanjar.weixin.cp.bean.chatdata.WxCpDocDataAuthUserListResult;
 
 /**
@@ -244,4 +246,26 @@ public interface WxCpChatDataService {
    * @throws WxErrorException         微信接口调用失败
    */
   WxCpChatDataCheckDebugModeResult checkDebugMode(String programId) throws WxErrorException;
+
+  /**
+   * 获取数据与智能专区授权信息.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/100244">获取数据与智能专区授权信息</a></p>
+   *
+   * @return 企业授权的会话版本及存档范围列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCpChatDataCorpAuthInfoResult getCorpAuthInfo() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取数据与智能专区授权信息");
+  }
+
+  /**
+   * 获取文件内容存档授权信息.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101488">获取文件内容存档授权信息</a></p>
+   *
+   * @return 文件内容存档授权状态与存档范围
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxCpDocDataAuthInfoResult getDocDataAuthInfo() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取文件内容存档授权信息");
+  }
 }

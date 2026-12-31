@@ -174,6 +174,31 @@ public class WxCpTpConsts {
      */
     public static final String DEVICE_DATA_AUTH_CHANGE = "device_data_auth_change";
 
+    /**
+     * 数据与智能专区高级接口支付成功通知.
+     */
+    public static final String ADVANCED_API_PAY_SUCCESS = "advanced_api_pay_success";
+
+    /**
+     * 数据与智能专区高级接口退款结果通知.
+     */
+    public static final String ADVANCED_API_REFUND = "advanced_api_refund";
+
+    /**
+     * 数据与智能专区高级接口不足通知.
+     */
+    public static final String ADVANCED_API_INSUFFICIENT = "advanced_api_insufficient";
+
+    /**
+     * 数据与智能专区高级接口购买到期通知.
+     */
+    public static final String ADVANCED_API_EXPIRED = "advanced_api_expired";
+
+    /**
+     * 数据与智能专区高级接口试用到期通知.
+     */
+    public static final String ADVANCED_API_TRIAL_EXPIRED = "advanced_api_trial_expired";
+
   }
 
   /**
