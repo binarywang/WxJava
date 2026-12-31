@@ -10,7 +10,7 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
 if __package__:
-  from .api_index import Index, resolve
+  from .api_index import Index, migration_changes, resolve
   from .doctor import diagnose
   from .guide import guide
   from .handoff import handoff as render_handoff
@@ -21,7 +21,7 @@ if __package__:
   from .templates import compose
   from .wxjava import ROOT, search, troubleshoot
 else:
-  from api_index import Index, resolve
+  from api_index import Index, migration_changes, resolve
   from doctor import diagnose
   from guide import guide
   from handoff import handoff as render_handoff
@@ -152,16 +152,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     """对比启动时 --compare 指定的旧索引与当前索引，按服务筛选，可选具体方法。"""
     if previous is None:
       raise ValueError("需在启动时用 --compare 指定旧版索引目录")
-    name = resolve(set(index.services) | set(previous.services), service)
-    old = previous.declarations(name, method)
-    new = index.declarations(name, method)
-    if not old and not new and method:
-      raise ValueError("两版均无此方法")
-    changes = []
-    for key in sorted(old.keys() | new.keys()):
-      before, after = old.get(key), new.get(key)
-      if before != after:
-        changes.append({"before": before, "after": after})
+    name, changes = migration_changes(previous, index, service, method)
     return {"service": name, "from": previous.version, "to": index.version, **window(changes, offset, limit)}
 
   @server.tool(annotations=hints)

@@ -39,3 +39,9 @@ javap -public -classpath "$jar_dir/weixin-java-miniapp-$WX_VERSION.jar" cn.binar
 ## 3. 选择兼容方案
 
 现有版本可满足需求时沿用。如必须升级，给出缺失能力、可验证的目标版本和影响范围，按[升级指南](../../skills/wxjava-upgrade-guide/SKILL.md)处理。保留原依赖与配置作为回退基线，运行受影响模块编译、启动和场景回归测试。报告中区分已验证版本与待确认版本。
+
+## 升级前核对调用点
+
+在目标版本的源码或文档包根目录运行 `python3 -B scripts/ai-docs/wxjava.py upgrade WxMaUserService --compare /path/to/old-bundle --method getPhoneNumber`。省略 `--method` 比较整个服务。MCP 启动时传入旧版目录后调用 `compare_versions`。
+
+逐项核对 `items[].kind` 和 `action`。优先检查旧声明缺失和签名变化，再处理弃用提示和新增重载。索引按源码参数声明比较，参数改名可能同时出现 missing 和 added。无差异也不能保证运行时行为兼容，请在业务项目用目标 JAR 编译并复测。

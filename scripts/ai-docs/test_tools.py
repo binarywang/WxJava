@@ -21,6 +21,19 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_upgrade_hints(self):
+    from api_index import migration_changes
+    from unittest.mock import Mock
+    old, new = Mock(), Mock()
+    old.services = new.services = {"shop.Service": "shop"}
+    old.declarations.return_value = {"a": {"name": "a"}, "b": {"name": "b"}, "c": {"returnType": "int"}}
+    new.declarations.return_value = {"a": {"name": "a", "deprecated": True}, "c": {"returnType": "long"},
+                                     "d": {"name": "d"}}
+    name, changes = migration_changes(old, new, "Service")
+    self.assertEqual(name, "shop.Service")
+    self.assertEqual([row["kind"] for row in changes], ["deprecated", "missing", "signature", "added"])
+    self.assertTrue(all(row["action"] for row in changes))
+
   def test_error_guides_match_sdk(self):
     from wxjava import ERROR_GUIDES, PRODUCT_ERRORS, troubleshoot
     folder = ROOT / "weixin-java-common/src/main/java/me/chanjar/weixin/common/error"

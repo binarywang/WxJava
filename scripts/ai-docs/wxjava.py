@@ -1225,6 +1225,10 @@ def mcp_config(output_format, project, check=False, topic="小程序登录"):
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  upgrade = actions.add_parser("upgrade", help="比较旧版和当前服务声明并生成迁移建议")
+  upgrade.add_argument("service")
+  upgrade.add_argument("--compare", required=True, type=Path)
+  upgrade.add_argument("--method", default="")
   errors = actions.add_parser("troubleshoot", help="按产品和错误码排查问题")
   errors.add_argument("product")
   errors.add_argument("code")
@@ -1294,6 +1298,16 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "upgrade":
+    from api_index import Index, migration_changes
+    try:
+      previous, current = Index(args.compare.expanduser()), Index(ROOT)
+      name, changes = migration_changes(previous, current, args.service, args.method)
+    except (ValueError, OSError, KeyError) as error:
+      parser.error(str(error))
+    print(json.dumps({"service": name, "from": previous.version, "to": current.version,
+                      "total": len(changes), "items": changes}, ensure_ascii=False, indent=2))
+    return
   if args.action == "troubleshoot":
     try:
       print(json.dumps(troubleshoot(args.product, args.code), ensure_ascii=False, indent=2))
