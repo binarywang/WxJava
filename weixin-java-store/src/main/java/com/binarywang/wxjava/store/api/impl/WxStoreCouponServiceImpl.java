@@ -23,8 +23,10 @@ import com.binarywang.wxjava.store.bean.coupon.UserCouponIdParam;
 import com.binarywang.wxjava.store.bean.coupon.UserCouponListParam;
 import com.binarywang.wxjava.store.bean.coupon.UserCouponListResponse;
 import com.binarywang.wxjava.store.bean.coupon.UserCouponResponse;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 优惠券服务实现
@@ -75,14 +77,18 @@ public class WxStoreCouponServiceImpl implements WxStoreCouponService {
 
   @Override
   public UserCouponResponse getUserCoupon(String openId, String userCouponId) throws WxErrorException {
+    if (StringUtils.isBlank(openId) || StringUtils.isBlank(userCouponId)) {
+      throw new IllegalArgumentException("openId与userCouponId不能为空");
+    }
     UserCouponIdParam param = new UserCouponIdParam(openId, userCouponId);
-    String resJson = shopService.post(GET_USER_COUPON_URL, param);
-    return ResponseUtils.decode(resJson, UserCouponResponse.class);
+    return shopService.postSensitive(GET_USER_COUPON_URL, JsonUtils.encode(param), UserCouponResponse.class);
   }
 
   @Override
   public UserCouponListResponse getUserCouponList(UserCouponListParam param) throws WxErrorException {
-    String resJson = shopService.post(LIST_USER_COUPON_URL, param);
-    return ResponseUtils.decode(resJson, UserCouponListResponse.class);
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
+    return shopService.postSensitive(LIST_USER_COUPON_URL, JsonUtils.encode(param), UserCouponListResponse.class);
   }
 }

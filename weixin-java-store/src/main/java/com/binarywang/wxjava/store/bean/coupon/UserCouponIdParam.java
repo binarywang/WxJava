@@ -2,12 +2,18 @@ package com.binarywang.wxjava.store.bean.coupon;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid"})
 public class UserCouponIdParam implements Serializable {
 
   private static final long serialVersionUID = 3967276158727848348L;

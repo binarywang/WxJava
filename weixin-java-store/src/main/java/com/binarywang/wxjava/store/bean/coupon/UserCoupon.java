@@ -1,18 +1,22 @@
 package com.binarywang.wxjava.store.bean.coupon;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 用户优惠券
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"orderId"})
 public class UserCoupon extends UserCouponIdInfo {
 
   private static final long serialVersionUID = -4777537717885622888L;

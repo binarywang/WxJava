@@ -15,6 +15,10 @@ public enum PromoteType {
   MEMBER(9, "会员券"),
   /** 10	会员开卡礼券 */
   MEMBER_CARD(10, "会员开卡礼券"),
+  /** 50	小程序会员券 */
+  MINI_PROGRAM_MEMBER(50, "小程序会员券"),
+  /** 51	小程序会员开卡礼券 */
+  MINI_PROGRAM_MEMBER_CARD(51, "小程序会员开卡礼券"),
 
   ;
 
