@@ -7,6 +7,7 @@ import com.github.binarywang.wxpay.bean.mipay.enums.OrderTypeEnum;
 import com.github.binarywang.wxpay.bean.mipay.enums.UserCardTypeEnum;
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
+import java.io.Serializable;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,7 +35,8 @@ import lombok.experimental.Accessors;
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class MedInsOrdersRequest {
+public class MedInsOrdersRequest implements Serializable {
+  private static final long serialVersionUID = 1L;
 
   /**
    * <pre>
@@ -479,7 +481,8 @@ public class MedInsOrdersRequest {
   @NoArgsConstructor
   @AllArgsConstructor
   @Accessors(chain = true)
-  public static class PersonIdentification {
+  public static class PersonIdentification implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * <pre>
      * 字段名：姓名
@@ -529,7 +532,8 @@ public class MedInsOrdersRequest {
   @NoArgsConstructor
   @AllArgsConstructor
   @Accessors(chain = true)
-  public static class CashAddEntity {
+  public static class CashAddEntity implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * <pre>
      * 字段名：现金增加金额
@@ -565,7 +569,8 @@ public class MedInsOrdersRequest {
   @NoArgsConstructor
   @AllArgsConstructor
   @Accessors(chain = true)
-  public static class CashReduceEntity {
+  public static class CashReduceEntity implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * <pre>
      * 字段名：现金减少金额

@@ -6,6 +6,7 @@ import com.github.binarywang.wxpay.bean.mipay.enums.MixPayTypeEnum;
 import com.github.binarywang.wxpay.bean.mipay.enums.OrderTypeEnum;
 import com.github.binarywang.wxpay.bean.mipay.enums.SelfPayStatusEnum;
 import com.google.gson.annotations.SerializedName;
+import java.io.Serializable;
 import java.util.List;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -26,7 +27,8 @@ import lombok.ToString;
 @EqualsAndHashCode
 @ToString(exclude = {"openid", "subOpenid", "geoLocation"})
 @NoArgsConstructor
-public class MedInsOrdersResult {
+public class MedInsOrdersResult implements Serializable {
+  private static final long serialVersionUID = 1L;
   /**
    * <pre>
    * 字段名：混合交易订单号

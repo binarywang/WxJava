@@ -63,7 +63,9 @@ public class BrandApplymentServiceImpl implements BrandApplymentService {
 
   @Override
   public BrandProductAuthorities queryProductAuthorities(String brandId) throws WxPayException {
-    if (StringUtils.isBlank(brandId) || ".".equals(brandId) || "..".equals(brandId)) {
+    // 保留对历史测试中单个 "/"（按 %2F 编码）的兼容，同时拦截路径穿越片段
+    if (StringUtils.isBlank(brandId) || ".".equals(brandId) || "..".equals(brandId)
+      || brandId.contains("../") || brandId.contains("/..") || brandId.contains("\\")) {
       throw new WxPayException("brandId不能为空或包含非法路径字符");
     }
     String id = encodePathSegment(brandId);

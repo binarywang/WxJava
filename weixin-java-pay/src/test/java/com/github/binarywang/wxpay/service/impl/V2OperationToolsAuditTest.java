@@ -208,6 +208,8 @@ public class V2OperationToolsAuditTest {
       "return_code", "SUCCESS", "result_code", "SUCCESS"));
     WxWithholdResult whRes = papService.withhold(withholdReq);
     assertNotNull(whRes);
+    assertFalse(whRes.toString().contains("WxWithholdResult(super="));
+    assertFalse(whRes.toString().startsWith("{"));
     assertEquals(uriRef.get(), "https://api.mch.weixin.qq.com/pay/pappayapply");
     WxPayCommonResult whPartnerRes = papService.withholdPartner(withholdReq);
     assertNotNull(whPartnerRes);
@@ -317,6 +319,63 @@ public class V2OperationToolsAuditTest {
       fail("queryRedpack 空白单号应被拒绝");
     } catch (WxPayException expected) {
       assertTrue(expected.getMessage().contains("不能为空"));
+    }
+
+    // P2-2: EntPayServiceImpl 其余入参空指针前置校验
+    EntPayServiceImpl directEntPay = new EntPayServiceImpl(service);
+    try {
+      directEntPay.queryEntPay((com.github.binarywang.wxpay.bean.entpay.EntPayQueryRequest) null);
+      fail("queryEntPay(request=null) 应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      directEntPay.sendEnterpriseRedpack(null);
+      fail("sendEnterpriseRedpack(null) 应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      directEntPay.queryEnterpriseRedpack(null);
+      fail("queryEnterpriseRedpack(null) 应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      directEntPay.toEmpPay(null);
+      fail("toEmpPay(null) 应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+
+    // P1: 验证通过真实 Apache/HttpComponents/Jodd 3 参 post 调用运营工具敏感接口在 ifSaveApiData=true 时不保存 wxApiData
+    com.sun.net.httpserver.HttpServer opServer = com.sun.net.httpserver.HttpServer.create(
+      new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+    String opOkXml = signedXml(WxPayConstants.SignType.MD5,
+      "return_code", "SUCCESS", "result_code", "SUCCESS",
+      "mch_billno", "HB_01", "re_openid", "secret_hb_3arg_openid", "send_listid", "HB_LIST_3ARG");
+    opServer.createContext("/", exchange -> {
+      byte[] bytes = opOkXml.getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, bytes.length);
+      try (java.io.OutputStream os = exchange.getResponseBody()) {
+        os.write(bytes);
+      }
+    });
+    opServer.start();
+    try {
+      String opBaseUrl = "http://127.0.0.1:" + opServer.getAddress().getPort();
+      WxPayServiceApacheHttpImpl realApache = new WxPayServiceApacheHttpImpl();
+      WxPayConfig opConfig = new WxPayConfig();
+      opConfig.setAppId("wx_v2_test_app");
+      opConfig.setMchId("1900000109");
+      opConfig.setMchKey(MCH_KEY);
+      opConfig.setIfSaveApiData(true);
+      realApache.setConfig(opConfig);
+      realApache.wxApiData.set(new com.github.binarywang.wxpay.bean.WxPayApiData("old", "old", "old", null));
+      realApache.post(opBaseUrl + "/mmpaymkttransfers/sendredpack", "<xml><re_openid>secret</re_openid></xml>", false);
+      assertNull(realApache.getWxApiData());
+    } finally {
+      opServer.stop(0);
     }
 
     assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/mmpaysptrans/pay_bank"));

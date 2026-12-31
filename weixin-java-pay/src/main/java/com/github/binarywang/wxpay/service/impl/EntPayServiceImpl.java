@@ -74,6 +74,9 @@ public class EntPayServiceImpl implements EntPayService {
 
   @Override
   public EntPayQueryResult queryEntPay(EntPayQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询企业付款请求参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
 
     String url = this.payService.getPayBaseUrl() + "/mmpaymkttransfers/gettransferinfo";
@@ -170,6 +173,9 @@ public class EntPayServiceImpl implements EntPayService {
 
   @Override
   public EntPayRedpackResult sendEnterpriseRedpack(EntPayRedpackRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("发送企业红包请求参数不能为空");
+    }
     //企业微信签名,需要在请求签名之前
     request.setNonceStr(String.valueOf(System.currentTimeMillis()));
     request.setWorkWxSign(SignUtils.createEntSign(request.getActName(), request.getMchBillNo(), request.getMchId(), request.getNonceStr(), request.getReOpenid(), request.getTotalAmount(), request.getWxAppId(), payService.getConfig().getEntPayKey(), WxPayConstants.SignType.MD5));
@@ -186,6 +192,9 @@ public class EntPayServiceImpl implements EntPayService {
 
   @Override
   public EntPayRedpackQueryResult queryEnterpriseRedpack(EntPayRedpackQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询企业红包请求参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/mmpaymkttransfers/queryworkwxredpack";
     String responseContent = this.payService.post(url, request.toXML(), true);
@@ -196,6 +205,9 @@ public class EntPayServiceImpl implements EntPayService {
 
   @Override
   public EntPayResult toEmpPay(EntWxEmpPayRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("向员工付款请求参数不能为空");
+    }
     //企业微信签名,需要在请求签名之前
     request.setNonceStr(String.valueOf(System.currentTimeMillis()));
     request.setWorkWxSign(SignUtils.createEntSign(request.getAmount(), request.getAppid(), request.getDescription(),

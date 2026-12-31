@@ -228,6 +228,27 @@ public class EcommercePayCombineAndMiPayV3AuditTest {
     logUrl.setAccessible(true);
     assertEquals(logUrl.invoke(null, "https://api.mch.weixin.qq.com/v3/med-ins/orders"), "[med-ins]");
     assertEquals(logUrl.invoke(null, "https://api.mch.weixin.qq.com/v3/ecommerce/bill/fundflowbill?bill_date=2026-12-30"), "[ecommerce-fundflowbill]");
+
+    // P2-4: 医保下单请求（含内部类）与响应可 Java 序列化往返
+    assertTrue(medReq instanceof java.io.Serializable);
+    assertTrue(medReq.getPayer() instanceof java.io.Serializable);
+    medReq.setCashAddDetail(java.util.Collections.singletonList(new MedInsOrdersRequest.CashAddEntity()));
+    medReq.setCashReduceDetail(java.util.Collections.singletonList(new MedInsOrdersRequest.CashReduceEntity()));
+    assertTrue(medReq.getCashAddDetail().get(0) instanceof java.io.Serializable);
+    assertTrue(medReq.getCashReduceDetail().get(0) instanceof java.io.Serializable);
+    assertTrue(medRes instanceof java.io.Serializable);
+    ByteArrayOutputStream serOut = new ByteArrayOutputStream();
+    try (java.io.ObjectOutputStream oos = new java.io.ObjectOutputStream(serOut)) {
+      oos.writeObject(medReq);
+      oos.writeObject(medRes);
+    }
+    try (java.io.ObjectInputStream ois = new java.io.ObjectInputStream(
+      new java.io.ByteArrayInputStream(serOut.toByteArray()))) {
+      MedInsOrdersRequest decodedReq = (MedInsOrdersRequest) ois.readObject();
+      MedInsOrdersResult decodedRes = (MedInsOrdersResult) ois.readObject();
+      assertEquals(decodedReq.getPayer().getName(), "周医保患者");
+      assertEquals(decodedRes.getMixTradeNo(), "MIX_001");
+    }
   }
 
   private static WxPayService createStubService(KeyPair wechatPayPair,

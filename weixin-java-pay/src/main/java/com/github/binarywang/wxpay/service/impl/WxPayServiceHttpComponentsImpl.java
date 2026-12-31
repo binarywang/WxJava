@@ -47,6 +47,10 @@ public class WxPayServiceHttpComponentsImpl extends AbstractWxPayApacheHttpServi
       try (CloseableHttpClient httpClient = httpClientBuilder.build()) {
         try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
           String responseString = EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+          if (isSensitiveV2Url(url)) {
+            wxApiData.remove();
+            return responseString;
+          }
           this.logRequestAndResponse(url, requestStr, responseString);
           if (this.getConfig().isIfSaveApiData()) {
             wxApiData.set(new WxPayApiData(url, requestStr, responseString, null));
@@ -57,6 +61,10 @@ public class WxPayServiceHttpComponentsImpl extends AbstractWxPayApacheHttpServi
         httpPost.releaseConnection();
       }
     } catch (Exception e) {
+      if (isSensitiveV2Url(url)) {
+        wxApiData.remove();
+        throw new WxPayException("微信支付 V2 请求失败", e);
+      }
       this.logError(url, requestStr, e);
       if (this.getConfig().isIfSaveApiData()) {
         wxApiData.set(new WxPayApiData(url, requestStr, null, e.getMessage()));

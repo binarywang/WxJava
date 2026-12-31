@@ -245,6 +245,9 @@ public class ProfitSharingServiceImpl implements ProfitSharingService {
 
   @Override
   public ProfitSharingMerchantRatioQueryResult profitSharingMerchantRatioQuery(ProfitSharingMerchantRatioQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询特约商户最大分账比例参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
     String url = this.payService.getPayBaseUrl() + "/pay/profitsharingmerchantratioquery";
 

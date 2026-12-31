@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.profitsharing.request.ProfitSharingMerchantRatioQueryRequest;
 import com.github.binarywang.wxpay.bean.profitsharing.request.ProfitSharingOrderAmountQueryRequest;
 import com.github.binarywang.wxpay.bean.profitsharing.request.ProfitSharingQueryRequest;
 import com.github.binarywang.wxpay.bean.profitsharing.request.ProfitSharingReceiverRequest;
@@ -40,6 +41,7 @@ import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.ProfitSharingService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
+import com.sun.net.httpserver.HttpServer;
 import org.apache.http.HttpEntityEnclosingRequest;
 import org.apache.http.HttpHost;
 import org.apache.http.HttpRequest;
@@ -54,7 +56,10 @@ import org.testng.annotations.Test;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -62,6 +67,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
@@ -183,10 +189,14 @@ public class V2PayAndProfitSharingAuditTest {
       .body("刷卡").outTradeNo("V2_MP_01").totalFee(100).spbillCreateIp("10.1.2.4").authCode("134567890123456789").build();
     assertFalse(micropayReq.toString().contains("134567890123456789"));
     assertFalse(micropayReq.toString().contains("10.1.2.4"));
-    respBodyRef.set(signedXml(WxPayConstants.SignType.MD5, "return_code", "SUCCESS", "result_code", "SUCCESS", "openid", "secret_mp_openid"));
+    respBodyRef.set(signedXml(WxPayConstants.SignType.MD5, "return_code", "SUCCESS", "result_code", "SUCCESS",
+      "openid", "secret_mp_openid", "sub_openid", "secret_mp_sub_openid", "bank_type", "CMB_DEBIT"));
     WxPayMicropayResult mpRes = service.micropay(micropayReq);
     assertEquals(uriRef.get(), "https://api.mch.weixin.qq.com/pay/micropay");
     assertNotNull(mpRes);
+    assertFalse(mpRes.toString().contains("secret_mp_openid"));
+    assertFalse(mpRes.toString().contains("secret_mp_sub_openid"));
+    assertFalse(mpRes.toString().contains("CMB_DEBIT"));
 
     WxPayAuthcode2OpenidRequest authReq = WxPayAuthcode2OpenidRequest.newBuilder().authCode("134567890123456789").build();
     assertFalse(authReq.toString().contains("134567890123456789"));
@@ -248,6 +258,12 @@ public class V2PayAndProfitSharingAuditTest {
       assertTrue(expected.getMessage().contains("不能为空"));
     }
     try {
+      psService.profitSharingMerchantRatioQuery(null);
+      fail("profitSharingMerchantRatioQuery null 应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
       service.unifiedOrder(null);
       fail("unifiedOrder null 应被拒绝");
     } catch (WxPayException expected) {
@@ -264,6 +280,70 @@ public class V2PayAndProfitSharingAuditTest {
     assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/pay/profitsharingaddreceiver"));
     assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/secapi/pay/profitsharing"));
     assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/secapi/pay/multiprofitsharing"));
+  }
+
+  @Test
+  public void shouldMaskThreeArgPostLogsAndApiDataAcrossAllClients() throws Exception {
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    String secretReq = "<xml><receiver>secret_openid_3arg</receiver></xml>";
+    String secretResp = "<xml><return_code>SUCCESS</return_code><secret>resp_secret_3arg</secret></xml>";
+    server.createContext("/", exchange -> {
+      byte[] bytes = secretResp.getBytes(StandardCharsets.UTF_8);
+      exchange.sendResponseHeaders(200, bytes.length);
+      try (OutputStream os = exchange.getResponseBody()) {
+        os.write(bytes);
+      }
+    });
+    server.start();
+    int port = server.getAddress().getPort();
+    String baseUrl = "http://127.0.0.1:" + port;
+    try {
+      for (BaseWxPayServiceImpl client : Arrays.<BaseWxPayServiceImpl>asList(
+        new WxPayServiceApacheHttpImpl(),
+        new WxPayServiceHttpComponentsImpl(),
+        new WxPayServiceJoddHttpImpl())) {
+        WxPayConfig config = new WxPayConfig();
+        config.setAppId("wx_v2_test_app");
+        config.setMchId("1900000109");
+        config.setMchKey(MCH_KEY);
+        config.setIfSaveApiData(true);
+        client.setConfig(config);
+
+        // 先对非敏感路径写入 wxApiData，再调用敏感路径验证会主动清除且不保存
+        client.post(baseUrl + "/pay/unifiedorder", "<xml><out_trade_no>OK</out_trade_no></xml>", false);
+        assertNotNull(client.getWxApiData());
+
+        String resp = client.post(baseUrl + "/pay/profitsharingaddreceiver", secretReq, false);
+        assertEquals(resp, secretResp);
+        assertNull(client.getWxApiData(), client.getClass().getSimpleName() + " 敏感 3 参 post 不得保存 wxApiData");
+      }
+    } finally {
+      server.stop(0);
+    }
+
+    // 异常分支：端口已关闭，验证 3 端均不保存 wxApiData 且异常信息脱敏不含原始 XML
+    for (BaseWxPayServiceImpl client : Arrays.<BaseWxPayServiceImpl>asList(
+      new WxPayServiceApacheHttpImpl(),
+      new WxPayServiceHttpComponentsImpl(),
+      new WxPayServiceJoddHttpImpl())) {
+      WxPayConfig config = new WxPayConfig();
+      config.setAppId("wx_v2_test_app");
+      config.setMchId("1900000109");
+      config.setMchKey(MCH_KEY);
+      config.setIfSaveApiData(true);
+      client.setConfig(config);
+
+      client.wxApiData.set(new com.github.binarywang.wxpay.bean.WxPayApiData(
+        "prev", "prevReq", "prevResp", null));
+      try {
+        client.post(baseUrl + "/tools/authcodetoopenid", "<xml><auth_code>secret_auth_code_999</auth_code></xml>", false);
+        fail("已关闭端口应抛出 WxPayException");
+      } catch (WxPayException expected) {
+        assertEquals(expected.getMessage(), "微信支付 V2 请求失败");
+        assertFalse(expected.getMessage().contains("secret_auth_code_999"));
+        assertNull(client.getWxApiData(), client.getClass().getSimpleName() + " 敏感 3 参 post 异常分支不得保留 wxApiData");
+      }
+    }
   }
 
   private static String signedXml(String signType, String... kv) {

@@ -2,9 +2,11 @@ package com.github.binarywang.wxpay.bean.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.chanjar.weixin.common.util.json.WxGsonBuilder;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -17,7 +19,10 @@ import java.io.Serializable;
  *   委托扣款返回值
  * </pre>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString
 @AllArgsConstructor
 @NoArgsConstructor
 @WxXmlAlias("xml")
@@ -36,10 +41,5 @@ public class WxWithholdResult extends BaseWxPayResult implements Serializable {
   @Override
   protected void loadXml(Document d) {
     temp = readXmlString(d, "temp");
-  }
-
-  @Override
-  public String toString() {
-    return WxGsonBuilder.create().toJson(this);
   }
 }

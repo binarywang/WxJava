@@ -132,7 +132,9 @@ public class BrandStoreServiceImpl implements BrandStoreService {
   }
 
   private static void validatePathSegment(String value, String fieldName) throws WxPayException {
-    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value)) {
+    // 保留对历史测试中单个 "/"（按 %2F 编码）的兼容，同时拦截路径穿越片段
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value)
+      || value.contains("../") || value.contains("/..") || value.contains("\\")) {
       throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
     }
   }

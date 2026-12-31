@@ -135,6 +135,21 @@ public class BrandAndSecurityV3AuditTest {
     storeService.list("B001", "OPEN", null, null);
     assertEquals(uriRef.get(), "https://api.mch.weixin.qq.com/v3/brand/partner/store/brandstores?brand_id=B001&store_state=OPEN");
 
+    for (String badPath : new String[]{"../secret", "a/..", "a\\b"}) {
+      try {
+        storeService.query("B001", badPath);
+        fail("storeService 非法路径参数应被拒绝: " + badPath);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("storeId"));
+      }
+      try {
+        applymentService.queryProductAuthorities(badPath);
+        fail("queryProductAuthorities 非法路径参数应被拒绝: " + badPath);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("brandId"));
+      }
+    }
+
     BrandStoreBusiness business = new BrandStoreBusiness();
     business.setBusinessHours("09:00-21:00");
     business.setServicePhone("13800138999");
