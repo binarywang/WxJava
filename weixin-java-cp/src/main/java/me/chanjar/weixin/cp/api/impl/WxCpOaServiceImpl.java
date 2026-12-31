@@ -45,13 +45,17 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     return GsonParser.parse(responseContent).get("sp_no").getAsString();
   }
 
+  private static void validateCheckinUserList(List<String> userIdList) {
+    if (userIdList == null || userIdList.isEmpty() || userIdList.size() > USER_IDS_LIMIT) {
+      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
+    }
+  }
+
   @Override
   public List<WxCpCheckinData> getCheckinData(Integer openCheckinDataType, @NonNull Date startTime,
                                               @NonNull Date endTime,
                                               List<String> userIdList) throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
-      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
-    }
+    validateCheckinUserList(userIdList);
 
     long endTimestamp = endTime.getTime() / 1000L;
     long startTimestamp = startTime.getTime() / 1000L;
@@ -84,9 +88,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   @Override
   public List<WxCpCheckinOption> getCheckinOption(@NonNull Date datetime, List<String> userIdList) throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
-      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
-    }
+    validateCheckinUserList(userIdList);
 
     JsonArray jsonArray = new JsonArray();
     for (String userid : userIdList) {
@@ -318,9 +320,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinDayData> getCheckinDayData(@NonNull Date startTime, @NonNull Date endTime,
                                                     List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
-      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
-    }
+    validateCheckinUserList(userIdList);
 
     long endTimestamp = endTime.getTime() / 1000L;
     long startTimestamp = startTime.getTime() / 1000L;
@@ -349,9 +349,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinMonthData> getCheckinMonthData(@NonNull Date startTime, @NonNull Date endTime,
                                                         List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
-      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
-    }
+    validateCheckinUserList(userIdList);
 
     long endTimestamp = endTime.getTime() / 1000L;
     long startTimestamp = startTime.getTime() / 1000L;
@@ -380,9 +378,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   public List<WxCpCheckinSchedule> getCheckinScheduleList(@NonNull Date startTime, @NonNull Date endTime,
                                                           List<String> userIdList)
     throws WxErrorException {
-    if (userIdList == null || userIdList.size() > USER_IDS_LIMIT) {
-      throw new WxRuntimeException("用户列表不能为空，不超过 " + USER_IDS_LIMIT + " 个，若用户超过 " + USER_IDS_LIMIT + " 个，请分批获取");
-    }
+    validateCheckinUserList(userIdList);
 
     long endTimestamp = endTime.getTime() / 1000L;
     long startTimestamp = startTime.getTime() / 1000L;
