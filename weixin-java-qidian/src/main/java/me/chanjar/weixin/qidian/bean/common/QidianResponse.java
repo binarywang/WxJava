@@ -1,11 +1,17 @@
 package me.chanjar.weixin.qidian.bean.common;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.util.HashMap;
 import java.util.Map;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 public class QidianResponse {
 	private static Map<Integer, String> errorCodesMap = new HashMap<Integer, String>() {
 		private static final long serialVersionUID = 1125349909878104934L;

@@ -1,13 +1,14 @@
 package me.chanjar.weixin.qidian.config.impl;
 
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import me.chanjar.weixin.common.api.AbstractInMemoryTicketStorage;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
+import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
 import me.chanjar.weixin.qidian.bean.WxQidianHostConfig;
 import me.chanjar.weixin.qidian.config.WxQidianConfigStorage;
-import me.chanjar.weixin.qidian.util.json.WxQidianGsonBuilder;
 
 import java.io.File;
 import java.io.Serializable;
@@ -19,7 +20,8 @@ import java.util.concurrent.locks.ReentrantLock;
  *
  * @author chanjarster
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = false)
 public class WxQidianDefaultConfigImpl extends AbstractInMemoryTicketStorage implements WxQidianConfigStorage, Serializable {
   private static final long serialVersionUID = -6646519023303395185L;
@@ -57,6 +59,8 @@ public class WxQidianDefaultConfigImpl extends AbstractInMemoryTicketStorage imp
 
   protected volatile ApacheHttpClientBuilder apacheHttpClientBuilder;
 
+  protected volatile HttpComponentsClientBuilder httpComponentsClientBuilder;
+
   private WxQidianHostConfig hostConfig = null;
 
   @Override
@@ -82,7 +86,13 @@ public class WxQidianDefaultConfigImpl extends AbstractInMemoryTicketStorage imp
 
   @Override
   public String toString() {
-    return WxQidianGsonBuilder.create().toJson(this);
+    return "WxQidianDefaultConfigImpl{"
+      + "appId='" + this.appId + '\''
+      + ", expiresTime=" + this.expiresTime
+      + ", httpProxyHost='" + this.httpProxyHost + '\''
+      + ", httpProxyPort=" + this.httpProxyPort
+      + ", hostConfig=" + this.hostConfig
+      + '}';
   }
 
   @Override

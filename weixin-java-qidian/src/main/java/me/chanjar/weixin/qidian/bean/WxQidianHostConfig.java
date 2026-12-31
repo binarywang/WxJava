@@ -2,8 +2,11 @@ package me.chanjar.weixin.qidian.bean;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 企点接口地址域名部分的自定义设置信息.
@@ -11,7 +14,10 @@ import lombok.NoArgsConstructor;
  * @author alegria
  * created on  2020-12-24
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

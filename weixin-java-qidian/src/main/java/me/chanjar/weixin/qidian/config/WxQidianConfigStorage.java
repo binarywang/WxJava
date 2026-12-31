@@ -3,6 +3,7 @@ package me.chanjar.weixin.qidian.config;
 import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.enums.TicketType;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
+import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
 import me.chanjar.weixin.qidian.bean.WxQidianHostConfig;
 
 import java.io.File;
@@ -186,6 +187,15 @@ public interface WxQidianConfigStorage {
    * @return ApacheHttpClientBuilder apache http client builder
    */
   ApacheHttpClientBuilder getApacheHttpClientBuilder();
+
+  /**
+   * HttpComponents 5 客户端构建器（默认返回 null 使用默认实现）.
+   *
+   * @return HttpComponentsClientBuilder
+   */
+  default HttpComponentsClientBuilder getHttpComponentsClientBuilder() {
+    return null;
+  }
 
   /**
    * 是否自动刷新token.

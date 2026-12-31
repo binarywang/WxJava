@@ -2,17 +2,14 @@ package me.chanjar.weixin.qidian.api.impl;
 
 import jodd.http.HttpConnectionProvider;
 import jodd.http.HttpRequest;
+import jodd.http.HttpResponse;
 import jodd.http.ProxyInfo;
 import jodd.http.net.SocketHttpConnectionProvider;
 import me.chanjar.weixin.common.error.WxErrorException;
-import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.qidian.config.WxQidianConfigStorage;
 
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.Lock;
-
-import static me.chanjar.weixin.qidian.enums.WxQidianApiUrl.Other.GET_ACCESS_TOKEN_URL;
+import java.io.IOException;
 
 /**
  * jodd-http方式实现.
@@ -40,12 +37,13 @@ public class WxQidianServiceJoddHttpImpl extends BaseWxQidianServiceImpl<HttpCon
 
   @Override
   public void initHttp() {
-
     WxQidianConfigStorage configStorage = this.getWxMpConfigStorage();
 
     if (configStorage.getHttpProxyHost() != null && configStorage.getHttpProxyPort() > 0) {
       httpProxy = new ProxyInfo(ProxyInfo.ProxyType.HTTP, configStorage.getHttpProxyHost(),
           configStorage.getHttpProxyPort(), configStorage.getHttpProxyUsername(), configStorage.getHttpProxyPassword());
+    } else {
+      this.httpProxy = null;
     }
 
     httpClient = new SocketHttpConnectionProvider();
@@ -53,38 +51,26 @@ public class WxQidianServiceJoddHttpImpl extends BaseWxQidianServiceImpl<HttpCon
 
   @Override
   public String getAccessToken(boolean forceRefresh) throws WxErrorException {
-    final WxQidianConfigStorage config = this.getWxMpConfigStorage();
-    if (!config.isAccessTokenExpired() && !forceRefresh) {
-      return config.getAccessToken();
-    }
-
-    Lock lock = config.getAccessTokenLock();
-    boolean locked = false;
-    try {
-      do {
-        locked = lock.tryLock(100, TimeUnit.MILLISECONDS);
-        if (!forceRefresh && !config.isAccessTokenExpired()) {
-          return config.getAccessToken();
-        }
-      } while (!locked);
-      String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(config), config.getAppId(), config.getSecret());
-
+    return fetchAccessTokenWithLock(forceRefresh, url -> {
       HttpRequest request = HttpRequest.get(url);
       if (this.getRequestHttpProxy() != null) {
         SocketHttpConnectionProvider provider = new SocketHttpConnectionProvider();
         provider.useProxy(getRequestHttpProxy());
-
         request.withConnectionProvider(provider);
       }
 
-      return this.extractAccessToken(request.send().bodyText());
-    } catch (InterruptedException e) {
-      throw new WxRuntimeException(e);
-    } finally {
-      if (locked) {
-        lock.unlock();
+      HttpResponse response = null;
+      try {
+        response = request.send();
+        return response.bodyText();
+      } catch (RuntimeException e) {
+        throw new IOException("JoddHttp请求失败: " + e.getClass().getSimpleName());
+      } finally {
+        if (response != null) {
+          response.close();
+        }
       }
-    }
+    });
   }
 
 }

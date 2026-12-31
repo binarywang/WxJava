@@ -29,6 +29,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 
 import static me.chanjar.weixin.qidian.enums.WxQidianApiUrl.Other.*;
@@ -245,6 +246,7 @@ public abstract class BaseWxQidianServiceImpl<H, P> implements WxQidianService, 
             log.warn("微信系统繁忙，{} ms 后重试(第{}次)", sleepMillis, retryTimes + 1);
             Thread.sleep(sleepMillis);
           } catch (InterruptedException e1) {
+            Thread.currentThread().interrupt();
             throw new WxRuntimeException(e1);
           }
         } else {
@@ -405,6 +407,63 @@ public abstract class BaseWxQidianServiceImpl<H, P> implements WxQidianService, 
   @Override
   public RequestHttp<H, P> getRequestHttp() {
     return this;
+  }
+
+  /**
+   * 获取 access_token 的请求执行器函数式接口.
+   */
+  @FunctionalInterface
+  protected interface AccessTokenRequestExecutor {
+    /**
+     * 发起请求并返回响应正文.
+     *
+     * @param url 完整请求地址
+     * @return 响应正文
+     * @throws IOException 网络或协议异常
+     */
+    String execute(String url) throws IOException;
+  }
+
+  /**
+   * 线程安全获取或刷新 access_token（统一恢复中断标志位并屏蔽含 secret URL 的通信异常细节）.
+   *
+   * @param forceRefresh 是否强制刷新
+   * @param executor     HTTP 客户端请求执行器
+   * @return access_token 字符串
+   * @throws WxErrorException 微信接口返回错误
+   */
+  protected String fetchAccessTokenWithLock(boolean forceRefresh, AccessTokenRequestExecutor executor)
+    throws WxErrorException {
+    final WxQidianConfigStorage config = this.getWxMpConfigStorage();
+    if (!config.isAccessTokenExpired() && !forceRefresh) {
+      return config.getAccessToken();
+    }
+
+    Lock lock = config.getAccessTokenLock();
+    boolean locked = false;
+    try {
+      do {
+        locked = lock.tryLock(100, TimeUnit.MILLISECONDS);
+        if (!forceRefresh && !config.isAccessTokenExpired()) {
+          return config.getAccessToken();
+        }
+      } while (!locked);
+
+      String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(config), config.getAppId(), config.getSecret());
+      try {
+        String responseContent = executor.execute(url);
+        return this.extractAccessToken(responseContent);
+      } catch (IOException e) {
+        throw new WxRuntimeException("获取企点access_token通信失败: " + e.getClass().getSimpleName());
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new WxRuntimeException("获取企点access_token被中断");
+    } finally {
+      if (locked) {
+        lock.unlock();
+      }
+    }
   }
 
 }

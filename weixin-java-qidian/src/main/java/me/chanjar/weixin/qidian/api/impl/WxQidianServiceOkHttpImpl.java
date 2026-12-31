@@ -1,19 +1,20 @@
 package me.chanjar.weixin.qidian.api.impl;
 
 import me.chanjar.weixin.common.error.WxErrorException;
-import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.okhttp.DefaultOkHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
 import me.chanjar.weixin.qidian.config.WxQidianConfigStorage;
-import okhttp3.*;
+import okhttp3.Authenticator;
+import okhttp3.Credentials;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okhttp3.Route;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.IOException;
-import java.util.Objects;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.Lock;
-
-import static me.chanjar.weixin.qidian.enums.WxQidianApiUrl.Other.GET_ACCESS_TOKEN_URL;
 
 /**
  * okhttp实现.
@@ -41,32 +42,16 @@ public class WxQidianServiceOkHttpImpl extends BaseWxQidianServiceImpl<OkHttpCli
 
   @Override
   public String getAccessToken(boolean forceRefresh) throws WxErrorException {
-    final WxQidianConfigStorage config = this.getWxMpConfigStorage();
-    if (!config.isAccessTokenExpired() && !forceRefresh) {
-      return config.getAccessToken();
-    }
-
-    Lock lock = config.getAccessTokenLock();
-    boolean locked = false;
-    try {
-      do {
-        locked = lock.tryLock(100, TimeUnit.MILLISECONDS);
-        if (!forceRefresh && !config.isAccessTokenExpired()) {
-          return config.getAccessToken();
-        }
-      } while (!locked);
-      String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(config), config.getAppId(), config.getSecret());
-
+    return fetchAccessTokenWithLock(forceRefresh, url -> {
       Request request = new Request.Builder().url(url).get().build();
-      Response response = getRequestHttpClient().newCall(request).execute();
-      return this.extractAccessToken(Objects.requireNonNull(response.body()).string());
-    } catch (IOException | InterruptedException e) {
-      throw new WxRuntimeException(e);
-    } finally {
-      if (locked) {
-        lock.unlock();
+      try (Response response = getRequestHttpClient().newCall(request).execute()) {
+        ResponseBody body = response.body();
+        if (body == null) {
+          throw new IOException("响应体为空");
+        }
+        return body.string();
       }
-    }
+    });
   }
 
   @Override
@@ -79,16 +64,22 @@ public class WxQidianServiceOkHttpImpl extends BaseWxQidianServiceImpl<OkHttpCli
       OkHttpClient.Builder clientBuilder = new OkHttpClient.Builder();
       clientBuilder.proxy(getRequestHttpProxy().getProxy());
 
-      // 设置授权
-      clientBuilder.proxyAuthenticator(new Authenticator() {
-        @Override
-        public Request authenticate(Route route, Response response) throws IOException {
-          String credential = Credentials.basic(httpProxy.getProxyUsername(), httpProxy.getProxyPassword());
-          return response.request().newBuilder().header("Proxy-Authorization", credential).build();
-        }
-      });
+      // 设置授权（仅当提供代理用户名或密码时启用）
+      if (StringUtils.isNotBlank(httpProxy.getProxyUsername())
+          || StringUtils.isNotBlank(httpProxy.getProxyPassword())) {
+        clientBuilder.proxyAuthenticator(new Authenticator() {
+          @Override
+          public Request authenticate(Route route, Response response) throws IOException {
+            String credential = Credentials.basic(
+              StringUtils.defaultString(httpProxy.getProxyUsername()),
+              StringUtils.defaultString(httpProxy.getProxyPassword()));
+            return response.request().newBuilder().header("Proxy-Authorization", credential).build();
+          }
+        });
+      }
       httpClient = clientBuilder.build();
     } else {
+      this.httpProxy = null;
       httpClient = DefaultOkHttpClientBuilder.get().build();
     }
   }

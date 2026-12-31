@@ -1,7 +1,9 @@
 package me.chanjar.weixin.qidian.config.impl;
 
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.enums.TicketType;
 import me.chanjar.weixin.common.redis.WxRedisOps;
 
@@ -17,8 +19,10 @@ import java.util.concurrent.TimeUnit;
  *
  * @author nickwong
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = false)
+@ToString(callSuper = true, exclude = {"redisOps"})
 public class WxQidianRedisConfigImpl extends WxQidianDefaultConfigImpl {
   private static final long serialVersionUID = -988502871997239733L;
 
@@ -83,7 +87,8 @@ public class WxQidianRedisConfigImpl extends WxQidianDefaultConfigImpl {
 
   @Override
   public boolean isTicketExpired(TicketType type) {
-    return redisOps.getExpire(this.getTicketRedisKey(type)) < 2;
+    Long expire = redisOps.getExpire(this.getTicketRedisKey(type));
+    return expire == null || expire < 2;
   }
 
   @Override
