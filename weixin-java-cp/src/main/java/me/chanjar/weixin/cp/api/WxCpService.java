@@ -25,6 +25,7 @@ import me.chanjar.weixin.cp.api.impl.WxCpSecurityTrustDeviceServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSecurityVipServiceImpl;
 import me.chanjar.weixin.cp.api.impl.WxCpSmartDocServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
+import me.chanjar.weixin.cp.bean.WxCpBatchCallback;
 import me.chanjar.weixin.cp.bean.WxCpMaJsCode2SessionResult;
 import me.chanjar.weixin.cp.bean.WxCpProviderToken;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -380,6 +381,20 @@ public interface WxCpService extends WxService {
   String replaceParty(String mediaId) throws WxErrorException;
 
   /**
+   * 上传部门列表覆盖企业微信上的部门信息（支持设置异步回调参数）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90982">全量覆盖部门</a>
+   *
+   * @param mediaId  上传的csv文件的media_id
+   * @param callback 回调信息，可为null
+   * @return 接口返回JSON字符串（含 {@code jobid}）
+   * @throws WxErrorException the wx error exception
+   */
+  default String replaceParty(String mediaId, WxCpBatchCallback callback) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供带回调参数的全量覆盖部门接口");
+  }
+
+  /**
    * 上传用户列表，增量更新成员
    *
    * @param mediaId 媒体id
@@ -389,6 +404,21 @@ public interface WxCpService extends WxService {
   String syncUser(String mediaId) throws WxErrorException;
 
   /**
+   * 上传用户列表，增量更新成员（支持设置是否邀请及异步回调参数）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90980">增量更新成员</a>
+   *
+   * @param mediaId  上传的csv文件的media_id
+   * @param toInvite 是否邀请新建的成员使用企业微信，默认值为true，可为null
+   * @param callback 回调信息，可为null
+   * @return jobId 异步任务id
+   * @throws WxErrorException the wx error exception
+   */
+  default String syncUser(String mediaId, Boolean toInvite, WxCpBatchCallback callback) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供带扩展参数的增量更新成员接口");
+  }
+
+  /**
    * 上传用户列表覆盖企业号上的用户信息
    *
    * @param mediaId 媒体id
@@ -396,6 +426,21 @@ public interface WxCpService extends WxService {
    * @throws WxErrorException the wx error exception
    */
   String replaceUser(String mediaId) throws WxErrorException;
+
+  /**
+   * 上传用户列表全量覆盖企业微信上的用户信息（支持设置是否邀请及异步回调参数）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90981">全量覆盖成员</a>
+   *
+   * @param mediaId  上传的csv文件的media_id
+   * @param toInvite 是否邀请新建的成员使用企业微信，默认值为true，可为null
+   * @param callback 回调信息，可为null
+   * @return 接口返回JSON字符串（含 {@code jobid}）
+   * @throws WxErrorException the wx error exception
+   */
+  default String replaceUser(String mediaId, Boolean toInvite, WxCpBatchCallback callback) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现未提供带扩展参数的全量覆盖成员接口");
+  }
 
   /**
    * 获取异步任务结果

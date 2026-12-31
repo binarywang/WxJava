@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.user;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -15,7 +16,10 @@ import java.util.List;
  *
  * @author <a href="https://gitee.com/Wang_Wong/">Wang_Wong</a> created on  2022/08/09
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "deptUser")
 public class WxCpDeptUserResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1420065684270213578L;
 
@@ -30,6 +34,8 @@ public class WxCpDeptUserResult extends WxCpBaseResp {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class DeptUserList implements Serializable {
     private static final long serialVersionUID = 1420065684270213578L;
 

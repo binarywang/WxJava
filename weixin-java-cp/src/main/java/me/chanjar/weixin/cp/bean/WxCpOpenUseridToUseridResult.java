@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -12,12 +15,19 @@ import java.util.List;
  * 将代开发应用或第三方应用获取的密文open_userid转换为明文userid
  * @author yiyingcanfeng
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"useridList", "invalidOpenUseridList"})
 public class WxCpOpenUseridToUseridResult implements Serializable {
   private static final long serialVersionUID = 5179329535139861515L;
 
-  @Override
-  public String toString() {
+  /**
+   * To json string.
+   *
+   * @return the string
+   */
+  public String toJson() {
     return WxCpGsonBuilder.create().toJson(this);
   }
 

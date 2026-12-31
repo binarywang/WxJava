@@ -3,12 +3,14 @@ package me.chanjar.weixin.cp.api.impl;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpExportService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.export.WxCpExportRequest;
 import me.chanjar.weixin.cp.bean.export.WxCpExportResult;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Export.*;
 
@@ -44,15 +46,34 @@ public class WxCpExportServiceImpl implements WxCpExportService {
 
   @Override
   public WxCpExportResult getResult(String jobId) throws WxErrorException {
-    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(GET_RESULT), jobId);
-    String responseContent = this.mainService.get(url, null);
-    return WxCpGsonBuilder.create().fromJson(responseContent, WxCpExportResult.class);
+    if (StringUtils.isBlank(jobId)) {
+      throw new IllegalArgumentException("jobId不能为空");
+    }
+    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(GET_RESULT),
+      SensitiveRequestUtils.encodeQueryValue(jobId));
+    try {
+      String responseContent = this.mainService.get(url, null);
+      return WxCpGsonBuilder.create().fromJson(responseContent, WxCpExportResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private String export(String path, WxCpExportRequest params) throws WxErrorException {
+    if (params == null) {
+      throw new IllegalArgumentException("params不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(path);
-    String responseContent = this.mainService.post(url, params.toJson());
-    JsonObject tmpJson = GsonParser.parse(responseContent);
-    return tmpJson.get("jobid").getAsString();
+    try {
+      String responseContent = this.mainService.post(url, params.toJson());
+      JsonObject tmpJson = GsonParser.parse(responseContent);
+      return tmpJson.get("jobid").getAsString();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

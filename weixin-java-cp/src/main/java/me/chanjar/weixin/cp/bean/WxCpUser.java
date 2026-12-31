@@ -2,8 +2,10 @@ package me.chanjar.weixin.cp.bean;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -17,7 +19,12 @@ import java.util.List;
  *
  * @author Daniel Qian
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "newUserId", "name", "mobile", "email", "bizMail", "bizMailAlias",
+  "nickname", "avatar", "thumbAvatar", "openUserId", "address", "alias", "telephone",
+  "qrCode", "extAttrs", "externalAttrs", "wechatChannels", "directLeader"})
 @Accessors(chain = true)
 public class WxCpUser implements Serializable {
   private static final long serialVersionUID = -5696099236344075582L;
@@ -48,12 +55,10 @@ public class WxCpUser implements Serializable {
   /**
    * 企业邮箱别名（最多可设置5个，更新时为覆盖式更新，传空列表清空当前企业邮箱别名）.
    */
-  @ToString.Exclude
   private List<String> bizMailAlias;
   /**
    * 视频号名字（设置后，成员将对外展示该视频号）.
    */
-  @ToString.Exclude
   private String nickname;
   /**
    * 代开发自建应用类型于2022年6月20号后的新建应用将不再返回此字段，需要在【获取访问用户敏感信息】接口中获取
@@ -153,7 +158,10 @@ public class WxCpUser implements Serializable {
   /**
    * The type Attr.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"textValue", "webUrl"})
   @Accessors(chain = true)
   @Builder
   @NoArgsConstructor
@@ -174,7 +182,10 @@ public class WxCpUser implements Serializable {
   /**
    * The type External attribute.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"value", "url"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
@@ -216,7 +227,10 @@ public class WxCpUser implements Serializable {
   /**
    * The type Wechat channels.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "nickname")
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor

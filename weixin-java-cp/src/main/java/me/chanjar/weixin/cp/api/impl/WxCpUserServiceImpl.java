@@ -47,7 +47,12 @@ public class WxCpUserServiceImpl implements WxCpUserService {
 
   @Override
   public void authenticate(String userId) throws WxErrorException {
-    this.mainService.get(this.mainService.getWxCpConfigStorage().getApiUrl(USER_AUTHENTICATE + userId), null);
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("userId不能为空");
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(
+      USER_AUTHENTICATE + SensitiveRequestUtils.encodeQueryValue(userId));
+    getAndSanitize(url, null);
   }
 
   @Override
@@ -58,13 +63,16 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     JsonObject body = new JsonObject();
     body.addProperty("userid", userId);
     body.addProperty("tfa_code", tfaCode);
-    this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(USER_TFA_SUCC), body.toString());
+    postAndSanitize(this.mainService.getWxCpConfigStorage().getApiUrl(USER_TFA_SUCC), body.toString());
   }
 
   @Override
   public void create(WxCpUser user) throws WxErrorException {
+    if (user == null) {
+      throw new IllegalArgumentException("user不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CREATE);
-    this.mainService.post(url, user.toJson());
+    postAndSanitize(url, user.toJson());
   }
 
   @Override
@@ -73,61 +81,69 @@ public class WxCpUserServiceImpl implements WxCpUserService {
       throw new IllegalArgumentException("user 不能为空");
     }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CREATE);
-    try {
-      return WxCpUserCreateResult.fromJson(this.mainService.post(url, user.toJson()));
-    } catch (WxErrorException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    } catch (RuntimeException e) {
-      throw SensitiveRequestUtils.sanitize(e);
-    }
+    return WxCpUserCreateResult.fromJson(postAndSanitize(url, user.toJson()));
   }
 
   @Override
   public void update(WxCpUser user) throws WxErrorException {
+    if (user == null) {
+      throw new IllegalArgumentException("user不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_UPDATE);
-    this.mainService.post(url, user.toJson());
+    postAndSanitize(url, user.toJson());
   }
 
   @Override
   public void delete(String... userIds) throws WxErrorException {
+    if (userIds == null || userIds.length == 0) {
+      throw new IllegalArgumentException("userIds不能为空");
+    }
     if (userIds.length == 1) {
-      String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_DELETE + userIds[0]);
-      this.mainService.get(url, null);
+      if (StringUtils.isBlank(userIds[0])) {
+        throw new IllegalArgumentException("userId不能为空");
+      }
+      String url = this.mainService.getWxCpConfigStorage().getApiUrl(
+        USER_DELETE + SensitiveRequestUtils.encodeQueryValue(userIds[0]));
+      getAndSanitize(url, null);
       return;
     }
 
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonArray = new JsonArray();
     for (String userId : userIds) {
+      if (StringUtils.isBlank(userId)) {
+        throw new IllegalArgumentException("userIds不能包含空元素");
+      }
       jsonArray.add(new JsonPrimitive(userId));
     }
 
     jsonObject.add("useridlist", jsonArray);
-    this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(USER_BATCH_DELETE), jsonObject.toString());
+    postAndSanitize(this.mainService.getWxCpConfigStorage().getApiUrl(USER_BATCH_DELETE), jsonObject.toString());
   }
 
   @Override
   public WxCpUser getById(String userid) throws WxErrorException {
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_GET + userid);
-    String responseContent = this.mainService.get(url, null);
+    if (StringUtils.isBlank(userid)) {
+      throw new IllegalArgumentException("userid不能为空");
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(
+      USER_GET + SensitiveRequestUtils.encodeQueryValue(userid));
+    String responseContent = getAndSanitize(url, null);
     return WxCpUser.fromJson(responseContent);
   }
 
   @Override
   public List<WxCpUser> listByDepartment(Long departId, Boolean fetchChild, Integer status) throws WxErrorException {
-    String params = "";
-    if (fetchChild != null) {
-      params += "&fetch_child=" + (fetchChild ? "1" : "0");
+    if (departId == null) {
+      throw new IllegalArgumentException("departId不能为空");
     }
-    if (status != null) {
-      params += "&status=" + status;
-    } else {
-      params += "&status=0";
-    }
-
+    String params = buildListDepartmentParams(fetchChild, status);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_LIST + departId);
-    String responseContent = this.mainService.get(url, params);
+    String responseContent = getAndSanitize(url, params);
     JsonObject jsonObject = GsonParser.parse(responseContent);
+    if (jsonObject == null || !jsonObject.has("userlist") || !jsonObject.get("userlist").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create()
       .fromJson(jsonObject.get("userlist"),
         new TypeToken<List<WxCpUser>>() {
@@ -138,6 +154,25 @@ public class WxCpUserServiceImpl implements WxCpUserService {
   @Override
   public List<WxCpUser> listSimpleByDepartment(Long departId, Boolean fetchChild, Integer status)
     throws WxErrorException {
+    if (departId == null) {
+      throw new IllegalArgumentException("departId不能为空");
+    }
+    String params = buildListDepartmentParams(fetchChild, status);
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_SIMPLE_LIST + departId);
+    String responseContent = getAndSanitize(url, params);
+    JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || !tmpJson.has("userlist") || !tmpJson.get("userlist").isJsonArray()) {
+      return Collections.emptyList();
+    }
+    return WxCpGsonBuilder.create()
+      .fromJson(
+        tmpJson.get("userlist"),
+        new TypeToken<List<WxCpUser>>() {
+        }.getType()
+      );
+  }
+
+  private static String buildListDepartmentParams(Boolean fetchChild, Integer status) {
     String params = "";
     if (fetchChild != null) {
       params += "&fetch_child=" + (fetchChild ? "1" : "0");
@@ -147,16 +182,7 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     } else {
       params += "&status=0";
     }
-
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_SIMPLE_LIST + departId);
-    String responseContent = this.mainService.get(url, params);
-    JsonObject tmpJson = GsonParser.parse(responseContent);
-    return WxCpGsonBuilder.create()
-      .fromJson(
-        tmpJson.get("userlist"),
-        new TypeToken<List<WxCpUser>>() {
-        }.getType()
-      );
+    return params;
   }
 
   @Override
@@ -166,7 +192,9 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     if (userIds != null) {
       JsonArray jsonArray = new JsonArray();
       for (String userId : userIds) {
-        jsonArray.add(new JsonPrimitive(userId));
+        if (StringUtils.isNotBlank(userId)) {
+          jsonArray.add(new JsonPrimitive(userId));
+        }
       }
       jsonObject.add("user", jsonArray);
     }
@@ -174,7 +202,9 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     if (partyIds != null) {
       JsonArray jsonArray = new JsonArray();
       for (String userId : partyIds) {
-        jsonArray.add(new JsonPrimitive(userId));
+        if (StringUtils.isNotBlank(userId)) {
+          jsonArray.add(new JsonPrimitive(userId));
+        }
       }
       jsonObject.add("party", jsonArray);
     }
@@ -182,17 +212,22 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     if (tagIds != null) {
       JsonArray jsonArray = new JsonArray();
       for (String tagId : tagIds) {
-        jsonArray.add(new JsonPrimitive(tagId));
+        if (StringUtils.isNotBlank(tagId)) {
+          jsonArray.add(new JsonPrimitive(tagId));
+        }
       }
       jsonObject.add("tag", jsonArray);
     }
 
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(BATCH_INVITE);
-    return WxCpInviteResult.fromJson(this.mainService.post(url, jsonObject.toString()));
+    return WxCpInviteResult.fromJson(postAndSanitize(url, jsonObject.toString()));
   }
 
   @Override
   public Map<String, String> userId2Openid(String userId, Integer agentId) throws WxErrorException {
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("userId不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CONVERT_TO_OPENID);
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("userid", userId);
@@ -200,7 +235,7 @@ public class WxCpUserServiceImpl implements WxCpUserService {
       jsonObject.addProperty("agentid", agentId);
     }
 
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
     Map<String, String> result = Maps.newHashMap();
     if (tmpJson.get("openid") != null) {
@@ -216,89 +251,131 @@ public class WxCpUserServiceImpl implements WxCpUserService {
 
   @Override
   public String openid2UserId(String openid) throws WxErrorException {
+    if (StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("openid不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("openid", openid);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USER_CONVERT_TO_USERID);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("userid").getAsString();
   }
 
   @Override
   public String getUserId(String mobile) throws WxErrorException {
+    if (StringUtils.isBlank(mobile)) {
+      throw new IllegalArgumentException("mobile不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("mobile", mobile);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_USER_ID);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("userid").getAsString();
   }
 
   @Override
   public String getUserIdByEmail(String email, int emailType) throws WxErrorException {
+    if (StringUtils.isBlank(email)) {
+      throw new IllegalArgumentException("email不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("email", email);
     jsonObject.addProperty("email_type", emailType);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_USER_ID_BY_EMAIL);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("userid").getAsString();
   }
 
   @Override
   public WxCpExternalContactInfo getExternalContact(String userId) throws WxErrorException {
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_EXTERNAL_CONTACT + userId);
-    String responseContent = this.mainService.get(url, null);
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("userId不能为空");
+    }
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(
+      GET_EXTERNAL_CONTACT + SensitiveRequestUtils.encodeQueryValue(userId));
+    String responseContent = getAndSanitize(url, null);
     return WxCpExternalContactInfo.fromJson(responseContent);
   }
 
   @Override
   public String getJoinQrCode(int sizeType) throws WxErrorException {
+    if (sizeType < 1 || sizeType > 4) {
+      throw new IllegalArgumentException("sizeType取值范围应为1~4");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_JOIN_QR_CODE + sizeType);
-    String responseContent = this.mainService.get(url, null);
+    String responseContent = getAndSanitize(url, null);
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("join_qrcode").getAsString();
   }
 
   @Override
   public Integer getActiveStat(Date date) throws WxErrorException {
+    if (date == null) {
+      throw new IllegalArgumentException("date不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("date", this.dateFormat.format(date));
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_ACTIVE_STAT);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("active_cnt").getAsInt();
   }
 
   @Override
   public WxCpUseridToOpenUseridResult useridToOpenUserid(ArrayList<String> useridList) throws WxErrorException {
+    if (useridList == null || useridList.isEmpty()) {
+      throw new IllegalArgumentException("useridList不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonArray = new JsonArray();
     for (String userid : useridList) {
+      if (StringUtils.isBlank(userid)) {
+        throw new IllegalArgumentException("useridList不能包含空元素");
+      }
       jsonArray.add(userid);
     }
     jsonObject.add("userid_list", jsonArray);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(USERID_TO_OPEN_USERID);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     return WxCpUseridToOpenUseridResult.fromJson(responseContent);
   }
 
   @Override
   public WxCpOpenUseridToUseridResult openUseridToUserid(List<String> openUseridList, String sourceAgentId) throws WxErrorException {
+    if (openUseridList == null || openUseridList.isEmpty()) {
+      throw new IllegalArgumentException("openUseridList不能为空");
+    }
+    if (StringUtils.isBlank(sourceAgentId)) {
+      throw new IllegalArgumentException("sourceAgentId不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonArray = new JsonArray();
     for (String openUserid : openUseridList) {
+      if (StringUtils.isBlank(openUserid)) {
+        throw new IllegalArgumentException("openUseridList不能包含空元素");
+      }
       jsonArray.add(openUserid);
     }
     jsonObject.add("open_userid_list", jsonArray);
-    jsonObject.addProperty("source_agentid", sourceAgentId);
+    String trimmedAgentId = sourceAgentId.trim();
+    if (StringUtils.isNumeric(trimmedAgentId)) {
+      jsonObject.addProperty("source_agentid", Long.parseLong(trimmedAgentId));
+    } else {
+      jsonObject.addProperty("source_agentid", sourceAgentId);
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(OPEN_USERID_TO_USERID);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(url, jsonObject.toString());
     return WxCpOpenUseridToUseridResult.fromJson(responseContent);
   }
 
   @Override
   public WxCpDeptUserResult getUserListId(String cursor, Integer limit) throws WxErrorException {
+    if (limit != null && (limit < 1 || limit > 10000)) {
+      throw new IllegalArgumentException("limit取值范围应为1~10000");
+    }
     String apiUrl = this.mainService.getWxCpConfigStorage().getApiUrl(USER_LIST_ID);
     JsonObject jsonObject = new JsonObject();
     if (cursor != null) {
@@ -307,7 +384,7 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     if (limit != null) {
       jsonObject.addProperty("limit", limit);
     }
-    String responseContent = this.mainService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(apiUrl, jsonObject.toString());
     return WxCpDeptUserResult.fromJson(responseContent);
   }
 
@@ -319,13 +396,13 @@ public class WxCpUserServiceImpl implements WxCpUserService {
     JsonObject body = new JsonObject();
     body.add("rule_ids", WxCpGsonBuilder.create().toJsonTree(ruleIds));
     String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_DELETE);
-    mainService.post(url, body.toString());
+    postAndSanitize(url, body.toString());
   }
 
   @Override
   public List<Long> createContactRules(List<WxCpContactRule> rules) throws WxErrorException {
     String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_CREATE);
-    String response = mainService.post(url, contactRuleBody(rules, false));
+    String response = postAndSanitize(url, contactRuleBody(rules, false));
     return WxCpGsonBuilder.create().fromJson(GsonParser.parse(response).get("rule_ids"),
       new TypeToken<List<Long>>() { }.getType());
   }
@@ -333,13 +410,33 @@ public class WxCpUserServiceImpl implements WxCpUserService {
   @Override
   public List<WxCpContactRule> listContactRules() throws WxErrorException {
     String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_LIST);
-    return parseContactRules(mainService.post(url, "{}"));
+    return parseContactRules(postAndSanitize(url, "{}"));
   }
 
   @Override
   public List<WxCpContactRule> updateContactRules(List<WxCpContactRule> rules) throws WxErrorException {
     String url = mainService.getWxCpConfigStorage().getApiUrl(CONTACT_RULE_UPDATE);
-    return parseContactRules(mainService.post(url, contactRuleBody(rules, true)));
+    return parseContactRules(postAndSanitize(url, contactRuleBody(rules, true)));
+  }
+
+  private String getAndSanitize(String url, String queryParam) throws WxErrorException {
+    try {
+      return this.mainService.get(url, queryParam);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String postAndSanitize(String url, String postData) throws WxErrorException {
+    try {
+      return this.mainService.post(url, postData);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private static String contactRuleBody(List<WxCpContactRule> rules, boolean update) {

@@ -2,8 +2,11 @@ package me.chanjar.weixin.cp.bean;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -17,10 +20,14 @@ import java.util.List;
  *
  * @author <a href="https://github.com/huansinho">huansinho</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "userlist")
 @AllArgsConstructor
 @NoArgsConstructor
 public class WxCpTagGetResult implements Serializable {
+  private static final long serialVersionUID = 1L;
 
   @SerializedName("errcode")
   private Integer errcode;

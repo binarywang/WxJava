@@ -23,9 +23,11 @@ import me.chanjar.weixin.common.util.http.*;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.*;
 import me.chanjar.weixin.cp.bean.WxCpAgentJsapiSignature;
+import me.chanjar.weixin.cp.bean.WxCpBatchCallback;
 import me.chanjar.weixin.cp.bean.WxCpMaJsCode2SessionResult;
 import me.chanjar.weixin.cp.bean.WxCpProviderToken;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
+import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -268,6 +270,9 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
   private String[] getIp(String suffixUrl) throws WxErrorException {
     String responseContent = get(this.configStorage.getApiUrl(suffixUrl), null);
     JsonObject tmpJsonObject = GsonParser.parse(responseContent);
+    if (tmpJsonObject == null || !tmpJsonObject.has("ip_list") || !tmpJsonObject.get("ip_list").isJsonArray()) {
+      return new String[0];
+    }
     JsonArray jsonArray = tmpJsonObject.get("ip_list").getAsJsonArray();
     String[] ips = new String[jsonArray.size()];
     for (int i = 0; i < jsonArray.size(); i++) {
@@ -633,31 +638,71 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
 
   @Override
   public String replaceParty(String mediaId) throws WxErrorException {
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("media_id", mediaId);
-    return post(this.configStorage.getApiUrl(BATCH_REPLACE_PARTY), jsonObject.toString());
+    return replaceParty(mediaId, null);
+  }
+
+  @Override
+  public String replaceParty(String mediaId, WxCpBatchCallback callback) throws WxErrorException {
+    return postBatchTask(BATCH_REPLACE_PARTY, mediaId, null, callback);
   }
 
   @Override
   public String syncUser(String mediaId) throws WxErrorException {
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("media_id", mediaId);
-    String responseContent = post(this.configStorage.getApiUrl(BATCH_SYNC_USER), jsonObject.toString());
+    return syncUser(mediaId, null, null);
+  }
+
+  @Override
+  public String syncUser(String mediaId, Boolean toInvite, WxCpBatchCallback callback) throws WxErrorException {
+    String responseContent = postBatchTask(BATCH_SYNC_USER, mediaId, toInvite, callback);
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("jobid").getAsString();
   }
 
   @Override
   public String replaceUser(String mediaId) throws WxErrorException {
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("media_id", mediaId);
-    return post(this.configStorage.getApiUrl(BATCH_REPLACE_USER), jsonObject.toString());
+    return replaceUser(mediaId, null, null);
+  }
+
+  @Override
+  public String replaceUser(String mediaId, Boolean toInvite, WxCpBatchCallback callback) throws WxErrorException {
+    return postBatchTask(BATCH_REPLACE_USER, mediaId, toInvite, callback);
   }
 
   @Override
   public String getTaskResult(String jobId) throws WxErrorException {
-    String url = this.configStorage.getApiUrl(BATCH_GET_RESULT + jobId);
-    return get(url, null);
+    if (StringUtils.isBlank(jobId)) {
+      throw new IllegalArgumentException("jobId不能为空");
+    }
+    String url = this.configStorage.getApiUrl(BATCH_GET_RESULT + SensitiveRequestUtils.encodeQueryValue(jobId));
+    try {
+      return get(url, null);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String postBatchTask(String path, String mediaId, Boolean toInvite, WxCpBatchCallback callback)
+      throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("mediaId不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("media_id", mediaId);
+    if (toInvite != null) {
+      jsonObject.addProperty("to_invite", toInvite);
+    }
+    if (callback != null) {
+      jsonObject.add("callback", WxCpGsonBuilder.create().toJsonTree(callback));
+    }
+    try {
+      return post(this.configStorage.getApiUrl(path), jsonObject.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

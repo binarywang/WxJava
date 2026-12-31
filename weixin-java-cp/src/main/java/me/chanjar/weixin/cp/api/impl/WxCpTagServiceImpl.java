@@ -6,6 +6,7 @@ import com.google.gson.JsonPrimitive;
 import com.google.gson.reflect.TypeToken;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.WxCpTagService;
@@ -14,7 +15,9 @@ import me.chanjar.weixin.cp.bean.WxCpTagAddOrRemoveUsersResult;
 import me.chanjar.weixin.cp.bean.WxCpTagGetResult;
 import me.chanjar.weixin.cp.bean.WxCpUser;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
+import java.util.Collections;
 import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tag.*;
@@ -33,6 +36,9 @@ public class WxCpTagServiceImpl implements WxCpTagService {
 
   @Override
   public String create(String name, Integer id) throws WxErrorException {
+    if (StringUtils.isBlank(name)) {
+      throw new IllegalArgumentException("name不能为空");
+    }
     JsonObject o = new JsonObject();
     o.addProperty("tagname", name);
 
@@ -44,31 +50,41 @@ public class WxCpTagServiceImpl implements WxCpTagService {
 
   private String create(JsonObject param) throws WxErrorException {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(TAG_CREATE);
-    String responseContent = this.mainService.post(url, param.toString());
+    String responseContent = postAndSanitize(url, param.toString());
     JsonObject jsonObject = GsonParser.parse(responseContent);
     return jsonObject.get("tagid").getAsString();
   }
 
   @Override
   public void update(String tagId, String tagName) throws WxErrorException {
+    if (StringUtils.isBlank(tagId) || StringUtils.isBlank(tagName)) {
+      throw new IllegalArgumentException("tagId和tagName不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(TAG_UPDATE);
     JsonObject o = new JsonObject();
     o.addProperty("tagid", tagId);
     o.addProperty("tagname", tagName);
-    this.mainService.post(url, o.toString());
+    postAndSanitize(url, o.toString());
   }
 
   @Override
   public void delete(String tagId) throws WxErrorException {
-    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_DELETE), tagId);
-    this.mainService.get(url, null);
+    if (StringUtils.isBlank(tagId)) {
+      throw new IllegalArgumentException("tagId不能为空");
+    }
+    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_DELETE),
+      SensitiveRequestUtils.encodeQueryValue(tagId));
+    getAndSanitize(url, null);
   }
 
   @Override
   public List<WxCpTag> listAll() throws WxErrorException {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(TAG_LIST);
-    String responseContent = this.mainService.get(url, null);
+    String responseContent = getAndSanitize(url, null);
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || !tmpJson.has("taglist") || !tmpJson.get("taglist").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create()
       .fromJson(
         tmpJson.get("taglist"),
@@ -79,9 +95,16 @@ public class WxCpTagServiceImpl implements WxCpTagService {
 
   @Override
   public List<WxCpUser> listUsersByTagId(String tagId) throws WxErrorException {
-    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_GET), tagId);
-    String responseContent = this.mainService.get(url, null);
+    if (StringUtils.isBlank(tagId)) {
+      throw new IllegalArgumentException("tagId不能为空");
+    }
+    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_GET),
+      SensitiveRequestUtils.encodeQueryValue(tagId));
+    String responseContent = getAndSanitize(url, null);
     JsonObject tmpJson = GsonParser.parse(responseContent);
+    if (tmpJson == null || !tmpJson.has("userlist") || !tmpJson.get("userlist").isJsonArray()) {
+      return Collections.emptyList();
+    }
     return WxCpGsonBuilder.create()
       .fromJson(
         tmpJson.get("userlist"),
@@ -92,50 +115,88 @@ public class WxCpTagServiceImpl implements WxCpTagService {
 
   @Override
   public WxCpTagAddOrRemoveUsersResult addUsers2Tag(String tagId, List<String> userIds, List<String> partyIds) throws WxErrorException {
+    if (StringUtils.isBlank(tagId)) {
+      throw new IllegalArgumentException("tagId不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(TAG_ADD_TAG_USERS);
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("tagid", tagId);
     this.addUserIdsAndPartyIdsToJson(userIds, partyIds, jsonObject);
 
-    return WxCpTagAddOrRemoveUsersResult.fromJson(this.mainService.post(url, jsonObject.toString()));
+    return WxCpTagAddOrRemoveUsersResult.fromJson(postAndSanitize(url, jsonObject.toString()));
   }
 
   @Override
   public WxCpTagAddOrRemoveUsersResult removeUsersFromTag(String tagId, List<String> userIds, List<String> partyIds) throws WxErrorException {
+    if (StringUtils.isBlank(tagId)) {
+      throw new IllegalArgumentException("tagId不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(TAG_DEL_TAG_USERS);
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("tagid", tagId);
     this.addUserIdsAndPartyIdsToJson(userIds, partyIds, jsonObject);
 
-    return WxCpTagAddOrRemoveUsersResult.fromJson(this.mainService.post(url, jsonObject.toString()));
+    return WxCpTagAddOrRemoveUsersResult.fromJson(postAndSanitize(url, jsonObject.toString()));
   }
 
   private void addUserIdsAndPartyIdsToJson(List<String> userIds, List<String> partyIds, JsonObject jsonObject) {
+    int count = 0;
     if (userIds != null) {
       JsonArray jsonArray = new JsonArray();
       for (String userId : userIds) {
-        jsonArray.add(new JsonPrimitive(userId));
+        if (StringUtils.isNotBlank(userId)) {
+          jsonArray.add(new JsonPrimitive(userId));
+        }
       }
+      count += jsonArray.size();
       jsonObject.add("userlist", jsonArray);
     }
 
     if (partyIds != null) {
       JsonArray jsonArray = new JsonArray();
       for (String userId : partyIds) {
-        jsonArray.add(new JsonPrimitive(userId));
+        if (StringUtils.isNotBlank(userId)) {
+          jsonArray.add(new JsonPrimitive(userId));
+        }
       }
+      count += jsonArray.size();
       jsonObject.add("partylist", jsonArray);
+    }
+
+    if (count == 0) {
+      throw new IllegalArgumentException("userIds和partyIds不能同时为空");
     }
   }
 
   @Override
   public WxCpTagGetResult get(String tagId) throws WxErrorException {
-    if (tagId == null) {
+    if (StringUtils.isBlank(tagId)) {
       throw new IllegalArgumentException("缺少tagId参数");
     }
 
-    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_GET), tagId);
-    String responseContent = this.mainService.get(url, null);
+    String url = String.format(this.mainService.getWxCpConfigStorage().getApiUrl(TAG_GET),
+      SensitiveRequestUtils.encodeQueryValue(tagId));
+    String responseContent = getAndSanitize(url, null);
     return WxCpTagGetResult.fromJson(responseContent);
+  }
+
+  private String getAndSanitize(String url, String queryParam) throws WxErrorException {
+    try {
+      return this.mainService.get(url, queryParam);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String postAndSanitize(String url, String postData) throws WxErrorException {
+    try {
+      return this.mainService.post(url, postData);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.export;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -11,7 +14,10 @@ import java.io.Serializable;
  *
  * @author zhongjun  created on  2022/4/21
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "encodingAesKey")
 public class WxCpExportRequest implements Serializable {
   private static final long serialVersionUID = -8127528999898984359L;
 

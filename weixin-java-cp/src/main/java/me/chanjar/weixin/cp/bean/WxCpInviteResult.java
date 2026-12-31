@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -12,12 +15,19 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"invalidUsers", "invalidParties", "invalidTags"})
 public class WxCpInviteResult implements Serializable {
   private static final long serialVersionUID = 1420065684270213578L;
 
-  @Override
-  public String toString() {
+  /**
+   * To json string.
+   *
+   * @return the string
+   */
+  public String toJson() {
     return WxCpGsonBuilder.create().toJson(this);
   }
 
