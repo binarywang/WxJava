@@ -97,3 +97,10 @@ Gradle 支持常见字符串坐标、Spring Boot 插件声明、`implementation`
 诊断不会生成完整的 effective POM，也不解析动态脚本或传递依赖。扫描 application 或 app 开头的常规 properties、分层 YAML 配置，不解析配置中心、运行参数或 YAML 合并。Java 调用检查基于文本，不能替代编译器类型分析。跳过隐藏目录、构建输出、符号链接和 test 目录下的源码。结果仅供定位，不能据此自动删除 Bean 或升级依赖。
 
 确定现象后可转到[排障知识库](troubleshooting/README.md)或[业务接入检查 Skill](../../skills/wxjava-integration-review/SKILL.md)。
+
+## 冲突排查顺序
+
+先按启动模块查看 `mixed_declared_versions`、`runtime_version_mismatch` 和 `mixed_account_modes`，核对实际依赖树及账号模式。再按 findings 中的文件和行号排查以下线索。
+
+- `duplicate_wx_property` 表示同一文档中微信配置键在忽略大小写、连字符和下划线后重复。分文档和列表项不互相比较，结果不包含配置值。
+- `duplicate_wx_bean` 表示同一模块中存在同名的微信 Service 工厂方法。只识别未显式命名的简单 Java `@Bean` 声明。核对 profile、条件注解和扫描范围后再决定是否合并，不能仅凭静态提示删除 Bean。

@@ -177,7 +177,7 @@ def guide_placeholders(example):
       yield key, match[1], bool(match[2])
 
 
-def configuration_entries(path):
+def configuration_entries(path, *, skip_sequences=False):
   """Read simple local scalars. None marks an indented continuation. Never report values."""
   lines = path.read_text(encoding="utf-8").splitlines()
   properties = list(configuration_keys(lines))
@@ -185,7 +185,22 @@ def configuration_entries(path):
   conditional = ("-" in path.stem or bool(boundaries)
                  or any(re.sub("[-_]", "", prop.lower()) in ("spring.profiles", "spring.config.activate.onprofile")
                         for prop, _ in properties))
+  sequence_lines = set()
+  if skip_sequences and path.suffix != ".properties":
+    sequence_indent = None
+    for pos, row in enumerate(lines, 1):
+      if not row.strip() or row.lstrip().startswith("#"):
+        continue
+      indent = len(row) - len(row.lstrip())
+      if sequence_indent is not None and indent <= sequence_indent:
+        sequence_indent = None
+      if sequence_indent is None and row.lstrip().startswith("- "):
+        sequence_indent = indent
+      if sequence_indent is not None:
+        sequence_lines.add(pos)
   for prop, number in properties:
+    if number in sequence_lines:
+      continue
     value = re.split("[:=]", lines[number - 1], maxsplit=1)[1].strip()
     if path.suffix != ".properties":
       value = re.split(r"(?:^|\s+)#", value, maxsplit=1)[0].strip()
@@ -333,16 +348,32 @@ def inspect_module(build, sources, deprecated, root, poms, catalogs):
   constructors = {prefix + "ServiceImpl": module for module, prefix in SERVICES.items()
                   if modes.get(module, set()) - {"sdk"}}
   keys = []
+  bean_names = set()
+  service_types = {prefix + "Service" for prefix in SERVICES.values()}
   for path in sources:
     try:
       if path.suffix != ".java":
-        keys.extend((key, path, line) for key, line in config_keys(path))
+        seen = set()
+        for key, line, value, _, document in configuration_entries(path, skip_sequences=True):
+          keys.append((key, path, line))
+          if value is None or not key.startswith(("wx.", "wxjava.", "weixin.")):
+            continue
+          if (document, key) in seen:
+            report("duplicate_wx_property", path, line)
+          seen.add((document, key))
         continue
       text = path.read_text(encoding="utf-8")
-    except UnicodeError:
+    except (UnicodeError, OSError):
       report("unreadable_source", path)
       continue
-    text = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"', lambda m: "\n" * m[0].count("\n"), text)
+    text = re.sub(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"', lambda m: ('""' if m[0].startswith('"') else " ") + "\n" * m[0].count("\n"), text)
+    # Only unnamed @Bean methods derive the bean name from their method name.
+    for bean in re.finditer(r"@(?:org\.springframework\.context\.annotation\.)?Bean\b(?:\s*\(\s*\))?\s+"
+                            r"(?:(?:public|protected|private|static|final)\s+)*(?:[\w.]+\.)?(Wx\w+Service)\s+(\w+)\s*\(", text):
+      if bean[1] in service_types:
+        if bean[2] in bean_names:
+          report("duplicate_wx_bean", path, text.count("\n", 0, bean.start()) + 1, bean[1])
+        bean_names.add(bean[2])
     for match in re.finditer(r"\bnew\s+(?:[\w.]+\.)?(Wx\w+ServiceImpl)\s*\(", text):
       if match[1] in constructors:
         report("manual_service_with_starter", path, text.count("\n", 0, match.start()) + 1, match[1])

@@ -741,6 +741,21 @@ class DiagnosticsTest(unittest.TestCase):
     self.root = Path(temp.name) / "cases"
     prepare(self.root, True)
 
+  def test_module_conflicts(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      (root / "pom.xml").write_text("<project/>")
+      (root / "application.yml").write_text(
+        "wx.mp.app-id: PRIVATE\nwx.mp.appId: OTHER\n---\nwx.mp.app-id: PROFILE\n"
+        "wx.ma.apps:\n  - appid: a\n    secret: x\n  - appid: b\n    secret: y\n")
+      for name in ("A", "B"):
+        (root / (name + ".java")).write_text(
+          '@Bean("PRIVATE") WxMpService named() {}\n@Bean public WxMpService wxService() {}')
+      findings = diagnose(root)["projects"][0]["findings"]
+      self.assertCountEqual([(f["code"], f["line"]) for f in findings],
+                            [("duplicate_wx_bean", 2), ("duplicate_wx_property", 2)])
+      self.assertNotIn("PRIVATE", str(findings))
+
   def test_reference_builds(self):
     report = diagnose(self.root)
     modules = {p["build"].split("/")[0]: p for p in report["projects"]}
