@@ -17,6 +17,8 @@ import lombok.NoArgsConstructor;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class SpuFastInfo implements Serializable {
 
+  private static final long serialVersionUID = 1L;
+
   /** 商品ID */
   @JsonProperty("product_id")
   protected String productId;
@@ -48,5 +50,13 @@ public class SpuFastInfo implements Serializable {
   /** 商品待开售信息 */
   @JsonProperty("timing_onsale_info")
   private TimingOnSaleInfo timingOnSaleInfo;
+
+  /** 是否在店铺首页隐藏。0=不隐藏，1=隐藏 */
+  @JsonProperty("hide_in_window")
+  private Integer hideInWindow;
+
+  /** 售后/退货地址信息 */
+  @JsonProperty("after_sale_info")
+  private AfterSaleInfo afterSaleInfo;
 
 }

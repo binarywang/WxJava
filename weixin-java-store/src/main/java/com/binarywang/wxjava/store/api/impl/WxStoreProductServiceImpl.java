@@ -98,8 +98,10 @@ import com.binarywang.wxjava.store.bean.product.link.ProductQrCodeResponse;
 import com.binarywang.wxjava.store.bean.product.link.ProductTagLinkResponse;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
+import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店商品服务
@@ -161,6 +163,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public SpuUpdateResponse updateProduct(SpuInfo info) throws WxErrorException {
+    if (info == null) {
+      throw new IllegalArgumentException("SpuInfo不能为空");
+    }
     String reqJson = JsonUtils.encode(info);
     String resJson = shopService.post(SPU_UPDATE_URL, reqJson);
     return ResponseUtils.decode(resJson, SpuUpdateResponse.class);
@@ -168,6 +173,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public WxStoreBaseResponse updateProductAuditFree(SpuFastInfo info) throws WxErrorException {
+    if (info == null || StringUtils.isBlank(info.getProductId())) {
+      throw new IllegalArgumentException("SpuFastInfo与productId不能为空");
+    }
     String reqJson = JsonUtils.encode(info);
     String resJson = shopService.post(SPU_AUDIT_FREE_UPDATE_URL, reqJson);
     return ResponseUtils.decode(resJson, SpuUpdateResponse.class);
@@ -187,17 +195,24 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
    * @return json
    */
   protected String generateProductIdJson(String productId, Integer dataType) {
-    StringBuilder sb = new StringBuilder();
-    sb.append('{');
-    if (productId != null) {
-      sb.append("\"product_id\":").append(productId);
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
     }
-
+    JsonObject req = new JsonObject();
+    String trimmed = productId.trim();
+    if (trimmed.matches("\\d+")) {
+      try {
+        req.addProperty("product_id", Long.parseLong(trimmed));
+      } catch (NumberFormatException e) {
+        req.addProperty("product_id", trimmed);
+      }
+    } else {
+      req.addProperty("product_id", trimmed);
+    }
     if (dataType != null) {
-      sb.append(",").append("\"data_type\":").append(dataType);
+      req.addProperty("data_type", dataType);
     }
-    sb.append('}');
-    return sb.toString();
+    return req.toString();
   }
 
   /**
@@ -260,43 +275,64 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public ProductH5UrlResponse getProductH5Url(String productId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("product_id", productId).toString();
     String resJson = shopService.post(SPU_H5URL_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductH5UrlResponse.class);
   }
 
   @Override
   public ProductQrCodeResponse getProductQrCode(String productId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("product_id", productId).toString();
     String resJson = shopService.post(SPU_QRCODE_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductQrCodeResponse.class);
   }
 
   @Override
   public ProductTagLinkResponse getProductTagLink(String productId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("product_id", String.valueOf(productId)).toString();
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("product_id", productId).toString();
     String resJson = shopService.post(SPU_TAGLINK_URL, reqJson);
     return ResponseUtils.decode(resJson, ProductTagLinkResponse.class);
   }
 
   @Override
   public ProductSchemeResponse getProductScheme(ProductSchemeParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getProductId())) {
+      throw new IllegalArgumentException("param与productId不能为空");
+    }
     return postAndDecode(SPU_SCHEME_URL, param, ProductSchemeResponse.class);
   }
 
   @Override
   public ProductCategoryClassifyResponse classifyProductCategory(ProductCategoryClassifyParam param)
     throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_CATEGORY_CLASSIFY_URL, param, ProductCategoryClassifyResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse beginTimingSale(ProductTimingSaleParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_BEGIN_TIMING_SALE_URL, param, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse cancelTimingSale(String productId) throws WxErrorException {
+    if (StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("productId不能为空");
+    }
     return postAndDecode(SPU_CANCEL_TIMING_SALE_URL, Collections.singletonMap("product_id", productId),
       WxStoreBaseResponse.class);
   }
@@ -304,12 +340,18 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
   @Override
   public ExternalProductMappingResponse externalProductMapping(ExternalProductMappingParam param)
     throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_EXTERNAL_PRODUCT_MAPPING_URL, param, ExternalProductMappingResponse.class);
   }
 
   @Override
   public ProductCategoryPreCheckResponse categoryPreCheck(ProductCategoryPreCheckParam param)
     throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_CATEGORY_PRE_CHECK_URL, param, ProductCategoryPreCheckResponse.class);
   }
 
@@ -320,6 +362,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public WxStoreBaseResponse setProductAuditStrategy(ProductAuditStrategySetParam param) throws WxErrorException {
+    if (param == null || param.getAuditStrategy() == null) {
+      throw new IllegalArgumentException("param与auditStrategy不能为空");
+    }
     return postAndDecode(SPU_AUDIT_STRATEGY_SET_URL, param, WxStoreBaseResponse.class);
   }
 
@@ -331,12 +376,18 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
   @Override
   public ExternalProductMappingNewResponse externalProductMappingNew(ExternalProductMappingNewParam param)
     throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_EXTERNAL_PRODUCT_MAPPING_NEW_URL, param, ExternalProductMappingNewResponse.class);
   }
 
   @Override
   public ProductBrandRecommendResponse productBrandRecommend(ProductBrandRecommendParam param)
     throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     return postAndDecode(SPU_PRODUCT_BRAND_RECOMMEND_URL, param, ProductBrandRecommendResponse.class);
   }
 
