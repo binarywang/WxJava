@@ -117,4 +117,35 @@ public interface WxCpOaScheduleService {
   default WxCpBaseResp delAttendees(String scheduleId, List<String> userIds) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现删除日程参与者");
   }
+
+  /**
+   * 更新重复日程（支持 op_mode 与 op_start_time 指定修改周期范围）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96204">更新重复日程</a>
+   *
+   * @param schedule    日程信息，必填
+   * @param opMode      操作模式：0-全部修改，1-仅修改此日程，2-修改将来的所有日程，可为 null
+   * @param opStartTime 周期开始时间 Unix 秒级时间戳；opMode 为 1 或 2 时必填
+   * @return 更新后或分裂新生成的 schedule_id（若接口未返回则回退为原 scheduleId）
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default String update(WxCpOaSchedule schedule, Integer opMode, Long opStartTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现按操作模式更新重复日程");
+  }
+
+  /**
+   * 取消/删除重复日程（支持 op_mode 与 op_start_time 指定删除周期范围）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96204">更新重复日程</a>
+   *
+   * @param scheduleId  日程 ID，必填
+   * @param opMode      操作模式：0-全部删除，1-仅删除此日程，2-删除将来的所有日程，可为 null
+   * @param opStartTime 周期开始时间 Unix 秒级时间戳；opMode 为 1 或 2 时必填
+   * @throws IllegalArgumentException 参数不合法
+   * @throws WxErrorException         企业微信接口调用失败
+   */
+  default void delete(String scheduleId, Integer opMode, Long opStartTime) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现按操作模式删除重复日程");
+  }
 }

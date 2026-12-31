@@ -128,4 +128,68 @@ public class WxCpOaOaScheduleServiceImpl implements WxCpOaScheduleService {
       throw SensitiveRequestUtils.sanitize(e);
     }
   }
+
+  @Override
+  public String update(WxCpOaSchedule schedule, Integer opMode, Long opStartTime) throws WxErrorException {
+    if (schedule == null) {
+      throw new IllegalArgumentException("schedule 不能为空");
+    }
+    validateRepeatScheduleOp(opMode, opStartTime);
+    JsonObject body = new JsonObject();
+    body.add("schedule", WxCpGsonBuilder.create().toJsonTree(schedule));
+    if (opMode != null) {
+      body.addProperty("op_mode", opMode);
+    }
+    if (opStartTime != null) {
+      body.addProperty("op_start_time", opStartTime);
+    }
+    try {
+      String response = this.cpService.post(
+        this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_UPDATE), body.toString());
+      if (StringUtils.isNotBlank(response)) {
+        JsonObject respJson = GsonParser.parse(response);
+        if (respJson.has("schedule_id") && !respJson.get("schedule_id").isJsonNull()) {
+          return respJson.get("schedule_id").getAsString();
+        }
+      }
+      return schedule.getScheduleId();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public void delete(String scheduleId, Integer opMode, Long opStartTime) throws WxErrorException {
+    if (StringUtils.isBlank(scheduleId)) {
+      throw new IllegalArgumentException("scheduleId 不能为空");
+    }
+    validateRepeatScheduleOp(opMode, opStartTime);
+    JsonObject body = new JsonObject();
+    body.addProperty("schedule_id", scheduleId);
+    if (opMode != null) {
+      body.addProperty("op_mode", opMode);
+    }
+    if (opStartTime != null) {
+      body.addProperty("op_start_time", opStartTime);
+    }
+    try {
+      this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_DEL), body.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private void validateRepeatScheduleOp(Integer opMode, Long opStartTime) {
+    if (opMode != null && (opMode < 0 || opMode > 2)) {
+      throw new IllegalArgumentException("opMode 必须为 0、1 或 2");
+    }
+    if ((Integer.valueOf(1).equals(opMode) || Integer.valueOf(2).equals(opMode))
+      && (opStartTime == null || opStartTime <= 0)) {
+      throw new IllegalArgumentException("opMode 为 1 或 2 时 opStartTime 不能为空且须大于 0");
+    }
+  }
 }
