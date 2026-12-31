@@ -33,7 +33,8 @@ public class WxMaUserPortrait implements Serializable {
   }
 
   @Data
-  public static class Item {
+  public static class Item implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * key: 省份，如北京、广东等
      * value: 活跃用户数或新用户数

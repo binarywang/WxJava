@@ -2,6 +2,10 @@ package cn.binarywang.wx.miniapp.bean.cloud;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -11,7 +15,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  * created on  2020-01-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"data"})
 public class WxCloudDatabaseQueryResult implements Serializable {
   private static final long serialVersionUID = 8291820029137872536L;
 

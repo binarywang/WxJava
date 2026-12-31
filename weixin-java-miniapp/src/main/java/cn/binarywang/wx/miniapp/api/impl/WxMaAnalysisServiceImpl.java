@@ -25,7 +25,10 @@ import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Analysis.*;
 public class WxMaAnalysisServiceImpl implements WxMaAnalysisService {
   private final WxMaService service;
 
-  private static String toJson(Date beginDate, Date endDate) {
+  private static String toJson(Date beginDate, Date endDate) throws WxErrorException {
+    if (beginDate == null || endDate == null) {
+      throw new WxErrorException("beginDate 和 endDate 不能为空");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("begin_date", DateFormatUtils.format(beginDate, "yyyyMMdd"));
     param.addProperty("end_date", DateFormatUtils.format(endDate, "yyyyMMdd"));

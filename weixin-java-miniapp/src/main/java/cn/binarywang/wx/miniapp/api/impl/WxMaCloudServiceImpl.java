@@ -51,12 +51,26 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public String invokeCloudFunction(String env, String name, String body) throws WxErrorException {
-    final String response = this.wxMaService.post(String.format(INVOKE_CLOUD_FUNCTION_URL, env, name), body);
-    return GsonParser.parse(response).get("resp_data").getAsString();
+    if (StringUtils.isAnyBlank(env, name)) {
+      throw new WxErrorException("云环境 env 和云函数名称 name 不能为空");
+    }
+    try {
+      String url = String.format(INVOKE_CLOUD_FUNCTION_URL,
+        SensitiveRequestUtils.encodeQueryValue(env), SensitiveRequestUtils.encodeQueryValue(name));
+      final String response = this.wxMaService.post(url, body);
+      return GsonParser.parse(response).get("resp_data").getAsString();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public List<String> add(String collection, List<?> list) throws WxErrorException {
+    if (StringUtils.isBlank(collection) || list == null) {
+      throw new WxErrorException("集合名称和插入数据列表不能为空");
+    }
     String jsonData = WxMaGsonBuilder.create().toJson(list);
     String query = blankJoiner.join(
       "db.collection('", collection, "')",
@@ -81,6 +95,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public String add(String collection, Object obj) throws WxErrorException {
+    if (StringUtils.isBlank(collection) || obj == null) {
+      throw new WxErrorException("集合名称和插入对象不能为空");
+    }
     String jsonData = WxMaGsonBuilder.create().toJson(obj);
     String query = blankJoiner.join(
       "db.collection('", collection, "')",
@@ -107,12 +124,18 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public JsonArray databaseAdd(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和查询语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_ADD_URL, ImmutableMap.of("env", env, "query", query));
     return GsonParser.parse(response).get("id_list").getAsJsonArray();
   }
 
   @Override
   public Integer delete(String collection, String whereJson) throws WxErrorException {
+    if (StringUtils.isAnyBlank(collection, whereJson)) {
+      throw new WxErrorException("集合名称和删除条件不能为空");
+    }
     String query = blankJoiner.join(
       "db.collection('", collection, "')",
       ".where(", whereJson, ").remove()");
@@ -137,12 +160,18 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public int databaseDelete(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和删除语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_DELETE_URL, ImmutableMap.of("env", env, "query", query));
     return GsonParser.parse(response).get("deleted").getAsInt();
   }
 
   @Override
   public WxCloudDatabaseUpdateResult update(String collection, String whereJson, String updateJson) throws WxErrorException {
+    if (StringUtils.isAnyBlank(collection, whereJson, updateJson)) {
+      throw new WxErrorException("集合名称、更新条件和更新内容不能为空");
+    }
     String query = blankJoiner.join(
       "db.collection('", collection, "')",
       ".where(", whereJson, ").update({data:", updateJson, " })");
@@ -163,6 +192,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudDatabaseUpdateResult databaseUpdate(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和更新语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_UPDATE_URL, ImmutableMap.of("env", env, "query", query));
     return WxGsonBuilder.create().fromJson(response, WxCloudDatabaseUpdateResult.class);
   }
@@ -170,6 +202,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
   @Override
   public WxCloudDatabaseQueryResult query(String collection, String whereJson, Map<String, String> orderBy,
                                           Integer skip, Integer limit) throws WxErrorException {
+    if (StringUtils.isBlank(collection)) {
+      throw new WxErrorException("集合名称不能为空");
+    }
     if (StringUtils.isBlank(whereJson)) {
       whereJson = "{}";
     }
@@ -206,6 +241,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudDatabaseQueryResult databaseQuery(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和查询语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_QUERY_URL, ImmutableMap.of("env", env, "query", query));
     return WxGsonBuilder.create().fromJson(response, WxCloudDatabaseQueryResult.class);
   }
@@ -218,12 +256,18 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public JsonArray databaseAggregate(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和聚合语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_AGGREGATE_URL, ImmutableMap.of("env", env, "query", query));
     return GsonParser.parse(response).get("data").getAsJsonArray();
   }
 
   @Override
   public Long count(String collection, String whereJson) throws WxErrorException {
+    if (StringUtils.isAnyBlank(collection, whereJson)) {
+      throw new WxErrorException("集合名称和统计条件不能为空");
+    }
     String query = blankJoiner.join(
       "db.collection('", collection, "')",
       ".where(", whereJson, ").count()");
@@ -244,6 +288,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public Long databaseCount(String env, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, query)) {
+      throw new WxErrorException("云环境 env 和统计语句 query 不能为空");
+    }
     String response = this.wxMaService.post(DATABASE_COUNT_URL, ImmutableMap.of("env", env, "query", query));
     return GsonParser.parse(response).get("count").getAsLong();
   }
@@ -258,6 +305,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
   @Override
   public void updateIndex(String env, String collectionName, List<WxCloudDatabaseCreateIndexRequest> createIndexes,
                           List<String> dropIndexNames) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, collectionName)) {
+      throw new WxErrorException("云环境 env 和集合名称 collectionName 不能为空");
+    }
     List<Map<String, String>> dropIndexes = Lists.newArrayList();
     if (dropIndexNames != null) {
       for (String index : dropIndexNames) {
@@ -265,8 +315,14 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
       }
     }
 
-    this.wxMaService.post(UPDATE_INDEX_URL, ImmutableMap.of("env", env,
-      "collection_name", collectionName, "create_indexes", createIndexes, "drop_indexes", dropIndexes));
+    Map<String, Object> body = new HashMap<>(4);
+    body.put("env", env);
+    body.put("collection_name", collectionName);
+    if (createIndexes != null) {
+      body.put("create_indexes", createIndexes);
+    }
+    body.put("drop_indexes", dropIndexes);
+    this.wxMaService.post(UPDATE_INDEX_URL, body);
   }
 
   @Override
@@ -279,6 +335,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
   @Override
   public Long databaseMigrateImport(String env, String collectionName, String filePath, int fileType,
                                     boolean stopOnError, int conflictMode) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, collectionName, filePath)) {
+      throw new WxErrorException("云环境 env、集合名称和导入文件路径不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("env", env);
     params.addProperty("collection_name", collectionName);
@@ -299,6 +358,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public Long databaseMigrateExport(String env, String filePath, int fileType, String query) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, filePath, query)) {
+      throw new WxErrorException("云环境 env、导出文件路径和导出条件不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("env", env);
     params.addProperty("file_path", filePath);
@@ -317,9 +379,18 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudCloudDatabaseMigrateQueryInfoResult databaseMigrateQueryInfo(String env, Long jobId) throws WxErrorException {
-    String response = this.wxMaService.post(DATABASE_MIGRATE_QUERY_INFO_URL, ImmutableMap.of("env", env, "job_id",
-      jobId));
-    return WxGsonBuilder.create().fromJson(response, WxCloudCloudDatabaseMigrateQueryInfoResult.class);
+    if (StringUtils.isBlank(env) || jobId == null) {
+      throw new WxErrorException("云环境 env 和迁移任务 jobId 不能为空");
+    }
+    try {
+      String response = this.wxMaService.post(DATABASE_MIGRATE_QUERY_INFO_URL, ImmutableMap.of("env", env, "job_id",
+        jobId));
+      return WxGsonBuilder.create().fromJson(response, WxCloudCloudDatabaseMigrateQueryInfoResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -330,8 +401,17 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudUploadFileResult uploadFile(String env, String path) throws WxErrorException {
-    String response = this.wxMaService.post(UPLOAD_FILE_URL, ImmutableMap.of("env", env, "path", path));
-    return WxGsonBuilder.create().fromJson(response, WxCloudUploadFileResult.class);
+    if (StringUtils.isAnyBlank(env, path)) {
+      throw new WxErrorException("云环境 env 和上传路径 path 不能为空");
+    }
+    try {
+      String response = this.wxMaService.post(UPLOAD_FILE_URL, ImmutableMap.of("env", env, "path", path));
+      return WxGsonBuilder.create().fromJson(response, WxCloudUploadFileResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -342,14 +422,23 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudBatchDownloadFileResult batchDownloadFile(String env, String[] fileIds, long[] maxAges) throws WxErrorException {
+    if (StringUtils.isBlank(env) || fileIds == null || maxAges == null || fileIds.length != maxAges.length) {
+      throw new WxErrorException("云环境 env、文件ID列表及有效期列表不能为空且长度一致");
+    }
     List<Map<String, Serializable>> fileList = Lists.newArrayList();
     int i = 0;
     for (String fileId : fileIds) {
       fileList.add(ImmutableMap.of("fileid", fileId, "max_age", (Serializable) maxAges[i++]));
     }
 
-    String response = this.wxMaService.post(BATCH_DOWNLOAD_FILE_URL, ImmutableMap.of("env", env, "file_list", fileList));
-    return WxGsonBuilder.create().fromJson(response, WxCloudBatchDownloadFileResult.class);
+    try {
+      String response = this.wxMaService.post(BATCH_DOWNLOAD_FILE_URL, ImmutableMap.of("env", env, "file_list", fileList));
+      return WxGsonBuilder.create().fromJson(response, WxCloudBatchDownloadFileResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -360,14 +449,23 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudBatchDeleteFileResult batchDeleteFile(String env, String[] fileIds) throws WxErrorException {
+    if (StringUtils.isBlank(env) || fileIds == null) {
+      throw new WxErrorException("云环境 env 和待删除文件ID列表不能为空");
+    }
     String response = this.wxMaService.post(BATCH_DELETE_FILE_URL, ImmutableMap.of("env", env, "fileid_list", fileIds));
     return WxGsonBuilder.create().fromJson(response, WxCloudBatchDeleteFileResult.class);
   }
 
   @Override
   public WxCloudGetQcloudTokenResult getQcloudToken(long lifeSpan) throws WxErrorException {
-    String response = this.wxMaService.post(GET_QCLOUD_TOKEN_URL, ImmutableMap.of("lifespan", lifeSpan));
-    return WxGsonBuilder.create().fromJson(response, WxCloudGetQcloudTokenResult.class);
+    try {
+      String response = this.wxMaService.post(GET_QCLOUD_TOKEN_URL, ImmutableMap.of("lifespan", lifeSpan));
+      return WxGsonBuilder.create().fromJson(response, WxCloudGetQcloudTokenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -378,6 +476,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public void databaseCollectionAdd(String env, String collectionName) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, collectionName)) {
+      throw new WxErrorException("云环境 env 和集合名称 collectionName 不能为空");
+    }
     this.wxMaService.post(DATABASE_COLLECTION_ADD_URL, ImmutableMap.of("env", env, "collection_name", collectionName));
   }
 
@@ -389,6 +490,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public void databaseCollectionDelete(String env, String collectionName) throws WxErrorException {
+    if (StringUtils.isAnyBlank(env, collectionName)) {
+      throw new WxErrorException("云环境 env 和集合名称 collectionName 不能为空");
+    }
     this.wxMaService.post(DATABASE_COLLECTION_DELETE_URL, ImmutableMap.of("env", env, "collection_name",
       collectionName));
   }
@@ -401,6 +505,9 @@ public class WxMaCloudServiceImpl implements WxMaCloudService {
 
   @Override
   public WxCloudDatabaseCollectionGetResult databaseCollectionGet(String env, Long limit, Long offset) throws WxErrorException {
+    if (StringUtils.isBlank(env)) {
+      throw new WxErrorException("云环境 env 不能为空");
+    }
     Map<String, Object> params = new HashMap<>(2);
     params.put("env", env);
     if (limit != null) {

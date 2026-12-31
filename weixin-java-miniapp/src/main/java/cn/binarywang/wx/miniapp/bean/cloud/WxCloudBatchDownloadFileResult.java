@@ -1,7 +1,10 @@
 package cn.binarywang.wx.miniapp.bean.cloud;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -12,14 +15,20 @@ import java.util.List;
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  * created on  2020-01-27
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"fileList"})
 public class WxCloudBatchDownloadFileResult implements Serializable {
   private static final long serialVersionUID = 646423661372964402L;
 
   @SerializedName("file_list")
   private List<FileDownloadInfo> fileList;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"downloadUrl"})
   public static class FileDownloadInfo implements Serializable {
     private static final long serialVersionUID = 5812969045277862211L;
 
