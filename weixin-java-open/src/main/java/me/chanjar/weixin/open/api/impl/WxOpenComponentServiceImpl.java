@@ -155,7 +155,13 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     json.addProperty("component_appid", config.getComponentAppId());
     json.addProperty("component_secret", config.getComponentAppSecret());
 
-    getWxOpenService().post(API_START_PUSH_TICKET, json.toString());
+    try {
+      getWxOpenService().post(API_START_PUSH_TICKET, json.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -175,7 +181,14 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
       jsonObject.addProperty("component_appsecret", getWxOpenConfigStorage().getComponentAppSecret());
       jsonObject.addProperty("component_verify_ticket", getWxOpenConfigStorage().getComponentVerifyTicket());
 
-      String responseContent = this.getWxOpenService().post(API_COMPONENT_TOKEN_URL, jsonObject.toString());
+      String responseContent;
+      try {
+        responseContent = this.getWxOpenService().post(API_COMPONENT_TOKEN_URL, jsonObject.toString());
+      } catch (WxErrorException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      } catch (RuntimeException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
       WxOpenComponentAccessToken componentAccessToken = WxOpenComponentAccessToken.fromJson(responseContent);
       config.updateComponentAccessToken(componentAccessToken);
       return config.getComponentAccessToken();
@@ -236,15 +249,28 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public String post(String uri, String postData, String accessTokenKey, String accessToken) throws WxErrorException {
-    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + accessToken;
+    if (StringUtils.isBlank(accessToken)) {
+      throw new IllegalArgumentException("请提供有效的 access_token");
+    }
+    boolean sensitive = WxOpenServiceAbstractImpl.isSensitiveRequest(uri);
+    String tokenParam = SensitiveRequestUtils.encodeQueryValue(accessToken);
+    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + tokenParam;
     try {
       return getWxOpenService().post(uriWithComponentAccessToken, postData);
     } catch (WxErrorException e) {
+      if (sensitive) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
       WxError error = e.getError();
       if (error.getErrorCode() != 0) {
         throw new WxErrorException(error, e);
       }
       return error.getErrorMsg();
+    } catch (RuntimeException e) {
+      if (sensitive) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
+      throw e;
     }
   }
 
@@ -255,8 +281,17 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public String get(String uri, String accessTokenKey) throws WxErrorException {
+    return getWithComponentToken(uri, accessTokenKey, true);
+  }
+
+  private String getWithComponentToken(String uri, String accessTokenKey, boolean allowAutoRefresh)
+    throws WxErrorException {
+    boolean sensitive = WxOpenServiceAbstractImpl.isSensitiveRequest(uri);
     String componentAccessToken = getComponentAccessToken(false);
-    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + componentAccessToken;
+    String tokenParam = sensitive && componentAccessToken != null
+      ? SensitiveRequestUtils.encodeQueryValue(componentAccessToken)
+      : componentAccessToken;
+    String uriWithComponentAccessToken = uri + (uri.contains("?") ? "&" : "?") + accessTokenKey + "=" + tokenParam;
     try {
       return getWxOpenService().get(uriWithComponentAccessToken, null);
     } catch (WxErrorException e) {
@@ -274,9 +309,12 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
         } finally {
           lock.unlock();
         }
-        if (this.getWxOpenConfigStorage().autoRefreshToken()) {
+        if (allowAutoRefresh && this.getWxOpenConfigStorage().autoRefreshToken()) {
           log.warn("即将重新获取新的access_token，错误代码：{}，错误信息：{}", error.getErrorCode(),
-            WxOpenServiceAbstractImpl.isSensitiveRequest(uri) ? "[redacted]" : error.getErrorMsg());
+            sensitive ? "[redacted]" : error.getErrorMsg());
+          if (sensitive) {
+            return getWithComponentToken(uri, accessTokenKey, false);
+          }
           return this.get(uri, accessTokenKey);
         }
       }
@@ -311,22 +349,32 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
    * 创建预授权链接
    */
   private String createPreAuthUrl(String redirectUri, String authType, String bizAppid, boolean isMobile) throws WxErrorException {
+    if (StringUtils.isBlank(redirectUri)) {
+      throw new IllegalArgumentException("请提供有效的 redirectUri");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
-    String responseContent = post(API_CREATE_PREAUTHCODE_URL, jsonObject.toString());
+    String responseContent;
+    try {
+      responseContent = post(API_CREATE_PREAUTHCODE_URL, jsonObject.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
     jsonObject = WxGsonBuilder.create().fromJson(responseContent, JsonObject.class);
 
     String preAuthUrlStr = String.format((isMobile ? COMPONENT_MOBILE_LOGIN_PAGE_URL : COMPONENT_LOGIN_PAGE_URL),
-      getWxOpenConfigStorage().getComponentAppId(),
-      jsonObject.get("pre_auth_code").getAsString(),
+      SensitiveRequestUtils.encodeQueryValue(getWxOpenConfigStorage().getComponentAppId()),
+      SensitiveRequestUtils.encodeQueryValue(jsonObject.get("pre_auth_code").getAsString()),
       URIUtil.encodeURIComponent(redirectUri));
     if (StringUtils.isNotEmpty(authType)) {
-      preAuthUrlStr = preAuthUrlStr.replace("&auth_type=xxx", "&auth_type=" + authType);
+      preAuthUrlStr = preAuthUrlStr.replace("&auth_type=xxx", "&auth_type=" + SensitiveRequestUtils.encodeQueryValue(authType));
     } else {
       preAuthUrlStr = preAuthUrlStr.replace("&auth_type=xxx", "");
     }
     if (StringUtils.isNotEmpty(bizAppid)) {
-      preAuthUrlStr = preAuthUrlStr.replace("&biz_appid=xxx", "&biz_appid=" + bizAppid);
+      preAuthUrlStr = preAuthUrlStr.replace("&biz_appid=xxx", "&biz_appid=" + SensitiveRequestUtils.encodeQueryValue(bizAppid));
     } else {
       preAuthUrlStr = preAuthUrlStr.replace("&biz_appid=xxx", "");
     }
@@ -370,10 +418,20 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenQueryAuthResult getQueryAuth(String authorizationCode) throws WxErrorException {
+    if (StringUtils.isBlank(authorizationCode)) {
+      throw new IllegalArgumentException("请提供有效的 authorizationCode");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
     jsonObject.addProperty("authorization_code", authorizationCode);
-    String responseContent = post(API_QUERY_AUTH_URL, jsonObject.toString());
+    String responseContent;
+    try {
+      responseContent = post(API_QUERY_AUTH_URL, jsonObject.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
     WxOpenQueryAuthResult queryAuth = WxOpenGsonBuilder.create().fromJson(responseContent, WxOpenQueryAuthResult.class);
     if (queryAuth == null || queryAuth.getAuthorizationInfo() == null) {
       return queryAuth;
@@ -391,11 +449,20 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenAuthorizerInfoResult getAuthorizerInfo(String authorizerAppid) throws WxErrorException {
+    if (StringUtils.isBlank(authorizerAppid)) {
+      throw new IllegalArgumentException("请提供有效的 authorizerAppid");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
     jsonObject.addProperty("authorizer_appid", authorizerAppid);
-    String responseContent = post(API_GET_AUTHORIZER_INFO_URL, jsonObject.toString());
-    return WxOpenGsonBuilder.create().fromJson(responseContent, WxOpenAuthorizerInfoResult.class);
+    try {
+      String responseContent = post(API_GET_AUTHORIZER_INFO_URL, jsonObject.toString());
+      return WxOpenGsonBuilder.create().fromJson(responseContent, WxOpenAuthorizerInfoResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -406,7 +473,14 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
     jsonObject.addProperty("offset", begin);
     jsonObject.addProperty("count", len);
-    String responseContent = post(API_GET_AUTHORIZER_LIST, jsonObject.toString());
+    String responseContent;
+    try {
+      responseContent = post(API_GET_AUTHORIZER_LIST, jsonObject.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
     WxOpenAuthorizerListResult ret = WxOpenGsonBuilder.create().fromJson(responseContent, WxOpenAuthorizerListResult.class);
     if (ret != null && ret.getList() != null) {
       for (Map<String, String> data : ret.getList()) {
@@ -422,6 +496,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenAuthorizerOptionResult getAuthorizerOption(String authorizerAppid, String optionName) throws WxErrorException {
+    if (StringUtils.isBlank(authorizerAppid) || StringUtils.isBlank(optionName)) {
+      throw new IllegalArgumentException("请提供有效的 authorizerAppid 和 optionName");
+    }
     String authorizerAccessToken = this.getAuthorizerAccessToken(authorizerAppid, false);
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
@@ -433,6 +510,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public void setAuthorizerOption(String authorizerAppid, String optionName, String optionValue) throws WxErrorException {
+    if (StringUtils.isBlank(authorizerAppid) || StringUtils.isBlank(optionName) || optionValue == null) {
+      throw new IllegalArgumentException("请提供有效的 authorizerAppid、optionName 和 optionValue");
+    }
     String authorizerAccessToken = this.getAuthorizerAccessToken(authorizerAppid, false);
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
@@ -444,6 +524,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public String getAuthorizerAccessToken(String appId, boolean forceRefresh) throws WxErrorException {
+    if (StringUtils.isBlank(appId)) {
+      throw new IllegalArgumentException("请提供有效的 appId");
+    }
     WxOpenConfigStorage config = getWxOpenConfigStorage();
     if (!config.isAuthorizerAccessTokenExpired(appId) && !forceRefresh) {
       return config.getAuthorizerAccessToken(appId);
@@ -462,13 +545,23 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
       jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
       jsonObject.addProperty("authorizer_appid", appId);
       jsonObject.addProperty("authorizer_refresh_token", getWxOpenConfigStorage().getAuthorizerRefreshToken(appId));
-      String responseContent = post(API_AUTHORIZER_TOKEN_URL, jsonObject.toString());
+      String responseContent;
+      try {
+        responseContent = post(API_AUTHORIZER_TOKEN_URL, jsonObject.toString());
+      } catch (WxErrorException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      } catch (RuntimeException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
 
       WxOpenAuthorizerAccessToken wxOpenAuthorizerAccessToken = WxOpenAuthorizerAccessToken.fromJson(responseContent);
       config.updateAuthorizerAccessToken(appId, wxOpenAuthorizerAccessToken);
-      config.updateAuthorizerRefreshToken(appId, wxOpenAuthorizerAccessToken.getAuthorizerRefreshToken());
+      if (StringUtils.isNotBlank(wxOpenAuthorizerAccessToken.getAuthorizerRefreshToken())) {
+        config.updateAuthorizerRefreshToken(appId, wxOpenAuthorizerAccessToken.getAuthorizerRefreshToken());
+      }
       return config.getAuthorizerAccessToken(appId);
     } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
       throw new WxRuntimeException(e);
     } finally {
       if (locked) {
@@ -479,9 +572,21 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOAuth2AccessToken oauth2getAccessToken(String appId, String code) throws WxErrorException {
-    String url = String.format(OAUTH2_ACCESS_TOKEN_URL, appId, code, getWxOpenConfigStorage().getComponentAppId());
-    String responseContent = get(url);
-    return WxOAuth2AccessToken.fromJson(responseContent);
+    if (StringUtils.isBlank(appId) || StringUtils.isBlank(code)) {
+      throw new IllegalArgumentException("请提供有效的 appId 和 code");
+    }
+    String url = String.format(OAUTH2_ACCESS_TOKEN_URL,
+      SensitiveRequestUtils.encodeQueryValue(appId),
+      SensitiveRequestUtils.encodeQueryValue(code),
+      SensitiveRequestUtils.encodeQueryValue(getWxOpenConfigStorage().getComponentAppId()));
+    try {
+      String responseContent = get(url);
+      return WxOAuth2AccessToken.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -491,15 +596,31 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOAuth2AccessToken oauth2refreshAccessToken(String appId, String refreshToken) throws WxErrorException {
-    String url = String.format(OAUTH2_REFRESH_TOKEN_URL, appId, refreshToken, getWxOpenConfigStorage().getComponentAppId());
-    String responseContent = get(url);
-    return WxOAuth2AccessToken.fromJson(responseContent);
+    if (StringUtils.isBlank(appId) || StringUtils.isBlank(refreshToken)) {
+      throw new IllegalArgumentException("请提供有效的 appId 和 refreshToken");
+    }
+    String url = String.format(OAUTH2_REFRESH_TOKEN_URL,
+      SensitiveRequestUtils.encodeQueryValue(appId),
+      SensitiveRequestUtils.encodeQueryValue(refreshToken),
+      SensitiveRequestUtils.encodeQueryValue(getWxOpenConfigStorage().getComponentAppId()));
+    try {
+      String responseContent = get(url);
+      return WxOAuth2AccessToken.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public String oauth2buildAuthorizationUrl(String appId, String redirectURI, String scope, String state) {
-    return String.format(CONNECT_OAUTH2_AUTHORIZE_URL, appId, URIUtil.encodeURIComponent(redirectURI), scope,
-      StringUtils.trimToEmpty(state), getWxOpenConfigStorage().getComponentAppId());
+    return String.format(CONNECT_OAUTH2_AUTHORIZE_URL,
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(appId)),
+      URIUtil.encodeURIComponent(redirectURI),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(scope)),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(state)),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(getWxOpenConfigStorage().getComponentAppId())));
   }
 
   @Override
@@ -585,6 +706,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
    * @throws WxErrorException
    */
   private String openAccountServicePost(String appId, String appIdType, String requestUrl, JsonObject param) throws WxErrorException {
+    if (StringUtils.isBlank(appId) || StringUtils.isBlank(appIdType)) {
+      throw new IllegalArgumentException("请提供有效的 appId 和 appIdType");
+    }
     String result = "";
     switch (appIdType) {
       case WxConsts.AppIdType.MP_TYPE:
@@ -613,6 +737,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public Boolean bindOpenAccount(String appId, String appIdType, String openAppid) throws WxErrorException {
+    if (StringUtils.isBlank(openAppid)) {
+      throw new IllegalArgumentException("请提供有效的 openAppid");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("appid", appId);
     param.addProperty("open_appid", openAppid);
@@ -624,6 +751,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public Boolean unbindOpenAccount(String appId, String appIdType, String openAppid) throws WxErrorException {
+    if (StringUtils.isBlank(openAppid)) {
+      throw new IllegalArgumentException("请提供有效的 openAppid");
+    }
     JsonObject param = new JsonObject();
     param.addProperty("appid", appId);
     param.addProperty("open_appid", openAppid);
@@ -1354,11 +1484,19 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
   @Override
   public WxOpenResult clearQuotaV2(String appid) throws WxErrorException {
     JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("appid", appid);
+    if (StringUtils.isNotBlank(appid)) {
+      jsonObject.addProperty("appid", appid);
+    }
     jsonObject.addProperty("component_appid", getWxOpenConfigStorage().getComponentAppId());
     jsonObject.addProperty("appsecret", getWxOpenConfigStorage().getComponentAppSecret());
-    String response = getWxOpenService().post(COMPONENT_CLEAR_QUOTA_URL, jsonObject.toString());
-    return WxOpenResult.fromJson(response);
+    try {
+      String response = getWxOpenService().post(COMPONENT_CLEAR_QUOTA_URL, jsonObject.toString());
+      return WxOpenResult.fromJson(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -1376,6 +1514,7 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
   }
 
   @Override
+  @Deprecated
   public WxOpenMaDomainResult modifyWxaServerDomain(String action, List<String> requestDomains, List<String> wsRequestDomains,
                                                     List<String> uploadDomains, List<String> downloadDomains,
                                                     List<String> udpDomains, List<String> tcpDomains) throws WxErrorException {
@@ -1395,6 +1534,24 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
   }
 
   @Override
+  public WxOpenThirdpartyServerDomainResult modifyWxaServerDomain(String action, String wxaServerDomain,
+                                                                  Boolean isModifyPublishedTogether) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("请提供有效的 action");
+    }
+    JsonObject requestJson = new JsonObject();
+    requestJson.addProperty("action", action);
+    if (!"get".equals(action) && StringUtils.isNotBlank(wxaServerDomain)) {
+      requestJson.addProperty("wxa_server_domain", wxaServerDomain);
+    }
+    if (isModifyPublishedTogether != null) {
+      requestJson.addProperty("is_modify_published_together", isModifyPublishedTogether);
+    }
+    String response = post(API_MODIFY_WXA_SERVER_DOMAIN, requestJson.toString());
+    return WxOpenThirdpartyServerDomainResult.fromJson(response);
+  }
+
+  @Override
   public WxOpenMaDomainConfirmFileResult getDomainConfirmFile() throws WxErrorException {
     String responseContent = post(API_GET_DOMAIN_CONFIRM_FILE, "{}");
     return WxOpenMaDomainConfirmFileResult.fromJson(responseContent);
@@ -1402,10 +1559,13 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public String modifyWxaJumpDomain(String action, List<String> domainList) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("请提供有效的 action");
+    }
     JsonObject requestJson = new JsonObject();
     requestJson.addProperty("action", action);
-    if (!"get".equals(action)) {
-      requestJson.add("webviewdomain", toJsonArray(domainList));
+    if (!"get".equals(action) && domainList != null) {
+      requestJson.addProperty("wxa_jump_h5_domain", StringUtils.join(domainList, ";"));
     }
     return post(API_MODIFY_WXA_JUMP_DOMAIN, requestJson.toString());
   }
@@ -1414,6 +1574,24 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
   public WxOpenMaWebDomainResult modifyWxaJumpDomainInfo(String action, List<String> domainList) throws WxErrorException {
     String response = this.modifyWxaJumpDomain(action, domainList);
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenMaWebDomainResult.class);
+  }
+
+  @Override
+  public WxOpenThirdpartyJumpDomainResult modifyWxaJumpDomainInfo(String action, String wxaJumpH5Domain,
+                                                                Boolean isModifyPublishedTogether) throws WxErrorException {
+    if (StringUtils.isBlank(action)) {
+      throw new IllegalArgumentException("请提供有效的 action");
+    }
+    JsonObject requestJson = new JsonObject();
+    requestJson.addProperty("action", action);
+    if (!"get".equals(action) && StringUtils.isNotBlank(wxaJumpH5Domain)) {
+      requestJson.addProperty("wxa_jump_h5_domain", wxaJumpH5Domain);
+    }
+    if (isModifyPublishedTogether != null) {
+      requestJson.addProperty("is_modify_published_together", isModifyPublishedTogether);
+    }
+    String response = post(API_MODIFY_WXA_JUMP_DOMAIN, requestJson.toString());
+    return WxOpenThirdpartyJumpDomainResult.fromJson(response);
   }
 
   private JsonArray toJsonArray(List<String> list) {

@@ -33,4 +33,9 @@ public class WxOpenComponentAccessToken implements Serializable {
   public void setExpiresIn(int expiresIn) {
     this.expiresIn = expiresIn;
   }
+
+  @Override
+  public String toString() {
+    return "WxOpenComponentAccessToken(expiresIn=" + expiresIn + ")";
+  }
 }

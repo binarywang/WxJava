@@ -1175,12 +1175,21 @@ public interface WxOpenComponentService {
   ShareCloudBaseEnvResponse shareCloudBaseEnv(ShareCloudBaseEnvRequest request) throws WxErrorException;
 
   /**
-   * 使用 AppSecret 重置第三方平台 API 调用次数
-   * https://developers.weixin.qq.com/doc/oplatform/openApi/OpenApiDoc/openapi/clearComponentQuotaByAppSecret.html
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_componentclearquota_v2.html">使用 AppSecret 重置第三方平台自身 API 调用次数</a>.
    *
-   * @param appid 授权用户appid
-   * @return
-   * @throws WxErrorException
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult clearQuotaV2() throws WxErrorException {
+    return clearQuotaV2(null);
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/openapi/api_componentclearquota_v2.html">使用 AppSecret 重置第三方平台 API 调用次数</a>.
+   *
+   * @param appid 授权用户 appid；为空时仅重置当前第三方平台自身 API 调用次数
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败
    */
   WxOpenResult clearQuotaV2(String appid) throws WxErrorException;
 
@@ -1201,8 +1210,8 @@ public interface WxOpenComponentService {
   WxOpenResult applySetOrderPathInfo(WxOpenMaApplyOrderPathInfo info) throws WxErrorException;
 
   /**
-   * 设置第三方平台服务器域名
-   * <a href="https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/ThirdParty/domain/modify_server_domain.html">文档地址</a>
+   * 设置第三方平台服务器域名（旧签名，域名字段与官方第三方平台域名接口不一致，建议使用 {@link #modifyWxaServerDomain(String, String, Boolean)}）
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_modifythirdpartyserverdomain.html">文档地址</a>
    *
    * @param action           add添加, delete删除, set覆盖, get获取
    * @param requestDomains   request 合法域名；当 action 是 get 时不需要此字段
@@ -1214,13 +1223,28 @@ public interface WxOpenComponentService {
    * @return the wx open ma domain result
    * @throws WxErrorException the wx error exception
    */
+  @Deprecated
   WxOpenMaDomainResult modifyWxaServerDomain(String action, List<String> requestDomains, List<String> wsRequestDomains,
                                              List<String> uploadDomains, List<String> downloadDomains,
                                              List<String> udpDomains, List<String> tcpDomains) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_modifythirdpartyserverdomain.html">设置第三方平台服务器域名</a>.
+   *
+   * @param action                     操作类型：add 添加，delete 删除，set 覆盖，get 获取
+   * @param wxaServerDomain            服务器域名列表，多个域名以分号 {@code ;} 隔开（最多 1000 个，不含协议和 URI）；action 为 get 时可为 null
+   * @param isModifyPublishedTogether 是否同时修改全网发布版本的值，可为 null（默认 false）
+   * @return 第三方平台服务器域名设置结果
+   * @throws WxErrorException 操作失败时抛出
+   */
+  default WxOpenThirdpartyServerDomainResult modifyWxaServerDomain(String action, String wxaServerDomain,
+                                                                   Boolean isModifyPublishedTogether) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置第三方平台服务器域名");
+  }
+
+  /**
    * 获取第三方平台业务域名校验文件
-   * <a href="https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/ThirdParty/domain/get_domain_confirmfile.html">文档地址</a>
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_getthirdpartyjumpdomainconfirmfile.html">文档地址</a>
    *
    * @return 业务域名校验文件信息
    * @throws WxErrorException 操作失败时抛出，具体错误码请看文档
@@ -1229,25 +1253,39 @@ public interface WxOpenComponentService {
 
   /**
    * 设置第三方平台业务域名
-   * <a href="https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/ThirdParty/domain/modify_jump_domain.html">文档地址</a>
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_modifythirdpartyjumpdomain.html">文档地址</a>
    *
    * @param action     add添加, delete删除, set覆盖, get获取
-   * @param domainList the domain list
+   * @param domainList 业务域名列表
    * @return 直接返回字符串
    * @throws WxErrorException the wx error exception
    */
   String modifyWxaJumpDomain(String action, List<String> domainList) throws WxErrorException;
 
   /**
-   * 设置第三方平台业务域名
-   * <a href="https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/ThirdParty/domain/modify_jump_domain.html">文档地址</a>
+   * 设置第三方平台业务域名（旧返回类型，建议使用 {@link #modifyWxaJumpDomainInfo(String, String, Boolean)}）
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_modifythirdpartyjumpdomain.html">文档地址</a>
    *
    * @param action     add添加, delete删除, set覆盖, get获取
-   * @param domainList the domain list
+   * @param domainList 业务域名列表
    * @return web view domain info
    * @throws WxErrorException the wx error exception
    */
   WxOpenMaWebDomainResult modifyWxaJumpDomainInfo(String action, List<String> domainList) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/thirdparty-management/domain-mgnt/api_modifythirdpartyjumpdomain.html">设置第三方平台业务域名</a>.
+   *
+   * @param action                     操作类型：add 添加，delete 删除，set 覆盖，get 获取
+   * @param wxaJumpH5Domain            业务域名列表，多个域名以分号 {@code ;} 隔开（最多 300 个，不含协议和 URI）；action 为 get 时可为 null
+   * @param isModifyPublishedTogether 是否同时修改全网发布版本的值，可为 null（默认 false）
+   * @return 第三方平台业务域名设置结果
+   * @throws WxErrorException 操作失败时抛出
+   */
+  default WxOpenThirdpartyJumpDomainResult modifyWxaJumpDomainInfo(String action, String wxaJumpH5Domain,
+                                                                 Boolean isModifyPublishedTogether) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持设置第三方平台业务域名");
+  }
 
   /** 查询 We 分析登录配置。 */
   String API_WE_DATA_GET_LOGIN_CONFIG = "https://api.weixin.qq.com/wedata/wedata_get_login_config";

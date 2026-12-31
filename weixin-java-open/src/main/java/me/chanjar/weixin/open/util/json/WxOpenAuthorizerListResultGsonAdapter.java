@@ -21,18 +21,24 @@ public class WxOpenAuthorizerListResultGsonAdapter implements JsonDeserializer<W
     JsonObject jsonObject = jsonElement.getAsJsonObject();
 
     WxOpenAuthorizerListResult wxOpenAuthorizerListResult = new WxOpenAuthorizerListResult();
-    wxOpenAuthorizerListResult.setTotalCount(GsonHelper.getInteger(jsonObject, "total_count").intValue());
+    Integer totalCount = GsonHelper.getInteger(jsonObject, "total_count");
+    wxOpenAuthorizerListResult.setTotalCount(totalCount != null ? totalCount : 0);
 
     List<Map<String, String>> list = new ArrayList<>();
+    JsonArray listArray = GsonHelper.getAsJsonArray(jsonObject.get("list"));
+    if (listArray != null && !listArray.isJsonNull()) {
+      for (JsonElement element : listArray) {
+        if (element == null || !element.isJsonObject()) {
+          continue;
+        }
+        JsonObject authorizer = element.getAsJsonObject();
+        Map<String, String> authorizerMap = new HashMap<>(10);
 
-    for (JsonElement element : jsonObject.getAsJsonArray("list")) {
-      JsonObject authorizer = element.getAsJsonObject();
-      Map<String, String> authorizerMap = new HashMap<>(10);
-
-      authorizerMap.put(AUTHORIZER_APPID, GsonHelper.getString(authorizer, AUTHORIZER_APPID));
-      authorizerMap.put(REFRESH_TOKEN, GsonHelper.getString(authorizer, REFRESH_TOKEN));
-      authorizerMap.put(AUTH_TIME, GsonHelper.getString(authorizer, AUTH_TIME));
-      list.add(authorizerMap);
+        authorizerMap.put(AUTHORIZER_APPID, GsonHelper.getString(authorizer, AUTHORIZER_APPID));
+        authorizerMap.put(REFRESH_TOKEN, GsonHelper.getString(authorizer, REFRESH_TOKEN));
+        authorizerMap.put(AUTH_TIME, GsonHelper.getString(authorizer, AUTH_TIME));
+        list.add(authorizerMap);
+      }
     }
     wxOpenAuthorizerListResult.setList(list);
     return wxOpenAuthorizerListResult;

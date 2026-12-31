@@ -1,23 +1,26 @@
 package me.chanjar.weixin.open.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
 import java.io.Serializable;
 
 /**
  * <pre>
- * code换取session_key接口的响应
- * 文档地址：https://mp.weixin.qq.com/debug/wxadoc/dev/api/api-login.html#wxloginobject
- * 微信返回报文：{"session_key":"nzoqhc3OnwHzeTxJs+inbQ==","openid":"oVBkZ0aYgDMDIywRdgPW8-joxXc4"}
+ * 创建开放平台帐号结果
  * </pre>
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = false)
+@ToString(exclude = {"openAppid"})
 public class WxOpenCreateResult implements Serializable {
+  private static final long serialVersionUID = -3210984567231094511L;
 
   @SerializedName("open_appid")
   private String openAppid;

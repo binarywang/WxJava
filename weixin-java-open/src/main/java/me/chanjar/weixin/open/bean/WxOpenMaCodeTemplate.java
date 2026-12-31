@@ -1,9 +1,13 @@
 package me.chanjar.weixin.open.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 小程序代码模板
@@ -11,7 +15,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/charmingoh">Charming</a>
  * @since 2018-04-26 17:10
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"developer"})
 public class WxOpenMaCodeTemplate implements Serializable {
   private static final long serialVersionUID = -3278116984473619010L;
   /**
@@ -82,4 +89,37 @@ public class WxOpenMaCodeTemplate implements Serializable {
    */
   @SerializedName(value = "developer")
   private String developer;
+
+  /**
+   * 标准模板的类目信息；如果是普通模板则值为空的数组
+   */
+  @SerializedName(value = "categoryList", alternate = "category_list")
+  private List<Category> categoryList;
+
+  /**
+   * 标准模板类目信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class Category implements Serializable {
+    private static final long serialVersionUID = -3278116984473619011L;
+
+    private String address;
+    private String tag;
+    @SerializedName(value = "firstClass", alternate = "first_class")
+    private String firstClass;
+    @SerializedName(value = "secondClass", alternate = "second_class")
+    private String secondClass;
+    @SerializedName(value = "thirdClass", alternate = "third_class")
+    private String thirdClass;
+    private String title;
+    @SerializedName(value = "firstId", alternate = "first_id")
+    private Integer firstId;
+    @SerializedName(value = "secondId", alternate = "second_id")
+    private Integer secondId;
+    @SerializedName(value = "thirdId", alternate = "third_id")
+    private Integer thirdId;
+  }
 }

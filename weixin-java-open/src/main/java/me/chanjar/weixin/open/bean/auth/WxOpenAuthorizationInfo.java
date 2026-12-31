@@ -1,6 +1,9 @@
 package me.chanjar.weixin.open.bean.auth;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -8,7 +11,10 @@ import java.util.List;
 /**
  * @author <a href="https://github.com/007gzs">007</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"authorizerAccessToken", "authorizerRefreshToken"})
 public class WxOpenAuthorizationInfo implements Serializable {
   private static final long serialVersionUID = -8713680081354754208L;
 

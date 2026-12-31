@@ -4,6 +4,7 @@ import me.chanjar.weixin.common.bean.oauth2.WxOAuth2AccessToken;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.service.WxOAuth2Service;
 import me.chanjar.weixin.common.service.WxOAuth2ServiceDecorator;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
@@ -36,25 +37,34 @@ public class WxOpenMpOAuth2ServiceImpl extends WxOAuth2ServiceDecorator {
    */
   @Override
   public WxOAuth2AccessToken getAccessToken(String code) throws WxErrorException {
+    if (StringUtils.isBlank(code)) {
+      throw new IllegalArgumentException("请提供有效的 code");
+    }
     String url = String.format(
       WxOpenComponentService.OAUTH2_ACCESS_TOKEN_URL,
-      wxMpConfigStorage.getAppId(),
-      code,
-      wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId()
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(wxMpConfigStorage.getAppId())),
+      SensitiveRequestUtils.encodeQueryValue(code),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId()))
     );
-    String responseContent = wxOpenComponentService.get(url);
-    return WxOAuth2AccessToken.fromJson(responseContent);
+    try {
+      String responseContent = wxOpenComponentService.get(url);
+      return WxOAuth2AccessToken.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public String buildAuthorizationUrl(String redirectUri, String scope, String state) {
     return String.format(
       WxOpenComponentService.CONNECT_OAUTH2_AUTHORIZE_URL,
-      wxMpConfigStorage.getAppId(),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(wxMpConfigStorage.getAppId())),
       URIUtil.encodeURIComponent(redirectUri),
-      scope,
-      StringUtils.trimToEmpty(state),
-      wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId()
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(scope)),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(state)),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId()))
     );
   }
 }

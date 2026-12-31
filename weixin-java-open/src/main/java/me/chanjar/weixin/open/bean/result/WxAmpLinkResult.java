@@ -1,11 +1,12 @@
 package me.chanjar.weixin.open.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,9 +16,12 @@ import java.util.List;
  * created on  2022/4/29
  **/
 
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
-public class WxAmpLinkResult extends WxOpenResult{
+@ToString(exclude = {"wxOpen"})
+public class WxAmpLinkResult extends WxOpenResult {
+  private static final long serialVersionUID = 8192734510293847102L;
 
   /**
    * 关联的小程序列表，具有 items 字段，内带有参数
@@ -27,14 +31,21 @@ public class WxAmpLinkResult extends WxOpenResult{
 
   @Getter
   @Setter
-  public static class WxOpen{
+  @EqualsAndHashCode
+  @ToString(exclude = {"items"})
+  public static class WxOpen implements Serializable {
+    private static final long serialVersionUID = 8192734510293847103L;
+
     @SerializedName("items")
     private List<Item> items;
   }
 
   @Getter
   @Setter
-  public static class Item{
+  @EqualsAndHashCode
+  @ToString(exclude = {"email", "username"})
+  public static class Item implements Serializable {
+    private static final long serialVersionUID = 8192734510293847104L;
 
     /**
      * 关联状态
@@ -59,6 +70,17 @@ public class WxAmpLinkResult extends WxOpenResult{
      * 小程序名称
      */
     private String nickname;
+
+    /**
+     * 小程序关联来源（例如 SOURCE_NORMAL）
+     */
+    private String source;
+
+    /**
+     * 复用认证状态
+     */
+    @SerializedName("copy_verify_status")
+    private Integer copyVerifyStatus;
 
     /**
      * 是否在公众号管理页展示中
@@ -90,14 +112,18 @@ public class WxAmpLinkResult extends WxOpenResult{
     /**
      * 微信认证及支付信息
      */
-    @SerializedName("func_info")
+    @SerializedName(value = "func_infos", alternate = {"func_info"})
     private List<FuncInfo> funcInfo;
 
   }
 
   @Getter
   @Setter
-  public static class FuncInfo{
+  @EqualsAndHashCode
+  @ToString
+  public static class FuncInfo implements Serializable {
+    private static final long serialVersionUID = 8192734510293847105L;
+
     /**
      * 微信认证及支付信息，0 表示未开通，1 表示开通
      */

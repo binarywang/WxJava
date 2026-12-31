@@ -14,6 +14,7 @@ import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class WxOpenMaDomainConfirmFileResult extends WxOpenResult {
+  private static final long serialVersionUID = -4920184726109482711L;
   /**
    * 文件名
    */

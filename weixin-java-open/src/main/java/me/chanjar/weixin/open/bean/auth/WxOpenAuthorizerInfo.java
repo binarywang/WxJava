@@ -1,7 +1,10 @@
 package me.chanjar.weixin.open.bean.auth;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,7 +13,10 @@ import java.util.Map;
 /**
  * @author <a href="https://github.com/007gzs">007</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userName", "principalName", "alias"})
 public class WxOpenAuthorizerInfo implements Serializable {
   private static final long serialVersionUID = -5327886953416394738L;
 
@@ -64,7 +70,34 @@ public class WxOpenAuthorizerInfo implements Serializable {
    */
   private BasicConfig basicConfig;
 
-  @Data
+  /**
+   * 视频号账号类型；如果该授权账号为视频号则返回该字段
+   */
+  @SerializedName("channels_info")
+  private TypeInfo channelsInfo;
+
+  /**
+   * 小店账号类型；如果该授权账号为小店则返回该字段
+   */
+  @SerializedName("store_info")
+  private TypeInfo storeInfo;
+
+  /**
+   * 带货助手账号类型；如果该授权账号为带货助手则返回该字段
+   */
+  @SerializedName("talent_info")
+  private TypeInfo talentInfo;
+
+  /**
+   * 供货商账号类型；如果该授权账号为供货商则返回该字段
+   */
+  @SerializedName("supplier_info")
+  private TypeInfo supplierInfo;
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class MiniProgramInfo implements Serializable {
     private static final long serialVersionUID = 8857028017332191988L;
     @SerializedName("visit_status")
@@ -75,14 +108,20 @@ public class WxOpenAuthorizerInfo implements Serializable {
     private Network network;
     private List<Category> categories;
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public static class Category implements Serializable {
       private static final long serialVersionUID = -5771529867281696141L;
       private String first;
       private String second;
     }
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     public static class Network implements Serializable {
       private static final long serialVersionUID = -18932624803859857L;
       @SerializedName("RequestDomain")
@@ -95,15 +134,34 @@ public class WxOpenAuthorizerInfo implements Serializable {
       private List<String> downloadDomain;
       @SerializedName("BizDomain")
       private List<String> bizDomain;
+      @SerializedName("UDPDomain")
+      private List<String> udpDomain;
+      @SerializedName("TCPDomain")
+      private List<String> tcpDomain;
     }
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class BasicConfig implements Serializable {
     private static final long serialVersionUID = -8857028017332191989L;
     @SerializedName("is_phone_configured")
     private Boolean isPhoneConfigured;
     @SerializedName("is_email_configured")
     private Boolean isEmailConfigured;
+  }
+
+  /**
+   * 账号类型信息（视频号、小店、带货助手、供货商等）.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  public static class TypeInfo implements Serializable {
+    private static final long serialVersionUID = 5132948712983471201L;
+    private Integer id;
   }
 }

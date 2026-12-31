@@ -164,6 +164,11 @@ public abstract class BaseWxOpenAppServiceImpl {
       + SensitiveRequestUtils.encodeQueryValue(accessToken);
     try {
       return wxOpenService.post(requestUrl, postData);
+    } catch (WxErrorException e) {
+      if (WxOpenServiceAbstractImpl.isSensitiveRequest(url)) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
+      throw e;
     } catch (RuntimeException e) {
       if (WxOpenServiceAbstractImpl.isSensitiveRequest(url)) {
         throw SensitiveRequestUtils.sanitize(e);

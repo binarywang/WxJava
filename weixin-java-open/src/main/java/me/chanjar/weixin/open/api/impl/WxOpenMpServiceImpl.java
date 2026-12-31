@@ -77,16 +77,26 @@ public class WxOpenMpServiceImpl extends WxMpServiceImpl implements WxOpenMpServ
 
   @Override
   public WxOpenResult wxAmpLink(String appid, String notifyUsers, String showProfile) throws WxErrorException {
+    if (org.apache.commons.lang3.StringUtils.isBlank(appid)) {
+      throw new IllegalArgumentException("请提供有效的小程序 appid");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("appid", appid);
-    params.addProperty("notify_users", notifyUsers);
-    params.addProperty("show_profile", showProfile);
+    if (notifyUsers != null) {
+      params.addProperty("notify_users", notifyUsers);
+    }
+    if (showProfile != null) {
+      params.addProperty("show_profile", showProfile);
+    }
     String response = post(API_WX_AMP_LINK_CREATE, params.toString());
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
 
   @Override
   public WxOpenResult wxAmpUnLink(String appid) throws WxErrorException {
+    if (org.apache.commons.lang3.StringUtils.isBlank(appid)) {
+      throw new IllegalArgumentException("请提供有效的小程序 appid");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("appid", appid);
     String response = post(API_WX_AMP_LINK_UN, params.toString());

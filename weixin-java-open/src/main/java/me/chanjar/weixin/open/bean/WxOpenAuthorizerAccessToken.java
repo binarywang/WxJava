@@ -1,6 +1,9 @@
 package me.chanjar.weixin.open.bean;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
 
 import java.io.Serializable;
@@ -8,7 +11,10 @@ import java.io.Serializable;
 /**
  * @author <a href="https://github.com/007gzs">007</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"authorizerAccessToken", "authorizerRefreshToken"})
 public class WxOpenAuthorizerAccessToken implements Serializable {
   private static final long serialVersionUID = -4069745419280727420L;
 
