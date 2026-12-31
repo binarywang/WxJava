@@ -512,7 +512,10 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       || path.contains("/v3/new-tax-control-fapiao/")
       || path.contains("/v3/applyment4sub/")
       || path.contains("/v3/apply4sub/")
-      || path.contains("/v3/apply4subject/");
+      || path.contains("/v3/apply4subject/")
+      || path.contains("/v3/ecommerce/account/cancel-applications")
+      || path.contains("/v3/ecommerce/fund/balance")
+      || path.contains("/v3/ecommerce/fund/enddaybalance");
   }
 
   private static String logUrl(String url) {
@@ -638,6 +641,12 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/applyment4sub/") || url.contains("/v3/apply4sub/") || url.contains("/v3/apply4subject/")) {
       return "[applyment]";
+    }
+    if (url.contains("/v3/ecommerce/account/cancel-applications")) {
+      return "[ecommerce-account-cancel]";
+    }
+    if (url.contains("/v3/ecommerce/fund/balance") || url.contains("/v3/ecommerce/fund/enddaybalance")) {
+      return "[ecommerce-fund-balance]";
     }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;

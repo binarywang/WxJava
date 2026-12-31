@@ -2,13 +2,20 @@ package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 二级商户进件 查询申请状态结果响应
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012691376">通过业务申请编号查询申请状态</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012691469">通过申请单ID查询申请状态</a>
  */
 @Data
 @NoArgsConstructor
@@ -162,7 +169,24 @@ public class ApplymentsStatusResult implements Serializable {
   @SerializedName(value = "applyment_id")
   private String applymentId;
 
-  @Data
+  /**
+   * <pre>
+   * 字段名：是否要求走微信支付签约模式
+   * 变量名：wxpay_sign_required
+   * 是否必填：否
+   * 类型：boolean
+   * 描述：
+   *  1、平台代理签约模式下提交入驻申请资料后，微信支付会基于监管要求和业务风险判断情况，明确当前商户的申请单是否需要强制走微信支付签约模式，判断结果会通过本字段返回。
+   *  2、该字段仅在申请状态为REJECTED时返回，如该字段返回TRUE时，请平台获取对应的签约链接，让申请单的管理员用微信扫码打开，完成签约。
+   * </pre>
+   */
+  @SerializedName(value = "wxpay_sign_required")
+  private Boolean wxpaySignRequired;
+
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"accountName", "accountNo", "destinationAccountNumber", "destinationAccountName"})
   @NoArgsConstructor
   public static class AccountValidation implements Serializable {
     private static final long serialVersionUID = 4379880030965808588L;

@@ -10,6 +10,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.crypto.IllegalBlockSizeException;
@@ -184,12 +185,22 @@ public class PayrollServiceImpl implements PayrollService {
      */
     @Override
     public WxPayApplyBillV3Result merchantFundWithdrawBillType(String billType, String billDate, String tarType) throws WxPayException {
-        String url = String.format("%s/v3/merchant/fund/withdraw/bill-type/%s", payService.getPayBaseUrl(), billType);
-        String query = String.format("?bill_date=%s", billDate);
-        if (StringUtils.isNotBlank(tarType)) {
-            query += String.format("&tar_type=%s", tarType);
+        if (StringUtils.isBlank(billType) || ".".equals(billType) || "..".equals(billType) || billType.contains("/")) {
+            throw new WxPayException("账单类型billType不能为空或包含非法路径字符");
         }
-        String response = payService.getV3(url + query);
+        if (StringUtils.isBlank(billDate)) {
+            throw new WxPayException("账单日期billDate不能为空");
+        }
+        String encodedBillType = SensitiveRequestUtils.encodeQueryValue(billType).replace("+", "%20");
+        StringBuilder url = new StringBuilder(payService.getPayBaseUrl())
+          .append("/v3/merchant/fund/withdraw/bill-type/")
+          .append(encodedBillType)
+          .append("?bill_date=")
+          .append(SensitiveRequestUtils.encodeQueryValue(billDate));
+        if (StringUtils.isNotBlank(tarType)) {
+            url.append("&tar_type=").append(SensitiveRequestUtils.encodeQueryValue(tarType));
+        }
+        String response = payService.getV3(url.toString());
         return GSON.fromJson(response, WxPayApplyBillV3Result.class);
     }
 

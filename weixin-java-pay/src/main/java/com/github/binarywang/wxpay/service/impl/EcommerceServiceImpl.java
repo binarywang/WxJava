@@ -23,6 +23,7 @@ import com.google.common.base.CaseFormat;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -53,23 +54,31 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ApplymentsResult createApply(ApplymentsRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("二级商户进件申请参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/applyments/", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
+    ApplymentsRequest payload = GSON.fromJson(GSON.toJsonTree(request), ApplymentsRequest.class);
+    encryptSensitiveFields(payload);
 
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, ApplymentsResult.class);
   }
 
   @Override
   public ApplymentsStatusResult queryApplyStatusByApplymentId(String applymentId) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/applyments/%s", this.payService.getPayBaseUrl(), applymentId);
+    validateRequiredId(applymentId, "applymentId", 64);
+    String url = String.format("%s/v3/ecommerce/applyments/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(applymentId));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ApplymentsStatusResult.class);
   }
 
   @Override
   public ApplymentsStatusResult queryApplyStatusByOutRequestNo(String outRequestNo) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/applyments/out-request-no/%s", this.payService.getPayBaseUrl(), outRequestNo);
+    validateRequiredId(outRequestNo, "outRequestNo", 124);
+    String url = String.format("%s/v3/ecommerce/applyments/out-request-no/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ApplymentsStatusResult.class);
   }
@@ -146,30 +155,46 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public FundBalanceResult spNowBalance(SpAccountTypeEnum accountType) throws WxPayException {
-    String url = String.format("%s/v3/merchant/fund/balance/%s", this.payService.getPayBaseUrl(), accountType);
+    if (accountType == null) {
+      throw new WxPayException("账户类型accountType不能为空");
+    }
+    String url = String.format("%s/v3/merchant/fund/balance/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(accountType.name()));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, FundBalanceResult.class);
   }
 
   @Override
   public FundBalanceResult spDayEndBalance(SpAccountTypeEnum accountType, String date) throws WxPayException {
-    String url = String.format("%s/v3/merchant/fund/dayendbalance/%s?date=%s", this.payService.getPayBaseUrl(), accountType, date);
-    String response = this.payService.getV3(url);
+    if (accountType == null) {
+      throw new WxPayException("账户类型accountType不能为空");
+    }
+    StringBuilder url = new StringBuilder(this.payService.getPayBaseUrl())
+      .append("/v3/merchant/fund/dayendbalance/")
+      .append(encodePathSegment(accountType.name()));
+    if (StringUtils.isNotBlank(date)) {
+      url.append("?date=").append(SensitiveRequestUtils.encodeQueryValue(date));
+    }
+    String response = this.payService.getV3(url.toString());
     return GSON.fromJson(response, FundBalanceResult.class);
   }
 
   @Override
   public FundBalanceResult subNowBalance(String subMchid) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/fund/balance/%s", this.payService.getPayBaseUrl(), subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    String url = String.format("%s/v3/ecommerce/fund/balance/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, FundBalanceResult.class);
   }
 
   @Override
   public FundBalanceResult subNowBalance(String subMchid, SpAccountTypeEnum accountType) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/fund/balance/%s", this.payService.getPayBaseUrl(), subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    String url = String.format("%s/v3/ecommerce/fund/balance/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchid));
     if (Objects.nonNull(accountType)) {
-      url += "?account_type=" + accountType.getValue();
+      url += "?account_type=" + SensitiveRequestUtils.encodeQueryValue(accountType.getValue());
     }
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, FundBalanceResult.class);
@@ -177,7 +202,12 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public FundBalanceResult subDayEndBalance(String subMchid, String date) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/fund/enddaybalance/%s?date=%s", this.payService.getPayBaseUrl(), subMchid, date);
+    validateRequiredId(subMchid, "subMchid", 32);
+    if (StringUtils.isBlank(date)) {
+      throw new WxPayException("查询二级商户日终余额日期date不能为空");
+    }
+    String url = String.format("%s/v3/ecommerce/fund/enddaybalance/%s?date=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(subMchid), SensitiveRequestUtils.encodeQueryValue(date));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, FundBalanceResult.class);
   }
@@ -301,6 +331,9 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public RefundsResult refunds(RefundsRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("申请退款请求参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/refunds/apply", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, RefundsResult.class);
@@ -308,7 +341,10 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public RefundQueryResult queryRefundByRefundId(String subMchid, String refundId) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/refunds/id/%s?sub_mchid=%s", this.payService.getPayBaseUrl(), refundId, subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(refundId, "refundId", 32);
+    String url = String.format("%s/v3/ecommerce/refunds/id/%s?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(refundId), SensitiveRequestUtils.encodeQueryValue(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, RefundQueryResult.class);
   }
@@ -316,9 +352,12 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ReturnAdvanceResult refundsReturnAdvance(String subMchid, String refundId) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/refunds/%s/return-advance", this.payService.getPayBaseUrl(), refundId);
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(refundId, "refundId", 32);
+    String url = String.format("%s/v3/ecommerce/refunds/%s/return-advance",
+      this.payService.getPayBaseUrl(), encodePathSegment(refundId));
     Map<String, String> request = new HashMap<>();
-    request.put("sub_mchid",subMchid);
+    request.put("sub_mchid", subMchid);
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ReturnAdvanceResult.class);
   }
@@ -326,7 +365,10 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ReturnAdvanceResult queryRefundsReturnAdvance(String subMchid, String refundId) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/refunds/%s/return-advance?sub_mchid=%s", this.payService.getPayBaseUrl(), refundId,subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(refundId, "refundId", 32);
+    String url = String.format("%s/v3/ecommerce/refunds/%s/return-advance?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(refundId), SensitiveRequestUtils.encodeQueryValue(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, ReturnAdvanceResult.class);
   }
@@ -334,7 +376,10 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public RefundQueryResult queryRefundByOutRefundNo(String subMchid, String outRefundNo) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/refunds/out-refund-no/%s?sub_mchid=%s", this.payService.getPayBaseUrl(), outRefundNo, subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(outRefundNo, "outRefundNo", 64);
+    String url = String.format("%s/v3/ecommerce/refunds/out-refund-no/%s?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRefundNo), SensitiveRequestUtils.encodeQueryValue(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, RefundQueryResult.class);
   }
@@ -440,7 +485,10 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public SubWithdrawStatusResult querySubWithdrawByOutRequestNo(String subMchid, String outRequestNo) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/fund/withdraw/out-request-no/%s?sub_mchid=%s", this.payService.getPayBaseUrl(), outRequestNo, subMchid);
+    validateRequiredId(subMchid, "subMchid", 32);
+    validateRequiredId(outRequestNo, "outRequestNo", 64);
+    String url = String.format("%s/v3/ecommerce/fund/withdraw/out-request-no/%s?sub_mchid=%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo), SensitiveRequestUtils.encodeQueryValue(subMchid));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, SubWithdrawStatusResult.class);
   }
@@ -458,14 +506,18 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public SpWithdrawStatusResult querySpWithdrawByOutRequestNo(String outRequestNo) throws WxPayException {
-    String url = String.format("%s/v3/merchant/fund/withdraw/out-request-no/%s", this.payService.getPayBaseUrl(), outRequestNo);
+    validateRequiredId(outRequestNo, "outRequestNo", 64);
+    String url = String.format("%s/v3/merchant/fund/withdraw/out-request-no/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outRequestNo));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, SpWithdrawStatusResult.class);
   }
 
   @Override
   public SpWithdrawStatusResult querySpWithdrawByWithdrawId(String withdrawId) throws WxPayException {
-    String url = String.format("%s/v3/merchant/fund/withdraw/withdraw-id/%s", this.payService.getPayBaseUrl(), withdrawId);
+    validateRequiredId(withdrawId, "withdrawId", 128);
+    String url = String.format("%s/v3/merchant/fund/withdraw/withdraw-id/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(withdrawId));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, SpWithdrawStatusResult.class);
   }
@@ -585,6 +637,9 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public AccountCancelApplicationsResult createdAccountCancelApplication(AccountCancelApplicationsRequest accountCancelApplicationsRequest) throws WxPayException {
+    if (accountCancelApplicationsRequest == null) {
+      throw new WxPayException("提交注销申请单参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/account/cancel-applications", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(accountCancelApplicationsRequest));
     return GSON.fromJson(response, AccountCancelApplicationsResult.class);
@@ -592,13 +647,18 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public AccountCancelApplicationsResult getAccountCancelApplication(String outApplyNo) throws WxPayException {
-    String url = String.format("%s/v3/ecommerce/account/cancel-applications/out-apply-no/%s", this.payService.getPayBaseUrl(), outApplyNo);
+    validateRequiredId(outApplyNo, "outApplyNo", 64);
+    String url = String.format("%s/v3/ecommerce/account/cancel-applications/out-apply-no/%s",
+      this.payService.getPayBaseUrl(), encodePathSegment(outApplyNo));
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, AccountCancelApplicationsResult.class);
   }
 
   @Override
   public AccountCancelApplicationsMediaResult uploadMediaAccountCancelApplication(File imageFile) throws WxPayException, IOException {
+    if (imageFile == null || !imageFile.isFile()) {
+      throw new WxPayException("上传注销申请图片文件不能为空且须为有效文件");
+    }
     String url = String.format("%s/v3/ecommerce/account/cancel-applications/media", this.payService.getPayBaseUrl());
     try (FileInputStream s1 = new FileInputStream(imageFile)) {
       String sha256 = DigestUtils.sha256Hex(s1);
@@ -756,7 +816,7 @@ public class EcommerceServiceImpl implements EcommerceService {
   }
 
   private static void validateRequiredId(String value, String name, int maxLen) throws WxPayException {
-    if (StringUtils.isBlank(value) || value.length() > maxLen || ".".equals(value) || "..".equals(value)) {
+    if (StringUtils.isBlank(value) || value.length() > maxLen || ".".equals(value) || "..".equals(value) || value.contains("/")) {
       throw new WxPayException(name + "不能为空且长度不能超过" + maxLen);
     }
   }

@@ -3,7 +3,11 @@ package com.github.binarywang.wxpay.bean.ecommerce;
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -330,7 +334,10 @@ public class ApplymentsRequest implements Serializable {
   @SerializedName(value = "business_addition_desc")
   private String businessAdditionDesc;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"legalPerson"})
   @NoArgsConstructor
   public static class BusinessLicenseInfo implements Serializable {
     /**
@@ -503,7 +510,10 @@ public class ApplymentsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"idCardName", "idCardNumber", "idCardAddress"})
   @NoArgsConstructor
   public static class IdCardInfo implements Serializable {
     /**
@@ -619,7 +629,10 @@ public class ApplymentsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"idDocName", "idDocNumber", "idDocAddress"})
   @NoArgsConstructor
   public static class IdDocInfo implements Serializable {
     /**
@@ -736,7 +749,10 @@ public class ApplymentsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"uboIdDocName", "uboIdDocNumber", "uboIdDocAddress"})
   @NoArgsConstructor
   public static class UboInfo implements Serializable {
     /**
@@ -874,7 +890,10 @@ public class ApplymentsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"accountName", "accountNumber"})
   @NoArgsConstructor
   public static class AccountInfo implements Serializable {
     /**
@@ -1053,7 +1072,10 @@ public class ApplymentsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"contactName", "contactIdCardNumber", "mobilePhone", "contactEmail"})
   @NoArgsConstructor
   public static class ContactInfo implements Serializable {
     /**
