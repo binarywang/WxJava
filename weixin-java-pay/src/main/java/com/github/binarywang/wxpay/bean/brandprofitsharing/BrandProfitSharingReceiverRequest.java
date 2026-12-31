@@ -3,13 +3,19 @@ package com.github.binarywang.wxpay.bean.brandprofitsharing;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /** 添加品牌分账接收方，MERCHANT_ID 的名称必填，名称按此接口契约明文传输。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"account", "name"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

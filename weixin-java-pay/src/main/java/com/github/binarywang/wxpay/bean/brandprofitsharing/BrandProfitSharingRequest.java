@@ -4,14 +4,20 @@ import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /** 请求连锁品牌分账，商户单号唯一，同一单号重复请求等同一次。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"subMchId", "receivers"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -52,7 +58,10 @@ public class BrandProfitSharingRequest implements Serializable {
   private Boolean finish;
 
   /** 分账接收方；姓名由 SDK 在发送时加密。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account", "name"})
   @Builder(builderMethodName = "newBuilder")
   @NoArgsConstructor
   @AllArgsConstructor

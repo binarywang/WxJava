@@ -515,7 +515,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       || path.contains("/v3/apply4subject/")
       || path.contains("/v3/ecommerce/account/cancel-applications")
       || path.contains("/v3/ecommerce/fund/balance")
-      || path.contains("/v3/ecommerce/fund/enddaybalance");
+      || path.contains("/v3/ecommerce/fund/enddaybalance")
+      || path.contains("/v3/mch-operation-manage/");
   }
 
   private static String logUrl(String url) {
@@ -584,6 +585,15 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/brand/partner/store/")) {
       return "[brand-store]";
+    }
+    if (url.contains("/v3/brand/applyments")) {
+      return "[brand-applyments]";
+    }
+    if (url.contains("/v3/brand/profitsharing/")) {
+      return "[brand-profitsharing]";
+    }
+    if (url.contains("/v3/mch-operation-manage/")) {
+      return "[mch-operation-manage]";
     }
     if (url.contains("/v3/security/")) {
       return "[security]";

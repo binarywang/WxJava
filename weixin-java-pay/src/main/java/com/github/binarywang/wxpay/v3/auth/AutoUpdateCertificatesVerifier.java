@@ -188,24 +188,34 @@ public class AutoUpdateCertificatesVerifier implements Verifier {
     //增加自定义扩展点,子类可以设置其他构造参数
     this.customHttpClientBuilder(wxPayV3HttpClientBuilder);
 
-    CloseableHttpClient httpClient = wxPayV3HttpClientBuilder.build();
-
-    HttpGet httpGet = new HttpGet(this.payBaseUrl + CERT_DOWNLOAD_PATH);
+    HttpGet httpGet = new HttpGet(this.payBaseUrl + buildCertDownloadPath());
     httpGet.addHeader("Accept", "application/json");
 
-    CloseableHttpResponse response = httpClient.execute(httpGet);
-    int statusCode = response.getStatusLine().getStatusCode();
-    String body = EntityUtils.toString(response.getEntity());
-    if (statusCode == HttpStatus.SC_OK) {
-      List<X509Certificate> newCertList = deserializeToCerts(apiV3Key, body);
-      if (newCertList.isEmpty()) {
-        throw new WxRuntimeException("Cert list is empty");
+    try (CloseableHttpClient httpClient = wxPayV3HttpClientBuilder.build();
+         CloseableHttpResponse response = httpClient.execute(httpGet)) {
+      int statusCode = response.getStatusLine().getStatusCode();
+      String body = EntityUtils.toString(response.getEntity());
+      if (statusCode == HttpStatus.SC_OK) {
+        List<X509Certificate> newCertList = deserializeToCerts(apiV3Key, body);
+        if (newCertList.isEmpty()) {
+          throw new WxRuntimeException("Cert list is empty");
+        }
+        this.verifier = new CertificatesVerifier(newCertList);
+      } else {
+        log.warn("Auto update cert failed, statusCode = {},body = {}", statusCode, body);
+        throw new WxRuntimeException(this.getErrorMsg(body));
       }
-      this.verifier = new CertificatesVerifier(newCertList);
-    } else {
-      log.warn("Auto update cert failed, statusCode = {},body = {}", statusCode, body);
-      throw new WxRuntimeException(this.getErrorMsg(body));
     }
+  }
+
+  /**
+   * 构造平台证书下载路径；当使用国密 SM2 凭证时自动携带 {@code algorithm_type=SM2}。
+   */
+  String buildCertDownloadPath() {
+    if (this.credentials != null && WechatPaySignature.SM2_TYPE.equals(this.credentials.getSchema())) {
+      return CERT_DOWNLOAD_PATH + "?algorithm_type=SM2";
+    }
+    return CERT_DOWNLOAD_PATH;
   }
 
 

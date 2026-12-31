@@ -18,6 +18,21 @@ public interface BrandStoreService {
   BrandStoreResult create(BrandStoreRequest request) throws WxPayException;
 
   /**
+   * 查询品牌门店列表。
+   *
+   * @param brandId    品牌ID（必填）
+   * @param storeState 门店状态（选填：OPEN / CREATING / CLOSED）
+   * @param offset     分页起始位置（选填，默认从0开始）
+   * @param limit      分页条数（选填，取值范围 [1, 200]）
+   * @return 品牌门店列表与分页信息
+   * @throws WxPayException 参数不合法或微信支付接口调用失败
+   * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4016756674">查询品牌门店列表</a>
+   */
+  default BrandStoreListResult list(String brandId, String storeState, Integer offset, Integer limit) throws WxPayException {
+    throw new UnsupportedOperationException("当前 BrandStoreService 实现暂不支持 list");
+  }
+
+  /**
    * 查询品牌门店及审核状态。
    * @param brandId 品牌ID
    * @param storeId 微信支付门店ID

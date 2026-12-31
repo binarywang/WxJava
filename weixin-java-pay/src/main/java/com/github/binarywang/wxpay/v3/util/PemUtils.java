@@ -1,5 +1,6 @@
 package com.github.binarywang.wxpay.v3.util;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -52,17 +53,34 @@ public class PemUtils {
 
   public static X509Certificate loadCertificate(InputStream inputStream) {
     try {
-      CertificateFactory cf = CertificateFactory.getInstance("X.509");
-      X509Certificate cert = (X509Certificate) cf.generateCertificate(inputStream);
+      byte[] certBytes = readStreamBytes(inputStream);
+      X509Certificate cert;
+      try {
+        CertificateFactory cf = CertificateFactory.getInstance("X.509");
+        cert = (X509Certificate) cf.generateCertificate(new ByteArrayInputStream(certBytes));
+      } catch (CertificateException e) {
+        CertificateFactory cf = CertificateFactory.getInstance("X.509", Sm2Provider.get());
+        cert = (X509Certificate) cf.generateCertificate(new ByteArrayInputStream(certBytes));
+      }
       cert.checkValidity();
       return cert;
     } catch (CertificateExpiredException e) {
       throw new WxRuntimeException("证书已过期", e);
     } catch (CertificateNotYetValidException e) {
       throw new WxRuntimeException("证书尚未生效", e);
-    } catch (CertificateException e) {
+    } catch (CertificateException | IOException e) {
       throw new WxRuntimeException("无效的证书", e);
     }
+  }
+
+  private static byte[] readStreamBytes(InputStream inputStream) throws IOException {
+    ByteArrayOutputStream array = new ByteArrayOutputStream();
+    byte[] buffer = new byte[1024];
+    int length;
+    while ((length = inputStream.read(buffer)) != -1) {
+      array.write(buffer, 0, length);
+    }
+    return array.toByteArray();
   }
 
   public static PublicKey loadPublicKey(InputStream inputStream){

@@ -26,21 +26,54 @@ public class BrandStoreServiceImpl implements BrandStoreService {
 
   @Override
   public BrandStoreResult create(BrandStoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("创建品牌门店请求参数不能为空");
+    }
     return GSON.fromJson(wxPayService.postV3(wxPayService.getPayBaseUrl() + PATH, GSON.toJson(request)), BrandStoreResult.class);
   }
 
   @Override
+  public BrandStoreListResult list(String brandId, String storeState, Integer offset, Integer limit) throws WxPayException {
+    if (StringUtils.isBlank(brandId)) {
+      throw new WxPayException("brandId不能为空");
+    }
+    StringBuilder url = new StringBuilder(wxPayService.getPayBaseUrl())
+      .append(PATH)
+      .append("?brand_id=")
+      .append(encode(brandId));
+    if (StringUtils.isNotBlank(storeState)) {
+      url.append("&store_state=").append(encode(storeState));
+    }
+    if (offset != null) {
+      url.append("&offset=").append(offset);
+    }
+    if (limit != null) {
+      url.append("&limit=").append(limit);
+    }
+    return GSON.fromJson(wxPayService.getV3(url.toString()), BrandStoreListResult.class);
+  }
+
+  @Override
   public BrandStoreResult query(String brandId, String storeId) throws WxPayException {
+    if (StringUtils.isBlank(brandId)) {
+      throw new WxPayException("brandId不能为空");
+    }
     return GSON.fromJson(wxPayService.getV3(storeUrl(storeId) + "?brand_id=" + encode(brandId)), BrandStoreResult.class);
   }
 
   @Override
   public BrandStoreResult update(String storeId, BrandStoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("更新品牌门店请求参数不能为空");
+    }
     return GSON.fromJson(wxPayService.patchV3(storeUrl(storeId), GSON.toJson(request)), BrandStoreResult.class);
   }
 
   @Override
   public void delete(String brandId, String storeId) throws WxPayException {
+    if (StringUtils.isBlank(brandId)) {
+      throw new WxPayException("brandId不能为空");
+    }
     String url = storeUrl(storeId);
     // 删除接口的 brand_id 位于 JSON 请求体，普通 HttpDelete 不支持实体。
     HttpEntityEnclosingRequestBase request = new HttpEntityEnclosingRequestBase() {
@@ -59,11 +92,17 @@ public class BrandStoreServiceImpl implements BrandStoreService {
 
   @Override
   public BrandStoreBindRecipientResult bindRecipient(String storeId, BrandStoreBindRecipientRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("绑定收款商户请求参数不能为空");
+    }
     return GSON.fromJson(wxPayService.postV3(storeUrl(storeId) + "/bindrecipient", GSON.toJson(request)), BrandStoreBindRecipientResult.class);
   }
 
   @Override
   public BrandStoreUnbindRecipientResult unbindRecipient(String storeId, BrandStoreUnbindRecipientRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("解绑收款商户请求参数不能为空");
+    }
     return GSON.fromJson(wxPayService.postV3(storeUrl(storeId) + "/unbindrecipient", GSON.toJson(request)), BrandStoreUnbindRecipientResult.class);
   }
 
@@ -78,8 +117,8 @@ public class BrandStoreServiceImpl implements BrandStoreService {
   }
 
   private BrandStoreResult changeStoreState(String brandId, String storeId, String action) throws WxPayException {
-    if (StringUtils.isBlank(brandId) || StringUtils.isBlank(storeId) || ".".equals(storeId) || "..".equals(storeId)) {
-      throw new WxPayException("brandId与storeId不能为空且格式须合法");
+    if (StringUtils.isBlank(brandId)) {
+      throw new WxPayException("brandId不能为空");
     }
     JsonObject body = new JsonObject();
     body.addProperty("brand_id", brandId);
@@ -87,8 +126,15 @@ public class BrandStoreServiceImpl implements BrandStoreService {
     return GSON.fromJson(response, BrandStoreResult.class);
   }
 
-  private String storeUrl(String storeId) {
+  private String storeUrl(String storeId) throws WxPayException {
+    validatePathSegment(storeId, "storeId");
     return wxPayService.getPayBaseUrl() + PATH + "/" + encode(storeId);
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value)) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
   }
 
   private static String encode(String value) {

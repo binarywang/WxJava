@@ -3,14 +3,20 @@ package com.github.binarywang.wxpay.bean.brandprofitsharing;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /** 分账请求或查询结果。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"subMchId", "receivers"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -54,7 +60,10 @@ public class BrandProfitSharingResult implements Serializable {
   private String finishDescription;
 
   /** 接收方分账结果，FINISHED 仍需逐项检查 result。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account"})
   @NoArgsConstructor
   public static class Receiver implements Serializable {
     private static final long serialVersionUID = 1L;

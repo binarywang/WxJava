@@ -3,12 +3,21 @@ package com.github.binarywang.wxpay.bean.brandapplyment;
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /** 品牌入驻申请资料；图片资料填写预先上传的 MediaID。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"adminInfo"})
+@NoArgsConstructor
 public class BrandApplymentRequest implements Serializable {
   private static final long serialVersionUID = 1L;
   /** 服务商自定义业务申请编号，同编号可修改被驳回的申请。 */
@@ -29,7 +38,11 @@ public class BrandApplymentRequest implements Serializable {
   private Trademark trademark;
 
   /** 品牌管理员信息。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"adminName", "idCardNumber"})
+  @NoArgsConstructor
   public static class AdminInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
