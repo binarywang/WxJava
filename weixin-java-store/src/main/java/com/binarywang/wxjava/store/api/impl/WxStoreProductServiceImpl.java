@@ -82,6 +82,7 @@ import com.binarywang.wxjava.store.bean.product.ProductSchemeResponse;
 import com.binarywang.wxjava.store.bean.product.ProductStockFlowParam;
 import com.binarywang.wxjava.store.bean.product.ProductStockFlowResponse;
 import com.binarywang.wxjava.store.bean.product.ProductTimingSaleParam;
+import com.binarywang.wxjava.store.bean.product.SetProductAsGiftParam;
 import com.binarywang.wxjava.store.bean.product.SkuStockBatchParam;
 import com.binarywang.wxjava.store.bean.product.SkuStockBatchResponse;
 import com.binarywang.wxjava.store.bean.product.SkuStockResponse;
@@ -130,6 +131,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public SpuUpdateResponse addProduct(SpuUpdateInfo info) throws WxErrorException {
+    if (info == null) {
+      throw new IllegalArgumentException("SpuUpdateInfo不能为空");
+    }
     String reqJson = JsonUtils.encode(info);
     String resJson = shopService.post(SPU_ADD_URL, reqJson);
     return ResponseUtils.decode(resJson, SpuUpdateResponse.class);
@@ -137,6 +141,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public SpuUpdateResponse updateProduct(SpuUpdateInfo info) throws WxErrorException {
+    if (info == null) {
+      throw new IllegalArgumentException("SpuUpdateInfo不能为空");
+    }
     String reqJson = JsonUtils.encode(info);
     String resJson = shopService.post(SPU_UPDATE_URL, reqJson);
     return ResponseUtils.decode(resJson, SpuUpdateResponse.class);
@@ -144,6 +151,9 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
 
   @Override
   public SpuUpdateResponse addProduct(SpuInfo info) throws WxErrorException {
+    if (info == null) {
+      throw new IllegalArgumentException("SpuInfo不能为空");
+    }
     String reqJson = JsonUtils.encode(info);
     String resJson = shopService.post(SPU_ADD_URL, reqJson);
     return ResponseUtils.decode(resJson, SpuUpdateResponse.class);
@@ -333,6 +343,10 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
   @Override
   public AddProductThirdPartySourceResponse addProductThirdPartySource(AddProductThirdPartySourceParam param)
     throws WxErrorException {
+    if (param == null || param.getSceneValue() == null || param.getSupplier() == null
+      || param.getProductSourceInfo() == null) {
+      throw new IllegalArgumentException("param、sceneValue、supplier与productSourceInfo不能为空");
+    }
     return postAndDecode(SPU_ADD_PRODUCT_THIRD_PARTY_SOURCE_URL, param, AddProductThirdPartySourceResponse.class);
   }
 
@@ -361,6 +375,12 @@ public class WxStoreProductServiceImpl implements WxStoreProductService {
   @Override
   public WxStoreBaseResponse setProductAsGift(String productId) throws WxErrorException {
     return giftService.setProductAsGift(productId);
+  }
+
+  @Override
+  public WxStoreBaseResponse setProductAsGift(String productId, List<SetProductAsGiftParam.GiftSku> skus)
+    throws WxErrorException {
+    return giftService.setProductAsGift(productId, skus);
   }
 
   @Override

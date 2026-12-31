@@ -3,6 +3,7 @@ package com.binarywang.wxjava.store.bean.product;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.io.Serializable;
 import java.util.List;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -155,4 +156,34 @@ public class SpuInfo extends SpuSimpleInfo {
   /** 商品待开售信息 */
   @JsonProperty("timing_onsale_info")
   private TimingOnSaleInfo timingOnSaleInfo;
+
+  /** 是否在店铺首页隐藏。0=不隐藏，1=隐藏 */
+  @JsonProperty("hide_in_window")
+  private Integer hideInWindow;
+
+  /** 3:4 主图，最多 1 张 */
+  @JsonProperty("vertical_head_imgs")
+  private List<String> verticalHeadImgs;
+
+  /** 纯色底图，最多 1 张 */
+  @JsonProperty("white_bg_imgs")
+  private List<String> whiteBgImgs;
+
+  /** 商品头图视频，最多上传 1 个 */
+  @JsonProperty("head_videos")
+  private HeadVideo headVideos;
+
+  /**
+   * 商品头图视频信息.
+   */
+  @Data
+  @NoArgsConstructor
+  @JsonInclude(Include.NON_NULL)
+  public static class HeadVideo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 视频链接 URL */
+    @JsonProperty("video_url")
+    private String videoUrl;
+  }
 }

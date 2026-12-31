@@ -18,6 +18,7 @@ import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店限时抢购服务实现。
@@ -32,6 +33,9 @@ public class WxStoreLimitedDiscountServiceImpl implements WxStoreLimitedDiscount
 
   @Override
   public LimitTaskAddResponse addLimitTask(LimitTaskParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("LimitTaskParam不能为空");
+    }
     String reqJson = JsonUtils.encode(param);
     String resJson = shopService.post(ADD_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, LimitTaskAddResponse.class);
@@ -48,20 +52,29 @@ public class WxStoreLimitedDiscountServiceImpl implements WxStoreLimitedDiscount
 
   @Override
   public WxStoreBaseResponse stopLimitTask(String taskId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("task_id", String.valueOf(taskId)).toString();
+    if (StringUtils.isBlank(taskId)) {
+      throw new IllegalArgumentException("taskId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("task_id", taskId).toString();
     String resJson = shopService.post(STOP_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse deleteLimitTask(String taskId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("task_id", String.valueOf(taskId)).toString();
+    if (StringUtils.isBlank(taskId)) {
+      throw new IllegalArgumentException("taskId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("task_id", taskId).toString();
     String resJson = shopService.post(DELETE_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public LimitTaskUpdateResponse updateLimitTask(LimitTaskUpdateParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getTaskId())) {
+      throw new IllegalArgumentException("param与taskId不能为空");
+    }
     String reqJson = JsonUtils.encode(param);
     String resJson = shopService.post(UPDATE_LIMIT_TASK_URL, reqJson);
     return ResponseUtils.decode(resJson, LimitTaskUpdateResponse.class);

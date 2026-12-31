@@ -32,6 +32,7 @@ public class GiftActivityInfo implements Serializable {
   @JsonProperty("detail")
   private Detail detail;
 
+  @JsonInclude(JsonInclude.Include.NON_NULL)
   @Data
   public static class Detail implements Serializable {
     private static final long serialVersionUID = 1019081831733485084L;
@@ -47,6 +48,22 @@ public class GiftActivityInfo implements Serializable {
 
     @JsonProperty("gift_set")
     private GiftSet giftSet;
+
+    /** 活动类型。0=赠品独享（默认），1=赠品分享，2=满赠门槛 */
+    @JsonProperty("activity_type")
+    private Integer activityType;
+
+    /** 满赠门槛类型，activity_type=2 时必填。1=满金额，2=满件数 */
+    @JsonProperty("threshold_type")
+    private Integer thresholdType;
+
+    /** 满赠门槛金额，单位：分 */
+    @JsonProperty("threshold_money")
+    private Long thresholdMoney;
+
+    /** 满赠门槛件数 */
+    @JsonProperty("threshold_product_num")
+    private Integer thresholdProductNum;
   }
 
   @Data

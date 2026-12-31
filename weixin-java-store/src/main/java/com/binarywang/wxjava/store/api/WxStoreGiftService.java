@@ -8,6 +8,8 @@ import com.binarywang.wxjava.store.bean.product.GiftProductGetResponse;
 import com.binarywang.wxjava.store.bean.product.GiftProductInfo;
 import com.binarywang.wxjava.store.bean.product.GiftProductListParam;
 import com.binarywang.wxjava.store.bean.product.GiftProductListResponse;
+import com.binarywang.wxjava.store.bean.product.SetProductAsGiftParam;
+import java.util.List;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -41,6 +43,23 @@ public interface WxStoreGiftService {
    * @throws WxErrorException 异常
    */
   WxStoreBaseResponse setProductAsGift(String productId) throws WxErrorException;
+
+  /**
+   * 在售商品转赠品（指定赠品 SKU 及划拨库存）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/product/gift/onsale/set?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/channels/API/product/gift/api_setproductasgift.html
+   * </pre>
+   *
+   * @param productId 原始商品 ID
+   * @param skus      赠品 SKU 列表
+   * @return 操作响应
+   * @throws WxErrorException 异常
+   */
+  default WxStoreBaseResponse setProductAsGift(String productId, List<SetProductAsGiftParam.GiftSku> skus)
+    throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 
   /**
    * 获取赠品。
