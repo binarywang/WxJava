@@ -6,6 +6,7 @@ import java.util.List;
 import com.binarywang.wxjava.store.bean.after.*;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 import com.binarywang.wxjava.store.bean.complaint.ComplaintOrderResponse;
+import com.binarywang.wxjava.store.bean.complaint.ComplaintParam;
 import me.chanjar.weixin.common.error.WxErrorException;
 
 /**
@@ -312,7 +313,10 @@ public interface WxStoreAfterSaleService {
   }
 
   /**
-   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_mmecapi_getaftersalereasonbyorder.html">按订单获取可选售后原因</a>。
+   * 按订单获取可选售后原因.
+   * <pre>
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_mmecapi_getaftersalereasonbyorder.html
+   * </pre>
    *
    * @param orderId 订单 ID
    * @param skuId 属于该订单的 SKU ID
@@ -320,6 +324,127 @@ public interface WxStoreAfterSaleService {
    * @throws WxErrorException 微信接口调用失败
    */
   default AfterSaleReasonsByOrderResponse getAfterSaleReasonsByOrder(String orderId, String skuId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 拒绝售后（支持通过请求对象传递 C2C media_files 凭证）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/rejectapply?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_rejectapply.html
+   * </pre>
+   *
+   * @param param 拒绝售后参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse reject(AfterSaleRejectParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 商家补充纠纷单留言（支持通过请求对象传递 C2C media_files 凭证）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/addcomplaintmaterial?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/complaint/api_addcomplaintmaterial.html
+   * </pre>
+   *
+   * @param param 留言参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse addComplaintMaterial(ComplaintParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 商家举证纠纷单（支持通过请求对象传递 C2C media_files 凭证）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/addcomplaintproof?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/complaint/api_addcomplaintproof.html
+   * </pre>
+   *
+   * @param param 举证参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse addComplaintEvidence(ComplaintParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 售后单兑换/申请虚拟号码.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/applyvirtualtelnum?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_applyvirtualtelnum.html
+   * </pre>
+   *
+   * @param afterSaleOrderId 售后单号
+   * @return 虚拟号码及过期时间
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AfterSaleVirtualTelNumResponse applyVirtualTelNum(String afterSaleOrderId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 商家代用户发起售后.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/genaftersaleorder?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_genaftersaleorder.html
+   * </pre>
+   *
+   * @param param 代发起售后请求参数
+   * @return 创建结果（包含售后单号）
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AfterSaleCreateResponse genAfterSaleOrder(AfterSaleGenAfterSaleOrderParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 极速换货确认收货或拒绝.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/handlefastexchangereceipt?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_handlefastexchangereceipt.html
+   * </pre>
+   *
+   * @param param 处理参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse handleFastExchangeReceipt(AfterSaleHandleFastExchangeReceiptParam param)
+    throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 商家代用户发起退差价售后.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/refundpricediff?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/aftersale/api_refundpricediff.html
+   * </pre>
+   *
+   * @param param 退差价参数
+   * @return 创建结果（包含售后单号）
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AfterSaleCreateResponse refundPriceDiff(AfterSaleRefundPriceDiffParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * 同步纠纷工单（全量覆盖式同步）.
+   * <pre>
+   * 请求地址：POST https://api.weixin.qq.com/channels/ec/aftersale/syncworkorder?access_token=ACCESS_TOKEN
+   * 文档地址：https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-aftersale/complaint/api_mmecapi_syncworkorder.html
+   * </pre>
+   *
+   * @param param 工单同步参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse syncWorkOrder(SyncWorkOrderParam param) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
 }

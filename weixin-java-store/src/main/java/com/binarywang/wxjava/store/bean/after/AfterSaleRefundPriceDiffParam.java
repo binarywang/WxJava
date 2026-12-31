@@ -3,9 +3,17 @@ package com.binarywang.wxjava.store.bean.after;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = "orderId")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class AfterSaleRefundPriceDiffParam implements Serializable {
   private static final long serialVersionUID = 3875058376021518123L;

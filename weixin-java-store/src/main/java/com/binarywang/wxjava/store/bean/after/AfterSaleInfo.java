@@ -2,15 +2,22 @@ package com.binarywang.wxjava.store.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 售后单信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"orderId", "openid", "unionid", "presentGiverOpenid", "presentGiverUnionid",
+  "details", "returnInfo", "exchangeDeliveryInfo", "virtualTelNumInfo"})
 @NoArgsConstructor
 public class AfterSaleInfo implements Serializable {
 
@@ -98,4 +105,28 @@ public class AfterSaleInfo implements Serializable {
   /** 售后换货虚拟号码信息 */
   @JsonProperty("virtual_tel_num_info")
   private AfterSaleVirtualNumberInfo virtualTelNumInfo;
+
+  /** 礼物订单赠送者 openid，仅送礼订单返回 */
+  @JsonProperty("present_giver_openid")
+  private String presentGiverOpenid;
+
+  /** 礼物订单赠送者 unionid，仅送礼订单返回 */
+  @JsonProperty("present_giver_unionid")
+  private String presentGiverUnionid;
+
+  /** 售后子类型。DEFAULT:普通售后；REFUND_PRICE_DIFF:退差价售后 */
+  @JsonProperty("sub_type")
+  private String subType;
+
+  /** 售后完结秒级时间戳（售后完结后有效） */
+  @JsonProperty("complete_time")
+  private Long completeTime;
+
+  /** 是否需要线下退款 */
+  @JsonProperty("need_offline_refund")
+  private Boolean needOfflineRefund;
+
+  /** 商责额外赔付 */
+  @JsonProperty("compensation_liability_amount")
+  private Long compensationLiabilityAmount;
 }

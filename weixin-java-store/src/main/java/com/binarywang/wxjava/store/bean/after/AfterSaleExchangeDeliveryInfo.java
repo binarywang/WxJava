@@ -2,8 +2,11 @@ package com.binarywang.wxjava.store.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.AddressInfo;
 
 /**
@@ -11,7 +14,10 @@ import com.binarywang.wxjava.store.bean.base.AddressInfo;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"waybillId", "addressInfo"})
 @NoArgsConstructor
 public class AfterSaleExchangeDeliveryInfo implements Serializable {
 

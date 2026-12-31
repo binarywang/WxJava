@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.after;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 售后详情
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"desc", "telNumber", "proveImgs", "mediaIdList"})
 @NoArgsConstructor
 public class AfterSaleDetail implements Serializable {
 

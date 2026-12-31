@@ -2,16 +2,21 @@ package com.binarywang.wxjava.store.bean.after;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
-
 import java.util.List;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 售后单换货拒绝发货信息
  *
  * @author <a href="https://gitee.com/cchengg">Chu</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "mediaFiles")
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class AfterSaleRejectExchangeReshipParam extends AfterSaleIdParam {
   private static final long serialVersionUID = -7946679037747710613L;
@@ -27,6 +32,10 @@ public class AfterSaleRejectExchangeReshipParam extends AfterSaleIdParam {
   /** 退款凭证，可使用图片上传接口获取media_id（数据类型填0）*/
   @JsonProperty("reject_certificates")
   private List<String> rejectCertificates;
+
+  /** 拒绝凭证列表，支持图片和视频（C2C 链接） */
+  @JsonProperty("media_files")
+  private List<AfterSaleMediaFile> mediaFiles;
 
   public AfterSaleRejectExchangeReshipParam() {
   }
