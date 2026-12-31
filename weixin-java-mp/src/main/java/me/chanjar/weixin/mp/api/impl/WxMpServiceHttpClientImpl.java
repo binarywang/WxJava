@@ -4,7 +4,6 @@ import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.apache.ApacheBasicResponseHandler;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.apache.DefaultApacheHttpClientBuilder;
-import me.chanjar.weixin.mp.bean.WxMpStableAccessTokenRequest;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import org.apache.http.HttpHost;
 import org.apache.http.client.config.RequestConfig;
@@ -16,7 +15,6 @@ import org.apache.http.impl.client.CloseableHttpClient;
 
 import java.io.IOException;
 
-import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_ACCESS_TOKEN_URL;
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_STABLE_ACCESS_TOKEN_URL;
 
 /**
@@ -65,7 +63,7 @@ public class WxMpServiceHttpClientImpl extends BaseWxMpServiceImpl<CloseableHttp
 
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
-    String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(getWxMpConfigStorage()), getWxMpConfigStorage().getAppId(), getWxMpConfigStorage().getSecret());
+    String url = this.buildGetAccessTokenUrl();
 
     HttpGet httpGet = new HttpGet(url);
     if (this.getRequestHttpProxy() != null) {
@@ -84,13 +82,7 @@ public class WxMpServiceHttpClientImpl extends BaseWxMpServiceImpl<CloseableHttp
       RequestConfig config = RequestConfig.custom().setProxy(this.getRequestHttpProxy()).build();
       httpPost.setConfig(config);
     }
-    WxMpStableAccessTokenRequest wxMaAccessTokenRequest = new WxMpStableAccessTokenRequest();
-    wxMaAccessTokenRequest.setAppid(this.getWxMpConfigStorage().getAppId());
-    wxMaAccessTokenRequest.setSecret(this.getWxMpConfigStorage().getSecret());
-    wxMaAccessTokenRequest.setGrantType("client_credential");
-    wxMaAccessTokenRequest.setForceRefresh(forceRefresh);
-
-    httpPost.setEntity(new StringEntity(wxMaAccessTokenRequest.toJson(), ContentType.APPLICATION_JSON));
+    httpPost.setEntity(new StringEntity(this.buildStableAccessTokenRequestJson(forceRefresh), ContentType.APPLICATION_JSON));
     return getRequestHttpClient().execute(httpPost, ApacheBasicResponseHandler.INSTANCE);
   }
 

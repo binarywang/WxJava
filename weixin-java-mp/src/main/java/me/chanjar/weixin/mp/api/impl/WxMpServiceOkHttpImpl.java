@@ -3,14 +3,12 @@ package me.chanjar.weixin.mp.api.impl;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.okhttp.DefaultOkHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
-import me.chanjar.weixin.mp.bean.WxMpStableAccessTokenRequest;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import okhttp3.*;
 
 import java.io.IOException;
 import java.util.Objects;
 
-import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_ACCESS_TOKEN_URL;
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_STABLE_ACCESS_TOKEN_URL;
 
 /**
@@ -67,7 +65,7 @@ public class WxMpServiceOkHttpImpl extends BaseWxMpServiceImpl<OkHttpClient, OkH
 
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
-    String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(getWxMpConfigStorage()), getWxMpConfigStorage().getAppId(), getWxMpConfigStorage().getSecret());
+    String url = this.buildGetAccessTokenUrl();
 
     Request request = new Request.Builder().url(url).get().build();
     try (Response response = getRequestHttpClient().newCall(request).execute()) {
@@ -79,13 +77,7 @@ public class WxMpServiceOkHttpImpl extends BaseWxMpServiceImpl<OkHttpClient, OkH
   protected String doGetStableAccessTokenRequest(boolean forceRefresh) throws IOException {
     String url = GET_STABLE_ACCESS_TOKEN_URL.getUrl(getWxMpConfigStorage());
 
-    WxMpStableAccessTokenRequest wxMaAccessTokenRequest = new WxMpStableAccessTokenRequest();
-    wxMaAccessTokenRequest.setAppid(this.getWxMpConfigStorage().getAppId());
-    wxMaAccessTokenRequest.setSecret(this.getWxMpConfigStorage().getSecret());
-    wxMaAccessTokenRequest.setGrantType("client_credential");
-    wxMaAccessTokenRequest.setForceRefresh(forceRefresh);
-
-    RequestBody body = RequestBody.Companion.create(wxMaAccessTokenRequest.toJson(), MediaType.parse("application/json; charset=utf-8"));
+    RequestBody body = RequestBody.Companion.create(this.buildStableAccessTokenRequestJson(forceRefresh), MediaType.parse("application/json; charset=utf-8"));
     Request request = new Request.Builder().url(url).post(body).build();
     try (Response response = getRequestHttpClient().newCall(request).execute()) {
       return Objects.requireNonNull(response.body()).string();

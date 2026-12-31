@@ -27,6 +27,7 @@ import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.mp.api.*;
 import me.chanjar.weixin.mp.bean.WxMpSemanticQuery;
+import me.chanjar.weixin.mp.bean.WxMpStableAccessTokenRequest;
 import me.chanjar.weixin.mp.bean.result.WxMpApiQuotaResult;
 import me.chanjar.weixin.mp.bean.result.WxMpCurrentAutoReplyInfo;
 import me.chanjar.weixin.mp.bean.result.WxMpRidInfoResult;
@@ -209,6 +210,9 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public String getTicket(TicketType type, boolean forceRefresh) throws WxErrorException {
+    if (type == null || StringUtils.isBlank(type.getCode())) {
+      throw new IllegalArgumentException("ticket type 不能为空");
+    }
 
     if (forceRefresh) {
       this.getWxMpConfigStorage().expireTicket(type);
@@ -220,7 +224,8 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
       try {
         if (this.getWxMpConfigStorage().isTicketExpired(type)) {
           String responseContent = execute(SimpleGetRequestExecutor.create(this),
-            GET_TICKET_URL.getUrl(this.getWxMpConfigStorage()) + type.getCode(), null);
+            GET_TICKET_URL.getUrl(this.getWxMpConfigStorage()) + SensitiveRequestUtils.encodeQueryValue(type.getCode()),
+            null);
           JsonObject tmpJsonObject = GsonParser.parse(responseContent);
           String jsapiTicket = tmpJsonObject.get("ticket").getAsString();
           int expiresInSeconds = tmpJsonObject.get("expires_in").getAsInt();
@@ -292,13 +297,47 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
         response = doGetAccessTokenRequest();
       }
       return extractAccessToken(response);
-    } catch (IOException | InterruptedException e) {
-      throw new WxRuntimeException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw SensitiveRequestUtils.sanitize(new WxRuntimeException(e.getMessage()));
+    } catch (IOException e) {
+      throw SensitiveRequestUtils.sanitize(new WxRuntimeException(e.getMessage()));
     } finally {
       if (locked) {
         lock.unlock();
       }
     }
+  }
+
+  /**
+   * 构造校验并经过 URL 编码的普通 access_token 请求地址.
+   */
+  protected String buildGetAccessTokenUrl() {
+    WxMpConfigStorage configStorage = this.getWxMpConfigStorage();
+    if (configStorage == null
+      || StringUtils.isAnyBlank(configStorage.getAppId(), configStorage.getSecret())) {
+      throw new IllegalArgumentException("当前未配置有效的 appid 或 secret");
+    }
+    return String.format(GET_ACCESS_TOKEN_URL.getUrl(configStorage),
+      SensitiveRequestUtils.encodeQueryValue(configStorage.getAppId()),
+      SensitiveRequestUtils.encodeQueryValue(configStorage.getSecret()));
+  }
+
+  /**
+   * 构造校验后的稳定版 access_token 请求 JSON.
+   */
+  protected String buildStableAccessTokenRequestJson(boolean forceRefresh) {
+    WxMpConfigStorage configStorage = this.getWxMpConfigStorage();
+    if (configStorage == null
+      || StringUtils.isAnyBlank(configStorage.getAppId(), configStorage.getSecret())) {
+      throw new IllegalArgumentException("当前未配置有效的 appid 或 secret");
+    }
+    WxMpStableAccessTokenRequest stableRequest = new WxMpStableAccessTokenRequest();
+    stableRequest.setAppid(configStorage.getAppId());
+    stableRequest.setSecret(configStorage.getSecret());
+    stableRequest.setGrantType("client_credential");
+    stableRequest.setForceRefresh(forceRefresh);
+    return stableRequest.toJson();
   }
 
   /**
@@ -341,8 +380,12 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
 
   @Override
   public String buildQrConnectUrl(String redirectUri, String scope, String state) {
-    return String.format(QRCONNECT_URL.getUrl(this.getWxMpConfigStorage()), this.getWxMpConfigStorage().getAppId(),
-      URIUtil.encodeURIComponent(redirectUri), scope, StringUtils.trimToEmpty(state));
+    String appId = this.getWxMpConfigStorage().getAppId();
+    return String.format(QRCONNECT_URL.getUrl(this.getWxMpConfigStorage()),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(appId)),
+      URIUtil.encodeURIComponent(redirectUri),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(scope)),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.trimToEmpty(state)));
   }
 
   @Override

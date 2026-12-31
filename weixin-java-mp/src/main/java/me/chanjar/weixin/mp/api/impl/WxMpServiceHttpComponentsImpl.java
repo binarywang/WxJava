@@ -4,7 +4,6 @@ import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.hc.BasicResponseHandler;
 import me.chanjar.weixin.common.util.http.hc.DefaultHttpComponentsClientBuilder;
 import me.chanjar.weixin.common.util.http.hc.HttpComponentsClientBuilder;
-import me.chanjar.weixin.mp.bean.WxMpStableAccessTokenRequest;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.classic.methods.HttpPost;
@@ -16,7 +15,6 @@ import org.apache.hc.core5.http.io.entity.StringEntity;
 
 import java.io.IOException;
 
-import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_ACCESS_TOKEN_URL;
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Other.GET_STABLE_ACCESS_TOKEN_URL;
 
 /**
@@ -63,7 +61,7 @@ public class WxMpServiceHttpComponentsImpl extends BaseWxMpServiceImpl<Closeable
 
   @Override
   protected String doGetAccessTokenRequest() throws IOException {
-    String url = String.format(GET_ACCESS_TOKEN_URL.getUrl(getWxMpConfigStorage()), getWxMpConfigStorage().getAppId(), getWxMpConfigStorage().getSecret());
+    String url = this.buildGetAccessTokenUrl();
 
     HttpGet httpGet = new HttpGet(url);
     if (this.getRequestHttpProxy() != null) {
@@ -82,13 +80,7 @@ public class WxMpServiceHttpComponentsImpl extends BaseWxMpServiceImpl<Closeable
       RequestConfig config = RequestConfig.custom().setProxy(this.getRequestHttpProxy()).build();
       httpPost.setConfig(config);
     }
-    WxMpStableAccessTokenRequest wxMaAccessTokenRequest = new WxMpStableAccessTokenRequest();
-    wxMaAccessTokenRequest.setAppid(this.getWxMpConfigStorage().getAppId());
-    wxMaAccessTokenRequest.setSecret(this.getWxMpConfigStorage().getSecret());
-    wxMaAccessTokenRequest.setGrantType("client_credential");
-    wxMaAccessTokenRequest.setForceRefresh(forceRefresh);
-
-    httpPost.setEntity(new StringEntity(wxMaAccessTokenRequest.toJson(), ContentType.APPLICATION_JSON));
+    httpPost.setEntity(new StringEntity(this.buildStableAccessTokenRequestJson(forceRefresh), ContentType.APPLICATION_JSON));
     return getRequestHttpClient().execute(httpPost, BasicResponseHandler.INSTANCE);
   }
 

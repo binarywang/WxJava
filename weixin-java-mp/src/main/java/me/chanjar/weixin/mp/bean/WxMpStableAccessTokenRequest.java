@@ -1,7 +1,10 @@
 package me.chanjar.weixin.mp.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -10,7 +13,10 @@ import java.io.Serializable;
  * @author SKYhuangjing
  * 微信公众号 获取稳定版接口调用凭据 请求参数
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"secret"})
 public class WxMpStableAccessTokenRequest implements Serializable {
 
   private static final long serialVersionUID = 1L;
