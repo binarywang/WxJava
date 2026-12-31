@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean.result;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -10,7 +13,10 @@ import java.util.List;
 /**
  * @author miller
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openidList", "nextOpenid"})
 public class WxMpUserBlacklistGetResult implements Serializable {
   private static final long serialVersionUID = -8780216463588687626L;
 
@@ -21,10 +27,5 @@ public class WxMpUserBlacklistGetResult implements Serializable {
 
   public static WxMpUserBlacklistGetResult fromJson(String json) {
     return WxMpGsonBuilder.create().fromJson(json, WxMpUserBlacklistGetResult.class);
-  }
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
   }
 }

@@ -3,7 +3,10 @@ package me.chanjar.weixin.mp.bean.result;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -15,7 +18,10 @@ import java.util.List;
  *
  * @author 007gzs
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"oriOpenid", "newOpenid"})
 public class WxMpChangeOpenid implements Serializable {
   private static final long serialVersionUID = -8132023284876534743L;
   private String oriOpenid;

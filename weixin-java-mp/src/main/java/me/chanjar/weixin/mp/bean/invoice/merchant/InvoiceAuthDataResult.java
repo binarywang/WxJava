@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean.invoice.merchant;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,7 +13,10 @@ import java.util.List;
  *
  * @author Mario Luo
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userAuthInfo"})
 public class InvoiceAuthDataResult implements Serializable {
   private static final long serialVersionUID = 7199243456761896912L;
 
@@ -29,7 +35,10 @@ public class InvoiceAuthDataResult implements Serializable {
    */
   private UserAuthInfo userAuthInfo;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userField", "bizField"})
   public static class UserAuthInfo implements Serializable {
     private static final long serialVersionUID = 3132380567762544927L;
 
@@ -44,7 +53,10 @@ public class InvoiceAuthDataResult implements Serializable {
     private BizField bizField;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"title", "phone", "email", "customField"})
   public static class UserField implements Serializable {
     private static final long serialVersionUID = 2114368427010646381L;
 
@@ -54,7 +66,10 @@ public class InvoiceAuthDataResult implements Serializable {
     private List<KeyValuePair> customField;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"title", "taxNo", "addr", "phone", "bankType", "bankNo", "customField"})
   public static class BizField implements Serializable {
     private static final long serialVersionUID = 1799355181972008881L;
 
@@ -67,7 +82,10 @@ public class InvoiceAuthDataResult implements Serializable {
     private List<KeyValuePair> customField;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"value"})
   public static class KeyValuePair implements Serializable {
     private static final long serialVersionUID = -1068075389526145791L;
 

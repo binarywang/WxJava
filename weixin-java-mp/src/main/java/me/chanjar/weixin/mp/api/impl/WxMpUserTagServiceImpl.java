@@ -30,6 +30,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public WxUserTag tagCreate(String name) throws WxErrorException {
+    if (StringUtils.isBlank(name)) {
+      throw new IllegalArgumentException("标签名不能为空");
+    }
     JsonObject json = new JsonObject();
     JsonObject tagJson = new JsonObject();
     tagJson.addProperty("name", name);
@@ -47,6 +50,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public Boolean tagUpdate(Long tagId, String name) throws WxErrorException {
+    if (tagId == null || StringUtils.isBlank(name)) {
+      throw new IllegalArgumentException("tagId 和标签名不能为空");
+    }
     JsonObject json = new JsonObject();
     JsonObject tagJson = new JsonObject();
     tagJson.addProperty("id", tagId);
@@ -64,6 +70,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public Boolean tagDelete(Long tagId) throws WxErrorException {
+    if (tagId == null) {
+      throw new IllegalArgumentException("tagId 不能为空");
+    }
     JsonObject json = new JsonObject();
     JsonObject tagJson = new JsonObject();
     tagJson.addProperty("id", tagId);
@@ -80,6 +89,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public WxTagListUser tagListUser(Long tagId, String nextOpenid) throws WxErrorException {
+    if (tagId == null) {
+      throw new IllegalArgumentException("tagId 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("tagid", tagId);
     json.addProperty("next_openid", StringUtils.trimToEmpty(nextOpenid));
@@ -90,6 +102,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public boolean batchTagging(Long tagId, String[] openids) throws WxErrorException {
+    if (tagId == null || openids == null || openids.length == 0) {
+      throw new IllegalArgumentException("tagId 和 openids 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("tagid", tagId);
     JsonArray openidArrayJson = new JsonArray();
@@ -109,6 +124,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public boolean batchUntagging(Long tagId, String[] openids) throws WxErrorException {
+    if (tagId == null || openids == null || openids.length == 0) {
+      throw new IllegalArgumentException("tagId 和 openids 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("tagid", tagId);
     JsonArray openidArrayJson = new JsonArray();
@@ -128,6 +146,9 @@ public class WxMpUserTagServiceImpl implements WxMpUserTagService {
 
   @Override
   public List<Long> userTagList(String openid) throws WxErrorException {
+    if (StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("openid 不能为空");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("openid", openid);
 

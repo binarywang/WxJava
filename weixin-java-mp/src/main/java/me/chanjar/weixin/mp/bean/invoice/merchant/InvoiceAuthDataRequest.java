@@ -1,7 +1,10 @@
 package me.chanjar.weixin.mp.bean.invoice.merchant;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -10,7 +13,10 @@ import java.io.Serializable;
  *
  * @author Mario Luo
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"sPappid"})
 public class InvoiceAuthDataRequest implements Serializable {
   private static final long serialVersionUID = -7423619297443219650L;
 

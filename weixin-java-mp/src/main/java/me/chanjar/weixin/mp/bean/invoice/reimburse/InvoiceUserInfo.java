@@ -1,7 +1,10 @@
 package me.chanjar.weixin.mp.bean.invoice.reimburse;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,7 +17,11 @@ import java.util.List;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2021-03-23
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"pdfUrl", "tripPdfUrl", "checkCode", "buyerNumber", "buyerAddressAndPhone",
+  "buyerBankAccount", "sellerNumber", "sellerAddressAndPhone", "sellerBankAccount", "cashier", "maker"})
 public class InvoiceUserInfo implements Serializable {
   private static final long serialVersionUID = 4970283608560240497L;
 
@@ -64,9 +71,9 @@ public class InvoiceUserInfo implements Serializable {
   private String pdfUrl;
 
   /**
-   * 其它消费凭证附件对应的URL
+   * 其它消费凭证附件对应的URL（兼容官方文档拼写 trip_pdf_ur 与历史 trip_pdf_url）
    */
-  @SerializedName("trip_pdf_url")
+  @SerializedName(value = "trip_pdf_url", alternate = {"trip_pdf_ur"})
   private String tripPdfUrl;
 
   /**

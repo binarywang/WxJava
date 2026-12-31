@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean.invoice.merchant;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -9,7 +12,10 @@ import java.io.Serializable;
  *
  * @author Mario Luo
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"authUrl", "appid"})
 public class InvoiceAuthPageResult implements Serializable {
   private static final long serialVersionUID = 2922797121045894425L;
 

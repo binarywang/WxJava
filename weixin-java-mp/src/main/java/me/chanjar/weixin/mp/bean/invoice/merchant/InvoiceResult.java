@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean.invoice.merchant;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -9,7 +12,10 @@ import java.io.Serializable;
  *
  * @author Mario Luo
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"invoicedetail"})
 public class InvoiceResult implements Serializable {
   private static final long serialVersionUID = 7896888653261133444L;
 
@@ -18,7 +24,10 @@ public class InvoiceResult implements Serializable {
    */
   private InvoiceDetail invoicedetail;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"jym", "pdfurl"})
   public static class InvoiceDetail implements Serializable {
     private static final long serialVersionUID = -3465795497702734126L;
 

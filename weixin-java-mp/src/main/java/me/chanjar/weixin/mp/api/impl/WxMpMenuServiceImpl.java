@@ -11,6 +11,7 @@ import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.bean.menu.WxMpGetSelfMenuInfoResult;
 import me.chanjar.weixin.mp.bean.menu.WxMpMenu;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import org.apache.commons.lang3.StringUtils;
 
 import static me.chanjar.weixin.mp.enums.WxMpApiUrl.Menu.*;
 
@@ -71,6 +72,9 @@ public class WxMpMenuServiceImpl implements WxMpMenuService {
 
   @Override
   public void menuDelete(String menuId) throws WxErrorException {
+    if (StringUtils.isBlank(menuId)) {
+      throw new IllegalArgumentException("menuId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty(MENU_ID, menuId);
     String result = this.wxMpService.post(MENU_DELCONDITIONAL, jsonObject.toString());
@@ -93,6 +97,9 @@ public class WxMpMenuServiceImpl implements WxMpMenuService {
 
   @Override
   public WxMenu menuTryMatch(String userid) throws WxErrorException {
+    if (StringUtils.isBlank(userid)) {
+      throw new IllegalArgumentException("userid 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("user_id", userid);
     try {

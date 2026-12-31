@@ -3,8 +3,11 @@ package me.chanjar.weixin.mp.bean.invoice.reimburse;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 import java.io.Serializable;
@@ -17,7 +20,10 @@ import java.util.List;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2021-03-23
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"itemList"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

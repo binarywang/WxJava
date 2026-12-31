@@ -7,7 +7,10 @@ import java.util.List;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 /**
@@ -15,7 +18,10 @@ import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
  *
  * @author chanjarster
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openId", "nickname", "headImgUrl", "unionId", "remark"})
 public class WxMpUser implements Serializable {
   private static final long serialVersionUID = 5788154322646488738L;
 
@@ -77,11 +83,6 @@ public class WxMpUser implements Serializable {
     Gson gson = WxMpGsonBuilder.create();
     JsonObject jsonObject = gson.fromJson(json, JsonObject.class);
     return gson.fromJson(jsonObject.get("user_info_list"), collectionType);
-  }
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
   }
 
 }

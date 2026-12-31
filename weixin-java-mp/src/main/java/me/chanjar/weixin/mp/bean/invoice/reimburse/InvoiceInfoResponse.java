@@ -3,7 +3,10 @@ package me.chanjar.weixin.mp.bean.invoice.reimburse;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
@@ -18,7 +21,10 @@ import java.util.List;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2021-03-23
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "userInfo"})
 public class InvoiceInfoResponse implements Serializable {
   private static final long serialVersionUID = -4835089274990526299L;
 

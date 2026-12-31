@@ -8,6 +8,7 @@ import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpUserBlacklistService;
 import me.chanjar.weixin.mp.bean.result.WxMpUserBlacklistGetResult;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ public class WxMpUserBlacklistServiceImpl implements WxMpUserBlacklistService {
   @Override
   public WxMpUserBlacklistGetResult getBlacklist(String nextOpenid) throws WxErrorException {
     JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("begin_openid", nextOpenid);
+    jsonObject.addProperty("begin_openid", StringUtils.trimToEmpty(nextOpenid));
     String responseContent = this.wxMpService.execute(SimplePostRequestExecutor.create(this.wxMpService.getRequestHttp()),
       GETBLACKLIST, jsonObject.toString());
     return WxMpUserBlacklistGetResult.fromJson(responseContent);
@@ -33,6 +34,9 @@ public class WxMpUserBlacklistServiceImpl implements WxMpUserBlacklistService {
 
   @Override
   public void pushToBlacklist(List<String> openidList) throws WxErrorException {
+    if (openidList == null || openidList.isEmpty()) {
+      throw new IllegalArgumentException("openidList 不能为空");
+    }
     Map<String, Object> map = new HashMap<>(2);
     map.put("openid_list", openidList);
     this.wxMpService.execute(SimplePostRequestExecutor.create(this.wxMpService.getRequestHttp()), BATCHBLACKLIST,
@@ -41,6 +45,9 @@ public class WxMpUserBlacklistServiceImpl implements WxMpUserBlacklistService {
 
   @Override
   public void pullFromBlacklist(List<String> openidList) throws WxErrorException {
+    if (openidList == null || openidList.isEmpty()) {
+      throw new IllegalArgumentException("openidList 不能为空");
+    }
     Map<String, Object> map = new HashMap<>(2);
     map.put("openid_list", openidList);
     this.wxMpService.execute(SimplePostRequestExecutor.create(this.wxMpService.getRequestHttp()), BATCHUNBLACKLIST,

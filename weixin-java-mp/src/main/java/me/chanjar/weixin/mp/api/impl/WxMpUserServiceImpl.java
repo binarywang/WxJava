@@ -3,6 +3,7 @@ package me.chanjar.weixin.mp.api.impl;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.mp.api.WxMpService;
 import me.chanjar.weixin.mp.api.WxMpUserService;
 import me.chanjar.weixin.mp.bean.WxMpUserQuery;
@@ -31,6 +32,9 @@ public class WxMpUserServiceImpl implements WxMpUserService {
 
   @Override
   public void userUpdateRemark(String openid, String remark) throws WxErrorException {
+    if (StringUtils.isBlank(openid) || remark == null) {
+      throw new IllegalArgumentException("openid 不能为空且 remark 不能为 null");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("openid", openid);
     json.addProperty("remark", remark);
@@ -44,14 +48,21 @@ public class WxMpUserServiceImpl implements WxMpUserService {
 
   @Override
   public WxMpUser userInfo(String openid, String lang) throws WxErrorException {
-    lang = lang == null ? "zh_CN" : lang;
-    String responseContent = this.wxMpService.get(USER_INFO_URL, "openid=" + openid + "&lang=" + lang);
+    if (StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("openid 不能为空");
+    }
+    lang = StringUtils.isBlank(lang) ? "zh_CN" : lang;
+    String responseContent = this.wxMpService.get(USER_INFO_URL,
+      "openid=" + SensitiveRequestUtils.encodeQueryValue(openid)
+        + "&lang=" + SensitiveRequestUtils.encodeQueryValue(lang));
     return WxMpUser.fromJson(responseContent);
   }
 
   @Override
   public WxMpUserList userList(String nextOpenid) throws WxErrorException {
-    String responseContent = this.wxMpService.get(USER_GET_URL, nextOpenid == null ? null : "next_openid=" + nextOpenid);
+    String queryParam = StringUtils.isBlank(nextOpenid) ? null
+      : "next_openid=" + SensitiveRequestUtils.encodeQueryValue(nextOpenid);
+    String responseContent = this.wxMpService.get(USER_GET_URL, queryParam);
     return WxMpUserList.fromJson(responseContent);
   }
 
@@ -81,6 +92,9 @@ public class WxMpUserServiceImpl implements WxMpUserService {
 
   @Override
   public List<WxMpChangeOpenid> changeOpenid(String fromAppid, List<String> openidList) throws WxErrorException {
+    if (StringUtils.isBlank(fromAppid) || openidList == null || openidList.isEmpty()) {
+      throw new IllegalArgumentException("fromAppid 和 openidList 不能为空");
+    }
     Map<String, Object> map = new HashMap<>(2);
     map.put("from_appid", fromAppid);
     map.put("openid_list", openidList);
@@ -92,11 +106,17 @@ public class WxMpUserServiceImpl implements WxMpUserService {
   @Override
   public List<WxMpUser> userInfoList(List<String> openidList)
     throws WxErrorException {
+    if (openidList == null || openidList.isEmpty()) {
+      throw new IllegalArgumentException("openidList 不能为空");
+    }
     return this.userInfoList(new WxMpUserQuery(openidList));
   }
 
   @Override
   public List<WxMpUser> userInfoList(WxMpUserQuery userQuery) throws WxErrorException {
+    if (userQuery == null || userQuery.getQueryParamList() == null || userQuery.getQueryParamList().isEmpty()) {
+      throw new IllegalArgumentException("userQuery 不能为空");
+    }
     String responseContent = this.wxMpService.post(USER_INFO_BATCH_GET_URL, userQuery.toJsonString());
     return WxMpUser.fromJsonList(responseContent);
   }

@@ -1,7 +1,10 @@
 package me.chanjar.weixin.mp.bean;
 
 import com.google.gson.Gson;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -14,7 +17,10 @@ import java.util.List;
  *
  * @author LiuJunGuang
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"queryParamList"})
 public class WxMpUserQuery implements Serializable {
   private static final Gson GSON = new Gson();
   private static final long serialVersionUID = -1344224837373149313L;
@@ -111,7 +117,10 @@ public class WxMpUserQuery implements Serializable {
   }
 
   // 查询参数封装
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode(of = {"openid", "lang"})
+  @ToString(exclude = {"openid"})
   public class WxMpUserQueryParam implements Serializable {
     private static final long serialVersionUID = -6863571795702385319L;
     private String openid;
