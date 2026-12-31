@@ -2089,6 +2089,10 @@ public interface WxCpApiPathConsts {
      */
     String GET_NEW_EXTERNAL_USERID = "/cgi-bin/externalcontact/get_new_external_userid";
     /**
+     * 转换客户群成员 external_userid.
+     */
+    String GROUPCHAT_GET_NEW_EXTERNAL_USERID = "/cgi-bin/externalcontact/groupchat/get_new_external_userid";
+    /**
      * The constant TO_SERVICE_EXTERNAL_USERID.
      */
     String TO_SERVICE_EXTERNAL_USERID = "/cgi-bin/externalcontact/to_service_external_userid";
@@ -2711,6 +2715,16 @@ public interface WxCpApiPathConsts {
      * 群 ID 转换接口.
      */
     String CHAT_ID = "/cgi-bin/idconvert/chatid";
+
+    /**
+     * 转换 external_userid（企业主体转服务商主体）.
+     */
+    String GET_NEW_EXTERNAL_USERID = "/cgi-bin/externalcontact/get_new_external_userid";
+
+    /**
+     * 转换客户群成员 external_userid.
+     */
+    String GROUPCHAT_GET_NEW_EXTERNAL_USERID = "/cgi-bin/externalcontact/groupchat/get_new_external_userid";
   }
 
   /**

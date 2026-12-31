@@ -6,6 +6,7 @@ import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
+import me.chanjar.weixin.cp.bean.external.WxCpNewExternalUserIdList;
 import me.chanjar.weixin.cp.bean.message.WxCpTpXmlMessage;
 import me.chanjar.weixin.cp.config.impl.WxCpTpDefaultConfigImpl;
 import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
@@ -164,5 +165,55 @@ public class WxCpTpIdConvertExtendedServiceTest {
     Assert.assertFalse(itemStr.contains("SECRET_EXT_1"));
     Assert.assertFalse(itemStr.contains("SECRET_CORP_1"));
     Assert.assertFalse(itemStr.contains("SECRET_USER_1"));
+  }
+
+  @Test
+  public void testGetNewExternalUserIdAndGroupChatNewExternalUserId() throws WxErrorException {
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/get_new_external_userid"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/groupchat/get_new_external_userid"));
+
+    String newExtUrl = corpUrl(WxCpApiPathConsts.IdConvert.GET_NEW_EXTERNAL_USERID);
+    Mockito.when(tpService.post(eq(newExtUrl),
+      eq("{\"external_userid_list\":[\"OLD_1\",\"OLD_2\"]}"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"items\":["
+        + "{\"external_userid\":\"OLD_1\",\"new_external_userid\":\"NEW_1\"}]}");
+    WxCpNewExternalUserIdList newExtRes = idConvertService.getNewExternalUserId("ww1", "OLD_1", "OLD_2");
+    Assert.assertEquals(newExtRes.getItems().size(), 1);
+    Assert.assertEquals(newExtRes.getItems().get(0).getNewExternalUserId(), "NEW_1");
+    Assert.assertFalse(newExtRes.toString().contains("OLD_1"));
+    Assert.assertFalse(newExtRes.getItems().get(0).toString().contains("NEW_1"));
+
+    String groupExtUrl = corpUrl(WxCpApiPathConsts.IdConvert.GROUPCHAT_GET_NEW_EXTERNAL_USERID);
+    Mockito.when(tpService.post(eq(groupExtUrl),
+      eq("{\"chat_id\":\"wr_c1\",\"external_userid_list\":[\"OLD_G1\"]}"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"items\":["
+        + "{\"external_userid\":\"OLD_G1\",\"new_external_userid\":\"NEW_G1\"}]}");
+    WxCpNewExternalUserIdList groupRes = idConvertService.getGroupChatNewExternalUserId("ww1", "wr_c1", "OLD_G1");
+    Assert.assertEquals(groupRes.getItems().size(), 1);
+    Assert.assertEquals(groupRes.getItems().get(0).getNewExternalUserId(), "NEW_G1");
+
+    Mockito.when(tpService.post(eq(groupExtUrl), anyString(), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(48002).errorMsg("SECRET_CHAT_ERR").build()));
+    try {
+      idConvertService.getGroupChatNewExternalUserId("ww1", "wr_c1", "OLD_G2");
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 48002);
+      Assert.assertFalse(e.getMessage().contains("SECRET_CHAT_ERR"));
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectBlankElementInGroupChatNewExternalUserId() throws WxErrorException {
+    idConvertService.getGroupChatNewExternalUserId("ww1", "wr_c1", " ");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectTooManyIdsInNewExternalUserId() throws WxErrorException {
+    String[] tooMany = new String[1001];
+    Arrays.fill(tooMany, "ext_1");
+    idConvertService.getNewExternalUserId("ww1", tooMany);
   }
 }

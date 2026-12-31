@@ -10,6 +10,7 @@ import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.external.WxCpGroupJoinWayInfo;
 import me.chanjar.weixin.cp.bean.external.WxCpGroupJoinWayResult;
 import me.chanjar.weixin.cp.bean.external.WxCpGroupRoomTemplateListResult;
+import me.chanjar.weixin.cp.bean.external.WxCpNewExternalUserIdList;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.BeforeMethod;
@@ -114,5 +115,48 @@ public class WxCpExternalContactGroupSupplementTest {
       assertEquals(e.getError().getErrorCode(), 40058);
       assertFalse(e.getMessage().contains("secret-cursor"));
     }
+  }
+
+  @Test
+  public void shouldGetGroupChatNewExternalUserIdAndSanitize() throws Exception {
+    assertTrue(BaseWxCpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/get_new_external_userid"));
+    assertTrue(BaseWxCpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/groupchat/get_new_external_userid"));
+
+    when(cp.post(eq("https://api.test/cgi-bin/externalcontact/groupchat/get_new_external_userid"), anyString()))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"items\":["
+        + "{\"external_userid\":\"OLD_EXT_1\",\"new_external_userid\":\"NEW_EXT_1\"}]}");
+
+    WxCpNewExternalUserIdList res = service.getGroupChatNewExternalUserId(
+      "wr_chat_1", new String[]{"OLD_EXT_1"});
+    assertTrue(res.success());
+    assertEquals(res.getItems().size(), 1);
+    assertEquals(res.getItems().get(0).getExternalUserId(), "OLD_EXT_1");
+    assertEquals(res.getItems().get(0).getNewExternalUserId(), "NEW_EXT_1");
+    assertFalse(res.toString().contains("OLD_EXT_1"));
+    assertFalse(res.getItems().get(0).toString().contains("NEW_EXT_1"));
+
+    ArgumentCaptor<String> captor = ArgumentCaptor.forClass(String.class);
+    verify(cp).post(eq("https://api.test/cgi-bin/externalcontact/groupchat/get_new_external_userid"),
+      captor.capture());
+    JsonObject req = GsonParser.parse(captor.getValue());
+    assertEquals(req.get("chat_id").getAsString(), "wr_chat_1");
+    assertEquals(req.getAsJsonArray("external_userid_list").get(0).getAsString(), "OLD_EXT_1");
+
+    when(cp.post(eq("https://api.test/cgi-bin/externalcontact/groupchat/get_new_external_userid"), anyString()))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(40058).errorMsg("SECRET_EXT_ID").build()));
+    try {
+      service.getGroupChatNewExternalUserId("wr_chat_1", new String[]{"OLD_EXT_2"});
+      fail("Expected WxErrorException");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 40058);
+      assertFalse(e.getMessage().contains("SECRET_EXT_ID"));
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void shouldRejectBlankChatIdInGroupChatNewExternalUserId() throws Exception {
+    service.getGroupChatNewExternalUserId(" ", new String[]{"OLD_EXT_1"});
   }
 }

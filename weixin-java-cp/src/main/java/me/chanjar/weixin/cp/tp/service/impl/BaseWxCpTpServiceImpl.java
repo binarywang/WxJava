@@ -495,6 +495,8 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/corp/apply_mass_call_ticket")
       || uri.contains("/cgi-bin/corp/get_openid_migration")
       || uri.contains("/cgi-bin/externalcontact/batch_to_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/get_new_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/groupchat/get_new_external_userid")
       || uri.contains("/cgi-bin/externalcontact/check_follow_user")
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition")
       || uri.contains("/cgi-bin/chatdata/")

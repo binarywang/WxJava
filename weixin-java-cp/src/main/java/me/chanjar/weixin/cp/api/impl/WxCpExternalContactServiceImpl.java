@@ -1065,4 +1065,29 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       return WxCpCheckFollowUserResult.fromJson(mainService.post(url, body.toString()));
     });
   }
+
+  @Override
+  public WxCpNewExternalUserIdList getGroupChatNewExternalUserId(String chatId, String[] externalUserIdList)
+    throws WxErrorException {
+    if (StringUtils.isBlank(chatId)) {
+      throw new IllegalArgumentException("chatId 不能为空");
+    }
+    if (ArrayUtils.isEmpty(externalUserIdList) || externalUserIdList.length > 1000) {
+      throw new IllegalArgumentException("externalUserIdList 不能为空且最多不超过 1000 个");
+    }
+    JsonArray array = new JsonArray();
+    for (String externalUserId : externalUserIdList) {
+      if (StringUtils.isBlank(externalUserId)) {
+        throw new IllegalArgumentException("externalUserIdList 不能包含空白元素");
+      }
+      array.add(externalUserId);
+    }
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      json.addProperty("chat_id", chatId);
+      json.add("external_userid_list", array);
+      String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUPCHAT_GET_NEW_EXTERNAL_USERID);
+      return WxCpNewExternalUserIdList.fromJson(this.mainService.post(url, json.toString()));
+    });
+  }
 }

@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.bean.external;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -16,7 +18,10 @@ import java.util.List;
  */
 @Getter
 @Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "items")
 public class WxCpNewExternalUserIdList extends WxCpBaseResp {
+  private static final long serialVersionUID = 1L;
 
   @SerializedName("items")
   private List<NewExternalUserIdInfo> items;
@@ -26,6 +31,8 @@ public class WxCpNewExternalUserIdList extends WxCpBaseResp {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"externalUserId", "newExternalUserId"})
   public static class NewExternalUserIdInfo implements Serializable {
     private static final long serialVersionUID = 8846290993790709261L;
 

@@ -14,6 +14,7 @@ import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpTagIdListConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
+import me.chanjar.weixin.cp.bean.external.WxCpNewExternalUserIdList;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
 import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
 import me.chanjar.weixin.cp.tp.service.WxCpTpIdConvertService;
@@ -244,6 +245,51 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
       json.add("chat_id_list", array);
       String responseContent = mainService.post(url, json.toString(), true);
       return WxCpTpChatIdConvertResult.fromJson(responseContent);
+    });
+  }
+
+  private JsonArray buildExternalUserIdArray(String[] externalUserIdList) {
+    if (externalUserIdList == null || externalUserIdList.length == 0 || externalUserIdList.length > 1000) {
+      throw new IllegalArgumentException("externalUserIdList 不能为空且最多不超过 1000 个");
+    }
+    JsonArray array = new JsonArray();
+    for (String externalUserId : externalUserIdList) {
+      if (StringUtils.isBlank(externalUserId)) {
+        throw new IllegalArgumentException("externalUserIdList 不能包含空白元素");
+      }
+      array.add(new JsonPrimitive(externalUserId));
+    }
+    return array;
+  }
+
+  @Override
+  public WxCpNewExternalUserIdList getNewExternalUserId(String corpId, String... externalUserIdList)
+    throws WxErrorException {
+    JsonArray array = buildExternalUserIdArray(externalUserIdList);
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.GET_NEW_EXTERNAL_USERID, corpId);
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      json.add("external_userid_list", array);
+      String responseContent = mainService.post(url, json.toString(), true);
+      return WxCpNewExternalUserIdList.fromJson(responseContent);
+    });
+  }
+
+  @Override
+  public WxCpNewExternalUserIdList getGroupChatNewExternalUserId(String corpId, String chatId,
+                                                                 String... externalUserIdList)
+    throws WxErrorException {
+    if (StringUtils.isBlank(chatId)) {
+      throw new IllegalArgumentException("chatId 不能为空");
+    }
+    JsonArray array = buildExternalUserIdArray(externalUserIdList);
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.GROUPCHAT_GET_NEW_EXTERNAL_USERID, corpId);
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      json.addProperty("chat_id", chatId);
+      json.add("external_userid_list", array);
+      String responseContent = mainService.post(url, json.toString(), true);
+      return WxCpNewExternalUserIdList.fromJson(responseContent);
     });
   }
 

@@ -459,6 +459,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition_quota")
       || uri.contains("/cgi-bin/externalcontact/customer_acquisition_app/")
       || uri.contains("/cgi-bin/externalcontact/batch_to_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/get_new_external_userid")
+      || uri.contains("/cgi-bin/externalcontact/groupchat/get_new_external_userid")
       || uri.contains("/cgi-bin/externalcontact/check_follow_user")
       || uri.contains("/cgi-bin/wedrive/file_secure_setting")
       || uri.contains("/cgi-bin/school/living/get_unwatch_stat_v2")

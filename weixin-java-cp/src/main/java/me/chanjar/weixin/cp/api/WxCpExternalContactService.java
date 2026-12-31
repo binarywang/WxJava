@@ -1500,4 +1500,21 @@ public interface WxCpExternalContactService {
     throws WxErrorException {
     throw new UnsupportedOperationException("当前服务未实现检查客户联系使用权限");
   }
+
+  /**
+   * 转换客户群成员 external_userid.
+   * <p>
+   * 仅代开发自建应用或第三方应用可调用；客户群的群主需要在应用可见范围内。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97104">代开发应用安全性升级</a>
+   *
+   * @param chatId             客户群 ID
+   * @param externalUserIdList 旧外部联系人 id 列表，最多不超过 1000 个
+   * @return 转换结果列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpNewExternalUserIdList getGroupChatNewExternalUserId(String chatId, String[] externalUserIdList)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持转换客户群成员 external_userid");
+  }
 }

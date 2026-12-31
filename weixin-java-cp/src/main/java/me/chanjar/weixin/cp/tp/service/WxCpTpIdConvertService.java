@@ -9,6 +9,7 @@ import me.chanjar.weixin.cp.bean.WxCpTpOpenKfIdConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpTagIdListConvertResult;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
+import me.chanjar.weixin.cp.bean.external.WxCpNewExternalUserIdList;
 
 import java.util.List;
 
@@ -184,5 +185,41 @@ public interface WxCpTpIdConvertService {
    */
   default WxCpTpChatIdConvertResult convertChatId(String corpId, List<String> chatIdList) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持群 ID 转换");
+  }
+
+  /**
+   * 转换 external_userid（企业主体转服务商主体加密 external_userid）.
+   * <p>
+   * 仅代开发自建应用或第三方应用可调用；external_userid 对应的跟进人需要在应用可见范围内。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97104">代开发应用安全性升级</a>
+   *
+   * @param corpId             授权企业 corpid
+   * @param externalUserIdList 旧外部联系人 id 列表，最多不超过 1000 个
+   * @return 转换结果列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpNewExternalUserIdList getNewExternalUserId(String corpId, String... externalUserIdList)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持转换 external_userid");
+  }
+
+  /**
+   * 转换客户群成员 external_userid.
+   * <p>
+   * 仅代开发自建应用或第三方应用可调用；客户群的群主需要在应用可见范围内。
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97104">代开发应用安全性升级</a>
+   *
+   * @param corpId             授权企业 corpid
+   * @param chatId             客户群 ID
+   * @param externalUserIdList 旧外部联系人 id 列表，最多不超过 1000 个
+   * @return 转换结果列表
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpNewExternalUserIdList getGroupChatNewExternalUserId(String corpId, String chatId,
+                                                                  String... externalUserIdList)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持转换客户群成员 external_userid");
   }
 }
