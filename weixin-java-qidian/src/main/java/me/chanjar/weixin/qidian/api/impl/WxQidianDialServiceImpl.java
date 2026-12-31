@@ -13,7 +13,7 @@ import static me.chanjar.weixin.qidian.enums.WxQidianApiUrl.Dial.GET_IVR_LIST;
 import static me.chanjar.weixin.qidian.enums.WxQidianApiUrl.Dial.IVR_DIAL;
 
 /**
- * Created by Binary Wang on 2016/7/21.
+ * 基础话务相关操作实现.
  *
  * @author Binary Wang
  */
@@ -24,14 +24,19 @@ public class WxQidianDialServiceImpl implements WxQidianDialService {
 
   @Override
   public IVRDialResponse ivrDial(IVRDialRequest ivrDial) throws WxErrorException {
+    if (ivrDial == null) {
+      throw new WxErrorException("IVR外呼请求参数不能为空");
+    }
     String json = ivrDial.toJson();
-
-    log.debug("IVR外呼：{}", json);
+    log.debug("IVR外呼请求，ivrId={}", ivrDial.getIvr_id());
 
     String result = this.wxQidianService.post(IVR_DIAL, json);
-    log.debug("创建菜单：{},结果：{}", json, result);
-
-    return IVRDialResponse.fromJson(result);
+    IVRDialResponse response = IVRDialResponse.fromJson(result);
+    log.debug("IVR外呼完成，ivrId={}, code={}, errcode={}",
+      ivrDial.getIvr_id(),
+      response == null ? null : response.getCode(),
+      response == null ? null : response.getErrcode());
+    return response;
   }
 
   @Override

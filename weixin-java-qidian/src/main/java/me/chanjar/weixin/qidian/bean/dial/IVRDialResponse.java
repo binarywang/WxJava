@@ -1,20 +1,27 @@
 package me.chanjar.weixin.qidian.bean.dial;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 import me.chanjar.weixin.qidian.bean.common.QidianResponse;
 import me.chanjar.weixin.qidian.util.json.WxQidianGsonBuilder;
 
-@Data
+/**
+ * IVR 外呼响应.
+ */
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
 public class IVRDialResponse extends QidianResponse {
-    private String callid;
+  private String callid;
 
-    public static IVRDialResponse fromJson(String json) {
-        return WxGsonBuilder.create().fromJson(json, IVRDialResponse.class);
-    }
+  public static IVRDialResponse fromJson(String json) {
+    return WxGsonBuilder.create().fromJson(json, IVRDialResponse.class);
+  }
 
-    @Override
-    public String toString() {
-        return WxQidianGsonBuilder.create().toJson(this);
-    }
+  @Override
+  public String toString() {
+    return WxQidianGsonBuilder.create().toJson(this);
+  }
 }
