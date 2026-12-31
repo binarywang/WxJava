@@ -5,14 +5,20 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"acctList"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -26,8 +32,12 @@ public class WxMaXPayQueryTransferAccountResponse extends WxMaBaseResponse imple
     return WxMaGsonBuilder.create().toJson(this);
   }
 
-  @Data
-  public static class AcctList {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"transferAccountUid", "transferAccountName", "transferAccountAgencyId", "transferAccountAgencyName"})
+  public static class AcctList implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("transfer_account_name")
     private String transferAccountName;
     @SerializedName("transfer_account_uid")

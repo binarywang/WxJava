@@ -28,7 +28,8 @@ public class WxMaXPayQueryFundsBillRequest implements Serializable {
   private Integer env;
 
   @Data
-  public static class Filter {
+  public static class Filter implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("oper_time_begin")
     private Long operTimeBegin;
     @SerializedName("oper_time_end")

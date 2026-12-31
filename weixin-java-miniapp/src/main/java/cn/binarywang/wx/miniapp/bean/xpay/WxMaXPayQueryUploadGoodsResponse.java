@@ -27,7 +27,8 @@ public class WxMaXPayQueryUploadGoodsResponse extends WxMaBaseResponse implement
   }
 
   @Data
-  public static class UploadItem {
+  public static class UploadItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("id")
     private String id;
     @SerializedName("name")

@@ -26,7 +26,8 @@ public class WxMaXPayQueryAdverFundsResponse extends WxMaBaseResponse implements
 
 
   @Data
-  public static class AdverFunds {
+  public static class AdverFunds implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("settle_begin")
     private Long settleBegin;
     @SerializedName("settle_end")

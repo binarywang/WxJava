@@ -23,65 +23,284 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
 
   @Override
   public WxMaXPayQueryUserBalanceResponse queryUserBalance(WxMaXPayQueryUserBalanceRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithBoth(QUERY_USER_BALANCE_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryUserBalanceResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryUserBalanceResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
-    }
-    return getDetailResponse;
+    requireRequestAndSig(request, sigParams, "查询代币余额请求参数不能为空");
+    return postXPay(QUERY_USER_BALANCE_URL, request.toJson(), sigParams, true, WxMaXPayQueryUserBalanceResponse.class);
   }
 
   @Override
   public WxMaXPayCurrencyPayResponse currencyPay(WxMaXPayCurrencyPayRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithBoth(CURRENCY_PAY_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayCurrencyPayResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayCurrencyPayResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
-    }
-    return getDetailResponse;
+    requireRequestAndSig(request, sigParams, "扣减代币请求参数不能为空");
+    return postXPay(CURRENCY_PAY_URL, request.toJson(), sigParams, true, WxMaXPayCurrencyPayResponse.class);
   }
 
   @Override
   public WxMaXPayQueryOrderResponse queryOrder(WxMaXPayQueryOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_ORDER_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryOrderResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryOrderResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
-    }
-    return getDetailResponse;
+    requireRequestAndSig(request, sigParams, "查询订单请求参数不能为空");
+    return postXPay(QUERY_ORDER_URL, request.toJson(), sigParams, false, WxMaXPayQueryOrderResponse.class);
   }
 
   @Override
   public WxMaXPayQueryOrderIdByIosOrderResponse queryOrderIdByIosOrder(WxMaXPayQueryOrderIdByIosOrderRequest request,
                                                                       WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(QUERY_ORDER_ID_BY_IOS_ORDER_URL, request.toJson(), sigParams,
+    requireRequestAndSig(request, sigParams, "查询 iOS 订单请求参数不能为空");
+    return postXPay(QUERY_ORDER_ID_BY_IOS_ORDER_URL, request.toJson(), sigParams, false,
       WxMaXPayQueryOrderIdByIosOrderResponse.class);
   }
 
   @Override
   public WxMaXPayQueryPunishmentReasonsResponse queryPunishmentReasons(WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(QUERY_PUNISHMENT_REASONS_URL, "{}", sigParams,
+    if (sigParams == null) {
+      throw new WxErrorException("虚拟支付签名参数 sigParams 不能为空");
+    }
+    return postXPay(QUERY_PUNISHMENT_REASONS_URL, "{}", sigParams, false,
       WxMaXPayQueryPunishmentReasonsResponse.class);
   }
 
-  private <T extends WxMaBaseResponse> T postSensitiveQuery(String url, String body, WxMaXPaySigParams sigParams,
-                                                           Class<T> responseType) throws WxErrorException {
+  @Override
+  public WxMaXPayCancelCurrencyPayResponse cancelCurrencyPay(WxMaXPayCancelCurrencyPayRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "代币支付退款请求参数不能为空");
+    return postXPay(CANCEL_CURRENCY_PAY_URL, request.toJson(), sigParams, true, WxMaXPayCancelCurrencyPayResponse.class);
+  }
+
+  @Override
+  public boolean notifyProvideGoods(WxMaXPayNotifyProvideGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "通知发货请求参数不能为空");
+    postXPay(NOTIFY_PROVIDE_GOODS_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+    return true;
+  }
+
+  @Override
+  public WxMaXPayPresentCurrencyResponse presentCurrency(WxMaXPayPresentCurrencyRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "代币赠送请求参数不能为空");
+    return postXPay(PRESENT_CURRENCY_URL, request.toJson(), sigParams, false, WxMaXPayPresentCurrencyResponse.class);
+  }
+
+  @Override
+  public WxMaXPayPresentGoodsResponse presentGoods(WxMaXPayPresentGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "道具直购请求参数不能为空");
+    return postXPay(PRESENT_GOODS_URL, request.toJson(), sigParams, false, WxMaXPayPresentGoodsResponse.class);
+  }
+
+  @Override
+  public WxMaXPayDownloadBillResponse downloadBill(WxMaXPayDownloadBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "下载账单请求参数不能为空");
+    return postXPay(DOWNLOAD_BILL_URL, request.toJson(), sigParams, false, WxMaXPayDownloadBillResponse.class);
+  }
+
+  @Override
+  public WxMaXPayRefundOrderResponse refundOrder(WxMaXPayRefundOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "订单退款请求参数不能为空");
+    return postXPay(REFUND_ORDER_URL, request.toJson(), sigParams, false, WxMaXPayRefundOrderResponse.class);
+  }
+
+  @Override
+  public WxMaXPayCreateWithdrawOrderResponse createWithdrawOrder(WxMaXPayCreateWithdrawOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "创建提现单请求参数不能为空");
+    return postXPay(CREATE_WITHDRAW_ORDER_URL, request.toJson(), sigParams, false, WxMaXPayCreateWithdrawOrderResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryWithdrawOrderResponse queryWithdrawOrder(WxMaXPayQueryWithdrawOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询提现单请求参数不能为空");
+    return postXPay(QUERY_WITHDRAW_ORDER_URL, request.toJson(), sigParams, false, WxMaXPayQueryWithdrawOrderResponse.class);
+  }
+
+  @Override
+  public boolean startUploadGoods(WxMaXPayStartUploadGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "批量上传道具请求参数不能为空");
+    postXPay(START_UPLOAD_GOODS_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+    return true;
+  }
+
+  @Override
+  public WxMaXPayQueryUploadGoodsResponse queryUploadGoods(WxMaXPayQueryUploadGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询批量上传道具请求参数不能为空");
+    return postXPay(QUERY_UPLOAD_GOODS_URL, request.toJson(), sigParams, false, WxMaXPayQueryUploadGoodsResponse.class);
+  }
+
+  @Override
+  public boolean startPublishGoods(WxMaXPayStartPublishGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "批量发布道具请求参数不能为空");
+    postXPay(START_PUBLISH_GOODS_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+    return true;
+  }
+
+  @Override
+  public WxMaXPayQueryPublishGoodsResponse queryPublishGoods(WxMaXPayQueryPublishGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询批量发布道具请求参数不能为空");
+    return postXPay(QUERY_PUBLISH_GOODS_URL, request.toJson(), sigParams, false, WxMaXPayQueryPublishGoodsResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryBizBalanceResponse queryBizBalance(WxMaXPayQueryBizBalanceRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询可提现余额请求参数不能为空");
+    return postXPay(QUERY_BIZ_BALANCE_URL, request.toJson(), sigParams, false, WxMaXPayQueryBizBalanceResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryTransferAccountResponse queryTransferAccount(WxMaXPayQueryTransferAccountRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询广告金充值账户请求参数不能为空");
+    return postXPay(QUERY_TRANSFER_ACCOUNT_URL, request.toJson(), sigParams, false, WxMaXPayQueryTransferAccountResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryAdverFundsResponse queryAdverFunds(WxMaXPayQueryAdverFundsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询广告金发放记录请求参数不能为空");
+    return postXPay(QUERY_ADVER_FUNDS_URL, request.toJson(), sigParams, false, WxMaXPayQueryAdverFundsResponse.class);
+  }
+
+  @Override
+  public WxMaXPayCreateFundsBillResponse createFundsBill(WxMaXPayCreateFundsBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "充值广告金请求参数不能为空");
+    return postXPay(CREATE_FUNDS_BILL_URL, request.toJson(), sigParams, false, WxMaXPayCreateFundsBillResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse bindTransferAccount(WxMaXPayBindTransferAccountRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "绑定广告金充值账户请求参数不能为空");
+    return postXPay(BIND_TRANSFER_ACCOUNT_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryFundsBillResponse queryFundsBill(WxMaXPayQueryFundsBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询广告金充值记录请求参数不能为空");
+    return postXPay(QUERY_FUNDS_BILL_URL, request.toJson(), sigParams, false, WxMaXPayQueryFundsBillResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryRecoverBillResponse queryRecoverBill(WxMaXPayQueryRecoverBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询广告金回收记录请求参数不能为空");
+    return postXPay(QUERY_RECOVER_BILL_URL, request.toJson(), sigParams, false, WxMaXPayQueryRecoverBillResponse.class);
+  }
+
+  @Override
+  public WxMaXPayGetComplaintListResponse getComplaintList(WxMaXPayGetComplaintListRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "获取投诉列表请求参数不能为空");
+    return postXPay(GET_COMPLAINT_LIST_URL, request.toJson(), sigParams, false, WxMaXPayGetComplaintListResponse.class);
+  }
+
+  @Override
+  public WxMaXPayGetComplaintDetailResponse getComplaintDetail(WxMaXPayGetComplaintDetailRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "获取投诉详情请求参数不能为空");
+    return postXPay(GET_COMPLAINT_DETAIL_URL, request.toJson(), sigParams, false, WxMaXPayGetComplaintDetailResponse.class);
+  }
+
+  @Override
+  public WxMaXPayGetNegotiationHistoryResponse getNegotiationHistory(WxMaXPayGetNegotiationHistoryRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "获取协商历史请求参数不能为空");
+    return postXPay(GET_NEGOTIATION_HISTORY_URL, request.toJson(), sigParams, false, WxMaXPayGetNegotiationHistoryResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse responseComplaint(WxMaXPayResponseComplaintRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "回复用户投诉请求参数不能为空");
+    return postXPay(RESPONSE_COMPLAINT_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse completeComplaint(WxMaXPayCompleteComplaintRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "完成投诉处理请求参数不能为空");
+    return postXPay(COMPLETE_COMPLAINT_URL, request.toJson(), sigParams, false, WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaXPayUploadVpFileResponse uploadVpFile(WxMaXPayUploadVpFileRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "上传媒体文件请求参数不能为空");
+    return postXPay(UPLOAD_VP_FILE_URL, request.toJson(), sigParams, false, WxMaXPayUploadVpFileResponse.class);
+  }
+
+  @Override
+  public WxMaXPayGetUploadFileSignResponse getUploadFileSign(WxMaXPayGetUploadFileSignRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "获取上传投诉图片签名请求参数不能为空");
+    return postXPay(GET_UPLOAD_FILE_SIGN_URL, request.toJson(), sigParams, false, WxMaXPayGetUploadFileSignResponse.class);
+  }
+
+  @Override
+  public WxMaXPayDownloadAdverfundsOrderResponse downloadAdverfundsOrder(WxMaXPayDownloadAdverfundsOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "下载广告金商户订单请求参数不能为空");
+    return postXPay(DOWNLOAD_ADVERFUNDS_ORDER_URL, request.toJson(), sigParams, false, WxMaXPayDownloadAdverfundsOrderResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQuerySubscribeContractResponse querySubscribeContract(
+    WxMaXPayQuerySubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询订阅签约关系请求参数不能为空");
+    return postXPay(QUERY_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams, false,
+      WxMaXPayQuerySubscribeContractResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse sendSubscribePrePayment(
+    WxMaXPaySendSubscribePrePaymentRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "发送订阅预通知请求参数不能为空");
+    return postXPay(SEND_SUBSCRIBE_PRE_PAYMENT_URL, request.toJson(), sigParams, false,
+      WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse submitSubscribePayOrder(
+    WxMaXPaySubmitSubscribePayOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "发起订阅扣款请求参数不能为空");
+    return postXPay(SUBMIT_SUBSCRIBE_PAY_ORDER_URL, request.toJson(), sigParams, false,
+      WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaBaseResponse cancelSubscribeContract(
+    WxMaXPayCancelSubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "解除订阅签约请求参数不能为空");
+    return postXPay(CANCEL_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams, false,
+      WxMaBaseResponse.class);
+  }
+
+  @Override
+  public WxMaXPayStartDownloadOrderResponse startDownloadOrder(
+    WxMaXPayStartDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "发起订单下载任务请求参数不能为空");
+    return postXPay(START_DOWNLOAD_ORDER_URL, request.toJson(), sigParams, false,
+      WxMaXPayStartDownloadOrderResponse.class);
+  }
+
+  @Override
+  public WxMaXPayQueryDownloadOrderResponse queryDownloadOrder(
+    WxMaXPayQueryDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "查询订单下载任务请求参数不能为空");
+    return postXPay(QUERY_DOWNLOAD_ORDER_URL, request.toJson(), sigParams, false,
+      WxMaXPayQueryDownloadOrderResponse.class);
+  }
+
+  @Override
+  public WxMaXPayDownloadIosSettlementBillResponse downloadIosSettlementBill(
+    WxMaXPayDownloadIosSettlementBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "下载 iOS 月结账单请求参数不能为空");
+    return postXPay(DOWNLOAD_IOS_SETTLEMENT_BILL_URL, request.toJson(), sigParams, false,
+      WxMaXPayDownloadIosSettlementBillResponse.class);
+  }
+
+  @Override
+  public WxMaXPayStartDownloadBillOrderResponse startDownloadBillOrder(
+    WxMaXPayStartDownloadBillOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
+    requireRequestAndSig(request, sigParams, "发起资金账单下载任务请求参数不能为空");
+    return postXPay(START_DOWNLOAD_BILL_ORDER_URL, request.toJson(), sigParams, false,
+      WxMaXPayStartDownloadBillOrderResponse.class);
+  }
+
+  private static void requireRequestAndSig(Object request, WxMaXPaySigParams sigParams, String message)
+    throws WxErrorException {
+    if (request == null || sigParams == null) {
+      throw new WxErrorException(message);
+    }
+  }
+
+  private <T extends WxMaBaseResponse> T postXPay(String url, String body, WxMaXPaySigParams sigParams,
+                                                  boolean withUserSig, Class<T> responseType) throws WxErrorException {
     try {
-      String uri = sigParams.signUriWithPay(url, body);
+      String uri = withUserSig ? sigParams.signUriWithBoth(url, body) : sigParams.signUriWithPay(url, body);
       String response = this.service.post(uri, body);
       T result = WxMaGsonBuilder.create().fromJson(response, responseType);
+      if (result == null) {
+        throw new WxErrorException("虚拟支付响应报文为空");
+      }
       if (result.getErrcode() != null && result.getErrcode() != 0) {
         throw new WxErrorException(WxError.fromJson(response, WxType.MiniApp));
       }
@@ -91,464 +310,5 @@ public class WxMaXPayServiceImpl implements WxMaXPayService {
     } catch (RuntimeException e) {
       throw SensitiveRequestUtils.sanitize(e);
     }
-  }
-
-  @Override
-  public WxMaXPayCancelCurrencyPayResponse cancelCurrencyPay(WxMaXPayCancelCurrencyPayRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithBoth(CANCEL_CURRENCY_PAY_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayCancelCurrencyPayResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayCancelCurrencyPayResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public boolean notifyProvideGoods(WxMaXPayNotifyProvideGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(NOTIFY_PROVIDE_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return true;
-  }
-
-  @Override
-  public WxMaXPayPresentCurrencyResponse presentCurrency(WxMaXPayPresentCurrencyRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(PRESENT_CURRENCY_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayPresentCurrencyResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayPresentCurrencyResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayPresentGoodsResponse presentGoods(WxMaXPayPresentGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(PRESENT_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayPresentGoodsResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayPresentGoodsResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayDownloadBillResponse downloadBill(WxMaXPayDownloadBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(DOWNLOAD_BILL_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayDownloadBillResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayDownloadBillResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayRefundOrderResponse refundOrder(WxMaXPayRefundOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(REFUND_ORDER_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayRefundOrderResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayRefundOrderResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayCreateWithdrawOrderResponse createWithdrawOrder(WxMaXPayCreateWithdrawOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(CREATE_WITHDRAW_ORDER_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayCreateWithdrawOrderResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayCreateWithdrawOrderResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryWithdrawOrderResponse queryWithdrawOrder(WxMaXPayQueryWithdrawOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_WITHDRAW_ORDER_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryWithdrawOrderResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryWithdrawOrderResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public boolean startUploadGoods(WxMaXPayStartUploadGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(START_UPLOAD_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return true;
-  }
-
-  @Override
-  public WxMaXPayQueryUploadGoodsResponse queryUploadGoods(WxMaXPayQueryUploadGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_UPLOAD_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryUploadGoodsResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryUploadGoodsResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public boolean startPublishGoods(WxMaXPayStartPublishGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(START_PUBLISH_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return true;
-  }
-
-  @Override
-  public WxMaXPayQueryPublishGoodsResponse queryPublishGoods(WxMaXPayQueryPublishGoodsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_PUBLISH_GOODS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryPublishGoodsResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryPublishGoodsResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryBizBalanceResponse queryBizBalance(WxMaXPayQueryBizBalanceRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_BIZ_BALANCE_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryBizBalanceResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryBizBalanceResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryTransferAccountResponse queryTransferAccount(WxMaXPayQueryTransferAccountRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_TRANSFER_ACCOUNT_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryTransferAccountResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryTransferAccountResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryAdverFundsResponse queryAdverFunds(WxMaXPayQueryAdverFundsRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_ADVER_FUNDS_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryAdverFundsResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryAdverFundsResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayCreateFundsBillResponse createFundsBill(WxMaXPayCreateFundsBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(CREATE_FUNDS_BILL_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayCreateFundsBillResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayCreateFundsBillResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaBaseResponse bindTransferAccount(WxMaXPayBindTransferAccountRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(BIND_TRANSFER_ACCOUNT_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryFundsBillResponse queryFundsBill(WxMaXPayQueryFundsBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_FUNDS_BILL_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryFundsBillResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryFundsBillResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQueryRecoverBillResponse queryRecoverBill(WxMaXPayQueryRecoverBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(QUERY_RECOVER_BILL_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayQueryRecoverBillResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayQueryRecoverBillResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-
-  @Override
-  public WxMaXPayGetComplaintListResponse getComplaintList(WxMaXPayGetComplaintListRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(GET_COMPLAINT_LIST_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayGetComplaintListResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayGetComplaintListResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayGetComplaintDetailResponse getComplaintDetail(WxMaXPayGetComplaintDetailRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(GET_COMPLAINT_DETAIL_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayGetComplaintDetailResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayGetComplaintDetailResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayGetNegotiationHistoryResponse getNegotiationHistory(WxMaXPayGetNegotiationHistoryRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(GET_NEGOTIATION_HISTORY_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayGetNegotiationHistoryResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayGetNegotiationHistoryResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaBaseResponse responseComplaint(WxMaXPayResponseComplaintRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(RESPONSE_COMPLAINT_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaBaseResponse completeComplaint(WxMaXPayCompleteComplaintRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(COMPLETE_COMPLAINT_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayUploadVpFileResponse uploadVpFile(WxMaXPayUploadVpFileRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(UPLOAD_VP_FILE_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayUploadVpFileResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayUploadVpFileResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayGetUploadFileSignResponse getUploadFileSign(WxMaXPayGetUploadFileSignRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(GET_UPLOAD_FILE_SIGN_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayGetUploadFileSignResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayGetUploadFileSignResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayDownloadAdverfundsOrderResponse downloadAdverfundsOrder(WxMaXPayDownloadAdverfundsOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    final String postBody = request.toJson();
-    final String uri = sigParams.signUriWithPay(DOWNLOAD_ADVERFUNDS_ORDER_URL, postBody);
-    String responseContent = this.service.post(uri, postBody);
-    WxMaXPayDownloadAdverfundsOrderResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaXPayDownloadAdverfundsOrderResponse.class);
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
-    }
-    return getDetailResponse;
-  }
-
-  @Override
-  public WxMaXPayQuerySubscribeContractResponse querySubscribeContract(
-    WxMaXPayQuerySubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(QUERY_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams,
-      WxMaXPayQuerySubscribeContractResponse.class);
-  }
-
-  @Override
-  public WxMaBaseResponse sendSubscribePrePayment(
-    WxMaXPaySendSubscribePrePaymentRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(SEND_SUBSCRIBE_PRE_PAYMENT_URL, request.toJson(), sigParams,
-      WxMaBaseResponse.class);
-  }
-
-  @Override
-  public WxMaBaseResponse submitSubscribePayOrder(
-    WxMaXPaySubmitSubscribePayOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(SUBMIT_SUBSCRIBE_PAY_ORDER_URL, request.toJson(), sigParams,
-      WxMaBaseResponse.class);
-  }
-
-  @Override
-  public WxMaBaseResponse cancelSubscribeContract(
-    WxMaXPayCancelSubscribeContractRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(CANCEL_SUBSCRIBE_CONTRACT_URL, request.toJson(), sigParams,
-      WxMaBaseResponse.class);
-  }
-
-  @Override
-  public WxMaXPayStartDownloadOrderResponse startDownloadOrder(
-    WxMaXPayStartDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(START_DOWNLOAD_ORDER_URL, request.toJson(), sigParams,
-      WxMaXPayStartDownloadOrderResponse.class);
-  }
-
-  @Override
-  public WxMaXPayQueryDownloadOrderResponse queryDownloadOrder(
-    WxMaXPayQueryDownloadOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(QUERY_DOWNLOAD_ORDER_URL, request.toJson(), sigParams,
-      WxMaXPayQueryDownloadOrderResponse.class);
-  }
-
-  @Override
-  public WxMaXPayDownloadIosSettlementBillResponse downloadIosSettlementBill(
-    WxMaXPayDownloadIosSettlementBillRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(DOWNLOAD_IOS_SETTLEMENT_BILL_URL, request.toJson(), sigParams,
-      WxMaXPayDownloadIosSettlementBillResponse.class);
-  }
-
-  @Override
-  public WxMaXPayStartDownloadBillOrderResponse startDownloadBillOrder(
-    WxMaXPayStartDownloadBillOrderRequest request, WxMaXPaySigParams sigParams) throws WxErrorException {
-    return postSensitiveQuery(START_DOWNLOAD_BILL_ORDER_URL, request.toJson(), sigParams,
-      WxMaXPayStartDownloadBillOrderResponse.class);
   }
 }

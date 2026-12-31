@@ -5,12 +5,18 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -23,8 +29,12 @@ public class WxMaXPayQueryOrderResponse extends WxMaBaseResponse implements Seri
     return WxMaGsonBuilder.create().toJson(this);
   }
 
-  @Data
-  public static class OrderInfo {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"token"})
+  public static class OrderInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("order_id")
     private String orderId;
     @SerializedName("create_time")

@@ -28,7 +28,8 @@ public class WxMaXPayQueryRecoverBillRequest implements Serializable {
   private Integer env;
 
   @Data
-  public static class Filter {
+  public static class Filter implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("recover_time_begin")
     private Long recoverTimeBegin;
     @SerializedName("recover_time_end")

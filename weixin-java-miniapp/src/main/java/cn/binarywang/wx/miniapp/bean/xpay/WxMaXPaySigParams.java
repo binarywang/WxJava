@@ -2,14 +2,20 @@ package cn.binarywang.wx.miniapp.bean.xpay;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.SignUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serializable;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"sessionKey", "appKey"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

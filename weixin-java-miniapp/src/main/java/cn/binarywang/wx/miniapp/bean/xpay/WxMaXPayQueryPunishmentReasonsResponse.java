@@ -6,6 +6,7 @@ import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -32,7 +33,8 @@ public class WxMaXPayQueryPunishmentReasonsResponse extends WxMaBaseResponse {
   private List<RecoverySpecification> recoverySpecifications;
 
   @Data
-  public static class RecoverySpecification {
+  public static class RecoverySpecification implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("limitation_case_id")
     private String limitationCaseId;
 

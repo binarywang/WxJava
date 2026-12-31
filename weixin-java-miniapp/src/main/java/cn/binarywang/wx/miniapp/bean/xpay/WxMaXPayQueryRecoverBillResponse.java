@@ -5,14 +5,20 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"billList"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,8 +30,12 @@ public class WxMaXPayQueryRecoverBillResponse extends WxMaBaseResponse implement
   @SerializedName("total_page")
   private Integer totalPage;
 
-  @Data
-  public static class Bill {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"recoverAccountName"})
+  public static class Bill implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("bill_id")
     private String billId;
     @SerializedName("recover_time")

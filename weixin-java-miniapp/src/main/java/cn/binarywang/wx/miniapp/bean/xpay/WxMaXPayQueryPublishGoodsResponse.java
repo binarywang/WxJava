@@ -27,7 +27,8 @@ public class WxMaXPayQueryPublishGoodsResponse extends WxMaBaseResponse implemen
   }
 
   @Data
-  public static class PublishItem {
+  public static class PublishItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("id")
     private String id;
     @SerializedName("publish_status")

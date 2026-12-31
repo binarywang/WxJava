@@ -28,7 +28,8 @@ public class WxMaXPayQueryAdverFundsRequest implements Serializable {
   private Integer env;
 
   @Data
-  public static class Filter {
+  public static class Filter implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("settle_begin")
     private Long settleBegin;
     @SerializedName("settle_end")

@@ -21,7 +21,8 @@ public class WxMaXPayQueryBizBalanceResponse extends WxMaBaseResponse implements
   private BalanceAvailable balanceAvailable;
 
   @Data
-  public static class BalanceAvailable {
+  public static class BalanceAvailable implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("amount")
     private String amount;
     @SerializedName("currency_code")

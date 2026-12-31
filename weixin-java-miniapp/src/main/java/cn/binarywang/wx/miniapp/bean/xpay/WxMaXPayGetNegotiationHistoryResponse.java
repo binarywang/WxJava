@@ -26,7 +26,8 @@ public class WxMaXPayGetNegotiationHistoryResponse extends WxMaBaseResponse impl
   private List<History> history;
 
   @Data
-  public static class History {
+  public static class History implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("log_id")
     private String logId;
     @SerializedName("operator")
@@ -41,7 +42,8 @@ public class WxMaXPayGetNegotiationHistoryResponse extends WxMaBaseResponse impl
     private List<ComplaintMedia> complaintMediaList;
 
     @Data
-    public static class ComplaintMedia {
+    public static class ComplaintMedia implements Serializable {
+      private static final long serialVersionUID = 1L;
 
       @SerializedName("media_type")
       private String mediaType;

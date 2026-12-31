@@ -6,13 +6,20 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"complaint"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -23,8 +30,12 @@ public class WxMaXPayGetComplaintDetailResponse extends WxMaBaseResponse impleme
   @SerializedName("complaint")
   private Complaint complaint;
 
-  @Data
-  public static class Complaint {
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"payerPhone", "payerOpenid"})
+  public static class Complaint implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("complaint_id")
     private String complaintId;
     @SerializedName("complaint_time")
@@ -62,7 +73,8 @@ public class WxMaXPayGetComplaintDetailResponse extends WxMaBaseResponse impleme
   }
 
   @Data
-  public static class ComplaintOrderInfo {
+  public static class ComplaintOrderInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("transaction_id")
     private String transactionId;
     @SerializedName("out_trade_no")
@@ -76,7 +88,8 @@ public class WxMaXPayGetComplaintDetailResponse extends WxMaBaseResponse impleme
   }
 
   @Data
-  public static class ComplaintMedia {
+  public static class ComplaintMedia implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("media_type")
     private String mediaType;
@@ -85,7 +98,8 @@ public class WxMaXPayGetComplaintDetailResponse extends WxMaBaseResponse impleme
   }
 
   @Data
-  public static class ServiceOrderInfo {
+  public static class ServiceOrderInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("order_id")
     private String orderId;
     @SerializedName("out_order_no")
