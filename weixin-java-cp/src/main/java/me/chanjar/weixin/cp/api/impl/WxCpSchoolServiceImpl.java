@@ -1,9 +1,11 @@
 package me.chanjar.weixin.cp.api.impl;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.cp.api.WxCpSchoolService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.living.WxCpLivingResult;
@@ -11,6 +13,9 @@ import me.chanjar.weixin.cp.bean.school.*;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,64 +35,99 @@ public class WxCpSchoolServiceImpl implements WxCpSchoolService {
 
   @Override
   public WxCpCustomizeHealthInfo getTeacherCustomizeHealthInfo(String date, String nextKey, Integer limit) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_TEACHER_CUSTOMIZE_HEALTH_INFO);
+    if (StringUtils.isBlank(date)) {
+      throw new IllegalArgumentException("date 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("date", date);
     jsonObject.addProperty("limit", Optional.ofNullable(limit).orElse(100));
-    if (nextKey != null) {
+    if (StringUtils.isNotBlank(nextKey)) {
       jsonObject.addProperty("next_key", nextKey);
     }
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_TEACHER_CUSTOMIZE_HEALTH_INFO, jsonObject.toString());
     return WxCpCustomizeHealthInfo.fromJson(responseContent);
   }
 
   @Override
   public WxCpCustomizeHealthInfo getStudentCustomizeHealthInfo(String date, String nextKey, Integer limit) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_STUDENT_CUSTOMIZE_HEALTH_INFO);
+    if (StringUtils.isBlank(date)) {
+      throw new IllegalArgumentException("date 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("date", date);
     jsonObject.addProperty("limit", Optional.ofNullable(limit).orElse(100));
-    if (nextKey != null) {
+    if (StringUtils.isNotBlank(nextKey)) {
       jsonObject.addProperty("next_key", nextKey);
     }
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_STUDENT_CUSTOMIZE_HEALTH_INFO, jsonObject.toString());
     return WxCpCustomizeHealthInfo.fromJson(responseContent);
   }
 
   @Override
   public WxCpResultList getHealthQrCode(List<String> userIds, Integer type) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_HEALTH_QRCODE);
+    if (type == null) {
+      throw new IllegalArgumentException("type 不能为空");
+    }
+    if (userIds == null || userIds.isEmpty()) {
+      throw new IllegalArgumentException("userIds 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("type", type);
-    jsonObject.addProperty("userids", userIds.toString());
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    JsonArray array = new JsonArray();
+    for (String userId : userIds) {
+      if (StringUtils.isBlank(userId)) {
+        throw new IllegalArgumentException("userIds 不能包含空白元素");
+      }
+      array.add(userId);
+    }
+    jsonObject.add("userids", array);
+    String responseContent = postAndSanitize(GET_HEALTH_QRCODE, jsonObject.toString());
     return WxCpResultList.fromJson(responseContent);
   }
 
   @Override
   public WxCpPaymentResult getPaymentResult(String paymentId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_PAYMENT_RESULT);
+    if (StringUtils.isBlank(paymentId)) {
+      throw new IllegalArgumentException("paymentId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("payment_id", paymentId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_PAYMENT_RESULT, jsonObject.toString());
     return WxCpPaymentResult.fromJson(responseContent);
   }
 
   @Override
   public WxCpTrade getTrade(String paymentId, String tradeNo) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_TRADE);
+    if (StringUtils.isBlank(paymentId)) {
+      throw new IllegalArgumentException("paymentId 不能为空");
+    }
+    if (StringUtils.isBlank(tradeNo)) {
+      throw new IllegalArgumentException("tradeNo 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("payment_id", paymentId);
     jsonObject.addProperty("trade_no", tradeNo);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_TRADE, jsonObject.toString());
     return WxCpTrade.fromJson(responseContent);
   }
 
   @Override
   public WxCpSchoolLivingInfo getLivingInfo(String livingId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_LIVING_INFO) + livingId;
-    String responseContent = this.cpService.get(apiUrl, null);
-    return WxCpSchoolLivingInfo.fromJson(responseContent);
+    if (StringUtils.isBlank(livingId)) {
+      throw new IllegalArgumentException("livingId 不能为空");
+    }
+    try {
+      String encodedLivingId = URLEncoder.encode(livingId, StandardCharsets.UTF_8.name());
+      String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_LIVING_INFO) + encodedLivingId;
+      String responseContent = this.cpService.get(apiUrl, null);
+      return WxCpSchoolLivingInfo.fromJson(responseContent);
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException("UTF-8 encoding not supported", e);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -97,25 +137,29 @@ public class WxCpSchoolServiceImpl implements WxCpSchoolService {
 
   @Override
   public WxCpSchoolWatchStat getWatchStat(String livingId, String nextKey) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_WATCH_STAT);
+    if (StringUtils.isBlank(livingId)) {
+      throw new IllegalArgumentException("livingId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     if (StringUtils.isNotBlank(nextKey)) {
       jsonObject.addProperty("next_key", nextKey);
     }
     jsonObject.addProperty("livingid", livingId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_WATCH_STAT, jsonObject.toString());
     return WxCpSchoolWatchStat.fromJson(responseContent);
   }
 
   @Override
   public WxCpSchoolUnwatchStat getUnwatchStat(String livingId, String nextKey) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_UNWATCH_STAT);
+    if (StringUtils.isBlank(livingId)) {
+      throw new IllegalArgumentException("livingId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     if (StringUtils.isNotBlank(nextKey)) {
       jsonObject.addProperty("next_key", nextKey);
     }
     jsonObject.addProperty("livingid", livingId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_UNWATCH_STAT, jsonObject.toString());
     return WxCpSchoolUnwatchStat.fromJson(responseContent);
   }
 
@@ -134,8 +178,18 @@ public class WxCpSchoolServiceImpl implements WxCpSchoolService {
     if (StringUtils.isNotBlank(nextCursor)) {
       body.addProperty("next_cursor", nextCursor);
     }
-    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
-    return WxCpGsonBuilder.create().fromJson(cpService.post(url, body.toString()), type);
+    return WxCpGsonBuilder.create().fromJson(postAndSanitize(path, body.toString()), type);
+  }
+
+  private String postAndSanitize(String path, String body) throws WxErrorException {
+    try {
+      String url = this.cpService.getWxCpConfigStorage().getApiUrl(path);
+      return this.cpService.post(url, body);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.apache.ApacheBasicResponseHandler;
 import me.chanjar.weixin.common.util.http.apache.ApacheHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.apache.DefaultApacheHttpClientBuilder;
@@ -63,13 +64,13 @@ public class WxCpServiceApacheHttpClientImpl extends BaseWxCpServiceImpl<Closeab
         String resultContent = getRequestHttpClient().execute(httpGet, ApacheBasicResponseHandler.INSTANCE);
         WxError error = WxError.fromJson(resultContent, WxType.CP);
         if (error.getErrorCode() != 0) {
-          throw new WxErrorException(error);
+          throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
         }
 
         WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
         this.configStorage.updateAccessToken(accessToken.getAccessToken(), accessToken.getExpiresIn());
       } catch (IOException e) {
-        throw new WxRuntimeException(e);
+        throw new WxRuntimeException("获取 access token 失败: " + e.getClass().getSimpleName());
       }
     }
     return this.configStorage.getAccessToken();
@@ -106,13 +107,13 @@ public class WxCpServiceApacheHttpClientImpl extends BaseWxCpServiceImpl<Closeab
         String resultContent = getRequestHttpClient().execute(httpGet, ApacheBasicResponseHandler.INSTANCE);
         WxError error = WxError.fromJson(resultContent, WxType.CP);
         if (error.getErrorCode() != 0) {
-          throw new WxErrorException(error);
+          throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
         }
 
         WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
         this.configStorage.updateContactAccessToken(accessToken.getAccessToken(), accessToken.getExpiresIn());
       } catch (IOException e) {
-        throw new WxRuntimeException(e);
+        throw new WxRuntimeException("获取通讯录同步 access token 失败: " + e.getClass().getSimpleName());
       }
     } finally {
       lock.unlock();
@@ -151,13 +152,13 @@ public class WxCpServiceApacheHttpClientImpl extends BaseWxCpServiceImpl<Closeab
         String resultContent = getRequestHttpClient().execute(httpGet, ApacheBasicResponseHandler.INSTANCE);
         WxError error = WxError.fromJson(resultContent, WxType.CP);
         if (error.getErrorCode() != 0) {
-          throw new WxErrorException(error);
+          throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
         }
 
         WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
         this.configStorage.updateMsgAuditAccessToken(accessToken.getAccessToken(), accessToken.getExpiresIn());
       } catch (IOException e) {
-        throw new WxRuntimeException(e);
+        throw new WxRuntimeException("获取会话存档 access token 失败: " + e.getClass().getSimpleName());
       }
     } finally {
       lock.unlock();

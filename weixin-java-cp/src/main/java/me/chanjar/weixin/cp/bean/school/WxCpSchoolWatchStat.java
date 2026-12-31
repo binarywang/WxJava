@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.school;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -15,7 +16,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "statInfoes")
 public class WxCpSchoolWatchStat extends WxCpBaseResp {
   private static final long serialVersionUID = -5028321625140879571L;
 

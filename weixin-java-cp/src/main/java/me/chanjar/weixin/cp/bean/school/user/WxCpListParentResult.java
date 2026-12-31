@@ -14,11 +14,14 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2022-07-13
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "parents")
 public class WxCpListParentResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -4960239393895754138L;
 

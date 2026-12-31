@@ -499,7 +499,20 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/checkin/add_checkin_record")
       || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data")
       || uri.contains("/cgi-bin/oa/journal/")
-      || uri.contains("/cgi-bin/oa/schedule/");
+      || uri.contains("/cgi-bin/oa/schedule/")
+      || uri.contains("/cgi-bin/hr/")
+      || uri.contains("/cgi-bin/msgaudit/")
+      || uri.contains("/cgi-bin/dial/")
+      || uri.contains("/cgi-bin/oa/applyevent")
+      || uri.contains("/cgi-bin/oa/getapprovaldetail")
+      || uri.contains("/cgi-bin/oa/getapprovalinfo")
+      || uri.contains("/cgi-bin/oa/vacation/")
+      || uri.contains("/cgi-bin/oa/meetingroom/")
+      || uri.contains("/cgi-bin/corp/getapprovaldata")
+      || uri.contains("/cgi-bin/corp/getopenapprovaldata")
+      || uri.contains("/cgi-bin/externalcontact/")
+      || uri.contains("/cgi-bin/health/")
+      || uri.contains("/cgi-bin/school/");
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {

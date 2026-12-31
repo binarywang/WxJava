@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.school.health;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,13 +13,22 @@ import java.util.List;
 
 /**
  * 获取用户填写答案.
- * https://developer.work.weixin.qq.com/document/path/93679
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/93679
  *
  * @author <a href="https://github.com/0katekate0">Wang_Wong</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"creator", "answers"})
 public class WxCpGetReportAnswer extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625142879581L;
+
+  /**
+   * 发起人的 userid.
+   */
+  @SerializedName("creator")
+  private String creator;
 
   @SerializedName("answers")
   private List<Answer> answers;
@@ -28,6 +38,8 @@ public class WxCpGetReportAnswer extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "studentUserId", "parentUserId", "reportValues"})
   public static class Answer implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -75,6 +87,8 @@ public class WxCpGetReportAnswer extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"text", "url", "highRiskArea"})
   public static class ReportValue implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -92,6 +106,24 @@ public class WxCpGetReportAnswer extends WxCpBaseResp implements Serializable {
 
     @SerializedName("fileid")
     private List<String> fileId;
+
+    /**
+     * 签名的 url，仅签名类型的问题返回.
+     */
+    @SerializedName("url")
+    private String url;
+
+    /**
+     * 行程卡类型，0-识别失败 1-绿码 2-红码 3-黄码 4-橙码 5-未识别出行程卡.
+     */
+    @SerializedName("itinerary_card_type")
+    private Integer itineraryCardType;
+
+    /**
+     * 高风险行程信息，仅行程卡类型的问题返回.
+     */
+    @SerializedName("high_risk_area")
+    private String highRiskArea;
 
     /**
      * From json report value.

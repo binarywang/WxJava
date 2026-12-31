@@ -6,6 +6,7 @@ import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.okhttp.DefaultOkHttpClientBuilder;
 import me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
@@ -63,13 +64,13 @@ public class WxCpServiceOkHttpImpl extends BaseWxCpServiceImpl<OkHttpClient, OkH
         }
         resultContent = response.body().string();
       } catch (IOException e) {
-        log.error(e.getMessage(), e);
-        throw new WxErrorException(e);
+        log.error("请求access token失败: {}", e.getClass().getSimpleName());
+        throw new WxErrorException("请求access token失败: " + e.getClass().getSimpleName());
       }
 
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
-        throw new WxErrorException(error);
+        throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
       WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
       this.configStorage.updateAccessToken(accessToken.getAccessToken(),
@@ -111,12 +112,12 @@ public class WxCpServiceOkHttpImpl extends BaseWxCpServiceImpl<OkHttpClient, OkH
         }
         resultContent = response.body().string();
       } catch (IOException e) {
-        log.error(e.getMessage(), e);
-        throw new WxErrorException(e);
+        log.error("请求通讯录同步access token失败: {}", e.getClass().getSimpleName());
+        throw new WxErrorException("请求通讯录同步access token失败: " + e.getClass().getSimpleName());
       }
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
-        throw new WxErrorException(error);
+        throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
       WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
       this.configStorage.updateContactAccessToken(accessToken.getAccessToken(),
@@ -160,13 +161,13 @@ public class WxCpServiceOkHttpImpl extends BaseWxCpServiceImpl<OkHttpClient, OkH
         }
         resultContent = response.body().string();
       } catch (IOException e) {
-        log.error(e.getMessage(), e);
-        throw new WxErrorException(e);
+        log.error("请求会话存档access token失败: {}", e.getClass().getSimpleName());
+        throw new WxErrorException("请求会话存档access token失败: " + e.getClass().getSimpleName());
       }
 
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
-        throw new WxErrorException(error);
+        throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
       WxAccessToken accessToken = WxAccessToken.fromJson(resultContent);
       this.configStorage.updateMsgAuditAccessToken(accessToken.getAccessToken(),

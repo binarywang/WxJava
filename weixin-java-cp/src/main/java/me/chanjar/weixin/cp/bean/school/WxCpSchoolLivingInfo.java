@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.school;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,10 +13,14 @@ import java.util.List;
 
 /**
  * 获取直播详情.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/93740
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "livingInfo")
 public class WxCpSchoolLivingInfo extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625140879571L;
 
@@ -27,7 +32,10 @@ public class WxCpSchoolLivingInfo extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"anchorUserId", "pushStreamUrl"})
   public static class LivingInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("theme")
     private String theme;
@@ -55,6 +63,18 @@ public class WxCpSchoolLivingInfo extends WxCpBaseResp implements Serializable {
 
     @SerializedName("push_stream_url")
     private String pushStreamUrl;
+
+    /**
+     * 当前在线观看人数.
+     */
+    @SerializedName("online_count")
+    private Integer onlineCount;
+
+    /**
+     * 直播预约人数.
+     */
+    @SerializedName("subscribe_count")
+    private Integer subscribeCount;
 
     /**
      * From json living info.

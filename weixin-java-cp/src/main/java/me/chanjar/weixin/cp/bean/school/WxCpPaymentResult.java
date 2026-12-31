@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.school;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,10 +13,14 @@ import java.util.List;
 
 /**
  * 获取学生付款结果.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/94470
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "paymentResult")
 public class WxCpPaymentResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625142879581L;
 
@@ -33,7 +38,10 @@ public class WxCpPaymentResult extends WxCpBaseResp implements Serializable {
    */
   @Setter
   @Getter
-  public static class PaymentResult {
+  @EqualsAndHashCode
+  @ToString(exclude = {"studentUserId", "tradeNo", "payerParentUserId"})
+  public static class PaymentResult implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("student_userid")
     private String studentUserId;

@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.school;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -9,10 +12,14 @@ import java.io.Serializable;
 
 /**
  * 获取订单详情.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/94471
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "transactionId")
 public class WxCpTrade extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625142879581L;
 
