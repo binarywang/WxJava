@@ -89,6 +89,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The User id.
    */
+  @ToString.Exclude
   @WxXmlAlias("UserID")
   @WxXmlCData
   protected String userID;
@@ -340,6 +341,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The External user id.
    */
+  @ToString.Exclude
   @WxXmlAlias("ExternalUserID")
   @WxXmlCData
   protected String externalUserID;
@@ -347,6 +349,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The State.
    */
+  @ToString.Exclude
   @WxXmlAlias("State")
   @WxXmlCData
   protected String state;
@@ -623,6 +626,40 @@ public class WxCpTpXmlMessage implements Serializable {
    */
   @WxXmlAlias("ChatArchiveApi")
   private ChatArchiveApi chatArchiveApi;
+
+  /**
+   * 获客链接 ID.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("LinkId")
+  @WxXmlCData
+  private String linkId;
+
+  /**
+   * 获客额度过期时间戳.
+   */
+  @WxXmlAlias("ExpireTime")
+  private Long expireTime;
+
+  /**
+   * 即将过期的获客额度数.
+   */
+  @WxXmlAlias("ExpireQuotaNum")
+  private Integer expireQuotaNum;
+
+  /**
+   * 成员收到客户消息的次数.
+   */
+  @WxXmlAlias("ChatSeq")
+  private Integer chatSeq;
+
+  /**
+   * 成员收消息的会话信息凭据.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("ChatKey")
+  @WxXmlCData
+  private String chatKey;
 
   /**
    * The type Contact sync.

@@ -329,6 +329,16 @@ public class WxCpConsts {
      */
     public static final String friend_request = "friend_request";
 
+    /**
+     * 通过获客链接申请好友事件.
+     */
+    public static final String FRIEND_REQUEST = "friend_request";
+
+    /**
+     * 获客链接成员异常事件.
+     */
+    public static final String MEMBER_INTERCEPTED = "member_intercepted";
+
   }
 
   /**

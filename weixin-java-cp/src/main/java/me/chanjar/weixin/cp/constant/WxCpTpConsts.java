@@ -199,6 +199,16 @@ public class WxCpTpConsts {
      */
     public static final String ADVANCED_API_TRIAL_EXPIRED = "advanced_api_trial_expired";
 
+    /**
+     * 获客助手事件通知.
+     */
+    public static final String CUSTOMER_ACQUISITION = "customer_acquisition";
+
+    /**
+     * 客户可建联成员范围变动事件.
+     */
+    public static final String CUSTOMER_ACQUISITION_PERMIT_CHANGE = "customer_acquisition_permit_change";
+
   }
 
   /**

@@ -1,9 +1,11 @@
 package me.chanjar.weixin.cp.bean.message;
 
+import me.chanjar.weixin.cp.constant.WxCpConsts;
 import me.chanjar.weixin.cp.constant.WxCpTpConsts;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotNull;
 
 /**
@@ -353,5 +355,54 @@ public class WxCpTpXmlMessageTest {
     assertNotNull(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList());
     assertEquals(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList().getOpenKfIdList().size(), 2);
     assertEquals(kfAuthMsg.getExtraInfo().getAuthOpenKfIdList().getOpenKfIdList().get(0), "wk11111");
+  }
+
+  @Test
+  public void testCustomerAcquisitionCallbacksXml() {
+    String memberInterceptedXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>\n" +
+      "  <AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[customer_acquisition]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "  <ChangeType><![CDATA[member_intercepted]]></ChangeType>\n" +
+      "  <LinkId><![CDATA[SECRET_LINK_ID]]></LinkId>\n" +
+      "  <UserID><![CDATA[SECRET_USER_ID]]></UserID>\n" +
+      "</xml>";
+    WxCpTpXmlMessage interceptedMsg = WxCpTpXmlMessage.fromXml(memberInterceptedXml);
+    assertEquals(interceptedMsg.getInfoType(), WxCpTpConsts.InfoType.CUSTOMER_ACQUISITION);
+    assertEquals(interceptedMsg.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.MEMBER_INTERCEPTED);
+    assertEquals(interceptedMsg.getLinkId(), "SECRET_LINK_ID");
+    assertEquals(interceptedMsg.getUserID(), "SECRET_USER_ID");
+    assertFalse(interceptedMsg.toString().contains("SECRET_LINK_ID"));
+    assertFalse(interceptedMsg.toString().contains("SECRET_USER_ID"));
+
+    String msgFromCustomerXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>\n" +
+      "  <AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[customer_acquisition]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "  <ChangeType><![CDATA[message_from_customer]]></ChangeType>\n" +
+      "  <LinkId><![CDATA[SECRET_LINK_ID_2]]></LinkId>\n" +
+      "  <ChatSeq>3</ChatSeq>\n" +
+      "  <ChatKey><![CDATA[SECRET_CHAT_KEY]]></ChatKey>\n" +
+      "  <ExpireTime>1690819200</ExpireTime>\n" +
+      "  <ExpireQuotaNum>100</ExpireQuotaNum>\n" +
+      "</xml>";
+    WxCpTpXmlMessage custMsg = WxCpTpXmlMessage.fromXml(msgFromCustomerXml);
+    assertEquals(custMsg.getChangeType(), WxCpConsts.CustomerAcquisitionChangeType.MESSAGE_FROM_CUSTOMER);
+    assertEquals(custMsg.getChatSeq(), Integer.valueOf(3));
+    assertEquals(custMsg.getChatKey(), "SECRET_CHAT_KEY");
+    assertEquals(custMsg.getExpireTime(), Long.valueOf(1690819200L));
+    assertEquals(custMsg.getExpireQuotaNum(), Integer.valueOf(100));
+    assertFalse(custMsg.toString().contains("SECRET_CHAT_KEY"));
+
+    String permitChangeXml = "<xml>\n" +
+      "  <SuiteId><![CDATA[ww4asffe99e54c0f4c]]></SuiteId>\n" +
+      "  <AuthCorpId><![CDATA[wxf8b4f85f3a794e77]]></AuthCorpId>\n" +
+      "  <InfoType><![CDATA[customer_acquisition_permit_change]]></InfoType>\n" +
+      "  <TimeStamp>1403610513</TimeStamp>\n" +
+      "</xml>";
+    WxCpTpXmlMessage permitMsg = WxCpTpXmlMessage.fromXml(permitChangeXml);
+    assertEquals(permitMsg.getInfoType(), WxCpTpConsts.InfoType.CUSTOMER_ACQUISITION_PERMIT_CHANGE);
   }
 }
