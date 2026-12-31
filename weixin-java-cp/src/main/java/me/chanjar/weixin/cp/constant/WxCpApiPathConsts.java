@@ -147,6 +147,14 @@ public interface WxCpApiPathConsts {
      * The constant AGENT_GET_ADMIN_LIST.
      */
     String AGENT_GET_ADMIN_LIST = "/cgi-bin/agent/get_admin_list";
+    /**
+     * 设置历史已授权应用成员敏感信息迁移完成.
+     */
+    String SET_APP_MIGRATE_FLAG = "/cgi-bin/agent/set_app_migrate_flag";
+    /**
+     * 读取历史已授权应用成员敏感信息迁移状态.
+     */
+    String GET_APP_MIGRATE_FLAG = "/cgi-bin/agent/get_app_migrate_flag";
   }
 
   /**
@@ -1771,6 +1779,16 @@ public interface WxCpApiPathConsts {
      * 自建应用迁移成代开发应用.
      */
     String CLAIM_CUSTOMIZED_APP = "/cgi-bin/agent/claim_customized_app";
+
+    /**
+     * 设置历史已授权代开发应用成员敏感信息迁移完成.
+     */
+    String SET_APP_MIGRATE_FLAG = "/cgi-bin/agent/set_app_migrate_flag";
+
+    /**
+     * 读取历史已授权代开发应用成员敏感信息迁移状态.
+     */
+    String GET_APP_MIGRATE_FLAG = "/cgi-bin/agent/get_app_migrate_flag";
 
     /**
      * The constant CORPID_TO_OPENCORPID.

@@ -8,7 +8,9 @@ import me.chanjar.weixin.cp.api.ApiTestModule;
 import me.chanjar.weixin.cp.api.WxCpAgentService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpAgent;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.WxCpTpAdmin;
+import me.chanjar.weixin.cp.bean.WxCpTpAppMigrateFlagResp;
 import me.chanjar.weixin.cp.config.WxCpConfigStorage;
 import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
@@ -178,6 +180,44 @@ public class WxCpAgentServiceImplTest {
       assertEquals("zhangsan", adminList.getAdmin().get(0).getUserId());
       assertEquals("woAJ2GCAAAXtWyujaWJHDDGi0mACH71w", adminList.getAdmin().get(0).getOpenUserId());
       assertEquals(1, adminList.getAdmin().get(0).getAuthType().intValue());
+    }
+
+    /**
+     * 测试代开发应用成员敏感信息迁移标志设置与读取及敏感脱敏.
+     *
+     * @throws Exception 异常
+     */
+    @Test
+    public void testAppMigrateFlag() throws Exception {
+      assertThat(BaseWxCpServiceImpl.isSensitiveRequest(
+        "https://qyapi.weixin.qq.com/cgi-bin/agent/set_app_migrate_flag")).isTrue();
+      assertThat(BaseWxCpServiceImpl.isSensitiveRequest(
+        "https://qyapi.weixin.qq.com/cgi-bin/agent/get_app_migrate_flag")).isTrue();
+
+      final WxCpConfigStorage configStorage = new WxCpDefaultConfigImpl();
+      when(wxService.getWxCpConfigStorage()).thenReturn(configStorage);
+      when(wxService.getAgentService()).thenReturn(new WxCpAgentServiceImpl(wxService));
+
+      String setUrl = configStorage.getApiUrl(WxCpApiPathConsts.Agent.SET_APP_MIGRATE_FLAG);
+      String getUrl = configStorage.getApiUrl(WxCpApiPathConsts.Agent.GET_APP_MIGRATE_FLAG);
+
+      when(wxService.post(setUrl, "{\"app_migrate_type\":1}"))
+        .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+      when(wxService.post(getUrl, "{\"app_migrate_type\":1}"))
+        .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"app_migrate_flag\":1}");
+
+      WxCpAgentService wxAgentService = this.wxService.getAgentService();
+      WxCpBaseResp setResp = wxAgentService.setAppMigrateFlag(1);
+      assertThat(setResp.success()).isTrue();
+
+      WxCpTpAppMigrateFlagResp getResp = wxAgentService.getAppMigrateFlag(1);
+      assertThat(getResp.success()).isTrue();
+      assertEquals(getResp.getAppMigrateFlag(), Integer.valueOf(1));
+    }
+
+    @Test(expectedExceptions = IllegalArgumentException.class)
+    public void testRejectInvalidAppMigrateType() throws Exception {
+      new WxCpAgentServiceImpl(wxService).setAppMigrateFlag(0);
     }
 
   }

@@ -6,11 +6,13 @@ import me.chanjar.weixin.cp.api.WxCpExternalContactService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpExternalContactServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.WxCpTpAppMigrateFlagResp;
 import me.chanjar.weixin.cp.bean.WxCpTpChatIdConvertResult;
 import me.chanjar.weixin.cp.bean.external.contact.WxCpCheckFollowUserResult;
 import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 import me.chanjar.weixin.cp.config.impl.WxCpTpDefaultConfigImpl;
 import me.chanjar.weixin.cp.constant.WxCpApiPathConsts;
+import me.chanjar.weixin.cp.tp.service.WxCpTpCustomizedService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpIdConvertService;
 import me.chanjar.weixin.cp.tp.service.WxCpTpLicenseService;
 import org.mockito.Mockito;
@@ -26,6 +28,8 @@ import java.util.List;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.ExternalContact.CHECK_FOLLOW_USER;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.License.ACTIVE_ACCOUNT_BY_TYPE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.CLAIM_CUSTOMIZED_APP;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.GET_APP_MIGRATE_FLAG;
+import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.Tp.SET_APP_MIGRATE_FLAG;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 
@@ -38,6 +42,7 @@ public class WxCpTpCustomizedExtTest {
   private WxCpTpDefaultConfigImpl tpConfig;
   private WxCpTpLicenseService licenseService;
   private WxCpTpIdConvertService idConvertService;
+  private WxCpTpCustomizedService customizedService;
 
   private WxCpService cpService;
   private WxCpDefaultConfigImpl cpConfig;
@@ -53,6 +58,7 @@ public class WxCpTpCustomizedExtTest {
 
     licenseService = new WxCpTpLicenseServiceImpl(tpService);
     idConvertService = new WxCpTpIdConvertServiceImpl(tpService);
+    customizedService = new WxCpTpCustomizedServiceImpl(tpService);
 
     cpService = Mockito.mock(WxCpService.class);
     cpConfig = new WxCpDefaultConfigImpl();
@@ -156,5 +162,41 @@ public class WxCpTpCustomizedExtTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testRejectBlankTokensInClaimCustomizedApp() throws WxErrorException {
     tpService.claimCustomizedApp(" ", "suite_tok");
+  }
+
+  @Test
+  public void testAppMigrateFlagInTpCustomizedService() throws WxErrorException {
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/agent/set_app_migrate_flag"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest(
+      "https://qyapi.weixin.qq.com/cgi-bin/agent/get_app_migrate_flag"));
+
+    String setUrl = tpConfig.getApiUrl(SET_APP_MIGRATE_FLAG) + "?access_token=corp_tok";
+    String getUrl = tpConfig.getApiUrl(GET_APP_MIGRATE_FLAG) + "?access_token=corp_tok";
+
+    Mockito.doReturn("{\"errcode\":0,\"errmsg\":\"ok\"}")
+      .when(tpService).post(eq(setUrl), eq("{\"app_migrate_type\":1}"), eq(true));
+    Assert.assertTrue(customizedService.setAppMigrateFlag("ww1", 1).success());
+
+    Mockito.doReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"app_migrate_flag\":1}")
+      .when(tpService).post(eq(getUrl), eq("{\"app_migrate_type\":1}"), eq(true));
+    WxCpTpAppMigrateFlagResp flagResp = customizedService.getAppMigrateFlag("ww1", 1);
+    Assert.assertTrue(flagResp.success());
+    Assert.assertEquals(flagResp.getAppMigrateFlag(), Integer.valueOf(1));
+
+    Mockito.doThrow(new WxErrorException(WxError.builder().errorCode(40014).errorMsg("SECRET_TOKEN_ERR").build()))
+      .when(tpService).post(eq(getUrl), anyString(), eq(true));
+    try {
+      customizedService.getAppMigrateFlag("ww1", 1);
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 40014);
+      Assert.assertFalse(e.getMessage().contains("SECRET_TOKEN_ERR"));
+    }
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidAppMigrateTypeInTpCustomizedService() throws WxErrorException {
+    customizedService.setAppMigrateFlag("ww1", 0);
   }
 }

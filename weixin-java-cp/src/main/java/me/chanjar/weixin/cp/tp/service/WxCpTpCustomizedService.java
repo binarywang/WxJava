@@ -1,6 +1,8 @@
 package me.chanjar.weixin.cp.tp.service;
 
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
+import me.chanjar.weixin.cp.bean.WxCpTpAppMigrateFlagResp;
 import me.chanjar.weixin.cp.bean.WxCpTpCustomizedAppDetail;
 import me.chanjar.weixin.cp.bean.WxCpTpTemplateList;
 
@@ -37,5 +39,34 @@ public interface WxCpTpCustomizedService {
    * @throws WxErrorException 微信错误异常
    */
   WxCpTpCustomizedAppDetail getCustomizedAppDetail(String authCorpId, Integer agentId) throws WxErrorException;
+
+  /**
+   * 设置历史已授权代开发应用成员敏感信息迁移完成.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97104">代开发应用安全性升级</a>
+   *
+   * @param authCorpId     授权企业 corpid
+   * @param appMigrateType 应用升级或迁移完成的数据类型（1：成员敏感信息权限）
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp setAppMigrateFlag(String authCorpId, Integer appMigrateType) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置代开发应用迁移完成标志");
+  }
+
+  /**
+   * 读取历史已授权代开发应用成员敏感信息迁移状态.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/97104">代开发应用安全性升级</a>
+   *
+   * @param authCorpId     授权企业 corpid
+   * @param appMigrateType 应用升级或迁移完成的数据类型（1：成员敏感信息权限）
+   * @return 迁移状态结果（0：未迁移；1：迁移完成）
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpTpAppMigrateFlagResp getAppMigrateFlag(String authCorpId, Integer appMigrateType)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持读取代开发应用迁移状态");
+  }
 
 }

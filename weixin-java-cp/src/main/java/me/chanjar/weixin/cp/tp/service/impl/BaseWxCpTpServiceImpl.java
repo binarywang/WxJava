@@ -486,6 +486,8 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/agent/set_scope")
       || uri.contains("/cgi-bin/agent/get_permissions")
       || uri.contains("/cgi-bin/agent/claim_customized_app")
+      || uri.contains("/cgi-bin/agent/set_app_migrate_flag")
+      || uri.contains("/cgi-bin/agent/get_app_migrate_flag")
       || uri.contains("/cgi-bin/user/list_member_auth")
       || uri.contains("/cgi-bin/user/check_member_auth")
       || uri.contains("/cgi-bin/user/list_selected_ticket_user")

@@ -7,11 +7,14 @@ import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpAgentService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.bean.WxCpAgent;
+import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.WxCpTpAdmin;
+import me.chanjar.weixin.cp.bean.WxCpTpAppMigrateFlagResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.util.List;
@@ -81,6 +84,32 @@ public class WxCpAgentServiceImpl implements WxCpAgentService {
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.CP));
     }
     return WxCpTpAdmin.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpBaseResp setAppMigrateFlag(Integer appMigrateType) throws WxErrorException {
+    return WxCpBaseResp.fromJson(postAppMigrateFlag(SET_APP_MIGRATE_FLAG, appMigrateType));
+  }
+
+  @Override
+  public WxCpTpAppMigrateFlagResp getAppMigrateFlag(Integer appMigrateType) throws WxErrorException {
+    return WxCpTpAppMigrateFlagResp.fromJson(postAppMigrateFlag(GET_APP_MIGRATE_FLAG, appMigrateType));
+  }
+
+  private String postAppMigrateFlag(String path, Integer appMigrateType) throws WxErrorException {
+    if (appMigrateType == null || appMigrateType <= 0) {
+      throw new IllegalArgumentException("appMigrateType 必须为正整数");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("app_migrate_type", appMigrateType);
+    String url = this.mainService.getWxCpConfigStorage().getApiUrl(path);
+    try {
+      return this.mainService.post(url, jsonObject.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
 }
