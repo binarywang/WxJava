@@ -58,6 +58,25 @@ public interface WxCpSchoolUserService {
   WxCpBaseResp createStudent(@NonNull String studentUserId, @NonNull String name, @NonNull List<Integer> departments) throws WxErrorException;
 
   /**
+   * 创建学生（支持可选传入手机号和是否发起邀请）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92325">创建学生</a>
+   *
+   * @param studentUserId 学生UserID
+   * @param name          学生姓名
+   * @param departments   学生所在的班级id列表，不超过20个
+   * @param mobile        学生手机号，可为null
+   * @param toInvite      是否发起邀请，默认为true，可为null
+   * @return 接口返回结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp createStudent(@NonNull String studentUserId, @NonNull String name,
+                                     @NonNull List<Integer> departments, String mobile,
+                                     Boolean toInvite) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持带手机号与邀请开关参数的创建学生接口");
+  }
+
+  /**
    * 批量创建学生
    * 请求方式：POST（HTTPS）
    * 请求地址：https://qyapi.weixin.qq.com/cgi-bin/school/user/batch_create_student?access_token=ACCESS_TOKEN
@@ -117,6 +136,24 @@ public interface WxCpSchoolUserService {
    */
   WxCpBaseResp updateStudent(@NonNull String studentUserId, String newStudentUserId, String name,
                              List<Integer> departments) throws WxErrorException;
+
+  /**
+   * 更新学生（支持可选修改学生手机号）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92327">更新学生</a>
+   *
+   * @param studentUserId    学生UserID
+   * @param newStudentUserId 要变更的学生UserID，可为null
+   * @param name             学生姓名，可为null
+   * @param departments      学生所在的班级id列表，可为null
+   * @param mobile           学生手机号，可为null
+   * @return 接口返回结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp updateStudent(@NonNull String studentUserId, String newStudentUserId, String name,
+                                     List<Integer> departments, String mobile) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持带手机号参数的更新学生接口");
+  }
 
   /**
    * 创建家长

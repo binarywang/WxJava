@@ -50,14 +50,29 @@ public class WxCpSchoolUserServiceImpl implements WxCpSchoolUserService {
   @Override
   public WxCpBaseResp createStudent(@NonNull String studentUserId, @NonNull String name,
                                     @NonNull List<Integer> departments) throws WxErrorException {
+    return createStudent(studentUserId, name, departments, null, null);
+  }
+
+  @Override
+  public WxCpBaseResp createStudent(@NonNull String studentUserId, @NonNull String name,
+                                    @NonNull List<Integer> departments, String mobile,
+                                    Boolean toInvite) throws WxErrorException {
     requireNotBlank(studentUserId, "studentUserId");
     requireNotBlank(name, "name");
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("student_userid", studentUserId);
     jsonObject.addProperty("name", name);
+    if (StringUtils.isNotBlank(mobile)) {
+      jsonObject.addProperty("mobile", mobile);
+    }
+    if (toInvite != null) {
+      jsonObject.addProperty("to_invite", toInvite);
+    }
     JsonArray jsonArray = new JsonArray();
     for (Integer depart : departments) {
-      jsonArray.add(new JsonPrimitive(depart));
+      if (depart != null) {
+        jsonArray.add(new JsonPrimitive(depart));
+      }
     }
     jsonObject.add("department", jsonArray);
     String responseContent = postAndSanitize(CREATE_STUDENT, jsonObject.toString());
@@ -93,6 +108,12 @@ public class WxCpSchoolUserServiceImpl implements WxCpSchoolUserService {
   @Override
   public WxCpBaseResp updateStudent(@NonNull String studentUserId, String newStudentUserId, String name,
                                     List<Integer> departments) throws WxErrorException {
+    return updateStudent(studentUserId, newStudentUserId, name, departments, null);
+  }
+
+  @Override
+  public WxCpBaseResp updateStudent(@NonNull String studentUserId, String newStudentUserId, String name,
+                                    List<Integer> departments, String mobile) throws WxErrorException {
     requireNotBlank(studentUserId, "studentUserId");
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("student_userid", studentUserId);
@@ -102,10 +123,15 @@ public class WxCpSchoolUserServiceImpl implements WxCpSchoolUserService {
     if (StringUtils.isNotEmpty(name)) {
       jsonObject.addProperty("name", name);
     }
+    if (StringUtils.isNotBlank(mobile)) {
+      jsonObject.addProperty("mobile", mobile);
+    }
     if (departments != null && !departments.isEmpty()) {
       JsonArray jsonArray = new JsonArray();
       for (Integer depart : departments) {
-        jsonArray.add(new JsonPrimitive(depart));
+        if (depart != null) {
+          jsonArray.add(new JsonPrimitive(depart));
+        }
       }
       jsonObject.add("department", jsonArray);
     }

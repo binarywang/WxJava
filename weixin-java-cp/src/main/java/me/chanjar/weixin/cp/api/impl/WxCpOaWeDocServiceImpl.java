@@ -36,15 +36,33 @@ public class WxCpOaWeDocServiceImpl implements WxCpOaWeDocService {
   @Override
   public WxCpDocCreateData docCreate(@NonNull WxCpDocCreateRequest request) throws WxErrorException {
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_CREATE_DOC);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpDocCreateData.fromJson(responseContent);
+    try {
+      String responseContent = this.cpService.post(apiUrl, request.toJson());
+      return WxCpDocCreateData.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxCpBaseResp docRename(@NonNull WxCpDocRenameRequest request) throws WxErrorException {
+    if (StringUtils.isBlank(request.getNewName())) {
+      throw new IllegalArgumentException("newName不能为空");
+    }
+    if (StringUtils.isBlank(request.getDocId()) && StringUtils.isBlank(request.getFormId())) {
+      throw new IllegalArgumentException("docId和formId不能同时为空");
+    }
     String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(WEDOC_RENAME_DOC);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    try {
+      String responseContent = this.cpService.post(apiUrl, request.toJson());
+      return WxCpBaseResp.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

@@ -13,7 +13,10 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2022-07-01
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "students")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -29,10 +32,16 @@ public class WxCpBatchUpdateStudentRequest implements Serializable {
    */
   @Setter
   @Getter
+  @EqualsAndHashCode
+  @ToString(exclude = {"studentUserId", "newStudentUserId", "mobile", "name"})
   public static class Student implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("student_userid")
     private String studentUserId;
+
+    @SerializedName("mobile")
+    private String mobile;
 
     @SerializedName("new_student_userid")
     private String newStudentUserId;

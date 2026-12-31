@@ -11,7 +11,10 @@ import java.util.List;
 /**
  * 新建文档请求.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "adminUsers")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -32,7 +35,7 @@ public class WxCpDocCreateRequest implements Serializable {
   private String fatherId;
 
   /**
-   * 文档类型, 3:文档 4:表格
+   * 文档类型, 3:文档 4:表格 10:智能表格 11:智能文档
    */
   @SerializedName("doc_type")
   private Integer docType;

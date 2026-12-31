@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.school.user;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -15,7 +16,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "departments")
 public class WxCpDepartmentList extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625140879571L;
 
@@ -27,7 +31,10 @@ public class WxCpDepartmentList extends WxCpBaseResp implements Serializable {
    */
   @Setter
   @Getter
+  @EqualsAndHashCode
+  @ToString(exclude = "departmentAdmins")
   public static class Department implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("parentid")
     private Integer parentId;
 
@@ -87,7 +94,10 @@ public class WxCpDepartmentList extends WxCpBaseResp implements Serializable {
    */
   @Setter
   @Getter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class DepartmentAdmin implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("userid")
     private String userId;

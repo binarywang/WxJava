@@ -517,7 +517,27 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/corp/getopenapprovaldata")
       || uri.contains("/cgi-bin/externalcontact/")
       || uri.contains("/cgi-bin/health/")
-      || uri.contains("/cgi-bin/school/");
+      || uri.contains("/cgi-bin/school/")
+      || uri.contains("/cgi-bin/kf/")
+      || uri.contains("/cgi-bin/export/")
+      || uri.contains("/cgi-bin/batch/")
+      || uri.contains("/cgi-bin/appchat/")
+      || uri.contains("/cgi-bin/user/get")
+      || uri.contains("/cgi-bin/user/list")
+      || uri.contains("/cgi-bin/user/simplelist")
+      || uri.contains("/cgi-bin/user/delete")
+      || uri.contains("/cgi-bin/user/batchdelete")
+      || uri.contains("/cgi-bin/user/authsucc")
+      || uri.contains("/cgi-bin/user/convert_to_")
+      || uri.contains("/cgi-bin/auth/getuserinfo")
+      || uri.contains("/cgi-bin/tag/get")
+      || uri.contains("/cgi-bin/tag/addtagusers")
+      || uri.contains("/cgi-bin/tag/deltagusers")
+      || uri.contains("/cgi-bin/department/get")
+      || uri.contains("/cgi-bin/media/upload_by_url")
+      || uri.contains("/cgi-bin/media/get_upload_by_url_result")
+      || uri.contains("/cgi-bin/wedoc/create_doc")
+      || uri.contains("/cgi-bin/wedoc/rename_doc");
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {

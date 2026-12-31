@@ -13,7 +13,10 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2022-06-22
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "departmentAdmins")
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -53,7 +56,10 @@ public class WxCpUpdateDepartmentRequest implements Serializable {
    */
   @Setter
   @Getter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class DepartmentAdmin implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("userid")
     private String userId;

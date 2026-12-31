@@ -13,7 +13,10 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2022-06-20
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"parentUserId", "mobile", "children"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -38,10 +41,13 @@ public class WxCpCreateParentRequest implements Serializable {
    */
   @Setter
   @Getter
+  @EqualsAndHashCode
+  @ToString(exclude = "studentUserId")
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
   public static class Children implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("student_userid")
     private String studentUserId;
