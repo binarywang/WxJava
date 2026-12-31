@@ -36,40 +36,60 @@ public class WxCpOaOaScheduleServiceImpl implements WxCpOaScheduleService {
 
   @Override
   public String add(WxCpOaSchedule schedule, Integer agentId) throws WxErrorException {
+    if (schedule == null) {
+      throw new IllegalArgumentException("schedule 不能为空");
+    }
     Map<String, Serializable> param;
     if (agentId == null) {
       param = ImmutableMap.of("schedule", schedule);
     } else {
       param = ImmutableMap.of("schedule", schedule, "agentid", agentId);
     }
-
-    return this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_ADD),
-      WxCpGsonBuilder.create().toJson(param));
+    return postAndSanitize(SCHEDULE_ADD, WxCpGsonBuilder.create().toJson(param));
   }
 
   @Override
   public void update(WxCpOaSchedule schedule) throws WxErrorException {
-    this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_UPDATE),
-      WxCpGsonBuilder.create().toJson(ImmutableMap.of("schedule", schedule)));
+    if (schedule == null) {
+      throw new IllegalArgumentException("schedule 不能为空");
+    }
+    postAndSanitize(SCHEDULE_UPDATE, WxCpGsonBuilder.create().toJson(ImmutableMap.of("schedule", schedule)));
   }
 
   @Override
   public List<WxCpOaSchedule> getDetails(List<String> scheduleIds) throws WxErrorException {
-    final String response = this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_GET),
+    if (scheduleIds == null || scheduleIds.isEmpty() || scheduleIds.size() > 1000) {
+      throw new IllegalArgumentException("scheduleIds 不能为空且最多支持1000条");
+    }
+    final String response = postAndSanitize(SCHEDULE_GET,
       WxCpGsonBuilder.create().toJson(ImmutableMap.of("schedule_id_list", scheduleIds)));
-    return WxCpGsonBuilder.create().fromJson(GsonParser.parse(response).get("schedule_list"),
+    JsonObject root = GsonParser.parse(response);
+    if (root == null || root.get("schedule_list") == null || root.get("schedule_list").isJsonNull()
+      || !root.get("schedule_list").isJsonArray()) {
+      return java.util.Collections.emptyList();
+    }
+    return WxCpGsonBuilder.create().fromJson(root.get("schedule_list"),
       new TypeToken<List<WxCpOaSchedule>>() {
       }.getType());
   }
 
   @Override
   public void delete(String scheduleId) throws WxErrorException {
-    this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_DEL),
+    if (StringUtils.isBlank(scheduleId)) {
+      throw new IllegalArgumentException("scheduleId 不能为空");
+    }
+    postAndSanitize(SCHEDULE_DEL,
       WxCpGsonBuilder.create().toJson(ImmutableMap.of("schedule_id", scheduleId)));
   }
 
   @Override
   public List<WxCpOaSchedule> listByCalendar(String calId, Integer offset, Integer limit) throws WxErrorException {
+    if (StringUtils.isBlank(calId)) {
+      throw new IllegalArgumentException("calId 不能为空");
+    }
+    if (limit != null && (limit < 1 || limit > 1000)) {
+      throw new IllegalArgumentException("limit 取值范围为 1 ~ 1000");
+    }
     final Map<String, Object> param = new HashMap<>(3);
     param.put("cal_id", calId);
     if (offset != null) {
@@ -78,11 +98,25 @@ public class WxCpOaOaScheduleServiceImpl implements WxCpOaScheduleService {
     if (limit != null) {
       param.put("limit", limit);
     }
-    final String response = this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(SCHEDULE_LIST),
-      WxCpGsonBuilder.create().toJson(param));
-    return WxCpGsonBuilder.create().fromJson(GsonParser.parse(response).get("schedule_list"),
+    final String response = postAndSanitize(SCHEDULE_LIST, WxCpGsonBuilder.create().toJson(param));
+    JsonObject root = GsonParser.parse(response);
+    if (root == null || root.get("schedule_list") == null || root.get("schedule_list").isJsonNull()
+      || !root.get("schedule_list").isJsonArray()) {
+      return java.util.Collections.emptyList();
+    }
+    return WxCpGsonBuilder.create().fromJson(root.get("schedule_list"),
       new TypeToken<List<WxCpOaSchedule>>() {
       }.getType());
+  }
+
+  private String postAndSanitize(String path, String requestBody) throws WxErrorException {
+    try {
+      return this.cpService.post(this.cpService.getWxCpConfigStorage().getApiUrl(path), requestBody);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

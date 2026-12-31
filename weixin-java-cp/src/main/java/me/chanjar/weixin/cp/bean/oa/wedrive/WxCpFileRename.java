@@ -1,20 +1,24 @@
 package me.chanjar.weixin.cp.bean.oa.wedrive;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
 
 /**
- * 下载文件返回信息.
+ * 重命名文件返回信息.
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = "file")
 public class WxCpFileRename extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625142879581L;
 
@@ -26,6 +30,8 @@ public class WxCpFileRename extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"fileName", "createUserId", "updateUserId", "url"})
   public static class File implements Serializable {
     private static final long serialVersionUID = -4960239393895754598L;
 

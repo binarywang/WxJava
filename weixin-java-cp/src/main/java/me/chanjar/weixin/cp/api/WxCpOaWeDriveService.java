@@ -134,7 +134,8 @@ public interface WxCpOaWeDriveService {
 
   /**
    * 上传文件
-   * 该接口用于向微盘中的指定位置上传文件。
+   * 该接口用于向微盘中的指定位置上传文件（spaceid/fatherid 和 selected_ticket 必须填且仅填其中一组）。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97880">上传文件</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/file_upload?access_token=ACCESS_TOKEN">...</a>
@@ -147,7 +148,8 @@ public interface WxCpOaWeDriveService {
 
   /**
    * 下载文件
-   * 该接口用于下载文件，请求的userid需有下载权限。
+   * 该接口用于下载文件（fileid 和 selected_ticket 必须填且仅填其中一组参数）。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97881">下载文件</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: <a href="https://qyapi.weixin.qq.com/cgi-bin/wedrive/file_download?access_token=ACCESS_TOKEN">...</a>

@@ -8,7 +8,10 @@ import java.util.List;
 
 /**
  * 企业微信日程接口.
- * 官方文档：https://work.weixin.qq.com/api/doc/90000/90135/93648
+ * <p>官方文档：
+ * <a href="https://developer.work.weixin.qq.com/document/path/93648">创建日程</a>、
+ * <a href="https://developer.work.weixin.qq.com/document/path/97723">获取日历下的日程列表</a>、
+ * <a href="https://developer.work.weixin.qq.com/document/path/97724">获取日程详情</a>
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020 -12-25
  */

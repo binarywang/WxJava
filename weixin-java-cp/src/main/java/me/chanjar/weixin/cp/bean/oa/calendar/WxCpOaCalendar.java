@@ -4,8 +4,11 @@ import com.google.common.collect.ImmutableMap;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -18,13 +21,31 @@ import java.util.List;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020-09-20
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"organizer", "admins", "summary", "description", "shares", "publicRange"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
 public class WxCpOaCalendar implements Serializable, ToJson {
   private static final long serialVersionUID = -817988838579546989L;
+
+  /**
+   * 保留原 8 参构造重载，确保向后兼容.
+   */
+  public WxCpOaCalendar(String calId, String organizer, Integer readonly, Integer setAsDefault,
+                        String summary, String color, String description, List<ShareInfo> shares) {
+    this.calId = calId;
+    this.organizer = organizer;
+    this.readonly = readonly;
+    this.setAsDefault = setAsDefault;
+    this.summary = summary;
+    this.color = color;
+    this.description = description;
+    this.shares = shares;
+  }
 
   /**
    * 变量名：cal_id
@@ -41,6 +62,12 @@ public class WxCpOaCalendar implements Serializable, ToJson {
    */
   @SerializedName("organizer")
   private String organizer;
+
+  /**
+   * 日历的管理员userid列表，最多指定3人.
+   */
+  @SerializedName("admins")
+  private List<String> admins;
 
   /**
    * 变量名：readonly
@@ -83,6 +110,24 @@ public class WxCpOaCalendar implements Serializable, ToJson {
   private String description;
 
   /**
+   * 是否公共日历。0-否；1-是.
+   */
+  @SerializedName("is_public")
+  private Integer isPublic;
+
+  /**
+   * 公开范围。仅当是公共日历时有效.
+   */
+  @SerializedName("public_range")
+  private PublicRange publicRange;
+
+  /**
+   * 是否全员日历。0-否；1-是.
+   */
+  @SerializedName("is_corp_calendar")
+  private Integer isCorpCalendar;
+
+  /**
    * 变量名：shares
    * 是否必须：否
    * 描述：日历共享成员列表。最多2000人
@@ -91,12 +136,50 @@ public class WxCpOaCalendar implements Serializable, ToJson {
   private List<ShareInfo> shares;
 
   /**
+   * 公开范围.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userids", "partyids"})
+  @NoArgsConstructor
+  @AllArgsConstructor
+  @Accessors(chain = true)
+  public static class PublicRange implements Serializable {
+    private static final long serialVersionUID = -3192014476158301045L;
+
+    /**
+     * 公开的成员列表范围，最多指定1000个成员.
+     */
+    @SerializedName("userids")
+    private List<String> userids;
+
+    /**
+     * 公开的部门列表范围，最多指定100个部门.
+     */
+    @SerializedName("partyids")
+    private List<Long> partyids;
+  }
+
+  /**
    * The type Share info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userid")
+  @NoArgsConstructor
   @AllArgsConstructor
   public static class ShareInfo implements Serializable {
     private static final long serialVersionUID = -4882781114860754679L;
+
+    /**
+     * 保留原 2 参构造重载，确保向后兼容.
+     */
+    public ShareInfo(String userid, Integer readonly) {
+      this.userid = userid;
+      this.readonly = readonly;
+    }
 
     /**
      * 日历共享成员的id
@@ -108,6 +191,11 @@ public class WxCpOaCalendar implements Serializable, ToJson {
      * 0-否；1-是。默认为1，即只读
      */
     private Integer readonly;
+
+    /**
+     * 日历通知范围成员权限（不填则默认为「可查看」）：1-可查看；3-仅查看闲忙状态.
+     */
+    private Integer permission;
   }
 
   @Override

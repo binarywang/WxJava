@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.wedrive;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -15,7 +16,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = "spaceInfo")
 public class WxCpSpaceInfo extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321625142879581L;
 
@@ -27,6 +31,8 @@ public class WxCpSpaceInfo extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"spaceName", "authList"})
   public static class SpaceInfo implements Serializable {
     private static final long serialVersionUID = -4960239393895754598L;
 
@@ -38,6 +44,9 @@ public class WxCpSpaceInfo extends WxCpBaseResp implements Serializable {
 
     @SerializedName("auth_list")
     private AuthList authList;
+
+    @SerializedName("space_sub_type")
+    private Integer spaceSubType;
 
     /**
      * From json space info.
@@ -65,6 +74,8 @@ public class WxCpSpaceInfo extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"authInfo", "quitUserId"})
   public static class AuthList implements Serializable {
     private static final long serialVersionUID = -4960239393895754598L;
 
@@ -100,6 +111,8 @@ public class WxCpSpaceInfo extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class AuthInfo implements Serializable {
     private static final long serialVersionUID = -4960239393895754598L;
 

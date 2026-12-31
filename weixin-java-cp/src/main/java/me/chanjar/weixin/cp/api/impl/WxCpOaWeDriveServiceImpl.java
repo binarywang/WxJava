@@ -29,171 +29,227 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
 
   @Override
   public WxCpSpaceCreateData spaceCreate(@NonNull WxCpSpaceCreateRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_CREATE);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpSpaceCreateData.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceName())) {
+      throw new IllegalArgumentException("spaceName 不能为空");
+    }
+    return WxCpSpaceCreateData.fromJson(postAndSanitize(SPACE_CREATE, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp spaceRename(@NonNull WxCpSpaceRenameRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_RENAME);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceId()) || StringUtils.isBlank(request.getSpaceName())) {
+      throw new IllegalArgumentException("spaceId 和 spaceName 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(SPACE_RENAME, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp spaceDismiss(@NonNull String spaceId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_DISMISS);
+    if (StringUtils.isBlank(spaceId)) {
+      throw new IllegalArgumentException("spaceId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("spaceid", spaceId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpBaseResp.fromJson(responseContent);
+    return WxCpBaseResp.fromJson(postAndSanitize(SPACE_DISMISS, jsonObject.toString()));
   }
 
   @Override
   public WxCpSpaceInfo spaceInfo(@NonNull String spaceId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_INFO);
+    if (StringUtils.isBlank(spaceId)) {
+      throw new IllegalArgumentException("spaceId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("spaceid", spaceId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpSpaceInfo.fromJson(responseContent);
+    return WxCpSpaceInfo.fromJson(postAndSanitize(SPACE_INFO, jsonObject.toString()));
   }
 
   @Override
   public WxCpBaseResp spaceAclAdd(@NonNull WxCpSpaceAclAddRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_ACL_ADD);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceId())
+      || request.getAuthInfo() == null || request.getAuthInfo().isEmpty()) {
+      throw new IllegalArgumentException("spaceId 和 authInfo 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(SPACE_ACL_ADD, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp spaceAclDel(@NonNull WxCpSpaceAclDelRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_ACL_DEL);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceId())
+      || request.getAuthInfo() == null || request.getAuthInfo().isEmpty()) {
+      throw new IllegalArgumentException("spaceId 和 authInfo 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(SPACE_ACL_DEL, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp spaceSetting(@NonNull WxCpSpaceSettingRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_SETTING);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceId())) {
+      throw new IllegalArgumentException("spaceId 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(SPACE_SETTING, request.toJson()));
   }
 
   @Override
   public WxCpSpaceShare spaceShare(@NonNull String spaceId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(SPACE_SHARE);
+    if (StringUtils.isBlank(spaceId)) {
+      throw new IllegalArgumentException("spaceId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("spaceid", spaceId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpSpaceShare.fromJson(responseContent);
+    return WxCpSpaceShare.fromJson(postAndSanitize(SPACE_SHARE, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileList fileList(@NonNull WxCpFileListRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_LIST);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpFileList.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getSpaceId()) || StringUtils.isBlank(request.getFatherId())) {
+      throw new IllegalArgumentException("spaceId 和 fatherId 不能为空");
+    }
+    if (request.getLimit() != null && (request.getLimit() < 1 || request.getLimit() > 1000)) {
+      throw new IllegalArgumentException("limit 取值范围为 1 ~ 1000");
+    }
+    return WxCpFileList.fromJson(postAndSanitize(FILE_LIST, request.toJson()));
   }
 
   @Override
   public WxCpFileUpload fileUpload(@NonNull WxCpFileUploadRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_UPLOAD);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpFileUpload.fromJson(responseContent);
+    boolean hasSpace = StringUtils.isNotBlank(request.getSpaceId()) || StringUtils.isNotBlank(request.getFatherId());
+    boolean hasTicket = StringUtils.isNotBlank(request.getSelectedTicket());
+    if (hasSpace == hasTicket) {
+      throw new IllegalArgumentException("spaceId/fatherId 与 selectedTicket 必须填且仅填其中一组");
+    }
+    if (hasSpace && (StringUtils.isBlank(request.getSpaceId()) || StringUtils.isBlank(request.getFatherId()))) {
+      throw new IllegalArgumentException("使用空间上传时 spaceId 和 fatherId 均不能为空");
+    }
+    validateFileNameLength(request.getFileName(), "fileName");
+    if (StringUtils.isBlank(request.getFileBase64Content())) {
+      throw new IllegalArgumentException("fileBase64Content 不能为空");
+    }
+    return WxCpFileUpload.fromJson(postAndSanitize(FILE_UPLOAD, request.toJson()));
   }
 
   @Override
-  public WxCpFileDownload fileDownload(@NonNull String userId, @NonNull String fileId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_DOWNLOAD);
+  public WxCpFileDownload fileDownload(String fileId, String selectedTicket) throws WxErrorException {
+    boolean hasFileId = StringUtils.isNotBlank(fileId);
+    boolean hasTicket = StringUtils.isNotBlank(selectedTicket);
+    if (hasFileId == hasTicket) {
+      throw new IllegalArgumentException("fileId 和 selectedTicket 必须填且仅填其中一组");
+    }
     JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("userid", userId);
-    jsonObject.addProperty("fileid", fileId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpFileDownload.fromJson(responseContent);
+    if (hasFileId) {
+      jsonObject.addProperty("fileid", fileId);
+    } else {
+      jsonObject.addProperty("selected_ticket", selectedTicket);
+    }
+    return WxCpFileDownload.fromJson(postAndSanitize(FILE_DOWNLOAD, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileRename fileRename(@NonNull String fileId, @NonNull String newName) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_RENAME);
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("fileId 不能为空");
+    }
+    validateFileNameLength(newName, "newName");
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("fileid", fileId);
     jsonObject.addProperty("new_name", newName);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpFileRename.fromJson(responseContent);
+    return WxCpFileRename.fromJson(postAndSanitize(FILE_RENAME, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileCreate fileCreate(@NonNull String spaceId, @NonNull String fatherId,
                                    @NonNull Integer fileType, @NonNull String fileName) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_CREATE);
+    if (StringUtils.isBlank(spaceId) || StringUtils.isBlank(fatherId)) {
+      throw new IllegalArgumentException("spaceId 和 fatherId 不能为空");
+    }
+    validateFileNameLength(fileName, "fileName");
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("spaceid", spaceId);
     jsonObject.addProperty("fatherid", fatherId);
     jsonObject.addProperty("file_type", fileType);
     jsonObject.addProperty("file_name", fileName);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpFileCreate.fromJson(responseContent);
+    return WxCpFileCreate.fromJson(postAndSanitize(FILE_CREATE, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileMove fileMove(@NonNull WxCpFileMoveRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_MOVE);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpFileMove.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getFatherId()) || request.getFileId() == null || request.getFileId().length == 0) {
+      throw new IllegalArgumentException("fatherId 和 fileId 不能为空");
+    }
+    return WxCpFileMove.fromJson(postAndSanitize(FILE_MOVE, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp fileDelete(@NonNull List<String> fileIds) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_DELETE);
+    if (fileIds.isEmpty()) {
+      throw new IllegalArgumentException("fileIds 不能为空");
+    }
     WxCpFileDeleteRequest request = new WxCpFileDeleteRequest(fileIds);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_DELETE, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp fileAclAdd(@NonNull WxCpFileAclAddRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_ACL_ADD);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getFileId())
+      || request.getAuthInfo() == null || request.getAuthInfo().isEmpty()) {
+      throw new IllegalArgumentException("fileId 和 authInfo 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_ACL_ADD, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp fileAclDel(@NonNull WxCpFileAclDelRequest request) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_ACL_DEL);
-    String responseContent = this.cpService.post(apiUrl, request.toJson());
-    return WxCpBaseResp.fromJson(responseContent);
+    if (StringUtils.isBlank(request.getFileId())
+      || request.getAuthInfo() == null || request.getAuthInfo().isEmpty()) {
+      throw new IllegalArgumentException("fileId 和 authInfo 不能为空");
+    }
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_ACL_DEL, request.toJson()));
   }
 
   @Override
   public WxCpBaseResp fileSetting(@NonNull String fileId, @NonNull Integer authScope, Integer auth) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_SETTING);
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("fileId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("fileid", fileId);
     jsonObject.addProperty("auth_scope", authScope);
     if (auth != null) {
       jsonObject.addProperty("auth", auth);
     }
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpBaseResp.fromJson(responseContent);
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_SETTING, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileShare fileShare(@NonNull String fileId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_SHARE);
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("fileId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("fileid", fileId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpFileShare.fromJson(responseContent);
+    return WxCpFileShare.fromJson(postAndSanitize(FILE_SHARE, jsonObject.toString()));
   }
 
   @Override
   public WxCpFileInfo fileInfo(@NonNull String fileId) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(FILE_INFO);
+    if (StringUtils.isBlank(fileId)) {
+      throw new IllegalArgumentException("fileId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("fileid", fileId);
-    String responseContent = this.cpService.post(apiUrl, jsonObject.toString());
-    return WxCpFileInfo.fromJson(responseContent);
+    return WxCpFileInfo.fromJson(postAndSanitize(FILE_INFO, jsonObject.toString()));
+  }
+
+  private static void validateFileNameLength(String fileName, String fieldName) {
+    if (StringUtils.isBlank(fileName)) {
+      throw new IllegalArgumentException(fieldName + " 不能为空");
+    }
+    int weighted = 0;
+    for (int i = 0; i < fileName.length(); i++) {
+      weighted += (fileName.charAt(i) <= 0x7F) ? 1 : 2;
+      if (weighted > 255) {
+        throw new IllegalArgumentException(fieldName + " 长度不能超过 255 个字符（英文算1个，汉字算2个）");
+      }
+    }
   }
 
   private WxCpWeDriveVipResult changeVipUsers(String path, List<String> userIds) throws WxErrorException {
@@ -203,8 +259,7 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
     }
     JsonObject request = new JsonObject();
     request.add("userid_list", WxCpGsonBuilder.create().toJsonTree(userIds));
-    String url = cpService.getWxCpConfigStorage().getApiUrl(path);
-    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDriveVipResult.class);
+    return WxCpGsonBuilder.create().fromJson(postAndSanitize(path, request.toString()), WxCpWeDriveVipResult.class);
   }
 
   @Override
@@ -229,8 +284,7 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
       }
       request.addProperty("limit", limit);
     }
-    String url = cpService.getWxCpConfigStorage().getApiUrl(WEDRIVE_VIP_LIST);
-    return WxCpGsonBuilder.create().fromJson(cpService.post(url, request.toString()), WxCpWeDriveVipPage.class);
+    return WxCpGsonBuilder.create().fromJson(postAndSanitize(WEDRIVE_VIP_LIST, request.toString()), WxCpWeDriveVipPage.class);
   }
 
   @Override
@@ -262,8 +316,7 @@ public class WxCpOaWeDriveServiceImpl implements WxCpOaWeDriveService {
     JsonObject body = new JsonObject();
     body.addProperty("fileid", fileId);
     body.add("watermark", watermark);
-    String url = cpService.getWxCpConfigStorage().getApiUrl(FILE_SECURE_SETTING);
-    return WxCpBaseResp.fromJson(cpService.post(url, body.toString()));
+    return WxCpBaseResp.fromJson(postAndSanitize(FILE_SECURE_SETTING, body.toString()));
   }
 
   @Override

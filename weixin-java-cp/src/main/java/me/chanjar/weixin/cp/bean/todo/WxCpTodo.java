@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.todo;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -17,7 +20,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2026-08-11
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"content", "creator", "attendees"})
 @Accessors(chain = true)
 public class WxCpTodo implements Serializable, ToJson {
   private static final long serialVersionUID = -1L;
@@ -74,7 +80,10 @@ public class WxCpTodo implements Serializable, ToJson {
   /**
    * 待办参与人.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userid")
   @Accessors(chain = true)
   public static class Attendee implements Serializable {
     private static final long serialVersionUID = -1L;
@@ -96,7 +105,10 @@ public class WxCpTodo implements Serializable, ToJson {
   /**
    * 待办提醒.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @Accessors(chain = true)
   public static class Reminder implements Serializable {
     private static final long serialVersionUID = -1L;

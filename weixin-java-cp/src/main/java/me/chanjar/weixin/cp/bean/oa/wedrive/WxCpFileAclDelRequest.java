@@ -11,7 +11,10 @@ import java.util.List;
 /**
  * 删除指定人请求参数.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "authInfo"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -33,6 +36,8 @@ public class WxCpFileAclDelRequest implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class AuthInfo implements Serializable {
     private static final long serialVersionUID = -4960239393895754598L;
 

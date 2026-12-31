@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -14,7 +17,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020-12-25
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"organizer", "admins", "attendees", "summary", "description", "location"})
 @Accessors(chain = true)
 public class WxCpOaSchedule implements Serializable, ToJson {
   private static final long serialVersionUID = -6821274247372646346L;
@@ -102,7 +108,10 @@ public class WxCpOaSchedule implements Serializable, ToJson {
   /**
    * The type Attendee.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userid")
   @Accessors(chain = true)
   public static class Attendee implements Serializable {
     private static final long serialVersionUID = 5419000348428480645L;
@@ -117,17 +126,30 @@ public class WxCpOaSchedule implements Serializable, ToJson {
      * 0 - 未处理
      * 1 - 待定
      * 2 - 全部接受
-     * 3 - 仅接受一次
+     * 3 - 接受单次
      * 4 - 拒绝
+     * 5 - 接受本次及未来
+     * 6 - 待定单次
+     * 7 - 待定本次及未来
+     * 8 - 拒绝单次
+     * 9 - 拒绝本次及未来
      */
     @SerializedName("response_status")
     private Integer responseStatus;
+    /**
+     * 对该时间点日程做出的决策，配合 response_status 使用
+     */
+    @SerializedName("event_time")
+    private Long eventTime;
   }
 
   /**
    * The type Reminder.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @Accessors(chain = true)
   public static class Reminder implements Serializable {
     private static final long serialVersionUID = 5030527150838243356L;
@@ -220,7 +242,10 @@ public class WxCpOaSchedule implements Serializable, ToJson {
     @SerializedName("exclude_time_list")
     private List<ExcludeTime> excludeTimeList;
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
     @Accessors(chain = true)
     public static class ExcludeTime implements Serializable {
       private static final long serialVersionUID = 5030527150838243359L;
