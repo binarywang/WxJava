@@ -9,7 +9,7 @@ import java.io.Serializable;
  * add by 306932545@qq.com
  * 请求补差返回对象
  * <pre>
- *   https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter7_5_1.shtml
+ *   https://pay.weixin.qq.com/doc/v3/partner/4012477631
  * </pre>
  */
 @Data
@@ -122,5 +122,19 @@ public class SubsidiesCreateResult implements Serializable {
    */
   @SerializedName(value = "success_time")
   private String successTime;
+
+  /**
+   * <pre>
+   * 字段名：商户补差单号
+   * 变量名：out_subsidy_no
+   * 是否必填：否
+   * 类型：string
+   * 描述：
+   *  商户系统内部的补差单号，在商户系统内部唯一，同一补差单号多次请求等同一次。只能是数字、大小写字母_-|*@
+   * 示例值：P20150806125347
+   * </pre>
+   */
+  @SerializedName(value = "out_subsidy_no")
+  private String outSubsidyNo;
 
 }

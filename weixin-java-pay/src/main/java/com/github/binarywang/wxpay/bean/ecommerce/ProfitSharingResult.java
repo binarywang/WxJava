@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,10 +13,15 @@ import java.util.List;
 /**
  * 请求分账 结果响应
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012691594">平台收付通请求分账</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012477734">平台收付通查询分账结果</a>
  * @author f00lish
  * created on  2020/09/12
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"receivers"})
 @NoArgsConstructor
 public class ProfitSharingResult implements Serializable {
   private static final long serialVersionUID = 9026456165403642050L;
@@ -131,7 +139,10 @@ public class ProfitSharingResult implements Serializable {
   @SerializedName(value = "finish_description")
   private String finishDescription;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"receiverAccount"})
   @NoArgsConstructor
   public static class Receiver implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -210,6 +221,11 @@ public class ProfitSharingResult implements Serializable {
      *    ACCOUNT_ABNORMAL：分账接收账户异常
      *    NO_RELATION：分账关系已解除
      *    RECEIVER_HIGH_RISK：高风险接收方
+     *    RECEIVER_REAL_NAME_NOT_VERIFIED：接收方未实名
+     *    NO_AUTH：分账权限已解除
+     *    RECEIVER_RECEIPT_LIMIT：超出用户月收款限额
+     *    PAYER_ACCOUNT_ABNORMAL：分出方账户异常
+     *    INVALID_REQUEST：描述参数设置失败
      * 示例值：NO_RELATION
      * </pre>
      */

@@ -5,12 +5,13 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * add by 306932545@qq.com
  * 请求补差回退API-请求对象
  * <pre>
- *   https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter7_5_2.shtml
+ *   https://pay.weixin.qq.com/doc/v3/partner/4012477636
  * </pre>
  */
 @Data
@@ -102,4 +103,68 @@ public class SubsidiesReturnRequest implements Serializable {
    */
   @SerializedName(value = "refund_id")
   private String refundId;
+
+  /**
+   * <pre>
+   * 字段名：微信补差单号
+   * 变量名：subsidy_id
+   * 是否必填：否
+   * 类型：string（64）
+   * 描述：
+   *  微信补差单号，微信系统返回的唯一标识。
+   * 示例值：3008450740201411110007820472
+   * </pre>
+   */
+  @SerializedName(value = "subsidy_id")
+  private String subsidyId;
+
+  /**
+   * <pre>
+   * 字段名：回退出资账户及金额
+   * 变量名：from
+   * 是否必填：否
+   * 类型：array[object]
+   * 描述：
+   *  回退需要从指定账户出资时，传递此参数指定出资金额（币种的最小单位，只能为整数）。
+   *  当前仅支持从一个账户出资。
+   * </pre>
+   */
+  @SerializedName(value = "from")
+  private List<From> from;
+
+  /**
+   * 回退出资账户及金额.
+   */
+  @Data
+  @NoArgsConstructor
+  public static class From implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * <pre>
+     * 字段名：出资账户类型
+     * 变量名：account
+     * 是否必填：否
+     * 类型：string
+     * 描述：
+     *  可选取值：
+     *  AVAILABLE：可用余额
+     *  UNAVAILABLE：不可用余额
+     * </pre>
+     */
+    @SerializedName(value = "account")
+    private String account;
+
+    /**
+     * <pre>
+     * 字段名：出资金额
+     * 变量名：amount
+     * 是否必填：否
+     * 类型：integer
+     * 描述：对应账户出资金额，单位为分
+     * </pre>
+     */
+    @SerializedName(value = "amount")
+    private Integer amount;
+  }
 }

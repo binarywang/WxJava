@@ -7,6 +7,10 @@ import java.io.Serializable;
 
 
 /**
+ * 平台收付通分账回退结果.
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012477737">平台收付通请求分账回退</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012477740">平台收付通查询分账回退结果</a>
  * @author f00lish
  * created on  2020/09/14
  */
@@ -123,9 +127,9 @@ public class ReturnOrdersResult implements Serializable {
    * 类型：string（32）
    * 描述：
    *  如果请求返回为处理中，则商户可以通过调用回退结果查询接口获取请求的最终处理结果，枚举值：
-   *  PROCESSING：处理中
-   *  SUCCESS：已成功
-   *  FAIL：已失败
+   *  PROCESSING：处理中，非终态
+   *  SUCCESS：已成功，终态
+   *  FAILED：已失败，终态（历史文档曾使用 FAIL）
    *  注意：如果返回为处理中，请勿变更商户回退单号，使用相同的参数再次发起分账回退，否则会出现资金风险 在处理中状态的回退单如果5天没有成功，会因为超时被设置为已失败
    *  示例值：SUCCESS
    * </pre>
@@ -140,9 +144,10 @@ public class ReturnOrdersResult implements Serializable {
    * 是否必填：否
    * 类型：string（32）
    * 描述：
-   *  回退失败的原因，此字段仅回退结果为FAIL时存在，枚举值：
-   * ACCOUNT_ABNORMAL：分账接收方账户异常
-   * TIME_OUT_CLOSED:：超时关单
+   *  回退失败的原因，此字段仅回退结果为 FAILED 时存在，枚举值：
+   *  ACCOUNT_ABNORMAL：原分账接收方账户异常
+   *  TIME_OUT_CLOSED：超时关单
+   *  PAYER_ACCOUNT_ABNORMAL：原分账分出方账户异常
    *  示例值：TIME_OUT_CLOSED
    * </pre>
    */
@@ -163,5 +168,19 @@ public class ReturnOrdersResult implements Serializable {
    */
   @SerializedName(value = "finish_time")
   private String finishTime;
+
+  /**
+   * <pre>
+   * 字段名：微信订单号
+   * 变量名：transaction_id
+   * 是否必填：是
+   * 类型：string（32）
+   * 描述：
+   *  微信支付订单号
+   *  示例值：4208450740201411110007820472
+   * </pre>
+   */
+  @SerializedName(value = "transaction_id")
+  private String transactionId;
 
 }

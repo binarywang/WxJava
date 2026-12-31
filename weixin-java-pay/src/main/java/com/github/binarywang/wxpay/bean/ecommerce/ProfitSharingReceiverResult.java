@@ -1,12 +1,23 @@
 package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
-@Data
+/**
+ * 平台收付通添加/删除分账接收方结果.
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012477758">平台收付通添加分账接收方</a>
+ */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"account"})
 @NoArgsConstructor
 public class ProfitSharingReceiverResult implements Serializable {
 

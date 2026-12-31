@@ -184,37 +184,74 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ProfitSharingResult profitSharing(ProfitSharingRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求分账参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/orders", this.payService.getPayBaseUrl());
-    RsaCryptoUtil.encryptFields(request, this.payService.getConfig().getVerifier().getValidCertificate());
-    String response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    ProfitSharingRequest payload = GSON.fromJson(GSON.toJsonTree(request), ProfitSharingRequest.class);
+    boolean hasSensitiveName = false;
+    if (payload.getReceivers() != null) {
+      for (ProfitSharingRequest.Receiver receiver : payload.getReceivers()) {
+        if (receiver != null && StringUtils.isNotBlank(receiver.getReceiverName())) {
+          hasSensitiveName = true;
+          break;
+        }
+      }
+    }
+    if (hasSensitiveName) {
+      encryptSensitiveFields(payload);
+    }
+    String response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(response, ProfitSharingResult.class);
   }
 
   @Override
   public ProfitSharingResult queryProfitSharing(ProfitSharingQueryRequest request) throws WxPayException {
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getTransactionId(), request.getOutOrderNo())) {
+      throw new WxPayException("查询分账结果必填参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/orders?sub_mchid=%s&transaction_id=%s&out_order_no=%s",
-      this.payService.getPayBaseUrl(), request.getSubMchid(), request.getTransactionId(), request.getOutOrderNo());
+      this.payService.getPayBaseUrl(), encodePathSegment(request.getSubMchid()),
+      encodePathSegment(request.getTransactionId()), encodePathSegment(request.getOutOrderNo()));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, ProfitSharingResult.class);
   }
 
   @Override
   public ProfitSharingOrdersUnSplitAmountResult queryProfitSharingOrdersUnsplitAmount(ProfitSharingOrdersUnSplitAmountRequest request) throws WxPayException {
+    if (request == null || StringUtils.isBlank(request.getTransactionId())) {
+      throw new WxPayException("查询订单剩余待分金额transactionId不能为空");
+    }
+    validateRequiredId(request.getTransactionId(), "transactionId", 32);
     String url = String.format("%s/v3/ecommerce/profitsharing/orders/%s/amounts",
-      this.payService.getPayBaseUrl(), request.getTransactionId());
+      this.payService.getPayBaseUrl(), encodePathSegment(request.getTransactionId()));
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, ProfitSharingOrdersUnSplitAmountResult.class);
   }
 
   @Override
   public ProfitSharingReceiverResult addReceivers(ProfitSharingReceiverRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("添加分账接收方参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/receivers/add", this.payService.getPayBaseUrl());
-    String response = this.payService.postV3(url, GSON.toJson(request));
+    String response;
+    if (StringUtils.isNotBlank(request.getEncryptedName())) {
+      ProfitSharingReceiverRequest payload = GSON.fromJson(
+        GSON.toJsonTree(request), ProfitSharingReceiverRequest.class);
+      encryptSensitiveFields(payload);
+      response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
+    } else {
+      response = this.payService.postV3(url, GSON.toJson(request));
+    }
     return GSON.fromJson(response, ProfitSharingReceiverResult.class);
   }
 
   @Override
   public ProfitSharingReceiverResult deleteReceivers(ProfitSharingReceiverRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("删除分账接收方参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/receivers/delete", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ProfitSharingReceiverResult.class);
@@ -222,6 +259,9 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ReturnOrdersResult returnOrders(ReturnOrdersRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求分账回退参数不能为空");
+    }
     String url = String.format("%s/v3/ecommerce/profitsharing/returnorders", this.payService.getPayBaseUrl());
     String response = this.payService.postV3(url, GSON.toJson(request));
     return GSON.fromJson(response, ReturnOrdersResult.class);
@@ -229,17 +269,19 @@ public class EcommerceServiceImpl implements EcommerceService {
 
   @Override
   public ReturnOrdersResult queryReturnOrders(ReturnOrdersQueryRequest request) throws WxPayException {
-    String subMchid = request.getSubMchid();
-    String orderId = request.getOrderId();
-    String outOrderNo = request.getOutOrderNo();
-    String outReturnNo = request.getOutReturnNo();
-    String url = null;
-    if (StringUtils.isBlank(orderId)) {
+    if (request == null || StringUtils.isAnyBlank(request.getSubMchid(), request.getOutReturnNo())
+      || StringUtils.isAllBlank(request.getOrderId(), request.getOutOrderNo())) {
+      throw new WxPayException("查询分账回退结果必填参数不能为空");
+    }
+    String subMchid = encodePathSegment(request.getSubMchid());
+    String outReturnNo = encodePathSegment(request.getOutReturnNo());
+    String url;
+    if (StringUtils.isBlank(request.getOrderId())) {
       url = String.format("%s/v3/ecommerce/profitsharing/returnorders?sub_mchid=%s&out_order_no=%s&out_return_no=%s",
-        this.payService.getPayBaseUrl(), subMchid, outOrderNo, outReturnNo);
+        this.payService.getPayBaseUrl(), subMchid, encodePathSegment(request.getOutOrderNo()), outReturnNo);
     } else {
       url = String.format("%s/v3/ecommerce/profitsharing/returnorders?sub_mchid=%s&order_id=%s&out_return_no=%s",
-        this.payService.getPayBaseUrl(), subMchid, orderId, outReturnNo);
+        this.payService.getPayBaseUrl(), subMchid, encodePathSegment(request.getOrderId()), outReturnNo);
     }
     String response = this.payService.getV3(url);
     return GSON.fromJson(response, ReturnOrdersResult.class);

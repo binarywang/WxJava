@@ -2,8 +2,11 @@ package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,10 +17,15 @@ import java.util.List;
  *   文档地址：https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/ecommerce/profitsharing/chapter3_1.shtml
  * </pre>
  *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4012691594">平台收付通请求分账</a>
+ *
  * @author f00lish
  * created on  2020/09/12
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"receivers"})
 @NoArgsConstructor
 public class ProfitSharingRequest implements Serializable {
 
@@ -108,7 +116,10 @@ public class ProfitSharingRequest implements Serializable {
   @SerializedName(value = "finish")
   private Boolean finish;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"receiverAccount", "receiverName"})
   @NoArgsConstructor
   public static class Receiver implements Serializable {
 
