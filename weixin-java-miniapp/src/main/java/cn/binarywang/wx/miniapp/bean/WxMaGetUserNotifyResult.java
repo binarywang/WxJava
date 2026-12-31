@@ -1,8 +1,10 @@
 package cn.binarywang.wx.miniapp.bean;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -15,8 +17,10 @@ import java.io.Serializable;
  *
  * @author GitHub Copilot
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 public class WxMaGetUserNotifyResult extends WxMaBaseResponse {
   private static final long serialVersionUID = 1L;
 
@@ -29,7 +33,10 @@ public class WxMaGetUserNotifyResult extends WxMaBaseResponse {
   /**
    * 卡片状态详情.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"contentJson"})
   public static class NotifyInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 

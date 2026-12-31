@@ -199,29 +199,38 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
   @Override
   public String getPaidUnionId(String openid, String transactionId, String mchId, String outTradeNo)
       throws WxErrorException {
+    if (StringUtils.isBlank(openid)) {
+      throw new WxErrorException("openid不能为空");
+    }
     Map<String, String> params = new HashMap<>(8);
-    params.put("openid", openid);
+    params.put("openid", SensitiveRequestUtils.encodeQueryValue(openid));
 
     if (StringUtils.isNotEmpty(transactionId)) {
-      params.put("transaction_id", transactionId);
+      params.put("transaction_id", SensitiveRequestUtils.encodeQueryValue(transactionId));
     }
 
     if (StringUtils.isNotEmpty(mchId)) {
-      params.put("mch_id", mchId);
+      params.put("mch_id", SensitiveRequestUtils.encodeQueryValue(mchId));
     }
 
     if (StringUtils.isNotEmpty(outTradeNo)) {
-      params.put("out_trade_no", outTradeNo);
+      params.put("out_trade_no", SensitiveRequestUtils.encodeQueryValue(outTradeNo));
     }
 
-    String responseContent =
-        this.get(GET_PAID_UNION_ID_URL, Joiner.on("&").withKeyValueSeparator("=").join(params));
-    WxError error = WxError.fromJson(responseContent, WxType.MiniApp);
-    if (error.getErrorCode() != 0) {
-      throw new WxErrorException(error);
-    }
+    try {
+      String responseContent =
+          this.get(GET_PAID_UNION_ID_URL, Joiner.on("&").withKeyValueSeparator("=").join(params));
+      WxError error = WxError.fromJson(responseContent, WxType.MiniApp);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
 
-    return GsonParser.parse(responseContent).get("unionid").getAsString();
+      return GsonParser.parse(responseContent).get("unionid").getAsString();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

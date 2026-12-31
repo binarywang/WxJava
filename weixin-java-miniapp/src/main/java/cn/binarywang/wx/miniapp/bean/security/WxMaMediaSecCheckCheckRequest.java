@@ -2,15 +2,24 @@ package cn.binarywang.wx.miniapp.bean.security;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
+ * 多媒体内容安全识别请求（/wxa/media_check_async）.
+ * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/sec-center/sec-check/api_mediacheckasync.html">多媒体内容安全识别</a></p>
+ *
  * @author dingxw
  * created on  2021/11/18 20:27
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "mediaUrl"})
 @Builder
 public class WxMaMediaSecCheckCheckRequest implements Serializable {
 

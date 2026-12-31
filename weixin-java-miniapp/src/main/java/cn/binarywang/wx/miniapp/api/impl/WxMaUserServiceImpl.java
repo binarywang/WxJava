@@ -86,13 +86,19 @@ public class WxMaUserServiceImpl implements WxMaUserService {
     if (StringUtils.isNotBlank(openid)) {
       param.addProperty("openid", openid);
     }
-    String responseContent = this.service.post(GET_PHONE_NUMBER_URL, param.toString());
-    JsonObject response = GsonParser.parse(responseContent);
-    if (response.has(PHONE_INFO)) {
-      return WxMaGsonBuilder.create().fromJson(response.getAsJsonObject(PHONE_INFO),
-        WxMaPhoneNumberInfo.class);
+    try {
+      String responseContent = this.service.post(GET_PHONE_NUMBER_URL, param.toString());
+      JsonObject response = GsonParser.parse(responseContent);
+      if (response.has(PHONE_INFO)) {
+        return WxMaGsonBuilder.create().fromJson(response.getAsJsonObject(PHONE_INFO),
+          WxMaPhoneNumberInfo.class);
+      }
+      return null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
-    return null;
   }
 
   @Override

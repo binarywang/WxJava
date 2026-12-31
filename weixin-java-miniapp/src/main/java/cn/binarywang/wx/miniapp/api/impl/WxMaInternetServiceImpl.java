@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -38,28 +39,40 @@ public class WxMaInternetServiceImpl implements WxMaInternetService {
 
   @Override
   public WxMaInternetResponse getUserEncryptKey(String openid, String signature, String sigMethod) throws WxErrorException {
-    String url = WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY + "?openid=" + openid + "&signature=" + signature + "&sig_method=" + sigMethod;
+    String url = WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY
+      + "?openid=" + SensitiveRequestUtils.encodeQueryValue(openid)
+      + "&signature=" + SensitiveRequestUtils.encodeQueryValue(signature)
+      + "&sig_method=" + SensitiveRequestUtils.encodeQueryValue(sigMethod);
     return getWxMaInternetResponse(url);
   }
 
   @Override
   public WxMaInternetResponse getUserEncryptKey(String openid, String sessionKey) throws WxErrorException {
-    String signature = null;
+    String signature;
     try {
       signature = sha256("", sessionKey);
     } catch (Exception e) {
       throw new WxErrorException("签名错误");
     }
-    String url = WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY + "?sig_method=hmac_sha256&openid=" + openid + "&signature=" + signature;
+    String url = WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY
+      + "?sig_method=hmac_sha256"
+      + "&openid=" + SensitiveRequestUtils.encodeQueryValue(openid)
+      + "&signature=" + SensitiveRequestUtils.encodeQueryValue(signature);
     return getWxMaInternetResponse(url);
   }
 
   private WxMaInternetResponse getWxMaInternetResponse(String url) throws WxErrorException {
-    String responseContent = this.wxMaService.post(url, "");
-    WxMaInternetResponse response = WxMaGsonBuilder.create().fromJson(responseContent, WxMaInternetResponse.class);
-    if (response.getErrcode() != null && response.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    try {
+      String responseContent = this.wxMaService.post(url, "");
+      WxMaInternetResponse response = WxMaGsonBuilder.create().fromJson(responseContent, WxMaInternetResponse.class);
+      if (response != null && response.getErrcode() != null && response.getErrcode() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
-    return response;
   }
 }
