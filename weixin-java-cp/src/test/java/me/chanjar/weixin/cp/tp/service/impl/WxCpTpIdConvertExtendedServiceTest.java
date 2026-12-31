@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.tp.service.impl;
 
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.bean.WxCpTpConvertTmpExternalUserIdResult;
 import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
 import me.chanjar.weixin.cp.bean.WxCpTpUnionidToExternalUseridResult;
@@ -16,6 +17,7 @@ import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -118,5 +120,49 @@ public class WxCpTpIdConvertExtendedServiceTest {
       Assert.assertEquals(e.getError().getErrorCode(), 48002);
       Assert.assertFalse(e.getMessage().contains("SECRET_TICKET_ERR"));
     }
+  }
+
+  @Test
+  public void testFinishOpenidMigrationWithAgentId() throws WxErrorException {
+    Mockito.when(tpService.post(eq(providerUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION)),
+      eq("{\"corpid\":\"ww1\",\"agentid\":1000012,\"openid_type\":[1,3]}"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
+    Assert.assertTrue(idConvertService.finishOpenidMigration("ww1", 1000012, Arrays.asList(1, 3)).success());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidAgentIdInFinishOpenidMigration() throws WxErrorException {
+    idConvertService.finishOpenidMigration("ww1", 0, Collections.singletonList(1));
+  }
+
+  @Test
+  public void testConvertTmpExternalUserIdDeserializationAndRedaction() throws WxErrorException {
+    String url = configStorage.getApiUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID
+      + "?access_token=corp_tok");
+    Mockito.when(tpService.post(eq(url),
+      eq("{\"business_type\":3,\"user_type\":1,\"tmp_external_userid_list\":[\"SECRET_TMP_1\",\"SECRET_TMP_BAD\"]}")))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\","
+        + "\"results\":[{\"tmp_external_userid\":\"SECRET_TMP_1\",\"external_userid\":\"SECRET_EXT_1\","
+        + "\"corpid\":\"SECRET_CORP_1\",\"userid\":\"SECRET_USER_1\"}],"
+        + "\"invalid_tmp_external_userid_list\":[\"SECRET_TMP_BAD\"]}");
+
+    WxCpTpConvertTmpExternalUserIdResult res = idConvertService.convertTmpExternalUserId(
+      "ww1", 3, 1, "SECRET_TMP_1", "SECRET_TMP_BAD");
+    Assert.assertEquals(res.getResults().size(), 1);
+    Assert.assertEquals(res.getResults().get(0).getTmpExternalUserId(), "SECRET_TMP_1");
+    Assert.assertEquals(res.getResults().get(0).getExternalUserId(), "SECRET_EXT_1");
+    Assert.assertEquals(res.getResults().get(0).getCorpId(), "SECRET_CORP_1");
+    Assert.assertEquals(res.getResults().get(0).getUserId(), "SECRET_USER_1");
+    Assert.assertEquals(res.getInvalidTmpExternalUserIdList(), Collections.singletonList("SECRET_TMP_BAD"));
+
+    String outerStr = res.toString();
+    String itemStr = res.getResults().get(0).toString();
+    Assert.assertFalse(outerStr.contains("SECRET_TMP_1"));
+    Assert.assertFalse(outerStr.contains("SECRET_EXT_1"));
+    Assert.assertFalse(outerStr.contains("SECRET_TMP_BAD"));
+    Assert.assertFalse(itemStr.contains("SECRET_TMP_1"));
+    Assert.assertFalse(itemStr.contains("SECRET_EXT_1"));
+    Assert.assertFalse(itemStr.contains("SECRET_CORP_1"));
+    Assert.assertFalse(itemStr.contains("SECRET_USER_1"));
   }
 }

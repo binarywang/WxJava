@@ -180,11 +180,23 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
 
   @Override
   public WxCpBaseResp finishOpenidMigration(String corpId, List<Integer> openidTypes) throws WxErrorException {
+    return finishOpenidMigration(corpId, null, openidTypes);
+  }
+
+  @Override
+  public WxCpBaseResp finishOpenidMigration(String corpId, Integer agentId, List<Integer> openidTypes)
+    throws WxErrorException {
     if (StringUtils.isBlank(corpId) || openidTypes == null || openidTypes.isEmpty()) {
       throw new IllegalArgumentException("corpId 和 openidTypes 不能为空");
     }
+    if (agentId != null && agentId <= 0) {
+      throw new IllegalArgumentException("agentId 必须为正整数");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("corpid", corpId);
+    if (agentId != null) {
+      json.addProperty("agentid", agentId);
+    }
     JsonArray array = new JsonArray();
     for (Integer type : openidTypes) {
       if (type != null) {
@@ -195,9 +207,11 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
       throw new IllegalArgumentException("openidTypes 不能为空");
     }
     json.add("openid_type", array);
-    String responseContent = mainService.post(buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION),
-      json.toString(), true);
-    return WxCpBaseResp.fromJson(responseContent);
+    String url = buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION);
+    return executeSensitive(() -> {
+      String responseContent = mainService.post(url, json.toString(), true);
+      return WxCpBaseResp.fromJson(responseContent);
+    });
   }
 
   @Override

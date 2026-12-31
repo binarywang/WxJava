@@ -58,10 +58,12 @@ public interface WxCpTpIdConvertService {
   WxCpTpOpenKfIdConvertResult ConvertOpenKfId(String corpId, String... openKfIdList) throws WxErrorException;
 
   /**
-   * 将应用获取的外部用户临时idtmp_external_userid，转换为external_userid
+   * 将应用获取的外部用户临时id tmp_external_userid，转换为 external_userid.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/98741">tmp_external_userid的转换</a>
    *
    * @param corpId                企业微信Id
-   * @param businessType          业务类型。1-会议 2-收集表
+   * @param businessType          业务类型。1-会议 2-收集表 3-智能表
    * @param userType              转换的目标用户类型。1-客户 2-企业互联 3-上下游 4-互联企业（圈子）
    * @param tmpExternalUserIdList 外部用户临时id，最多不超过100个
    * @return 转换成功的结果列表
@@ -127,16 +129,32 @@ public interface WxCpTpIdConvertService {
   }
 
   /**
-   * ID 迁移完成状态的设置
+   * ID 迁移完成状态的设置（适用于第三方应用全量升级，不指定代开发 agentId）.
    * <p>
-   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99375">ID迁移完成状态的设置</a>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99378">ID迁移完成状态的设置</a>
    *
    * @param corpId      授权企业corpid
-   * @param openidTypes id类型列表：1-userid与corpid; 3-external_userid
+   * @param openidTypes id类型列表：1-userid与corpid; 3-external_userid、external_tagid、kfid和msgid
    * @return 设置结果
    * @throws WxErrorException 微信错误异常
    */
   default WxCpBaseResp finishOpenidMigration(String corpId, List<Integer> openidTypes) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置 ID 迁移完成状态");
+  }
+
+  /**
+   * ID 迁移完成状态的设置（支持代开发应用按 agentId 维度设置迁移完成）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/99378">ID迁移完成状态的设置</a>
+   *
+   * @param corpId      授权企业corpid
+   * @param agentId     企业代开发应用id（仅代开发应用需传入；为 null 时更新该企业下同服务商所有第三方应用对应状态）
+   * @param openidTypes id类型列表：1-userid与corpid; 3-external_userid、external_tagid、kfid和msgid
+   * @return 设置结果
+   * @throws WxErrorException 微信错误异常
+   */
+  default WxCpBaseResp finishOpenidMigration(String corpId, Integer agentId, List<Integer> openidTypes)
+    throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持设置 ID 迁移完成状态");
   }
 
