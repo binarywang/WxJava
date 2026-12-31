@@ -200,12 +200,10 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
     }
     JsonArray array = new JsonArray();
     for (Integer type : openidTypes) {
-      if (type != null) {
-        array.add(new JsonPrimitive(type));
+      if (type == null || type <= 0) {
+        throw new IllegalArgumentException("openidTypes 不能包含空值或非正整数");
       }
-    }
-    if (array.size() == 0) {
-      throw new IllegalArgumentException("openidTypes 不能为空");
+      array.add(new JsonPrimitive(type));
     }
     json.add("openid_type", array);
     String url = buildProviderUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION);

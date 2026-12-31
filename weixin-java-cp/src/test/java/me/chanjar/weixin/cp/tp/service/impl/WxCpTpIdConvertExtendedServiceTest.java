@@ -136,6 +136,41 @@ public class WxCpTpIdConvertExtendedServiceTest {
     idConvertService.finishOpenidMigration("ww1", 0, Collections.singletonList(1));
   }
 
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectNullElementInFinishOpenidMigration() throws WxErrorException {
+    idConvertService.finishOpenidMigration("ww1", 1000012, Arrays.asList(1, null));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectNonPositiveElementInFinishOpenidMigration() throws WxErrorException {
+    idConvertService.finishOpenidMigration("ww1", 1000012, Collections.singletonList(0));
+  }
+
+  @Test
+  public void testSanitizeExceptionInFinishOpenidMigrationAndGetNewExternalUserId() throws WxErrorException {
+    Mockito.when(tpService.post(eq(providerUrl(WxCpApiPathConsts.IdConvert.FINISH_OPENID_MIGRATION)),
+      anyString(), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(40014).errorMsg("SECRET_MIGRATE_ERR").build()));
+    try {
+      idConvertService.finishOpenidMigration("ww1", 1000012, Collections.singletonList(1));
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 40014);
+      Assert.assertFalse(e.getMessage().contains("SECRET_MIGRATE_ERR"));
+    }
+
+    String newExtUrl = corpUrl(WxCpApiPathConsts.IdConvert.GET_NEW_EXTERNAL_USERID);
+    Mockito.when(tpService.post(eq(newExtUrl), anyString(), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(48002).errorMsg("SECRET_NEW_EXT_ERR").build()));
+    try {
+      idConvertService.getNewExternalUserId("ww1", "OLD_1");
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 48002);
+      Assert.assertFalse(e.getMessage().contains("SECRET_NEW_EXT_ERR"));
+    }
+  }
+
   @Test
   public void testConvertTmpExternalUserIdDeserializationAndRedaction() throws WxErrorException {
     String url = configStorage.getApiUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID
