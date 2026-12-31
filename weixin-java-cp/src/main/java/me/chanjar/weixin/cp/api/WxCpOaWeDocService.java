@@ -45,7 +45,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 删除文档/收集表
-   * 该接口用于删除指定文档/收集表。
+   * 该接口用于删除指定文档、表格、智能表格及收集表（docid、formid只能填其中一个）。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97735">删除文档</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/del_doc?access_token=ACCESS_TOKEN
@@ -59,7 +60,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 获取文档基础信息
-   * 该接口用于获取指定文档的基础信息。
+   * 该接口用于获取指定文档、表格、智能表格及收集表的基础信息。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97734">获取文档基础信息</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/get_doc_base_info?access_token=ACCESS_TOKEN
@@ -72,7 +74,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 分享文档
-   * 该接口用于获取文档的分享链接。
+   * 该接口用于获取文档、表格、智能表格及收集表的分享链接。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97733">分享文档</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/doc_share?access_token=ACCESS_TOKEN
@@ -86,6 +89,7 @@ public interface WxCpOaWeDocService {
   /**
    * 分享文档/收集表
    * 该接口用于获取文档或收集表的分享链接。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97733">分享文档</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/doc_share?access_token=ACCESS_TOKEN
@@ -98,7 +102,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 获取文档权限信息
-   * 该接口用于获取文档、表格、智能表格的查看规则、文档通知范围及权限、安全设置信息。
+   * 该接口用于获取文档、智能文档、表格、智能表格的查看规则、文档通知范围及权限、安全设置信息。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97461">获取文档权限信息</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/doc_get_auth?access_token=ACCESS_TOKEN
@@ -111,7 +116,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 修改文档查看规则
-   * 该接口用于修改文档、表格、智能表格查看规则。
+   * 该接口用于修改文档、智能文档、表格、智能表格查看规则。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97778">修改文档加入规则</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/mod_doc_join_rule?access_token=ACCESS_TOKEN
@@ -124,7 +130,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 修改文档通知范围及权限
-   * 该接口用于修改文档、表格、智能表格通知范围列表。
+   * 该接口用于修改文档、智能文档、表格、智能表格成员及权限。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97781">修改文档成员与权限</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/mod_doc_member?access_token=ACCESS_TOKEN
@@ -137,7 +144,8 @@ public interface WxCpOaWeDocService {
 
   /**
    * 修改文档安全设置
-   * 该接口用于修改文档、表格、智能表格的安全设置。
+   * 该接口用于修改文档、智能文档、表格、智能表格的安全设置。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97782">修改文档安全设置</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/mod_doc_safty_setting?access_token=ACCESS_TOKEN
@@ -169,6 +177,7 @@ public interface WxCpOaWeDocService {
   /**
    * 编辑表格内容
    * 该接口可以对一个在线表格批量执行多个更新操作
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101168">编辑表格内容</a></p>
    * <p>
    * 注意：
    * 1.批量更新请求中的各个操作会逐个按顺序执行，直到全部执行完成则请求返回，或者其中一个操作报错则不再继续执行后续的操作
@@ -187,19 +196,22 @@ public interface WxCpOaWeDocService {
   /**
    * 获取表格行列信息
    * 该接口用于获取在线表格的工作表、行数、列数等。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97711">获取表格行列信息</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/spreadsheet/get_sheet_properties?access_token=ACCESS_TOKEN
    *
    * @param docId 	在线表格的docid
    * @return 返回表格行列信息
-   * @throws WxErrorException
+   * @throws WxErrorException the wx error exception
    */
   WxCpDocSheetProperties getSheetProperties(@NonNull String docId) throws WxErrorException;
 
 
   /**
+   * 获取表格数据
    * 本接口用于获取指定范围内的在线表格信息，单次查询的范围大小需满足以下限制：
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97661">获取表格数据</a></p>
    * <p>
    * 查询范围行数 <=1000
    * 查询范围列数 <=200
@@ -210,7 +222,7 @@ public interface WxCpOaWeDocService {
    *
    * @param request 获取指定范围内的在线表格信息请求参数
    * @return 返回指定范围内的在线表格信息
-   * @throws WxErrorException
+   * @throws WxErrorException the wx error exception
    */
   WxCpDocSheetData getSheetRangeData(@NonNull WxCpDocSheetGetDataRequest request) throws WxErrorException;
 
@@ -319,7 +331,8 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetModifyAuth(@NonNull WxCpDocSmartSheetModifyAuthRequest request) throws WxErrorException;
 
   /**
-   * 获取智能表格工作表信息.
+   * 查询智能表格子表信息.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101154">查询子表</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格工作表信息
@@ -328,7 +341,8 @@ public interface WxCpOaWeDocService {
   WxCpDocSmartSheetResult smartSheetGetSheet(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 新增智能表格工作表.
+   * 添加智能表格子表.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99896">添加子表</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格工作表信息
@@ -337,7 +351,8 @@ public interface WxCpOaWeDocService {
   WxCpDocSmartSheetResult smartSheetAddSheet(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 删除智能表格工作表.
+   * 删除智能表格子表.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99899">删除子表</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -346,7 +361,8 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetDeleteSheet(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 更新智能表格工作表.
+   * 更新智能表格子表.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99898">更新子表</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -355,7 +371,8 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetUpdateSheet(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 获取智能表格视图.
+   * 查询智能表格视图.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101155">查询视图</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格视图
@@ -364,7 +381,8 @@ public interface WxCpOaWeDocService {
   WxCpDocSmartSheetResult smartSheetGetViews(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 新增智能表格视图.
+   * 添加智能表格视图.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99900">添加视图</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格视图
@@ -374,6 +392,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 删除智能表格视图.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99901">删除视图</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -383,6 +402,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 更新智能表格视图.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99902">更新视图</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -391,7 +411,8 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetUpdateView(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 获取智能表格字段.
+   * 查询智能表格字段.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101157">查询字段</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格字段
@@ -400,7 +421,8 @@ public interface WxCpOaWeDocService {
   WxCpDocSmartSheetResult smartSheetGetFields(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 新增智能表格字段.
+   * 添加智能表格字段.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99904">添加字段</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格字段
@@ -410,6 +432,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 删除智能表格字段.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99905">删除字段</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -419,6 +442,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 更新智能表格字段.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99906">更新字段</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -427,7 +451,8 @@ public interface WxCpOaWeDocService {
   WxCpBaseResp smartSheetUpdateFields(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 获取智能表格记录.
+   * 查询智能表格记录.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/101158">查询记录</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格记录
@@ -436,7 +461,8 @@ public interface WxCpOaWeDocService {
   WxCpDocSmartSheetResult smartSheetGetRecords(@NonNull WxCpDocSmartSheetRequest request) throws WxErrorException;
 
   /**
-   * 新增智能表格记录.
+   * 添加智能表格记录.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99907">添加记录</a></p>
    *
    * @param request 智能表格请求
    * @return 智能表格记录
@@ -446,6 +472,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 删除智能表格记录.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99908">删除记录</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -455,6 +482,7 @@ public interface WxCpOaWeDocService {
 
   /**
    * 更新智能表格记录.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/99909">更新记录</a></p>
    *
    * @param request 智能表格请求
    * @return wx cp base resp
@@ -604,6 +632,7 @@ public interface WxCpOaWeDocService {
   /**
    * 获取收集表信息
    * 该接口用于读取收集表的信息。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97817">获取收集表信息</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/get_form_info?access_token=ACCESS_TOKEN
@@ -617,6 +646,7 @@ public interface WxCpOaWeDocService {
   /**
    * 获取收集表统计信息
    * 该接口用于获取收集表的统计信息、已回答成员列表和未回答成员列表。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97818">收集表的统计信息查询</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/get_form_statistic?access_token=ACCESS_TOKEN
@@ -643,6 +673,7 @@ public interface WxCpOaWeDocService {
   /**
    * 获取收集表答案
    * 该接口用于读取收集表的答案。
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/97819">读取收集表答案</a></p>
    * <p>
    * 请求方式：POST（HTTPS）
    * 请求地址: https://qyapi.weixin.qq.com/cgi-bin/wedoc/get_form_answer?access_token=ACCESS_TOKEN

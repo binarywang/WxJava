@@ -1,20 +1,24 @@
 package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
 
 /**
- * 获取空间信息.
+ * 获取文档基础信息.
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = "docBaseInfo")
 public class WxCpDocInfo extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -5028321623142879581L;
 
@@ -26,6 +30,8 @@ public class WxCpDocInfo extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "docName")
   public static class DocInfo implements Serializable {
     private static final long serialVersionUID = -4860239393895754598L;
 
@@ -54,7 +60,7 @@ public class WxCpDocInfo extends WxCpBaseResp implements Serializable {
     private Long modifyTime;
 
     /**
-     * 3: 文档 4: 表格
+     * 3: 文档 4: 表格 10:智能表格
      */
     @SerializedName("doc_type")
     private Integer docType;

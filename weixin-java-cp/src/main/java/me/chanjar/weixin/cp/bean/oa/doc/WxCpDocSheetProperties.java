@@ -5,9 +5,10 @@ import java.util.List;
 
 import com.google.gson.annotations.SerializedName;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -17,7 +18,10 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
  * @author zhongying
  * @since 2026-01-07
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = "properties")
 public class WxCpDocSheetProperties extends WxCpBaseResp implements Serializable {
     private static final long serialVersionUID = 666707252457243065L;
 

@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -13,7 +14,10 @@ import java.util.List;
 /**
  * 收集表答案.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = "answer")
 public class WxCpFormAnswer extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -7318002552753089240L;
 
@@ -39,6 +43,8 @@ public class WxCpFormAnswer extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userName", "reply", "tmpExternalUserId", "userId"})
   public static class AnswerItem implements Serializable {
     private static final long serialVersionUID = -832821755226678178L;
 
@@ -78,6 +84,8 @@ public class WxCpFormAnswer extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"textReply", "optionExtendReply", "fileExtendReply", "memberReply"})
   public static class ReplyItem implements Serializable {
     private static final long serialVersionUID = 445782840175634399L;
 
@@ -159,6 +167,8 @@ public class WxCpFormAnswer extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class MemberItem implements Serializable {
     private static final long serialVersionUID = -4863584961865113255L;
 

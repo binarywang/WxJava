@@ -5,9 +5,10 @@ import java.util.List;
 
 import com.google.gson.annotations.SerializedName;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -17,24 +18,50 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
  * @author zhongying
  * @since 2026-01-07
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = {"gridData", "data"})
 public class WxCpDocSheetData extends WxCpBaseResp implements Serializable {
     private static final long serialVersionUID = 498054945993671723L;
 
     /**
-     * 返回data
+     * 返回data（官方结构 data.result）
+     */
+    @SerializedName("data")
+    private Data data;
+
+    /**
+     * 返回grid_data（兼容字段）
      */
     @SerializedName("grid_data")
     private GridData gridData;
 
     /**
      * From json sheet data.
+     * 同时兼容官方 {@code data.result} 结构与历史 {@code grid_data} 字段。
      *
      * @param json the json
      * @return the sheet data
      */
     public static WxCpDocSheetData fromJson(String json) {
-        return WxCpGsonBuilder.create().fromJson(json, WxCpDocSheetData.class);
+        WxCpDocSheetData resp = WxCpGsonBuilder.create().fromJson(json, WxCpDocSheetData.class);
+        if (resp != null && resp.gridData == null && resp.data != null && resp.data.getResult() != null) {
+            resp.gridData = resp.data.getResult();
+        }
+        return resp;
+    }
+
+    /**
+     * 获取有效表格数据，优先返回 {@code gridData}，否则回退 {@code data.result}。
+     *
+     * @return 表格数据（可能为 null）
+     */
+    public GridData getEffectiveGridData() {
+        if (this.gridData != null) {
+            return this.gridData;
+        }
+        return this.data != null ? this.data.getResult() : null;
     }
 
     /**
@@ -45,6 +72,20 @@ public class WxCpDocSheetData extends WxCpBaseResp implements Serializable {
     @Override
     public String toJson() {
         return WxCpGsonBuilder.create().toJson(this);
+    }
+
+    /**
+     * 官方响应 data 包装结构
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "result")
+    public static class Data implements Serializable {
+        private static final long serialVersionUID = 498054945993671724L;
+
+        @SerializedName("result")
+        private GridData result;
     }
 
     /**

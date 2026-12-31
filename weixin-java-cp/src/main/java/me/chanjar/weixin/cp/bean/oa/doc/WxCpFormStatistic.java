@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -13,7 +14,10 @@ import java.util.List;
 /**
  * 收集表统计结果（单条统计项）.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"submitUsers", "unfillUsers"})
 public class WxCpFormStatistic implements Serializable {
   private static final long serialVersionUID = -7531427161782533396L;
 
@@ -59,6 +63,8 @@ public class WxCpFormStatistic implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "tmpExternalUserId", "userName"})
   public static class SubmitUser implements Serializable {
     private static final long serialVersionUID = 879241255378502866L;
 
@@ -80,6 +86,8 @@ public class WxCpFormStatistic implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "userName"})
   public static class UnfillUser implements Serializable {
     private static final long serialVersionUID = -1561219841801653574L;
 

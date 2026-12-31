@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.oa.doc;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -14,7 +17,10 @@ import java.util.List;
 /**
  * 修改文档通知范围及权限请求.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"updateFileMemberList", "delFileMemberList"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

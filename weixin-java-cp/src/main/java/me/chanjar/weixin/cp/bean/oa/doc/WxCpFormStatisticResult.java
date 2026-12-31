@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -22,8 +24,10 @@ import java.util.List;
  * }
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = "statisticList")
 public class WxCpFormStatisticResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -3648892040578890220L;
 

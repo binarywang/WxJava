@@ -2,9 +2,10 @@ package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -12,7 +13,10 @@ import java.util.List;
 /**
  * 收集表信息.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"formTitle", "formDesc", "formQuestion", "formSetting"})
 public class WxCpFormInfo implements Serializable {
   private static final long serialVersionUID = -3124382745213903596L;
 

@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -13,7 +14,10 @@ import java.util.List;
 /**
  * 文档权限信息.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = {"secureSetting", "docMemberList", "coAuthList"})
 public class WxCpDocAuthInfo extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = 7364193025307378330L;
 
@@ -66,6 +70,8 @@ public class WxCpDocAuthInfo extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "watermark")
   public static class SecureSetting implements Serializable {
     private static final long serialVersionUID = -8549373110845211623L;
 
@@ -81,6 +87,8 @@ public class WxCpDocAuthInfo extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "text")
   public static class Watermark implements Serializable {
     private static final long serialVersionUID = 4438638988412283788L;
 
@@ -99,6 +107,8 @@ public class WxCpDocAuthInfo extends WxCpBaseResp implements Serializable {
 
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "tmpExternalUserId"})
   public static class DocMember implements Serializable {
     private static final long serialVersionUID = 222350682486320400L;
 

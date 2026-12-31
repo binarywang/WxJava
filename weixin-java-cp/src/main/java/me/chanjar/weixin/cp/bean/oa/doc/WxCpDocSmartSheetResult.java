@@ -2,7 +2,10 @@ package me.chanjar.weixin.cp.bean.oa.doc;
 
 import com.google.gson.JsonElement;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -11,7 +14,15 @@ import java.io.Serializable;
 /**
  * 智能表格通用响应.
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = false)
+@ToString(exclude = {
+  "sheet", "sheetList", "properties",
+  "view", "views", "viewList",
+  "field", "fields", "fieldList",
+  "record", "records", "recordList"
+})
 public class WxCpDocSmartSheetResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = 1409304699132416644L;
 
@@ -60,11 +71,20 @@ public class WxCpDocSmartSheetResult extends WxCpBaseResp implements Serializabl
   @SerializedName("record_list")
   private JsonElement recordList;
 
+  @SerializedName("total")
+  private Long total;
+
   @SerializedName("has_more")
   private Boolean hasMore;
 
+  @SerializedName("next")
+  private Long next;
+
   @SerializedName("next_cursor")
   private JsonElement nextCursor;
+
+  @SerializedName("ver")
+  private Long ver;
 
   public JsonElement getEffectiveSheets() {
     if (this.sheetList != null) {
