@@ -662,3 +662,40 @@ def export_template(result, destination):
       stream.write(row["content"])
     paths.append(row["path"])
   return {**{key: value for key, value in result.items() if key != "files"}, "paths": paths}
+
+
+def project_patch(root, project, result, local=None):
+  """Render an add-only Java patch relative to the project. Never modify the application."""
+  package = result.get("packageSelection", {}).get("javaPackage")
+  framework = result.get("stack", {}).get("testFramework")
+  if not project or not package or not framework:
+    raise ValueError("生成补丁需指定 --project 并确认唯一启动包和测试框架，请先查看 plan 的 packageSelection 和 stack")
+  steps = result["steps"]
+  if not steps or any(not step.get("template") for step in steps):
+    raise ValueError("需要所有步骤均有可用模板")
+  templates = [step["template"] for step in steps]
+  if any(item.get("routeChecks") or item.get("mergeChecks") for item in templates):
+    raise ValueError("发现已有路由或同名文件，请查看 plan 并手动合并")
+  module = Path(result["project"]["build"]).parent
+  scenarios = [step["scenario"] for step in steps]
+  selection = compose(root, scenarios, local=local, java_package=package, test_framework=framework,
+                      miniapp_mode=next((t["miniappMode"] for t in templates if "miniappMode" in t), None),
+                      mp_encrypted=any(t.get("mpEncrypted") for t in templates))
+  lines = []
+  for row in selection["files"]:
+    if not row["path"].endswith(".java"):
+      continue
+    path = module / row["path"]
+    if path.is_absolute() or any(not re.fullmatch(r"[\w.-]+", part) or part in ("..", ".git") for part in path.parts):
+      raise ValueError("补丁路径含不支持的字符或目录")
+    target = project / path
+    if target.exists() or any((project / part).is_symlink() for part in (path, *path.parents)):
+      raise ValueError("补丁目标已存在或经过符号链接，请手动合并")
+    name = path.as_posix()
+    content = row["content"].splitlines()
+    lines.extend([f"diff --git a/{name} b/{name}", "new file mode 100644", "--- /dev/null",
+                  f"+++ b/{name}", f"@@ -0,0 +1,{len(content)} @@"])
+    lines.extend("+" + line for line in content)
+  if not lines:
+    raise ValueError("模板缺少 Java 文件")
+  return "\n".join(lines) + "\n"

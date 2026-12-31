@@ -1214,6 +1214,7 @@ def main():
   planner.add_argument("--save-snapshot", type=Path, help="将本次完整 review 的验收指标保存到新文件")
   planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
   planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
+  planner.add_argument("--patch", action="store_true", help="仅输出新增 Java 源码与测试的 Git 补丁")
   planner.add_argument("--handoff", action="store_true", help="以 Markdown 输出配置清单、验收和上线注意事项")
   planner.add_argument("--env-checklist", action="store_true", help="配合 --handoff 列出指南示例的环境变量名和配置键")
   planner.add_argument("--compare-qualifiers", action="store_true",
@@ -1330,6 +1331,12 @@ def main():
       result = plan(root, project, sdk, args.topic, json.loads(args.answers), args.build, args.verify,
                     args.review, args.compare_qualifiers, args.injection_summary, args.injection_detail, args.include_build,
                     bool(args.save_snapshot), baseline, reports_after_ms=args.reports_after_ms)
+      if args.patch:
+        if args.handoff or args.save_snapshot or args.baseline or args.review or args.injection_summary or args.injection_detail:
+          parser.error("--patch 仅用于生成初始接入方案，不可与交付、验收或快照模式组合")
+        from templates import project_patch
+        print(project_patch(root, project, result, sdk), end="")
+        return
       if (args.save_snapshot or args.baseline) and "snapshot" not in result:
         parser.error("需先完成场景选择、指定构建模块并取得完整方案")
       if args.save_snapshot:

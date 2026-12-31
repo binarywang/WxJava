@@ -69,3 +69,15 @@ python3 scripts/ai-docs/bundle.py
 `plan "小程序登录" --project /path/to/app --build service/pom.xml` 和 MCP 的 `plan_integration` 返回 `stack`。先核对构建工具、Java 版本及框架声明，再按 `steps[].template.javaPackage` 和 `testFramework` 设置模板的 `--java-package` 和 `--test-framework`。
 
 工具查看启动模块标准 Java 测试目录下每个文件开头的 32768 个字符，识别 JUnit Jupiter、TestNG 的测试注解导入，忽略注释。没有导入线索时参考测试 classpath。遇到混用、JUnit 4 或依赖与源码矛盾时查看 `stack.testReview`，手动确认测试引擎。源码线索不能证明测试已执行。
+
+## 生成新增文件补丁
+
+先查看普通方案中的依赖、配置和业务接口要求。启动模块具备唯一 Spring Boot 包和明确测试框架时，可在 WxJava 根目录生成补丁。以下示例使用临时文件，先在业务仓库根目录检查能否应用。
+
+```shell
+patch_file=$(mktemp)
+python3 -B scripts/ai-docs/wxjava.py plan "小程序登录" --project /path/to/app --patch > "$patch_file" &&
+  git -C /path/to/app apply --check "$patch_file"
+```
+
+审阅后用 `git -C /path/to/app apply "$patch_file"` 新增 Java 文件。补丁不会写入依赖、配置或覆盖现有业务代码。遇到已检测的同名文件、路由冲突或符号链接时停止。仍需实现宿主接口、核对 SDK 兼容性并运行测试。

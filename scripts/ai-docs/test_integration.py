@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -32,6 +33,30 @@ def fixture_classpath(folder):
 
 
 class IntegrationTests(unittest.TestCase):
+  def test_project_patch(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      module = root / "service"
+      java = module / "src/main/java/com/shop"
+      java.mkdir(parents=True)
+      (module / "pom.xml").write_text("<project/>")
+      (java / "App.java").write_text("package com.shop; @org.springframework.boot.autoconfigure.SpringBootApplication class App {}")
+      tests = module / "src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "AppTest.java").write_text("import org.junit.jupiter.api.Test;")
+      command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"),
+                 "plan", "小程序登录", "--project", str(root), "--patch"]
+      patch = subprocess.check_output(command)
+      self.assertIn(b"org.junit.jupiter.api.Test", patch)
+      self.assertNotIn(b"application-wxjava.yaml", patch)
+      subprocess.run(["git", "apply", "--check"], cwd=root, input=patch, check=True)
+      self.assertFalse((java / "wechat").exists())
+      subprocess.run(["git", "apply"], cwd=root, input=patch, check=True)
+      self.assertTrue((java / "wechat/MiniappLoginService.java").is_file())
+      refused = subprocess.run(command, capture_output=True)
+      self.assertEqual(refused.returncode, 2)
+      self.assertFalse(refused.stdout)
+
   def test_project_stack(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)
