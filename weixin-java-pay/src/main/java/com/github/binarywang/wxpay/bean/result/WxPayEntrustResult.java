@@ -4,9 +4,11 @@ import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.chanjar.weixin.common.util.json.WxGsonBuilder;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -19,7 +21,10 @@ import java.io.Serializable;
  *   支付中签约返回结果
  * </pre>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"contractDisplayAccount"})
 @AllArgsConstructor
 @NoArgsConstructor
 @WxXmlAlias("xml")
@@ -140,10 +145,5 @@ public class WxPayEntrustResult extends BaseWxPayResult implements Serializable 
   void logBusinessFailure() {
     getLogger().warn("支付签约失败，返回码 {}，结果码 {}，错误码 {}，预签约错误码 {}，预签约结果 {}",
       getReturnCode(), getResultCode(), getErrCode(), getContractErrCode(), getContractResultCode());
-  }
-
-  @Override
-  public String toString() {
-    return WxGsonBuilder.create().toJson(this);
   }
 }

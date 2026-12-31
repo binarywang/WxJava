@@ -1,9 +1,11 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -19,8 +21,10 @@ import java.util.List;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"redpackList"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializable {
@@ -268,7 +272,10 @@ public class WxPayRedpackQueryResult extends BaseWxPayResult implements Serializ
   /**
    * The type Redpack info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid"})
   @WxXmlAlias("hbinfo")
   public static class RedpackInfo implements Serializable {
     private static final long serialVersionUID = 7829773321457772100L;

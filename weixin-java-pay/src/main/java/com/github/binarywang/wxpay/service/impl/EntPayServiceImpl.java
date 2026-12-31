@@ -10,6 +10,7 @@ import com.github.binarywang.wxpay.service.EntPayService;
 import com.github.binarywang.wxpay.service.WxPayService;
 import com.github.binarywang.wxpay.util.SignUtils;
 import lombok.RequiredArgsConstructor;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.crypto.Cipher;
 import javax.crypto.spec.OAEPParameterSpec;
@@ -99,17 +100,24 @@ public class EntPayServiceImpl implements EntPayService {
 
   @Override
   public EntPayBankResult payBank(EntPayBankRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("付款到银行卡请求参数不能为空");
+    }
+    if (StringUtils.isAnyBlank(request.getEncBankNo(), request.getEncTrueName())) {
+      throw new WxPayException("收款方银行卡号和用户名不能为空");
+    }
+    EntPayBankRequest copy = copyBankRequest(request);
     File publicKeyFile = this.buildPublicKeyFile();
     try {
-      request.setEncBankNo(this.encryptRSA(publicKeyFile, request.getEncBankNo()));
-      request.setEncTrueName(this.encryptRSA(publicKeyFile, request.getEncTrueName()));
+      copy.setEncBankNo(this.encryptRSA(publicKeyFile, request.getEncBankNo()));
+      copy.setEncTrueName(this.encryptRSA(publicKeyFile, request.getEncTrueName()));
 
-      request.checkAndSign(this.payService.getConfig());
+      copy.checkAndSign(this.payService.getConfig());
 
       String url = this.payService.getPayBaseUrl() + "/mmpaysptrans/pay_bank";
-      String responseContent = this.payService.post(url, request.toXML(), true);
+      String responseContent = this.payService.post(url, copy.toXML(), true);
       EntPayBankResult result = BaseWxPayResult.fromXML(responseContent, EntPayBankResult.class);
-      result.checkResult(this.payService, request.getSignType(), true);
+      result.checkResult(this.payService, copy.getSignType(), true);
       return result;
     } finally {
       // 使用完毕后立即删除临时公钥文件，避免运行期间临时文件堆积
@@ -117,21 +125,40 @@ public class EntPayServiceImpl implements EntPayService {
     }
   }
 
+  private EntPayBankRequest copyBankRequest(EntPayBankRequest source) {
+    EntPayBankRequest copy = new EntPayBankRequest();
+    copy.setAppid(source.getAppid());
+    copy.setMchId(source.getMchId());
+    copy.setSubAppId(source.getSubAppId());
+    copy.setSubMchId(source.getSubMchId());
+    copy.setNonceStr(source.getNonceStr());
+    copy.setSign(source.getSign());
+    copy.setSignType(source.getSignType());
+    copy.setWorkWxSign(source.getWorkWxSign());
+    copy.setPartnerTradeNo(source.getPartnerTradeNo());
+    copy.setEncBankNo(source.getEncBankNo());
+    copy.setEncTrueName(source.getEncTrueName());
+    copy.setBankCode(source.getBankCode());
+    copy.setAmount(source.getAmount());
+    copy.setDescription(source.getDescription());
+    return copy;
+  }
+
   @Override
   public EntPayBankQueryResult queryPayBank(String partnerTradeNo) throws WxPayException {
+    if (StringUtils.isBlank(partnerTradeNo)) {
+      throw new WxPayException("商户企业付款单号不能为空");
+    }
     EntPayBankQueryRequest request = new EntPayBankQueryRequest();
     request.setPartnerTradeNo(partnerTradeNo);
-    request.checkAndSign(this.payService.getConfig());
-
-    String url = this.payService.getPayBaseUrl() + "/mmpaysptrans/query_bank";
-    String responseContent = this.payService.post(url, request.toXML(), true);
-    EntPayBankQueryResult result = BaseWxPayResult.fromXML(responseContent, EntPayBankQueryResult.class);
-    result.checkResult(this.payService, request.getSignType(), true);
-    return result;
+    return this.queryPayBank(request);
   }
 
   @Override
   public EntPayBankQueryResult queryPayBank(EntPayBankQueryRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("查询付款到银行卡请求参数不能为空");
+    }
     request.checkAndSign(this.payService.getConfig());
 
     String url = this.payService.getPayBaseUrl() + "/mmpaysptrans/query_bank";

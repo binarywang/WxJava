@@ -15,8 +15,10 @@ import java.util.Map;
  *   微信h5纯签约入参
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"contractDisplayAccount", "clientIp", "outerId"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

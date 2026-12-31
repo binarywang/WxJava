@@ -2,10 +2,11 @@ package com.github.binarywang.wxpay.bean.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import lombok.AllArgsConstructor;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import me.chanjar.weixin.common.util.json.WxGsonBuilder;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -18,8 +19,10 @@ import java.io.Serializable;
  *   微信签约查询返回结果
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openId", "contractDisplayAccount"})
 @AllArgsConstructor
 @NoArgsConstructor
 @WxXmlAlias("xml")
@@ -149,10 +152,5 @@ public class WxSignQueryResult extends BaseWxPayResult implements Serializable {
     openId = readXmlString(d, "openid");
     changeType = readXmlString(d, "change_type");
     operateTime = readXmlString(d, "operate_time");
-  }
-
-  @Override
-  public String toString() {
-    return WxGsonBuilder.create().toJson(this);
   }
 }

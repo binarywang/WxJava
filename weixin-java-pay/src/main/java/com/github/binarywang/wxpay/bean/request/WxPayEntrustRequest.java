@@ -14,8 +14,10 @@ import java.util.Map;
  *   支付中签约入参
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openId", "contractDisplayAccount", "spbillCreateIp", "contractOuterId"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

@@ -28,6 +28,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public String mpSign(WxMpEntrustRequest wxMpEntrustRequest) throws WxPayException {
+    if (wxMpEntrustRequest == null) {
+      throw new WxPayException("公众号纯签约请求参数不能为空");
+    }
     Map<String, String> params = directParams(wxMpEntrustRequest);
     if (!Integer.valueOf(1).equals(wxMpEntrustRequest.getReturnWeb())) {
       params.remove("return_web");
@@ -38,6 +41,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public String maSign(WxMaEntrustRequest wxMaEntrustRequest) throws WxPayException {
+    if (wxMaEntrustRequest == null) {
+      throw new WxPayException("小程序纯签约请求参数不能为空");
+    }
     Map<String, String> params = directParams(wxMaEntrustRequest);
     signParams(wxMaEntrustRequest, params, WxPayConstants.SignType.MD5);
     JsonObject extraData = new JsonObject();
@@ -54,6 +60,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxH5EntrustResult h5Sign(WxH5EntrustRequest wxH5EntrustRequest) throws WxPayException {
+    if (wxH5EntrustRequest == null) {
+      throw new WxPayException("H5 纯签约请求参数不能为空");
+    }
     Map<String, String> params = directParams(wxH5EntrustRequest);
     String type = StringUtils.defaultIfBlank(wxH5EntrustRequest.getSignType(), WxPayConstants.SignType.HMAC_SHA256);
     if (WxPayConstants.SignType.MD5.equals(type)) {
@@ -71,6 +80,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxPayEntrustResult paySign(WxPayEntrustRequest wxPayEntrustRequest) throws WxPayException {
+    if (wxPayEntrustRequest == null) {
+      throw new WxPayException("支付中签约请求参数不能为空");
+    }
     wxPayEntrustRequest.checkAndSign(payService.getConfig());
 
     String url = payService.getPayBaseUrl() + "/pay/contractorder";
@@ -83,6 +95,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxWithholdResult withhold(WxWithholdRequest wxWithholdRequest) throws WxPayException {
+    if (wxWithholdRequest == null) {
+      throw new WxPayException("委托代扣申请扣款请求参数不能为空");
+    }
     wxWithholdRequest.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/pay/pappayapply";
     String responseContent = payService.post(url, wxWithholdRequest.toXML(), false);
@@ -93,6 +108,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxPayCommonResult withholdPartner(WxWithholdRequest wxWithholdRequest) throws WxPayException {
+    if (wxWithholdRequest == null) {
+      throw new WxPayException("服务商委托代扣申请扣款请求参数不能为空");
+    }
     wxWithholdRequest.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/pay/partner/pappayapply";
     String responseContent = payService.post(url, wxWithholdRequest.toXML(), false);
@@ -103,14 +121,25 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public String preWithhold(WxPreWithholdRequest wxPreWithholdRequest) throws WxPayException {
+    if (wxPreWithholdRequest == null) {
+      throw new WxPayException("预扣费通知请求参数不能为空");
+    }
+    String contractId = wxPreWithholdRequest.getContractId();
+    if (StringUtils.isBlank(contractId) || ".".equals(contractId) || "..".equals(contractId)
+      || contractId.contains("/")) {
+      throw new WxPayException("contractId不能为空或包含非法路径字符");
+    }
     String requestParam = WxGsonBuilder.create().toJson(wxPreWithholdRequest);
-    String url = payService.getPayBaseUrl() + "/v3/papay/contracts/%s/notify";  // %s为{contract_id}
-    String httpResponse = payService.postV3(String.format(url, wxPreWithholdRequest.getContractId()), requestParam);
-    return httpResponse;
+    String url = payService.getPayBaseUrl() + "/v3/papay/contracts/%s/notify";
+    String encodedContractId = UrlEscapers.urlPathSegmentEscaper().escape(contractId.trim());
+    return payService.postV3(String.format(url, encodedContractId), requestParam);
   }
 
   @Override
   public WxSignQueryResult querySign(WxSignQueryRequest wxSignQueryRequest) throws WxPayException {
+    if (wxSignQueryRequest == null) {
+      throw new WxPayException("查询签约关系请求参数不能为空");
+    }
     wxSignQueryRequest.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/papay/querycontract";
     String responseContent = payService.post(url, wxSignQueryRequest.toXML(), false);
@@ -121,6 +150,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxTerminationContractResult terminationContract(WxTerminatedContractRequest wxTerminatedContractRequest) throws WxPayException {
+    if (wxTerminatedContractRequest == null) {
+      throw new WxPayException("申请解约请求参数不能为空");
+    }
     wxTerminatedContractRequest.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/papay/deletecontract";
     String responseContent = payService.post(url, wxTerminatedContractRequest.toXML(), false);
@@ -131,6 +163,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxWithholdOrderQueryResult papOrderQuery(WxWithholdOrderQueryRequest wxWithholdOrderQueryRequest) throws WxPayException {
+    if (wxWithholdOrderQueryRequest == null) {
+      throw new WxPayException("查询代扣订单请求参数不能为空");
+    }
     wxWithholdOrderQueryRequest.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/pay/paporderquery";
     String responseContent = payService.post(url, wxWithholdOrderQueryRequest.toXML(), false);
@@ -176,6 +211,9 @@ public class WxEntrustPapServiceImpl implements WxEntrustPapService {
 
   @Override
   public WxAppEntrustResult appSign(WxAppEntrustRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("APP 纯签约请求参数不能为空");
+    }
     request.checkAndSign(payService.getConfig());
     String url = payService.getPayBaseUrl() + "/papay/preentrustweb";
     String response = payService.post(url, request.toXML(), false, "text/xml");

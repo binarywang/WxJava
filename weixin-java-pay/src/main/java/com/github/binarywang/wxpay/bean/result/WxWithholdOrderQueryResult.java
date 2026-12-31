@@ -2,9 +2,11 @@ package com.github.binarywang.wxpay.bean.result;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.notify.WxPayOrderNotifyCoupon;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -19,8 +21,10 @@ import java.util.List;
  *   代扣订单查询结果
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openId", "bankType"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxWithholdOrderQueryResult extends BaseWxPayResult implements Serializable {

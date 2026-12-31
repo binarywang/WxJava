@@ -520,6 +520,7 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       || path.contains("/v3/marketing/favor/")
       || path.contains("/v3/goldplan/")
       || path.contains("/v3/med-ins/")
+      || path.contains("/v3/papay/")
       || path.contains("/v3/ecommerce/bill/fundflowbill");
   }
 
@@ -607,6 +608,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/med-ins/")) {
       return "[med-ins]";
+    }
+    if (url.contains("/v3/papay/")) {
+      return "[papay]";
     }
     if (url.contains("/v3/ecommerce/bill/fundflowbill")) {
       return "[ecommerce-fundflowbill]";

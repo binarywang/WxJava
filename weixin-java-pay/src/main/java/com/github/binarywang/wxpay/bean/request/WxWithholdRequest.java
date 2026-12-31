@@ -15,8 +15,10 @@ import java.util.Map;
  *   发起微信委托代扣参数
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"spbillCreateIp"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor

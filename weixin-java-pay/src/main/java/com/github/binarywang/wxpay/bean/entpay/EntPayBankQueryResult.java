@@ -2,9 +2,11 @@ package com.github.binarywang.wxpay.bean.entpay;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -17,8 +19,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"bankNoMd5", "trueNameMd5"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class EntPayBankQueryResult extends BaseWxPayResult implements Serializable {

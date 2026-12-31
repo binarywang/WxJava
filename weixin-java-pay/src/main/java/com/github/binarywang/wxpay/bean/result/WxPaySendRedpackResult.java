@@ -3,9 +3,11 @@ package com.github.binarywang.wxpay.bean.result;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.WxPayService;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -16,8 +18,10 @@ import java.io.Serializable;
  *
  * @author kane
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"reOpenid"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class WxPaySendRedpackResult extends BaseWxPayResult implements Serializable {

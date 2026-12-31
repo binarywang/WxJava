@@ -1908,10 +1908,24 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     return businessOperationTransferService;
   }
 
-  /** V2 报关、APP 预签约及企业微信红包/向员工付款可能含有证件、签约或员工标识信息，不记录请求、响应或原始异常内容。 */
+  /** V2 报关、APP 预签约、委托代扣、付款到银行卡、现金红包、分账及企业微信付款可能含有证件、银行卡、签约或员工标识信息，不记录请求、响应或原始异常内容。 */
   static boolean isSensitiveV2Url(String url) {
     return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/")
       || url.endsWith("/papay/preentrustweb")
+      || url.contains("/papay/entrustweb")
+      || url.contains("/papay/h5entrustweb")
+      || url.contains("/papay/querycontract")
+      || url.contains("/papay/deletecontract")
+      || url.contains("/pay/contractorder")
+      || url.contains("/pay/pappayapply")
+      || url.contains("/pay/partner/pappayapply")
+      || url.contains("/pay/paporderquery")
+      || url.contains("/mmpaysptrans/pay_bank")
+      || url.contains("/mmpaysptrans/query_bank")
+      || url.contains("/mmpaymkttransfers/sendredpack")
+      || url.contains("/mmpaymkttransfers/sendgroupredpack")
+      || url.contains("/mmpaymkttransfers/sendminiprogramhb")
+      || url.contains("/mmpaymkttransfers/gethbinfo")
       || url.contains("/mmpaymkttransfers/sendworkwxredpack")
       || url.contains("/mmpaymkttransfers/promotion/paywwsptrans2pocket")
       || url.contains("/tools/authcodetoopenid")

@@ -16,8 +16,10 @@ import java.util.Objects;
  *   公众号纯签约入参
  * </pre>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"contractDisplayAccount", "outerId"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
