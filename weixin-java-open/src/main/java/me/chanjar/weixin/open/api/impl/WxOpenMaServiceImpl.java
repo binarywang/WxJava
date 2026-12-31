@@ -273,12 +273,26 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult verifyBetaWeapp(WxOpenMaVerifyBetaWeappMessage verifyBetaWeappMessage) throws WxErrorException {
-    String response = post(API_VERIFY_BETA_WEAPP, GSON.toJson(verifyBetaWeappMessage));
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    if (verifyBetaWeappMessage == null || verifyBetaWeappMessage.getVerifyInfo() == null) {
+      throw new IllegalArgumentException("请提供有效的企业法人认证信息");
+    }
+    return postSensitiveJson(API_VERIFY_BETA_WEAPP, verifyBetaWeappMessage, WxOpenResult.class);
+  }
+
+  @Override
+  public WxOpenMaVerifyBetaWeappResult verifyBetaWeappInfo(WxOpenMaVerifyBetaWeappMessage verifyBetaWeappMessage)
+    throws WxErrorException {
+    if (verifyBetaWeappMessage == null || verifyBetaWeappMessage.getVerifyInfo() == null) {
+      throw new IllegalArgumentException("请提供有效的企业法人认证信息");
+    }
+    return postSensitiveJson(API_VERIFY_BETA_WEAPP, verifyBetaWeappMessage, WxOpenMaVerifyBetaWeappResult.class);
   }
 
   @Override
   public WxOpenResult setBetaWeappNickName(String name) throws WxErrorException {
+    if (StringUtils.isBlank(name)) {
+      throw new IllegalArgumentException("请提供有效的小程序名称");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("name", name);
     String response = post(API_SET_BETA_WEAPP_NICKNAME, GSON.toJson(params));
@@ -582,6 +596,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || API_FETCH_DATA_SETTING.equals(uri)
       || uri.startsWith(API_FAST_NORMALIZE_BETA_WEAPP + "?")
       || API_CODE_COMMIT.equals(uri) || uri.startsWith(API_GET_ASYNC_COMMIT_RESULT + "?")
+      || API_VERIFY_BETA_WEAPP.equals(uri) || uri.startsWith(API_VERIFY_BETA_WEAPP + "?")
+      || WxOpenMaBasicService.OPEN_COMPONENT_REBIND_ADMIN.equals(uri)
+      || uri.startsWith(WxOpenMaBasicService.OPEN_COMPONENT_REBIND_ADMIN + "?")
       || WxOpenMaTcbService.API_CHECK_MOBILE.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_CHECK_MOBILE + "?")
       || WxOpenMaTcbService.API_SET_CALLBACK_CONFIG.equals(uri)
@@ -607,6 +624,11 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   }
 
   private <T extends WxOpenResult> T postSensitive(String url, JsonObject body, Class<T> resultType)
+    throws WxErrorException {
+    return postSensitiveJson(url, body, resultType);
+  }
+
+  private <T extends WxOpenResult> T postSensitiveJson(String url, Object body, Class<T> resultType)
     throws WxErrorException {
     try {
       String response = post(url, GSON.toJson(body));

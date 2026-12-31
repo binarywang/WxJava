@@ -1,16 +1,19 @@
 package me.chanjar.weixin.open.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"taskid", "authorizeUrl"})
 public class WxOpenRegisterPersonalWeappResult extends WxOpenResult {
-  @ToString.Exclude
+  private static final long serialVersionUID = -7019283746501928372L;
+
   private String taskid;
-  @ToString.Exclude
   @SerializedName("authorize_url")
   private String authorizeUrl;
   @SerializedName("status")

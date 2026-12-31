@@ -1,13 +1,19 @@
 package me.chanjar.weixin.open.bean.tcbComponent;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
 import java.io.Serializable;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString
 public class GetShareCloudBaseEnvResponse extends WxOpenResult implements Serializable {
   private static final long serialVersionUID = -6267755285547585403L;
 
@@ -17,16 +23,26 @@ public class GetShareCloudBaseEnvResponse extends WxOpenResult implements Serial
   @SerializedName("err_list")
   private List<ErrListDTO> errList;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class RelationDataDTO implements Serializable {
+    private static final long serialVersionUID = -6267755285547585404L;
+
     @SerializedName("appid")
     private String appid;
     @SerializedName("env_list")
     private List<String> envList;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class ErrListDTO implements Serializable {
+    private static final long serialVersionUID = -6267755285547585405L;
+
     @SerializedName("appid")
     private String appid;
     @SerializedName("errmsg")

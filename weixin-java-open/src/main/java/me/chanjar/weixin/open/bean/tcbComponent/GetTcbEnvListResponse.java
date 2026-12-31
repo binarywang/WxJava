@@ -1,21 +1,31 @@
 package me.chanjar.weixin.open.bean.tcbComponent;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
 import java.io.Serializable;
 import java.util.List;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString
 public class GetTcbEnvListResponse extends WxOpenResult implements Serializable {
   private static final long serialVersionUID = -5896318347861752798L;
 
   @SerializedName("info_list")
   private List<InfoListDTO> infoList;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class InfoListDTO implements Serializable {
+    private static final long serialVersionUID = -5896318347861752799L;
     @SerializedName("env")
     private String env;
     @SerializedName("alias")

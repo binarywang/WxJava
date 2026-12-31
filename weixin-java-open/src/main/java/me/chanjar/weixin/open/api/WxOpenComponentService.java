@@ -645,6 +645,23 @@ public interface WxOpenComponentService {
   WxOpenResult fastRegisterWeapp(String name, String code, String codeType, String legalPersonaWechat, String legalPersonaName, String componentPhone) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ent/api_registerminiprogram.html">快速注册企业小程序</a>.
+   *
+   * @param name               企业名（需与工商部门登记信息一致）
+   * @param code               企业代码
+   * @param codeType           企业代码类型 1：统一社会信用代码（18位） 2：组织机构代码（9位xxxxxxxx-x） 3：营业执照注册号(15位)
+   * @param legalPersonaWechat 法人微信号
+   * @param legalPersonaName   法人姓名（绑定银行卡）
+   * @param componentPhone     第三方联系电话，非必填
+   * @return 微信操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult fastRegisterWeapp(String name, String code, Integer codeType, String legalPersonaWechat,
+                                           String legalPersonaName, String componentPhone) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持快速注册企业小程序");
+  }
+
+  /**
    * https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ent/api_fastregisterenterpriseweapp.html
    * 第三方平台快速创建企业小程序.
    * 注意：创建任务逻辑串行，单次任务结束后才可以使用相同信息下发第二次任务，请注意规避任务阻塞
@@ -696,6 +713,21 @@ public interface WxOpenComponentService {
   WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeapp(String idname, String wxuser, String componentPhone) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ind/api_fastregisterpersonalmp.html">快速注册个人小程序（支持新版本参数）</a>.
+   *
+   * @param idname         个人用户名字，{@code newVersion=true} 时可为 null
+   * @param wxuser         个人用户微信号
+   * @param componentPhone 第三方联系电话，可为 null
+   * @param newVersion     是否使用新版本接口，为 {@code true} 时传 {@code new_version=true}
+   * @return 任务 ID、认证链接及状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeapp(String idname, String wxuser, String componentPhone,
+                                                                      Boolean newVersion) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持新版本快速注册个人小程序");
+  }
+
+  /**
    * https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/Register_Mini_Programs/fastregisterpersonalweapp.html
    * 查询个人小程序注册任务状态
    *
@@ -704,6 +736,18 @@ public interface WxOpenComponentService {
    * @throws WxErrorException
    */
   WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeappSearch(String taskid) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ind/api_fastregisterpersonalmp.html">查询快速注册个人小程序任务状态（支持新版本参数）</a>.
+   *
+   * @param taskid     任务 ID
+   * @param newVersion 是否使用新版本接口，为 {@code true} 时传 {@code new_version=true}
+   * @return 任务 ID、认证链接及状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeappSearch(String taskid, Boolean newVersion) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持新版本查询个人小程序注册任务状态");
+  }
 
   /**
    * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-registration-ind/api_fastregistertransactionweapp.html">快速注册个人升级版小程序</a>。
@@ -1136,12 +1180,25 @@ public interface WxOpenComponentService {
 
   /**
    * 查询环境共享信息
-   * https://developers.weixin.qq.com/doc/oplatform/openApi/OpenApiDoc/cloudbase-batch/env-mgnt/getShareCloudbaseEnv.html
+   * https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/env-mgnt/api_getsharecloudbaseenv.html
    *
    * @param appids 要查询的appid
-   * @return
+   * @return 环境共享信息
+   * @throws WxErrorException 微信接口调用失败
    */
   GetShareCloudBaseEnvResponse getShareCloudBaseEnv(List<String> appids) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/cloudbase-batch/env-mgnt/api_getsharecloudbaseenv.html">查询环境共享信息</a>.
+   *
+   * @param appids     要查询的 appid 列表
+   * @param sourceType 请求环境源，填 1 表示云托管环境，可为 null
+   * @return 环境共享信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default GetShareCloudBaseEnvResponse getShareCloudBaseEnv(List<String> appids, Integer sourceType) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持按环境源查询环境共享信息");
+  }
 
 
   /**

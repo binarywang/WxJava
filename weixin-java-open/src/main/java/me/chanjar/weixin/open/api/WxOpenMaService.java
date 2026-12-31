@@ -526,6 +526,18 @@ public interface WxOpenMaService extends WxMaService {
   WxOpenResult verifyBetaWeapp(WxOpenMaVerifyBetaWeappMessage verifyBetaWeappMessage) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/register-management/fast-regist-beta/api_verfifybetaminiprogram.html">试用小程序快速转正（返回认证链接）</a>.
+   *
+   * @param verifyBetaWeappMessage 企业法人认证信息（支持设置 {@code newVersion=true}）
+   * @return 包含 {@code authorized_url} 的转正结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaVerifyBetaWeappResult verifyBetaWeappInfo(WxOpenMaVerifyBetaWeappMessage verifyBetaWeappMessage)
+    throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持新版试用小程序快速转正");
+  }
+
+  /**
    * 设置小程序昵称
    *
    * @param name 小程序名称，昵称半自动设定，强制后缀“的体验小程序”。且该参数会进行关键字检查，如果命中品牌关键字则会报错。

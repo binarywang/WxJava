@@ -14,6 +14,8 @@ import me.chanjar.weixin.open.api.WxOpenComponentTcbScfService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbService;
 import me.chanjar.weixin.open.api.WxOpenComponentTcbStaticStoreService;
 import me.chanjar.weixin.open.api.WxOpenConfigStorage;
+import me.chanjar.weixin.open.api.WxOpenMaBasicService;
+import me.chanjar.weixin.open.api.WxOpenMpService;
 import me.chanjar.weixin.open.api.WxOpenPcService;
 import me.chanjar.weixin.open.api.WxOpenService;
 import me.chanjar.weixin.open.api.WxOpenWmpfService;
@@ -122,7 +124,13 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || matchesEndpoint(uri, WxOpenComponentTcbFileService.API_BATCH_DOWNLOAD_FILE)
       || matchesEndpoint(uri, WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE)
       || matchesEndpoint(uri, WxOpenComponentService.API_OPENAPI_RID_GET)
-      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_TRANSACTION_WEAPP_URL);
+      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_TRANSACTION_WEAPP_URL)
+      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_WEAPP_URL)
+      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_ENTERPRISE_WEAPP_URL)
+      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_PERSONAL_WEAPP_URL)
+      || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_BETA_WEAPP_URL)
+      || matchesEndpoint(uri, WxOpenMpService.API_FAST_REGISTER)
+      || matchesEndpoint(uri, WxOpenMaBasicService.OPEN_COMPONENT_REBIND_ADMIN);
   }
 
   private static boolean matchesEndpoint(String uri, String endpoint) {

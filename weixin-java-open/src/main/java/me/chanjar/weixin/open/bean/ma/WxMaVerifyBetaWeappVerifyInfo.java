@@ -1,7 +1,10 @@
 package me.chanjar.weixin.open.bean.ma;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -11,7 +14,10 @@ import java.io.Serializable;
  * @author lg
  * created on  2023/12/19
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"code", "legalPersonaWechat", "legalPersonaName", "componentPhone", "legalPersonaIdcard"})
 public class WxMaVerifyBetaWeappVerifyInfo implements Serializable {
   private static final long serialVersionUID = 2128265093276395400L;
 

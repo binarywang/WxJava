@@ -781,15 +781,53 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenResult fastRegisterWeapp(String name, String code, String codeType, String legalPersonaWechat, String legalPersonaName, String componentPhone) throws WxErrorException {
+    if (StringUtils.isBlank(name) || StringUtils.isBlank(code) || StringUtils.isBlank(codeType)
+      || StringUtils.isBlank(legalPersonaWechat) || StringUtils.isBlank(legalPersonaName)) {
+      throw new IllegalArgumentException("请提供完整的企业及法人认证信息");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("name", name);
     jsonObject.addProperty("code", code);
     jsonObject.addProperty("code_type", codeType);
     jsonObject.addProperty("legal_persona_wechat", legalPersonaWechat);
     jsonObject.addProperty("legal_persona_name", legalPersonaName);
-    jsonObject.addProperty("component_phone", componentPhone);
-    String response = post(FAST_REGISTER_WEAPP_URL, jsonObject.toString(), "component_access_token");
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    if (StringUtils.isNotBlank(componentPhone)) {
+      jsonObject.addProperty("component_phone", componentPhone);
+    }
+    try {
+      String response = post(FAST_REGISTER_WEAPP_URL, jsonObject.toString(), "component_access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public WxOpenResult fastRegisterWeapp(String name, String code, Integer codeType, String legalPersonaWechat,
+                                        String legalPersonaName, String componentPhone) throws WxErrorException {
+    if (StringUtils.isBlank(name) || StringUtils.isBlank(code) || codeType == null
+      || StringUtils.isBlank(legalPersonaWechat) || StringUtils.isBlank(legalPersonaName)) {
+      throw new IllegalArgumentException("请提供完整的企业及法人认证信息");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("name", name);
+    jsonObject.addProperty("code", code);
+    jsonObject.addProperty("code_type", codeType);
+    jsonObject.addProperty("legal_persona_wechat", legalPersonaWechat);
+    jsonObject.addProperty("legal_persona_name", legalPersonaName);
+    if (StringUtils.isNotBlank(componentPhone)) {
+      jsonObject.addProperty("component_phone", componentPhone);
+    }
+    try {
+      String response = post(FAST_REGISTER_WEAPP_URL, jsonObject.toString(), "component_access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -814,30 +852,79 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenResult fastRegisterWeappSearch(String name, String legalPersonaWechat, String legalPersonaName) throws WxErrorException {
+    if (StringUtils.isBlank(name) || StringUtils.isBlank(legalPersonaWechat) || StringUtils.isBlank(legalPersonaName)) {
+      throw new IllegalArgumentException("请提供有效的企业名称及法人信息");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("name", name);
     jsonObject.addProperty("legal_persona_wechat", legalPersonaWechat);
     jsonObject.addProperty("legal_persona_name", legalPersonaName);
-    String response = post(FAST_REGISTER_WEAPP_SEARCH_URL, jsonObject.toString(), "component_access_token");
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    try {
+      String response = post(FAST_REGISTER_WEAPP_SEARCH_URL, jsonObject.toString(), "component_access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeapp(String idname, String wxuser, String componentPhone) throws WxErrorException {
+    return fastRegisterPersonalWeapp(idname, wxuser, componentPhone, null);
+  }
+
+  @Override
+  public WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeapp(String idname, String wxuser, String componentPhone,
+                                                                     Boolean newVersion) throws WxErrorException {
+    boolean isNewVersion = Boolean.TRUE.equals(newVersion);
+    if (StringUtils.isBlank(wxuser) || (!isNewVersion && StringUtils.isBlank(idname))) {
+      throw new IllegalArgumentException("请提供有效的微信号与个人姓名");
+    }
     JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("idname", idname);
+    if (StringUtils.isNotBlank(idname)) {
+      jsonObject.addProperty("idname", idname);
+    }
     jsonObject.addProperty("wxuser", wxuser);
-    jsonObject.addProperty("component_phone", componentPhone);
-    String response = post(FAST_REGISTER_PERSONAL_WEAPP_URL, jsonObject.toString(), "component_access_token");
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+    if (StringUtils.isNotBlank(componentPhone)) {
+      jsonObject.addProperty("component_phone", componentPhone);
+    }
+    if (newVersion != null) {
+      jsonObject.addProperty("new_version", newVersion);
+    }
+    try {
+      String response = post(FAST_REGISTER_PERSONAL_WEAPP_URL, jsonObject.toString(), "component_access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeappSearch(String taskid) throws WxErrorException {
+    return fastRegisterPersonalWeappSearch(taskid, null);
+  }
+
+  @Override
+  public WxOpenRegisterPersonalWeappResult fastRegisterPersonalWeappSearch(String taskid, Boolean newVersion) throws WxErrorException {
+    if (StringUtils.isBlank(taskid)) {
+      throw new IllegalArgumentException("请提供有效的 taskid");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("taskid", taskid);
-    String response = post(FAST_REGISTER_PERSONAL_WEAPP_SEARCH_URL, jsonObject.toString(), "component_access_token");
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+    if (newVersion != null) {
+      jsonObject.addProperty("new_version", newVersion);
+    }
+    try {
+      String response = post(FAST_REGISTER_PERSONAL_WEAPP_SEARCH_URL, jsonObject.toString(), "component_access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterPersonalWeappResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -872,12 +959,21 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenRegisterBetaWeappResult fastRegisterBetaWeapp(String name, String openid) throws WxErrorException {
+    if (StringUtils.isBlank(name) || StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("请提供有效的小程序名称和用户 openid");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("name", name);
     jsonObject.addProperty("openid", openid);
-    String response = wxOpenService.getWxOpenComponentService()
-      .post(FAST_REGISTER_BETA_WEAPP_URL, jsonObject.toString(), "access_token");
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterBetaWeappResult.class);
+    try {
+      String response = wxOpenService.getWxOpenComponentService()
+        .post(FAST_REGISTER_BETA_WEAPP_URL, jsonObject.toString(), "access_token");
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenRegisterBetaWeappResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -1451,12 +1547,23 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public GetShareCloudBaseEnvResponse getShareCloudBaseEnv(List<String> appids) throws WxErrorException {
+    return getShareCloudBaseEnv(appids, null);
+  }
+
+  @Override
+  public GetShareCloudBaseEnvResponse getShareCloudBaseEnv(List<String> appids, Integer sourceType) throws WxErrorException {
+    if (appids == null || appids.isEmpty()) {
+      throw new IllegalArgumentException("请提供要查询的 appids 列表");
+    }
     JsonObject jsonObject = new JsonObject();
     JsonArray jsonArray = new JsonArray();
     for (String appId : appids) {
       jsonArray.add(appId);
     }
     jsonObject.add("appids", jsonArray);
+    if (sourceType != null) {
+      jsonObject.addProperty("source_type", sourceType);
+    }
     String response = post(BATCH_GET_ENVID_URL, jsonObject.toString());
     return WxOpenGsonBuilder.create().fromJson(response, GetShareCloudBaseEnvResponse.class);
   }
@@ -1469,6 +1576,9 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public WxOpenResult changeTcbEnv(String env) throws WxErrorException {
+    if (StringUtils.isBlank(env)) {
+      throw new IllegalArgumentException("请提供有效的云环境 env");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("env", env);
     String response = post(MODIFY_ENV_URL, jsonObject.toString());

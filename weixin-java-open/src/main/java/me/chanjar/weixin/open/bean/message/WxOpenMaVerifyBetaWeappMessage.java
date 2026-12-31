@@ -1,7 +1,10 @@
 package me.chanjar.weixin.open.bean.message;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.ma.WxMaVerifyBetaWeappVerifyInfo;
 
 import java.io.Serializable;
@@ -12,7 +15,10 @@ import java.io.Serializable;
  * @author yqx
  * created on  2018/9/13
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"verifyInfo"})
 public class WxOpenMaVerifyBetaWeappMessage implements Serializable {
   private static final long serialVersionUID = 4595618023108631478L;
 
@@ -21,4 +27,10 @@ public class WxOpenMaVerifyBetaWeappMessage implements Serializable {
    */
   @SerializedName("verify_info")
   private WxMaVerifyBetaWeappVerifyInfo verifyInfo;
+
+  /**
+   * 接口新旧版本标识，使用新版本接口必须填 true，不填默认 false
+   */
+  @SerializedName("new_version")
+  private Boolean newVersion;
 }

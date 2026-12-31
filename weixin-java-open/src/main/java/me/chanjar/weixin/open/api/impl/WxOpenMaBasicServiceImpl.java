@@ -3,16 +3,15 @@ package me.chanjar.weixin.open.api.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import lombok.SneakyThrows;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
 import me.chanjar.weixin.open.api.WxOpenMaBasicService;
 import me.chanjar.weixin.open.bean.ma.WxFastMaCategory;
 import me.chanjar.weixin.open.bean.result.*;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
-import java.io.UnsupportedEncodingException;
-import java.net.URLEncoder;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -87,21 +86,35 @@ public class WxOpenMaBasicServiceImpl implements WxOpenMaBasicService {
     return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
 
-  @SneakyThrows
   @Override
   public String getComponentRebindAdminUrl(String redirectUri, String appId) {
+    if (StringUtils.isBlank(redirectUri) || StringUtils.isBlank(appId)) {
+      throw new IllegalArgumentException("请提供有效的 redirectUri 和 appId");
+    }
     String componentAppId = wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId();
-    String encoded = URLEncoder.encode(redirectUri, "UTF-8");
-    return String.format(URL_COMPONENT_REBIND_ADMIN, appId, componentAppId, encoded);
+    String encoded = SensitiveRequestUtils.encodeQueryValue(redirectUri);
+    return String.format(URL_COMPONENT_REBIND_ADMIN,
+      SensitiveRequestUtils.encodeQueryValue(appId),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(componentAppId)),
+      encoded);
   }
 
 
   @Override
   public WxOpenResult componentRebindAdmin(String taskid) throws WxErrorException {
+    if (StringUtils.isBlank(taskid)) {
+      throw new IllegalArgumentException("请提供有效的 taskid");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("taskid", taskid);
-    String response = wxMaService.post(OPEN_COMPONENT_REBIND_ADMIN, params);
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    try {
+      String response = wxMaService.post(OPEN_COMPONENT_REBIND_ADMIN, params);
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

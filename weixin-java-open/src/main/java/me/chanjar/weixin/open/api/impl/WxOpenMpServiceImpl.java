@@ -3,8 +3,8 @@ package me.chanjar.weixin.open.api.impl;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
-import lombok.SneakyThrows;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.mp.api.impl.WxMpServiceImpl;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.open.api.WxOpenComponentService;
@@ -12,8 +12,8 @@ import me.chanjar.weixin.open.api.WxOpenMpService;
 import me.chanjar.weixin.open.bean.mp.FastRegisterResult;
 import me.chanjar.weixin.open.bean.result.WxAmpLinkResult;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
+import org.apache.commons.lang3.StringUtils;
 
-import java.net.URLEncoder;
 import java.util.Objects;
 
 /**
@@ -53,19 +53,33 @@ public class WxOpenMpServiceImpl extends WxMpServiceImpl implements WxOpenMpServ
     return wxOpenComponentService.getAuthorizerAccessToken(appId, forceRefresh);
   }
 
-  @SneakyThrows
   @Override
   public String getFastRegisterAuthUrl(String redirectUri, Boolean copyWxVerify) {
+    if (StringUtils.isBlank(redirectUri)) {
+      throw new IllegalArgumentException("请提供有效的 redirectUri");
+    }
     String copyInfo = Objects.equals(copyWxVerify, false) ? "0" : "1";
     String componentAppId = wxOpenComponentService.getWxOpenConfigStorage().getComponentAppId();
-    String encoded = URLEncoder.encode(redirectUri, "UTF-8");
-    return String.format(URL_FAST_REGISTER_AUTH, appId, componentAppId, copyInfo, encoded);
+    String encoded = SensitiveRequestUtils.encodeQueryValue(redirectUri);
+    return String.format(URL_FAST_REGISTER_AUTH,
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(appId)),
+      SensitiveRequestUtils.encodeQueryValue(String.valueOf(componentAppId)),
+      copyInfo, encoded);
   }
 
   @Override
   public FastRegisterResult fastRegister(String ticket) throws WxErrorException {
-    String json = post(API_FAST_REGISTER, ImmutableMap.of("ticket", ticket));
-    return FastRegisterResult.fromJson(json);
+    if (StringUtils.isBlank(ticket)) {
+      throw new IllegalArgumentException("请提供有效的 ticket");
+    }
+    try {
+      String json = post(API_FAST_REGISTER, ImmutableMap.of("ticket", ticket));
+      return FastRegisterResult.fromJson(json);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
 
