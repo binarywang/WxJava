@@ -6,7 +6,6 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.common.util.http.hc.InputStreamResponseHandler;
-import me.chanjar.weixin.common.util.http.hc.Utf8ResponseHandler;
 import me.chanjar.weixin.common.util.http.URIUtil;
 import me.chanjar.weixin.open.bean.ma.WxMaQrcodeParam;
 import org.apache.commons.lang3.StringUtils;
@@ -15,7 +14,6 @@ import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpResponse;
-import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.HttpHost;
@@ -44,14 +42,12 @@ public class MaQrCodeHttpComponentsRequestExecutor extends MaQrCodeRequestExecut
     }
 
     try (CloseableHttpResponse response = requestHttp.getRequestHttpClient().execute(httpGet);
-         InputStream inputStream = InputStreamResponseHandler.INSTANCE.handleResponse(response);) {
+         InputStream inputStream = InputStreamResponseHandler.INSTANCE.handleResponse(response)) {
       Header[] contentTypeHeader = response.getHeaders("Content-Type");
-      if (contentTypeHeader != null && contentTypeHeader.length > 0) {
-        // 出错
-        if (ContentType.TEXT_PLAIN.getMimeType().equals(ContentType.parse(contentTypeHeader[0].getValue()).getMimeType())) {
-          String responseContent = Utf8ResponseHandler.INSTANCE.handleResponse(response);
-          throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
-        }
+      if (contentTypeHeader != null && contentTypeHeader.length > 0
+        && isErrorContentType(contentTypeHeader[0].getValue())) {
+        String responseContent = readUtf8(inputStream);
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
       }
       return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
     } catch (HttpException httpException) {

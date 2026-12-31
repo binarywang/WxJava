@@ -36,15 +36,19 @@ public class MaQrCodeOkhttpRequestExecutor extends MaQrCodeRequestExecutor<OkHtt
 
     OkHttpClient client = requestHttp.getRequestHttpClient();
     Request request = new Request.Builder().url(uri).get().build();
-    Response response = client.newCall(request).execute();
-    String contentTypeHeader = response.header("Content-Type");
-    if ("text/plain".equals(contentTypeHeader)) {
-      String responseContent = response.body().string();
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MP));
-    }
+    try (Response response = client.newCall(request).execute()) {
+      String contentTypeHeader = response.header("Content-Type");
+      if (isErrorContentType(contentTypeHeader)) {
+        String responseContent = response.body() != null ? response.body().string() : "";
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
 
-    try (InputStream inputStream = response.body().byteStream()) {
-      return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
+      if (response.body() == null) {
+        throw new IOException("响应体为空");
+      }
+      try (InputStream inputStream = response.body().byteStream()) {
+        return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
+      }
     }
 
   }

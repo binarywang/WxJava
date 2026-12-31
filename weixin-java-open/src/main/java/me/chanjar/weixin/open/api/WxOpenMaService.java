@@ -655,6 +655,17 @@ public interface WxOpenMaService extends WxMaService {
   WxOpenResult revertCodeRelease() throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_revertcoderelease.html">小程序版本回退到指定版本（仅供第三方代小程序调用）</a>.
+   *
+   * @param appVersion 指定回滚的小程序版本号（可通过 {@link #getHistoryVersion()} 获取）；传 null 时默认回滚到上一个版本
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult revertCodeRelease(Integer appVersion) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持指定版本回退");
+  }
+
+  /**
    * 获取可回退的小程序版本
    * 调用本接口可以获取可回退的小程序版本（最多保存最近发布或回退的5个版本
    * 文档地址: https://developers.weixin.qq.com/doc/oplatform/Third-party_Platforms/2.0/api/code/get_history_version.html
@@ -667,7 +678,8 @@ public interface WxOpenMaService extends WxMaService {
   /**
    * 15. 小程序审核撤回
    * <p>
-   * 单个帐号每天审核撤回次数最多不超过1次，一个月不超过10次。
+   * 单个帐号每天审核撤回次数最多不超过 5 次（每天 0 点重置），一个月不超过 10 次。
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/code-management/api_undoaudit.html">官方文档</a>
    * </p>
    *
    * @return 。

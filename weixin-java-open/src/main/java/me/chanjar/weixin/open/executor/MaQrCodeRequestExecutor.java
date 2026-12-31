@@ -1,7 +1,11 @@
 package me.chanjar.weixin.open.executor;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 import jodd.http.HttpConnectionProvider;
 import jodd.http.ProxyInfo;
@@ -25,6 +29,24 @@ public abstract class MaQrCodeRequestExecutor<H, P> implements RequestExecutor<F
 
   public MaQrCodeRequestExecutor(RequestHttp<H, P> requestHttp) {
     this.requestHttp = requestHttp;
+  }
+
+  protected static boolean isErrorContentType(String contentType) {
+    if (contentType == null) {
+      return false;
+    }
+    String mime = contentType.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+    return "text/plain".equals(mime) || "application/json".equals(mime);
+  }
+
+  protected static String readUtf8(InputStream inputStream) throws IOException {
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    byte[] buffer = new byte[4096];
+    int len;
+    while ((len = inputStream.read(buffer)) != -1) {
+      out.write(buffer, 0, len);
+    }
+    return new String(out.toByteArray(), StandardCharsets.UTF_8);
   }
 
   @Override

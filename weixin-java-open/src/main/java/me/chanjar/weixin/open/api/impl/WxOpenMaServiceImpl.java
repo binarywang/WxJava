@@ -362,6 +362,13 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   }
 
   @Override
+  public WxOpenResult revertCodeRelease(Integer appVersion) throws WxErrorException {
+    String queryParam = appVersion == null ? null : "app_version=" + appVersion;
+    String response = get(API_REVERT_CODE_RELEASE, queryParam);
+    return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+  }
+
+  @Override
   public WxOpenMaHistoryVersionResult getHistoryVersion() throws WxErrorException {
     String response = get(API_REVERT_CODE_RELEASE, "action=get_history_version");
     return WxMaGsonBuilder.create().fromJson(response, WxOpenMaHistoryVersionResult.class);

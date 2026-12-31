@@ -3,6 +3,7 @@ package me.chanjar.weixin.open.bean.ma;
 import lombok.Data;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.Serializable;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -14,7 +15,8 @@ import java.util.Set;
  * created on  2018/9/13
  */
 @Data
-public class WxMaQrcodeParam {
+public class WxMaQrcodeParam implements Serializable {
+  private static final long serialVersionUID = -4920184726109482721L;
 
   WxMaQrcodeParam() {
 
@@ -72,7 +74,7 @@ public class WxMaQrcodeParam {
       for (String key : keys) {
         sb.append("&").append(key).append("=").append(getPageParams().get(key));
       }
-      return pagePath + "?" + sb.substring(1);
+      return pagePath + (pagePath.contains("?") ? "&" : "?") + sb.substring(1);
     } else {
       return pagePath;
     }

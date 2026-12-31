@@ -22,7 +22,7 @@ public class WxOpenMaQueryAuditResult extends WxOpenResult {
   Long auditId;
 
   /**
-   * 审核状态:2-审核中,0-审核通过,1-审核失败.
+   * 审核状态: 0-审核成功, 1-审核被拒绝, 2-审核中, 3-已撤回, 4-审核延后.
    */
   Integer status;
 
@@ -33,7 +33,7 @@ public class WxOpenMaQueryAuditResult extends WxOpenResult {
   /**
    * 当status=1，审核被拒绝时，会返回审核失败的小程序截图示例。 xxx丨yyy丨zzz是media_id可通过获取永久素材接口 拉取截图内容）.
    */
-  @SerializedName(value = "screenshot")
+  @SerializedName(value = "screenshot", alternate = {"ScreenShot"})
   private String screenShot;
   /**
    * 审核版本

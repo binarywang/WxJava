@@ -47,7 +47,7 @@ public class MaQrCodeJoddHttpRequestExecutor extends MaQrCodeRequestExecutor<Htt
     HttpResponse response = request.send();
     response.charset(StandardCharsets.UTF_8.name());
     String contentTypeHeader = response.header("Content-Type");
-    if (MimeTypes.MIME_TEXT_PLAIN.equals(contentTypeHeader)) {
+    if (isErrorContentType(contentTypeHeader)) {
       String responseContent = response.bodyText();
       throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
     }
