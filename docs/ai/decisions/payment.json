@@ -35,6 +35,7 @@
       "question": "本次是否还要接入退款？",
       "options": {
         "yes": ["申请退款及主动确认", "pay-refund"],
+        "notify": ["申请退款并接收退款通知", "pay-refund", "pay-refund-notify", "!复用退款预留记录。按商户退款单号关联申请和通知，保留主动对账能力，避免超时重复申请。"],
         "full": ["申请退款、只读查询和退款通知", "pay-refund", "pay-refund-query", "pay-refund-notify"],
         "no": ["仅收款"]
       }

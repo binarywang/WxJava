@@ -123,6 +123,19 @@ class IntegrationTests(unittest.TestCase):
           self.assertTrue(result["scenarios"] or result["notes"])
       self.assertEqual(visited, set(json.loads(path.read_text(encoding="utf-8"))["steps"]))
 
+  def test_checkout_with_refund_notifications(self):
+    for prefix, login in (("小程序登录", "miniapp-login"), ("公众号网页授权", "mp-oauth")):
+      phrase = prefix + "后下单支付，需要退款和退款通知，不分账"
+      self.assertEqual(plan(ROOT, None, None, phrase, {})["id"], "merchant")
+      result = plan(ROOT, None, None, phrase + "，境内普通商户 V3", {})
+      expected = [login, "pay-jsapi", "pay-notify", "pay-refund", "pay-refund-notify"]
+      self.assertEqual([step["scenario"] for step in result["steps"]], expected)
+      self.assertTrue(all(step["template"]["scenarios"] == expected for step in result["steps"]))
+      paths = [row["path"] for row in compose(ROOT, expected)["files"]]
+      self.assertEqual(len(set(paths)), len(paths))
+      with self.assertRaises(ValueError):
+        plan(ROOT, None, None, phrase, {"refund": "no"})
+
   def test_payment(self):
     answers = dict(merchant="direct", channel="miniapp", refund="yes", sharing="no")
     self.assertEqual(guide(ROOT, "payment", answers)["scenarios"],
