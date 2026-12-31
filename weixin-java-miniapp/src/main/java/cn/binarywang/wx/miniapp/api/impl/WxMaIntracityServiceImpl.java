@@ -17,7 +17,9 @@ import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,32 +36,54 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
 
   private void checkStringResponse(String response) throws WxErrorException {
     JsonObject respObj = GsonParser.parse(response);
-    if (respObj.get(ERR_CODE).getAsInt() != 0) {
+    if (respObj.has(ERR_CODE) && !respObj.get(ERR_CODE).isJsonNull() && respObj.get(ERR_CODE).getAsInt() != 0) {
       throw new WxErrorException(WxError.fromJson(response, WxType.MiniApp));
+    }
+  }
+
+  private String postWithSignatureSafe(String url, Object body) throws WxErrorException {
+    try {
+      return this.wxMaService.postWithSignature(url, body);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
   @Override
   public void apply() throws WxErrorException {
-    String response = this.wxMaService.post(Intracity.APPLY_URL, "{}");
-    checkStringResponse(response);
+    try {
+      String response = this.wxMaService.post(Intracity.APPLY_URL, "{}");
+      checkStringResponse(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public String createStore(WxMaStore store) throws WxErrorException {
+    if (store == null) {
+      throw new WxErrorException("store cannot be null");
+    }
     if (store.getOutStoreId() == null) {
       throw new IllegalArgumentException("创建门店时outStoreId不能为空");
     }
     if (store.getWxStoreId() != null) {
       throw new IllegalArgumentException("创建门店时wxStoreId只能是null");
     }
-    String response = this.wxMaService.postWithSignature(Intracity.CREATE_STORE_URL, store);
+    String response = postWithSignatureSafe(Intracity.CREATE_STORE_URL, store);
     Map<?, ?> map = gson.fromJson(response, Map.class);
-    return (String) map.get("wx_store_id");
+    return map == null ? null : (String) map.get("wx_store_id");
   }
 
   @Override
   public void updateStore(WxMaStore store) throws WxErrorException {
+    if (store == null) {
+      throw new WxErrorException("store cannot be null");
+    }
     if (store.getWxStoreId() == null && store.getOutStoreId() == null) {
       throw new IllegalArgumentException("更新门店时wxStoreId 或 outStoreId 至少要有一个不为null");
     }
@@ -85,8 +109,14 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
       updateContent.put("address_info", store.getAddressInfo());
     }
     request.add("content", gson.toJsonTree(updateContent));
-    String response = this.wxMaService.postWithSignature(Intracity.UPDATE_STORE_URL, request);
-    checkStringResponse(response);
+    try {
+      String response = this.wxMaService.postWithSignature(Intracity.UPDATE_STORE_URL, request);
+      checkStringResponse(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -112,7 +142,7 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
     } else if (outStoreId != null) {
       map.put("out_store_id", outStoreId);
     }
-    String response = this.wxMaService.postWithSignature(Intracity.QUERY_STORE_URL, map);
+    String response = postWithSignatureSafe(Intracity.QUERY_STORE_URL, map);
     JsonObject jsonObject = gson.fromJson(response, JsonObject.class);
     Type listType = new TypeToken<List<WxMaStore>>() {}.getType();
     return gson.fromJson(jsonObject.getAsJsonArray("store_list"), listType);
@@ -120,15 +150,24 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
 
   @Override
   public String storeCharge(WxMaStoreChargeRequest request) throws WxErrorException {
-    String response = this.wxMaService.postWithSignature(Intracity.STORE_CHARGE, request);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    String response = postWithSignatureSafe(Intracity.STORE_CHARGE, request);
     Map<?, ?> map = gson.fromJson(response, Map.class);
-    return (String) map.get("payurl");
+    return map == null ? null : (String) map.get("payurl");
   }
 
   @Override
   public int storeRefund(WxMaStoreRefundRequest request) throws WxErrorException {
-    String response = this.wxMaService.postWithSignature(Intracity.STORE_REFUND, request);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    String response = postWithSignatureSafe(Intracity.STORE_REFUND, request);
     Map<?, ?> map = gson.fromJson(response, Map.class);
+    if (map == null || !(map.get("refund_amount") instanceof Number)) {
+      throw new WxErrorException("invalid refund_amount in response");
+    }
     return ((Number) map.get("refund_amount")).intValue();
   }
 
@@ -144,7 +183,7 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
       throw new IllegalArgumentException("查询请求 flowType 不正确，只能是1、2、3之一");
     }
 
-    String response = this.wxMaService.postWithSignature(Intracity.QUERY_FLOW, request);
+    String response = postWithSignatureSafe(Intracity.QUERY_FLOW, request);
 
     WxMaStoreFlowResponse<? extends WxMaStoreFlowResponse.BasicFlowRecord> flowResponse;
     flowResponse =
@@ -185,68 +224,94 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
     if (payMode != null) {
       request.put("pay_mode", payMode);
     }
-    String response = this.wxMaService.postWithSignature(Intracity.BALANCE_QUERY, request);
+    String response = postWithSignatureSafe(Intracity.BALANCE_QUERY, request);
     WxMaStoreBalance balance = gson.fromJson(response, WxMaStoreBalance.class);
     logger.debug("balance: {}", balance);
     return balance;
   }
 
+  @Override
   public void setPayMode(PayMode payMode) throws WxErrorException {
+    if (payMode == null) {
+      throw new WxErrorException("payMode cannot be null");
+    }
     Map<String, Object> request = new HashMap<>();
     request.put("pay_mode", payMode);
     request.put("appid", wxMaService.getWxMaConfig().getAppid());
-    String response = this.wxMaService.postWithSignature(Intracity.SET_PAY_MODE, request);
-    checkStringResponse(response);
+    try {
+      String response = this.wxMaService.postWithSignature(Intracity.SET_PAY_MODE, request);
+      checkStringResponse(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
+  @Override
   public WxMaGetPayModeResponse getPayMode() throws WxErrorException {
     Map<String, Object> request = new HashMap<>();
     request.put("appid", wxMaService.getWxMaConfig().getAppid());
-    String response = this.wxMaService.postWithSignature(Intracity.GET_PAY_MODE, request);
+    String response = postWithSignatureSafe(Intracity.GET_PAY_MODE, request);
     return gson.fromJson(response, WxMaGetPayModeResponse.class);
   }
 
   @Override
   public WxMaPreAddOrderResponse preAddOrder(WxMaPreAddOrderRequest request)
       throws WxErrorException {
-    String response = this.wxMaService.postWithSignature(Intracity.PRE_ADD_ORDER, request);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    String response = postWithSignatureSafe(Intracity.PRE_ADD_ORDER, request);
     return gson.fromJson(response, WxMaPreAddOrderResponse.class);
   }
 
   @Override
   public WxMaAddOrderResponse addOrder(WxMaAddOrderRequest request) throws WxErrorException {
-    String response = this.wxMaService.postWithSignature(Intracity.ADD_ORDER, request);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    String response = postWithSignatureSafe(Intracity.ADD_ORDER, request);
     return gson.fromJson(response, WxMaAddOrderResponse.class);
   }
 
   @Override
   public WxMaOrder queryOrderByWxOrderId(String wxOrderId) throws WxErrorException {
+    if (StringUtils.isBlank(wxOrderId)) {
+      throw new WxErrorException("wxOrderId cannot be blank");
+    }
     Map<String, Object> map = new HashMap<>();
     map.put("wx_order_id", wxOrderId);
-    String response = this.wxMaService.postWithSignature(Intracity.QUERY_ORDER, map);
+    String response = postWithSignatureSafe(Intracity.QUERY_ORDER, map);
     return gson.fromJson(response, WxMaOrder.class);
   }
 
   @Override
   public WxMaOrder queryOrderByStoreOrderId(String wxStoreId, String storeOrderId)
       throws WxErrorException {
+    if (StringUtils.isAnyBlank(wxStoreId, storeOrderId)) {
+      throw new WxErrorException("wxStoreId and storeOrderId cannot be blank");
+    }
     Map<String, Object> map = new HashMap<>();
     map.put("wx_store_id", wxStoreId);
     map.put("store_order_id", storeOrderId);
-    String response = this.wxMaService.postWithSignature(Intracity.QUERY_ORDER, map);
+    String response = postWithSignatureSafe(Intracity.QUERY_ORDER, map);
     return gson.fromJson(response, WxMaOrder.class);
   }
 
   @Override
   public WxMaCancelOrderResponse cancelOrderByWxOrderId(
       String wxOrderId, int cancelReasonId, String cancelReason) throws WxErrorException {
+    if (StringUtils.isBlank(wxOrderId)) {
+      throw new WxErrorException("wxOrderId cannot be blank");
+    }
     Map<String, Object> map = new HashMap<>();
     map.put("wx_order_id", wxOrderId);
     map.put("cancel_reason_id", cancelReasonId);
     if (cancelReason != null) {
       map.put("cancel_reason", cancelReason);
     }
-    String response = this.wxMaService.postWithSignature(Intracity.CANCEL_ORDER, map);
+    String response = postWithSignatureSafe(Intracity.CANCEL_ORDER, map);
     return gson.fromJson(response, WxMaCancelOrderResponse.class);
   }
 
@@ -254,6 +319,9 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
   public WxMaCancelOrderResponse cancelOrderByStoreOrderId(
       String wxStoreId, String storeOrderId, int cancelReasonId, String cancelReason)
       throws WxErrorException {
+    if (StringUtils.isAnyBlank(wxStoreId, storeOrderId)) {
+      throw new WxErrorException("wxStoreId and storeOrderId cannot be blank");
+    }
     Map<String, Object> map = new HashMap<>();
     map.put("wx_store_id", wxStoreId);
     map.put("store_order_id", storeOrderId);
@@ -261,7 +329,7 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
     if (cancelReason != null) {
       map.put("cancel_reason", cancelReason);
     }
-    String response = this.wxMaService.postWithSignature(Intracity.CANCEL_ORDER, map);
+    String response = postWithSignatureSafe(Intracity.CANCEL_ORDER, map);
     return gson.fromJson(response, WxMaCancelOrderResponse.class);
   }
 
@@ -271,7 +339,7 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
     if (serviceTransId != null) {
       map.put("service_trans_id", serviceTransId);
     }
-    String response = this.wxMaService.postWithSignature(Intracity.GET_CITY, map);
+    String response = postWithSignatureSafe(Intracity.GET_CITY, map);
     JsonObject jsonObject = gson.fromJson(response, JsonObject.class);
     Type listType = new TypeToken<List<WxMaTransCity>>() {}.getType();
     return gson.fromJson(jsonObject.getAsJsonArray("support_list"), listType);
@@ -280,8 +348,17 @@ public class WxMaIntracityServiceImpl implements WxMaIntracityService {
   @Override
   public WxMaBaseResponse mockNotify(WxMaIntracityMockNotifyRequest request)
       throws WxErrorException {
-    String response = this.wxMaService.postWithSignature(Intracity.MOCK_NOTIFY, request);
-    checkStringResponse(response);
-    return WxMaGsonBuilder.create().fromJson(response, WxMaBaseResponse.class);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      String response = this.wxMaService.postWithSignature(Intracity.MOCK_NOTIFY, request);
+      checkStringResponse(response);
+      return WxMaGsonBuilder.create().fromJson(response, WxMaBaseResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

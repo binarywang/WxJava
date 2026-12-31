@@ -1,11 +1,14 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
+import java.io.Serializable;
 import java.util.List;
-import org.apache.commons.lang3.builder.ToStringBuilder;
+import lombok.ToString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class WxMaAddOrderRequest extends BasicWxMaOrder {
+@ToString(callSuper = true, exclude = {"userOpenid", "callbackUrl"})
+public class WxMaAddOrderRequest extends BasicWxMaOrder implements Serializable {
+  private static final long serialVersionUID = 1L;
   private static final Logger logger = LoggerFactory.getLogger(WxMaAddOrderRequest.class);
   private String storeOrderId;
   private String userOpenid;
@@ -74,12 +77,9 @@ public class WxMaAddOrderRequest extends BasicWxMaOrder {
     this.cargo = cargo;
   }
 
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
-
-  public static class Cargo extends BasicWxMaOrder.Cargo {
+  @ToString(callSuper = true)
+  public static class Cargo extends BasicWxMaOrder.Cargo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private List<ItemDetail> itemList;
 
     public List<ItemDetail> getItemList() {
@@ -89,14 +89,10 @@ public class WxMaAddOrderRequest extends BasicWxMaOrder {
     public void setItemList(List<ItemDetail> itemList) {
       this.itemList = itemList;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
-  public static class ItemDetail {
+  public static class ItemDetail implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String itemName;
     private String itemPicUrl;
     private int count;
@@ -123,11 +119,6 @@ public class WxMaAddOrderRequest extends BasicWxMaOrder {
 
     public void setCount(int count) {
       this.count = count;
-    }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
     }
   }
 }

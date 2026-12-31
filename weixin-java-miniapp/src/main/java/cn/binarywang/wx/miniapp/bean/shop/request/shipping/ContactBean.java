@@ -3,8 +3,11 @@ package cn.binarywang.wx.miniapp.bean.shop.request.shipping;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -13,7 +16,10 @@ import java.io.Serializable;
  * @Description
  * @createTime 2023/07/10 10:38
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"consignorContact", "receiverContact"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

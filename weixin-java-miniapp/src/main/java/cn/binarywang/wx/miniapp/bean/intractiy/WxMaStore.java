@@ -1,10 +1,13 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
-import org.apache.commons.lang3.builder.ToStringBuilder;
+import java.io.Serializable;
+import lombok.ToString;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class WxMaStore {
+@ToString
+public class WxMaStore implements Serializable {
+  private static final long serialVersionUID = 1L;
   private static final Logger logger = LoggerFactory.getLogger(WxMaStore.class);
 
   /** 微信分配的ID，创建时不用填写，查询时返回，根据此ID下单等 */
@@ -85,12 +88,9 @@ public class WxMaStore {
     this.addressInfo = addressInfo;
   }
 
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
-
-  public static class AddressInfo {
+  @ToString(exclude = {"street", "house", "phone", "lat", "lng"})
+  public static class AddressInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     /** 省、自治区、直辖市 必填 */
     private String province;
 
@@ -177,11 +177,6 @@ public class WxMaStore {
 
     public void setLng(double lng) {
       this.lng = lng;
-    }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
     }
   }
 }

@@ -2,6 +2,10 @@ package cn.binarywang.wx.miniapp.bean.shop.response;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -26,7 +30,10 @@ public class WxMaOrderShippingInfoBaseResponse implements Serializable {
   private String errMsg;
 
   //region 类型定义
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"transactionId", "merchantId", "subMerchantId", "openId"})
   public static class Order implements Serializable {
     private static final long serialVersionUID = -1390355751615987663L;
     /**
@@ -167,7 +174,10 @@ public class WxMaOrderShippingInfoBaseResponse implements Serializable {
     private Contact contact;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"consignorContact", "receiverContact"})
   public static class Contact implements Serializable {
     private static final long serialVersionUID = -320914533207502380L;
 

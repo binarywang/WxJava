@@ -1,10 +1,13 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
+import java.io.Serializable;
+import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.builder.ToStringBuilder;
 
 @Slf4j
-class BasicWxMaOrder {
+@ToString(exclude = {"userName", "userPhone", "userLng", "userLat", "userAddress"})
+class BasicWxMaOrder implements Serializable {
+  private static final long serialVersionUID = 1L;
   private String wxStoreId;
   private String userName;
   private String userPhone;
@@ -76,12 +79,8 @@ class BasicWxMaOrder {
     this.useSandbox = useSandbox;
   }
 
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
-
-  static class Cargo {
+  static class Cargo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String cargoName;
     private int cargoWeight;
     private int cargoType;
@@ -126,11 +125,6 @@ class BasicWxMaOrder {
 
     public void setCargoPrice(int cargoPrice) {
       this.cargoPrice = cargoPrice;
-    }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
     }
   }
 }

@@ -15,8 +15,10 @@ import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonHelper;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import org.apache.commons.lang3.StringUtils;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.OrderShipping.*;
 
@@ -40,6 +42,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingIsTradeManagedResponse isTradeManaged(String appId) throws WxErrorException {
+    if (StringUtils.isBlank(appId)) {
+      throw new WxErrorException("appId cannot be blank");
+    }
     WxMaOrderShippingIsTradeManagedRequest request = WxMaOrderShippingIsTradeManagedRequest.builder().appId(appId).build();
     return request(IS_TRADE_MANAGED, request, WxMaOrderShippingIsTradeManagedResponse.class);
   }
@@ -53,6 +58,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoBaseResponse upload(WxMaOrderShippingInfoUploadRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return request(UPLOAD_SHIPPING_INFO, request, WxMaOrderShippingInfoBaseResponse.class);
   }
 
@@ -65,6 +73,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoBaseResponse upload(WxMaOrderCombinedShippingInfoUploadRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return request(UPLOAD_COMBINED_SHIPPING_INFO, request, WxMaOrderShippingInfoBaseResponse.class);
   }
 
@@ -78,6 +89,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoGetResponse get(WxMaOrderShippingInfoGetRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return request(GET_SHIPPING_INFO, request, WxMaOrderShippingInfoGetResponse.class);
   }
 
@@ -91,6 +105,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoGetListResponse getList(WxMaOrderShippingInfoGetListRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return request(GET_SHIPPING_INFO_LIST, request, WxMaOrderShippingInfoGetListResponse.class);
   }
 
@@ -104,6 +121,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoBaseResponse notifyConfirmReceive(WxMaOrderShippingInfoNotifyConfirmRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return request(NOTIFY_CONFIRM_RECEIVE, request, WxMaOrderShippingInfoBaseResponse.class);
   }
 
@@ -117,6 +137,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoBaseResponse setMsgJumpPath(String path) throws WxErrorException {
+    if (StringUtils.isBlank(path)) {
+      throw new WxErrorException("path cannot be blank");
+    }
     JsonObject jsonObject = GsonHelper.buildJsonObject("path", path);
     return request(SET_MSG_JUMP_PATH, jsonObject, WxMaOrderShippingInfoBaseResponse.class);
   }
@@ -130,6 +153,9 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingITMCCompletedResult isTradeManagementConfirmationCompleted(String appId) throws WxErrorException {
+    if (StringUtils.isBlank(appId)) {
+      throw new WxErrorException("appId cannot be blank");
+    }
     JsonObject jsonObject = GsonHelper.buildJsonObject("appid", appId);
     return request(IS_TRADE_MANAGEMENT_CONFIRMATION_COMPLETED, jsonObject, WxMaOrderShippingITMCCompletedResult.class);
   }
@@ -145,17 +171,27 @@ public class WxMaOrderShippingServiceImpl implements WxMaOrderShippingService {
    */
   @Override
   public WxMaOrderShippingInfoBaseResponse opSpecialOrder(String orderId, Integer type, Long delayTo) throws WxErrorException {
+    if (StringUtils.isBlank(orderId) || type == null) {
+      throw new WxErrorException("orderId and type cannot be blank or null");
+    }
     JsonObject jsonObject = GsonHelper.buildJsonObject("order_id", orderId, "type", type, "delay_to", delayTo);
     return request(OP_SPECIAL_ORDER, jsonObject, WxMaOrderShippingInfoBaseResponse.class);
   }
 
   private <T> T request(String url, Object request, Class<T> resultT) throws WxErrorException {
-    String responseContent = this.wxMaService.post(url, request);
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    try {
+      String responseContent = this.wxMaService.post(url, request);
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject.has(WxConsts.ERR_CODE) && !jsonObject.get(WxConsts.ERR_CODE).isJsonNull()
+        && jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return WxMaGsonBuilder.create().fromJson(responseContent, resultT);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
-    return WxMaGsonBuilder.create().fromJson(responseContent, resultT);
   }
 
   @Override

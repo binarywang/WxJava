@@ -1,12 +1,16 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
+import java.io.Serializable;
 import java.util.Date;
 import java.util.List;
+import lombok.ToString;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowRecord> {
+@ToString(exclude = {"flowList"})
+public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowRecord> implements Serializable {
+  private static final long serialVersionUID = 1L;
   private static final Logger logger = LoggerFactory.getLogger(WxMaStoreFlowResponse.class);
 
   /** 总支付金额 */
@@ -53,12 +57,9 @@ public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowReco
     this.totalDeductAmt = totalDeductAmt;
   }
 
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
-
-  public static class BasicFlowRecord {
+  @ToString
+  public static class BasicFlowRecord implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int flowType;
     private String appid;
     private String wxStoreId;
@@ -139,15 +140,12 @@ public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowReco
     public void setCreateTime(long createTime) {
       this.createTime = createTime;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
   /** 充值流水 */
-  public static class ChargeFlowRecord extends BasicFlowRecord {
+  @ToString(callSuper = true)
+  public static class ChargeFlowRecord extends BasicFlowRecord implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String payStatus;
 
     private long consumeDeadline;
@@ -171,15 +169,12 @@ public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowReco
     public void setConsumeDeadline(long consumeDeadline) {
       this.consumeDeadline = consumeDeadline;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
   /** 退款流水 */
-  public static class RefundFlowRecord extends BasicFlowRecord {
+  @ToString(callSuper = true)
+  public static class RefundFlowRecord extends BasicFlowRecord implements Serializable {
+    private static final long serialVersionUID = 1L;
     private int refundAmount;
     private long refundTime;
     private long consumeDeadline;
@@ -215,15 +210,12 @@ public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowReco
     public void setConsumeDeadline(long consumeDeadline) {
       this.consumeDeadline = consumeDeadline;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
   /** 消费流水 */
-  public static class ConsumeFlowRecord extends BasicFlowRecord {
+  @ToString(callSuper = true, exclude = {"openid"})
+  public static class ConsumeFlowRecord extends BasicFlowRecord implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String wxOrderId;
     private String openid;
     private String deliveryStatus;
@@ -308,11 +300,6 @@ public class WxMaStoreFlowResponse<T extends WxMaStoreFlowResponse.BasicFlowReco
 
     public void setDeliveryFinishedTime(long deliveryFinishedTime) {
       this.deliveryFinishedTime = deliveryFinishedTime;
-    }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
     }
   }
 }

@@ -1,9 +1,12 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
+import java.io.Serializable;
 import java.util.Date;
-import org.apache.commons.lang3.builder.ToStringBuilder;
+import lombok.ToString;
 
-public class WxMaOrder extends WxMaAddOrderRequest {
+@ToString(callSuper = true, exclude = {"fetchCode", "recvCode", "transporterInfo", "storeInfo", "receiverInfo"})
+public class WxMaOrder extends WxMaAddOrderRequest implements Serializable {
+  private static final long serialVersionUID = 1L;
   private String wxOrderId;
   private int orderStatus;
   private String appid;
@@ -205,12 +208,9 @@ public class WxMaOrder extends WxMaAddOrderRequest {
     this.distance = distance;
   }
 
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
-
-  public static class TransporterInfo {
+  @ToString(exclude = {"transporterName", "transporterPhone"})
+  public static class TransporterInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String transporterName;
     private String transporterPhone;
 
@@ -229,14 +229,11 @@ public class WxMaOrder extends WxMaAddOrderRequest {
     public void setTransporterPhone(String transporterPhone) {
       this.transporterPhone = transporterPhone;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
-  public static class StoreInfo {
+  @ToString(exclude = {"address", "lng", "lat", "phoneNum"})
+  public static class StoreInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String storeName;
     private String wxStoreId;
     private String address;
@@ -291,14 +288,11 @@ public class WxMaOrder extends WxMaAddOrderRequest {
     public void setPhoneNum(String phoneNum) {
       this.phoneNum = phoneNum;
     }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
-    }
   }
 
-  public static class ReceiverInfo {
+  @ToString(exclude = {"receiverName", "address", "phoneNum", "lng", "lat"})
+  public static class ReceiverInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
     private String receiverName;
     private String address;
     private String phoneNum;
@@ -343,11 +337,6 @@ public class WxMaOrder extends WxMaAddOrderRequest {
 
     public void setLat(double lat) {
       this.lat = lat;
-    }
-
-    @Override
-    public String toString() {
-      return ToStringBuilder.reflectionToString(this);
     }
   }
 }

@@ -1,8 +1,11 @@
 package cn.binarywang.wx.miniapp.bean.intractiy;
 
-import org.apache.commons.lang3.builder.ToStringBuilder;
+import java.io.Serializable;
+import lombok.ToString;
 
-public class WxMaPreAddOrderRequest extends BasicWxMaOrder {
+@ToString(callSuper = true)
+public class WxMaPreAddOrderRequest extends BasicWxMaOrder implements Serializable {
+  private static final long serialVersionUID = 1L;
   private Cargo cargo;
 
   public Cargo getCargo() {
@@ -13,10 +16,7 @@ public class WxMaPreAddOrderRequest extends BasicWxMaOrder {
     this.cargo = cargo;
   }
 
-  public static class Cargo extends BasicWxMaOrder.Cargo {}
-
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
+  public static class Cargo extends BasicWxMaOrder.Cargo implements Serializable {
+    private static final long serialVersionUID = 1L;
   }
 }
