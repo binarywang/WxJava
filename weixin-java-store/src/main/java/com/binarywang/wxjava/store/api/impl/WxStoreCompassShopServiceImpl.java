@@ -35,6 +35,7 @@ import com.binarywang.wxjava.store.constant.WxStoreApiUrlConstants.CompassShop;
 import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 罗盘商家版 服务实现
@@ -53,6 +54,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public ShopOverallResponse getShopOverall(String ds) throws WxErrorException {
+    if (StringUtils.isBlank(ds)) {
+      throw new IllegalArgumentException("ds不能为空");
+    }
     CompassFinderBaseParam param = new CompassFinderBaseParam(ds);
     String resJson = shopService.post(GET_SHOP_OVERALL_URL, param);
     return ResponseUtils.decode(resJson, ShopOverallResponse.class);
@@ -66,6 +70,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public FinderListResponse getFinderList(String ds) throws WxErrorException {
+    if (StringUtils.isBlank(ds)) {
+      throw new IllegalArgumentException("ds不能为空");
+    }
     CompassFinderBaseParam param = new CompassFinderBaseParam(ds);
     String resJson = shopService.post(FINDER_LIST_URL, param);
     return ResponseUtils.decode(resJson, FinderListResponse.class);
@@ -73,6 +80,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public FinderOverallResponse getFinderOverall(String ds) throws WxErrorException {
+    if (StringUtils.isBlank(ds)) {
+      throw new IllegalArgumentException("ds不能为空");
+    }
     CompassFinderBaseParam param = new CompassFinderBaseParam(ds);
     String resJson = shopService.post(GET_FINDER_OVERALL_URL, param);
     return ResponseUtils.decode(resJson, FinderOverallResponse.class);
@@ -80,6 +90,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public FinderProductListResponse getFinderProductList(String ds, String finderId) throws WxErrorException {
+    if (StringUtils.isBlank(ds) || StringUtils.isBlank(finderId)) {
+      throw new IllegalArgumentException("ds与finderId不能为空");
+    }
     CompassFinderIdParam param = new CompassFinderIdParam(ds, finderId);
     String resJson = shopService.post(GET_FINDER_PRODUCT_LIST_URL, param);
     return ResponseUtils.decode(resJson, FinderProductListResponse.class);
@@ -87,6 +100,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public FinderProductOverallResponse getFinderProductOverall(String ds, String finderId) throws WxErrorException {
+    if (StringUtils.isBlank(ds) || StringUtils.isBlank(finderId)) {
+      throw new IllegalArgumentException("ds与finderId不能为空");
+    }
     CompassFinderIdParam param = new CompassFinderIdParam(ds, finderId);
     String resJson = shopService.post(GET_FINDER_PRODUCT_OVERALL_URL, param);
     return ResponseUtils.decode(resJson, FinderProductOverallResponse.class);
@@ -94,6 +110,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public ShopLiveListResponse getShopLiveList(String ds, String finderId) throws WxErrorException {
+    if (StringUtils.isBlank(ds) || StringUtils.isBlank(finderId)) {
+      throw new IllegalArgumentException("ds与finderId不能为空");
+    }
     CompassFinderIdParam param = new CompassFinderIdParam(ds, finderId);
     String resJson = shopService.post(GET_LIVE_LIST_URL, param);
     return ResponseUtils.decode(resJson, ShopLiveListResponse.class);
@@ -101,6 +120,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public ShopProductDataResponse getShopProductData(String ds, String productId) throws WxErrorException {
+    if (StringUtils.isBlank(ds) || StringUtils.isBlank(productId)) {
+      throw new IllegalArgumentException("ds与productId不能为空");
+    }
     ShopProductDataParam param = new ShopProductDataParam(ds, productId);
     String resJson = shopService.post(GET_SHOP_PRODUCT_DATA_URL, param);
     return ResponseUtils.decode(resJson, ShopProductDataResponse.class);
@@ -108,6 +130,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public ShopProductListResponse getShopProductList(String ds) throws WxErrorException {
+    if (StringUtils.isBlank(ds)) {
+      throw new IllegalArgumentException("ds不能为空");
+    }
     CompassFinderBaseParam param = new CompassFinderBaseParam(ds);
     String resJson = shopService.post(GET_SHOP_PRODUCT_LIST_URL, param);
     return ResponseUtils.decode(resJson, ShopProductListResponse.class);
@@ -115,6 +140,9 @@ public class WxStoreCompassShopServiceImpl implements WxStoreCompassShopService 
 
   @Override
   public ShopSaleProfileDataResponse getShopSaleProfileData(String ds, Integer type) throws WxErrorException {
+    if (StringUtils.isBlank(ds) || type == null) {
+      throw new IllegalArgumentException("ds与type不能为空");
+    }
     ShopSaleProfileDataParam param = new ShopSaleProfileDataParam(ds, type);
     String resJson = shopService.post(GET_SHOP_SALE_PROFILE_DATA_URL, param);
     return ResponseUtils.decode(resJson, ShopSaleProfileDataResponse.class);

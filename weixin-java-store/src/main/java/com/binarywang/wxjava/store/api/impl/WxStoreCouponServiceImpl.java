@@ -45,18 +45,27 @@ public class WxStoreCouponServiceImpl implements WxStoreCouponService {
 
   @Override
   public CouponIdResponse createCoupon(CouponParam coupon) throws WxErrorException {
+    if (coupon == null) {
+      throw new IllegalArgumentException("coupon不能为空");
+    }
     String resJson = shopService.post(CREATE_COUPON_URL, coupon);
     return ResponseUtils.decode(resJson, CouponIdResponse.class);
   }
 
   @Override
   public CouponIdResponse updateCoupon(CouponParam coupon) throws WxErrorException {
+    if (coupon == null) {
+      throw new IllegalArgumentException("coupon不能为空");
+    }
     String resJson = shopService.post(UPDATE_COUPON_URL, coupon);
     return ResponseUtils.decode(resJson, CouponIdResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse updateCouponStatus(String couponId, Integer status) throws WxErrorException {
+    if (StringUtils.isBlank(couponId) || status == null) {
+      throw new IllegalArgumentException("couponId与status不能为空");
+    }
     CouponStatusParam param = new CouponStatusParam(couponId, status);
     String resJson = shopService.post(UPDATE_COUPON_STATUS_URL, param);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
@@ -64,6 +73,9 @@ public class WxStoreCouponServiceImpl implements WxStoreCouponService {
 
   @Override
   public CouponInfoResponse getCoupon(String couponId) throws WxErrorException {
+    if (StringUtils.isBlank(couponId)) {
+      throw new IllegalArgumentException("couponId不能为空");
+    }
     CouponIdInfo param = new CouponIdInfo(couponId);
     String resJson = shopService.post(GET_COUPON_URL, param);
     return ResponseUtils.decode(resJson, CouponInfoResponse.class);
@@ -71,6 +83,9 @@ public class WxStoreCouponServiceImpl implements WxStoreCouponService {
 
   @Override
   public CouponListResponse getCouponList(CouponListParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
     String resJson = shopService.post(LIST_COUPON_URL, param);
     return ResponseUtils.decode(resJson, CouponListResponse.class);
   }
