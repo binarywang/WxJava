@@ -17,8 +17,10 @@ import com.binarywang.wxjava.store.bean.address.AddressInfoResponse;
 import com.binarywang.wxjava.store.bean.address.AddressListParam;
 import com.binarywang.wxjava.store.bean.address.AddressListResponse;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 地址管理服务实现
@@ -37,34 +39,45 @@ public class WxStoreAddressServiceImpl implements WxStoreAddressService {
 
   @Override
   public AddressListResponse listAddress(Integer offset, Integer limit) throws WxErrorException {
+    if (offset == null || offset < 0 || limit == null || limit <= 0) {
+      throw new IllegalArgumentException("非负offset与正整数limit不能为空");
+    }
     AddressListParam param = new AddressListParam(offset, limit);
-    String resJson = shopService.post(LIST_ADDRESS_URL, param);
-    return ResponseUtils.decode(resJson, AddressListResponse.class);
+    return shopService.postSensitive(LIST_ADDRESS_URL, JsonUtils.encode(param), AddressListResponse.class);
   }
 
   @Override
   public AddressInfoResponse getAddress(String addressId) throws WxErrorException {
+    if (StringUtils.isBlank(addressId)) {
+      throw new IllegalArgumentException("addressId不能为空");
+    }
     AddressIdParam param = new AddressIdParam(addressId);
-    String resJson = shopService.post(GET_ADDRESS_URL, param);
-    return ResponseUtils.decode(resJson, AddressInfoResponse.class);
+    return shopService.postSensitive(GET_ADDRESS_URL, JsonUtils.encode(param), AddressInfoResponse.class);
   }
 
   @Override
   public AddressIdResponse addAddress(AddressDetail addressDetail) throws WxErrorException {
+    if (addressDetail == null) {
+      throw new IllegalArgumentException("addressDetail不能为空");
+    }
     AddressAddParam param = new AddressAddParam(addressDetail);
-    String resJson = shopService.post(ADD_ADDRESS_URL, param);
-    return ResponseUtils.decode(resJson, AddressIdResponse.class);
+    return shopService.postSensitive(ADD_ADDRESS_URL, JsonUtils.encode(param), AddressIdResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse updateAddress(AddressDetail addressDetail) throws WxErrorException {
+    if (addressDetail == null) {
+      throw new IllegalArgumentException("addressDetail不能为空");
+    }
     AddressAddParam param = new AddressAddParam(addressDetail);
-    String resJson = shopService.post(UPDATE_ADDRESS_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(UPDATE_ADDRESS_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse deleteAddress(String addressId) throws WxErrorException {
+    if (StringUtils.isBlank(addressId)) {
+      throw new IllegalArgumentException("addressId不能为空");
+    }
     AddressIdParam param = new AddressIdParam(addressId);
     String resJson = shopService.post(DELETE_ADDRESS_URL, param);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);

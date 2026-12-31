@@ -6,8 +6,11 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.io.Serializable;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 电子面单通用请求参数容器。
@@ -16,7 +19,10 @@ import lombok.NoArgsConstructor;
  *
  * @author GitHub Copilot
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "params")
 @NoArgsConstructor
 public abstract class AbstractEwaybillRequest implements Serializable {
 

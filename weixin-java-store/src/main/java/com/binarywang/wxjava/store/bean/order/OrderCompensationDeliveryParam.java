@@ -6,8 +6,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.delivery.DeliveryInfo;
 
 /**
@@ -15,7 +18,10 @@ import com.binarywang.wxjava.store.bean.delivery.DeliveryInfo;
  *
  * @author GitHub Copilot
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"orderId", "deliveryList"})
 @NoArgsConstructor
 @AllArgsConstructor
 @JsonInclude(Include.NON_NULL)
@@ -30,5 +36,16 @@ public class OrderCompensationDeliveryParam implements Serializable {
   /** 物流信息列表 */
   @JsonProperty("delivery_list")
   private List<DeliveryInfo> deliveryList;
+
+  /** 补发原因 */
+  @JsonProperty("reason")
+  private Integer reason;
+
+  /**
+   * 构造订单补发货参数（保留原 2 参兼容）.
+   */
+  public OrderCompensationDeliveryParam(String orderId, List<DeliveryInfo> deliveryList) {
+    this(orderId, deliveryList, null);
+  }
 
 }

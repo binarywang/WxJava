@@ -2,8 +2,11 @@ package com.binarywang.wxjava.store.bean.freight;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.AddressInfo;
 
 /**
@@ -11,7 +14,10 @@ import com.binarywang.wxjava.store.bean.base.AddressInfo;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "addressInfo")
 @NoArgsConstructor
 public class FreightTemplate implements Serializable {
 

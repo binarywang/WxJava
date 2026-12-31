@@ -82,24 +82,36 @@ public class WxStoreEwaybillServiceImpl implements WxStoreEwaybillService {
 
   @Override
   public WxStoreBaseResponse deleteTemplate(String templateId) throws WxErrorException {
+    if (StringUtils.isBlank(templateId)) {
+      throw new IllegalArgumentException("templateId不能为空");
+    }
     String resJson = post(DELETE_TEMPLATE_URL, new TemplateIdParam(templateId));
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse updateTemplate(TemplateUpdateRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(UPDATE_TEMPLATE_URL, req);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public TemplateInfoResponse getTemplate(String templateCode) throws WxErrorException {
+    if (StringUtils.isBlank(templateCode)) {
+      throw new IllegalArgumentException("templateCode不能为空");
+    }
     String resJson = post(GET_TEMPLATE_URL, new TemplateCodeParam(templateCode));
     return ResponseUtils.decode(resJson, TemplateInfoResponse.class);
   }
 
   @Override
   public TemplateInfoResponse getTemplateById(String templateId) throws WxErrorException {
+    if (StringUtils.isBlank(templateId)) {
+      throw new IllegalArgumentException("templateId不能为空");
+    }
     String resJson = post(GET_TEMPLATE_BY_ID_URL, new TemplateIdParam(templateId));
     return ResponseUtils.decode(resJson, TemplateInfoResponse.class);
   }
@@ -118,30 +130,45 @@ public class WxStoreEwaybillServiceImpl implements WxStoreEwaybillService {
 
   @Override
   public PreCreateResponse preCreateOrder(PreCreateRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(PRE_CREATE_ORDER_URL, req);
     return ResponseUtils.decode(resJson, PreCreateResponse.class);
   }
 
   @Override
   public CreateOrderResponse createOrder(CreateOrderRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(CREATE_ORDER_URL, req);
     return ResponseUtils.decode(resJson, CreateOrderResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse addSubOrder(AddSubOrderRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(ADD_SUB_ORDER_URL, req);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse cancelOrder(PrintOrderRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(CANCEL_ORDER_URL, req);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public OrderDetailResponse getOrder(String ewaybillOrderId) throws WxErrorException {
+    if (StringUtils.isBlank(ewaybillOrderId)) {
+      throw new IllegalArgumentException("ewaybillOrderId不能为空");
+    }
     String resJson = post(GET_ORDER_URL, new EwaybillOrderIdParam(ewaybillOrderId));
     return ResponseUtils.decode(resJson, OrderDetailResponse.class);
   }
@@ -149,18 +176,27 @@ public class WxStoreEwaybillServiceImpl implements WxStoreEwaybillService {
   @Override
   public PrintContentResponse getPrintContent(String ewaybillOrderId, String templateId)
       throws WxErrorException {
+    if (StringUtils.isBlank(ewaybillOrderId) || StringUtils.isBlank(templateId)) {
+      throw new IllegalArgumentException("ewaybillOrderId与templateId不能为空");
+    }
     String resJson = post(GET_PRINT_CONTENT_URL, new PrintContentParam(ewaybillOrderId, templateId));
     return ResponseUtils.decode(resJson, PrintContentResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse printOrder(PrintOrderRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(PRINT_ORDER_URL, req);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse batchPrintOrder(BatchPrintOrderRequest req) throws WxErrorException {
+    if (req == null) {
+      throw new IllegalArgumentException("req不能为空");
+    }
     String resJson = post(BATCH_PRINT_ORDER_URL, req);
     return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
   }
@@ -188,8 +224,15 @@ public class WxStoreEwaybillServiceImpl implements WxStoreEwaybillService {
   }
 
   private String post(String url, Object request) throws WxErrorException {
-    return shopService.executeWithoutLog(
-      SimplePostRequestExecutor.create(shopService), url, JsonUtils.encode(request));
+    try {
+      String payload = request instanceof String ? (String) request : JsonUtils.encode(request);
+      return shopService.executeWithoutLog(
+        SimplePostRequestExecutor.create(shopService), url, payload);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private <T extends WxStoreBaseResponse> T postSensitive(String url, Object request, Class<T> type)

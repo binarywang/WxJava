@@ -196,7 +196,9 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   public DeliveryCompanyResponse listDeliveryCompany(Boolean ewaybillOnly) throws WxErrorException {
     String reqJson = "{}";
     if (ewaybillOnly != null) {
-      reqJson = "{\"ewaybill_only\":" + ewaybillOnly + "}";
+      JsonObject req = new JsonObject();
+      req.addProperty("ewaybill_only", ewaybillOnly);
+      reqJson = req.toString();
     }
     String resJson = shopService.post(GET_DELIVERY_COMPANY_NEW_URL, reqJson);
     return ResponseUtils.decode(resJson, DeliveryCompanyResponse.class);
@@ -205,9 +207,11 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   @Override
   public WxStoreBaseResponse deliveryOrder(String orderId, List<DeliveryInfo> deliveryList)
     throws WxErrorException {
+    if (StringUtils.isBlank(orderId) || deliveryList == null || deliveryList.isEmpty()) {
+      throw new IllegalArgumentException("orderId与deliveryList不能为空");
+    }
     DeliverySendParam param = new DeliverySendParam(orderId, deliveryList);
-    String resJson = shopService.post(DELIVERY_SEND_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(DELIVERY_SEND_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
@@ -372,8 +376,11 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   @Override
   public WxStoreBaseResponse compensationDelivery(OrderCompensationDeliveryParam param)
     throws WxErrorException {
-    String resJson = shopService.post(DELIVERY_COMPENSATION_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    if (param == null || StringUtils.isBlank(param.getOrderId())
+      || param.getDeliveryList() == null || param.getDeliveryList().isEmpty()) {
+      throw new IllegalArgumentException("param、orderId与deliveryList不能为空");
+    }
+    return shopService.postSensitive(DELIVERY_COMPENSATION_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override

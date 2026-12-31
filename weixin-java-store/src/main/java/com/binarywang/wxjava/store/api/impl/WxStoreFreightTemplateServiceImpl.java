@@ -13,9 +13,11 @@ import com.binarywang.wxjava.store.bean.freight.TemplateIdResponse;
 import com.binarywang.wxjava.store.bean.freight.TemplateInfoResponse;
 import com.binarywang.wxjava.store.bean.freight.TemplateListParam;
 import com.binarywang.wxjava.store.bean.freight.TemplateListResponse;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 运费模板服务实现
@@ -33,30 +35,37 @@ public class WxStoreFreightTemplateServiceImpl implements WxStoreFreightTemplate
 
     @Override
     public TemplateListResponse listTemplate(Integer offset, Integer limit) throws WxErrorException {
+      if (offset == null || offset < 0 || limit == null || limit <= 0) {
+        throw new IllegalArgumentException("非负offset与正整数limit不能为空");
+      }
       TemplateListParam param = new TemplateListParam(offset, limit);
-        String resJson = shopService.post(LIST_TEMPLATE_URL, param);
-        return ResponseUtils.decode(resJson, TemplateListResponse.class);
-
+      return shopService.postSensitive(LIST_TEMPLATE_URL, JsonUtils.encode(param), TemplateListResponse.class);
     }
 
     @Override
     public TemplateInfoResponse getTemplate(String templateId) throws WxErrorException {
-      String reqJson = GsonHelper.buildJsonObject("template_id", String.valueOf(templateId)).toString();
-        String resJson = shopService.post(GET_TEMPLATE_URL, reqJson);
-        return ResponseUtils.decode(resJson, TemplateInfoResponse.class);
+      if (StringUtils.isBlank(templateId)) {
+        throw new IllegalArgumentException("templateId不能为空");
+      }
+      String reqJson = GsonHelper.buildJsonObject("template_id", templateId).toString();
+      return shopService.postSensitive(GET_TEMPLATE_URL, reqJson, TemplateInfoResponse.class);
     }
 
     @Override
     public TemplateIdResponse addTemplate(FreightTemplate template) throws WxErrorException {
+      if (template == null) {
+        throw new IllegalArgumentException("template不能为空");
+      }
       TemplateAddParam param = new TemplateAddParam(template);
-        String resJson = shopService.post(ADD_TEMPLATE_URL, param);
-        return ResponseUtils.decode(resJson, TemplateIdResponse.class);
+      return shopService.postSensitive(ADD_TEMPLATE_URL, JsonUtils.encode(param), TemplateIdResponse.class);
     }
 
     @Override
     public TemplateIdResponse updateTemplate(FreightTemplate template) throws WxErrorException {
+      if (template == null) {
+        throw new IllegalArgumentException("template不能为空");
+      }
       TemplateAddParam param = new TemplateAddParam(template);
-        String resJson = shopService.post(UPDATE_TEMPLATE_URL, param);
-        return ResponseUtils.decode(resJson, TemplateIdResponse.class);
+      return shopService.postSensitive(UPDATE_TEMPLATE_URL, JsonUtils.encode(param), TemplateIdResponse.class);
     }
 }

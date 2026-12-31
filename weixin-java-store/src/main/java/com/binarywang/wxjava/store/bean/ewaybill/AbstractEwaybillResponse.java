@@ -4,9 +4,11 @@ import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
 
 /**
@@ -16,9 +18,11 @@ import com.binarywang.wxjava.store.bean.base.WxStoreBaseResponse;
  *
  * @author GitHub Copilot
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "extra")
 public abstract class AbstractEwaybillResponse extends WxStoreBaseResponse {
 
   private static final long serialVersionUID = -2460196179063989718L;
