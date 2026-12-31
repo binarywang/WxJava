@@ -51,12 +51,14 @@ public class WxOpenUploadIcpMediaParam implements Serializable {
 
 
   public CommonUploadMultiParam toCommonUploadMultiParam() {
+    List<CommonUploadMultiParam.NormalParam> normalParams = new ArrayList<>();
+    normalParams.add(CommonUploadMultiParam.NormalParam.builder().name("type").value(type).build());
+    if (certificateType != null) {
+      normalParams.add(CommonUploadMultiParam.NormalParam.builder().name("certificate_type").value(String.valueOf(certificateType)).build());
+    }
+    normalParams.add(CommonUploadMultiParam.NormalParam.builder().name("icp_order_field").value(icpOrderField).build());
     return CommonUploadMultiParam.builder()
-      .normalParams(Arrays.asList(
-        CommonUploadMultiParam.NormalParam.builder().name("type").value(type).build(),
-        CommonUploadMultiParam.NormalParam.builder().name("certificate_type").value(String.valueOf(certificateType)).build(),
-        CommonUploadMultiParam.NormalParam.builder().name("icp_order_field").value(icpOrderField).build()
-      ))
+      .normalParams(normalParams)
       .uploadParam(new CommonUploadParam("media", media))
       .build();
   }

@@ -3,17 +3,19 @@ package me.chanjar.weixin.open.api.impl;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.JsonObject;
-import me.chanjar.weixin.open.bean.CommonUploadMultiParam;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
-import me.chanjar.weixin.open.executor.CommonUploadMultiRequestExecutor;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.BaseMediaDownloadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.open.api.WxOpenMaIcpService;
+import me.chanjar.weixin.open.bean.CommonUploadMultiParam;
 import me.chanjar.weixin.open.bean.icp.*;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
+import me.chanjar.weixin.open.executor.CommonUploadMultiRequestExecutor;
 import me.chanjar.weixin.open.util.json.WxOpenGsonBuilder;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -40,10 +42,19 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenIcpVerifyTaskResult queryIcpVerifyTask(String taskId) throws WxErrorException {
+    if (StringUtils.isBlank(taskId)) {
+      throw new IllegalArgumentException("taskId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("task_id", taskId);
-    String response = wxMaService.post(QUERY_ICP_VERIFY_TASK, params);
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenIcpVerifyTaskResult.class);
+    try {
+      String response = wxMaService.post(QUERY_ICP_VERIFY_TASK, params);
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenIcpVerifyTaskResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -57,8 +68,14 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
   public WxOpenIcpCreateIcpVerifyTaskResult createIcpVerifyTask(boolean alongWithAuth) throws WxErrorException {
     JsonObject params = new JsonObject();
     params.addProperty("along_with_auth", alongWithAuth);
-    String response = wxMaService.post(CREATE_ICP_VERIFY_TASK, params);
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenIcpCreateIcpVerifyTaskResult.class);
+    try {
+      String response = wxMaService.post(CREATE_ICP_VERIFY_TASK, params);
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenIcpCreateIcpVerifyTaskResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -70,9 +87,19 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenUploadIcpMediaResult uploadIcpMedia(WxOpenUploadIcpMediaParam param) throws WxErrorException {
-    RequestExecutor<String, CommonUploadMultiParam> executor = CommonUploadMultiRequestExecutor.create(wxMaService.getRequestHttp());
-    String response = wxMaService.execute(executor, UPLOAD_ICP_MEDIA, param.toCommonUploadMultiParam());
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenUploadIcpMediaResult.class);
+    if (param == null || StringUtils.isBlank(param.getType()) || StringUtils.isBlank(param.getIcpOrderField())
+      || param.getMedia() == null) {
+      throw new IllegalArgumentException("上传备案媒体参数 type、icpOrderField 和 media 均不能为空");
+    }
+    try {
+      RequestExecutor<String, CommonUploadMultiParam> executor = CommonUploadMultiRequestExecutor.create(wxMaService.getRequestHttp());
+      String response = wxMaService.execute(executor, UPLOAD_ICP_MEDIA, param.toCommonUploadMultiParam());
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenUploadIcpMediaResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -83,8 +110,14 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenResult cancelApplyIcpFiling() throws WxErrorException {
-    String response = wxMaService.post(CANCEL_APPLY_ICP_FILING, "");
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    try {
+      String response = wxMaService.post(CANCEL_APPLY_ICP_FILING, "{}");
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -96,8 +129,17 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenApplyIcpFilingResult applyIcpFiling(WxOpenApplyIcpFilingParam param) throws WxErrorException {
-    String response = wxMaService.post(APPLY_ICP_FILING, param);
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenApplyIcpFilingResult.class);
+    if (param == null) {
+      throw new IllegalArgumentException("applyIcpFiling 参数不能为空");
+    }
+    try {
+      String response = wxMaService.post(APPLY_ICP_FILING, param);
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenApplyIcpFilingResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -109,10 +151,30 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenResult cancelIcpFiling(Integer cancelType) throws WxErrorException {
+    return cancelIcpFiling(cancelType, null);
+  }
+
+  @Override
+  public WxOpenResult cancelIcpFiling(Integer cancelType, Integer reasonType) throws WxErrorException {
+    if (cancelType == null || cancelType < 1 || cancelType > 3) {
+      throw new IllegalArgumentException("cancel_type 只能为 1、2 或 3");
+    }
+    if (reasonType != null && reasonType != 1 && reasonType != 2) {
+      throw new IllegalArgumentException("reason_type 只能为 1 或 2");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("cancel_type", cancelType);
-    String response = wxMaService.post(CANCEL_ICP_FILING, params);
-    return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    if (reasonType != null) {
+      params.addProperty("reason_type", reasonType);
+    }
+    try {
+      String response = wxMaService.post(CANCEL_ICP_FILING, params);
+      return WxOpenGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -123,8 +185,14 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenIcpEntranceInfoResult getIcpEntranceInfo() throws WxErrorException {
-    String response = wxMaService.get(GET_ICP_ENTRANCE_INFO, null);
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenIcpEntranceInfoResult.class);
+    try {
+      String response = wxMaService.get(GET_ICP_ENTRANCE_INFO, null);
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenIcpEntranceInfoResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -135,8 +203,14 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public WxOpenOnlineIcpOrderResult getOnlineIcpOrder() throws WxErrorException {
-    String response = wxMaService.get(GET_ONLINE_ICP_ORDER, null);
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenOnlineIcpOrderResult.class);
+    try {
+      String response = wxMaService.get(GET_ONLINE_ICP_ORDER, null);
+      return WxMaGsonBuilder.create().fromJson(response, WxOpenOnlineIcpOrderResult.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -207,12 +281,20 @@ public class WxOpenMaIcpServiceImpl implements WxOpenMaIcpService {
    */
   @Override
   public File getIcpMedia(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new IllegalArgumentException("mediaId 不能为空");
+    }
     try {
       RequestExecutor<File, String> executor = BaseMediaDownloadRequestExecutor
         .create(this.wxMaService.getRequestHttp(), FileUtils.getTmpDir());
-      return this.wxMaService.execute(executor, GET_ICP_MEDIA, "media_id=" + mediaId);
+      return this.wxMaService.execute(executor, GET_ICP_MEDIA,
+        "media_id=" + SensitiveRequestUtils.encodeQueryValue(mediaId));
     } catch (IOException e) {
-      throw new WxErrorException(WxError.builder().errorMsg(e.getMessage()).build(), e);
+      throw SensitiveRequestUtils.sanitize(new WxErrorException(WxError.builder().errorMsg(e.getMessage()).build(), e));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 

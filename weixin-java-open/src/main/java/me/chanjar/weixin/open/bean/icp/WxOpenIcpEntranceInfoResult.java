@@ -1,9 +1,11 @@
 package me.chanjar.weixin.open.bean.icp;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
 import java.io.Serializable;
@@ -18,6 +20,8 @@ import java.util.List;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"info"})
 public class WxOpenIcpEntranceInfoResult extends WxOpenResult {
 
   private static final long serialVersionUID = 4661275080517814216L;

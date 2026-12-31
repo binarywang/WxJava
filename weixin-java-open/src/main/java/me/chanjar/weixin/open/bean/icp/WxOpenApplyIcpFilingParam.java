@@ -12,10 +12,13 @@ import java.util.List;
  * @Description
  * @createTime 2024/08/14 15:09
  */
-@Data
+@Getter
+@Setter
 @SuperBuilder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"icpSubject", "icpApplets", "icpMaterials"})
 public class WxOpenApplyIcpFilingParam implements Serializable {
 
   private static final long serialVersionUID = -1175687030580685304L;
@@ -40,10 +43,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
 
   //region Subject define
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"personalInfo", "organizeInfo", "principalInfo", "legalPersonInfo"})
   public static class Subject implements Serializable {
 
     private static final long serialVersionUID = -3760060095514905158L;
@@ -80,10 +86,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"address"})
   public static class SubjectBaseInfo implements Serializable {
     private static final long serialVersionUID = 6040247507213564709L;
 
@@ -141,10 +150,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
     private String recordNumber;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"residencePermit"})
   public static class SubjectPersonalInfo implements Serializable {
     private static final long serialVersionUID = 2453569107311102079L;
 
@@ -155,10 +167,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
     private String residencePermit;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"certificateNumber", "certificateAddress", "certificatePhoto"})
   public static class SubjectOrganizeInfo implements Serializable {
     private static final long serialVersionUID = 562578565445293345L;
 
@@ -191,10 +206,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
     private String certificatePhoto;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "mobile", "email", "emergencyContact", "certificateNumber", "certificatePhotoFront", "certificatePhotoBack", "authorizationLetter", "verifyTaskId"})
   public static class SubjectPrincipalInfo implements Serializable {
 
     private static final long serialVersionUID = -6840245946309353916L;
@@ -276,10 +294,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
     private String verifyTaskId;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "certificateNumber"})
   public static class SubjectLegaPersonInfo implements Serializable {
 
     private static final long serialVersionUID = -7386716346559073571L;
@@ -301,10 +322,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
 
   //region Applets define
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"principalInfo"})
   public static class Applets implements Serializable {
 
     private static final long serialVersionUID = -2938469180388648595L;
@@ -397,10 +421,13 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
     private String media;
   }
 
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "mobile", "email", "emergencyContact", "certificateNumber", "certificatePhotoFront", "certificatePhotoBack", "authorizationLetter", "verifyTaskId"})
   public static class AppletsPrincipalInfo implements Serializable {
 
     private static final long serialVersionUID = 5088256283066784463L;
@@ -488,11 +515,15 @@ public class WxOpenApplyIcpFilingParam implements Serializable {
   //endregion Applets define
 
   //region Materials define
-  @Data
+  @Getter
+  @Setter
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor
-  public static class Materials {
+  @EqualsAndHashCode
+  @ToString(exclude = {"commitmentLetter", "businessNameChangeLetter", "partyBuildingConfirmationLetter", "promiseVideo", "authenticityResponsibilityLetter", "authenticityCommitmentLetter", "websiteConstructionProposal", "subjectOtherMaterials", "appletsOtherMaterials", "holdingCertificatePhoto"})
+  public static class Materials implements Serializable {
+    private static final long serialVersionUID = 7829103847561029381L;
 
     /**
      * 互联网信息服务承诺书 media_id，最多上传1个

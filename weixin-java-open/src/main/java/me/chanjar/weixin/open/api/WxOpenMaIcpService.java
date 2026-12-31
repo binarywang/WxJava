@@ -163,6 +163,18 @@ public interface WxOpenMaIcpService {
   WxOpenResult cancelIcpFiling(Integer cancelType) throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/record/cancelIcpfiling.html">注销小程序备案（支持注销原因）</a>.
+   *
+   * @param cancelType 注销类型：1 -- 注销主体, 2 -- 注销小程序, 3 -- 注销微信小程序
+   * @param reasonType 注销原因（选填）：1 -- 不再运营该小程序, 2 -- 主体信息发生变更需注销备案后重新备案
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult cancelIcpFiling(Integer cancelType, Integer reasonType) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持指定 reasonType 注销备案");
+  }
+
+  /**
    * 获取小程序备案状态及驳回原因
    * @return r
    * @throws WxErrorException e

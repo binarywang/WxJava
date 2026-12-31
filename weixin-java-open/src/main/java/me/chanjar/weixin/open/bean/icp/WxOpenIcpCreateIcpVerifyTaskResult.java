@@ -1,9 +1,11 @@
 package me.chanjar.weixin.open.bean.icp;
 
 import com.google.gson.annotations.SerializedName;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 
 /**
@@ -14,6 +16,8 @@ import me.chanjar.weixin.open.bean.result.WxOpenResult;
 @Getter
 @Setter
 @NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"taskId", "verifyUrl"})
 public class WxOpenIcpCreateIcpVerifyTaskResult extends WxOpenResult {
 
   private static final long serialVersionUID = -8960874090439615220L;
