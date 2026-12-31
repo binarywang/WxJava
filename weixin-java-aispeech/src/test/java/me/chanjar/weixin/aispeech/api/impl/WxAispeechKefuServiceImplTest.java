@@ -22,12 +22,14 @@ import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import javax.xml.parsers.DocumentBuilderFactory;
 import me.chanjar.weixin.aispeech.api.WxAispeechKefuService;
+import me.chanjar.weixin.aispeech.bean.kefu.KefuReceiveMessage;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuResult;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuSendMessageRequest;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuSendMessageResult;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuStateResult;
 import me.chanjar.weixin.aispeech.config.impl.WxAispeechDefaultConfigImpl;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.crypto.WxCryptUtil;
 import org.apache.commons.io.IOUtils;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
@@ -202,6 +204,45 @@ public class WxAispeechKefuServiceImplTest {
     assertTrue(error.getMessage().contains("EncodingAESKey"));
     assertFalse(error.getMessage().contains(config.getAesKey()));
     assertNull(captured);
+  }
+
+  @Test
+  public void shouldDecryptAndParseReceiveMessageWithSanitizedToString() throws Exception {
+    String plainXml = "<xml>"
+      + "<userid>user_open_009</userid>"
+      + "<appid>" + ACCOUNT_APPID + "</appid>"
+      + "<content><msg>人工客服请问在吗</msg></content>"
+      + "<event>customerStuffEnter</event>"
+      + "<from>0</from>"
+      + "<kfstate>1</kfstate>"
+      + "<channel>0</channel>"
+      + "<assessment>1</assessment>"
+      + "<createtime>1711001766</createtime>"
+      + "<customerInfo><name>客服小美</name><avatar>https://example.org/kf.png</avatar><openid>kf_open_01</openid></customerInfo>"
+      + "</xml>";
+    String encrypted = new WxCryptUtil(TOKEN, config.getAesKey(), PLATFORM_APPID).encrypt("nonce01234567890", plainXml);
+    JsonObject envelope = new JsonObject();
+    envelope.addProperty("encrypted", encrypted);
+
+    KefuReceiveMessage message = kefuService.parseReceiveMessage(envelope.toString());
+    assertEquals(message.getUserId(), "user_open_009");
+    assertEquals(message.getAppId(), ACCOUNT_APPID);
+    assertEquals(message.getContentMsg(), "人工客服请问在吗");
+    assertEquals(message.getEvent(), "customerStuffEnter");
+    assertEquals(message.getFrom(), Integer.valueOf(0));
+    assertEquals(message.getKfState(), Integer.valueOf(1));
+    assertEquals(message.getChannel(), Integer.valueOf(0));
+    assertEquals(message.getAssessment(), Integer.valueOf(1));
+    assertEquals(message.getCreateTime(), Long.valueOf(1711001766L));
+    assertEquals(message.getCustomerInfo().getName(), "客服小美");
+    assertEquals(message.getCustomerInfo().getOpenid(), "kf_open_01");
+
+    String safeStr = message.toString();
+    assertFalse(safeStr.contains("user_open_009"));
+    assertFalse(safeStr.contains("人工客服请问在吗"));
+    assertFalse(safeStr.contains("客服小美"));
+    assertFalse(safeStr.contains("kf_open_01"));
+    assertFalse(safeStr.contains("kf.png"));
   }
 
   private Element verifyRequest(String expectedPath) throws Exception {

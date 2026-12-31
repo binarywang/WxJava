@@ -1,11 +1,15 @@
 package me.chanjar.weixin.aispeech.bean.kefu;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.ToString;
 
 /** 第三方客服消息。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
 @ToString(onlyExplicitlyIncluded = true)
 public class KefuSendMessageRequest {
   /** 公众号或小程序的 AppID，渠道 0、5、6 时必填。渠道 7 可传 Token 或省略。 */

@@ -1,5 +1,6 @@
 package me.chanjar.weixin.aispeech.api;
 
+import me.chanjar.weixin.aispeech.bean.kefu.KefuReceiveMessage;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuResult;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuSendMessageRequest;
 import me.chanjar.weixin.aispeech.bean.kefu.KefuSendMessageResult;
@@ -42,4 +43,16 @@ public interface WxAispeechKefuService {
    * @throws WxErrorException 请求参数、配置、加密或微信接口调用失败
    */
   KefuResult changeState(String appid, String openid, String kefuState) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/aispeech/confapi/thirdkefu/recivemsg.html">解密并解析接收客服消息回调报文</a>。
+   * 支持平台推送的 {@code {"encrypted": "..."}} JSON 包装体或裸密文字符串，解密后自动兼容 XML 与 JSON 格式。
+   *
+   * @param encryptedPayload 平台推送的回调请求体或加密密文
+   * @return 解析后的客服回调消息
+   * @throws WxErrorException 配置缺失、密文格式错误或解密/解析失败
+   */
+  default KefuReceiveMessage parseReceiveMessage(String encryptedPayload) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
 }
