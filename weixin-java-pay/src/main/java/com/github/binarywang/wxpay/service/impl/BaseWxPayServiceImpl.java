@@ -827,14 +827,19 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayOrderQueryV3Result queryOrderV3(WxPayOrderQueryV3Request request) throws WxPayException {
+    if (request == null || StringUtils.isAllBlank(request.getOutTradeNo(), request.getTransactionId())) {
+      throw new WxPayException("商户订单号和微信支付订单号不能同时为空");
+    }
     if (StringUtils.isBlank(request.getMchid())) {
       request.setMchid(this.getConfig().getMchId());
     }
-    String url = String.format("%s/v3/pay/transactions/out-trade-no/%s", this.getPayBaseUrl(), request.getOutTradeNo());
-    if (Objects.isNull(request.getOutTradeNo())) {
-      url = String.format("%s/v3/pay/transactions/id/%s", this.getPayBaseUrl(), request.getTransactionId());
+    String url;
+    if (StringUtils.isBlank(request.getOutTradeNo())) {
+      url = String.format("%s/v3/pay/transactions/id/%s", this.getPayBaseUrl(), encodePathSegment(request.getTransactionId()));
+    } else {
+      url = String.format("%s/v3/pay/transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     }
-    String query = String.format("?mchid=%s", request.getMchid());
+    String query = String.format("?mchid=%s", SensitiveRequestUtils.encodeQueryValue(StringUtils.defaultString(request.getMchid())));
     String response = this.getV3WithWechatPaySerial(url + query);
     return GSON.fromJson(response, WxPayOrderQueryV3Result.class);
   }
@@ -849,24 +854,34 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public WxPayPartnerOrderQueryV3Result queryPartnerOrderV3(WxPayPartnerOrderQueryV3Request request) throws WxPayException {
+    if (request == null || StringUtils.isAllBlank(request.getOutTradeNo(), request.getTransactionId())) {
+      throw new WxPayException("商户订单号和微信支付订单号不能同时为空");
+    }
     if (StringUtils.isBlank(request.getSpMchId())) {
       request.setSpMchId(this.getConfig().getMchId());
     }
     if (StringUtils.isBlank(request.getSubMchId())) {
       request.setSubMchId(this.getConfig().getSubMchId());
     }
-    String url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s", this.getPayBaseUrl(), request.getOutTradeNo());
-    if (Objects.isNull(request.getOutTradeNo())) {
-      url = String.format("%s/v3/pay/partner/transactions/id/%s", this.getPayBaseUrl(), request.getTransactionId());
+    String url;
+    if (StringUtils.isBlank(request.getOutTradeNo())) {
+      url = String.format("%s/v3/pay/partner/transactions/id/%s", this.getPayBaseUrl(), encodePathSegment(request.getTransactionId()));
+    } else {
+      url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     }
-    String query = String.format("?sp_mchid=%s&sub_mchid=%s", request.getSpMchId(), request.getSubMchId());
+    String query = String.format("?sp_mchid=%s&sub_mchid=%s",
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.defaultString(request.getSpMchId())),
+      SensitiveRequestUtils.encodeQueryValue(StringUtils.defaultString(request.getSubMchId())));
     String response = this.getV3WithWechatPaySerial(url + query);
     return GSON.fromJson(response, WxPayPartnerOrderQueryV3Result.class);
   }
 
   @Override
   public CombineQueryResult queryCombine(String combineOutTradeNo) throws WxPayException {
-    String url = String.format("%s/v3/combine-transactions/out-trade-no/%s", this.getPayBaseUrl(), combineOutTradeNo);
+    if (StringUtils.isBlank(combineOutTradeNo)) {
+      throw new WxPayException("合单商户订单号不能为空");
+    }
+    String url = String.format("%s/v3/combine-transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(combineOutTradeNo));
     String response = this.getV3WithWechatPaySerial(url);
     return GSON.fromJson(response, CombineQueryResult.class);
   }
@@ -1496,27 +1511,43 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   }
 
+  private static String encodePathSegment(String segment) {
+    return SensitiveRequestUtils.encodeQueryValue(segment).replace("+", "%20");
+  }
+
   @Override
   public WxPayApplyBillV3Result applyTradeBill(WxPayApplyTradeBillV3Request request) throws WxPayException {
-    String url;
-    if (StringUtils.isBlank(request.getTarType())) {
-      url = String.format("%s/v3/bill/tradebill?bill_date=%s&bill_type=%s", this.getPayBaseUrl(), request.getBillDate(), request.getBillType());
-    } else {
-      url = String.format("%s/v3/bill/tradebill?bill_date=%s&bill_type=%s&tar_type=%s", this.getPayBaseUrl(), request.getBillDate(), request.getBillType(), request.getTarType());
+    if (request == null || StringUtils.isBlank(request.getBillDate())) {
+      throw new WxPayException("账单日期billDate不能为空");
     }
-    String response = this.getV3WithWechatPaySerial(url);
+    StringBuilder url = new StringBuilder(this.getPayBaseUrl())
+      .append("/v3/bill/tradebill?bill_date=")
+      .append(SensitiveRequestUtils.encodeQueryValue(request.getBillDate()));
+    if (StringUtils.isNotBlank(request.getBillType())) {
+      url.append("&bill_type=").append(SensitiveRequestUtils.encodeQueryValue(request.getBillType()));
+    }
+    if (StringUtils.isNotBlank(request.getTarType())) {
+      url.append("&tar_type=").append(SensitiveRequestUtils.encodeQueryValue(request.getTarType()));
+    }
+    String response = this.getV3WithWechatPaySerial(url.toString());
     return GSON.fromJson(response, WxPayApplyBillV3Result.class);
   }
 
   @Override
   public WxPayApplyBillV3Result applyFundFlowBill(WxPayApplyFundFlowBillV3Request request) throws WxPayException {
-    String url;
-    if (StringUtils.isBlank(request.getTarType())) {
-      url = String.format("%s/v3/bill/fundflowbill?bill_date=%s&account_type=%s", this.getPayBaseUrl(), request.getBillDate(), request.getAccountType());
-    } else {
-      url = String.format("%s/v3/bill/fundflowbill?bill_date=%s&account_type=%s&tar_type=%s", this.getPayBaseUrl(), request.getBillDate(), request.getAccountType(), request.getTarType());
+    if (request == null || StringUtils.isBlank(request.getBillDate())) {
+      throw new WxPayException("账单日期billDate不能为空");
     }
-    String response = this.getV3WithWechatPaySerial(url);
+    StringBuilder url = new StringBuilder(this.getPayBaseUrl())
+      .append("/v3/bill/fundflowbill?bill_date=")
+      .append(SensitiveRequestUtils.encodeQueryValue(request.getBillDate()));
+    if (StringUtils.isNotBlank(request.getAccountType())) {
+      url.append("&account_type=").append(SensitiveRequestUtils.encodeQueryValue(request.getAccountType()));
+    }
+    if (StringUtils.isNotBlank(request.getTarType())) {
+      url.append("&tar_type=").append(SensitiveRequestUtils.encodeQueryValue(request.getTarType()));
+    }
+    String response = this.getV3WithWechatPaySerial(url.toString());
     return GSON.fromJson(response, WxPayApplyBillV3Result.class);
   }
 

@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,11 +13,16 @@ import java.util.List;
 /**
  * <pre>
  *  查询订单 返回结果对象
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791858">微信支付订单号查询订单</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791859">商户订单号查询订单</a>
  * </pre>
  *
  * @author thinsstar
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payer", "bankType"})
 @NoArgsConstructor
 public class WxPayOrderQueryV3Result implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -128,9 +136,11 @@ public class WxPayOrderQueryV3Result implements Serializable {
    * 字段名：付款银行
    * 变量名：bank_type
    * 是否必填：否
-   * 类型：string[1,16]
+   * 类型：string[1,32]
    * 描述：
-   *  银行类型，采用字符串类型的银行标识。银行标识请参考《银行类型对照表》https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-6
+   *  用户支付方式说明，格式为银行简码_具体类型(DEBIT借记卡/CREDIT信用卡/ECNY数字人民币)，
+   *  非银行卡支付类型(如余额/零钱通等)统一为OTHERS。
+   *  银行标识请参考《银行类型对照表》https://pay.weixin.qq.com/wiki/doc/apiv3/terms_definition/chapter1_1_3.shtml#part-6
    *  示例值：CMC
    * </pre>
    */
@@ -210,7 +220,10 @@ public class WxPayOrderQueryV3Result implements Serializable {
   @SerializedName(value = "promotion_detail")
   private List<PromotionDetail> promotionDetails;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid"})
   @NoArgsConstructor
   public static class Payer implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -229,7 +242,10 @@ public class WxPayOrderQueryV3Result implements Serializable {
     private String openid;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -287,7 +303,10 @@ public class WxPayOrderQueryV3Result implements Serializable {
     private String payerCurrency;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -306,7 +325,10 @@ public class WxPayOrderQueryV3Result implements Serializable {
     private String deviceId;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class PromotionDetail implements Serializable {
     /**
@@ -455,7 +477,10 @@ public class WxPayOrderQueryV3Result implements Serializable {
     private List<GoodsDetail> goodsDetails;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
     private static final long serialVersionUID = 1L;

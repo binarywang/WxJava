@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -10,12 +13,15 @@ import java.util.List;
 /**
  * <pre>
  * 微信支付-申请退款返回结果.
- * https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter3_1_9.shtml
+ * 文档见：<a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791862">退款申请</a>
  * </pre>
  *
  * @author thinsstar
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userReceivedAccount"})
 @NoArgsConstructor
 public class WxPayRefundV3Result implements Serializable {
   private static final long serialVersionUID = -1L;
@@ -161,8 +167,9 @@ public class WxPayRefundV3Result implements Serializable {
    *  UNSETTLED : 未结算资金
    *  AVAILABLE : 可用余额
    *  UNAVAILABLE : 不可用余额
-   *  OPERATION : 运营户
+   *  OPERATION : 运营账户
    *  BASIC : 基本账户（含可用余额和不可用余额）
+   *  ECNY_BASIC : 数字人民币基本账户
    *  示例值：UNSETTLED
    * </pre>
    */
@@ -193,7 +200,10 @@ public class WxPayRefundV3Result implements Serializable {
   @SerializedName(value = "promotion_detail")
   private List<PromotionDetail> promotionDetail;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -321,7 +331,10 @@ public class WxPayRefundV3Result implements Serializable {
     private Integer refundFee;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class PromotionDetail implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -408,7 +421,10 @@ public class WxPayRefundV3Result implements Serializable {
     private List<GoodsDetail> goodsDetail;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class From implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -443,7 +459,10 @@ public class WxPayRefundV3Result implements Serializable {
     private Integer amount;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
     private static final long serialVersionUID = 1L;

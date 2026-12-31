@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.request;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -19,7 +22,10 @@ import java.util.List;
  *
  * @author thinsstar
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"combinePayerInfo"})
 @NoArgsConstructor
 public class CombineTransactionsRequest implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -139,7 +145,10 @@ public class CombineTransactionsRequest implements Serializable {
   @SerializedName(value = "notify_url")
   private String notifyUrl;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -184,7 +193,10 @@ public class CombineTransactionsRequest implements Serializable {
     private H5Info h5Info;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SubOrders implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -307,7 +319,10 @@ public class CombineTransactionsRequest implements Serializable {
     private String subAppid;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid", "subOpenid"})
   @NoArgsConstructor
   public static class CombinePayerInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -341,7 +356,10 @@ public class CombineTransactionsRequest implements Serializable {
     private String subOpenid;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -374,7 +392,10 @@ public class CombineTransactionsRequest implements Serializable {
     private String currency;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SettleInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -409,7 +430,10 @@ public class CombineTransactionsRequest implements Serializable {
     private Integer subsidyAmount;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class H5Info implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.request;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -16,11 +19,15 @@ import java.util.List;
  * https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter3_3_1.shtml
  * https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter3_4_1.shtml
  * https://pay.weixin.qq.com/wiki/doc/apiv3/apis/chapter3_5_1.shtml
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012791856">JSAPI下单</a>
  * </pre>
  *
  * @author thinsstar
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payer"})
 @NoArgsConstructor
 @Accessors(chain = true)
 public class WxPayUnifiedOrderV3Request implements Serializable {
@@ -202,7 +209,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
   @SerializedName(value = "settle_info")
   private SettleInfo settleInfo;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -234,7 +244,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private String currency;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid", "identity"})
   @NoArgsConstructor
   public static class Payer implements Serializable {
     private static final long serialVersionUID = -1L;
@@ -259,7 +272,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private Identity identity;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Discount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -306,7 +322,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private List<GoodsDetail> goodsDetails;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
     private static final long serialVersionUID = -1L;
@@ -377,7 +396,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private Integer unitPrice;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -433,7 +455,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private H5Info h5Info;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class StoreInfo implements Serializable {
     private static final long serialVersionUID = -1L;
@@ -490,7 +515,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private String address;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class H5Info implements Serializable {
     private static final long serialVersionUID = -1L;
@@ -561,7 +589,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
     private String packageName;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SettleInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -581,7 +612,10 @@ public class WxPayUnifiedOrderV3Request implements Serializable {
   }
 
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"number", "name"})
   @NoArgsConstructor
   public static class Identity implements Serializable {
     private static final long serialVersionUID = 1L;

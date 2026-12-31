@@ -1,21 +1,27 @@
 package com.github.binarywang.wxpay.bean.result;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 服务商查询订单返回结果对象类
- * 文档见：https://pay.weixin.qq.com/wiki/doc/apiv3_partner/apis/chapter4_1_2.shtml
+ * 文档见：https://pay.weixin.qq.com/doc/v3/partner/4012738964
  *
  * @author Pursuer
  * @version 1.0
  * @date 2023/6/25
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payer", "bankType"})
 @NoArgsConstructor
 public class WxPayPartnerOrderQueryV3Result implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -238,7 +244,10 @@ public class WxPayPartnerOrderQueryV3Result implements Serializable {
   @SerializedName(value = "promotion_detail")
   private List<PromotionDetail> promotionDetails;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"spOpenid", "subOpenid"})
   @NoArgsConstructor
   public static class Payer implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -272,7 +281,10 @@ public class WxPayPartnerOrderQueryV3Result implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class Amount implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -330,7 +342,10 @@ public class WxPayPartnerOrderQueryV3Result implements Serializable {
     private String payerCurrency;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -349,7 +364,10 @@ public class WxPayPartnerOrderQueryV3Result implements Serializable {
     private String deviceId;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class PromotionDetail implements Serializable {
     private static final long serialVersionUID = -1953741394970145754L;
@@ -499,7 +517,10 @@ public class WxPayPartnerOrderQueryV3Result implements Serializable {
     private List<GoodsDetail> goodsDetails;
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   @NoArgsConstructor
   public static class GoodsDetail implements Serializable {
     private static final long serialVersionUID = 1L;
