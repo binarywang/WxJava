@@ -4,19 +4,26 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * <pre>
- * 获取运单请求对象
+ * 获取运单请求对象.
+ * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-business/api_getorder.html">获取运单数据</a>
  * </pre>
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2019-11-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "orderId", "waybillId"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -53,12 +60,17 @@ public class WxMaExpressGetOrderRequest implements Serializable {
   /**
    * 运单ID
    * <pre>
-   * 是否必填： 是
+   * 是否必填： 否（获取/取消运单时按接口要求填写）
    * </pre>
    */
   @SerializedName("waybill_id")
   private String waybillId;
 
+  /**
+   * 获取打印面单类型（仅 getOrder 生效，batchGetOrder 不生效）：1-一联单，0-二联单（默认）.
+   */
+  @SerializedName("print_type")
+  private Integer printType;
 
   public String toJson() {
     return WxMaGsonBuilder.create().toJson(this);

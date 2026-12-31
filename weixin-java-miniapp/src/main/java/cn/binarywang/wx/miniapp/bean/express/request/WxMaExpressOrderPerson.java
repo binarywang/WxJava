@@ -3,8 +3,11 @@ package cn.binarywang.wx.miniapp.bean.express.request;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -13,7 +16,10 @@ import java.io.Serializable;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2019-11-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"name", "tel", "mobile", "address"})
 @NoArgsConstructor
 @AllArgsConstructor
 public class WxMaExpressOrderPerson implements Serializable {

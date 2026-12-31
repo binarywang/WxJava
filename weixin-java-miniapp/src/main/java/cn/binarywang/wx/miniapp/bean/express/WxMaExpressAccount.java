@@ -5,8 +5,11 @@ import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import com.google.gson.reflect.TypeToken;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.util.json.GsonParser;
 
 import java.io.Serializable;
@@ -19,7 +22,10 @@ import java.util.List;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2019-11-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"bizId", "remarkContent"})
 @NoArgsConstructor
 @AllArgsConstructor
 public class WxMaExpressAccount implements Serializable {

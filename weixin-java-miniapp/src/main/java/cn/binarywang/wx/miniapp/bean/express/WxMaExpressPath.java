@@ -3,8 +3,11 @@ package cn.binarywang.wx.miniapp.bean.express;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -15,7 +18,10 @@ import java.util.List;
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2019-11-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "waybillId"})
 @NoArgsConstructor
 @AllArgsConstructor
 public class WxMaExpressPath implements Serializable {
@@ -54,7 +60,10 @@ public class WxMaExpressPath implements Serializable {
     return WxMaGsonBuilder.create().fromJson(json, WxMaExpressPath.class);
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class PathItem {
 
     /**

@@ -6,19 +6,26 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /**
  * <pre>
- * 生成运单请求对象
+ * 生成运单请求对象.
+ * 文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/express/express-by-business/api_addorder.html">生成运单</a>
  * </pre>
  * @author <a href="https://github.com/mr-xiaoyu">xiaoyu</a>
  * @since 2019-11-26
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "orderId", "sender", "receiver", "customRemark"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -115,6 +122,15 @@ public class WxMaExpressAddOrderRequest implements Serializable {
    */
   @SerializedName("expect_time")
   private Long expectTime;
+
+  /**
+   * 分单策略：0-线下网点签约（默认），1-总部签约结算（目前支持圆通）.
+   * <pre>
+   * 是否必填： 否
+   * </pre>
+   */
+  @SerializedName("take_mode")
+  private Integer takeMode;
 
   /**
    * 发件人信息
