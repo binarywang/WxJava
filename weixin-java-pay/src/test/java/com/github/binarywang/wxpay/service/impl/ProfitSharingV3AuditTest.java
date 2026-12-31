@@ -230,6 +230,15 @@ public class ProfitSharingV3AuditTest {
     } catch (WxPayException expected) {
       assertTrue(expected.getMessage().contains("transactionId"));
     }
+
+    // P2-3: ProfitSharingNotifyV3Result 脱敏 Receiver.account
+    com.github.binarywang.wxpay.bean.profitsharing.notify.ProfitSharingNotifyV3Result notifyResult = GSON.fromJson(
+      "{\"mchid\":\"1900000109\",\"transaction_id\":\"420000001\",\"order_id\":\"300845\",\"out_order_no\":\"OO_1\","
+        + "\"receiver\":{\"type\":\"PERSONAL_OPENID\",\"account\":\"secret_notify_openid\",\"amount\":100,\"description\":\"分账\"}}",
+      com.github.binarywang.wxpay.bean.profitsharing.notify.ProfitSharingNotifyV3Result.class);
+    assertEquals(notifyResult.getReceiver().getAccount(), "secret_notify_openid");
+    assertFalse(notifyResult.toString().contains("secret_notify_openid"));
+    assertFalse(notifyResult.getReceiver().toString().contains("secret_notify_openid"));
   }
 
   private static class CloseableResponse extends BasicHttpResponse implements CloseableHttpResponse {

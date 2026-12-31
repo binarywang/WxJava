@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.profitsharing.notify;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -14,7 +17,10 @@ import java.io.Serializable;
  * @author yuanbo
  * @since 2022-04-26-21:08 PM
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 @NoArgsConstructor
 public class ProfitSharingNotifyV3Result implements Serializable {
   private static final long serialVersionUID = -2875006651351414624L;
@@ -99,7 +105,10 @@ public class ProfitSharingNotifyV3Result implements Serializable {
   @SerializedName("success_time")
   private String successTime;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"account"})
   @NoArgsConstructor
   public static class Receiver implements Serializable {
 

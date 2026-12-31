@@ -505,7 +505,8 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
       || path.contains("/v3/ecommerce/subject-sub-merchants")
       || path.contains("/response-immediate-service")
       || path.contains("/v3/ecommerce/applyments/")
-      || path.contains("/v3/ecommerce/fund/withdraw");
+      || path.contains("/v3/ecommerce/fund/withdraw")
+      || path.contains("/v3/ecommerce/profitsharing/");
   }
 
   private static String logUrl(String url) {
@@ -616,6 +617,9 @@ abstract class AbstractWxPayApacheHttpServiceImpl extends BaseWxPayServiceImpl {
     }
     if (url.contains("/v3/ecommerce/fund/withdraw")) {
       return "[ecommerce-fund-withdraw]";
+    }
+    if (url.contains("/v3/ecommerce/profitsharing/")) {
+      return "[ecommerce-profitsharing]";
     }
     // 商品券路径和查询串中可能包含用户标识、券码和分页凭证。
     return url.contains("/v3/marketing/partner/product-coupon/") ? "[product-coupon]" : url;

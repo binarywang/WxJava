@@ -148,7 +148,7 @@ public class CombineTransactionsRequest implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = {"payerClientIp", "deviceId"})
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -1,8 +1,11 @@
 package com.github.binarywang.wxpay.bean.transfer;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -16,7 +19,10 @@ import java.io.Serializable;
  * @author wanggang
  * created on 2025/11/28
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid"})
 @NoArgsConstructor
 public class UserAuthorizationStatusResult implements Serializable {
   private static final long serialVersionUID = 1L;

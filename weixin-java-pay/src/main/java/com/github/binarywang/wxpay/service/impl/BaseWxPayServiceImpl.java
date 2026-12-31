@@ -835,8 +835,10 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     }
     String url;
     if (StringUtils.isBlank(request.getOutTradeNo())) {
+      validatePathSegment(request.getTransactionId(), "transactionId");
       url = String.format("%s/v3/pay/transactions/id/%s", this.getPayBaseUrl(), encodePathSegment(request.getTransactionId()));
     } else {
+      validatePathSegment(request.getOutTradeNo(), "outTradeNo");
       url = String.format("%s/v3/pay/transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     }
     String query = String.format("?mchid=%s", SensitiveRequestUtils.encodeQueryValue(StringUtils.defaultString(request.getMchid())));
@@ -865,8 +867,10 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     }
     String url;
     if (StringUtils.isBlank(request.getOutTradeNo())) {
+      validatePathSegment(request.getTransactionId(), "transactionId");
       url = String.format("%s/v3/pay/partner/transactions/id/%s", this.getPayBaseUrl(), encodePathSegment(request.getTransactionId()));
     } else {
+      validatePathSegment(request.getOutTradeNo(), "outTradeNo");
       url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     }
     String query = String.format("?sp_mchid=%s&sub_mchid=%s",
@@ -878,9 +882,7 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public CombineQueryResult queryCombine(String combineOutTradeNo) throws WxPayException {
-    if (StringUtils.isBlank(combineOutTradeNo)) {
-      throw new WxPayException("合单商户订单号不能为空");
-    }
+    validatePathSegment(combineOutTradeNo, "combineOutTradeNo");
     String url = String.format("%s/v3/combine-transactions/out-trade-no/%s", this.getPayBaseUrl(), encodePathSegment(combineOutTradeNo));
     String response = this.getV3WithWechatPaySerial(url);
     return GSON.fromJson(response, CombineQueryResult.class);
@@ -1511,6 +1513,12 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   }
 
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
   private static String encodePathSegment(String segment) {
     return SensitiveRequestUtils.encodeQueryValue(segment).replace("+", "%20");
   }
@@ -1858,9 +1866,11 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
     return businessOperationTransferService;
   }
 
-  /** V2 报关和 APP 预签约可能含有证件或签约信息，不记录请求、响应或原始异常内容。 */
+  /** V2 报关、APP 预签约及企业微信红包/向员工付款可能含有证件、签约或员工标识信息，不记录请求、响应或原始异常内容。 */
   static boolean isSensitiveV2Url(String url) {
     return url != null && (url.contains("/cgi-bin/mch/customs/") || url.contains("/cgi-bin/mch/newcustoms/")
-      || url.endsWith("/papay/preentrustweb"));
+      || url.endsWith("/papay/preentrustweb")
+      || url.contains("/mmpaymkttransfers/sendworkwxredpack")
+      || url.contains("/mmpaymkttransfers/promotion/paywwsptrans2pocket"));
   }
 }

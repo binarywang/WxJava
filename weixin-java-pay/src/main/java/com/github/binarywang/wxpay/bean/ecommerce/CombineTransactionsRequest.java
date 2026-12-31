@@ -2,7 +2,11 @@ package com.github.binarywang.wxpay.bean.ecommerce;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -142,7 +146,10 @@ public class CombineTransactionsRequest implements Serializable {
   private String notifyUrl;
 
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"payerClientIp", "deviceId"})
   @NoArgsConstructor
   public static class SceneInfo implements Serializable {
     /**

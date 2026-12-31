@@ -170,6 +170,19 @@ public class EcommerceProfitSharingAndSubsidyAuditTest {
     assertEquals(addEnc.getEncryptedName(), "李小四");
     assertFalse(addEnc.toString().contains("李小四"));
 
+    // P2-5: 纯空白 encryptedName 在副本上清理，不传给服务端且不篡改原请求
+    ProfitSharingReceiverRequest addBlankEnc = new ProfitSharingReceiverRequest();
+    addBlankEnc.setAppid("wx123");
+    addBlankEnc.setType("MERCHANT_ID");
+    addBlankEnc.setAccount("1900000109");
+    addBlankEnc.setName("测试商户");
+    addBlankEnc.setEncryptedName("   ");
+    addBlankEnc.setRelationType("SUPPLIER");
+    service.getEcommerceService().addReceivers(addBlankEnc);
+    JsonObject blankPayload = GSON.fromJson(bodyRef.get(), JsonObject.class);
+    assertFalse(blankPayload.has("encrypted_name"));
+    assertEquals(addBlankEnc.getEncryptedName(), "   ");
+
     // 分账回退含 transaction_id
     respJsonRef.set("{\"sub_mchid\":\"1900000109\",\"order_id\":\"300845\",\"out_order_no\":\"EC_PS_001\",\"out_return_no\":\"RET_01\",\"return_mchid\":\"1900000110\",\"amount\":50,\"return_no\":\"R3008\",\"result\":\"FAILED\",\"fail_reason\":\"PAYER_ACCOUNT_ABNORMAL\",\"finish_time\":\"2026-01-01T00:00:00+08:00\",\"transaction_id\":\"42000000001\"}");
     ReturnOrdersRequest retReq = ReturnOrdersRequest.builder()

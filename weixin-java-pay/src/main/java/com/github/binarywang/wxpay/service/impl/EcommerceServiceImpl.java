@@ -241,6 +241,11 @@ public class EcommerceServiceImpl implements EcommerceService {
         GSON.toJsonTree(request), ProfitSharingReceiverRequest.class);
       encryptSensitiveFields(payload);
       response = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
+    } else if (request.getEncryptedName() != null) {
+      ProfitSharingReceiverRequest payload = GSON.fromJson(
+        GSON.toJsonTree(request), ProfitSharingReceiverRequest.class);
+      payload.setEncryptedName(null);
+      response = this.payService.postV3(url, GSON.toJson(payload));
     } else {
       response = this.payService.postV3(url, GSON.toJson(request));
     }

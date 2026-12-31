@@ -234,34 +234,45 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public UserAuthorizationStatusResult getUserAuthorizationStatus(String openid, String transferSceneId) throws WxPayException {
-    String url = String.format("%s/v3/fund-app/mch-transfer/authorization/openid/%s?transfer_scene_id=%s",
-      this.payService.getPayBaseUrl(), openid, transferSceneId);
-    String result = this.payService.getV3(url);
+    validatePathSegment(openid, "用户标识openid");
+    StringBuilder url = new StringBuilder();
+    url.append(this.payService.getPayBaseUrl())
+      .append("/v3/fund-app/mch-transfer/authorization/openid/")
+      .append(encodePathSegment(openid));
+    if (StringUtils.isNotBlank(transferSceneId)) {
+      url.append("?transfer_scene_id=").append(SensitiveRequestUtils.encodeQueryValue(transferSceneId));
+    }
+    String result = this.payService.getV3(url.toString());
     return GSON.fromJson(result, UserAuthorizationStatusResult.class);
   }
 
   @Override
   public ReservationTransferBatchResult reservationTransferBatch(ReservationTransferBatchRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("批量预约商家转账请求参数不能为空");
+    }
     String url = String.format("%s/v3/fund-app/mch-transfer/reservation/transfer-batches", this.payService.getPayBaseUrl());
-    List<ReservationTransferBatchRequest.TransferDetail> transferDetailList = request.getTransferDetailList();
+    ReservationTransferBatchRequest payload = GSON.fromJson(GSON.toJsonTree(request), ReservationTransferBatchRequest.class);
+    List<ReservationTransferBatchRequest.TransferDetail> transferDetailList = payload.getTransferDetailList();
     if (transferDetailList != null && !transferDetailList.isEmpty()) {
       X509Certificate validCertificate = null;
       for (ReservationTransferBatchRequest.TransferDetail detail : transferDetailList) {
-        if (detail.getUserName() != null && !detail.getUserName().isEmpty()) {
+        if (StringUtils.isNotBlank(detail.getUserName())) {
           if (validCertificate == null) {
-            validCertificate = this.payService.getConfig().getVerifier().getValidCertificate();
+            validCertificate = requireValidCertificate();
           }
           RsaCryptoUtil.encryptFields(detail, validCertificate);
         }
       }
     }
-    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(request));
+    String result = this.payService.postV3WithWechatpaySerial(url, GSON.toJson(payload));
     return GSON.fromJson(result, ReservationTransferBatchResult.class);
   }
 
   @Override
   public ReservationTransferBatchGetResult getReservationTransferBatchByOutBatchNo(String outBatchNo, Boolean needQueryDetail,
                                                                                    Integer offset, Integer limit, String detailState) throws WxPayException {
+    validatePathSegment(outBatchNo, "商家预约批次单号outBatchNo");
     String url = buildReservationBatchQueryUrl("out-batch-no", outBatchNo, needQueryDetail, offset, limit, detailState);
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ReservationTransferBatchGetResult.class);
@@ -270,6 +281,7 @@ public class TransferServiceImpl implements TransferService {
   @Override
   public ReservationTransferBatchGetResult getReservationTransferBatchByReservationBatchNo(String reservationBatchNo, Boolean needQueryDetail,
                                                                                            Integer offset, Integer limit, String detailState) throws WxPayException {
+    validatePathSegment(reservationBatchNo, "微信预约批次单号reservationBatchNo");
     String url = buildReservationBatchQueryUrl("reservation-batch-no", reservationBatchNo, needQueryDetail, offset, limit, detailState);
     String result = this.payService.getV3(url);
     return GSON.fromJson(result, ReservationTransferBatchGetResult.class);
@@ -280,7 +292,7 @@ public class TransferServiceImpl implements TransferService {
     StringBuilder url = new StringBuilder();
     url.append(this.payService.getPayBaseUrl())
       .append("/v3/fund-app/mch-transfer/reservation/transfer-batches/")
-      .append(batchNoType).append("/").append(batchNo);
+      .append(batchNoType).append("/").append(encodePathSegment(batchNo));
 
     boolean hasParams = false;
     if (needQueryDetail != null) {
@@ -295,8 +307,8 @@ public class TransferServiceImpl implements TransferService {
       url.append(hasParams ? "&" : "?").append("limit=").append(limit);
       hasParams = true;
     }
-    if (detailState != null && !detailState.isEmpty()) {
-      url.append(hasParams ? "&" : "?").append("detail_state=").append(detailState);
+    if (StringUtils.isNotBlank(detailState)) {
+      url.append(hasParams ? "&" : "?").append("detail_state=").append(SensitiveRequestUtils.encodeQueryValue(detailState));
     }
     return url.toString();
   }
@@ -309,8 +321,9 @@ public class TransferServiceImpl implements TransferService {
 
   @Override
   public void closeReservationTransferBatch(String outBatchNo) throws WxPayException {
+    validatePathSegment(outBatchNo, "商家预约批次单号outBatchNo");
     String url = String.format("%s/v3/fund-app/mch-transfer/reservation/transfer-batches/out-batch-no/%s/close",
-      this.payService.getPayBaseUrl(), outBatchNo);
+      this.payService.getPayBaseUrl(), encodePathSegment(outBatchNo));
     this.payService.postV3(url, "");
   }
 

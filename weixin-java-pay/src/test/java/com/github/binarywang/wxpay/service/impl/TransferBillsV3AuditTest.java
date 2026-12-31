@@ -292,6 +292,44 @@ public class TransferBillsV3AuditTest {
 
     assertEquals(WxPayConstants.UserConfirmAuthorizationCloseReason.CLOSE_VIA_MCH_API, "CLOSE_VIA_MCH_API");
     assertEquals(WxPayConstants.UserRecvStyleType.RED_PACKET, "RED_PACKET");
+
+    // P2-3: UserAuthorizationStatusResult 脱敏 openid，以及剩余查询/关单接口路径校验与编码
+    com.github.binarywang.wxpay.bean.transfer.UserAuthorizationStatusResult statusRes = GSON.fromJson(
+      "{\"appid\":\"wx123\",\"mch_id\":\"1900000109\",\"openid\":\"secret_status_openid\",\"authorization_state\":\"AUTHORIZED\"}",
+      com.github.binarywang.wxpay.bean.transfer.UserAuthorizationStatusResult.class);
+    assertEquals(statusRes.getOpenid(), "secret_status_openid");
+    assertFalse(statusRes.toString().contains("secret_status_openid"));
+
+    respJsonRef.set("{}");
+    service.getTransferService().getUserAuthorizationStatus("openid with space", null);
+    assertEquals(uriRef.get(), "https://api.mch.weixin.qq.com/v3/fund-app/mch-transfer/authorization/openid/openid%20with%20space");
+
+    for (String bad : new String[]{null, "", "  ", ".", "..", "a/b"}) {
+      try {
+        service.getTransferService().getUserAuthorizationStatus(bad, "1005");
+        fail("非法 openid 应当被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("openid"));
+      }
+      try {
+        service.getTransferService().getReservationTransferBatchByOutBatchNo(bad, false, null, null, null);
+        fail("非法 outBatchNo 应当被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("outBatchNo"));
+      }
+      try {
+        service.getTransferService().getReservationTransferBatchByReservationBatchNo(bad, false, null, null, null);
+        fail("非法 reservationBatchNo 应当被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("reservationBatchNo"));
+      }
+      try {
+        service.getTransferService().closeReservationTransferBatch(bad);
+        fail("非法 closeReservationTransferBatch outBatchNo 应当被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("outBatchNo"));
+      }
+    }
   }
 
   private static class CloseableResponse extends BasicHttpResponse implements CloseableHttpResponse {

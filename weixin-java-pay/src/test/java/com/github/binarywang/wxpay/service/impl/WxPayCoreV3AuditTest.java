@@ -176,6 +176,88 @@ public class WxPayCoreV3AuditTest {
     }
   }
 
+  @Test
+  public void shouldEnforceP2PathTraversalSceneInfoMaskingAndSensitiveUrlFlags() throws Exception {
+    // P2-2: 3 处 SceneInfo (及废弃包同名类) toString 不输出 payerClientIp / deviceId
+    WxPayUnifiedOrderV3Request.SceneInfo directScene = new WxPayUnifiedOrderV3Request.SceneInfo();
+    directScene.setPayerClientIp("10.20.30.40");
+    directScene.setDeviceId("DEV_DIRECT_999");
+    assertFalse(directScene.toString().contains("10.20.30.40"));
+    assertFalse(directScene.toString().contains("DEV_DIRECT_999"));
+
+    WxPayPartnerUnifiedOrderV3Request.SceneInfo partnerScene = new WxPayPartnerUnifiedOrderV3Request.SceneInfo();
+    partnerScene.setPayerClientIp("10.20.30.41");
+    partnerScene.setDeviceId("DEV_PARTNER_999");
+    assertFalse(partnerScene.toString().contains("10.20.30.41"));
+    assertFalse(partnerScene.toString().contains("DEV_PARTNER_999"));
+
+    CombineTransactionsRequest.SceneInfo combineScene = new CombineTransactionsRequest.SceneInfo();
+    combineScene.setPayerClientIp("10.20.30.42");
+    combineScene.setDeviceId("DEV_COMBINE_999");
+    assertFalse(combineScene.toString().contains("10.20.30.42"));
+    assertFalse(combineScene.toString().contains("DEV_COMBINE_999"));
+
+    com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest.SceneInfo legacyCombineScene =
+      new com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest.SceneInfo();
+    legacyCombineScene.setPayerClientIp("10.20.30.43");
+    legacyCombineScene.setDeviceId("DEV_LEGACY_999");
+    assertFalse(legacyCombineScene.toString().contains("10.20.30.43"));
+    assertFalse(legacyCombineScene.toString().contains("DEV_LEGACY_999"));
+
+    // P2-1: queryOrderV3 / queryPartnerOrderV3 / queryCombine 拒绝 "." / ".." / "/"
+    WxPayService service = new WxPayServiceApacheHttpImpl();
+    WxPayConfig config = new WxPayConfig();
+    config.setMchId("1900000109");
+    config.setSubMchId("1900000110");
+    service.setConfig(config);
+
+    for (String bad : new String[]{".", "..", "a/b"}) {
+      try {
+        service.queryOrderV3(null, bad);
+        fail("queryOrderV3 outTradeNo 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        service.queryOrderV3(bad, null);
+        fail("queryOrderV3 transactionId 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        service.queryPartnerOrderV3(null, bad);
+        fail("queryPartnerOrderV3 outTradeNo 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        service.queryPartnerOrderV3(bad, null);
+        fail("queryPartnerOrderV3 transactionId 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        service.queryCombine(bad);
+        fail("queryCombine 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+    }
+
+    // P2-4: V2 企业微信红包/付款与 V3 电商分账 URL 纳入敏感日志脱敏
+    assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/mmpaymkttransfers/sendworkwxredpack"));
+    assertTrue(BaseWxPayServiceImpl.isSensitiveV2Url("https://api.mch.weixin.qq.com/mmpaymkttransfers/promotion/paywwsptrans2pocket"));
+
+    java.lang.reflect.Method isSensitiveV3Url = AbstractWxPayApacheHttpServiceImpl.class
+      .getDeclaredMethod("isSensitiveV3Url", String.class);
+    isSensitiveV3Url.setAccessible(true);
+    assertTrue((Boolean) isSensitiveV3Url.invoke(null, "https://api.mch.weixin.qq.com/v3/ecommerce/profitsharing/orders"));
+    java.lang.reflect.Method logUrl = AbstractWxPayApacheHttpServiceImpl.class
+      .getDeclaredMethod("logUrl", String.class);
+    logUrl.setAccessible(true);
+    assertEquals(logUrl.invoke(null, "https://api.mch.weixin.qq.com/v3/ecommerce/profitsharing/receivers/add"), "[ecommerce-profitsharing]");
+  }
+
   private static class CloseableResponse extends org.apache.http.message.BasicHttpResponse implements CloseableHttpResponse {
     CloseableResponse(BasicHttpResponse delegate) {
       super(delegate.getStatusLine());
