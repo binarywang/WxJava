@@ -4,8 +4,11 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -17,7 +20,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/github-copilot">GitHub Copilot</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "certInfo"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -57,7 +63,10 @@ public class WxMaFaceGetVerifyIdRequest implements Serializable {
   /**
    * 用户身份信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"certName", "certNo"})
   @Builder
   @NoArgsConstructor
   @AllArgsConstructor

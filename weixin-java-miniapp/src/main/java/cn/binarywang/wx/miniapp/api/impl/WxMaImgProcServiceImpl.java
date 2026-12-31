@@ -8,6 +8,7 @@ import me.chanjar.weixin.common.bean.imgproc.WxImgProcSuperResolutionResult;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.requestexecuter.ocr.OcrDiscernRequestExecutor;
 import me.chanjar.weixin.common.service.WxImgProcService;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -29,40 +30,35 @@ public class WxMaImgProcServiceImpl implements WxImgProcService {
 
   @Override
   public WxImgProcQrCodeResult qrCode(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      //ignore
-    }
-
-    final String result = this.service.post(String.format(QRCODE, imgUrl), "");
-    return WxImgProcQrCodeResult.fromJson(result);
+    return WxImgProcQrCodeResult.fromJson(postByImgUrl(String.format(QRCODE, encodeImgUrl(imgUrl))));
   }
 
   @Override
   public WxImgProcQrCodeResult qrCode(File imgFile) throws WxErrorException {
-    String result = this.service.execute(OcrDiscernRequestExecutor.create(this.service.getRequestHttp()),
-      FILE_QRCODE, imgFile);
-    return WxImgProcQrCodeResult.fromJson(result);
+    return WxImgProcQrCodeResult.fromJson(executeByImgFile(FILE_QRCODE, imgFile));
   }
 
   @Override
   public WxImgProcSuperResolutionResult superResolution(String imgUrl) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      //ignore
+    if (StringUtils.isBlank(imgUrl)) {
+      throw new WxErrorException("图像处理图片地址 imgUrl 不能为空");
     }
-
-    final String result = this.service.get(String.format(SUPER_RESOLUTION, imgUrl), null);
-    return WxImgProcSuperResolutionResult.fromJson(result);
+    try {
+      String encodedUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
+      final String result = this.service.get(String.format(SUPER_RESOLUTION, encodedUrl), null);
+      return WxImgProcSuperResolutionResult.fromJson(result);
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxImgProcSuperResolutionResult superResolution(File imgFile) throws WxErrorException {
-    String result = this.service.execute(OcrDiscernRequestExecutor.create(this.service.getRequestHttp()),
-      FILE_SUPER_RESOLUTION, imgFile);
-    return WxImgProcSuperResolutionResult.fromJson(result);
+    return WxImgProcSuperResolutionResult.fromJson(executeByImgFile(FILE_SUPER_RESOLUTION, imgFile));
   }
 
   @Override
@@ -72,18 +68,9 @@ public class WxMaImgProcServiceImpl implements WxImgProcService {
 
   @Override
   public WxImgProcAiCropResult aiCrop(String imgUrl, String ratios) throws WxErrorException {
-    try {
-      imgUrl = URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
-    } catch (UnsupportedEncodingException e) {
-      //ignore
-    }
-
-    if (StringUtils.isEmpty(ratios)) {
-      ratios = "";
-    }
-
-    final String result = this.service.post(String.format(AI_CROP, imgUrl, ratios), "");
-    return WxImgProcAiCropResult.fromJson(result);
+    String encodedImgUrl = encodeImgUrl(imgUrl);
+    String encodedRatios = encodeOptionalParam(ratios);
+    return WxImgProcAiCropResult.fromJson(postByImgUrl(String.format(AI_CROP, encodedImgUrl, encodedRatios)));
   }
 
   @Override
@@ -93,12 +80,52 @@ public class WxMaImgProcServiceImpl implements WxImgProcService {
 
   @Override
   public WxImgProcAiCropResult aiCrop(File imgFile, String ratios) throws WxErrorException {
-    if (StringUtils.isEmpty(ratios)) {
-      ratios = "";
-    }
+    String encodedRatios = encodeOptionalParam(ratios);
+    return WxImgProcAiCropResult.fromJson(executeByImgFile(String.format(FILE_AI_CROP, encodedRatios), imgFile));
+  }
 
-    String result = this.service.execute(OcrDiscernRequestExecutor.create(this.service.getRequestHttp()),
-      String.format(FILE_AI_CROP, ratios), imgFile);
-    return WxImgProcAiCropResult.fromJson(result);
+  private String encodeImgUrl(String imgUrl) throws WxErrorException {
+    if (StringUtils.isBlank(imgUrl)) {
+      throw new WxErrorException("图像处理图片地址 imgUrl 不能为空");
+    }
+    try {
+      return URLEncoder.encode(imgUrl, StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private String encodeOptionalParam(String value) {
+    if (StringUtils.isEmpty(value)) {
+      return "";
+    }
+    try {
+      return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  private String postByImgUrl(String url) throws WxErrorException {
+    try {
+      return this.service.post(url, "");
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private String executeByImgFile(String url, File imgFile) throws WxErrorException {
+    if (imgFile == null) {
+      throw new WxErrorException("图像处理图片文件 imgFile 不能为空");
+    }
+    try {
+      return this.service.execute(OcrDiscernRequestExecutor.create(this.service.getRequestHttp()), url, imgFile);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

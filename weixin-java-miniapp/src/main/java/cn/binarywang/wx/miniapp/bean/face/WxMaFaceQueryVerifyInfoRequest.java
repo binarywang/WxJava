@@ -4,8 +4,11 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.nio.charset.StandardCharsets;
@@ -21,7 +24,10 @@ import java.util.Base64;
  *
  * @author <a href="https://github.com/github-copilot">GitHub Copilot</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "certHash"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

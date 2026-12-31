@@ -558,7 +558,13 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/intp/eldermedical/previewhopsnotice")
       || uri.endsWith("/intp/eldermedical/publichopsnotice")
       || uri.endsWith("/intp/eldermedical/sethopsnotice")
-      || uri.contains("/xpay/");
+      || uri.contains("/xpay/")
+      || uri.contains("/cityservice/face/identify/")
+      || uri.endsWith("/cgi-bin/message/device/subscribe/send")
+      || uri.endsWith("/wxa/getsnticket")
+      || uri.contains("/wxa/business/group/")
+      || uri.contains("/cv/ocr/")
+      || uri.contains("/cv/img/");
   }
 
   private <R, T> R executeInternal(

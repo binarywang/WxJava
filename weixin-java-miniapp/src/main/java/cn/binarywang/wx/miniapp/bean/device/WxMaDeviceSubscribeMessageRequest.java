@@ -4,8 +4,11 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -16,7 +19,10 @@ import java.util.List;
  * @author <a href="https://github.com/leejuncheng">JCLee</a>
  * @since 2021-12-16 17:13:22
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"toOpenidList", "sn", "data"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
