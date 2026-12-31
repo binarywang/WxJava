@@ -164,6 +164,11 @@ public class WxCpTpConsts {
      */
     public static final String AGREE_EXTERNAL_USERID_MIGRATION = "agree_external_userid_migration";
 
+    /**
+     * 家校通讯录批量变更事件.
+     */
+    public static final String CHANGE_SCHOOL_CONTACT_BATCH = "change_school_contact_batch";
+
   }
 
   /**

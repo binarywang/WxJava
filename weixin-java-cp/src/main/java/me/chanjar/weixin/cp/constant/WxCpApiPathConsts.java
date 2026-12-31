@@ -1422,6 +1422,21 @@ public interface WxCpApiPathConsts {
 
     /** 获取未观看直播统计V2。 */
     String GET_UNWATCH_STAT_V2 = "/cgi-bin/school/living/get_unwatch_stat_v2";
+
+    /**
+     * 手机号转外部联系人ID.
+     */
+    String BATCH_TO_EXTERNAL_USERID = "/cgi-bin/externalcontact/batch_to_external_userid";
+
+    /**
+     * 设置「老师可查看班级」的模式.
+     */
+    String SET_TEACHER_VIEW_MODE = "/cgi-bin/school/set_teacher_view_mode";
+
+    /**
+     * 获取「老师可查看班级」的模式.
+     */
+    String GET_TEACHER_VIEW_MODE = "/cgi-bin/school/get_teacher_view_mode";
   }
 
   /**

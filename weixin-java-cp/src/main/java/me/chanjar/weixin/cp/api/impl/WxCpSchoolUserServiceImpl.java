@@ -287,4 +287,42 @@ public class WxCpSchoolUserServiceImpl implements WxCpSchoolUserService {
     request.addProperty("create_mode", createMode);
     return WxCpBaseResp.fromJson(cpService.post(url, request.toString()));
   }
+
+  @Override
+  public WxCpSchoolBatchToExternalUserIdResult batchToExternalUserid(List<String> mobiles) throws WxErrorException {
+    if (mobiles == null || mobiles.isEmpty()) {
+      throw new IllegalArgumentException("mobiles 不能为空");
+    }
+    JsonObject request = new JsonObject();
+    JsonArray array = new JsonArray();
+    for (String mobile : mobiles) {
+      if (StringUtils.isNotBlank(mobile)) {
+        array.add(new JsonPrimitive(mobile));
+      }
+    }
+    if (array.size() == 0) {
+      throw new IllegalArgumentException("mobiles 不能为空");
+    }
+    request.add("mobiles", array);
+    String url = cpService.getWxCpConfigStorage().getApiUrl(BATCH_TO_EXTERNAL_USERID);
+    return WxCpSchoolBatchToExternalUserIdResult.fromJson(cpService.post(url, request.toString()));
+  }
+
+  @Override
+  public WxCpBaseResp setTeacherViewMode(Integer viewMode) throws WxErrorException {
+    if (viewMode == null || (viewMode != 1 && viewMode != 2)) {
+      throw new IllegalArgumentException("viewMode 必须为 1 或 2");
+    }
+    String url = cpService.getWxCpConfigStorage().getApiUrl(SET_TEACHER_VIEW_MODE);
+    JsonObject request = new JsonObject();
+    request.addProperty("view_mode", viewMode);
+    return WxCpBaseResp.fromJson(cpService.post(url, request.toString()));
+  }
+
+  @Override
+  public Integer getTeacherViewMode() throws WxErrorException {
+    String url = cpService.getWxCpConfigStorage().getApiUrl(GET_TEACHER_VIEW_MODE);
+    String response = cpService.get(url, null);
+    return GsonParser.parse(response).get("view_mode").getAsInt();
+  }
 }

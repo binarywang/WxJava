@@ -392,4 +392,42 @@ public interface WxCpSchoolUserService {
   default WxCpBaseResp setChatCreateMode(Integer createMode) throws WxErrorException {
     throw new UnsupportedOperationException("当前实现不支持设置班级群创建方式");
   }
+
+  /**
+   * 手机号转外部联系人ID
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92506">手机号转外部联系人ID</a>
+   *
+   * @param mobiles 家长手机号列表，最多支持100个
+   * @return 转换成功与失败列表
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpSchoolBatchToExternalUserIdResult batchToExternalUserid(List<String> mobiles) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持手机号转外部联系人ID");
+  }
+
+  /**
+   * 设置「老师可查看班级」的模式
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92652">管理「老师可查看班级」模式</a>
+   *
+   * @param viewMode 查看模式：1-全部班级，2-仅负责范围内的班级
+   * @return 设置结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpBaseResp setTeacherViewMode(Integer viewMode) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持设置老师可查看班级模式");
+  }
+
+  /**
+   * 获取「老师可查看班级」的模式
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/92652">管理「老师可查看班级」模式</a>
+   *
+   * @return 查看模式：1-全部班级，2-仅负责范围内的班级
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default Integer getTeacherViewMode() throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取老师可查看班级模式");
+  }
 }

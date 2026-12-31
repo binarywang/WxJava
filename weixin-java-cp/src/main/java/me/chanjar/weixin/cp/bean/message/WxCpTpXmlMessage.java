@@ -562,6 +562,12 @@ public class WxCpTpXmlMessage implements Serializable {
   private List<LicenseAccount> licenseAccountList;
 
   /**
+   * 家校通讯录批量变更列表.
+   */
+  @WxXmlImplicit(itemFieldName = "ChangeList")
+  private List<SchoolContactChangeItem> schoolContactChangeList;
+
+  /**
    * The type Contact sync.
    */
   @Data
@@ -981,6 +987,45 @@ public class WxCpTpXmlMessage implements Serializable {
     @WxXmlAlias("PreviousActiveCode")
     @WxXmlCData
     private String previousActiveCode;
+  }
+
+  /**
+   * 家校通讯录批量变更项.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("ChangeList")
+  public static class SchoolContactChangeItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 产生变更的时间戳.
+     */
+    @WxXmlAlias("TimeStamp")
+    private Long timeStamp;
+
+    /**
+     * 变更类型（create_student/update_student/delete_student/create_parent等）.
+     */
+    @WxXmlAlias("ChangeType")
+    @WxXmlCData
+    private String changeType;
+
+    /**
+     * 学生userid、家长id或家校通讯录部门id.
+     */
+    @WxXmlAlias("Id")
+    @WxXmlCData
+    private String id;
+
+    /**
+     * 变更后的新userid/家长id（update_student或update_parent时返回）.
+     */
+    @WxXmlAlias("NewId")
+    @WxXmlCData
+    private String newId;
   }
 
 
