@@ -19,7 +19,7 @@ import lombok.ToString;
  */
 @Getter
 @Setter
-@EqualsAndHashCode
+@EqualsAndHashCode(exclude = "phone")
 @ToString(exclude = {"mobile", "phone"})
 @NoArgsConstructor
 @JsonInclude(Include.NON_NULL)

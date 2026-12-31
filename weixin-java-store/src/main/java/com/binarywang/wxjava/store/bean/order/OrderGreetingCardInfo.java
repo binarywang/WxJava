@@ -2,15 +2,21 @@ package com.binarywang.wxjava.store.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 订单商品贺卡信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"giverName", "receiverName", "greetingMessage"})
 @NoArgsConstructor
 public class OrderGreetingCardInfo implements Serializable {
   private static final long serialVersionUID = -6391443179945240242L;

@@ -3,9 +3,11 @@ package com.binarywang.wxjava.store.bean.order;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.StreamPageParam;
 import com.binarywang.wxjava.store.bean.base.TimeRange;
 
@@ -14,9 +16,11 @@ import com.binarywang.wxjava.store.bean.base.TimeRange;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"openid"})
 @JsonInclude(Include.NON_NULL)
 public class OrderListParam extends StreamPageParam {
 

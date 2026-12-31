@@ -59,6 +59,10 @@ public class RealNumberViewAuditResponse extends WxStoreBaseResponse {
   @JsonProperty("real_number")
   private String realNumber;
 
+  public Integer getAuditState() {
+    return this.auditState != null ? this.auditState : this.auditStatus;
+  }
+
   public Integer getAuditStatus() {
     return this.auditStatus != null ? this.auditStatus : this.auditState;
   }

@@ -34,8 +34,11 @@ import com.binarywang.wxjava.store.bean.fund.WithdrawSubmitResponse;
 import com.binarywang.wxjava.store.bean.fund.qrcode.QrCodeResponse;
 import com.binarywang.wxjava.store.bean.order.DecodeSensitiveInfoResponse;
 import com.binarywang.wxjava.store.bean.order.DeliveryUpdateParam;
+import com.binarywang.wxjava.store.bean.order.OrderGreetingCardInfo;
 import com.binarywang.wxjava.store.bean.order.OrderInfo;
 import com.binarywang.wxjava.store.bean.order.OrderInfoResponse;
+import com.binarywang.wxjava.store.bean.order.OrderListParam;
+import com.binarywang.wxjava.store.bean.order.OrderSearchCondition;
 import com.binarywang.wxjava.store.bean.order.PreShipmentChangeSkuResponse;
 import com.binarywang.wxjava.store.bean.order.PresentSubOrderResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberAddPhoneParam;
@@ -44,6 +47,8 @@ import com.binarywang.wxjava.store.bean.order.PrivateNumberGetPhoneResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberSendVerifyCodeParam;
 import com.binarywang.wxjava.store.bean.order.RealNumberApplyParam;
 import com.binarywang.wxjava.store.bean.order.RealNumberViewAuditResponse;
+import com.binarywang.wxjava.store.bean.order.RechargeInfo;
+import com.binarywang.wxjava.store.bean.order.TelNumberExtInfo;
 import com.binarywang.wxjava.store.bean.order.VirtualNumberApplyAgainResponse;
 import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayParam;
 import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayResponse;
@@ -376,5 +381,65 @@ public class WxStoreCoreAudit1Test extends WxStoreJsonRequestTestSupport {
 
     expectThrows(IllegalArgumentException.class, () -> couponService.getUserCoupon("", "uc_1"));
     expectThrows(IllegalArgumentException.class, () -> couponService.getUserCouponList(null));
+  }
+
+  @Test
+  public void testNestedRedactionAndParamEqualsConsistency() {
+    TelNumberExtInfo telExt = new TelNumberExtInfo();
+    telExt.setRealTelNumber("13811112222");
+    telExt.setVirtualTelNumber("17033334444");
+    assertFalse(telExt.toString().contains("13811112222"));
+    assertFalse(telExt.toString().contains("17033334444"));
+
+    RechargeInfo recharge = new RechargeInfo();
+    recharge.setAccountNo("acct_secret_99");
+    recharge.setWxOpenId("wx_open_secret_99");
+    assertFalse(recharge.toString().contains("acct_secret_99"));
+    assertFalse(recharge.toString().contains("wx_open_secret_99"));
+
+    OrderGreetingCardInfo card = new OrderGreetingCardInfo();
+    card.setGiverName("送礼人张三");
+    card.setReceiverName("收礼人李四");
+    card.setGreetingMessage("私密祝福语");
+    assertFalse(card.toString().contains("送礼人张三"));
+    assertFalse(card.toString().contains("收礼人李四"));
+    assertFalse(card.toString().contains("私密祝福语"));
+
+    OrderSearchCondition cond = new OrderSearchCondition();
+    cond.setUserName("敏感收件人");
+    cond.setTelNumberLast4("5678");
+    cond.setOrderId("ord_search_secret");
+    cond.setCustomerNotes("买家敏感备注");
+    cond.setMerchantNotes("商家敏感备注");
+    String condStr = cond.toString();
+    assertFalse(condStr.contains("敏感收件人"));
+    assertFalse(condStr.contains("5678"));
+    assertFalse(condStr.contains("ord_search_secret"));
+    assertFalse(condStr.contains("买家敏感备注"));
+    assertFalse(condStr.contains("商家敏感备注"));
+
+    OrderListParam orderListParam = new OrderListParam();
+    orderListParam.setOpenid(987654321);
+    assertFalse(orderListParam.toString().contains("987654321"));
+
+    // PrivateNumberAddPhoneParam / PrivateNumberSendVerifyCodeParam 新旧构造器 equals/hashCode 一致
+    PrivateNumberAddPhoneParam addByLegacy = new PrivateNumberAddPhoneParam("13800001111");
+    PrivateNumberAddPhoneParam addByMobile = new PrivateNumberAddPhoneParam("13800001111", null, null);
+    assertEquals(addByLegacy, addByMobile);
+    assertEquals(addByLegacy.hashCode(), addByMobile.hashCode());
+
+    PrivateNumberSendVerifyCodeParam sendBySetter = new PrivateNumberSendVerifyCodeParam();
+    sendBySetter.setPhone("13900002222");
+    PrivateNumberSendVerifyCodeParam sendByCtor = new PrivateNumberSendVerifyCodeParam("13900002222");
+    assertEquals(sendBySetter, sendByCtor);
+    assertEquals(sendBySetter.hashCode(), sendByCtor.hashCode());
+
+    // RealNumberViewAuditResponse 双向对称回退
+    RealNumberViewAuditResponse onlyStatus = new RealNumberViewAuditResponse();
+    onlyStatus.setAuditStatus(2);
+    assertEquals(onlyStatus.getAuditState(), Integer.valueOf(2));
+    RealNumberViewAuditResponse onlyState = new RealNumberViewAuditResponse();
+    onlyState.setAuditState(3);
+    assertEquals(onlyState.getAuditStatus(), Integer.valueOf(3));
   }
 }
