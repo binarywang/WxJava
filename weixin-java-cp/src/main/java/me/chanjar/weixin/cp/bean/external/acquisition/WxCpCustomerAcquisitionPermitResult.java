@@ -20,7 +20,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "userList")
 public class WxCpCustomerAcquisitionPermitResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 

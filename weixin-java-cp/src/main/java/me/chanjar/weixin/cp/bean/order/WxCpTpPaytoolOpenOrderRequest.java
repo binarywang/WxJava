@@ -201,7 +201,7 @@ public class WxCpTpPaytoolOpenOrderRequest implements Serializable {
     private String takeEffectDate;
 
     @SerializedName("total_price")
-    private Integer totalPrice;
+    private Long totalPrice;
   }
 
   /**

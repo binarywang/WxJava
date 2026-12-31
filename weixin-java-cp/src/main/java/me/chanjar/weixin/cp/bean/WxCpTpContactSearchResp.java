@@ -3,6 +3,7 @@ package me.chanjar.weixin.cp.bean;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -50,8 +51,10 @@ public class WxCpTpContactSearchResp extends WxCpBaseResp {
     @Data
     public static class User implements Serializable {
       private static final long serialVersionUID = -4301684507150486556L;
+      @ToString.Exclude
       @SerializedName("userid")
       private List<String> userid;
+      @ToString.Exclude
       @SerializedName("open_userid")
       private List<String> openUserId;
     }

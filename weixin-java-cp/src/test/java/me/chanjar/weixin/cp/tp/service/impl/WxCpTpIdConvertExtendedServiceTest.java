@@ -1,5 +1,6 @@
 package me.chanjar.weixin.cp.tp.service.impl;
 
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.bean.WxCpTpMassCallTicketResp;
 import me.chanjar.weixin.cp.bean.WxCpTpOpenidMigrationResp;
@@ -93,5 +94,29 @@ public class WxCpTpIdConvertExtendedServiceTest {
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testRejectEmptyOpenidTypes() throws WxErrorException {
     idConvertService.finishOpenidMigration("ww1", Arrays.asList());
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectBlankUnionidInMassCallConvert() throws WxErrorException {
+    idConvertService.unionidToExternalUserid("ww1", " ", "o_1", 1, "ticket_1");
+  }
+
+  @Test(expectedExceptions = WxErrorException.class)
+  public void testRejectBlankProviderTokenInIdConvert() throws WxErrorException {
+    Mockito.when(tpService.getWxCpProviderToken()).thenReturn(" ");
+    idConvertService.finishExternalUseridMigration("ww1");
+  }
+
+  @Test
+  public void testSanitizeExceptionInApplyMassCallTicket() throws WxErrorException {
+    Mockito.when(tpService.get(eq(corpUrl(WxCpApiPathConsts.IdConvert.APPLY_MASS_CALL_TICKET)), Mockito.isNull(), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(48002).errorMsg("SECRET_TICKET_ERR").build()));
+    try {
+      idConvertService.applyMassCallTicket("ww1");
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 48002);
+      Assert.assertFalse(e.getMessage().contains("SECRET_TICKET_ERR"));
+    }
   }
 }

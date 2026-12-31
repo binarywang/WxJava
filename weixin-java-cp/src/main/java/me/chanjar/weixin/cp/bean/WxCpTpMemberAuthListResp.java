@@ -20,7 +20,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "memberAuthList")
 public class WxCpTpMemberAuthListResp extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 
@@ -40,7 +40,7 @@ public class WxCpTpMemberAuthListResp extends WxCpBaseResp {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "openUserId")
   public static class MemberAuth implements Serializable {
     private static final long serialVersionUID = 1L;
 

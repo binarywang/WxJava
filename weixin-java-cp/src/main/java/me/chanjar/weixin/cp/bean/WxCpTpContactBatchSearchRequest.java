@@ -21,7 +21,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode
-@ToString
+@ToString(exclude = "queryRequestList")
 @Accessors(chain = true)
 public class WxCpTpContactBatchSearchRequest implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -54,7 +54,7 @@ public class WxCpTpContactBatchSearchRequest implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "queryWord")
   @Accessors(chain = true)
   public static class QueryRequest implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -20,7 +20,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "queryResultList")
 public class WxCpTpContactBatchSearchResp extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 
@@ -40,7 +40,7 @@ public class WxCpTpContactBatchSearchResp extends WxCpBaseResp {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = {"queryRequest", "queryResult"})
   public static class QueryResultItem implements Serializable {
     private static final long serialVersionUID = 1L;
 

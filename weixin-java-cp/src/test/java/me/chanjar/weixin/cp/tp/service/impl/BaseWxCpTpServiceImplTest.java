@@ -5,19 +5,26 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.google.gson.JsonObject;
+import jodd.http.HttpConnectionProvider;
+import jodd.http.HttpException;
+import jodd.http.HttpRequest;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.redis.RedissonWxRedisOps;
 import me.chanjar.weixin.common.test.MockRedisSupport;
 import me.chanjar.weixin.common.test.MockWeixinServer;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
 import me.chanjar.weixin.cp.api.ApiTestModule;
+import me.chanjar.weixin.cp.api.impl.BaseWxCpServiceImpl;
+import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpTpAuthInfo;
 import me.chanjar.weixin.cp.bean.WxCpTpCorp;
 import me.chanjar.weixin.cp.bean.WxCpTpPermanentCodeInfo;
 import me.chanjar.weixin.cp.bean.WxTpCustomizedAuthUrl;
 import me.chanjar.weixin.cp.config.WxCpTpConfigStorage;
+import me.chanjar.weixin.cp.config.impl.WxCpDefaultConfigImpl;
 import me.chanjar.weixin.cp.config.impl.WxCpTpDefaultConfigImpl;
 import me.chanjar.weixin.cp.config.impl.AbstractWxCpTpInRedisConfigImpl;
 import me.chanjar.weixin.cp.config.impl.WxCpTpRedisTemplateConfigImpl;
@@ -553,6 +560,15 @@ public class BaseWxCpTpServiceImplTest {
   public void testSensitiveRequestRedaction() throws Exception {
     Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/get_provider_token"));
     Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/get_register_info"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/sync/contact_sync_success"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/customer_acquisition/get_bill_list"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/service/contact/batchsearch"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/agent/set_scope"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/agent/get_permissions"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/user/list_member_auth"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/idconvert/external_tagid"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/corp/apply_mass_call_ticket"));
+    Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/corp/get_openid_migration"));
     Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/license/active_account"));
     Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/paytool/open_order"));
     Assert.assertTrue(BaseWxCpTpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/externalcontact/batch_to_external_userid"));
@@ -623,5 +639,72 @@ public class BaseWxCpTpServiceImplTest {
     String url = client.getPreAuthUrl("https://example.com/cb", "s1", 1);
     Assert.assertTrue(url.contains("pre_auth_code=pac_1"));
     Mockito.verify(client).post(Mockito.eq("https://custom.api.local" + SET_SESSION_INFO), Mockito.anyString());
+  }
+
+  /**
+   * 测试 BaseWxCpServiceImpl 对手机号批量转外部联系人与获客助手路径的敏感日志屏蔽.
+   */
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testBaseWxCpServiceSensitiveLogRedaction() throws Exception {
+    WxCpServiceImpl cpService = Mockito.spy(new WxCpServiceImpl());
+    WxCpDefaultConfigImpl cfg = new WxCpDefaultConfigImpl();
+    cfg.setCorpId("ww_cp");
+    cpService.setWxCpConfigStorage(cfg);
+    Mockito.doReturn("secret-corp-token").when(cpService).getAccessToken(false);
+
+    RequestExecutor<String, String> executor = Mockito.mock(RequestExecutor.class);
+    Mockito.when(executor.execute(Mockito.anyString(), Mockito.anyString(), Mockito.eq(WxType.CP)))
+      .thenReturn("{\"errcode\":0,\"keys\":[\"secret-once-key\"]}");
+
+    Logger logger = (Logger) LoggerFactory.getLogger(BaseWxCpServiceImpl.class);
+    Level previous = logger.getLevel();
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    logger.setLevel(Level.DEBUG);
+    try {
+      String url1 = "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/batch_to_external_userid";
+      String url2 = "https://qyapi.weixin.qq.com/cgi-bin/externalcontact/customer_acquisition/create_once_key";
+      cpService.execute(executor, url1, "{\"mobiles\":[\"secret-13800001111\"]}");
+      cpService.execute(executor, url2, "{\"link_id\":\"secret-link\"}");
+
+      Assert.assertFalse(appender.list.isEmpty());
+      for (ILoggingEvent event : appender.list) {
+        String msg = event.getFormattedMessage();
+        Assert.assertFalse(msg.contains("secret-"), "BaseWxCpServiceImpl 日志不得泄露敏感数据: " + msg);
+      }
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previous);
+      appender.stop();
+    }
+  }
+
+  /**
+   * 测试 JoddHttpClient 获取 suite_access_token 发生 HttpException 时的脱敏处理.
+   */
+  @Test
+  public void testJoddHttpGetSuiteAccessTokenExceptionRedaction() throws Exception {
+    WxCpTpServiceJoddHttpImpl joddService = new WxCpTpServiceJoddHttpImpl();
+    WxCpTpDefaultConfigImpl cfg = new WxCpTpDefaultConfigImpl();
+    cfg.setSuiteId("ww_suite");
+    cfg.setSuiteSecret("SECRET_SUITE_SECRET");
+    cfg.updateSuiteTicket("SECRET_SUITE_TICKET", 7200);
+    joddService.setWxCpTpConfigStorage(cfg);
+
+    HttpConnectionProvider provider = Mockito.mock(HttpConnectionProvider.class);
+    Mockito.when(provider.createHttpConnection(Mockito.any(HttpRequest.class)))
+      .thenThrow(new HttpException("connect fail with SECRET_SUITE_SECRET"));
+    java.lang.reflect.Field field = WxCpTpServiceJoddHttpImpl.class.getDeclaredField("httpClient");
+    field.setAccessible(true);
+    field.set(joddService, provider);
+
+    try {
+      joddService.getSuiteAccessToken(true);
+      Assert.fail("预期应抛出脱敏后的 WxRuntimeException");
+    } catch (WxRuntimeException e) {
+      Assert.assertFalse(e.getMessage().contains("SECRET_SUITE_SECRET"));
+    }
   }
 }

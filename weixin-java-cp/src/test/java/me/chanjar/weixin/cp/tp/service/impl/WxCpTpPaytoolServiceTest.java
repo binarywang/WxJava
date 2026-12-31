@@ -71,8 +71,16 @@ public class WxCpTpPaytoolServiceTest {
             .setSuiteId("wx63bea8582b858ee7")
             .setEditionId("sp7fd5170a8e807a44")
             .setDurationDays(365)
-            .setUserCount(10)))));
+            .setUserCount(10))))
+        .setCustomizedApp(new WxCpTpPaytoolOpenOrderRequest.CustomizedApp()
+          .setOrderType(0)
+          .setBuyInfoList(Collections.singletonList(new WxCpTpPaytoolOpenOrderRequest.CustomizedAppBuyInfo()
+            .setSuiteId("wx63bea8582b858ee8")
+            .setDurationDays(365)
+            .setUserCount(100)
+            .setTotalPrice(5000000000L)))));
     Assert.assertFalse(openReq.toString().contains("SECRET_SIG"));
+    Assert.assertTrue(openReq.toJson().contains("\"total_price\":5000000000"));
 
     Mockito.when(tpService.post(eq(url(PAYTOOL_OPEN_ORDER)), anyString(), eq(true)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"order_id\":\"N001\",\"order_url\":\"https://pay/SECRET_URL\",\"origin_price\":1000,\"paid_price\":900}");

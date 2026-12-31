@@ -34,6 +34,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 使用dom4j解析的存放所有xml属性和值的map.
    */
+  @ToString.Exclude
   private Map<String, Object> allFieldsMap;
 
   /**
@@ -564,6 +565,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 家校通讯录批量变更列表.
    */
+  @ToString.Exclude
   @WxXmlImplicit(itemFieldName = "ChangeList")
   private List<SchoolContactChangeItem> schoolContactChangeList;
 
@@ -995,7 +997,7 @@ public class WxCpTpXmlMessage implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = {"id", "newId"})
   @WxXmlAlias("ChangeList")
   public static class SchoolContactChangeItem implements Serializable {
     private static final long serialVersionUID = 1L;

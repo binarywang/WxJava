@@ -21,7 +21,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "price")
 public class WxCpCustomerAcquisitionCompAuthInfo extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 

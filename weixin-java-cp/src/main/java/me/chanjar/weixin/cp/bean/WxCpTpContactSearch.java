@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.bean;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -27,6 +28,7 @@ public class WxCpTpContactSearch implements Serializable {
   /**
    * 搜索关键词。当查询用户时应为用户名称、名称拼音或者英文名；当查询部门时应为部门名称或者部门名称拼音
    */
+  @ToString.Exclude
   @SerializedName("query_word")
   private String queryWord;
 

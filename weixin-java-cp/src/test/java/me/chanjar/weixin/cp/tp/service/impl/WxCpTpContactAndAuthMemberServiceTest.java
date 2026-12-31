@@ -64,24 +64,37 @@ public class WxCpTpContactAndAuthMemberServiceTest {
   public void testContactSearchDismissUserAndBatchSearch() throws WxErrorException {
     WxCpTpContactSearch search = new WxCpTpContactSearch().setAuthCorpId("ww1").setQueryWord("zhang").setQueryRange(1);
     Assert.assertTrue(search.toJson().contains("\"query_range\":1"));
+    Assert.assertFalse(search.toString().contains("zhang"));
 
     WxCpTpContactSearchResp searchResp = WxCpTpContactSearchResp.fromJson(
-      "{\"errcode\":0,\"errmsg\":\"ok\",\"is_last\":true,\"query_result\":{\"dismiss_user\":{\"userid\":[\"old_u1\"]}}}");
+      "{\"errcode\":0,\"errmsg\":\"ok\",\"is_last\":true,\"query_result\":{\"user\":{\"userid\":[\"u_active_1\"],\"open_userid\":[\"open_active_1\"]},\"dismiss_user\":{\"userid\":[\"old_u1\"],\"open_userid\":[\"open_old_u1\"]}}}");
     Assert.assertEquals(searchResp.getQueryResult().getDismissUser().getUserid(), Collections.singletonList("old_u1"));
+    String searchRespStr = searchResp.toString();
+    Assert.assertFalse(searchRespStr.contains("u_active_1"));
+    Assert.assertFalse(searchRespStr.contains("open_active_1"));
+    Assert.assertFalse(searchRespStr.contains("old_u1"));
+    Assert.assertFalse(searchRespStr.contains("open_old_u1"));
 
+    WxCpTpContactBatchSearchRequest.QueryRequest queryReq = new WxCpTpContactBatchSearchRequest.QueryRequest()
+      .setQueryWord("zhangsan").setQueryType(1).setQueryRange(1).setLimit(50);
     WxCpTpContactBatchSearchRequest batchReq = new WxCpTpContactBatchSearchRequest()
       .setAuthCorpId("ww1")
       .setAgentId(1001)
-      .setQueryRequestList(Collections.singletonList(new WxCpTpContactBatchSearchRequest.QueryRequest()
-        .setQueryWord("zhangsan").setQueryType(1).setQueryRange(1).setLimit(50)));
+      .setQueryRequestList(Collections.singletonList(queryReq));
+    Assert.assertFalse(queryReq.toString().contains("zhangsan"));
+    Assert.assertFalse(batchReq.toString().contains("zhangsan"));
     Mockito.when(tpService.post(eq(providerUrl(CONTACT_BATCH_SEARCH)), anyString(), eq(true)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"query_result_list\":[{\"query_request\":{\"query_word\":\"zhangsan\"},"
-        + "\"query_result\":{\"user\":{\"userid\":[\"zhangsan\"]},\"dismiss_user\":{\"userid\":[\"lisi\"]}},\"is_last\":true}]}");
+        + "\"query_result\":{\"user\":{\"userid\":[\"zhangsan_u\"]},\"dismiss_user\":{\"userid\":[\"lisi_u\"]}},\"is_last\":true}]}");
 
     WxCpTpContactBatchSearchResp batchResp = contactService.contactBatchSearch(batchReq);
     Assert.assertEquals(batchResp.getQueryResultList().size(), 1);
     Assert.assertEquals(batchResp.getQueryResultList().get(0).getQueryResult().getDismissUser().getUserid(),
-      Collections.singletonList("lisi"));
+      Collections.singletonList("lisi_u"));
+    Assert.assertFalse(batchResp.toString().contains("zhangsan_u"));
+    Assert.assertFalse(batchResp.toString().contains("lisi_u"));
+    Assert.assertFalse(batchResp.getQueryResultList().get(0).toString().contains("zhangsan"));
+    Assert.assertFalse(batchResp.getQueryResultList().get(0).toString().contains("lisi_u"));
   }
 
   @Test
@@ -100,10 +113,12 @@ public class WxCpTpContactAndAuthMemberServiceTest {
       .setAuthCorpId("ww1")
       .setUserIdList(Arrays.asList("zhangsan", "lisi"))
       .setSortOptions(Collections.singletonList(new WxCpTpContactSortRequest.SortOption().setSortField(0).setSortType(1)));
+    Assert.assertFalse(sortReq.toString().contains("zhangsan"));
     Mockito.when(tpService.post(eq(providerUrl(CONTACT_SORT)), anyString(), eq(true)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"useridlist\":[\"lisi\",\"zhangsan\"]}");
     WxCpTpContactSortResult sortResult = contactService.contactSort(sortReq);
     Assert.assertEquals(sortResult.getUserIdList(), Arrays.asList("lisi", "zhangsan"));
+    Assert.assertFalse(sortResult.toString().contains("zhangsan"));
   }
 
   @Test
@@ -113,6 +128,8 @@ public class WxCpTpContactAndAuthMemberServiceTest {
     WxCpTpMemberAuthListResp authList = userService.listMemberAuth("ww1", null, 20);
     Assert.assertEquals(authList.getNextCursor(), "c2");
     Assert.assertEquals(authList.getMemberAuthList().get(0).getOpenUserId(), "wo1");
+    Assert.assertFalse(authList.toString().contains("wo1"));
+    Assert.assertFalse(authList.getMemberAuthList().get(0).toString().contains("wo1"));
 
     Mockito.when(tpService.post(eq(corpUrl(CHECK_MEMBER_AUTH)), anyString(), eq(true)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"is_member_auth\":true}");
@@ -124,11 +141,43 @@ public class WxCpTpContactAndAuthMemberServiceTest {
     WxCpTpSelectedTicketUserResp ticketResp = userService.listSelectedTicketUser("ww1", "ticket_1");
     Assert.assertEquals(ticketResp.getOperatorOpenUserId(), "wo_op");
     Assert.assertEquals(ticketResp.getTotal(), Integer.valueOf(2));
+    String ticketStr = ticketResp.toString();
+    Assert.assertFalse(ticketStr.contains("wo_op"));
+    Assert.assertFalse(ticketStr.contains("wo1"));
+    Assert.assertFalse(ticketStr.contains("wo2"));
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)
   public void testRejectBlankSelectedTicket() throws WxErrorException {
     userService.listSelectedTicketUser("ww1", " ");
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidBatchSearch() throws WxErrorException {
+    contactService.contactBatchSearch(new WxCpTpContactBatchSearchRequest().setAuthCorpId("ww1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidIdTranslate() throws WxErrorException {
+    contactService.idTranslate(new WxCpTpContactIdTranslateRequest().setAuthCorpId("ww1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidContactSort() throws WxErrorException {
+    contactService.contactSort(new WxCpTpContactSortRequest().setAuthCorpId("ww1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectBlankCheckMemberAuthOpenUserId() throws WxErrorException {
+    userService.checkMemberAuth("ww1", " ");
+  }
+
+  @Test(expectedExceptions = WxErrorException.class)
+  public void testRejectBlankProviderTokenInContactService() throws WxErrorException {
+    Mockito.when(tpService.getWxCpProviderToken()).thenReturn(" ");
+    contactService.contactSort(new WxCpTpContactSortRequest()
+      .setAuthCorpId("ww1")
+      .setUserIdList(Collections.singletonList("u1")));
   }
 
   @Test(expectedExceptions = WxErrorException.class)

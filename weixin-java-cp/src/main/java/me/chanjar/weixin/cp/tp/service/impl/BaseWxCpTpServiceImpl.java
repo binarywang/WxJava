@@ -478,6 +478,7 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || uri.contains("/cgi-bin/service/externalcontact/")
       || uri.contains("/cgi-bin/service/customer_acquisition/")
       || uri.contains("/cgi-bin/service/contact/")
+      || uri.contains("/cgi-bin/sync/contact_sync_success")
       || uri.contains("/cgi-bin/license/")
       || uri.contains("/cgi-bin/paytool/")
       || uri.contains("/cgi-bin/agent/set_scope")
@@ -904,18 +905,35 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     return wxCpTpDeviceDataService;
   }
 
+  @FunctionalInterface
+  private interface SensitiveAction<T> {
+    T run() throws WxErrorException;
+  }
+
+  private <T> T executeSensitive(SensitiveAction<T> action) throws WxErrorException {
+    try {
+      return action.run();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
   @Override
   public WxCpTpRegisterInfo getRegisterInfo(String registerCode) throws WxErrorException {
     if (StringUtils.isBlank(registerCode)) {
       throw new IllegalArgumentException("registerCode 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("register_code", registerCode);
-    String providerToken = getWxCpProviderToken();
-    String encodedToken = providerToken == null ? "" : SensitiveRequestUtils.encodeQueryValue(providerToken);
-    String url = configStorage.getApiUrl(GET_REGISTER_INFO) + "?provider_access_token=" + encodedToken;
-    String result = post(url, jsonObject.toString(), true);
-    return WxCpTpRegisterInfo.fromJson(result);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("register_code", registerCode);
+      String providerToken = getWxCpProviderToken();
+      String encodedToken = providerToken == null ? "" : SensitiveRequestUtils.encodeQueryValue(providerToken);
+      String url = configStorage.getApiUrl(GET_REGISTER_INFO) + "?provider_access_token=" + encodedToken;
+      String result = post(url, jsonObject.toString(), true);
+      return WxCpTpRegisterInfo.fromJson(result);
+    });
   }
 
   @Override
@@ -927,10 +945,12 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     if (request == null || request.getAgentId() == null) {
       throw new IllegalArgumentException("request 和 agentId 不能为空");
     }
-    String url = configStorage.getApiUrl(AGENT_SET_SCOPE)
-      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
-    String result = post(url, request.toJson(), true);
-    return WxCpTpAgentSetScopeResult.fromJson(result);
+    return executeSensitive(() -> {
+      String url = configStorage.getApiUrl(AGENT_SET_SCOPE)
+        + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
+      String result = post(url, request.toJson(), true);
+      return WxCpTpAgentSetScopeResult.fromJson(result);
+    });
   }
 
   @Override
@@ -938,16 +958,20 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     if (StringUtils.isBlank(contactSyncAccessToken)) {
       throw new IllegalArgumentException("contactSyncAccessToken 不能为空");
     }
-    String url = configStorage.getApiUrl(CONTACT_SYNC_SUCCESS)
-      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
-    String result = get(url, null, true);
-    return WxCpBaseResp.fromJson(result);
+    return executeSensitive(() -> {
+      String url = configStorage.getApiUrl(CONTACT_SYNC_SUCCESS)
+        + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(contactSyncAccessToken);
+      String result = get(url, null, true);
+      return WxCpBaseResp.fromJson(result);
+    });
   }
 
   @Override
   public WxCpTpPreauthCode getPreAuthCode() throws WxErrorException {
-    String result = get(configStorage.getApiUrl(GET_PREAUTH_CODE), null);
-    return WxCpTpPreauthCode.fromJson(result);
+    return executeSensitive(() -> {
+      String result = get(configStorage.getApiUrl(GET_PREAUTH_CODE), null);
+      return WxCpTpPreauthCode.fromJson(result);
+    });
   }
 
   @Override
@@ -955,8 +979,10 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     if (request == null || StringUtils.isBlank(request.getPreAuthCode()) || request.getSessionInfo() == null) {
       throw new IllegalArgumentException("request、preAuthCode 和 sessionInfo 不能为空");
     }
-    String result = post(configStorage.getApiUrl(SET_SESSION_INFO), request.toJson());
-    return WxCpBaseResp.fromJson(result);
+    return executeSensitive(() -> {
+      String result = post(configStorage.getApiUrl(SET_SESSION_INFO), request.toJson());
+      return WxCpBaseResp.fromJson(result);
+    });
   }
 
   @Override
@@ -968,10 +994,12 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
     if (StringUtils.isBlank(accessToken)) {
       throw new WxErrorException("授权企业 access_token 不能为空");
     }
-    String url = configStorage.getApiUrl(GET_AGENT_PERMISSIONS)
-      + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(accessToken);
-    String result = post(url, "{}", true);
-    return WxCpTpAgentPermissions.fromJson(result);
+    return executeSensitive(() -> {
+      String url = configStorage.getApiUrl(GET_AGENT_PERMISSIONS)
+        + "?access_token=" + SensitiveRequestUtils.encodeQueryValue(accessToken);
+      String result = post(url, "{}", true);
+      return WxCpTpAgentPermissions.fromJson(result);
+    });
   }
 
   @Override
@@ -981,7 +1009,9 @@ public abstract class BaseWxCpTpServiceImpl<H, P> implements WxCpTpService, Requ
       || StringUtils.isBlank(request.getAuthCorpId())) {
       throw new IllegalArgumentException("beginTime、endTime 和 authCorpId 不能为空");
     }
-    String result = post(configStorage.getApiUrl(CUSTOMER_ACQUISITION_GET_BILL_LIST), request.toJson());
-    return WxCpTpCustomerAcquisitionBillListResult.fromJson(result);
+    return executeSensitive(() -> {
+      String result = post(configStorage.getApiUrl(CUSTOMER_ACQUISITION_GET_BILL_LIST), request.toJson());
+      return WxCpTpCustomerAcquisitionBillListResult.fromJson(result);
+    });
   }
 }

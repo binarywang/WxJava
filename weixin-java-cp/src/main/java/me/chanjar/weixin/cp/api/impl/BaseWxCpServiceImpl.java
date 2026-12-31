@@ -439,8 +439,11 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
    * @return the t
    * @throws WxErrorException the wx error exception
    */
-  protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
-    boolean sensitiveRequest = uri.contains("/cgi-bin/wedoc/smartsheet/") || uri.contains("/cgi-bin/wedoc/smartdoc/")
+  protected static boolean isSensitiveRequest(String uri) {
+    if (uri == null) {
+      return false;
+    }
+    return uri.contains("/cgi-bin/wedoc/smartsheet/") || uri.contains("/cgi-bin/wedoc/smartdoc/")
       || uri.contains("/cgi-bin/externalcontact/groupchat/statistic_group_by_day")
       || uri.contains("/cgi-bin/agent/get_workbench_data")
       || uri.contains("/cgi-bin/corpgroup/")
@@ -487,6 +490,10 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/checkin/add_checkin_record")
       || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data")
       || uri.contains("/cgi-bin/oa/journal/");
+  }
+
+  protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {
+    boolean sensitiveRequest = isSensitiveRequest(uri);
     String uriForLog = redactQueryString(uri);
     Object dataForLog = sensitiveRequest ? "[redacted]" : DataUtils.handleDataWithSecret(data);
 

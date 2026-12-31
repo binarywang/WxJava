@@ -2,6 +2,7 @@ package me.chanjar.weixin.cp.tp.service.impl;
 
 import com.google.gson.JsonObject;
 import jodd.http.HttpConnectionProvider;
+import jodd.http.HttpException;
 import jodd.http.HttpRequest;
 import jodd.http.HttpResponse;
 import jodd.http.ProxyInfo;
@@ -10,6 +11,7 @@ import me.chanjar.weixin.common.bean.WxAccessToken;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.HttpClientType;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -68,21 +70,31 @@ public class WxCpTpServiceJoddHttpImpl extends BaseWxCpTpServiceImpl<HttpConnect
 
       request.withConnectionProvider(httpClient);
 
-      // 发送请求
-      HttpResponse response = request.send();
+      // 发送请求并解析响应
+      String resultContent;
+      try {
+        HttpResponse response = request.send();
+        resultContent = response.bodyText();
+      } catch (HttpException e) {
+        throw new WxRuntimeException("获取 suite token 失败: " + e.getClass().getSimpleName());
+      } catch (RuntimeException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
 
-      // 解析响应
-      String resultContent = response.bodyText();
       WxError error = WxError.fromJson(resultContent, WxType.CP);
       if (error.getErrorCode() != 0) {
         throw SensitiveRequestUtils.sanitize(new WxErrorException(error));
       }
 
       // 更新 access token
-      jsonObject = GsonParser.parse(resultContent);
-      String suiteAccussToken = jsonObject.get("suite_access_token").getAsString();
-      int expiresIn = jsonObject.get("expires_in").getAsInt();
-      this.configStorage.updateSuiteAccessToken(suiteAccussToken, expiresIn);
+      try {
+        jsonObject = GsonParser.parse(resultContent);
+        String suiteAccussToken = jsonObject.get("suite_access_token").getAsString();
+        int expiresIn = jsonObject.get("expires_in").getAsInt();
+        this.configStorage.updateSuiteAccessToken(suiteAccussToken, expiresIn);
+      } catch (RuntimeException e) {
+        throw SensitiveRequestUtils.sanitize(e);
+      }
     }
 
     return this.configStorage.getSuiteAccessToken();

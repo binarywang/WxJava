@@ -47,7 +47,7 @@ public class WxCpSchoolBatchToExternalUserIdResult extends WxCpBaseResp {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString(exclude = "mobile")
+  @ToString(exclude = {"mobile", "externalUserId"})
   public static class SuccessItem implements Serializable {
     private static final long serialVersionUID = 1L;
 

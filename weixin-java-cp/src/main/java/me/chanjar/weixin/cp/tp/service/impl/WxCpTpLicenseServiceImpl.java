@@ -230,6 +230,21 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     return WxCpTpLicenseAutoActiveStatusResp.fromJson(resultText);
   }
 
+  @FunctionalInterface
+  private interface SensitiveAction<T> {
+    T run() throws WxErrorException;
+  }
+
+  private <T> T executeSensitive(SensitiveAction<T> action) throws WxErrorException {
+    try {
+      return action.run();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
   @Override
   public WxCpTpLicenseBatchShareActiveCodeResp batchShareActiveCode(WxCpTpLicenseBatchShareActiveCodeRequest request) throws WxErrorException {
     if (request == null || StringUtils.isBlank(request.getFromCorpId())
@@ -237,9 +252,14 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
       || request.getShareList() == null || request.getShareList().isEmpty()) {
       throw new IllegalArgumentException("fromCorpId、toCorpId 和 shareList 不能为空");
     }
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(BATCH_SHARE_ACTIVE_CODE)
-      + getProviderAccessToken(), request.toJson(), true);
-    return WxCpTpLicenseBatchShareActiveCodeResp.fromJson(resultText);
+    if (request.getShareList().size() > 1000) {
+      throw new IllegalArgumentException("shareList 每次最多分配1000个激活码");
+    }
+    return executeSensitive(() -> {
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(BATCH_SHARE_ACTIVE_CODE)
+        + getProviderAccessToken(), request.toJson(), true);
+      return WxCpTpLicenseBatchShareActiveCodeResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -274,9 +294,14 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (request == null || request.getBuyList() == null || request.getBuyList().isEmpty()) {
       throw new IllegalArgumentException("buyList 不能为空");
     }
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(CREATE_NEW_ORDER_JOB)
-      + getProviderAccessToken(), request.toJson(), true);
-    return WxCpTpLicenseUnionOrderCreateJobResp.fromJson(resultText);
+    if (request.getBuyList().size() > 10) {
+      throw new IllegalArgumentException("buyList 每次最多包含10个企业购买信息");
+    }
+    return executeSensitive(() -> {
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(CREATE_NEW_ORDER_JOB)
+        + getProviderAccessToken(), request.toJson(), true);
+      return WxCpTpLicenseUnionOrderCreateJobResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -284,12 +309,14 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (StringUtils.isBlank(jobId) || StringUtils.isBlank(buyerUserId)) {
       throw new IllegalArgumentException("jobId 和 buyerUserId 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("jobid", jobId);
-    jsonObject.addProperty("buyer_userid", buyerUserId);
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_NEW_ORDER_JOB)
-      + getProviderAccessToken(), jsonObject.toString(), true);
-    return WxCpBaseResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("jobid", jobId);
+      jsonObject.addProperty("buyer_userid", buyerUserId);
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_NEW_ORDER_JOB)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpBaseResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -297,11 +324,13 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (StringUtils.isBlank(jobId)) {
       throw new IllegalArgumentException("jobId 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("jobid", jobId);
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(NEW_ORDER_JOB_RESULT)
-      + getProviderAccessToken(), jsonObject.toString(), true);
-    return WxCpTpLicenseUnionOrderJobResultResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("jobid", jobId);
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(NEW_ORDER_JOB_RESULT)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpTpLicenseUnionOrderJobResultResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -309,17 +338,22 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (StringUtils.isBlank(orderId)) {
       throw new IllegalArgumentException("orderId 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("order_id", orderId);
-    if (limit != null) {
-      jsonObject.addProperty("limit", limit);
+    if (limit != null && (limit <= 0 || limit > 1000)) {
+      throw new IllegalArgumentException("limit 必须在 1 到 1000 之间");
     }
-    if (StringUtils.isNotBlank(cursor)) {
-      jsonObject.addProperty("cursor", cursor);
-    }
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(GET_UNION_ORDER)
-      + getProviderAccessToken(), jsonObject.toString(), true);
-    return WxCpTpLicenseUnionOrderDetailResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("order_id", orderId);
+      if (limit != null) {
+        jsonObject.addProperty("limit", limit);
+      }
+      if (StringUtils.isNotBlank(cursor)) {
+        jsonObject.addProperty("cursor", cursor);
+      }
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(GET_UNION_ORDER)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpTpLicenseUnionOrderDetailResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -327,12 +361,14 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (StringUtils.isBlank(payerUserId) || StringUtils.isBlank(orderId)) {
       throw new IllegalArgumentException("payerUserId 和 orderId 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("payer_userid", payerUserId);
-    jsonObject.addProperty("order_id", orderId);
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_PAY_JOB)
-      + getProviderAccessToken(), jsonObject.toString(), true);
-    return WxCpTpLicensePayJobResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("payer_userid", payerUserId);
+      jsonObject.addProperty("order_id", orderId);
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(SUBMIT_PAY_JOB)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpTpLicensePayJobResp.fromJson(resultText);
+    });
   }
 
   @Override
@@ -340,18 +376,22 @@ public class WxCpTpLicenseServiceImpl implements WxCpTpLicenseService {
     if (StringUtils.isBlank(jobId)) {
       throw new IllegalArgumentException("jobId 不能为空");
     }
-    JsonObject jsonObject = new JsonObject();
-    jsonObject.addProperty("jobid", jobId);
-    String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(PAY_JOB_RESULT)
-      + getProviderAccessToken(), jsonObject.toString(), true);
-    return WxCpTpLicensePayJobResultResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      JsonObject jsonObject = new JsonObject();
+      jsonObject.addProperty("jobid", jobId);
+      String resultText = mainService.post(getWxCpTpConfigStorage().getApiUrl(PAY_JOB_RESULT)
+        + getProviderAccessToken(), jsonObject.toString(), true);
+      return WxCpTpLicensePayJobResultResp.fromJson(resultText);
+    });
   }
 
   @Override
   public WxCpTpLicenseAccountBalanceResp getAccountBalance() throws WxErrorException {
-    String resultText = mainService.get(getWxCpTpConfigStorage().getApiUrl(GET_ACCOUNT_BALANCE)
-      + getProviderAccessToken(), null, true);
-    return WxCpTpLicenseAccountBalanceResp.fromJson(resultText);
+    return executeSensitive(() -> {
+      String resultText = mainService.get(getWxCpTpConfigStorage().getApiUrl(GET_ACCOUNT_BALANCE)
+        + getProviderAccessToken(), null, true);
+      return WxCpTpLicenseAccountBalanceResp.fromJson(resultText);
+    });
   }
 
 

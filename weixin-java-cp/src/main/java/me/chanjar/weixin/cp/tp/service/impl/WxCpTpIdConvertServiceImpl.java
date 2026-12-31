@@ -105,15 +105,35 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
 
   private String buildProviderUrl(String path) throws WxErrorException {
     String token = mainService.getWxCpProviderToken();
+    if (StringUtils.isBlank(token)) {
+      throw new WxErrorException("服务商 provider_access_token 不能为空");
+    }
     return mainService.getWxCpTpConfigStorage().getApiUrl(path)
-      + "?provider_access_token=" + (token == null ? "" : SensitiveRequestUtils.encodeQueryValue(token));
+      + "?provider_access_token=" + SensitiveRequestUtils.encodeQueryValue(token);
+  }
+
+  @FunctionalInterface
+  private interface SensitiveAction<T> {
+    T run() throws WxErrorException;
+  }
+
+  private <T> T executeSensitive(SensitiveAction<T> action) throws WxErrorException {
+    try {
+      return action.run();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxCpTpMassCallTicketResp applyMassCallTicket(String corpId) throws WxErrorException {
     String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.APPLY_MASS_CALL_TICKET, corpId);
-    String responseContent = mainService.get(url, null, true);
-    return WxCpTpMassCallTicketResp.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = mainService.get(url, null, true);
+      return WxCpTpMassCallTicketResp.fromJson(responseContent);
+    });
   }
 
   @Override
@@ -122,18 +142,20 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
     if (StringUtils.isBlank(unionid) || StringUtils.isBlank(openid)) {
       throw new IllegalArgumentException("unionid 和 openid 不能为空");
     }
-    JsonObject json = new JsonObject();
-    json.addProperty("unionid", unionid);
-    json.addProperty("openid", openid);
-    if (subjectType != null) {
-      json.addProperty("subject_type", subjectType);
-    }
-    if (StringUtils.isNotBlank(massCallTicket)) {
-      json.addProperty("mass_call_ticket", massCallTicket);
-    }
     String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID, corpId);
-    String responseContent = this.mainService.post(url, json.toString(), true);
-    return WxCpTpUnionidToExternalUseridResult.fromJson(responseContent);
+    return executeSensitive(() -> {
+      JsonObject json = new JsonObject();
+      json.addProperty("unionid", unionid);
+      json.addProperty("openid", openid);
+      if (subjectType != null) {
+        json.addProperty("subject_type", subjectType);
+      }
+      if (StringUtils.isNotBlank(massCallTicket)) {
+        json.addProperty("mass_call_ticket", massCallTicket);
+      }
+      String responseContent = this.mainService.post(url, json.toString(), true);
+      return WxCpTpUnionidToExternalUseridResult.fromJson(responseContent);
+    });
   }
 
   @Override

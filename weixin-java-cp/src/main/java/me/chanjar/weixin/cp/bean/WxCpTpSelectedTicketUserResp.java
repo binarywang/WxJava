@@ -19,7 +19,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = {"operatorOpenUserId", "openUserIdList", "unauthOpenUserIdList"})
 public class WxCpTpSelectedTicketUserResp extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 

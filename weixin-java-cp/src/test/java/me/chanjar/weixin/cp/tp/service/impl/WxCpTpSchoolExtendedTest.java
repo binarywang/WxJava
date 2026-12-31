@@ -49,9 +49,11 @@ public class WxCpTpSchoolExtendedTest {
       Arrays.asList("13800001111", "13800002222"));
     Assert.assertEquals(result.getSuccessList().get(0).getExternalUserId(), "ext1");
     Assert.assertEquals(result.getFailList().get(0).getErrcode(), Long.valueOf(60136L));
-    // 校验手机号脱敏
+    // 校验手机号与externalUserId脱敏
     Assert.assertFalse(result.toString().contains("13800001111"));
+    Assert.assertFalse(result.toString().contains("ext1"));
     Assert.assertFalse(result.getSuccessList().get(0).toString().contains("13800001111"));
+    Assert.assertFalse(result.getSuccessList().get(0).toString().contains("ext1"));
     Assert.assertFalse(result.getFailList().get(0).toString().contains("13800002222"));
   }
 
@@ -101,5 +103,9 @@ public class WxCpTpSchoolExtendedTest {
     Assert.assertEquals(msg.getSchoolContactChangeList().size(), 2);
     Assert.assertEquals(msg.getSchoolContactChangeList().get(0).getChangeType(), "create_student");
     Assert.assertEquals(msg.getSchoolContactChangeList().get(1).getNewId(), "zhangsan2");
+    Assert.assertFalse(msg.toString().contains("zhangsan"));
+    Assert.assertFalse(msg.toString().contains("zhangsan2"));
+    Assert.assertFalse(msg.getSchoolContactChangeList().get(1).toString().contains("zhangsan"));
+    Assert.assertFalse(msg.getSchoolContactChangeList().get(1).toString().contains("zhangsan2"));
   }
 }

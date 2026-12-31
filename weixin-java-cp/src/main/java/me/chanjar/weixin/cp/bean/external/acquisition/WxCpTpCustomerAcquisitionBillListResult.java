@@ -21,7 +21,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "billList")
 public class WxCpTpCustomerAcquisitionBillListResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 
@@ -41,7 +41,7 @@ public class WxCpTpCustomerAcquisitionBillListResult extends WxCpBaseResp {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = {"linkId", "state", "price"})
   public static class BillItem implements Serializable {
     private static final long serialVersionUID = 1L;
 

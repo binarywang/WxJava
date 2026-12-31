@@ -1,5 +1,7 @@
 package me.chanjar.weixin.cp.tp.service.impl;
 
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.cp.api.WxCpExternalContactService;
 import me.chanjar.weixin.cp.api.WxCpService;
@@ -59,6 +61,12 @@ public class WxCpTpCustomerAcquisitionExtendedTest {
     WxCpTpCustomerAcquisitionBillListResult resp = tpService.getCustomerAcquisitionBillList(req);
     Assert.assertEquals(resp.getNextCursor(), "c1");
     Assert.assertEquals(resp.getBillList().get(0).getPrice(), Long.valueOf(30000L));
+    Assert.assertFalse(resp.toString().contains("lnk1"));
+    Assert.assertFalse(resp.toString().contains("30000"));
+    String itemStr = resp.getBillList().get(0).toString();
+    Assert.assertFalse(itemStr.contains("lnk1"));
+    Assert.assertFalse(itemStr.contains("s1"));
+    Assert.assertFalse(itemStr.contains("30000"));
   }
 
   @Test
@@ -74,6 +82,7 @@ public class WxCpTpCustomerAcquisitionExtendedTest {
     WxCpCustomerAcquisitionCompAuthInfo authInfo = externalContactService.customerAcquisitionGetCompAuthInfo();
     Assert.assertEquals(authInfo.getPayMode(), Integer.valueOf(1));
     Assert.assertEquals(authInfo.getAuthApps().get(0).getAgentId(), Integer.valueOf(1000030));
+    Assert.assertFalse(authInfo.toString().contains("300"));
 
     Mockito.when(cpService.get(cpConfig.getApiUrl(CUSTOMER_ACQUISITION_APP_GET_PERMIT), null))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"user_list\":[\"jack\",\"rose\"],\"department_list\":[1],\"tag_list\":[2]}");
@@ -81,6 +90,21 @@ public class WxCpTpCustomerAcquisitionExtendedTest {
     Assert.assertEquals(permit.getUserList(), Arrays.asList("jack", "rose"));
     Assert.assertEquals(permit.getDepartmentList(), Arrays.asList(1L));
     Assert.assertEquals(permit.getTagList(), Arrays.asList(2L));
+    Assert.assertFalse(permit.toString().contains("jack"));
+    Assert.assertFalse(permit.toString().contains("rose"));
+  }
+
+  @Test
+  public void testSanitizeExceptionInCreateOnceKey() throws WxErrorException {
+    Mockito.when(cpService.post(cpConfig.getApiUrl(CUSTOMER_ACQUISITION_CREATE_ONCE_KEY), "{\"link_id\":\"lnk1\"}"))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(40001).errorMsg("SECRET_RESPONSE_BODY").build()));
+    try {
+      externalContactService.customerAcquisitionCreateOnceKey("lnk1", null);
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 40001);
+      Assert.assertFalse(e.getMessage().contains("SECRET_RESPONSE_BODY"));
+    }
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)

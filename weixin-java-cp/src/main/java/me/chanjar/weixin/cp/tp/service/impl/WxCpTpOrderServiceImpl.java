@@ -93,6 +93,21 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       + "?provider_access_token=" + (token == null ? "" : SensitiveRequestUtils.encodeQueryValue(token));
   }
 
+  @FunctionalInterface
+  private interface SensitiveAction<T> {
+    T run() throws WxErrorException;
+  }
+
+  private <T> T executeSensitive(SensitiveAction<T> action) throws WxErrorException {
+    try {
+      return action.run();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
   @Override
   public WxCpTpPaytoolOpenOrderResult openPaytoolOrder(WxCpTpPaytoolOpenOrderRequest request) throws WxErrorException {
     if (request == null || request.getBusinessType() == null || request.getPayType() == null
@@ -100,8 +115,10 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
       throw new IllegalArgumentException("创建收款订单必填参数不能为空");
     }
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_OPEN_ORDER), request.toJson(), true);
-    return WxCpTpPaytoolOpenOrderResult.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_OPEN_ORDER), request.toJson(), true);
+      return WxCpTpPaytoolOpenOrderResult.fromJson(result);
+    });
   }
 
   @Override
@@ -111,8 +128,10 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
       throw new IllegalArgumentException("取消收款订单必填参数不能为空");
     }
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_CLOSE_ORDER), request.toJson(), true);
-    return WxCpBaseResp.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_CLOSE_ORDER), request.toJson(), true);
+      return WxCpBaseResp.fromJson(result);
+    });
   }
 
   @Override
@@ -121,8 +140,10 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
       throw new IllegalArgumentException("获取收款订单列表必填参数不能为空");
     }
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_LIST), request.toJson(), true);
-    return WxCpTpPaytoolOrderListResult.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_LIST), request.toJson(), true);
+      return WxCpTpPaytoolOrderListResult.fromJson(result);
+    });
   }
 
   @Override
@@ -132,15 +153,19 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       || request.getTs() == null || StringUtils.isBlank(request.getSig())) {
       throw new IllegalArgumentException("获取收款订单详情必填参数不能为空");
     }
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_DETAIL), request.toJson(), true);
-    return WxCpTpPaytoolOrderDetailResult.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_ORDER_DETAIL), request.toJson(), true);
+      return WxCpTpPaytoolOrderDetailResult.fromJson(result);
+    });
   }
 
   @Override
   public WxCpTpPaytoolInvoiceListResult getPaytoolInvoiceList(WxCpTpPaytoolInvoiceListRequest request) throws WxErrorException {
     WxCpTpPaytoolInvoiceListRequest body = request == null ? new WxCpTpPaytoolInvoiceListRequest() : request;
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_INVOICE_LIST), body.toJson(), true);
-    return WxCpTpPaytoolInvoiceListResult.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_GET_INVOICE_LIST), body.toJson(), true);
+      return WxCpTpPaytoolInvoiceListResult.fromJson(result);
+    });
   }
 
   @Override
@@ -150,7 +175,9 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       || request.getInvoiceStatus() == null || StringUtils.isBlank(request.getInvoiceNote())) {
       throw new IllegalArgumentException("标记开票状态必填参数不能为空");
     }
-    String result = this.mainService.post(buildProviderUrl(PAYTOOL_MARK_INVOICE_STATUS), request.toJson(), true);
-    return WxCpBaseResp.fromJson(result);
+    return executeSensitive(() -> {
+      String result = this.mainService.post(buildProviderUrl(PAYTOOL_MARK_INVOICE_STATUS), request.toJson(), true);
+      return WxCpBaseResp.fromJson(result);
+    });
   }
 }

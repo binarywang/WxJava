@@ -21,7 +21,7 @@ import java.util.List;
 @Getter
 @Setter
 @EqualsAndHashCode
-@ToString
+@ToString(exclude = "userIdList")
 @Accessors(chain = true)
 public class WxCpTpContactSortRequest implements Serializable {
   private static final long serialVersionUID = 1L;

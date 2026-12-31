@@ -40,8 +40,11 @@ public class WxCpTpContactServiceImpl implements WxCpTpContactService {
 
   private String buildProviderUrl(String path) throws WxErrorException {
     String token = mainService.getWxCpProviderToken();
+    if (StringUtils.isBlank(token)) {
+      throw new WxErrorException("服务商 provider_access_token 不能为空");
+    }
     return mainService.getWxCpTpConfigStorage().getApiUrl(path)
-      + "?provider_access_token=" + (token == null ? "" : SensitiveRequestUtils.encodeQueryValue(token));
+      + "?provider_access_token=" + SensitiveRequestUtils.encodeQueryValue(token);
   }
 
   @Override

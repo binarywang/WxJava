@@ -26,7 +26,9 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.License.BATCH_SHARE_ACTIVE_CODE;
 import static me.chanjar.weixin.cp.constant.WxCpApiPathConsts.License.CANCEL_ORDER;
@@ -196,5 +198,36 @@ public class WxCpTpLicenseExtendedServiceTest {
     Assert.assertEquals(msg.getLicenseAccountList().get(1).getUserId(), "USERID2");
     Assert.assertFalse(msg.getLicenseAccountList().get(0).toString().contains("SECRET_CODE_1"));
     Assert.assertFalse(msg.getLicenseAccountList().get(0).toString().contains("SECRET_PREV_1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectTooManyShareActiveCodes() throws WxErrorException {
+    List<WxCpTpLicenseBatchShareActiveCodeRequest.ShareItem> items = new ArrayList<>();
+    for (int i = 0; i < 1001; i++) {
+      items.add(new WxCpTpLicenseBatchShareActiveCodeRequest.ShareItem().setActiveCode("C" + i));
+    }
+    licenseService.batchShareActiveCode(new WxCpTpLicenseBatchShareActiveCodeRequest()
+      .setFromCorpId("ww_from")
+      .setToCorpId("ww_to")
+      .setShareList(items));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectTooManyUnionOrderBuyItems() throws WxErrorException {
+    List<WxCpTpLicenseUnionOrderCreateJobRequest.BuyInfo> buyList = new ArrayList<>();
+    for (int i = 0; i < 11; i++) {
+      buyList.add(new WxCpTpLicenseUnionOrderCreateJobRequest.BuyInfo().setCorpId("ww" + i));
+    }
+    licenseService.createNewOrderJob(new WxCpTpLicenseUnionOrderCreateJobRequest().setBuyList(buyList));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidUnionOrderLimitZero() throws WxErrorException {
+    licenseService.getUnionOrder("ORD_UNION", 0, null);
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidUnionOrderLimitOver1000() throws WxErrorException {
+    licenseService.getUnionOrder("ORD_UNION", 1001, null);
   }
 }
