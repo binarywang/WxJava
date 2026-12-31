@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.bean.oa.applydata.ApplyDataContent;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
@@ -11,11 +14,15 @@ import java.util.List;
 
 /**
  * 提交审批申请 请求对象类.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/91853
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020-07-18
  */
-@Data
+@Getter
+@Setter
 @Accessors(chain = true)
+@EqualsAndHashCode
+@ToString(exclude = {"creatorUserId", "process", "approvers", "notifiers", "applyData", "summaryList"})
 public class WxCpOaApplyEventRequest implements Serializable {
   private static final long serialVersionUID = 3362660678938569341L;
 
@@ -91,8 +98,11 @@ public class WxCpOaApplyEventRequest implements Serializable {
   /**
    * The type Approver.
    */
-  @Data
+  @Getter
+  @Setter
   @Accessors(chain = true)
+  @EqualsAndHashCode
+  @ToString(exclude = "userIds")
   public static class Approver implements Serializable {
     private static final long serialVersionUID = 7625206971546930988L;
 
@@ -111,8 +121,11 @@ public class WxCpOaApplyEventRequest implements Serializable {
   /**
    * The type Apply data.
    */
-  @Data
+  @Getter
+  @Setter
   @Accessors(chain = true)
+  @EqualsAndHashCode
+  @ToString(exclude = "contents")
   public static class ApplyData implements Serializable {
     private static final long serialVersionUID = -2462732405265306981L;
 
@@ -127,8 +140,11 @@ public class WxCpOaApplyEventRequest implements Serializable {
   /**
    * 审批流程信息（新版）.
    */
-  @Data
+  @Getter
+  @Setter
   @Accessors(chain = true)
+  @EqualsAndHashCode
+  @ToString(exclude = "nodeList")
   public static class Process implements Serializable {
     private static final long serialVersionUID = 4758206091546930988L;
 
@@ -142,8 +158,11 @@ public class WxCpOaApplyEventRequest implements Serializable {
   /**
    * 审批流程节点.
    */
-  @Data
+  @Getter
+  @Setter
   @Accessors(chain = true)
+  @EqualsAndHashCode
+  @ToString(exclude = "userIds")
   public static class ProcessNode implements Serializable {
     private static final long serialVersionUID = 1758206091546930988L;
 

@@ -40,8 +40,10 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   @Override
   public String apply(WxCpOaApplyEventRequest request) throws WxErrorException {
-    String responseContent = this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(APPLY_EVENT),
-      request.toJson());
+    if (request == null) {
+      throw new IllegalArgumentException("审批请求不能为空");
+    }
+    String responseContent = postAndSanitize(APPLY_EVENT, request.toJson());
     return GsonParser.parse(responseContent).get("sp_no").getAsString();
   }
 
@@ -150,8 +152,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
       jsonObject.add("filters", filterJsonArray);
     }
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_APPROVAL_INFO);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_APPROVAL_INFO, jsonObject.toString());
 
     return WxCpGsonBuilder.create().fromJson(responseContent, WxCpApprovalInfo.class);
   }
@@ -191,56 +192,71 @@ public class WxCpOaServiceImpl implements WxCpOaService {
       jsonObject.add("filters", filterJsonArray);
     }
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_APPROVAL_INFO);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_APPROVAL_INFO, jsonObject.toString());
 
     return WxCpGsonBuilder.create().fromJson(responseContent, WxCpApprovalInfo.class);
   }
 
   @Override
   public WxCpApprovalDetailResult getApprovalDetail(@NonNull String spNo) throws WxErrorException {
+    if (StringUtils.isBlank(spNo)) {
+      throw new IllegalArgumentException("spNo 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("sp_no", spNo);
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_APPROVAL_DETAIL);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_APPROVAL_DETAIL, jsonObject.toString());
 
     return WxCpGsonBuilder.create().fromJson(responseContent, WxCpApprovalDetailResult.class);
   }
 
   @Override
   public WxCpCorpConfInfo getCorpConf() throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_CONF);
-    String responseContent = this.mainService.get(url, null);
+    String responseContent = getAndSanitize(GET_CORP_CONF);
     return WxCpCorpConfInfo.fromJson(responseContent);
   }
 
   @Override
   public WxCpUserVacationQuota getUserVacationQuota(@NonNull String userId) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_USER_VACATION_QUOTA);
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("userId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("userid", userId);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_USER_VACATION_QUOTA, jsonObject.toString());
     return WxCpUserVacationQuota.fromJson(responseContent);
   }
 
   @Override
   public WxCpGetApprovalData getApprovalData(@NonNull Long startTime, @NonNull Long endTime, Long nextSpNum) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_APPROVAL_DATA);
+    if (endTime <= startTime) {
+      throw new IllegalArgumentException("endtime 需要大于 starttime");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("starttime", startTime);
     jsonObject.addProperty("endtime", endTime);
     if (nextSpNum != null) {
       jsonObject.addProperty("next_spnum", nextSpNum);
     }
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_APPROVAL_DATA, jsonObject.toString());
     return WxCpGetApprovalData.fromJson(responseContent);
   }
 
   @Override
   public WxCpBaseResp setOneUserQuota(@NonNull String userId, @NonNull Integer vacationId,
                                       @NonNull Integer leftDuration, @NonNull Integer timeAttr, String remarks) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(SET_ONE_USER_QUOTA);
+    if (StringUtils.isBlank(userId)) {
+      throw new IllegalArgumentException("userId 不能为空");
+    }
+    if (leftDuration < 0) {
+      throw new IllegalArgumentException("leftDuration 不能为负数");
+    }
+    if (timeAttr != 0 && timeAttr != 1) {
+      throw new IllegalArgumentException("timeAttr 必须为 0 或 1");
+    }
+    if (remarks != null && remarks.length() > 200) {
+      throw new IllegalArgumentException("remarks 不能超过 200 字符");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("userid", userId);
     jsonObject.addProperty("vacation_id", vacationId);
@@ -249,7 +265,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     if (StringUtils.isNotEmpty(remarks)) {
       jsonObject.addProperty("remarks", remarks);
     }
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(SET_ONE_USER_QUOTA, jsonObject.toString());
     return WxCpBaseResp.fromJson(responseContent);
   }
 
@@ -281,8 +297,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
       jsonObject.addProperty("end_time", endtimestamp);
     }
 
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_DIAL_RECORD);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_DIAL_RECORD, jsonObject.toString());
     JsonObject tmpJson = GsonParser.parse(responseContent);
 
     return WxCpGsonBuilder.create().fromJson(tmpJson.get("record"),
@@ -293,25 +308,31 @@ public class WxCpOaServiceImpl implements WxCpOaService {
 
   @Override
   public WxCpOaApprovalTemplateResult getTemplateDetail(@NonNull String templateId) throws WxErrorException {
+    if (StringUtils.isBlank(templateId)) {
+      throw new IllegalArgumentException("templateId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("template_id", templateId);
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_TEMPLATE_DETAIL);
-    String responseContent = this.mainService.post(url, jsonObject.toString());
+    String responseContent = postAndSanitize(GET_TEMPLATE_DETAIL, jsonObject.toString());
     return WxCpGsonBuilder.create().fromJson(responseContent, WxCpOaApprovalTemplateResult.class);
   }
 
   @Override
   public String createOaApprovalTemplate(WxCpOaApprovalTemplate cpTemplate) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(CREATE_TEMPLATE);
-    String responseContent = this.mainService.post(url, WxCpGsonBuilder.create().toJson(cpTemplate));
+    if (cpTemplate == null) {
+      throw new IllegalArgumentException("cpTemplate 不能为空");
+    }
+    String responseContent = postAndSanitize(CREATE_TEMPLATE, WxCpGsonBuilder.create().toJson(cpTemplate));
     JsonObject tmpJson = GsonParser.parse(responseContent);
     return tmpJson.get("template_id").getAsString();
   }
 
   @Override
   public void updateOaApprovalTemplate(WxCpOaApprovalTemplate wxCpTemplate) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_TEMPLATE);
-    this.mainService.post(url, WxCpGsonBuilder.create().toJson(wxCpTemplate));
+    if (wxCpTemplate == null) {
+      throw new IllegalArgumentException("wxCpTemplate 不能为空");
+    }
+    postAndSanitize(UPDATE_TEMPLATE, WxCpGsonBuilder.create().toJson(wxCpTemplate));
   }
 
   @Override
@@ -614,6 +635,17 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     }
     body.add("useridlist", users);
     return WxCpHardwareCheckinDataResult.fromJson(postAndSanitize(GET_HARDWARE_CHECKIN_DATA, body.toString()));
+  }
+
+  private String getAndSanitize(String path) throws WxErrorException {
+    try {
+      String url = this.mainService.getWxCpConfigStorage().getApiUrl(path);
+      return this.mainService.get(url, null);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private String postAndSanitize(String path, String requestJson) throws WxErrorException {

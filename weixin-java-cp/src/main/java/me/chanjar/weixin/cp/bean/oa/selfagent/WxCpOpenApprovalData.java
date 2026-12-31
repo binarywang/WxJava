@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa.selfagent;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -11,10 +12,14 @@ import java.util.List;
 
 /**
  * 审批申请当前状态信息.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/90269
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"applyUserName", "applyUserParty", "applyUserImage", "applyUserId", "approvalNodes", "notifyNodes"})
 public class WxCpOpenApprovalData implements Serializable {
   private static final long serialVersionUID = -5028321625140879591L;
 
@@ -107,6 +112,8 @@ public class WxCpOpenApprovalData implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"itemName", "itemParty", "itemImage", "itemUserId"})
   public static class NotifyNode implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -142,6 +149,8 @@ public class WxCpOpenApprovalData implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"itemName", "itemParty", "itemImage", "itemUserId", "itemSpeech"})
   public static class Item implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 

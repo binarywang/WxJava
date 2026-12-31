@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,10 +13,14 @@ import java.util.List;
 
 /**
  * 获取审批数据（旧）.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/91530
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "data")
 public class WxCpGetApprovalData extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = 7387181805254287159L;
 
@@ -36,6 +41,8 @@ public class WxCpGetApprovalData extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"applyName", "applyOrg", "approvalName", "notifyName", "applyUserId", "expense", "comm"})
   public static class ApprovalData implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -82,6 +89,8 @@ public class WxCpGetApprovalData extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"reason", "item"})
   public static class Expense implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -101,6 +110,8 @@ public class WxCpGetApprovalData extends WxCpBaseResp implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "applyData")
   public static class Comm implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 

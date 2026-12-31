@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,10 +13,14 @@ import java.util.List;
 
 /**
  * 成员假期余额信息.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/93376
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true)
 public class WxCpUserVacationQuota extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = 7387181805254287157L;
 
@@ -27,6 +32,8 @@ public class WxCpUserVacationQuota extends WxCpBaseResp implements Serializable 
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class VacationQuota implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 
@@ -44,6 +51,12 @@ public class WxCpUserVacationQuota extends WxCpBaseResp implements Serializable 
 
     @SerializedName("vacationname")
     private String vacationName;
+
+    /**
+     * 假期的实际发放时长，单位为秒.
+     */
+    @SerializedName("real_assignduration")
+    private Integer realAssignDuration;
 
   }
 

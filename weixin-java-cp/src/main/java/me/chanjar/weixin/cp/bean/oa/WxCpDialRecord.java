@@ -1,17 +1,24 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 公费电话拨打记录.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/93662
  *
  * @author Element  created on  2019-04-06 15:38
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"caller", "callee"})
 public class WxCpDialRecord implements Serializable {
 
   private static final long serialVersionUID = 4178886812949929116L;
@@ -37,7 +44,10 @@ public class WxCpDialRecord implements Serializable {
   /**
    * 主叫信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   public static class Caller implements Serializable {
 
     private static final long serialVersionUID = 4792200404338145607L;
@@ -51,7 +61,10 @@ public class WxCpDialRecord implements Serializable {
   /**
    * 被叫信息
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "phone"})
   public static class Callee implements Serializable {
 
     private static final long serialVersionUID = 2390963671336179550L;

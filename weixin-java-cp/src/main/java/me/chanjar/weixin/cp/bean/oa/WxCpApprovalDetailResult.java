@@ -1,17 +1,24 @@
 package me.chanjar.weixin.cp.bean.oa;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 审批申请详情响应结果
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/91983
  *
  * @author element
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "info")
 public class WxCpApprovalDetailResult implements Serializable {
   private static final long serialVersionUID = 3909779949756252918L;
 
@@ -27,7 +34,10 @@ public class WxCpApprovalDetailResult implements Serializable {
   /**
    * The type Wx cp approval detail.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"applier", "batchApplyer", "spRecords", "notifiers", "applyData", "comments"})
   public static class WxCpApprovalDetail implements Serializable {
     private static final long serialVersionUID = 1353393306564207170L;
 
@@ -66,6 +76,12 @@ public class WxCpApprovalDetailResult implements Serializable {
      */
     @SerializedName("applyer")
     private WxCpApprovalApplier applier;
+
+    /**
+     * 批量申请人信息（和 applyer 字段互斥）
+     */
+    @SerializedName("batch_applyer")
+    private WxCpApprovalApplier batchApplyer;
 
     /**
      * 审批流程信息，可能有多个审批节点
