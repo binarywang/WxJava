@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.external;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -12,14 +15,18 @@ import java.io.Serializable;
 
 /**
  * 修改客户备注信息请求.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/92115
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020-09-19
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "externalUserId", "remark", "description", "remarkCompany", "remarkMobiles", "remarkPicMediaId"})
 public class WxCpUpdateRemarkRequest implements Serializable {
   private static final long serialVersionUID = -4960239393895754138L;
 

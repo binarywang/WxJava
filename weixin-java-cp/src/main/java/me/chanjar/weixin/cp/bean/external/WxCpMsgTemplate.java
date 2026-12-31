@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.external;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.external.msg.Attachment;
 import me.chanjar.weixin.cp.bean.external.msg.TagFilter;
 import me.chanjar.weixin.cp.bean.external.msg.Text;
@@ -15,14 +18,18 @@ import java.util.List;
 
 /**
  * 企业群发消息任务
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/92135
  *
  * @author songfan, Mr.Pan
  * @since 2020/7/14
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"externalUserid", "chatIdList", "sender", "text", "attachments"})
 public class WxCpMsgTemplate implements Serializable {
   private static final long serialVersionUID = 3172331565173474358L;
 

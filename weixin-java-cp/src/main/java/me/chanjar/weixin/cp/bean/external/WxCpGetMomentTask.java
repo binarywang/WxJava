@@ -1,13 +1,14 @@
 package me.chanjar.weixin.cp.bean.external;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,8 +16,10 @@ import java.util.List;
  *
  * @author leiin  created on  2021-10-29
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "taskList")
 public class WxCpGetMomentTask extends WxCpBaseResp {
   private static final long serialVersionUID = 5621905029624794129L;
 
@@ -31,7 +34,10 @@ public class WxCpGetMomentTask extends WxCpBaseResp {
    */
   @Getter
   @Setter
-  public static class MomentTaskItem {
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
+  public static class MomentTaskItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("userid")
     private String userId;
     @SerializedName("publish_status")

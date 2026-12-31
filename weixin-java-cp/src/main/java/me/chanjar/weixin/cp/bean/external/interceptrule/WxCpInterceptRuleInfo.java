@@ -1,8 +1,10 @@
 package me.chanjar.weixin.cp.bean.external.interceptrule;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -11,12 +13,15 @@ import java.util.List;
 
 /**
  * 防骚扰规则详情
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/95097
  *
  * @author shenliuming
  * @since 2024-03-07 17:02
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "rule")
 public class WxCpInterceptRuleInfo extends WxCpBaseResp implements Serializable {
 
   private static final long serialVersionUID = -425957862453041229L;
@@ -24,9 +29,12 @@ public class WxCpInterceptRuleInfo extends WxCpBaseResp implements Serializable 
   @SerializedName("rule")
   private Rule rule;
 
-  @Data
-  @EqualsAndHashCode(callSuper = false)
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"wordList", "applicableRange"})
   public static class Rule implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("rule_id")
     private String ruleId;
 
@@ -38,6 +46,9 @@ public class WxCpInterceptRuleInfo extends WxCpBaseResp implements Serializable 
 
     @SerializedName("semantics_list")
     private List<Integer> semanticsList;
+
+    @SerializedName("extra_rule")
+    private WxCpInterceptRule.ExtraRule extraRule;
 
     @SerializedName("intercept_type")
     private Integer interceptType;

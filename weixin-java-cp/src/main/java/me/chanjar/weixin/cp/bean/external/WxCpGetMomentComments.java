@@ -1,13 +1,14 @@
 package me.chanjar.weixin.cp.bean.external;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
+import java.io.Serializable;
 import java.util.List;
 
 /**
@@ -15,8 +16,10 @@ import java.util.List;
  *
  * @author leiin  created on  2021-10-29
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"commentList", "likeList"})
 public class WxCpGetMomentComments extends WxCpBaseResp {
   private static final long serialVersionUID = -9056664072546234965L;
 
@@ -30,7 +33,10 @@ public class WxCpGetMomentComments extends WxCpBaseResp {
    */
   @Getter
   @Setter
-  public static class CommentLikeItem {
+  @EqualsAndHashCode
+  @ToString(exclude = {"externalUserId", "userid"})
+  public static class CommentLikeItem implements Serializable {
+    private static final long serialVersionUID = 1L;
     @SerializedName("external_userid")
     private String externalUserId;
     @SerializedName("userid")

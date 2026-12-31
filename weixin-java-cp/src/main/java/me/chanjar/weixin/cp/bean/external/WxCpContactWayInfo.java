@@ -2,10 +2,11 @@ package me.chanjar.weixin.cp.bean.external;
 
 import com.google.gson.annotations.JsonAdapter;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpConclusionAdapter;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -14,11 +15,15 @@ import java.util.List;
 
 /**
  * 「联系我」方式 对象
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/92228
  *
  * @author element
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = "contactWay")
 public class WxCpContactWayInfo implements Serializable {
   private static final long serialVersionUID = -8697184659526210472L;
 
@@ -30,6 +35,8 @@ public class WxCpContactWayInfo implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"users", "unionId", "conclusions"})
   public static class ContactWay implements Serializable {
     private static final long serialVersionUID = -8697184659526210472L;
 
@@ -160,6 +167,12 @@ public class WxCpContactWayInfo implements Serializable {
     private boolean isExclusive;
 
     /**
+     * 是否标记客户添加来源为该应用创建的「联系我」, 默认为 true; 仅对「营销获客」应用生效.
+     */
+    @SerializedName("mark_source")
+    private Boolean markSource;
+
+    /**
      * <pre>
      * 非必填
      * 结束语，会话结束时自动发送给客户，可参考“结束语定义”，仅在is_temp为true时有效
@@ -189,7 +202,10 @@ public class WxCpContactWayInfo implements Serializable {
     /**
      * 结束语定义
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "textContent")
     @JsonAdapter(WxCpConclusionAdapter.class)
     public static class Conclusion implements Serializable {
       private static final long serialVersionUID = -8697184659526210472L;

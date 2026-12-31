@@ -3,8 +3,11 @@ package me.chanjar.weixin.cp.bean.external.interceptrule;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.bean.ToJson;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -16,10 +19,13 @@ import java.util.List;
  *
  * @author didi
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"wordList", "addApplicableRange", "removeApplicableRange"})
 public class WxCpInterceptRule implements Serializable, ToJson {
   private static final long serialVersionUID = 7161086545769110431L;
 
@@ -38,7 +44,10 @@ public class WxCpInterceptRule implements Serializable, ToJson {
   @SerializedName("remove_applicable_range")
   private ApplicableRange removeApplicableRange;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class ExtraRule implements Serializable {
     private static final long serialVersionUID = -6377386837586111671L;
 

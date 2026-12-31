@@ -10,14 +10,17 @@ import java.io.Serializable;
 
 /**
  * 入群欢迎语素材.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/92366
  *
  * @author <a href="https://github.com/wslongchen">Mr.Pan</a> created on  2021-11-3
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"text", "image", "link", "miniprogram", "file", "video"})
 public class WxCpGroupWelcomeTemplateResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -6406667238670580612L;
 

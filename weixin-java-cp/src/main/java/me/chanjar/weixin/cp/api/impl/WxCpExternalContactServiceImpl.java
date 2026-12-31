@@ -8,6 +8,9 @@ import com.google.gson.JsonObject;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UnsupportedEncodingException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -49,39 +52,49 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
 
   @Override
   public WxCpContactWayResult addContactWay(WxCpContactWayInfo info) throws WxErrorException {
-
+    if (info == null || info.getContactWay() == null) {
+      throw new IllegalArgumentException("contactWay 不能为空");
+    }
     if (info.getContactWay().getUsers() != null && info.getContactWay().getUsers().size() > 100) {
       throw new WxRuntimeException("「联系我」使用人数默认限制不超过100人(包括部门展开后的人数)");
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CONTACT_WAY);
-
-    return WxCpContactWayResult.fromJson(this.mainService.post(url, info.getContactWay().toJson()));
+    return executeSensitive(() -> WxCpContactWayResult.fromJson(this.mainService.post(url, info.getContactWay().toJson())));
   }
 
   @Override
   public WxCpContactWayInfo getContactWay(String configId) throws WxErrorException {
+    requireNotBlank(configId, "configId");
     JsonObject json = new JsonObject();
     json.addProperty("config_id", configId);
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CONTACT_WAY);
-    return WxCpContactWayInfo.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpContactWayInfo.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpContactWayList listContactWay(Long startTime, Long endTime, String cursor, Long limit) throws WxErrorException {
     JsonObject json = new JsonObject();
-    json.addProperty("start_time", startTime);
-    json.addProperty("end_time", endTime);
-    json.addProperty("cursor", cursor);
-    json.addProperty("limit", limit);
+    if (startTime != null) {
+      json.addProperty("start_time", startTime);
+    }
+    if (endTime != null) {
+      json.addProperty("end_time", endTime);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_CONTACT_WAY);
-    return WxCpContactWayList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpContactWayList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpBaseResp updateContactWay(WxCpContactWayInfo info) throws WxErrorException {
-    if (StringUtils.isBlank(info.getContactWay().getConfigId())) {
+    if (info == null || info.getContactWay() == null || StringUtils.isBlank(info.getContactWay().getConfigId())) {
       throw new WxRuntimeException("更新「联系我」方式需要指定configId");
     }
     if (info.getContactWay().getUsers() != null && info.getContactWay().getUsers().size() > 100) {
@@ -89,56 +102,58 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_CONTACT_WAY);
-
-    return WxCpBaseResp.fromJson(this.mainService.post(url, info.getContactWay().toJson()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, info.getContactWay().toJson())));
   }
 
   @Override
   public WxCpBaseResp deleteContactWay(String configId) throws WxErrorException {
+    requireNotBlank(configId, "configId");
     JsonObject json = new JsonObject();
     json.addProperty("config_id", configId);
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CONTACT_WAY);
-
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpBaseResp closeTempChat(String userId, String externalUserId) throws WxErrorException {
-
+    requireNotBlank(userId, "userId");
+    requireNotBlank(externalUserId, "externalUserId");
     JsonObject json = new JsonObject();
     json.addProperty("userid", userId);
     json.addProperty("external_userid", externalUserId);
 
-
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(CLOSE_TEMP_CHAT);
-
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpExternalContactInfo getExternalContact(String externalUserId) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_EXTERNAL_CONTACT + externalUserId);
-    return WxCpExternalContactInfo.fromJson(this.mainService.get(url, null));
+    String encodedExternalUserId = encodeRequiredParam(externalUserId, "externalUserId");
+    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_EXTERNAL_CONTACT + encodedExternalUserId);
+    return executeSensitive(() -> WxCpExternalContactInfo.fromJson(this.mainService.get(url, null)));
   }
 
   @Override
   public WxCpExternalContactInfo getContactDetail(String externalUserId, String cursor) throws WxErrorException {
-    String params = externalUserId;
-    if (StringUtils.isNotEmpty(cursor)) {
-      params = params + "&cursor=" + cursor;
+    String params = encodeRequiredParam(externalUserId, "externalUserId");
+    if (StringUtils.isNotBlank(cursor)) {
+      params = params + "&cursor=" + encodeRequiredParam(cursor, "cursor");
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CONTACT_DETAIL + params);
-    return WxCpExternalContactInfo.fromJson(this.mainService.get(url, null));
+    return executeSensitive(() -> WxCpExternalContactInfo.fromJson(this.mainService.get(url, null)));
   }
 
   @Override
   public String convertToOpenid(String externalUserId) throws WxErrorException {
+    requireNotBlank(externalUserId, "externalUserId");
     JsonObject json = new JsonObject();
     json.addProperty("external_userid", externalUserId);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(CONVERT_TO_OPENID);
-    String responseContent = this.mainService.post(url, json.toString());
-    return GsonParser.parse(responseContent).get("openid").getAsString();
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, json.toString());
+      return GsonParser.parse(responseContent).get("openid").getAsString();
+    });
   }
 
   @Override
@@ -205,16 +220,22 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
 
   @Override
   public String opengidToChatid(String opengid) throws WxErrorException {
+    requireNotBlank(opengid, "opengid");
     JsonObject json = new JsonObject();
     json.addProperty("opengid", opengid);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(OPENID_TO_CHATID);
-    String responseContent = this.mainService.post(url, json.toString());
-    return GsonParser.parse(responseContent).get("chat_id").getAsString();
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, json.toString());
+      return GsonParser.parse(responseContent).get("chat_id").getAsString();
+    });
   }
 
   @Override
   public WxCpExternalContactBatchInfo getContactDetailBatch(String[] userIdList, String cursor, Integer limit)
     throws WxErrorException {
+    if (ArrayUtils.isEmpty(userIdList) || userIdList.length > 100) {
+      throw new IllegalArgumentException("userIdList 不能为空且最多不超过 100 个");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CONTACT_DETAIL_BATCH);
     JsonObject json = new JsonObject();
     json.add("userid_list", GSON.toJsonTree(userIdList).getAsJsonArray());
@@ -224,8 +245,10 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     if (limit != null) {
       json.addProperty("limit", limit);
     }
-    String responseContent = this.mainService.post(url, json.toString());
-    return WxCpExternalContactBatchInfo.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, json.toString());
+      return WxCpExternalContactBatchInfo.fromJson(responseContent);
+    });
   }
 
   @Override
@@ -238,19 +261,25 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     if (limit != null) {
       json.addProperty("limit", limit);
     }
-    String responseContent = this.mainService.post(url, json.toString());
-    return WxCpExternalContactListInfo.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, json.toString());
+      return WxCpExternalContactListInfo.fromJson(responseContent);
+    });
   }
 
   @Override
   public void updateRemark(WxCpUpdateRemarkRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new IllegalArgumentException("request 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_REMARK);
-    this.mainService.post(url, request.toJson());
+    executeSensitive(() -> this.mainService.post(url, request.toJson()));
   }
 
   @Override
   public List<String> listExternalContacts(String userId) throws WxErrorException {
-    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_EXTERNAL_CONTACT + userId);
+    String encodedUserId = encodeRequiredParam(userId, "userId");
+    final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_EXTERNAL_CONTACT + encodedUserId);
     try {
       String responseContent = this.mainService.get(url, null);
       return WxCpUserExternalContactList.fromJson(responseContent).getExternalUserId();
@@ -259,15 +288,19 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       if (e.getError().getErrorCode() == WxCpErrorMsgEnum.CODE_84061.getCode()) {
         return Collections.emptyList();
       }
-      throw e;
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
   @Override
   public List<String> listFollowers() throws WxErrorException {
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_FOLLOW_USER_LIST);
-    String responseContent = this.mainService.get(url, null);
-    return WxCpUserWithExternalPermission.fromJson(responseContent).getFollowers();
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.get(url, null);
+      return WxCpUserWithExternalPermission.fromJson(responseContent).getFollowers();
+    });
   }
 
   @Override
@@ -279,36 +312,42 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     json.addProperty("cursor", StringUtils.isEmpty(cursor) ? "" : cursor);
     json.addProperty("page_size", pageSize == null ? 1000 : pageSize);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_UNASSIGNED_CONTACT);
-    return WxCpUserExternalUnassignList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalUnassignList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpBaseResp transferExternalContact(String externalUserid, String handOverUserid, String takeOverUserid) throws WxErrorException {
+    requireNotBlank(externalUserid, "externalUserid");
+    requireNotBlank(handOverUserid, "handOverUserid");
+    requireNotBlank(takeOverUserid, "takeOverUserid");
     JsonObject json = new JsonObject();
     json.addProperty("external_userid", externalUserid);
     json.addProperty("handover_userid", handOverUserid);
     json.addProperty("takeover_userid", takeOverUserid);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(TRANSFER_UNASSIGNED_CONTACT);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpUserTransferCustomerResp transferCustomer(WxCpUserTransferCustomerReq req) throws WxErrorException {
     BeanUtils.checkRequiredFields(req);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(TRANSFER_CUSTOMER);
-    final String result = this.mainService.post(url, req.toJson());
-    return WxCpUserTransferCustomerResp.fromJson(result);
+    return executeSensitive(() -> WxCpUserTransferCustomerResp.fromJson(this.mainService.post(url, req.toJson())));
   }
 
   @Override
   public WxCpUserTransferResultResp transferResult(String handOverUserid, String takeOverUserid,
                                                    String cursor) throws WxErrorException {
+    requireNotBlank(handOverUserid, "handOverUserid");
+    requireNotBlank(takeOverUserid, "takeOverUserid");
     JsonObject json = new JsonObject();
-    json.addProperty("cursor", cursor);
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
     json.addProperty("handover_userid", handOverUserid);
     json.addProperty("takeover_userid", takeOverUserid);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(TRANSFER_RESULT);
-    return WxCpUserTransferResultResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserTransferResultResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -316,19 +355,23 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     throws WxErrorException {
     BeanUtils.checkRequiredFields(req);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(RESIGNED_TRANSFER_CUSTOMER);
-    return WxCpUserTransferCustomerResp.fromJson(this.mainService.post(url, req.toJson()));
+    return executeSensitive(() -> WxCpUserTransferCustomerResp.fromJson(this.mainService.post(url, req.toJson())));
   }
 
   @Override
   public WxCpUserTransferResultResp resignedTransferResult(String handOverUserid,
                                                            String takeOverUserid, String cursor)
     throws WxErrorException {
+    requireNotBlank(handOverUserid, "handOverUserid");
+    requireNotBlank(takeOverUserid, "takeOverUserid");
     JsonObject json = new JsonObject();
-    json.addProperty("cursor", cursor);
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
     json.addProperty("handover_userid", handOverUserid);
     json.addProperty("takeover_userid", takeOverUserid);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(RESIGNED_TRANSFER_RESULT);
-    return WxCpUserTransferResultResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserTransferResultResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -349,7 +392,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       json.add("owner_filter", ownerFilter);
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_LIST);
-    return WxCpUserExternalGroupChatList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -366,38 +409,45 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       json.add("owner_filter", ownerFilter);
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_LIST);
-    return WxCpUserExternalGroupChatList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpUserExternalGroupChatInfo getGroupChat(String chatId, Integer needName) throws WxErrorException {
+    requireNotBlank(chatId, "chatId");
     JsonObject json = new JsonObject();
     json.addProperty("chat_id", chatId);
-    json.addProperty("need_name", needName);
+    if (needName != null) {
+      json.addProperty("need_name", needName);
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_INFO);
-    return WxCpUserExternalGroupChatInfo.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatInfo.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpUserExternalGroupChatTransferResp transferGroupChat(String[] chatIds, String newOwner) throws WxErrorException {
-    JsonObject json = new JsonObject();
-    if (ArrayUtils.isNotEmpty(chatIds)) {
-      json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
+    if (ArrayUtils.isEmpty(chatIds)) {
+      throw new IllegalArgumentException("chatIds 不能为空");
     }
+    requireNotBlank(newOwner, "newOwner");
+    JsonObject json = new JsonObject();
+    json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
     json.addProperty("new_owner", newOwner);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_TRANSFER);
-    return WxCpUserExternalGroupChatTransferResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatTransferResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpUserExternalGroupChatTransferResp onjobTransferGroupChat(String[] chatIds, String newOwner) throws WxErrorException {
-    JsonObject json = new JsonObject();
-    if (ArrayUtils.isNotEmpty(chatIds)) {
-      json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
+    if (ArrayUtils.isEmpty(chatIds)) {
+      throw new IllegalArgumentException("chatIds 不能为空");
     }
+    requireNotBlank(newOwner, "newOwner");
+    JsonObject json = new JsonObject();
+    json.add("chat_id_list", GSON.toJsonTree(chatIds).getAsJsonArray());
     json.addProperty("new_owner", newOwner);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_ONJOB_TRANSFER);
-    return WxCpUserExternalGroupChatTransferResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatTransferResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -415,7 +465,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       }
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_USER_BEHAVIOR_DATA);
-    return WxCpUserExternalUserBehaviorStatistic.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalUserBehaviorStatistic.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -439,37 +489,45 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       json.add("owner_filter", ownerFilter);
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(LIST_GROUP_CHAT_DATA);
-    return WxCpUserExternalGroupChatStatistic.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatStatistic.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpMsgTemplateAddResult addMsgTemplate(WxCpMsgTemplate wxCpMsgTemplate) throws WxErrorException {
+    if (wxCpMsgTemplate == null) {
+      throw new IllegalArgumentException("wxCpMsgTemplate 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_MSG_TEMPLATE);
-    return WxCpMsgTemplateAddResult.fromJson(this.mainService.post(url, wxCpMsgTemplate.toJson()));
+    return executeSensitive(() -> WxCpMsgTemplateAddResult.fromJson(this.mainService.post(url, wxCpMsgTemplate.toJson())));
   }
 
   @Override
   public WxCpBaseResp remindGroupMsgSend(String msgId) throws WxErrorException {
+    requireNotBlank(msgId, "msgId");
     JsonObject params = new JsonObject();
     params.addProperty("msgid", msgId);
     final String url = this.mainService.getWxCpConfigStorage()
                                        .getApiUrl(REMIND_GROUP_MSG_SEND);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, params.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, params.toString())));
   }
 
   @Override
   public WxCpBaseResp cancelGroupMsgSend(String msgId) throws WxErrorException {
+    requireNotBlank(msgId, "msgId");
     JsonObject params = new JsonObject();
     params.addProperty("msgid", msgId);
     final String url = this.mainService.getWxCpConfigStorage()
                                        .getApiUrl(CANCEL_GROUP_MSG_SEND);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, params.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, params.toString())));
   }
 
   @Override
   public void sendWelcomeMsg(WxCpWelcomeMsg msg) throws WxErrorException {
+    if (msg == null) {
+      throw new IllegalArgumentException("msg 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(SEND_WELCOME_MSG);
-    this.mainService.post(url, msg.toJson());
+    executeSensitive(() -> this.mainService.post(url, msg.toJson()));
   }
 
   @Override
@@ -479,7 +537,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       json.add("tag_id", GSON.toJsonTree(tagId).getAsJsonArray());
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_TAG_LIST);
-    return WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -492,25 +550,31 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       json.add("group_id", GSON.toJsonTree(groupId).getAsJsonArray());
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_CORP_TAG_LIST);
-    return WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpUserExternalTagGroupList.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpUserExternalTagGroupInfo addCorpTag(WxCpUserExternalTagGroupInfo tagGroup) throws WxErrorException {
-
+    if (tagGroup == null || tagGroup.getTagGroup() == null) {
+      throw new IllegalArgumentException("tagGroup 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CORP_TAG);
-    return WxCpUserExternalTagGroupInfo.fromJson(this.mainService.post(url, tagGroup.getTagGroup().toJson()));
+    return executeSensitive(() -> WxCpUserExternalTagGroupInfo.fromJson(this.mainService.post(url, tagGroup.getTagGroup().toJson())));
   }
 
   @Override
   public WxCpBaseResp editCorpTag(String id, String name, Integer order) throws WxErrorException {
-
+    requireNotBlank(id, "id");
     JsonObject json = new JsonObject();
     json.addProperty("id", id);
-    json.addProperty("name", name);
-    json.addProperty("order", order);
+    if (StringUtils.isNotBlank(name)) {
+      json.addProperty("name", name);
+    }
+    if (order != null) {
+      json.addProperty("order", order);
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(EDIT_CORP_TAG);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -524,11 +588,13 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CORP_TAG);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpBaseResp markTag(String userid, String externalUserid, String[] addTag, String[] removeTag) throws WxErrorException {
+    requireNotBlank(userid, "userid");
+    requireNotBlank(externalUserid, "externalUserid");
     JsonObject json = new JsonObject();
     json.addProperty("userid", userid);
     json.addProperty("external_userid", externalUserid);
@@ -541,28 +607,32 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(MARK_TAG);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpAddMomentResult addMomentTask(WxCpAddMomentTask task) throws WxErrorException {
+    if (task == null) {
+      throw new IllegalArgumentException("task 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_MOMENT_TASK);
-    return WxCpAddMomentResult.fromJson(this.mainService.post(url, task.toJson()));
+    return executeSensitive(() -> WxCpAddMomentResult.fromJson(this.mainService.post(url, task.toJson())));
   }
 
   @Override
   public WxCpGetMomentTaskResult getMomentTaskResult(String jobId) throws WxErrorException {
-    String params = "&jobid=" + jobId;
+    String params = "jobid=" + encodeRequiredParam(jobId, "jobId");
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_MOMENT_TASK_RESULT);
-    return WxCpGetMomentTaskResult.fromJson(this.mainService.get(url, params));
+    return executeSensitive(() -> WxCpGetMomentTaskResult.fromJson(this.mainService.get(url, params)));
   }
 
   @Override
   public WxCpBaseResp cancelMomentTask(String momentId) throws WxErrorException {
+    requireNotBlank(momentId, "momentId");
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(CANCEL_MOMENT_TASK);
     JsonObject json = new JsonObject();
     json.addProperty("moment_id", momentId);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
@@ -647,104 +717,151 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   @Override
   public WxCpGroupMsgListResult getGroupMsgListV2(String chatType, Date startTime, Date endTime,
                                                   String creator, Integer filterType, Integer limit, String cursor) throws WxErrorException {
+    if (startTime == null || endTime == null) {
+      throw new IllegalArgumentException("startTime 和 endTime 不能为空");
+    }
     JsonObject json = new JsonObject();
-    json.addProperty("chat_type", chatType);
+    if (StringUtils.isNotBlank(chatType)) {
+      json.addProperty("chat_type", chatType);
+    }
     json.addProperty("start_time", startTime.getTime() / 1000);
     json.addProperty("end_time", endTime.getTime() / 1000);
-    json.addProperty("creator", creator);
-    json.addProperty("filter_type", filterType);
-    json.addProperty("limit", limit);
-    json.addProperty("cursor", cursor);
+    if (StringUtils.isNotBlank(creator)) {
+      json.addProperty("creator", creator);
+    }
+    if (filterType != null) {
+      json.addProperty("filter_type", filterType);
+    }
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_GROUP_MSG_LIST_V2);
-    return WxCpGroupMsgListResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpGroupMsgListResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpGroupMsgSendResult getGroupMsgSendResult(String msgid, String userid, Integer limit, String cursor) throws WxErrorException {
+    requireNotBlank(msgid, "msgid");
+    requireNotBlank(userid, "userid");
     JsonObject json = new JsonObject();
     json.addProperty("msgid", msgid);
     json.addProperty("userid", userid);
-    json.addProperty("limit", limit);
-    json.addProperty("cursor", cursor);
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_GROUP_MSG_SEND_RESULT);
-    return WxCpGroupMsgSendResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpGroupMsgSendResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpGroupMsgResult getGroupMsgResult(String msgid, Integer limit, String cursor) throws WxErrorException {
+    requireNotBlank(msgid, "msgid");
     JsonObject json = new JsonObject();
     json.addProperty("msgid", msgid);
-    json.addProperty("limit", limit);
-    json.addProperty("cursor", cursor);
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
 
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_GROUP_MSG_RESULT);
-    return WxCpGroupMsgResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpGroupMsgResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpGroupMsgTaskResult getGroupMsgTask(String msgid, Integer limit, String cursor) throws WxErrorException {
-
+    requireNotBlank(msgid, "msgid");
+    JsonObject json = new JsonObject();
+    json.addProperty("msgid", msgid);
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_GROUP_MSG_TASK);
-    return WxCpGroupMsgTaskResult.fromJson(this.mainService.post(url,
-      GsonHelper.buildJsonObject("msgid", msgid,
-        "limit", limit,
-        "cursor", cursor)));
+    return executeSensitive(() -> WxCpGroupMsgTaskResult.fromJson(this.mainService.post(url, json)));
   }
 
   @Override
   public String addGroupWelcomeTemplate(WxCpGroupWelcomeTemplateResult template) throws WxErrorException {
+    if (template == null) {
+      throw new IllegalArgumentException("template 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_WELCOME_TEMPLATE_ADD);
-    final String responseContent = this.mainService.post(url, template.toJson());
-    return GsonParser.parse(responseContent).get("template_id").getAsString();
+    return executeSensitive(() -> {
+      final String responseContent = this.mainService.post(url, template.toJson());
+      return GsonParser.parse(responseContent).get("template_id").getAsString();
+    });
   }
 
   @Override
   public WxCpBaseResp editGroupWelcomeTemplate(WxCpGroupWelcomeTemplateResult template) throws WxErrorException {
+    if (template == null) {
+      throw new IllegalArgumentException("template 不能为空");
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_WELCOME_TEMPLATE_EDIT);
-    return WxCpGroupWelcomeTemplateResult.fromJson(this.mainService.post(url, template.toJson()));
+    return executeSensitive(() -> WxCpGroupWelcomeTemplateResult.fromJson(this.mainService.post(url, template.toJson())));
   }
 
   @Override
   public WxCpGroupWelcomeTemplateResult getGroupWelcomeTemplate(String templateId) throws WxErrorException {
+    requireNotBlank(templateId, "templateId");
     JsonObject json = new JsonObject();
     json.addProperty("template_id", templateId);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_WELCOME_TEMPLATE_GET);
-    return WxCpGroupWelcomeTemplateResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpGroupWelcomeTemplateResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpBaseResp delGroupWelcomeTemplate(String templateId, String agentId) throws WxErrorException {
+    requireNotBlank(templateId, "templateId");
     JsonObject json = new JsonObject();
     json.addProperty("template_id", templateId);
     if (!StringUtils.isEmpty(agentId)) {
       json.addProperty("agentid", agentId);
     }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GROUP_WELCOME_TEMPLATE_DEL);
-    return WxCpBaseResp.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpBaseResp.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpProductAlbumListResult getProductAlbumList(Integer limit, String cursor) throws WxErrorException {
     JsonObject json = new JsonObject();
-    json.addProperty("limit", limit);
-    json.addProperty("cursor", cursor);
+    if (limit != null) {
+      json.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      json.addProperty("cursor", cursor);
+    }
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_PRODUCT_ALBUM_LIST);
-    return WxCpProductAlbumListResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpProductAlbumListResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxCpProductAlbumResult getProductAlbum(String productId) throws WxErrorException {
+    requireNotBlank(productId, "productId");
     JsonObject json = new JsonObject();
     json.addProperty("product_id", productId);
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_PRODUCT_ALBUM);
-    return WxCpProductAlbumResult.fromJson(this.mainService.post(url, json.toString()));
+    return executeSensitive(() -> WxCpProductAlbumResult.fromJson(this.mainService.post(url, json.toString())));
   }
 
   @Override
   public WxMediaUploadResult uploadAttachment(String mediaType, String fileType, Integer attachmentType,
                                               InputStream inputStream) throws WxErrorException, IOException {
+    if (inputStream == null) {
+      throw new IllegalArgumentException("inputStream 不能为空");
+    }
     File tmpFile = FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), fileType);
     try {
       return uploadAttachment(mediaType, attachmentType, tmpFile);
@@ -756,63 +873,90 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
   @Override
   public WxMediaUploadResult uploadAttachment(String mediaType, Integer attachmentType, File file)
     throws WxErrorException {
-    String params = "?media_type=" + mediaType + "&attachment_type=" + attachmentType;
+    if (attachmentType == null) {
+      throw new IllegalArgumentException("attachmentType 不能为空");
+    }
+    if (file == null) {
+      throw new IllegalArgumentException("file 不能为空");
+    }
+    String params = "?media_type=" + encodeRequiredParam(mediaType, "mediaType") + "&attachment_type=" + attachmentType;
     final String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPLOAD_ATTACHMENT + params);
-    return this.mainService.execute(MediaUploadRequestExecutor.create(
-      this.mainService.getRequestHttp()), url, file);
+    return executeSensitive(() -> this.mainService.execute(MediaUploadRequestExecutor.create(
+      this.mainService.getRequestHttp()), url, file));
   }
 
   @Override
   public String addInterceptRule(WxCpInterceptRuleAddRequest ruleAddRequest) throws WxErrorException {
-    String responseContent = this.mainService.post(this.mainService.getWxCpConfigStorage()
-      .getApiUrl(ADD_INTERCEPT_RULE), ruleAddRequest);
-    return GsonParser.parse(responseContent).get("rule_id").getAsString();
+    if (ruleAddRequest == null) {
+      throw new IllegalArgumentException("ruleAddRequest 不能为空");
+    }
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(this.mainService.getWxCpConfigStorage()
+        .getApiUrl(ADD_INTERCEPT_RULE), ruleAddRequest);
+      return GsonParser.parse(responseContent).get("rule_id").getAsString();
+    });
   }
 
   @Override
   public void updateInterceptRule(WxCpInterceptRule interceptRule) throws WxErrorException {
-    this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_INTERCEPT_RULE),
-      interceptRule);
+    if (interceptRule == null) {
+      throw new IllegalArgumentException("interceptRule 不能为空");
+    }
+    executeSensitive(() -> this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_INTERCEPT_RULE),
+      interceptRule));
   }
 
   @Override
   public void delInterceptRule(String ruleId) throws WxErrorException {
-    this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(DEL_INTERCEPT_RULE),
-      GsonHelper.buildJsonObject("rule_id", ruleId));
+    requireNotBlank(ruleId, "ruleId");
+    executeSensitive(() -> this.mainService.post(this.mainService.getWxCpConfigStorage().getApiUrl(DEL_INTERCEPT_RULE),
+      GsonHelper.buildJsonObject("rule_id", ruleId)));
   }
 
   @Override
   public WxCpInterceptRuleList getInterceptRuleList() throws WxErrorException {
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_INTERCEPT_RULE_LIST);
-    return WxCpInterceptRuleList.fromJson(this.mainService.get(url,null));
+    return executeSensitive(() -> WxCpInterceptRuleList.fromJson(this.mainService.get(url, null)));
   }
 
   @Override
   public WxCpInterceptRuleInfo getInterceptRuleDetail(String ruleId) throws WxErrorException {
+    requireNotBlank(ruleId, "ruleId");
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(GET_INTERCEPT_RULE);
-    String json = this.mainService.post(url, GsonHelper.buildJsonObject("rule_id", ruleId));
-    return WxCpInterceptRuleInfo.fromJson(json);
+    return executeSensitive(() -> {
+      String json = this.mainService.post(url, GsonHelper.buildJsonObject("rule_id", ruleId));
+      return WxCpInterceptRuleInfo.fromJson(json);
+    });
   }
 
   @Override
   public String addProductAlbum(WxCpProductAlbumInfo wxCpProductAlbumInfo) throws WxErrorException {
+    if (wxCpProductAlbumInfo == null) {
+      throw new IllegalArgumentException("wxCpProductAlbumInfo 不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_PRODUCT_ALBUM);
-    String responseContent = this.mainService.post(url, wxCpProductAlbumInfo.toJson());
-    return GsonParser.parse(responseContent).get("product_id").getAsString();
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, wxCpProductAlbumInfo.toJson());
+      return GsonParser.parse(responseContent).get("product_id").getAsString();
+    });
   }
 
   @Override
   public void updateProductAlbum(WxCpProductAlbumInfo wxCpProductAlbumInfo) throws WxErrorException {
+    if (wxCpProductAlbumInfo == null) {
+      throw new IllegalArgumentException("wxCpProductAlbumInfo 不能为空");
+    }
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_PRODUCT_ALBUM);
-    this.mainService.post(url, wxCpProductAlbumInfo.toJson());
+    executeSensitive(() -> this.mainService.post(url, wxCpProductAlbumInfo.toJson()));
   }
 
   @Override
   public void deleteProductAlbum(String productId) throws WxErrorException {
+    requireNotBlank(productId, "productId");
     JsonObject o = new JsonObject();
     o.addProperty("product_id", productId);
     String url = this.mainService.getWxCpConfigStorage().getApiUrl(DELETE_PRODUCT_ALBUM);
-    this.mainService.post(url, o.toString());
+    executeSensitive(() -> this.mainService.post(url, o.toString()));
   }
 
   @Override
@@ -968,7 +1112,7 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
       request.add("owner_filter", filter);
     }
     String url = mainService.getWxCpConfigStorage().getApiUrl(GROUP_CHAT_STATISTIC_BY_DAY);
-    return WxCpUserExternalGroupChatStatistic.fromJson(mainService.post(url, request.toString()));
+    return executeSensitive(() -> WxCpUserExternalGroupChatStatistic.fromJson(mainService.post(url, request.toString())));
   }
 
   @Override
@@ -980,7 +1124,22 @@ public class WxCpExternalContactServiceImpl implements WxCpExternalContactServic
     String url = mainService.getWxCpConfigStorage().getApiUrl(CUSTOMER_ACQUISITION_GET_CHAT_INFO);
     JsonObject body = new JsonObject();
     body.addProperty("chat_key", chatKey);
-    return GSON.fromJson(mainService.post(url, body.toString()), WxCpCustomerAcquisitionChatInfo.class);
+    return executeSensitive(() -> GSON.fromJson(mainService.post(url, body.toString()), WxCpCustomerAcquisitionChatInfo.class));
+  }
+
+  private static void requireNotBlank(String value, String fieldName) {
+    if (StringUtils.isBlank(value)) {
+      throw new IllegalArgumentException(fieldName + " 不能为空");
+    }
+  }
+
+  private static String encodeRequiredParam(String value, String fieldName) {
+    requireNotBlank(value, fieldName);
+    try {
+      return URLEncoder.encode(value, StandardCharsets.UTF_8.name());
+    } catch (UnsupportedEncodingException e) {
+      throw new IllegalStateException("UTF-8 encoding not supported", e);
+    }
   }
 
   @FunctionalInterface

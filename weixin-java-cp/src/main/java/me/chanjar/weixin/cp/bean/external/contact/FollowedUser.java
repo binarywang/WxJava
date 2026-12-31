@@ -1,7 +1,10 @@
 package me.chanjar.weixin.cp.bean.external.contact;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -10,7 +13,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a> created on  2020-11-04
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userId", "remark", "description", "remarkCompany", "remarkMobiles", "remarkCorpName", "operatorUserId"})
 public class FollowedUser implements Serializable {
   private static final long serialVersionUID = -4301684507150486556L;
 
@@ -61,7 +67,10 @@ public class FollowedUser implements Serializable {
   /**
    * The type Tag.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
   public static class Tag implements Serializable {
     private static final long serialVersionUID = -7556237053703295482L;
 
@@ -92,7 +101,10 @@ public class FollowedUser implements Serializable {
   /**
    * The type WechatChannels.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "nickname")
   public static class WechatChannels implements Serializable {
     private static final long serialVersionUID = -7940080094561469369L;
 

@@ -154,7 +154,8 @@ public class WxCpUserExternalGroupChatInfo extends WxCpBaseResp {
    */
   @Getter
   @Setter
-  public static class Invitor {
+  public static class Invitor implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 邀请者的userid
@@ -168,7 +169,8 @@ public class WxCpUserExternalGroupChatInfo extends WxCpBaseResp {
    */
   @Getter
   @Setter
-  public static class GroupAdmin {
+  public static class GroupAdmin implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     /**
      * 群管理员userid
