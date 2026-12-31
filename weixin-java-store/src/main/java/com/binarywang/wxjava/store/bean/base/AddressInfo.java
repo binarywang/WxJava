@@ -2,8 +2,11 @@ package com.binarywang.wxjava.store.bean.base;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -11,7 +14,10 @@ import lombok.experimental.Accessors;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"userName", "telNumber", "postalCode", "detailInfo", "houseNumber", "lat", "lng"})
 @NoArgsConstructor
 @Accessors(chain = true)
 public class AddressInfo implements Serializable {

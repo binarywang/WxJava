@@ -1,9 +1,11 @@
 package com.binarywang.wxjava.store.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.bean.base.AddressInfo;
 
 /**
@@ -11,9 +13,11 @@ import com.binarywang.wxjava.store.bean.base.AddressInfo;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"virtualOrderTelNumber", "telNumberExtInfo", "hashCode"})
 public class OrderAddressInfo extends AddressInfo {
 
   private static final long serialVersionUID = 3062707865189774795L;

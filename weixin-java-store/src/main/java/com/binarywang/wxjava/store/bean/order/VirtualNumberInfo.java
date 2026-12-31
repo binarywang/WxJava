@@ -2,15 +2,21 @@ package com.binarywang.wxjava.store.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 虚拟号信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"virtualNumber", "extension"})
 @NoArgsConstructor
 public class VirtualNumberInfo implements Serializable {
 

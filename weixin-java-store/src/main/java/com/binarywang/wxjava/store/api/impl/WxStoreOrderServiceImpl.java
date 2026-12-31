@@ -61,9 +61,14 @@ import com.binarywang.wxjava.store.bean.order.PreShipmentChangeSkuResponse;
 import com.binarywang.wxjava.store.bean.order.PresentNoteAddParam;
 import com.binarywang.wxjava.store.bean.order.PresentSubOrderResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberAddPhoneParam;
+import com.binarywang.wxjava.store.bean.order.PrivateNumberAddPhoneResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberGetPhoneResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberSendVerifyCodeParam;
+import com.binarywang.wxjava.store.bean.order.RealNumberApplyParam;
 import com.binarywang.wxjava.store.bean.order.RealNumberViewAuditResponse;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberApplyAgainResponse;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayParam;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayResponse;
 import com.binarywang.wxjava.store.bean.order.VirtualTelNumberResponse;
 import com.binarywang.wxjava.store.bean.order.UserBookingListResponse;
 import com.binarywang.wxjava.store.bean.order.UserBookingListParam;
@@ -77,6 +82,7 @@ import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.util.ResponseUtils;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 
 /**
@@ -97,27 +103,23 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   @Override
   public OrderInfoResponse getOrder(String orderId) throws WxErrorException {
     OrderInfoParam param = new OrderInfoParam(orderId, null);
-    String resJson = shopService.post(ORDER_GET_URL, param);
-    return ResponseUtils.decode(resJson, OrderInfoResponse.class);
+    return shopService.postSensitive(ORDER_GET_URL, JsonUtils.encode(param), OrderInfoResponse.class);
   }
 
   @Override
   public OrderInfoResponse getOrder(String orderId, Boolean encodeSensitiveInfo) throws WxErrorException {
     OrderInfoParam param = new OrderInfoParam(orderId, encodeSensitiveInfo);
-    String resJson = shopService.post(ORDER_GET_URL, param);
-    return ResponseUtils.decode(resJson, OrderInfoResponse.class);
+    return shopService.postSensitive(ORDER_GET_URL, JsonUtils.encode(param), OrderInfoResponse.class);
   }
 
   @Override
   public OrderListResponse getOrders(OrderListParam param) throws WxErrorException {
-    String resJson = shopService.post(ORDER_LIST_URL, param);
-    return ResponseUtils.decode(resJson, OrderListResponse.class);
+    return shopService.postSensitive(ORDER_LIST_URL, JsonUtils.encode(param), OrderListResponse.class);
   }
 
   @Override
   public OrderListResponse searchOrder(OrderSearchParam param) throws WxErrorException {
-    String resJson = shopService.post(ORDER_SEARCH_URL, param);
-    return ResponseUtils.decode(resJson, OrderListResponse.class);
+    return shopService.postSensitive(ORDER_SEARCH_URL, JsonUtils.encode(param), OrderListResponse.class);
   }
 
   @Override
@@ -137,10 +139,25 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   }
 
   @Override
+  public WxStoreBaseResponse updateRemark(String orderId, String merchantNotes, Integer merchantNotesTagColor)
+    throws WxErrorException {
+    OrderRemarkParam param = new OrderRemarkParam(orderId, merchantNotes, merchantNotesTagColor);
+    return this.updateRemark(param);
+  }
+
+  @Override
+  public WxStoreBaseResponse updateRemark(OrderRemarkParam param) throws WxErrorException {
+    if (param == null) {
+      throw new IllegalArgumentException("param不能为空");
+    }
+    String resJson = shopService.post(UPDATE_REMARK_URL, param);
+    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+  }
+
+  @Override
   public WxStoreBaseResponse updateAddress(String orderId, AddressInfo userAddress) throws WxErrorException {
     OrderAddressParam param = new OrderAddressParam(orderId, userAddress);
-    String resJson = shopService.post(UPDATE_ADDRESS_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(UPDATE_ADDRESS_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
@@ -204,15 +221,13 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   @Override
   public VirtualTelNumberResponse getVirtualTelNumber(String orderId) throws WxErrorException {
     String reqJson = GsonHelper.buildJsonObject("order_id", String.valueOf(orderId)).toString();
-    String resJson = shopService.post(VIRTUAL_TEL_NUMBER_URL, reqJson);
-    return ResponseUtils.decode(resJson, VirtualTelNumberResponse.class);
+    return shopService.postSensitive(VIRTUAL_TEL_NUMBER_URL, reqJson, VirtualTelNumberResponse.class);
   }
 
   @Override
   public DecodeSensitiveInfoResponse decodeSensitiveInfo(String orderId) throws WxErrorException {
     String reqJson = GsonHelper.buildJsonObject("order_id", String.valueOf(orderId)).toString();
-    String resJson = shopService.post(DECODE_SENSITIVE_INFO_URL, reqJson);
-    return ResponseUtils.decode(resJson, DecodeSensitiveInfoResponse.class);
+    return shopService.postSensitive(DECODE_SENSITIVE_INFO_URL, reqJson, DecodeSensitiveInfoResponse.class);
   }
 
   @Override
@@ -237,6 +252,19 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   }
 
   @Override
+  public PreShipmentChangeSkuResponse getPreShipmentChangeSku(Integer page, Integer pageSize) throws WxErrorException {
+    JsonObject request = new JsonObject();
+    if (page != null) {
+      request.addProperty("page", page);
+    }
+    if (pageSize != null) {
+      request.addProperty("page_size", pageSize);
+    }
+    String resJson = shopService.post(PRE_SHIPMENT_CHANGE_SKU_GET_URL, request.toString());
+    return ResponseUtils.decode(resJson, PreShipmentChangeSkuResponse.class);
+  }
+
+  @Override
   public WxStoreBaseResponse approvePreShipmentChangeSku(String orderId) throws WxErrorException {
     OrderIdParam param = new OrderIdParam(orderId);
     String resJson = shopService.post(PRE_SHIPMENT_CHANGE_SKU_APPROVE_URL, param);
@@ -254,49 +282,91 @@ public class WxStoreOrderServiceImpl implements WxStoreOrderService {
   @Override
   public WxStoreBaseResponse applyRealNumber(String orderId) throws WxErrorException {
     OrderIdParam param = new OrderIdParam(orderId);
-    String resJson = shopService.post(REAL_NUMBER_APPLY_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(REAL_NUMBER_APPLY_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public WxStoreBaseResponse applyRealNumber(RealNumberApplyParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getOrderId())) {
+      throw new IllegalArgumentException("param与orderId不能为空");
+    }
+    return shopService.postSensitive(REAL_NUMBER_APPLY_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public RealNumberViewAuditResponse getRealNumberViewAudit(String orderId) throws WxErrorException {
     OrderIdParam param = new OrderIdParam(orderId);
-    String resJson = shopService.post(REAL_NUMBER_VIEW_AUDIT_GET_URL, param);
-    return ResponseUtils.decode(resJson, RealNumberViewAuditResponse.class);
+    return shopService.postSensitive(REAL_NUMBER_VIEW_AUDIT_GET_URL, JsonUtils.encode(param),
+      RealNumberViewAuditResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse applyVirtualNumberAgain(String orderId) throws WxErrorException {
     OrderIdParam param = new OrderIdParam(orderId);
-    String resJson = shopService.post(VIRTUAL_NUMBER_APPLY_AGAIN_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(VIRTUAL_NUMBER_APPLY_AGAIN_URL, JsonUtils.encode(param),
+      WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public VirtualNumberApplyAgainResponse applyVirtualNumberAgainDetail(String orderId) throws WxErrorException {
+    if (StringUtils.isBlank(orderId)) {
+      throw new IllegalArgumentException("orderId不能为空");
+    }
+    OrderIdParam param = new OrderIdParam(orderId);
+    return shopService.postSensitive(VIRTUAL_NUMBER_APPLY_AGAIN_URL, JsonUtils.encode(param),
+      VirtualNumberApplyAgainResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse delayVirtualNumber(String orderId) throws WxErrorException {
     OrderIdParam param = new OrderIdParam(orderId);
-    String resJson = shopService.post(VIRTUAL_NUMBER_DELAY_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(VIRTUAL_NUMBER_DELAY_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public VirtualNumberDelayResponse delayVirtualNumber(VirtualNumberDelayParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getOrderId())) {
+      throw new IllegalArgumentException("param与orderId不能为空");
+    }
+    return shopService.postSensitive(VIRTUAL_NUMBER_DELAY_URL, JsonUtils.encode(param),
+      VirtualNumberDelayResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse addPrivatePhone(String phone) throws WxErrorException {
     PrivateNumberAddPhoneParam param = new PrivateNumberAddPhoneParam(phone);
-    String resJson = shopService.post(ADD_PHONE_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(ADD_PHONE_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
+  }
+
+  @Override
+  public PrivateNumberAddPhoneResponse addPrivatePhone(PrivateNumberAddPhoneParam param) throws WxErrorException {
+    if (param == null || StringUtils.isBlank(param.getMobile())) {
+      throw new IllegalArgumentException("param与mobile不能为空");
+    }
+    return shopService.postSensitive(ADD_PHONE_URL, JsonUtils.encode(param), PrivateNumberAddPhoneResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse sendPrivatePhoneVerifyCode(String phone) throws WxErrorException {
+    if (StringUtils.isBlank(phone)) {
+      throw new IllegalArgumentException("phone不能为空");
+    }
     PrivateNumberSendVerifyCodeParam param = new PrivateNumberSendVerifyCodeParam(phone);
-    String resJson = shopService.post(SEND_VERIFY_CODE_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(SEND_VERIFY_CODE_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public PrivateNumberGetPhoneResponse getPrivatePhone() throws WxErrorException {
-    String resJson = shopService.post(GET_PHONE_URL, "{}");
-    return ResponseUtils.decode(resJson, PrivateNumberGetPhoneResponse.class);
+    return shopService.postSensitive(GET_PHONE_URL, "{}", PrivateNumberGetPhoneResponse.class);
+  }
+
+  @Override
+  public PrivateNumberGetPhoneResponse getPrivatePhone(String mobile) throws WxErrorException {
+    if (StringUtils.isBlank(mobile)) {
+      throw new IllegalArgumentException("mobile不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("mobile", mobile).toString();
+    return shopService.postSensitive(GET_PHONE_URL, reqJson, PrivateNumberGetPhoneResponse.class);
   }
 
   @Override

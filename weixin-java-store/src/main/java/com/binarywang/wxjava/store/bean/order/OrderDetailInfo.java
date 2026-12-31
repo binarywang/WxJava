@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.order;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 订单详细数据
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payInfo", "deliveryInfo", "extInfo", "greetingCardInfo", "customInfo"})
 @NoArgsConstructor
 public class OrderDetailInfo implements Serializable {
 
@@ -75,4 +81,52 @@ public class OrderDetailInfo implements Serializable {
   /** 商品定制信息 */
   @JsonProperty("custom_info")
   private OrderCustomInfo customInfo;
+
+  /** 订单导购信息 */
+  @JsonProperty("guide_info")
+  private OrderGuideInfo guideInfo;
+
+  /**
+   * 订单导购信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @NoArgsConstructor
+  public static class OrderGuideInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 企微导购信息列表 */
+    @JsonProperty("wecom_guide_infos")
+    private List<WecomGuideInfo> wecomGuideInfos;
+  }
+
+  /**
+   * 企微导购信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @NoArgsConstructor
+  public static class WecomGuideInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** 企微导购机构id */
+    @JsonProperty("agency_id")
+    private String agencyId;
+
+    /** 企微导购账号id */
+    @JsonProperty("original_id")
+    private String originalId;
+
+    /** 企微员工id */
+    @JsonProperty("staff_id")
+    private String staffId;
+
+    /** 分享时间戳 */
+    @JsonProperty("share_time")
+    private Long shareTime;
+  }
 }

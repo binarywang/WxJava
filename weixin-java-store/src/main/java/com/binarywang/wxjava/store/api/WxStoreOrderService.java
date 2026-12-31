@@ -19,11 +19,18 @@ import com.binarywang.wxjava.store.bean.order.OrderCompensationDeliveryParam;
 import com.binarywang.wxjava.store.bean.order.OrderInfoResponse;
 import com.binarywang.wxjava.store.bean.order.OrderListParam;
 import com.binarywang.wxjava.store.bean.order.OrderListResponse;
+import com.binarywang.wxjava.store.bean.order.OrderRemarkParam;
 import com.binarywang.wxjava.store.bean.order.OrderSearchParam;
 import com.binarywang.wxjava.store.bean.order.PreShipmentChangeSkuResponse;
 import com.binarywang.wxjava.store.bean.order.PresentSubOrderResponse;
+import com.binarywang.wxjava.store.bean.order.PrivateNumberAddPhoneParam;
+import com.binarywang.wxjava.store.bean.order.PrivateNumberAddPhoneResponse;
 import com.binarywang.wxjava.store.bean.order.PrivateNumberGetPhoneResponse;
+import com.binarywang.wxjava.store.bean.order.RealNumberApplyParam;
 import com.binarywang.wxjava.store.bean.order.RealNumberViewAuditResponse;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberApplyAgainResponse;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayParam;
+import com.binarywang.wxjava.store.bean.order.VirtualNumberDelayResponse;
 import com.binarywang.wxjava.store.bean.order.VirtualTelNumberResponse;
 import me.chanjar.weixin.common.error.WxErrorException;
 
@@ -371,6 +378,99 @@ public interface WxStoreOrderService {
    * @throws WxErrorException 微信接口调用失败
    */
   default BlindBoxItemSetResponse setBlindBoxItems(BlindBoxItemSetParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_changemerchantnotes.html">修改订单备注</a>（支持设置备注标签颜色）.
+   *
+   * @param orderId 订单id
+   * @param merchantNotes 备注内容
+   * @param merchantNotesTagColor 备注颜色（0灰 1红 2橙 3绿 4蓝）
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse updateRemark(String orderId, String merchantNotes, Integer merchantNotesTagColor)
+    throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_changemerchantnotes.html">修改订单备注</a>.
+   *
+   * @param param 修改订单备注参数
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse updateRemark(OrderRemarkParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_getpreshipmentchangeskuwaithandlelist.html">获取所有待发货前更换sku待处理请求</a>.
+   *
+   * @param page 分页页码（从1开始）
+   * @param pageSize 每页条数
+   * @return 待处理的换款订单ID列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default PreShipmentChangeSkuResponse getPreShipmentChangeSku(Integer page, Integer pageSize)
+    throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_applyrealnumber.html">申请查看订单真实号码</a>.
+   *
+   * @param param 申请查看真实号参数（含订单号、申请原因类型、申请原因、图片媒体ID列表）
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxStoreBaseResponse applyRealNumber(RealNumberApplyParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_applyvirtualnumberagain.html">订单再次申请虚拟号</a>.
+   *
+   * @param orderId 订单ID
+   * @return 虚拟号、分机号与剩余申请次数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default VirtualNumberApplyAgainResponse applyVirtualNumberAgainDetail(String orderId) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_delayvirtualnumber.html">订单虚拟号延期</a>.
+   *
+   * @param param 虚拟号延期参数（订单号、当前已延期次数）
+   * @return 过期时间与可延期次数
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default VirtualNumberDelayResponse delayVirtualNumber(VirtualNumberDelayParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_privatenumberaddphone.html">添加待认证的手机号</a>.
+   *
+   * @param param 待认证手机号、短信验证码及小店成员微信号
+   * @return 实名认证链接及认证状态
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default PrivateNumberAddPhoneResponse addPrivatePhone(PrivateNumberAddPhoneParam param) throws WxErrorException {
+    throw new UnsupportedOperationException();
+  }
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/store/shop/API/channels-shop-order/api_privatenumbergetshopphone.html">获取小店手机号认证状态</a>.
+   *
+   * @param mobile 待查询的手机号
+   * @return 手机号认证状态及失败原因
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default PrivateNumberGetPhoneResponse getPrivatePhone(String mobile) throws WxErrorException {
     throw new UnsupportedOperationException();
   }
 }

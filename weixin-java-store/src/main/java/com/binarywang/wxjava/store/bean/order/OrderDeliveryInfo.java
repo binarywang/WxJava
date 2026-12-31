@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.order;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 物流信息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"addressInfo", "addressUnderReview", "ewaybillOrderCode", "rechargeInfo", "snInfo"})
 @NoArgsConstructor
 public class OrderDeliveryInfo implements Serializable {
 
@@ -55,5 +61,49 @@ public class OrderDeliveryInfo implements Serializable {
   /** 虚拟商品充值账户信息 */
   @JsonProperty("recharge_info")
   private RechargeInfo rechargeInfo;
+
+  /** 供货商代发标记 */
+  @JsonProperty("dropship_flag")
+  private Integer dropshipFlag;
+
+  /** 预计发货时间 */
+  @JsonProperty("predict_delivery_time")
+  private Long predictDeliveryTime;
+
+  /** 发货时效类型 */
+  @JsonProperty("delivery_time_type")
+  private Integer deliveryTimeType;
+
+  /** 同城发货标记，1：同城发货 */
+  @JsonProperty("intracity_delivery_flag")
+  private Integer intracityDeliveryFlag;
+
+  /** 物流履约方式，1：偏远中转 */
+  @JsonProperty("express_type")
+  private Integer expressType;
+
+  /** SN码标记，1：发货时需要传入SN码 */
+  @JsonProperty("sn_code_flag")
+  private Integer snCodeFlag;
+
+  /** SN码信息 */
+  @JsonProperty("sn_info")
+  private SnInfo snInfo;
+
+  /**
+   * SN码信息.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"snCode"})
+  @NoArgsConstructor
+  public static class SnInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /** SN码 */
+    @JsonProperty("sn_code")
+    private String snCode;
+  }
 
 }

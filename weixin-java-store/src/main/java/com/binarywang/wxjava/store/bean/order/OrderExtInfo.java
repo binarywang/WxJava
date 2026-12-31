@@ -1,8 +1,11 @@
 package com.binarywang.wxjava.store.bean.order;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -11,7 +14,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"customerNotes", "merchantNotes", "vipOrderSessionId"})
 @NoArgsConstructor
 public class OrderExtInfo implements Serializable {
 
@@ -51,4 +57,22 @@ public class OrderExtInfo implements Serializable {
    */
   @JsonProperty("order_scene")
   private Integer orderScene;
+
+  /**
+   * 会员权益 session_id
+   */
+  @JsonProperty("vip_order_session_id")
+  private String vipOrderSessionId;
+
+  /**
+   * 用于判断分佣单是否已生成【0：未生成 1:已生成】
+   */
+  @JsonProperty("commission_handling_progress")
+  private Integer commissionHandlingProgress;
+
+  /**
+   * 商家备注颜色
+   */
+  @JsonProperty("merchant_notes_tag_color")
+  private Integer merchantNotesTagColor;
 }

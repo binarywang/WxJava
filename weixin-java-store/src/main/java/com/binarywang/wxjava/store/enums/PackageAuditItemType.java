@@ -17,6 +17,12 @@ public enum PackageAuditItemType {
   UNBOXING_PIC("product_unboxing_pic_url", "商品开箱图片url"),
   /** 商品单个细节图片url */
   DETAIL_PIC("single_product_detail_pic_url", "商品单个细节图片url"),
+  /** 商品包装箱全景视频url */
+  BOX_PANORAMIC_VIDEO("product_packaging_box_panoramic_video_url", "商品包装箱全景视频url"),
+  /** 商品开箱全景视频url */
+  UNBOXING_PANORAMIC_VIDEO("product_unboxing_panoramic_video_url", "商品开箱全景视频url"),
+  /** 商品单个细节全景视频url */
+  DETAIL_PANORAMIC_VIDEO("single_product_detail_panoramic_video_url", "商品单个细节全景视频url"),
   ;
 
   public final String key;
