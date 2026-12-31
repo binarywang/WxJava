@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.fund;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 提现提交参数
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"amount", "remark", "bankMemo"})
 @NoArgsConstructor
 @AllArgsConstructor
 public class WithdrawSubmitParam implements Serializable {

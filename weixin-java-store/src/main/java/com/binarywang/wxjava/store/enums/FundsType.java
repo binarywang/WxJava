@@ -39,6 +39,28 @@ public enum FundsType {
     FAST_REFUND_REPLENISHMENT(15, "极速退款垫资回补"),
     /** 16 运费险 */
     FREIGHT_INSURANCE(16, "运费险"),
+    /** 17 预付运费退回 */
+    PREPAID_FREIGHT_REFUND(17, "预付运费退回"),
+    /** 19 平台优惠补贴 */
+    PLATFORM_DISCOUNT_SUBSIDY(19, "平台优惠补贴"),
+    /** 20 补交运费 */
+    SUPPLEMENT_FREIGHT(20, "补交运费"),
+    /** 21 国补发放 */
+    NATIONAL_SUBSIDY(21, "国补发放"),
+    /** 22 注销提现 */
+    CANCEL_WITHDRAW(22, "注销提现"),
+    /** 23 注销提现退票 */
+    CANCEL_WITHDRAW_FAIL(23, "注销提现退票"),
+    /** 25 平台赔付 */
+    PLATFORM_COMPENSATION(25, "平台赔付"),
+    /** 26 供应商分账 */
+    SUPPLIER_SHARE(26, "供应商分账"),
+    /** 27 带货佣金未开票补偿 */
+    COMMISSION_UNINVOICED_COMPENSATION(27, "带货佣金未开票补偿"),
+    /** 28 服务充值账户充值 */
+    SERVICE_ACCOUNT_RECHARGE(28, "服务充值账户充值"),
+    /** 29 保证金账户充值 */
+    DEPOSIT_ACCOUNT_RECHARGE(29, "保证金账户充值"),
     /** 99 分账 */
     SHARE(99, "分账"),
     ;

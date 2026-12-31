@@ -3,15 +3,22 @@ package com.binarywang.wxjava.store.bean.fund;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.io.Serializable;
 import java.util.List;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 资金流水
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
+ * @see <a href="https://developers.weixin.qq.com/doc/store/shop/API/funds/funds/api_getfundsflowdetail.html">获取资金流水详情</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"flowId", "amount", "balance", "relatedInfos", "remark"})
 @NoArgsConstructor
 public class FundsFlow implements Serializable {
 
@@ -23,6 +30,10 @@ public class FundsFlow implements Serializable {
   /** 资金类型,见 {@link com.binarywang.wxjava.store.enums.FundsType} */
   @JsonProperty("funds_type")
   private Integer fundsType;
+
+  /** 资金类型描述 */
+  @JsonProperty("funds_type_desc")
+  private String fundsTypeDesc;
 
   /** 流水类型, 1 收入，2 支出 */
   @JsonProperty("flow_type")

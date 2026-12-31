@@ -50,6 +50,7 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.http.SimplePostRequestExecutor;
 import me.chanjar.weixin.common.util.json.GsonHelper;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 微信小店 资金服务实现
@@ -69,64 +70,70 @@ public class WxStoreFundServiceImpl implements WxStoreFundService {
 
   @Override
   public BalanceInfoResponse getBalance() throws WxErrorException {
-    String resJson = shopService.post(GET_BALANCE_URL, "{}");
-    return ResponseUtils.decode(resJson, BalanceInfoResponse.class);
+    return shopService.postSensitive(GET_BALANCE_URL, "{}", BalanceInfoResponse.class);
   }
 
   @Override
   public AccountInfoResponse getBankAccount() throws WxErrorException {
-    String resJson = shopService.post(GET_BANK_ACCOUNT_URL, "{}");
-    return ResponseUtils.decode(resJson, AccountInfoResponse.class);
+    return shopService.postSensitive(GET_BANK_ACCOUNT_URL, "{}", AccountInfoResponse.class);
   }
 
   @Override
   public FundsFlowResponse getFundsFlowDetail(String flowId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("flow_id", String.valueOf(flowId)).toString();
-    String resJson = shopService.post(GET_BALANCE_FLOW_DETAIL_URL, reqJson);
-    return ResponseUtils.decode(resJson, FundsFlowResponse.class);
+    if (StringUtils.isBlank(flowId)) {
+      throw new IllegalArgumentException("flowId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("flow_id", flowId).toString();
+    return shopService.postSensitive(GET_BALANCE_FLOW_DETAIL_URL, reqJson, FundsFlowResponse.class);
   }
 
   @Override
   public FlowListResponse listFundsFlow(FundsListParam param) throws WxErrorException {
-    String resJson = shopService.post(GET_BALANCE_FLOW_LIST_URL, param);
-    return ResponseUtils.decode(resJson, FlowListResponse.class);
+    return shopService.postSensitive(GET_BALANCE_FLOW_LIST_URL, JsonUtils.encode(param), FlowListResponse.class);
   }
 
   @Override
   public WithdrawDetailResponse getWithdrawDetail(String withdrawId) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("withdraw_id", String.valueOf(withdrawId)).toString();
-    String resJson = shopService.post(GET_WITHDRAW_DETAIL_URL, reqJson);
-    return ResponseUtils.decode(resJson, WithdrawDetailResponse.class);
+    if (StringUtils.isBlank(withdrawId)) {
+      throw new IllegalArgumentException("withdrawId不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("withdraw_id", withdrawId).toString();
+    return shopService.postSensitive(GET_WITHDRAW_DETAIL_URL, reqJson, WithdrawDetailResponse.class);
   }
 
   @Override
   public WithdrawListResponse listWithdraw(Integer pageNum, Integer pageSize, Long startTime, Long endTime)
     throws WxErrorException {
     WithdrawListParam param = new WithdrawListParam(pageNum, pageSize, startTime, endTime);
-    String resJson = shopService.post(GET_WITHDRAW_LIST_URL, param);
-    return ResponseUtils.decode(resJson, WithdrawListResponse.class);
+    return shopService.postSensitive(GET_WITHDRAW_LIST_URL, JsonUtils.encode(param), WithdrawListResponse.class);
   }
 
   @Override
   public WxStoreBaseResponse setBankAccount(AccountInfo accountInfo) throws WxErrorException {
+    if (accountInfo == null) {
+      throw new IllegalArgumentException("accountInfo不能为空");
+    }
     AccountInfoParam param = new AccountInfoParam(accountInfo);
-    String resJson = shopService.post(SET_BANK_ACCOUNT_URL, param);
-    return ResponseUtils.decode(resJson, WxStoreBaseResponse.class);
+    return shopService.postSensitive(SET_BANK_ACCOUNT_URL, JsonUtils.encode(param), WxStoreBaseResponse.class);
   }
 
   @Override
   public WithdrawSubmitResponse submitWithdraw(Integer amount, String remark, String bankMemo)
     throws WxErrorException {
+    if (amount == null || amount <= 0) {
+      throw new IllegalArgumentException("amount必须大于0");
+    }
     WithdrawSubmitParam param = new WithdrawSubmitParam(amount, remark, bankMemo);
-    String resJson = shopService.post(WITHDRAW_URL, param);
-    return ResponseUtils.decode(resJson, WithdrawSubmitResponse.class);
+    return shopService.postSensitive(WITHDRAW_URL, JsonUtils.encode(param), WithdrawSubmitResponse.class);
   }
 
   @Override
   public BankInfoResponse getBankInfoByCardNo(String accountNumber) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("account_number", String.valueOf(accountNumber)).toString();
-    String resJson = shopService.post(GET_BANK_BY_NUM_URL, reqJson);
-    return ResponseUtils.decode(resJson, BankInfoResponse.class);
+    if (StringUtils.isBlank(accountNumber)) {
+      throw new IllegalArgumentException("accountNumber不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("account_number", accountNumber).toString();
+    return shopService.postSensitive(GET_BANK_BY_NUM_URL, reqJson, BankInfoResponse.class);
   }
 
   @Override
@@ -160,16 +167,20 @@ public class WxStoreFundServiceImpl implements WxStoreFundService {
 
   @Override
   public QrCodeResponse getQrCode(String qrcodeTicket) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", String.valueOf(qrcodeTicket)).toString();
-    String resJson = shopService.post(GET_QRCODE_URL, reqJson);
-    return ResponseUtils.decode(resJson, QrCodeResponse.class);
+    if (StringUtils.isBlank(qrcodeTicket)) {
+      throw new IllegalArgumentException("qrcodeTicket不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", qrcodeTicket).toString();
+    return shopService.postSensitive(GET_QRCODE_URL, reqJson, QrCodeResponse.class);
   }
 
   @Override
   public QrCheckResponse checkQrStatus(String qrcodeTicket) throws WxErrorException {
-    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", String.valueOf(qrcodeTicket)).toString();
-    String resJson = shopService.post(CHECK_QRCODE_URL, reqJson);
-    return ResponseUtils.decode(resJson, QrCheckResponse.class);
+    if (StringUtils.isBlank(qrcodeTicket)) {
+      throw new IllegalArgumentException("qrcodeTicket不能为空");
+    }
+    String reqJson = GsonHelper.buildJsonObject("qrcode_ticket", qrcodeTicket).toString();
+    return shopService.postSensitive(CHECK_QRCODE_URL, reqJson, QrCheckResponse.class);
   }
 
   @Override
