@@ -169,6 +169,11 @@ public class WxCpTpConsts {
      */
     public static final String CHANGE_SCHOOL_CONTACT_BATCH = "change_school_contact_batch";
 
+    /**
+     * 设备数据授权变更回调.
+     */
+    public static final String DEVICE_DATA_AUTH_CHANGE = "device_data_auth_change";
+
   }
 
   /**

@@ -570,6 +570,35 @@ public class WxCpTpXmlMessage implements Serializable {
   private List<SchoolContactChangeItem> schoolContactChangeList;
 
   /**
+   * 智慧硬件设备 SN.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("DeviceSn")
+  @WxXmlCData
+  private String deviceSn;
+
+  /**
+   * 考勤打卡原始数据回调列表.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("CheckInDataList")
+  private DeviceCheckInDataList deviceCheckInDataList;
+
+  /**
+   * 门禁通行原始数据回调列表.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("AccessDataList")
+  private DeviceAccessDataList deviceAccessDataList;
+
+  /**
+   * 体温检测原始数据回调列表.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("TemperatureDataList")
+  private DeviceTemperatureDataList deviceTemperatureDataList;
+
+  /**
    * The type Contact sync.
    */
   @Data
@@ -1028,6 +1057,130 @@ public class WxCpTpXmlMessage implements Serializable {
     @WxXmlAlias("NewId")
     @WxXmlCData
     private String newId;
+  }
+
+  /**
+   * 考勤打卡原始数据回调列表容器.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
+  @WxXmlAlias("CheckInDataList")
+  public static class DeviceCheckInDataList implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlImplicit(itemFieldName = "Item")
+    private List<DeviceCheckInDataItem> items;
+  }
+
+  /**
+   * 考勤打卡原始数据回调项.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "openUserId")
+  @WxXmlAlias("Item")
+  public static class DeviceCheckInDataItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("OpenUserId")
+    @WxXmlCData
+    private String openUserId;
+
+    @WxXmlAlias("UserType")
+    private Integer userType;
+
+    @WxXmlAlias("CheckinTime")
+    private Long checkinTime;
+  }
+
+  /**
+   * 门禁通行原始数据回调列表容器.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
+  @WxXmlAlias("AccessDataList")
+  public static class DeviceAccessDataList implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlImplicit(itemFieldName = "Item")
+    private List<DeviceAccessDataItem> items;
+  }
+
+  /**
+   * 门禁通行原始数据回调项.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "openUserId")
+  @WxXmlAlias("Item")
+  public static class DeviceAccessDataItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("OpenUserId")
+    @WxXmlCData
+    private String openUserId;
+
+    @WxXmlAlias("UserType")
+    private Integer userType;
+
+    @WxXmlAlias("TimeStamp")
+    private Long timeStamp;
+
+    @WxXmlAlias("PassType")
+    private Integer passType;
+
+    @WxXmlAlias("PassMethod")
+    private Integer passMethod;
+  }
+
+  /**
+   * 体温检测原始数据回调列表容器.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
+  @WxXmlAlias("TemperatureDataList")
+  public static class DeviceTemperatureDataList implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlImplicit(itemFieldName = "Item")
+    private List<DeviceTemperatureDataItem> items;
+  }
+
+  /**
+   * 体温检测原始数据回调项.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openUserId", "temperature"})
+  @WxXmlAlias("Item")
+  public static class DeviceTemperatureDataItem implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    @WxXmlAlias("OpenUserId")
+    @WxXmlCData
+    private String openUserId;
+
+    @WxXmlAlias("UserType")
+    private Integer userType;
+
+    @WxXmlAlias("TimeStamp")
+    private Long timeStamp;
+
+    @WxXmlAlias("Temperature")
+    @WxXmlCData
+    private String temperature;
+
+    @WxXmlAlias("Status")
+    private Integer status;
   }
 
 

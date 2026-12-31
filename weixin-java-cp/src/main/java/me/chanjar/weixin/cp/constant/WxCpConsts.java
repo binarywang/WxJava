@@ -248,6 +248,15 @@ public class WxCpConsts {
     /** <a href="https://developer.work.weixin.qq.com/document/path/97833">文档/收集表变更回调事件</a>。 */
     public static final String DOC_CHANGE = "doc_change";
 
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97214">考勤打卡原始数据回调</a>。 */
+    public static final String DEVICE_CHECKIN_DATA_REPORT = "device_checkin_data_report";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97215">门禁通行原始数据回调</a>。 */
+    public static final String DEVICE_ACCESSCONTROL_DATA_REPORT = "device_accesscontrol_data_report";
+
+    /** <a href="https://developer.work.weixin.qq.com/document/path/97216">体温检测原始数据回调</a>。 */
+    public static final String DEVICE_TEMPERATURE_DATA_REPORT = "device_temperature_data_report";
+
     /** <a href="https://developer.work.weixin.qq.com/document/path/100987">智能表格字段/记录变更回调事件</a>。 */
     public static final String SMART_SHEET_CHANGE = "smart_sheet_change";
 

@@ -68,6 +68,27 @@ public interface WxCpApiPathConsts {
   interface DeviceData {
     /** 获取门禁通行原始数据。 */
     String GET_ACCESS_CONTROL_DATA = "/cgi-bin/devicedata/get_accesscontrol_data";
+
+    /** 获取考勤打卡原始数据。 */
+    String GET_CHECKIN_DATA = "/cgi-bin/devicedata/get_checkin_data";
+
+    /** 获取温度检测原始数据。 */
+    String GET_TEMPERATURE_DATA = "/cgi-bin/devicedata/get_temperature_data";
+
+    /** 读取门禁通行规则。 */
+    String GET_ACCESS_CONTROL_RULE = "/cgi-bin/devicedata/get_accesscontrol_rule";
+
+    /** 写入门禁通行规则。 */
+    String ADD_ACCESS_CONTROL_RULE = "/cgi-bin/devicedata/add_accesscontrol_rule";
+
+    /** 修改门禁通行规则。 */
+    String MOD_ACCESS_CONTROL_RULE = "/cgi-bin/devicedata/mod_accesscontrol_rule";
+
+    /** 删除门禁通行规则。 */
+    String DEL_ACCESS_CONTROL_RULE = "/cgi-bin/devicedata/del_accesscontrol_rule";
+
+    /** 获取硬件授权结果。 */
+    String GET_AUTH_INFO = "/cgi-bin/devicedata/get_auth_info";
   }
 
   /**
