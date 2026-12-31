@@ -63,3 +63,9 @@ python3 scripts/ai-docs/bundle.py
 ```
 
 正式发布由 GitHub Release 的 published 事件触发，仅处理非预发布的 vX.Y.Z 标签。工作流先校验文档、运行测试，再核对标签、提交和 POM，最后上传 ZIP。仅推送 Git 标签或部署 Maven 不会触发附件上传。已存在的同名附件不会被自动覆盖。
+
+## 按启动模块选择模板
+
+`plan "小程序登录" --project /path/to/app --build service/pom.xml` 和 MCP 的 `plan_integration` 返回 `stack`。先核对构建工具、Java 版本及框架声明，再按 `steps[].template.javaPackage` 和 `testFramework` 设置模板的 `--java-package` 和 `--test-framework`。
+
+工具查看启动模块标准 Java 测试目录下每个文件开头的 32768 个字符，识别 JUnit Jupiter、TestNG 的测试注解导入，忽略注释。没有导入线索时参考测试 classpath。遇到混用、JUnit 4 或依赖与源码矛盾时查看 `stack.testReview`，手动确认测试引擎。源码线索不能证明测试已执行。

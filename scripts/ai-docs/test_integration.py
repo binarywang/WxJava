@@ -32,6 +32,31 @@ def fixture_classpath(folder):
 
 
 class IntegrationTests(unittest.TestCase):
+  def test_project_stack(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      for module in ("app", "other"):
+        folder = root / module / "src/test/java"
+        folder.mkdir(parents=True)
+        (root / module / "build.gradle.kts").write_text('dependencies { implementation("org.springframework.boot:spring-boot:3.4.0") }')
+        (folder / "Example.java").write_text("import org.testng.annotations.Test;")
+      test = root / "app/src/test/java/Example.java"
+      test.write_text("// import org.testng.annotations.Test;\nimport org.junit.jupiter.api.Test;")
+      def inspect():
+        return plan(ROOT, root, None, "小程序登录", {}, build="app/build.gradle.kts")
+      result = inspect()
+      self.assertEqual(result["stack"]["buildTool"], "gradle")
+      self.assertEqual(result["steps"][0]["template"]["testFramework"], "junit5")
+      self.assertIn("junit5", str(handoff(result)))
+      local = LocalSdk(fixture_classpath(root))
+      local.test_frameworks = {"testng"}
+      conflict = plan(ROOT, root, local, "小程序登录", {}, build="app/build.gradle.kts")
+      self.assertIn("testReview", conflict["stack"])
+      test.with_name("Other.java").write_text("import org.testng.annotations.Test;")
+      self.assertIn("testReview", inspect()["stack"])
+      test.unlink()
+      self.assertEqual(inspect()["stack"]["testFramework"], "testng")
+
   def test_decisions(self):
     docs = ROOT / "docs/ai"
     scenarios = {p.stem for p in (docs / "scenarios").glob("*.md")}

@@ -14,7 +14,7 @@ if __package__:
   from .guide import guide
   from .local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from .preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
-  from .reuse import include_subservices, inspect_java, targets
+  from .reuse import clean, include_subservices, inspect_java, targets
   from .reports import attach_reports
   from .routes import RouteChecks
   from .templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
@@ -32,7 +32,7 @@ else:
   from guide import guide
   from local_sdk import code_api_issue, mp_subscription_issue, phone_api_issue, sharing_query_issue
   from preflight import MP_SERVICES, MULTI_SOLON, NATIVE_MA, account_guide, adapt_notification, preflight, tenant_guide
-  from reuse import include_subservices, inspect_java, targets
+  from reuse import clean, include_subservices, inspect_java, targets
   from reports import attach_reports
   from routes import RouteChecks
   from templates import (NATIVE_TEMPLATES, PAY_CHECKOUT, TEMPLATE_FILES, available, encrypted_mp_config, encrypted_mp_service,
@@ -89,6 +89,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     evidence["flows"] = list(flow_references(root, scenarios, evidence["startupModule"]))
   applications = []
   evidence["templateFiles"] = {}
+  evidence["testImports"] = set()
   modules = {project / Path(b).parent for b in builds}
   selected_files = ((module, path) for module in selected for path in files(project / module, modules))
   for module, path in selected_files:
@@ -105,6 +106,16 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
         # Test resources can invalidate a run but cannot supply production configuration.
         evidence["reportInputs"].add(relative)
     if is_test:
+      if startup and parts[:3] == ("src", "test", "java") and path.suffix == ".java":
+        try:
+          with path.open(encoding="utf-8") as source:
+            imports = clean(source.read(32768))
+          for package, framework in (("org.junit.jupiter.api", "junit5"), ("org.testng.annotations", "testng"),
+                                     ("org.junit", "junit4")):
+            if re.search(r"\bimport\s+" + re.escape(package) + r"\.(?:Test|\*)\s*;", imports):
+              evidence["testImports"].add(framework)
+        except (OSError, UnicodeError):
+          evidence["testImports"].add("unknown")
       continue
     if config:
       role = "配置"
@@ -779,6 +790,22 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
             "checklist": ["核对构建文件、激活配置与候选组件，优先复用现有实现",
                           "按场景验收项补充 Mock 和失败路径测试，在实际模块编译并运行",
                           "获授权后在测试环境联调，核对回调和业务结果，日志脱敏"]}
+  if build:
+    detected = sorted(evidence.get("testImports", set()))
+    resolved_tests = sorted(local.test_frameworks) if local else []
+    stack = {"buildTool": "maven" if build.endswith("pom.xml") else "gradle",
+             "java": context.get("java"), "frameworks": context.get("frameworks", {}),
+             "testImports": detected, "testClasspath": resolved_tests}
+    choices = detected or resolved_tests
+    if (len(choices) == 1 and choices[0] in ("junit5", "testng")
+        and (not resolved_tests or choices[0] in resolved_tests)):
+      stack["testFramework"] = choices[0]
+      for step in steps:
+        if "template" in step:
+          step["template"]["testFramework"] = choices[0]
+    else:
+      stack["testReview"] = "请核对启动模块的测试源码与测试 classpath，再选择 junit5 或 testng"
+    result["stack"] = stack
   if "packageSelection" in evidence and any("template" in step for step in steps):
     result["packageSelection"] = evidence["packageSelection"]
   if reports_after_ms is not None:

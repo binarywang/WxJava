@@ -87,6 +87,10 @@ def handoff(result, *, env_checklist=False):
   scope = "配置仅列键名和示例变量名" if env_checklist else "配置仅列键名"
   lines = ["# WxJava 接入核对单", "", "## 依赖与配置", "",
            f"指南索引版本为 {version(result['indexVersion'])}。{scope}，按实际环境核对生效值。", ""]
+  if stack := result.get("stack"):
+    frameworks = ", ".join(stack["frameworks"]) or "待确认框架"
+    tests = stack.get("testFramework") or stack["testReview"]
+    lines.extend([f"启动模块使用 {stack['buildTool']}，Java {stack['java'] or '版本待确认'}，{frameworks}。测试建议为 {tests}。", ""])
   declared = result["project"].get("dependencies", [])
   for item in result["dependencies"]:
     artifact = item["artifact"]
