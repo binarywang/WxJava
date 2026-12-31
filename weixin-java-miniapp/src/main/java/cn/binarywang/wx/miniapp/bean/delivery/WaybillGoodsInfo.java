@@ -34,7 +34,9 @@ public class WaybillGoodsInfo implements Serializable {
   }
 
   @Data
-  public static class GoodsItem {
+  public static class GoodsItem implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     /**
      * 商品名称

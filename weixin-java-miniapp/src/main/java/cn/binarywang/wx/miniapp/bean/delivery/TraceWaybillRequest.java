@@ -6,8 +6,11 @@ import com.google.gson.annotations.SerializedName;
 import java.io.Serializable;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -18,7 +21,10 @@ import lombok.experimental.Accessors;
  * @author boris
  * @since 2022-04-01
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "senderPhone", "receiverPhone"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

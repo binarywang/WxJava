@@ -19,8 +19,12 @@ import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSession;
 import cn.binarywang.wx.miniapp.bean.kefu.WxMaKfSessionList;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfAccountRequest;
 import cn.binarywang.wx.miniapp.bean.kefu.request.WxMaKfSessionRequest;
+import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import lombok.RequiredArgsConstructor;
+import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import org.apache.commons.lang3.StringUtils;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Kefu.*;
 
@@ -37,6 +41,7 @@ public class WxMaKefuServiceImpl implements WxMaKefuService {
   private static final String KFACCOUNT_ADD_URL = "https://api.weixin.qq.com/customservice/kfaccount/add";
   private static final String KFACCOUNT_UPDATE_URL = "https://api.weixin.qq.com/customservice/kfaccount/update";
   private static final String KFACCOUNT_DEL_URL = "https://api.weixin.qq.com/customservice/kfaccount/del?kf_account=%s";
+  private static final String KFACCOUNT_DEL_POST_URL = "https://api.weixin.qq.com/customservice/kfaccount/del";
   private static final String KFSESSION_CREATE_URL = "https://api.weixin.qq.com/customservice/kfsession/create";
   private static final String KFSESSION_CLOSE_URL = "https://api.weixin.qq.com/customservice/kfsession/close";
   private static final String KFSESSION_GET_URL = "https://api.weixin.qq.com/customservice/kfsession/getsession?openid=%s";
@@ -46,61 +51,175 @@ public class WxMaKefuServiceImpl implements WxMaKefuService {
 
   @Override
   public WxMaKfList kfList() throws WxErrorException {
-    String responseContent = this.service.get(KFLIST_GET_URL, null);
-    return WxMaKfList.fromJson(responseContent);
+    return kfList(null);
+  }
+
+  @Override
+  public WxMaKfList kfList(String businessId) throws WxErrorException {
+    String query = StringUtils.isBlank(businessId)
+        ? null
+        : "business_id=" + SensitiveRequestUtils.encodeQueryValue(businessId);
+    try {
+      String responseContent = this.service.get(KFLIST_GET_URL, query);
+      checkErrcodeIfPresent(responseContent);
+      return WxMaKfList.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public boolean kfAccountAdd(WxMaKfAccountRequest request) throws WxErrorException {
-    String responseContent = this.service.post(KFACCOUNT_ADD_URL, request.toJson());
-    return responseContent != null;
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    WxMaKfAccountRequest copy = WxMaGsonBuilder.create().fromJson(request.toJson(), WxMaKfAccountRequest.class);
+    if (StringUtils.isBlank(copy.getNickname()) && StringUtils.isNotBlank(copy.getKfNick())) {
+      copy.setNickname(copy.getKfNick());
+    }
+    try {
+      String responseContent = this.service.post(KFACCOUNT_ADD_URL, copy.toJson());
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public boolean kfAccountUpdate(WxMaKfAccountRequest request) throws WxErrorException {
-    String responseContent = this.service.post(KFACCOUNT_UPDATE_URL, request.toJson());
-    return responseContent != null;
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    WxMaKfAccountRequest copy = WxMaGsonBuilder.create().fromJson(request.toJson(), WxMaKfAccountRequest.class);
+    if (StringUtils.isBlank(copy.getNickname()) && StringUtils.isNotBlank(copy.getKfNick())) {
+      copy.setNickname(copy.getKfNick());
+    }
+    try {
+      String responseContent = this.service.post(KFACCOUNT_UPDATE_URL, copy.toJson());
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public boolean kfAccountDel(String kfAccount) throws WxErrorException {
-    String url = String.format(KFACCOUNT_DEL_URL, kfAccount);
-    String responseContent = this.service.get(url, null);
-    return responseContent != null;
+    if (StringUtils.isBlank(kfAccount)) {
+      throw new WxErrorException("kfAccount cannot be blank");
+    }
+    String url = String.format(KFACCOUNT_DEL_URL, SensitiveRequestUtils.encodeQueryValue(kfAccount));
+    try {
+      String responseContent = this.service.get(url, null);
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  @Override
+  public boolean kfAccountDel(String kfAccount, String businessId) throws WxErrorException {
+    if (StringUtils.isBlank(kfAccount)) {
+      throw new WxErrorException("kfAccount cannot be blank");
+    }
+    JsonObject body = new JsonObject();
+    body.addProperty("kf_account", kfAccount);
+    if (StringUtils.isNotBlank(businessId)) {
+      body.addProperty("business_id", businessId);
+    }
+    try {
+      String responseContent = this.service.post(KFACCOUNT_DEL_POST_URL, body.toString());
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public boolean kfSessionCreate(String openid, String kfAccount) throws WxErrorException {
+    if (StringUtils.isAnyBlank(openid, kfAccount)) {
+      throw new WxErrorException("openid and kfAccount cannot be blank");
+    }
     WxMaKfSessionRequest request = WxMaKfSessionRequest.builder()
         .kfAccount(kfAccount)
         .openid(openid)
         .build();
-    String responseContent = this.service.post(KFSESSION_CREATE_URL, request.toJson());
-    return responseContent != null;
+    try {
+      String responseContent = this.service.post(KFSESSION_CREATE_URL, request.toJson());
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public boolean kfSessionClose(String openid, String kfAccount) throws WxErrorException {
+    if (StringUtils.isAnyBlank(openid, kfAccount)) {
+      throw new WxErrorException("openid and kfAccount cannot be blank");
+    }
     WxMaKfSessionRequest request = WxMaKfSessionRequest.builder()
         .kfAccount(kfAccount)
         .openid(openid)
         .build();
-    String responseContent = this.service.post(KFSESSION_CLOSE_URL, request.toJson());
-    return responseContent != null;
+    try {
+      String responseContent = this.service.post(KFSESSION_CLOSE_URL, request.toJson());
+      checkErrcodeIfPresent(responseContent);
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaKfSession kfSessionGet(String openid) throws WxErrorException {
-    String url = String.format(KFSESSION_GET_URL, openid);
-    String responseContent = this.service.get(url, null);
-    return WxMaKfSession.fromJson(responseContent);
+    if (StringUtils.isBlank(openid)) {
+      throw new WxErrorException("openid cannot be blank");
+    }
+    String url = String.format(KFSESSION_GET_URL, SensitiveRequestUtils.encodeQueryValue(openid));
+    try {
+      String responseContent = this.service.get(url, null);
+      checkErrcodeIfPresent(responseContent);
+      return WxMaKfSession.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaKfSessionList kfSessionList(String kfAccount) throws WxErrorException {
-    String url = String.format(KFSESSION_LIST_URL, kfAccount);
-    String responseContent = this.service.get(url, null);
-    return WxMaKfSessionList.fromJson(responseContent);
+    if (StringUtils.isBlank(kfAccount)) {
+      throw new WxErrorException("kfAccount cannot be blank");
+    }
+    String url = String.format(KFSESSION_LIST_URL, SensitiveRequestUtils.encodeQueryValue(kfAccount));
+    try {
+      String responseContent = this.service.get(url, null);
+      checkErrcodeIfPresent(responseContent);
+      return WxMaKfSessionList.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -159,5 +278,15 @@ public class WxMaKefuServiceImpl implements WxMaKefuService {
     body.addProperty("offset", offset);
     body.addProperty("count", count);
     return body;
+  }
+
+  private void checkErrcodeIfPresent(String responseContent) throws WxErrorException {
+    if (StringUtils.isBlank(responseContent)) {
+      return;
+    }
+    WxError error = WxError.fromJson(responseContent, WxType.MiniApp);
+    if (error.getErrorCode() != 0) {
+      throw new WxErrorException(error);
+    }
   }
 }

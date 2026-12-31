@@ -9,7 +9,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -18,7 +22,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"toUser", "text", "aiMsgContext"})
 public class WxMaKefuMessage implements Serializable {
   private static final long serialVersionUID = -9196732086954365246L;
 
@@ -42,6 +49,9 @@ public class WxMaKefuMessage implements Serializable {
 
   @SerializedName("aimsgcontext")
   private AiMsgContext aiMsgContext;
+
+  @SerializedName("businessid")
+  private String businessId;
 
   @Data
   @AllArgsConstructor

@@ -15,6 +15,7 @@ import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Msg.*;
@@ -28,25 +29,52 @@ public class WxMaMsgServiceImpl implements WxMaMsgService {
 
   @Override
   public boolean sendKefuMsg(WxMaKefuMessage message) throws WxErrorException {
-    String responseContent = this.service.post(KEFU_MESSAGE_SEND_URL, message.toJson());
-    return responseContent != null;
+    if (message == null) {
+      throw new WxErrorException("message cannot be null");
+    }
+    try {
+      String responseContent = this.service.post(KEFU_MESSAGE_SEND_URL, message.toJson());
+      return responseContent != null;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public void sendSubscribeMsg(WxMaSubscribeMessage subscribeMessage) throws WxErrorException {
-    String responseContent = this.service.post(SUBSCRIBE_MSG_SEND_URL, subscribeMessage.toJson());
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (subscribeMessage == null) {
+      throw new WxErrorException("subscribeMessage cannot be null");
+    }
+    try {
+      String responseContent = this.service.post(SUBSCRIBE_MSG_SEND_URL, subscribeMessage.toJson());
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
   @Override
   public void sendUniformMsg(WxMaUniformMessage uniformMessage) throws WxErrorException {
-    String responseContent = this.service.post(UNIFORM_MSG_SEND_URL, uniformMessage.toJson());
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (uniformMessage == null) {
+      throw new WxErrorException("uniformMessage cannot be null");
+    }
+    try {
+      String responseContent = this.service.post(UNIFORM_MSG_SEND_URL, uniformMessage.toJson());
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
@@ -58,7 +86,16 @@ public class WxMaMsgServiceImpl implements WxMaMsgService {
 
   @Override
   public void setUpdatableMsg(WxMaUpdatableMsg msg) throws WxErrorException {
-    this.service.post(UPDATABLE_MSG_SEND_URL, WxMaGsonBuilder.create().toJson(msg));
+    if (msg == null) {
+      throw new WxErrorException("msg cannot be null");
+    }
+    try {
+      this.service.post(UPDATABLE_MSG_SEND_URL, WxMaGsonBuilder.create().toJson(msg));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

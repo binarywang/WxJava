@@ -5,6 +5,7 @@ import cn.binarywang.wx.miniapp.api.WxMaImmediateDeliveryService;
 import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.delivery.*;
+import cn.binarywang.wx.miniapp.bean.delivery.base.WxMaDeliveryBaseRequest;
 import cn.binarywang.wx.miniapp.bean.delivery.base.WxMaDeliveryBaseResponse;
 import cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.InstantDelivery;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
@@ -65,8 +66,14 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public BindAccountResponse getBindAccount() throws WxErrorException {
-    return this.parse(this.wxMaService.post(InstantDelivery.GET_BIND_ACCOUNT, "{}"),
-      BindAccountResponse.class);
+    try {
+      return this.parse(this.wxMaService.post(InstantDelivery.GET_BIND_ACCOUNT, "{}"),
+        BindAccountResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -81,9 +88,35 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public AddOrderResponse addOrder(final AddOrderRequest request) throws WxErrorException {
-    request.getDeliverySign();
-    return this.parse(this.wxMaService.post(InstantDelivery.PlaceAnOrder.ADD_ORDER, request),
-      AddOrderResponse.class);
+    return executeSignedDeliveryPost(InstantDelivery.PlaceAnOrder.ADD_ORDER, request, AddOrderResponse.class);
+  }
+
+  @Override
+  public PreAddOrderResponse preAddOrder(final AddOrderRequest request) throws WxErrorException {
+    return executeSignedDeliveryPost(InstantDelivery.PlaceAnOrder.PRE_ADD_ORDER, request, PreAddOrderResponse.class);
+  }
+
+  @Override
+  public AddOrderResponse reOrder(final AddOrderRequest request) throws WxErrorException {
+    return executeSignedDeliveryPost(InstantDelivery.PlaceAnOrder.RE_ORDER, request, AddOrderResponse.class);
+  }
+
+  @Override
+  public AddTipResponse addTip(final AddTipRequest request) throws WxErrorException {
+    return executeSignedDeliveryPost(InstantDelivery.PlaceAnOrder.ADD_TIP, request, AddTipResponse.class);
+  }
+
+  @Override
+  public GetAllImmeDeliveryResponse getAllImmeDelivery() throws WxErrorException {
+    try {
+      return this.parse(
+        this.wxMaService.post(InstantDelivery.PlaceAnOrder.GET_ALL_IMME_DELIVERY, "{}"),
+        GetAllImmeDeliveryResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -99,9 +132,7 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public GetOrderResponse getOrder(final GetOrderRequest request) throws WxErrorException {
-    request.getDeliverySign();
-    return this.parse(this.wxMaService.post(InstantDelivery.GET_ORDER, request),
-      GetOrderResponse.class);
+    return executeSignedDeliveryPost(InstantDelivery.GET_ORDER, request, GetOrderResponse.class);
   }
 
   /**
@@ -116,9 +147,12 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public CancelOrderResponse cancelOrder(final CancelOrderRequest request) throws WxErrorException {
-    request.getDeliverySign();
-    return this.parse(this.wxMaService.post(InstantDelivery.Cancel.CANCEL_ORDER, request),
-      CancelOrderResponse.class);
+    return executeSignedDeliveryPost(InstantDelivery.Cancel.CANCEL_ORDER, request, CancelOrderResponse.class);
+  }
+
+  @Override
+  public CancelOrderResponse preCancelOrder(final CancelOrderRequest request) throws WxErrorException {
+    return executeSignedDeliveryPost(InstantDelivery.Cancel.PRE_CANCEL_ORDER, request, CancelOrderResponse.class);
   }
 
   /**
@@ -133,9 +167,7 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public AbnormalConfirmResponse abnormalConfirm(final AbnormalConfirmRequest request) throws WxErrorException {
-    request.getDeliverySign();
-    return this.parse(this.wxMaService.post(InstantDelivery.Cancel.ABNORMAL_CONFIRM, request),
-      AbnormalConfirmResponse.class);
+    return executeSignedDeliveryPost(InstantDelivery.Cancel.ABNORMAL_CONFIRM, request, AbnormalConfirmResponse.class);
   }
 
   /**
@@ -150,73 +182,147 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   @Override
   public MockUpdateOrderResponse mockUpdateOrder(final MockUpdateOrderRequest request) throws WxErrorException {
-    return this.parse(this.wxMaService.post(InstantDelivery.MOCK_UPDATE_ORDER, request),
-      MockUpdateOrderResponse.class);
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      return this.parse(this.wxMaService.post(InstantDelivery.MOCK_UPDATE_ORDER, request),
+        MockUpdateOrderResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public TraceWaybillResponse traceWaybill(
     TraceWaybillRequest request) throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.TRACE_WAYBILL_URL, request);
-    TraceWaybillResponse response = TraceWaybillResponse.fromJson(responseContent);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return response;
-
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.TRACE_WAYBILL_URL, request);
+      TraceWaybillResponse response = TraceWaybillResponse.fromJson(responseContent);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public QueryWaybillTraceResponse queryWaybillTrace(
     QueryWaybillTraceRequest request) throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.QUERY_WAYBILL_TRACE_URL, request);
-    QueryWaybillTraceResponse response = QueryWaybillTraceResponse.fromJson(responseContent);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return response;
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.QUERY_WAYBILL_TRACE_URL, request);
+      QueryWaybillTraceResponse response = QueryWaybillTraceResponse.fromJson(responseContent);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public FollowWaybillResponse followWaybill(
     FollowWaybillRequest request) throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.FOLLOW_WAYBILL_URL, request);
-    FollowWaybillResponse response = FollowWaybillResponse.fromJson(responseContent);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return response;
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.FOLLOW_WAYBILL_URL, request);
+      FollowWaybillResponse response = FollowWaybillResponse.fromJson(responseContent);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public QueryFollowTraceResponse queryFollowTrace(
     QueryFollowTraceRequest request) throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.QUERY_FOLLOW_TRACE_URL, request);
-    QueryFollowTraceResponse response = QueryFollowTraceResponse.fromJson(responseContent);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return response;
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.QUERY_FOLLOW_TRACE_URL, request);
+      QueryFollowTraceResponse response = QueryFollowTraceResponse.fromJson(responseContent);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public GetDeliveryListResponse getDeliveryList() throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.GET_DELIVERY_LIST_URL,"{}");
-    GetDeliveryListResponse response = GetDeliveryListResponse.fromJson(responseContent);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.GET_DELIVERY_LIST_URL, "{}");
+      GetDeliveryListResponse response = GetDeliveryListResponse.fromJson(responseContent);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
-    return response;
   }
 
   @Override
   public WxMaBaseResponse updateWaybillGoods(UpdateWaybillGoodsRequest request) throws WxErrorException {
-    String responseContent = this.wxMaService.post(InstantDelivery.UPDATE_WAYBILL_GOODS_URL,request);
-    WxMaBaseResponse response = WxMaGsonBuilder.create().fromJson(responseContent, WxMaBaseResponse.class);
-    if (response.getErrcode() == -1) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return response;
+    try {
+      String responseContent = this.wxMaService.post(InstantDelivery.UPDATE_WAYBILL_GOODS_URL, request);
+      WxMaBaseResponse response = WxMaGsonBuilder.create().fromJson(responseContent, WxMaBaseResponse.class);
+      if (response.getErrcode() != null && response.getErrcode() == -1) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return response;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
+  }
+
+  private <T extends WxMaDeliveryBaseResponse> T executeSignedDeliveryPost(
+    final String url, final WxMaDeliveryBaseRequest request, final Class<T> valueType) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      request.getDeliverySign();
+      return this.parse(this.wxMaService.post(url, request), valueType);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   /**
@@ -230,7 +336,7 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
    */
   private <T extends WxMaDeliveryBaseResponse> T parse(final String responseContent, final Class<T> valueType) throws WxErrorException {
     if (StringUtils.isBlank(responseContent)) {
-      throw new RuntimeException("the responseContent cannot be empty");
+      throw new WxErrorException("the responseContent cannot be empty");
     }
     // 解析成Json对象
     JsonObject jsonObject = GsonParser.parse(responseContent);
@@ -243,7 +349,11 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
     // 是否为运力方错误响应
     JsonElement delivery = jsonObject.get(SF_ERR_CODE);
     if (!ObjectUtils.isEmpty(delivery) && SUCCESS_CODE != delivery.getAsInt()) {
-      throw new WxErrorException(jsonObject.get(SF_ERR_MSG).getAsString());
+      JsonElement msgElement = jsonObject.get(SF_ERR_MSG);
+      String msg = msgElement != null && !msgElement.isJsonNull()
+        ? msgElement.getAsString()
+        : "delivery error: " + delivery.getAsInt();
+      throw new WxErrorException(msg);
     }
     // 解析成对应响应对象
     return WxMaDeliveryBaseResponse.fromJson(responseContent, valueType);
@@ -251,30 +361,45 @@ public class WxMaImmediateDeliveryServiceImpl implements WxMaImmediateDeliverySe
 
   @Override
   public WxMaBaseResponse updateFollowWaybillGoods(WxMaExpressUpdateFollowWaybillGoodsRequest request) throws WxErrorException {
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
     return WxMaExpressApi.post(this.wxMaService, UPDATE_FOLLOW_WAYBILL_GOODS_URL, request, WxMaBaseResponse.class);
   }
 
   @Override
   public OpenDeliveryResponse openDelivery() throws WxErrorException {
     return this.parse(
-        this.wxMaService.post(InstantDelivery.OPEN_DELIVERY, "{}"), OpenDeliveryResponse.class);
+      this.wxMaService.post(InstantDelivery.OPEN_DELIVERY, "{}"), OpenDeliveryResponse.class);
   }
 
   @Override
   public BindLocalAccountResponse bindLocalAccount(String deliveryId) throws WxErrorException {
+    if (StringUtils.isBlank(deliveryId)) {
+      throw new WxErrorException("deliveryId cannot be blank");
+    }
     JsonObject body = new JsonObject();
     body.addProperty("delivery_id", deliveryId);
     return this.parse(
-        this.wxMaService.post(InstantDelivery.BIND_LOCAL_ACCOUNT, body.toString()),
-        BindLocalAccountResponse.class);
+      this.wxMaService.post(InstantDelivery.BIND_LOCAL_ACCOUNT, body.toString()),
+      BindLocalAccountResponse.class);
   }
 
   @Override
   public RealMockUpdateOrderResponse realMockUpdateOrder(RealMockUpdateOrderRequest request)
       throws WxErrorException {
-    return this.parse(
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      return this.parse(
         this.wxMaService.post(InstantDelivery.REAL_MOCK_UPDATE_ORDER, request),
         RealMockUpdateOrderResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

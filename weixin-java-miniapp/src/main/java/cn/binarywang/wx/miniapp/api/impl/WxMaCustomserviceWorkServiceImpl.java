@@ -6,6 +6,8 @@ import cn.binarywang.wx.miniapp.bean.customservice.WxMaCustomserviceResult;
 import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 
 
@@ -29,23 +31,47 @@ public class WxMaCustomserviceWorkServiceImpl implements WxMaCustomserviceWorkSe
 
   @Override
   public WxMaCustomserviceResult getCustomservice() throws WxErrorException {
-    String responseContent = this.service.get(GET_CUSTOMSERVICE_URL, null);
-    return WxMaCustomserviceResult.fromJson(responseContent);
+    try {
+      String responseContent = this.service.get(GET_CUSTOMSERVICE_URL, null);
+      return WxMaCustomserviceResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaCustomserviceResult bindCustomservice(String corpid) throws WxErrorException {
+    if (StringUtils.isBlank(corpid)) {
+      throw new WxErrorException("corpid cannot be blank");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty(CORPID, corpid);
-    String response = this.service.post(BIND_CUSTOMSERVICE_URL, paramJson);
-    return WxMaCustomserviceResult.fromJson(response);
+    try {
+      String response = this.service.post(BIND_CUSTOMSERVICE_URL, paramJson);
+      return WxMaCustomserviceResult.fromJson(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaCustomserviceResult unbindCustomservice(String corpid) throws WxErrorException {
+    if (StringUtils.isBlank(corpid)) {
+      throw new WxErrorException("corpid cannot be blank");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty(CORPID, corpid);
-    String response = this.service.post(UNBIND_CUSTOMSERVICE_URL, paramJson);
-    return WxMaCustomserviceResult.fromJson(response);
+    try {
+      String response = this.service.post(UNBIND_CUSTOMSERVICE_URL, paramJson);
+      return WxMaCustomserviceResult.fromJson(response);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

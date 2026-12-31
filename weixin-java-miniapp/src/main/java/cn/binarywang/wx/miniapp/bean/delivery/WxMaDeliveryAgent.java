@@ -6,6 +6,7 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
@@ -18,6 +19,7 @@ import me.chanjar.weixin.common.util.xml.WxXmlCData;
 @Getter
 @Setter
 @EqualsAndHashCode
+@ToString(exclude = {"name", "phone"})
 @NoArgsConstructor
 @Accessors(chain = true)
 public class WxMaDeliveryAgent implements Serializable {

@@ -32,7 +32,7 @@ public interface WxMaKefuService {
   /**
    * <pre>
    * 获取客服基本信息
-   * 详情请见：<a href="https://developers.weixin.qq.com/miniprogram/dev/api-backend/open-api/customer-service/customerServiceMessage.getContactList.html">获取客服基本信息</a>
+   * 详情请见：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_getkflist.html">获取所有客服账号</a>
    * 接口url格式：https://api.weixin.qq.com/cgi-bin/customservice/getkflist?access_token=ACCESS_TOKEN
    * </pre>
    *
@@ -40,6 +40,18 @@ public interface WxMaKefuService {
    * @throws WxErrorException 异常
    */
   WxMaKfList kfList() throws WxErrorException;
+
+  /**
+   * 获取所有客服账号（支持按客服子商户 business_id 查询）.
+   *
+   * @param businessId 客服子商户的 business_id，普通小程序客服传 null
+   * @return 客服列表
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_getkflist.html">获取所有客服账号</a>
+   */
+  default WxMaKfList kfList(String businessId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 kfList(businessId)");
+  }
 
   /**
    * <pre>
@@ -79,6 +91,19 @@ public interface WxMaKefuService {
    * @throws WxErrorException 异常
    */
   boolean kfAccountDel(String kfAccount) throws WxErrorException;
+
+  /**
+   * 删除客服账号（POST JSON，支持按客服子商户 business_id 删除）.
+   *
+   * @param kfAccount 完整客服账号（格式：账号前缀@公众号微信号）
+   * @param businessId 客服子商户的 business_id，普通账号可传 null
+   * @return 是否成功
+   * @throws WxErrorException 微信接口调用失败时抛出
+   * @see <a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/kf-mgnt/kf-message/api_delkfaccount.html">删除客服账号</a>
+   */
+  default boolean kfAccountDel(String kfAccount, String businessId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 kfAccountDel(kfAccount, businessId)");
+  }
 
   /**
    * <pre>

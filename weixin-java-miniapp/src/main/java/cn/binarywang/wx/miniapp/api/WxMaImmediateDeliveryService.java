@@ -241,4 +241,73 @@ public interface WxMaImmediateDeliveryService {
       throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现未提供 updateDeliveryOrder");
   }
+
+  /**
+   * 获取已支持的配送公司列表.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_getallimmedelivery.html">获取已支持的配送公司列表</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/delivery/getall?access_token=ACCESS_TOKEN
+   *
+   * @return 已支持的配送公司列表响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default GetAllImmeDeliveryResponse getAllImmeDelivery() throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 getAllImmeDelivery");
+  }
+
+  /**
+   * 预下配送单接口.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_preaddorder.html">预下配送单</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/order/pre_add?access_token=ACCESS_TOKEN
+   *
+   * @param request 预下配送单请求参数
+   * @return 预估运费及配送公司接单信息响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default PreAddOrderResponse preAddOrder(AddOrderRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 preAddOrder");
+  }
+
+  /**
+   * 重新下单接口.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_reorder.html">重新下单</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/order/readd?access_token=ACCESS_TOKEN
+   *
+   * @param request 重新下单请求参数
+   * @return 响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AddOrderResponse reOrder(AddOrderRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 reOrder");
+  }
+
+  /**
+   * 添加小费接口.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_addtips.html">添加小费</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/order/addtips?access_token=ACCESS_TOKEN
+   *
+   * @param request 添加小费请求参数
+   * @return 响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default AddTipResponse addTip(AddTipRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 addTip");
+  }
+
+  /**
+   * 预取消配送单接口.
+   *
+   * <p>文档：<a href="https://developers.weixin.qq.com/miniprogram/dev/server/API/immediate-delivery/deliver-by-business/api_precancelorder.html">预取消配送单</a>
+   * <br>请求方式：POST https://api.weixin.qq.com/cgi-bin/express/local/business/order/precancel?access_token=ACCESS_TOKEN
+   *
+   * @param request 预取消配送单请求参数
+   * @return 预计扣除违约金及说明响应
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default CancelOrderResponse preCancelOrder(CancelOrderRequest request) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现未提供 preCancelOrder");
+  }
 }

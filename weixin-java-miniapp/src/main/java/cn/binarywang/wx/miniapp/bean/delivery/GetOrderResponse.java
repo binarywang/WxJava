@@ -2,8 +2,10 @@ package cn.binarywang.wx.miniapp.bean.delivery;
 
 import cn.binarywang.wx.miniapp.bean.delivery.base.WxMaDeliveryBaseResponse;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -16,9 +18,11 @@ import java.math.BigDecimal;
  * @version 1.0
  * created on  2021-10-14 10:49
  */
-@Data
+@Getter
+@Setter
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"riderName", "riderPhone", "riderLng", "riderLat"})
 public class GetOrderResponse extends WxMaDeliveryBaseResponse implements Serializable {
 
     private static final long serialVersionUID = 3773007367000633663L;

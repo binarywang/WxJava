@@ -10,6 +10,8 @@ import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.fs.FileUtils;
 import me.chanjar.weixin.common.util.http.BaseMediaDownloadRequestExecutor;
 import me.chanjar.weixin.common.util.http.RequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,6 +30,9 @@ public class WxMaMediaServiceImpl implements WxMaMediaService {
 
   @Override
   public WxMediaUploadResult uploadMedia(String mediaType, String fileType, InputStream inputStream) throws WxErrorException {
+    if (StringUtils.isAnyBlank(mediaType, fileType) || inputStream == null) {
+      throw new WxErrorException("mediaType, fileType and inputStream cannot be blank or null");
+    }
     File tmpFile = null;
     try {
       tmpFile = FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), fileType);
@@ -43,18 +48,24 @@ public class WxMaMediaServiceImpl implements WxMaMediaService {
 
   @Override
   public WxMediaUploadResult uploadMedia(String mediaType, File file) throws WxErrorException {
-//    return this.wxMaService.execute(MediaUploadRequestExecutor.create(this.wxMaService.getRequestHttp()), url, file);
-    String url = String.format(MEDIA_UPLOAD_URL, mediaType);
+    if (StringUtils.isBlank(mediaType) || file == null) {
+      throw new WxErrorException("mediaType and file cannot be blank or null");
+    }
+    String url = String.format(MEDIA_UPLOAD_URL, SensitiveRequestUtils.encodeQueryValue(mediaType));
     String result = wxMaService.upload(url, CommonUploadParam.fromFile("media", file));
     return WxMediaUploadResult.fromJson(result);
   }
 
   @Override
   public File getMedia(String mediaId) throws WxErrorException {
+    if (StringUtils.isBlank(mediaId)) {
+      throw new WxErrorException("mediaId cannot be blank");
+    }
     try {
       RequestExecutor<File, String> executor = BaseMediaDownloadRequestExecutor
         .create(this.wxMaService.getRequestHttp(), FileUtils.getTmpDir());
-      return this.wxMaService.execute(executor, MEDIA_GET_URL, "media_id=" + mediaId);
+      return this.wxMaService.execute(executor, MEDIA_GET_URL,
+        "media_id=" + SensitiveRequestUtils.encodeQueryValue(mediaId));
     } catch (IOException e) {
       throw new WxErrorException(WxError.builder().errorMsg(e.getMessage()).build(), e);
     }

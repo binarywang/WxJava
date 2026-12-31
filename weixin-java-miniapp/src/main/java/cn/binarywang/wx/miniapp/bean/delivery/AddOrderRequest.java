@@ -4,7 +4,10 @@ import cn.binarywang.wx.miniapp.bean.delivery.base.WxMaDeliveryBaseRequest;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -18,12 +21,23 @@ import java.util.List;
  * @version 1.0
  * created on  2021-10-14 10:49
  */
-@Data
+@Getter
+@Setter
 @Accessors(chain = true)
 @EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = {"sender", "receiver", "deliveryToken"})
 public class AddOrderRequest extends WxMaDeliveryBaseRequest implements Serializable {
 
     private static final long serialVersionUID = 3773007367000633663L;
+
+    /**
+     * 预下单接口返回的参数，配送公司可保证在一段时间内运费不变.
+     * <pre>
+     * 是否必填：是（重新下单或带预下单 token 时使用）
+     * </pre>
+     */
+    @SerializedName("delivery_token")
+    private String deliveryToken;
 
     /**
      * 子商户id，区分小程序内部多个子商户.
@@ -82,7 +96,10 @@ public class AddOrderRequest extends WxMaDeliveryBaseRequest implements Serializ
     /**
      * 发件人信息.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"name", "address", "addressDetail", "lng", "lat", "phone"})
     @Accessors(chain = true)
     public static class Sender implements Serializable {
 
@@ -165,7 +182,10 @@ public class AddOrderRequest extends WxMaDeliveryBaseRequest implements Serializ
     /**
      * 收件人信息.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"name", "address", "addressDetail", "lng", "lat", "phone"})
     @Accessors(chain = true)
     public static class Receiver implements Serializable {
 

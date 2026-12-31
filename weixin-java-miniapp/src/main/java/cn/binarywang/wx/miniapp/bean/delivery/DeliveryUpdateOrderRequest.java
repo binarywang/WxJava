@@ -5,6 +5,7 @@ import java.io.Serializable;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
@@ -15,6 +16,7 @@ import lombok.experimental.Accessors;
 @Getter
 @Setter
 @EqualsAndHashCode
+@ToString(exclude = {"wxToken", "agent"})
 @Accessors(chain = true)
 public class DeliveryUpdateOrderRequest implements Serializable {
   private static final long serialVersionUID = 1L;
@@ -67,6 +69,7 @@ public class DeliveryUpdateOrderRequest implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
+  @ToString(exclude = {"name", "phone"})
   @Accessors(chain = true)
   public static class Agent implements Serializable {
     private static final long serialVersionUID = 1L;

@@ -6,6 +6,7 @@ import cn.binarywang.wx.miniapp.bean.employee.WxMaSendEmployeeMsgRequest;
 import cn.binarywang.wx.miniapp.bean.employee.WxMaUnbindEmployeeRequest;
 import lombok.RequiredArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Employee.SEND_EMPLOYEE_MSG_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Employee.UNBIND_EMPLOYEE_URL;
@@ -23,11 +24,29 @@ public class WxMaEmployeeRelationServiceImpl implements WxMaEmployeeRelationServ
 
   @Override
   public void unbindEmployee(WxMaUnbindEmployeeRequest request) throws WxErrorException {
-    this.service.post(UNBIND_EMPLOYEE_URL, request.toJson());
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      this.service.post(UNBIND_EMPLOYEE_URL, request.toJson());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public void sendEmployeeMsg(WxMaSendEmployeeMsgRequest request) throws WxErrorException {
-    this.service.post(SEND_EMPLOYEE_MSG_URL, request.toJson());
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
+    }
+    try {
+      this.service.post(SEND_EMPLOYEE_MSG_URL, request.toJson());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

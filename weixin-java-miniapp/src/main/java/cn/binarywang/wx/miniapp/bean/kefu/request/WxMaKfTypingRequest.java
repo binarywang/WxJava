@@ -2,13 +2,19 @@ package cn.binarywang.wx.miniapp.bean.kefu.request;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
 /** 设置小程序客服输入状态的请求。 */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"touser"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor

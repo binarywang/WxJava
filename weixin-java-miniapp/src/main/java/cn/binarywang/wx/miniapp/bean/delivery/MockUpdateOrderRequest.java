@@ -55,4 +55,13 @@ public class MockUpdateOrderRequest implements Serializable {
     @SerializedName("order_status")
     private Integer orderStatus;
 
+    /**
+     * 附加信息.
+     * <pre>
+     * 是否必填：否
+     * </pre>
+     */
+    @SerializedName("action_msg")
+    private String actionMsg;
+
 }

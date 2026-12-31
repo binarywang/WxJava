@@ -3,8 +3,10 @@ package cn.binarywang.wx.miniapp.bean.delivery.base;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 import lombok.AccessLevel;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -18,7 +20,10 @@ import java.io.Serializable;
  * @version 1.0
  * created on  2021-10-14 10:36
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid", "deliverySign", "appSecret"})
 @Accessors(chain = true)
 public abstract class WxMaDeliveryBaseRequest implements Serializable {
 

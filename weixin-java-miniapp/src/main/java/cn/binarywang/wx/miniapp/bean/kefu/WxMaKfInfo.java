@@ -4,8 +4,11 @@ import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -14,7 +17,10 @@ import java.io.Serializable;
  *
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"kfWx", "inviteWx", "kfOpenid"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -68,6 +74,20 @@ public class WxMaKfInfo implements Serializable {
    */
   @SerializedName("invite_status")
   private String inviteStatus;
+
+  /**
+   * 客服openid.
+   */
+  @SerializedName("kf_openid")
+  private String kfOpenid;
+
+  /**
+   * 保留原有 8 参构造器以维持向后兼容.
+   */
+  public WxMaKfInfo(String kfAccount, String kfNick, String kfId, String kfHeadImgUrl,
+      String kfWx, String inviteWx, Long inviteExpireTime, String inviteStatus) {
+    this(kfAccount, kfNick, kfId, kfHeadImgUrl, kfWx, inviteWx, inviteExpireTime, inviteStatus, null);
+  }
 
   public static WxMaKfInfo fromJson(String json) {
     return WxMaGsonBuilder.create().fromJson(json, WxMaKfInfo.class);

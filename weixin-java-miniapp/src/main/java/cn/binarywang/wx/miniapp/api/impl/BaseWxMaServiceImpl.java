@@ -564,7 +564,17 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.endsWith("/wxa/getsnticket")
       || uri.contains("/wxa/business/group/")
       || uri.contains("/cv/ocr/")
-      || uri.contains("/cv/img/");
+      || uri.contains("/cv/img/")
+      || uri.contains("/cgi-bin/express/local/business/")
+      || uri.endsWith("/cgi-bin/customservice/getkflist")
+      || uri.contains("/cgi-bin/customservice/getkflist?")
+      || uri.contains("/cgi-bin/message/custom/send")
+      || uri.contains("/customservice/kfaccount/add")
+      || uri.contains("/customservice/kfaccount/update")
+      || uri.contains("/customservice/kfaccount/del")
+      || uri.contains("/customservice/kfsession/")
+      || uri.contains("/customservice/work/")
+      || uri.contains("/cgi-bin/message/wxopen/employeerelationmsg/send");
   }
 
   private <R, T> R executeInternal(
