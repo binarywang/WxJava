@@ -198,9 +198,11 @@ class ServerTests(unittest.IsolatedAsyncioTestCase):
                                                        "template": "all", "maven_sdk": "4.8.0"})
     self.assertTrue(rejected.isError)
     self.assertIn("OpenID", rejected.content[0].text)
+    advice = await self.call(session, "troubleshoot_error", product="miniapp", code="40029")
+    self.assertIn("手机号", advice["action"])
     listing = await session.list_tools()
     self.assertEqual({tool.name for tool in listing.tools}, {
-      "search_capability", "search_api", "get_method", "get_bean", "get_example",
+      "troubleshoot_error", "search_capability", "search_api", "get_method", "get_bean", "get_example",
       "get_configuration", "compare_versions", "diagnose_project", "guide_integration",
       "resolve_project_dependencies", "inspect_local_sdk", "check_method_available",
       "find_compatible_api", "check_configuration_keys", "preflight_scenario", "plan_integration"})

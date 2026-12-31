@@ -19,7 +19,7 @@ if __package__:
   from .preflight import account_guide, preflight, tenant_guide
   from .plan import plan
   from .templates import compose
-  from .wxjava import ROOT, search
+  from .wxjava import ROOT, search, troubleshoot
 else:
   from api_index import Index, resolve
   from doctor import diagnose
@@ -30,7 +30,7 @@ else:
   from preflight import account_guide, preflight, tenant_guide
   from plan import plan
   from templates import compose
-  from wxjava import ROOT, search
+  from wxjava import ROOT, search, troubleshoot
 
 
 def window(items, offset, limit):
@@ -48,6 +48,11 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
   configurations = dict(zip(sections[1::2], sections[2::2]))
   server = FastMCP("WxJava", log_level="WARNING", instructions="本地只读 WxJava SDK 索引。先查业务场景，再按实际依赖版本核对接口。")
   hints = ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=False)
+
+  @server.tool(annotations=hints)
+  def troubleshoot_error(product: str, code: str) -> dict:
+    """按 miniapp、mp、cp 或 channel 和五位错误码查询排查步骤，不传原始日志。"""
+    return troubleshoot(product, code)
 
   @server.tool(annotations=hints)
   def search_capability(query: str) -> dict:

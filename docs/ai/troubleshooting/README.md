@@ -15,3 +15,9 @@
 [核对版本](../compatibility.md) · [离线复现业务分支](../examples/README.md) · [排障 Skill](../../../skills/wxjava-troubleshooter/SKILL.md)
 
 历史修复和 Issue 用于定位相关代码。核对用户实际版本是否包含该实现后，再决定是否调整配置或升级。
+
+## 按产品查询错误码
+
+在源码或文档包根目录运行 `python3 -B scripts/ai-docs/wxjava.py troubleshoot miniapp 40029`。连接 MCP 后调用 `troubleshoot_error`，参数为 `{"product":"miniapp","code":"40029"}`。只传产品和五位错误码，勿传原始异常或请求。
+
+支持小程序 `miniapp`、公众号 `mp`、企业微信 `cp` 和视频号 `channel` 的部分常见错误码，依据公共模块对应产品的错误枚举。按 `action` 先核对调用阶段，再阅读 `guide`。返回 `unknown` 时请核对具体接口的错误定义，不要借用其他产品的解释。

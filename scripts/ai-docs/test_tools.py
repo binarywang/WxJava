@@ -21,6 +21,21 @@ from wxjava import ROOT, manage, search
 
 
 class GuideToolsTest(unittest.TestCase):
+  def test_error_guides_match_sdk(self):
+    from wxjava import ERROR_GUIDES, PRODUCT_ERRORS, troubleshoot
+    folder = ROOT / "weixin-java-common/src/main/java/me/chanjar/weixin/common/error"
+    for product, prefix in (("miniapp", "Ma"), ("mp", "Mp"), ("cp", "Cp"), ("channel", "Channel")):
+      source = (folder / f"Wx{prefix}ErrorMsgEnum.java").read_text()
+      for code in set(ERROR_GUIDES) | {key[1] for key in PRODUCT_ERRORS}:
+        result = troubleshoot(product, code)
+        self.assertTrue((ROOT / result["guide"]).is_file())
+        if result["status"] == "matched":
+          self.assertIn("CODE_" + code + "(", source)
+    self.assertIn("CorpID", troubleshoot("cp", "40013")["action"])
+    self.assertEqual(troubleshoot("cp", "40163")["status"], "unknown")
+    with self.assertRaises(ValueError):
+      troubleshoot("mp", "40029?secret=PRIVATE")
+
   def test_quickstart_topics_follow_linked_scenarios(self):
     page = (ROOT / "docs/ai/quickstart.md").read_text()
     rows = re.findall(r"^\| (.+scenarios/.+) \| ([^。|]+)。", page, re.M)

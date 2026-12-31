@@ -1130,6 +1130,37 @@ def manage(action, dest, root=ROOT):
   return list(changes)
 
 
+ERROR_GUIDES = {
+  "40001": ("miniapp mp channel", "access-token", "核对令牌所属账号和 AppSecret 的配置来源，检查刷新记录"),
+  "40013": ("miniapp mp channel", "multi-account", "检查 AppID 的大小写、空白字符和账号绑定关系"),
+  "40014": ("mp cp", "access-token", "检查令牌是否有效，确认缓存按账号隔离"),
+  "40029": ("mp cp", "callback", "核对 OAuth 授权应用和回调，重新授权获得新 code"),
+  "40163": ("mp", "callback", "授权码已使用，排查重复回调和重复兑换，重新发起授权"),
+  "42001": ("miniapp mp cp channel", "access-token", "令牌已过期，检查刷新时机、多节点共享存储和并发刷新"),
+  "45009": ("miniapp mp cp channel", "README", "检查接口频率和配额，暂停密集重试并按实际限额削峰"),
+  "48001": ("miniapp mp channel", "README", "核对账号具备的接口权限和授权范围"),
+}
+PRODUCT_ERRORS = {
+  ("miniapp", "40029"): ("miniapp-login", "检查登录 code 是否来自当前小程序，避免混用手机号授权码并重新登录"),
+  ("cp", "40001"): ("multi-account", "检查企业应用使用的 secret 来源，核对应用类型"),
+  ("cp", "40013"): ("multi-account", "检查 CorpID 与当前企业是否一致"),
+}
+
+
+def troubleshoot(product, code):
+  """Route a bare error code without collecting or returning raw API logs."""
+  if product not in ("miniapp", "mp", "cp", "channel") or not re.fullmatch("[0-9]{5}", code):
+    raise ValueError("请指定 miniapp、mp、cp 或 channel，仅传五位错误码，不要提供日志")
+  products, page, action = ERROR_GUIDES.get(code, ("", "", ""))
+  if (product, code) in PRODUCT_ERRORS:
+    page, action = PRODUCT_ERRORS[product, code]
+  elif product not in products.split():
+    return {"status": "unknown", "guide": "docs/ai/troubleshooting/README.md",
+            "action": "请按产品和接口核对错误定义，保留脱敏错误码和调用阶段"}
+  return {"status": "matched", "product": product, "code": code, "action": action,
+          "guide": "docs/ai/troubleshooting/" + page + ".md"}
+
+
 async def check_mcp_connection(server, topic="小程序登录"):
   """Exercise the generated stdio command with a local guide lookup."""
   import asyncio
@@ -1193,6 +1224,9 @@ def mcp_config(output_format, project, check=False, topic="小程序登录"):
 def main():
   parser = argparse.ArgumentParser()
   actions = parser.add_subparsers(required=True, dest="action")
+  errors = actions.add_parser("troubleshoot", help="按产品和错误码排查问题")
+  errors.add_argument("product")
+  errors.add_argument("code")
   config = actions.add_parser("mcp-config", help="检查本地 MCP 服务并输出客户端配置")
   config.add_argument("--format", choices=("json", "codex"), default="json")
   config.add_argument("--check", nargs="?", const="小程序登录", metavar="需求",
@@ -1259,6 +1293,12 @@ def main():
     scope.add_argument("--user", action="store_true")
     scope.add_argument("--dest", type=Path)
   args = parser.parse_args()
+  if args.action == "troubleshoot":
+    try:
+      print(json.dumps(troubleshoot(args.product, args.code), ensure_ascii=False, indent=2))
+    except ValueError as error:
+      parser.error(str(error))
+    return
   if args.action == "mcp-config":
     try:
       if args.check is not None and not args.check.strip():
