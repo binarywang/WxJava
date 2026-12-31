@@ -50,4 +50,13 @@ public class QueryUrlLinkRequest implements Serializable {
   @SerializedName("query_type")
   private Integer queryType;
 
+  /**
+   * 保留单参数构造器以确保向后兼容.
+   *
+   * @param urlLink 小程序 url_link
+   */
+  public QueryUrlLinkRequest(String urlLink) {
+    this(urlLink, null);
+  }
+
 }

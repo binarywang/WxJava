@@ -10,6 +10,7 @@ import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -39,6 +40,9 @@ public class WxMaInternetServiceImpl implements WxMaInternetService {
 
   @Override
   public WxMaInternetResponse getUserEncryptKey(String openid, String signature, String sigMethod) throws WxErrorException {
+    if (StringUtils.isBlank(openid) || StringUtils.isBlank(signature) || StringUtils.isBlank(sigMethod)) {
+      throw new WxErrorException("openid、signature和sigMethod不能为空");
+    }
     String url = WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY
       + "?openid=" + SensitiveRequestUtils.encodeQueryValue(openid)
       + "&signature=" + SensitiveRequestUtils.encodeQueryValue(signature)
@@ -48,6 +52,9 @@ public class WxMaInternetServiceImpl implements WxMaInternetService {
 
   @Override
   public WxMaInternetResponse getUserEncryptKey(String openid, String sessionKey) throws WxErrorException {
+    if (StringUtils.isBlank(openid) || StringUtils.isBlank(sessionKey)) {
+      throw new WxErrorException("openid和sessionKey不能为空");
+    }
     String signature;
     try {
       signature = sha256("", sessionKey);

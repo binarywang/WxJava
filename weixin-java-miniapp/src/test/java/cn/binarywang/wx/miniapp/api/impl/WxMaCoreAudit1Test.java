@@ -35,7 +35,12 @@ import cn.binarywang.wx.miniapp.bean.urllink.request.QueryUrlLinkRequest;
 import cn.binarywang.wx.miniapp.bean.urllink.response.QueryUrlLinkResponse;
 import cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants;
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.Collections;
+import java.util.Map;
 import me.chanjar.weixin.common.error.WxErrorException;
 import org.mockito.ArgumentCaptor;
 import org.testng.annotations.Test;
@@ -91,6 +96,19 @@ public class WxMaCoreAudit1Test {
     assertFalse(keyInfo.toString().contains("aes_secret_key_01"));
     assertFalse(keyInfo.toString().contains("iv_secret_01"));
 
+    // 双参 sessionKey 重载 + 空参校验 + 异常脱敏
+    WxMaInternetResponse sessionKeyResp = internetService.getUserEncryptKey("open+id/2", "raw_session_key==");
+    assertEquals(sessionKeyResp.getKeyInfoList().get(0).getVersion(), Integer.valueOf(10));
+    expectThrows(WxErrorException.class, () -> internetService.getUserEncryptKey("", "sig", "hmac_sha256"));
+    expectThrows(WxErrorException.class, () -> internetService.getUserEncryptKey("open", null));
+
+    when(maService.post(anyString(), eq("")))
+      .thenThrow(new WxErrorException("请求异常 access_token=secret_tok_enc&openid=oEncSecret"));
+    WxErrorException encErr = expectThrows(WxErrorException.class,
+      () -> internetService.getUserEncryptKey("oEncSecret", "sig", "hmac_sha256"));
+    assertFalse(encErr.getMessage().contains("secret_tok_enc"));
+    assertFalse(encErr.getMessage().contains("oEncSecret"));
+
     when(maService.post(eq(WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL), anyString()))
       .thenReturn("{\"errcode\":0,\"phone_info\":{\"phoneNumber\":\"13800138000\",\"purePhoneNumber\":\"13800138000\",\"countryCode\":\"86\"}}");
     WxMaUserServiceImpl userService = new WxMaUserServiceImpl(maService);
@@ -100,7 +118,7 @@ public class WxMaCoreAudit1Test {
   }
 
   @Test
-  public void testQueryUrlLinkNewFieldsAndSanitization() throws WxErrorException {
+  public void testQueryUrlLinkNewFieldsAndSanitization() throws Exception {
     WxMaService maService = mock(WxMaService.class);
     when(maService.post(eq(WxMaApiUrlConstants.Link.QUERY_URLLINK_URL), any(QueryUrlLinkRequest.class)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"visit_openid\":\"oVisitSecret\","
@@ -116,6 +134,47 @@ public class WxMaCoreAudit1Test {
     assertEquals(resp.getQuotaInfo().getRemainVisitQuota(), Long.valueOf(99999L));
     assertEquals(resp.getUrlLinkInfo().getCloudBase().getEnv(), "prod-env");
     assertFalse(resp.toString().contains("oVisitSecret"));
+
+    // Java 原生序列化往返验证 CloudBase 与 QueryUrlLinkResponse 可序列化
+    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+    try (ObjectOutputStream oos = new ObjectOutputStream(baos)) {
+      oos.writeObject(resp);
+    }
+    QueryUrlLinkResponse deserialized;
+    try (ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(baos.toByteArray()))) {
+      deserialized = (QueryUrlLinkResponse) ois.readObject();
+    }
+    assertEquals(deserialized.getUrlLinkInfo().getCloudBase().getEnv(), "prod-env");
+    assertEquals(deserialized.getQuotaInfo().getRemainVisitQuota(), Long.valueOf(99999L));
+
+    // 旧全参构造器兼容性回归
+    QueryUrlLinkRequest legacyReq = new QueryUrlLinkRequest("https://wxaurl.cn/legacy");
+    assertEquals(legacyReq.getUrlLink(), "https://wxaurl.cn/legacy");
+    QueryUrlLinkResponse.UrlLinkInfo legacyInfo = new QueryUrlLinkResponse.UrlLinkInfo(
+      "wx_legacy", "pages/legacy", "x=1", 100L, 200L, "release");
+    QueryUrlLinkResponse legacyResp = new QueryUrlLinkResponse("oLegacy", legacyInfo);
+    assertEquals(legacyResp.getVisitOpenid(), "oLegacy");
+    assertEquals(legacyResp.getUrlLinkInfo().getAppid(), "wx_legacy");
+  }
+
+  @Test
+  public void testBaseServiceSensitiveRequestPaths() {
+    BaseWxMaServiceImpl<?, ?> baseService = new WxMaServiceHttpClientImpl();
+    assertTrue(baseService.isSensitiveRequest(WxMaService.GET_PAID_UNION_ID_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaService.GET_PAID_UNION_ID_URL + "?openid=o1"));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Internet.GET_USER_ENCRYPT_KEY + "?openid=o1"));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.User.GET_PHONE_NUMBER_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Express.ADD_ORDER_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Express.GET_ORDER_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Express.GET_PATH_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.SecCheck.MSG_SEC_CHECK_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.SecCheck.MEDIA_CHECK_ASYNC_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Subscribe.SERVICE_NOTIFY_SET_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Subscribe.SERVICE_NOTIFY_SET_EXT_URL));
+    assertTrue(baseService.isSensitiveRequest(WxMaApiUrlConstants.Subscribe.SERVICE_NOTIFY_GET_URL));
+    assertFalse(baseService.isSensitiveRequest(null));
+    assertFalse(baseService.isSensitiveRequest(WxMaApiUrlConstants.Qrcode.CREATE_QRCODE_URL));
   }
 
   @Test
@@ -190,10 +249,26 @@ public class WxMaCoreAudit1Test {
 
     WxMaExpressOrderInfoResult orderResult = WxMaExpressOrderInfoResult.fromJson(
       "{\"errcode\":0,\"order_id\":\"ord_exp_002\",\"delivery_id\":\"SF\","
-        + "\"waybill_id\":\"wb_exp_002\",\"print_html\":\"PGh0bWw+\",\"order_status\":0}");
+        + "\"waybill_id\":\"wb_exp_002\",\"print_html\":\"PGh0bWw+\",\"order_status\":0,"
+        + "\"waybill_data\":[{\"key\":\"secret_k\",\"value\":\"secret_v\"}]}");
     assertEquals(orderResult.getDeliveryId(), "SF");
-    assertFalse(orderResult.toString().contains("ord_exp_002"));
-    assertFalse(orderResult.toString().contains("PGh0bWw+"));
+    String orderResultStr = orderResult.toString();
+    assertFalse(orderResultStr.contains("ord_exp_002"));
+    assertFalse(orderResultStr.contains("wb_exp_002"));
+    assertFalse(orderResultStr.contains("PGh0bWw+"));
+    assertFalse(orderResultStr.contains("secret_v"));
+
+    // 旧全参构造器兼容性回归（物流）
+    WxMaExpressGetOrderRequest legacyGetOrder = new WxMaExpressGetOrderRequest(
+      "ord_leg", "o_leg", "YTO", "wb_leg");
+    assertEquals(legacyGetOrder.getWaybillId(), "wb_leg");
+    WxMaExpressOrderInfoResult legacyOrderRes = new WxMaExpressOrderInfoResult(
+      "ord_leg", "wb_leg", "html", Collections.<Map<String, String>>emptyList(), 0);
+    assertEquals(legacyOrderRes.getOrderStatus(), Integer.valueOf(0));
+    WxMaExpressAddOrderRequest legacyAddOrder = new WxMaExpressAddOrderRequest(
+      0, "wx1", "ord_leg", "o_leg", "YTO", "biz_leg", "remark", 1, 100L,
+      null, null, null, null, null, null);
+    assertEquals(legacyAddOrder.getOrderId(), "ord_leg");
 
     WxMaExpressBindAccountRequest bindReq = WxMaExpressBindAccountRequest.builder()
       .type("bind").bizId("biz_secret").deliveryId("EMS").password("pwd_secret").remarkContent("电话:13800009999").build();

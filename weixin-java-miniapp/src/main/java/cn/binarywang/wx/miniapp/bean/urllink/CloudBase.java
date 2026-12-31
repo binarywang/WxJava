@@ -1,6 +1,7 @@
 package cn.binarywang.wx.miniapp.bean.urllink;
 
 import com.google.gson.annotations.SerializedName;
+import java.io.Serializable;
 import lombok.Builder;
 import lombok.Data;
 
@@ -13,7 +14,9 @@ import lombok.Data;
  */
 @Data
 @Builder
-public class CloudBase {
+public class CloudBase implements Serializable {
+
+  private static final long serialVersionUID = 1L;
 
   /**
    * 云开发环境

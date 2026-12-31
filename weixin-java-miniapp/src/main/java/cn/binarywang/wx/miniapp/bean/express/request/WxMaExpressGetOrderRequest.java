@@ -72,6 +72,13 @@ public class WxMaExpressGetOrderRequest implements Serializable {
   @SerializedName("print_type")
   private Integer printType;
 
+  /**
+   * 保留4参数构造器以确保向后兼容.
+   */
+  public WxMaExpressGetOrderRequest(String orderId, String openid, String deliveryId, String waybillId) {
+    this(orderId, openid, deliveryId, waybillId, null);
+  }
+
   public String toJson() {
     return WxMaGsonBuilder.create().toJson(this);
   }

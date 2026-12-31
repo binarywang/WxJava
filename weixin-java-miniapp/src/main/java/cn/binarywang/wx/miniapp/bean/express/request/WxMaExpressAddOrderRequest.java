@@ -182,6 +182,16 @@ public class WxMaExpressAddOrderRequest implements Serializable {
    */
   private WxMaExpressDelivery.ServiceType service;
 
+  /**
+   * 保留15参数构造器以确保向后兼容.
+   */
+  public WxMaExpressAddOrderRequest(Integer addSource, String wxAppid, String orderId, String openid,
+      String deliveryId, String bizId, String customRemark, Integer tagid, Long expectTime,
+      WxMaExpressOrderPerson sender, WxMaExpressOrderPerson receiver, WxMaExpressOrderCargo cargo,
+      WxMaExpressOrderShop shop, WxMaExpressOrderInsured insured, WxMaExpressDelivery.ServiceType service) {
+    this(addSource, wxAppid, orderId, openid, deliveryId, bizId, customRemark, tagid, expectTime,
+      null, sender, receiver, cargo, shop, insured, service);
+  }
 
   public String toJson() {
     return WxMaGsonBuilder.create().toJson(this);

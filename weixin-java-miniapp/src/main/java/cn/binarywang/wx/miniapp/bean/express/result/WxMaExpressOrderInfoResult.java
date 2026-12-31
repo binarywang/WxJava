@@ -70,6 +70,14 @@ public class WxMaExpressOrderInfoResult extends WxMaExpressInfoResult implements
   @SerializedName("order_status")
   private Integer orderStatus;
 
+  /**
+   * 保留5参数构造器以确保向后兼容.
+   */
+  public WxMaExpressOrderInfoResult(String orderId, String waybillId, String printHtml,
+      List<Map<String, String>> waybillData, Integer orderStatus) {
+    this(orderId, null, waybillId, printHtml, waybillData, orderStatus);
+  }
+
   public static WxMaExpressOrderInfoResult fromJson(String json) {
     return WxMaGsonBuilder.create().fromJson(json, WxMaExpressOrderInfoResult.class);
   }

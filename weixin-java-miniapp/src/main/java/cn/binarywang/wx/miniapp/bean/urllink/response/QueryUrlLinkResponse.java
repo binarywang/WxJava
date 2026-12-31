@@ -52,6 +52,16 @@ public class QueryUrlLinkResponse extends WxMaBaseResponse implements Serializab
   @SerializedName("quota_info")
   private QuotaInfo quotaInfo;
 
+  /**
+   * 保留双参数构造器以确保向后兼容.
+   *
+   * @param visitOpenid 访问Link的用户openid
+   * @param urlLinkInfo url_link 配置
+   */
+  public QueryUrlLinkResponse(String visitOpenid, UrlLinkInfo urlLinkInfo) {
+    this(visitOpenid, urlLinkInfo, null);
+  }
+
   @Getter
   @Setter
   @EqualsAndHashCode
@@ -101,6 +111,13 @@ public class QueryUrlLinkResponse extends WxMaBaseResponse implements Serializab
      */
     @SerializedName("cloud_base")
     private CloudBase cloudBase;
+
+    /**
+     * 保留6参数构造器以确保向后兼容.
+     */
+    public UrlLinkInfo(String appid, String path, String query, Long createTime, Long expireTime, String envVersion) {
+      this(appid, path, query, createTime, expireTime, envVersion, null);
+    }
   }
 
   /**

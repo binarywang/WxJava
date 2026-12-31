@@ -462,7 +462,27 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
 
   /** 判断请求是否包含不应写入日志的业务数据，子类可补充专属接口。 */
   protected boolean isSensitiveRequest(String uri) {
+    if (uri == null) {
+      return false;
+    }
     return JSCODE_TO_SESSION_URL.equals(uri) || uri.contains("/wxa/resetusersessionkey?")
+      || uri.endsWith("/wxa/getpaidunionid")
+      || uri.contains("/wxa/getpaidunionid?")
+      || uri.endsWith("/wxa/business/getuserencryptkey")
+      || uri.contains("/wxa/business/getuserencryptkey?")
+      || uri.endsWith("/wxa/business/getuserphonenumber")
+      || uri.contains("/wxa/business/getuserphonenumber?")
+      || uri.contains("/cgi-bin/express/business/")
+      || uri.endsWith("/wxa/msg_sec_check")
+      || uri.contains("/wxa/msg_sec_check?")
+      || uri.endsWith("/wxa/media_check_async")
+      || uri.contains("/wxa/media_check_async?")
+      || uri.endsWith("/wxa/set_user_notify")
+      || uri.contains("/wxa/set_user_notify?")
+      || uri.endsWith("/wxa/set_user_notifyext")
+      || uri.contains("/wxa/set_user_notifyext?")
+      || uri.endsWith("/wxa/get_user_notify")
+      || uri.contains("/wxa/get_user_notify?")
       || uri.contains("/retail/B2b/")
       || uri.contains("/wxa/business/insurance_freight/")
       || uri.contains("/wxa/sec/vod/")
