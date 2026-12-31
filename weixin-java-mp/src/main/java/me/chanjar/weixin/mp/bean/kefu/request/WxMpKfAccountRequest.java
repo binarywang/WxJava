@@ -2,15 +2,19 @@ package me.chanjar.weixin.mp.bean.kefu.request;
 
 import java.io.Serializable;
 
-import org.apache.commons.lang3.builder.ToStringBuilder;
-
 import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"kfAccount", "nickName", "inviteWx"})
 @Builder
 @AllArgsConstructor
 public class WxMpKfAccountRequest implements Serializable {
@@ -36,11 +40,6 @@ public class WxMpKfAccountRequest implements Serializable {
    */
   @SerializedName("invite_wx")
   private String inviteWx;
-
-  @Override
-  public String toString() {
-    return ToStringBuilder.reflectionToString(this);
-  }
 
   public String toJson() {
     return WxMpGsonBuilder.create().toJson(this);

@@ -4,13 +4,19 @@ import java.io.Serializable;
 import java.util.List;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 /**
  * @author Binary Wang
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"kfList"})
 public class WxMpKfList implements Serializable {
   private static final long serialVersionUID = -8194193505173564894L;
 
@@ -19,11 +25,6 @@ public class WxMpKfList implements Serializable {
 
   public static WxMpKfList fromJson(String json) {
     return WxMpGsonBuilder.create().fromJson(json, WxMpKfList.class);
-  }
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
   }
 
 }

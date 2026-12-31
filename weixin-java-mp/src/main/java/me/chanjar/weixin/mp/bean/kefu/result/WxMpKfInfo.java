@@ -4,15 +4,20 @@ import java.io.Serializable;
 
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
-import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 客服基本信息以及客服在线状态信息
  *
  * @author Binary Wang
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"account", "headImgUrl", "wxAccount", "inviteWx", "kfOpenid"})
 public class WxMpKfInfo implements Serializable {
   private static final long serialVersionUID = -5877300750666022290L;
 
@@ -77,9 +82,10 @@ public class WxMpKfInfo implements Serializable {
   @SerializedName("accepted_case")
   private Integer acceptedCase;
 
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
-  }
+  /**
+   * kf_openid 客服 openid
+   */
+  @SerializedName("kf_openid")
+  private String kfOpenid;
 
 }

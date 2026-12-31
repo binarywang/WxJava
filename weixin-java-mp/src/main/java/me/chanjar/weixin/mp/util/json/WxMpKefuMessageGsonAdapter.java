@@ -112,6 +112,16 @@ public class WxMpKefuMessageGsonAdapter implements JsonSerializer<WxMpKefuMessag
       messageJson.add("customservice", newsJsonObject);
     }
 
+    if (message.getIsAiMsg() != null) {
+      JsonObject aiMsgContext = new JsonObject();
+      aiMsgContext.addProperty("is_ai_msg", message.getIsAiMsg());
+      messageJson.add("aimsgcontext", aiMsgContext);
+    }
+
+    if (StringUtils.isNotBlank(message.getBusinessId())) {
+      messageJson.addProperty("businessid", message.getBusinessId());
+    }
+
     return messageJson;
   }
 

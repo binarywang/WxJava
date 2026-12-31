@@ -4,7 +4,10 @@ import java.io.Serializable;
 import java.util.List;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
 /**
@@ -12,7 +15,10 @@ import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
  * @author Binary Wang
  * created on  2016/7/15
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"records"})
 public class WxMpKfMsgList implements Serializable {
   private static final long serialVersionUID = 4524296707435188202L;
 
@@ -27,10 +33,5 @@ public class WxMpKfMsgList implements Serializable {
 
   public static WxMpKfMsgList fromJson(String responseContent) {
     return WxMpGsonBuilder.create().fromJson(responseContent, WxMpKfMsgList.class);
-  }
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
   }
 }

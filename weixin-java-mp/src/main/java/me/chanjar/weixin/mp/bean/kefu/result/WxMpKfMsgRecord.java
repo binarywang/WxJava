@@ -3,15 +3,20 @@ package me.chanjar.weixin.mp.bean.kefu.result;
 import java.io.Serializable;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
-import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  *
  * @author Binary Wang
  * created on  2016/7/18
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"worker", "openid", "text"})
 public class WxMpKfMsgRecord implements Serializable {
   private static final long serialVersionUID = -280692188908528688L;
 
@@ -44,11 +49,6 @@ public class WxMpKfMsgRecord implements Serializable {
    */
   @SerializedName("time")
   private Long time;
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
-  }
 
   public String getWorker() {
     return this.worker;

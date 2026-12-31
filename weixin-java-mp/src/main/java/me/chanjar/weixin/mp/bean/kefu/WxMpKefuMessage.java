@@ -2,7 +2,11 @@ package me.chanjar.weixin.mp.bean.kefu;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.mp.builder.kefu.*;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
@@ -15,7 +19,10 @@ import java.util.List;
  *
  * @author chanjarster
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"toUser", "content", "kfAccount", "miniProgramAppId"})
 public class WxMpKefuMessage implements Serializable {
   private static final long serialVersionUID = -9196732086954365246L;
 
@@ -42,6 +49,16 @@ public class WxMpKefuMessage implements Serializable {
    * 菜单消息里的菜单内容.
    */
   private List<MsgMenu> msgMenus = new ArrayList<>();
+
+  /**
+   * AI 消息标记（aimsgcontext.is_ai_msg）：0 不增加，1 消息下方增加“内容由第三方AI生成”灰色提示.
+   */
+  private Integer isAiMsg;
+
+  /**
+   * 子商户ID（普通账号无需传）.
+   */
+  private String businessId;
 
   /**
    * 获得文本消息builder.

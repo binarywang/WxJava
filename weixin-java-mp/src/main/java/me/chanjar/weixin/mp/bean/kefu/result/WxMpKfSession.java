@@ -3,13 +3,18 @@ package me.chanjar.weixin.mp.bean.kefu.result;
 import java.io.Serializable;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
-import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * @author Binary Wang
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"kfAccount", "openid"})
 public class WxMpKfSession implements Serializable {
   private static final long serialVersionUID = 7804332813164994062L;
 
@@ -38,10 +43,5 @@ public class WxMpKfSession implements Serializable {
    */
   @SerializedName("openid")
   private String openid;
-
-  @Override
-  public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
-  }
 
 }

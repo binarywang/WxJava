@@ -64,6 +64,21 @@ public interface WxMpKefuService {
 
     /**
      * <pre>
+     * 获取客服基本信息（支持子商户 business_id）
+     * 详情请见：<a href="https://developers.weixin.qq.com/doc/offiaccount/Customer_Service/Customer_Service_Management.html">获取所有客服账号</a>
+     * 接口url格式：https://api.weixin.qq.com/cgi-bin/customservice/getkflist?access_token=ACCESS_TOKEN&business_id=BUSINESS_ID
+     * </pre>
+     *
+     * @param businessId 客服子商户的 business_id，普通账号传 null 或空
+     * @return 客服基本信息列表
+     * @throws WxErrorException 微信API调用异常
+     */
+    default WxMpKfList kfList(String businessId) throws WxErrorException {
+      return this.kfList();
+    }
+
+    /**
+     * <pre>
      * 获取在线客服接待信息
      * 详情请见：<a href="http://mp.weixin.qq.com/wiki?t=resource/res_main&id=mp1458044813&token=&lang=zh_CN">客服管理</a>
      * 接口url格式：https://api.weixin.qq.com/cgi-bin/customservice/getonlinekflist?access_token=ACCESS_TOKEN
@@ -73,6 +88,21 @@ public interface WxMpKefuService {
      * @throws WxErrorException 微信API调用异常
      */
     WxMpKfOnlineList kfOnlineList() throws WxErrorException;
+
+    /**
+     * <pre>
+     * 获取在线客服接待信息（支持子商户 business_id）
+     * 详情请见：<a href="https://developers.weixin.qq.com/doc/offiaccount/Customer_Service/Customer_Service_Management.html">获取在线客服列表</a>
+     * 接口url格式：https://api.weixin.qq.com/cgi-bin/customservice/getonlinekflist?access_token=ACCESS_TOKEN&business_id=BUSINESS_ID
+     * </pre>
+     *
+     * @param businessId 客服子商户的 business_id，普通账号传 null 或空
+     * @return 在线客服接待信息列表
+     * @throws WxErrorException 微信API调用异常
+     */
+    default WxMpKfOnlineList kfOnlineList(String businessId) throws WxErrorException {
+      return this.kfOnlineList();
+    }
 
     /**
      * <pre>
@@ -267,4 +297,21 @@ public interface WxMpKefuService {
      * @throws WxErrorException 微信API调用异常
      */
     boolean sendKfTypingState(String openid, String command) throws WxErrorException;
+
+    /**
+     * <pre>
+     * 客服输入状态（支持子商户 businessid）
+     * 详情请见：<a href="https://developers.weixin.qq.com/doc/offiaccount/Message_Management/Service_Center_messages.html">客服输入状态</a>
+     * 接口url格式：https://api.weixin.qq.com/cgi-bin/message/custom/typing?access_token=ACCESS_TOKEN
+     * </pre>
+     *
+     * @param openid     用户的openid，标识具体的用户
+     * @param command    输入状态命令，可选值："Typing" / "CancelTyping"
+     * @param businessId 子商户ID，普通账号传 null 或空
+     * @return 发送是否成功
+     * @throws WxErrorException 微信API调用异常
+     */
+    default boolean sendKfTypingState(String openid, String command, String businessId) throws WxErrorException {
+      return this.sendKfTypingState(openid, command);
+    }
 }
