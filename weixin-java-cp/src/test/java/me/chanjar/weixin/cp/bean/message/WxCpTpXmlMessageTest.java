@@ -1,7 +1,14 @@
 package me.chanjar.weixin.cp.bean.message;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import me.chanjar.weixin.cp.config.impl.WxCpTpDefaultConfigImpl;
 import me.chanjar.weixin.cp.constant.WxCpConsts;
 import me.chanjar.weixin.cp.constant.WxCpTpConsts;
+import me.chanjar.weixin.cp.util.crypto.WxCpTpCryptUtil;
+import org.slf4j.LoggerFactory;
 import org.testng.annotations.Test;
 
 import static org.testng.Assert.assertEquals;
@@ -404,5 +411,87 @@ public class WxCpTpXmlMessageTest {
       "</xml>";
     WxCpTpXmlMessage permitMsg = WxCpTpXmlMessage.fromXml(permitChangeXml);
     assertEquals(permitMsg.getInfoType(), WxCpTpConsts.InfoType.CUSTOMER_ACQUISITION_PERMIT_CHANGE);
+  }
+
+  @Test
+  public void testSensitiveFieldsToStringRedactionAndEncryptedLog() {
+    WxCpTpXmlMessage msg = new WxCpTpXmlMessage();
+    msg.setSuiteTicket("SECRET_SUITE_TICKET");
+    msg.setAuthCode("SECRET_AUTH_CODE");
+    msg.setRegisterCode("SECRET_REG_CODE");
+    msg.setNewUserID("SECRET_NEW_UID");
+    msg.setOpenUserId("SECRET_OPEN_UID");
+    msg.setDirectLeader(new String[]{"SECRET_LEADER"});
+    msg.setBizMail("secret@corp.com");
+    msg.setMobile("13900001111");
+    msg.setEmail("secret_mail@corp.com");
+    msg.setTelephone("020-88889999");
+    msg.setPaidCorpId("SECRET_PAID_CORP");
+    msg.setOrderId("SECRET_ORDER_ID");
+    msg.setOperatorId("SECRET_OP_ID");
+    msg.setFromUser("SECRET_FROM_USER");
+
+    WxCpTpXmlMessage.ContactSync contactSync = new WxCpTpXmlMessage.ContactSync();
+    contactSync.setAccessToken("SECRET_CS_TOKEN");
+    contactSync.setExpiresIn(1800);
+    msg.setContactSync(contactSync);
+    assertFalse(contactSync.toString().contains("SECRET_CS_TOKEN"));
+
+    WxCpTpXmlMessage.AuthUserInfo authUserInfo = new WxCpTpXmlMessage.AuthUserInfo();
+    authUserInfo.setUserId("SECRET_AUTH_USER");
+    msg.setAuthUserInfo(authUserInfo);
+    assertFalse(authUserInfo.toString().contains("SECRET_AUTH_USER"));
+
+    String toStr = msg.toString();
+    assertFalse(toStr.contains("SECRET_"));
+    assertFalse(toStr.contains("13900001111"));
+    assertFalse(toStr.contains("secret@corp.com"));
+    assertFalse(toStr.contains("secret_mail@corp.com"));
+    assertFalse(toStr.contains("020-88889999"));
+
+    WxCpTpDefaultConfigImpl config = new WxCpTpDefaultConfigImpl();
+    config.setCorpId("ww_suite_test");
+    config.setToken("tp_token_123");
+    config.setEncodingAESKey("abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG");
+    WxCpTpCryptUtil cryptUtil = new WxCpTpCryptUtil(config);
+    String plainXml = "<xml><SuiteId><![CDATA[ww_suite_test]]></SuiteId>"
+      + "<InfoType><![CDATA[suite_ticket]]></InfoType>"
+      + "<TimeStamp>1403610513</TimeStamp>"
+      + "<SuiteTicket><![CDATA[SECRET_ENCRYPTED_TICKET]]></SuiteTicket></xml>";
+    String encryptedXml = cryptUtil.encrypt(plainXml);
+    // 解析 WxCpTpCryptUtil 生成的加密消息
+    WxCpTpXmlMessage parsedFromPlain = WxCpTpXmlMessage.fromXml(plainXml);
+    assertEquals(parsedFromPlain.getSuiteTicket(), "SECRET_ENCRYPTED_TICKET");
+    assertFalse(parsedFromPlain.toString().contains("SECRET_ENCRYPTED_TICKET"));
+
+    // 提取加密报文中的 Encrypt、MsgSignature、TimeStamp、Nonce 调用 fromEncryptedXml 验证日志不输出明文
+    WxCpTpXmlMessage outer = WxCpTpXmlMessage.fromXml(encryptedXml);
+    String ts = "1403610513";
+    String nonce = "nonce123";
+    String signature = org.apache.commons.codec.digest.DigestUtils.sha1Hex(
+      java.util.Arrays.stream(new String[]{"tp_token_123", ts, nonce,
+        String.valueOf(outer.getAllFieldsMap().get("Encrypt"))})
+        .sorted().collect(java.util.stream.Collectors.joining()));
+
+    Logger logger = (Logger) LoggerFactory.getLogger(WxCpTpXmlMessage.class);
+    Level previous = logger.getLevel();
+    ListAppender<ILoggingEvent> appender = new ListAppender<>();
+    appender.start();
+    logger.addAppender(appender);
+    logger.setLevel(Level.DEBUG);
+    try {
+      WxCpTpXmlMessage decrypted = WxCpTpXmlMessage.fromEncryptedXml(
+        encryptedXml, config, ts, nonce, signature);
+      assertEquals(decrypted.getSuiteTicket(), "SECRET_ENCRYPTED_TICKET");
+      assertFalse(decrypted.toString().contains("SECRET_ENCRYPTED_TICKET"));
+      for (ILoggingEvent event : appender.list) {
+        assertFalse(event.getFormattedMessage().contains("SECRET_ENCRYPTED_TICKET"),
+          "解密日志不得包含明文 XML: " + event.getFormattedMessage());
+      }
+    } finally {
+      logger.detachAppender(appender);
+      logger.setLevel(previous);
+      appender.stop();
+    }
   }
 }

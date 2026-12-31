@@ -18,7 +18,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 @Getter
 @Setter
 @EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@ToString(callSuper = true, exclude = "orderId")
 public class WxCpTpAdvancedApiCreateOrderResult extends WxCpBaseResp {
   private static final long serialVersionUID = 1L;
 

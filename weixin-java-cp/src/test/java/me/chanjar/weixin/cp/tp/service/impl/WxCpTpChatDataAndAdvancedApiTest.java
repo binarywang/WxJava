@@ -107,6 +107,7 @@ public class WxCpTpChatDataAndAdvancedApiTest {
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"order_id\":\"ORD_ADV_1\"}");
     WxCpTpAdvancedApiCreateOrderResult createRes = orderService.createAdvancedApiOrder(createReq);
     Assert.assertEquals(createRes.getOrderId(), "ORD_ADV_1");
+    Assert.assertFalse(createRes.toString().contains("ORD_ADV_1"));
 
     WxCpTpAdvancedApiListOrderRequest listReq = new WxCpTpAdvancedApiListOrderRequest()
       .setAdvancedApiType(1)
@@ -151,6 +152,33 @@ public class WxCpTpChatDataAndAdvancedApiTest {
       .setAdvancedApiType(1)
       .setCustomCorpId("ww1")
       .setBuyerUserId("u1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectNullAdvancedApiType() throws WxErrorException {
+    orderService.createAdvancedApiOrder(new WxCpTpAdvancedApiCreateOrderRequest()
+      .setCustomCorpId("ww1")
+      .setBuyerUserId("u1"));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectInvalidOrderTypeRange() throws WxErrorException {
+    orderService.createAdvancedApiOrder(new WxCpTpAdvancedApiCreateOrderRequest()
+      .setAdvancedApiType(1)
+      .setOrderType(4)
+      .setCustomCorpId("ww1")
+      .setBuyerUserId("u1")
+      .setChatArchiveApi(new WxCpTpAdvancedApiCreateOrderRequest.ChatArchiveApi()));
+  }
+
+  @Test(expectedExceptions = IllegalArgumentException.class)
+  public void testRejectUpgradeOrderTypeForDocArchiveApi() throws WxErrorException {
+    orderService.createAdvancedApiOrder(new WxCpTpAdvancedApiCreateOrderRequest()
+      .setAdvancedApiType(2)
+      .setOrderType(3)
+      .setCustomCorpId("ww1")
+      .setBuyerUserId("u1")
+      .setDocArchiveApi(new WxCpTpAdvancedApiCreateOrderRequest.DocArchiveApi()));
   }
 
   @Test

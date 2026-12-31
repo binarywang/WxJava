@@ -197,8 +197,15 @@ public class WxCpTpOrderServiceImpl implements WxCpTpOrderService {
       throw new IllegalArgumentException("customCorpId 和 buyerUserId 不能为空");
     }
     Integer type = request.getAdvancedApiType();
-    if (type != null && type != 1 && type != 2) {
-      throw new IllegalArgumentException("advancedApiType 必须为 1 或 2");
+    if (type == null || (type != 1 && type != 2)) {
+      throw new IllegalArgumentException("advancedApiType 不能为空且必须为 1 或 2");
+    }
+    Integer orderType = request.getOrderType();
+    if (orderType != null && (orderType < 0 || orderType > 3)) {
+      throw new IllegalArgumentException("orderType 必须为 0、1、2 或 3");
+    }
+    if (Integer.valueOf(2).equals(type) && Integer.valueOf(3).equals(orderType)) {
+      throw new IllegalArgumentException("文件内容存档接口暂不支持升级类型订单");
     }
     if (Integer.valueOf(1).equals(type) && request.getChatArchiveApi() == null) {
       throw new IllegalArgumentException("advancedApiType 为 1 时 chatArchiveApi 不能为空");

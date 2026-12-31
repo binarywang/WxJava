@@ -832,6 +832,9 @@ public class WxCpMessage implements Serializable {
           if (this.getTemplateMsg().getContentItem() != null && !this.getTemplateMsg().getContentItem().isEmpty()) {
             JsonArray items = new JsonArray();
             for (TemplateMsgContentItem item : this.getTemplateMsg().getContentItem()) {
+              if (item == null) {
+                continue;
+              }
               JsonObject itemJson = new JsonObject();
               itemJson.addProperty("key", item.getKey());
               itemJson.addProperty("value", item.getValue());

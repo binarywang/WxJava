@@ -68,7 +68,14 @@ public class WxCpTpMediaServiceImpl implements WxCpTpMediaService {
     if (file == null || !file.isFile() || file.length() <= 5L) {
       throw new IllegalArgumentException("上传文件不能为空且大小必须大于 5 个字节");
     }
-    String providerToken = mainService.getWxCpProviderToken();
+    String providerToken;
+    try {
+      providerToken = mainService.getWxCpProviderToken();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
     if (StringUtils.isBlank(providerToken)) {
       throw new WxErrorException("服务商 provider_access_token 不能为空");
     }

@@ -172,8 +172,33 @@ public class WxCpTpTemplateMsgAndMediaTest {
         Assert.assertEquals(e.getError().getErrorCode(), 40004);
         Assert.assertFalse(e.getMessage().contains("SECRET_UPLOAD_ERR"));
       }
+
+      Mockito.when(tpService.getWxCpProviderToken())
+        .thenThrow(new WxErrorException(WxError.builder().errorCode(40013).errorMsg("SECRET_PROVIDER_ERR").build()));
+      try {
+        mediaService.uploadByProvider("file", null, tmp);
+        Assert.fail("预期应抛出脱敏后的 WxErrorException");
+      } catch (WxErrorException e) {
+        Assert.assertEquals(e.getError().getErrorCode(), 40013);
+        Assert.assertFalse(e.getMessage().contains("SECRET_PROVIDER_ERR"));
+      }
     } finally {
       tmp.delete();
     }
+  }
+
+  @Test
+  public void testTemplateMsgSkipsNullContentItem() {
+    WxCpMessage message = new WxCpMessage();
+    message.setAgentId(10086L);
+    message.setMsgType(WxCpMessage.TEMPLATE_MSG);
+    message.setTemplateMsg(new WxCpMessage.TemplateMsg()
+      .setTemplateId("tpl_1")
+      .setContentItem(Arrays.asList(null, new WxCpMessage.TemplateMsgContentItem().setKey("k1").setValue("v1"))));
+
+    JsonObject obj = JsonParser.parseString(message.toJson()).getAsJsonObject();
+    Assert.assertEquals(obj.getAsJsonObject("template_msg").getAsJsonArray("content_item").size(), 1);
+    Assert.assertEquals(obj.getAsJsonObject("template_msg").getAsJsonArray("content_item")
+      .get(0).getAsJsonObject().get("key").getAsString(), "k1");
   }
 }

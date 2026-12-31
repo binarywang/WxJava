@@ -18,6 +18,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
 
 /**
@@ -38,6 +39,8 @@ public class WxCpOaRepeatScheduleTest {
 
   @Test
   public void testUpdateAndDeleteRepeatSchedule() throws Exception {
+    assertTrue(BaseWxCpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/oa/schedule/update"));
+    assertTrue(BaseWxCpServiceImpl.isSensitiveRequest("https://qyapi.weixin.qq.com/cgi-bin/oa/schedule/del"));
     when(cp.post(eq("https://api.test/cgi-bin/oa/schedule/update"), anyString()))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"schedule_id\":\"SCH_SPLIT_NEW\"}");
 

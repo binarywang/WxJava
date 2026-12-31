@@ -490,7 +490,8 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
       || uri.contains("/cgi-bin/checkin/punch_correction")
       || uri.contains("/cgi-bin/checkin/add_checkin_record")
       || uri.contains("/cgi-bin/hardware/get_hardware_checkin_data")
-      || uri.contains("/cgi-bin/oa/journal/");
+      || uri.contains("/cgi-bin/oa/journal/")
+      || uri.contains("/cgi-bin/oa/schedule/");
   }
 
   protected <T, E> T executeInternal(RequestExecutor<T, E> executor, String uri, E data, boolean doNotAutoRefresh) throws WxErrorException {

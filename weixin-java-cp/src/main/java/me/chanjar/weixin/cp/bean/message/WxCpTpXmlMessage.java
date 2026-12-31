@@ -27,7 +27,10 @@ import java.util.Map;
  */
 @WxXmlAlias("xml")
 @Slf4j
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString
 public class WxCpTpXmlMessage implements Serializable {
   private static final long serialVersionUID = 6031833682211475786L;
 
@@ -61,6 +64,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Suite ticket.
    */
+  @ToString.Exclude
   @WxXmlAlias("SuiteTicket")
   @WxXmlCData
   protected String suiteTicket;
@@ -68,6 +72,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Auth code.
    */
+  @ToString.Exclude
   @WxXmlAlias("AuthCode")
   @WxXmlCData
   protected String authCode;
@@ -97,6 +102,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 变更后的新 UserID（更新成员事件）.
    */
+  @ToString.Exclude
   @WxXmlAlias("NewUserID")
   @WxXmlCData
   protected String newUserID;
@@ -104,6 +110,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 成员全局唯一 OpenUserId.
    */
+  @ToString.Exclude
   @WxXmlAlias("OpenUserId")
   @WxXmlCData
   protected String openUserId;
@@ -111,6 +118,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 直属上级 UserID 列表.
    */
+  @ToString.Exclude
   @WxXmlAlias("DirectLeader")
   @WxXmlCData
   protected String[] directLeader;
@@ -118,6 +126,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 企业邮箱.
    */
+  @ToString.Exclude
   @WxXmlAlias("BizMail")
   @WxXmlCData
   protected String bizMail;
@@ -125,6 +134,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 成员扩展属性.
    */
+  @ToString.Exclude
   @WxXmlAlias("ExtAttr")
   protected ExtAttr extAttr;
 
@@ -151,6 +161,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Mobile.
    */
+  @ToString.Exclude
   @WxXmlAlias("Mobile")
   @WxXmlCData
   protected String mobile;
@@ -171,6 +182,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Email.
    */
+  @ToString.Exclude
   @WxXmlAlias("Email")
   @WxXmlCData
   protected String email;
@@ -185,6 +197,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Avatar.
    */
+  @ToString.Exclude
   @WxXmlAlias("Avatar")
   @WxXmlCData
   protected String avatar;
@@ -192,6 +205,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Alias.
    */
+  @ToString.Exclude
   @WxXmlAlias("Alias")
   @WxXmlCData
   protected String alias;
@@ -199,6 +213,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Telephone.
    */
+  @ToString.Exclude
   @WxXmlAlias("Telephone")
   @WxXmlCData
   protected String telephone;
@@ -213,6 +228,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Name.
    */
+  @ToString.Exclude
   @WxXmlAlias("Name")
   @WxXmlCData
   protected String name;
@@ -239,6 +255,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Add user items.
    */
+  @ToString.Exclude
   @WxXmlAlias("AddUserItems")
   @WxXmlCData
   protected String[] addUserItems;
@@ -246,6 +263,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Del user items.
    */
+  @ToString.Exclude
   @WxXmlAlias("DelUserItems")
   @WxXmlCData
   protected String[] delUserItems;
@@ -275,6 +293,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Register code.
    */
+  @ToString.Exclude
   @WxXmlAlias("RegisterCode")
   @WxXmlCData
   protected String registerCode;
@@ -282,12 +301,14 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Contact sync.
    */
+  @ToString.Exclude
   @WxXmlAlias("ContactSync")
   protected ContactSync contactSync;
 
   /**
    * The Auth user info.
    */
+  @ToString.Exclude
   @WxXmlAlias("AuthUserInfo")
   protected AuthUserInfo authUserInfo;
 
@@ -307,6 +328,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The To user name.
    */
+  @ToString.Exclude
   @WxXmlAlias("ToUserName")
   @WxXmlCData
   protected String toUserName;
@@ -314,6 +336,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The From user name.
    */
+  @ToString.Exclude
   @WxXmlAlias("FromUserName")
   @WxXmlCData
   protected String fromUserName;
@@ -410,6 +433,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Welcome code.
    */
+  @ToString.Exclude
   @WxXmlAlias("WelcomeCode")
   @WxXmlCData
   protected String welcomeCode;
@@ -417,6 +441,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The From user.
    */
+  @ToString.Exclude
   @WxXmlAlias("FromUser")
   @WxXmlCData
   protected String fromUser;
@@ -424,6 +449,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The Content.
    */
+  @ToString.Exclude
   @WxXmlAlias("Content")
   @WxXmlCData
   protected String content;
@@ -513,6 +539,7 @@ public class WxCpTpXmlMessage implements Serializable {
   @WxXmlAlias("SendLocationInfo")
   private WxCpXmlMessage.SendLocationInfo sendLocationInfo = new WxCpXmlMessage.SendLocationInfo();
 
+  @ToString.Exclude
   @WxXmlAlias("ApprovalInfo")
   private WxCpXmlApprovalInfo approvalInfo = new WxCpXmlApprovalInfo();
 
@@ -520,22 +547,27 @@ public class WxCpTpXmlMessage implements Serializable {
   @WxXmlCData
   private String taskId;
 
+  @ToString.Exclude
   @WxXmlAlias("PaidCorpId")
   @WxXmlCData
   private String paidCorpId;
 
+  @ToString.Exclude
   @WxXmlAlias("OrderId")
   @WxXmlCData
   private String orderId;
 
+  @ToString.Exclude
   @WxXmlAlias("OperatorId")
   @WxXmlCData
   private String operatorId;
 
+  @ToString.Exclude
   @WxXmlAlias("OldOrderId")
   @WxXmlCData
   private String oldOrderId;
 
+  @ToString.Exclude
   @WxXmlAlias("NewOrderId")
   @WxXmlCData
   private String newOrderId;
@@ -562,6 +594,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 自动激活的许可账号列表.
    */
+  @ToString.Exclude
   @WxXmlImplicit(itemFieldName = "AccountList")
   private List<LicenseAccount> licenseAccountList;
 
@@ -664,7 +697,10 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The type Contact sync.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "accessToken")
   @WxXmlAlias("ContactSync")
   public static class ContactSync implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
@@ -686,7 +722,10 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The type Auth user info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "userId")
   @WxXmlAlias("AuthUserInfo")
   public static class AuthUserInfo implements Serializable {
     /**
@@ -700,7 +739,10 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * The type Batch job.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "errMsg")
   @WxXmlAlias("BatchJob")
   public static class BatchJob implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
@@ -737,7 +779,10 @@ public class WxCpTpXmlMessage implements Serializable {
    * The type Approval info.
    * @deprecated 无法同时适配不同回调下的实体字段，使用WxCpXmlApprovalInfo可完美适配
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"applyUserName", "applyUserId", "applyUserParty", "applyUserImage", "approvalNodes", "notifyNodes"})
   @WxXmlAlias("ApprovalInfo")
   public static class ApprovalInfo implements Serializable {
     private static final long serialVersionUID = 6031833682211475786L;
@@ -821,7 +866,10 @@ public class WxCpTpXmlMessage implements Serializable {
     //ref: https://work.weixin.qq.com/api/doc/90001/90143/90376#审批状态通知事件
     //1.自建/第三方应用调用审批流程引擎发起申请之后，审批状态发生变化时
     //2.自建/第三方应用调用审批流程引擎发起申请之后，在“审批中”状态，有任意审批人进行审批操作时
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "items")
     @WxXmlAlias("ApprovalNode")
     public static class ApprovalNode implements Serializable {
       private static final long serialVersionUID = 6031833682211475786L;
@@ -853,7 +901,10 @@ public class WxCpTpXmlMessage implements Serializable {
       /**
        * The type Item.
        */
-      @Data
+      @Getter
+      @Setter
+      @EqualsAndHashCode
+      @ToString(exclude = {"itemName", "itemUserId", "itemImage", "itemSpeech"})
       @WxXmlAlias("Item")
       public static class Item implements Serializable {
         private static final long serialVersionUID = 6031833682211475786L;
@@ -894,7 +945,10 @@ public class WxCpTpXmlMessage implements Serializable {
     /**
      * The type Notify node.
      */
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"itemName", "itemUserId", "itemImage"})
     @WxXmlAlias("NotifyNode")
     public static class NotifyNode implements Serializable {
       private static final long serialVersionUID = 6031833682211475786L;
@@ -1289,7 +1343,7 @@ public class WxCpTpXmlMessage implements Serializable {
                                                   String timestamp, String nonce, String msgSignature) {
     WxCpTpCryptUtil cryptUtil = new WxCpTpCryptUtil(wxCpTpConfigStorage);
     String plainText = cryptUtil.decrypt(msgSignature, timestamp, nonce, encryptedXml);
-    log.debug("解密后的原始xml消息内容：{}", plainText);
+    log.debug("已完成第三方回调加密消息解密");
     return fromXml(plainText);
   }
 
