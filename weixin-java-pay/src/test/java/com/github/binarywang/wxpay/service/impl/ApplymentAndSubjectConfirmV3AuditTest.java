@@ -132,6 +132,16 @@ public class ApplymentAndSubjectConfirmV3AuditTest {
     assertFalse(reqStr.contains("张受益人"));
     assertFalse(reqStr.contains("6222020200001234567"));
 
+    // CertificateInfo 脱敏校验（保留 @Accessors(chain = true) 链式风格并排除 legalPerson / certNumber）
+    WxPayApplyment4SubCreateRequest.SubjectInfo.CertificateInfo certInfo =
+      new WxPayApplyment4SubCreateRequest.SubjectInfo.CertificateInfo()
+        .setCertNumber("CERT_NO_SECRET_001")
+        .setLegalPerson("赵证照法人")
+        .setMerchantName("深圳某事业单位");
+    assertFalse(certInfo.toString().contains("CERT_NO_SECRET_001"));
+    assertFalse(certInfo.toString().contains("赵证照法人"));
+    assertTrue(certInfo.toString().contains("深圳某事业单位"));
+
     // #37/#38 申请状态查询与路径编码
     respJsonRef.set("{\"business_code\":\"BIZ 01\",\"applyment_id\":\"200000123456\"}");
     applymentService.queryApplyStatusByBusinessCode("BIZ 01");

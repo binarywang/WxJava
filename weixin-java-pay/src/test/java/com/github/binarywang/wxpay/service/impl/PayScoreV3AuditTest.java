@@ -206,6 +206,12 @@ public class PayScoreV3AuditTest {
     } catch (WxPayException expected) {
       assertTrue(expected.getMessage().contains("outOrderNo"));
     }
+    try {
+      service.getPartnerPayScoreService().applyServiceAccount(null);
+      fail("applyServiceAccount null 请求应当被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
 
     // 授权回调结果 Bean 脱敏验证
     WxPartnerUserAuthorizationStatusNotifyResult notify = new WxPartnerUserAuthorizationStatusNotifyResult();

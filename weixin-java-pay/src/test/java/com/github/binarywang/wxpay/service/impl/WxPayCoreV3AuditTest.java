@@ -1,9 +1,12 @@
 package com.github.binarywang.wxpay.service.impl;
 
+import com.github.binarywang.wxpay.bean.request.CombineCloseRequest;
 import com.github.binarywang.wxpay.bean.request.CombineTransactionsRequest;
 import com.github.binarywang.wxpay.bean.request.WxPayApplyFundFlowBillV3Request;
 import com.github.binarywang.wxpay.bean.request.WxPayApplyTradeBillV3Request;
+import com.github.binarywang.wxpay.bean.request.WxPayOrderCloseV3Request;
 import com.github.binarywang.wxpay.bean.request.WxPayOrderQueryV3Request;
+import com.github.binarywang.wxpay.bean.request.WxPayPartnerOrderCloseV3Request;
 import com.github.binarywang.wxpay.bean.request.WxPayPartnerOrderQueryV3Request;
 import com.github.binarywang.wxpay.bean.request.WxPayPartnerUnifiedOrderV3Request;
 import com.github.binarywang.wxpay.bean.request.WxPayUnifiedOrderV3Request;
@@ -204,6 +207,22 @@ public class WxPayCoreV3AuditTest {
     assertFalse(legacyCombineScene.toString().contains("10.20.30.43"));
     assertFalse(legacyCombineScene.toString().contains("DEV_LEGACY_999"));
 
+    com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest.CombinePayerInfo legacyCombinePayer =
+      new com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest.CombinePayerInfo();
+    legacyCombinePayer.setOpenid("secret_legacy_combine_openid");
+    assertFalse(legacyCombinePayer.toString().contains("secret_legacy_combine_openid"));
+
+    com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest legacyCombineReq =
+      new com.github.binarywang.wxpay.bean.ecommerce.CombineTransactionsRequest();
+    legacyCombineReq.setCombineOutTradeNo("COMB_LEGACY_001");
+    legacyCombineReq.setSceneInfo(legacyCombineScene);
+    legacyCombineReq.setCombinePayerInfo(legacyCombinePayer);
+    String legacyReqStr = legacyCombineReq.toString();
+    assertFalse(legacyReqStr.contains("secret_legacy_combine_openid"));
+    assertFalse(legacyReqStr.contains("10.20.30.43"));
+    assertFalse(legacyReqStr.contains("DEV_LEGACY_999"));
+    assertTrue(legacyReqStr.contains("COMB_LEGACY_001"));
+
     // P2-1: queryOrderV3 / queryPartnerOrderV3 / queryCombine 拒绝 "." / ".." / "/"
     WxPayService service = new WxPayServiceApacheHttpImpl();
     WxPayConfig config = new WxPayConfig();
@@ -242,6 +261,49 @@ public class WxPayCoreV3AuditTest {
       } catch (WxPayException expected) {
         assertTrue(expected.getMessage().contains("非法路径"));
       }
+      try {
+        WxPayOrderCloseV3Request closeReq = new WxPayOrderCloseV3Request();
+        closeReq.setOutTradeNo(bad);
+        service.closeOrderV3(closeReq);
+        fail("closeOrderV3 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        WxPayPartnerOrderCloseV3Request closePartnerReq = new WxPayPartnerOrderCloseV3Request();
+        closePartnerReq.setOutTradeNo(bad);
+        service.closePartnerOrderV3(closePartnerReq);
+        fail("closePartnerOrderV3 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+      try {
+        CombineCloseRequest closeCombineReq = new CombineCloseRequest();
+        closeCombineReq.setCombineOutTradeNo(bad);
+        service.closeCombine(closeCombineReq);
+        fail("closeCombine 非法路径应被拒绝: " + bad);
+      } catch (WxPayException expected) {
+        assertTrue(expected.getMessage().contains("非法路径"));
+      }
+    }
+
+    try {
+      service.closeOrderV3((WxPayOrderCloseV3Request) null);
+      fail("closeOrderV3 null 请求应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      service.closePartnerOrderV3((WxPayPartnerOrderCloseV3Request) null);
+      fail("closePartnerOrderV3 null 请求应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      service.closeCombine(null);
+      fail("closeCombine null 请求应被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
     }
 
     // P2-4: V2 企业微信红包/付款与 V3 电商分账 URL 纳入敏感日志脱敏

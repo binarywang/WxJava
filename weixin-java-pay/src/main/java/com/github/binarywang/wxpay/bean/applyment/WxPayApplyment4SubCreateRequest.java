@@ -323,7 +323,10 @@ public class WxPayApplyment4SubCreateRequest implements Serializable {
       private String periodEnd;
     }
 
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"legalPerson", "certNumber"})
     @Builder
     @NoArgsConstructor
     @AllArgsConstructor

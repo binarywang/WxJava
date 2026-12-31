@@ -40,6 +40,8 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.io.UnsupportedEncodingException;
 import java.security.cert.X509Certificate;
+import java.util.List;
+import java.util.stream.Collectors;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
 /**
@@ -80,8 +82,13 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
     url = appendQueryIfNotBlank(url, "taxpayer_id", payload.getTaxpayerId());
     url = appendQueryIfNotBlank(url, "operation_type", payload.getOperationType());
     url = appendQueryIfNotBlank(url, "fapiao_mode", payload.getFapiaoMode());
-    if (payload.getFapiaoAbilityTypeList() != null && !payload.getFapiaoAbilityTypeList().isEmpty()) {
-      url = appendQuery(url, "fapiao_ability_type_list", String.join(",", payload.getFapiaoAbilityTypeList()));
+    if (payload.getFapiaoAbilityTypeList() != null) {
+      List<String> abilities = payload.getFapiaoAbilityTypeList().stream()
+        .filter(StringUtils::isNotBlank)
+        .collect(Collectors.toList());
+      if (!abilities.isEmpty()) {
+        url = appendQuery(url, "fapiao_ability_type_list", String.join(",", abilities));
+      }
     }
     url = appendQueryIfNotBlank(url, "invite_channel", payload.getInviteChannel());
     url = appendQueryIfNotBlank(url, "operate_user", payload.getOperateUser());
@@ -153,6 +160,9 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public TitleUrlResult getUserTitleUrl(TitleUrlRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     String url = this.payService.getPayBaseUrl() + "/v3/new-tax-control-fapiao/user-title/title-url?"
       + query("sub_mchid", request.getSubMchid()) + "&" + query("fapiao_apply_id", request.getFapiaoApplyId())
       + "&" + query("source", request.getSource()) + "&" + query("appid", request.getAppid())
@@ -194,6 +204,9 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public InviteMerchantResult listInviteMerchants(InviteMerchantQuery query) throws WxPayException {
+    if (query == null) {
+      throw new WxPayException("查询参数不能为空");
+    }
     String url = this.payService.getPayBaseUrl() + "/v3/new-tax-control-fapiao/fapiaomerchant/listspinvitemchinfo"
       + "?" + query("query_time_start", query.getQueryTimeStart()) + "&" + query("query_time_end", query.getQueryTimeEnd())
       + "&" + query("offset", query.getOffset()) + "&" + query("limit", query.getLimit()) + "&" + query("mch_invite_status", query.getMchInviteStatus());
@@ -205,6 +218,9 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public InvoiceFileUploadResult uploadInvoiceFile(InvoiceFileUploadRequest request) throws WxPayException, IOException {
+    if (request == null || request.getFile() == null || !request.getFile().isFile()) {
+      throw new WxPayException("上传发票文件请求及文件不能为空且须为有效文件");
+    }
     String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + "upload-fapiao-file";
     JsonObject meta = new JsonObject();
     meta.addProperty("sub_mchid", request.getSubMchid());

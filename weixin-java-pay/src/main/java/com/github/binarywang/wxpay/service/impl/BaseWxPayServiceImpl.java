@@ -934,28 +934,43 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
 
   @Override
   public void closeOrderV3(WxPayOrderCloseV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("关单请求参数不能为空");
+    }
+    validatePathSegment(request.getOutTradeNo(), "outTradeNo");
     if (StringUtils.isBlank(request.getMchid())) {
       request.setMchid(this.getConfig().getMchId());
     }
-    String url = String.format("%s/v3/pay/transactions/out-trade-no/%s/close", this.getPayBaseUrl(), request.getOutTradeNo());
+    String url = String.format("%s/v3/pay/transactions/out-trade-no/%s/close",
+      this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     this.postV3WithWechatpaySerial(url, GSON.toJson(request));
   }
 
   @Override
   public void closePartnerOrderV3(WxPayPartnerOrderCloseV3Request request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("关单请求参数不能为空");
+    }
+    validatePathSegment(request.getOutTradeNo(), "outTradeNo");
     if (StringUtils.isBlank(request.getSpMchId())) {
       request.setSpMchId(this.getConfig().getMchId());
     }
     if (StringUtils.isBlank(request.getSubMchId())) {
       request.setSubMchId(this.getConfig().getSubMchId());
     }
-    String url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s/close", this.getPayBaseUrl(), request.getOutTradeNo());
+    String url = String.format("%s/v3/pay/partner/transactions/out-trade-no/%s/close",
+      this.getPayBaseUrl(), encodePathSegment(request.getOutTradeNo()));
     this.postV3WithWechatpaySerial(url, GSON.toJson(request));
   }
 
   @Override
   public void closeCombine(CombineCloseRequest request) throws WxPayException {
-    String url = String.format("%s/v3/combine-transactions/out-trade-no/%s/close", this.getPayBaseUrl(), request.getCombineOutTradeNo());
+    if (request == null) {
+      throw new WxPayException("合单关单请求参数不能为空");
+    }
+    validatePathSegment(request.getCombineOutTradeNo(), "combineOutTradeNo");
+    String url = String.format("%s/v3/combine-transactions/out-trade-no/%s/close",
+      this.getPayBaseUrl(), encodePathSegment(request.getCombineOutTradeNo()));
     this.postV3WithWechatpaySerial(url, GSON.toJson(request));
   }
 

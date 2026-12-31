@@ -11,6 +11,7 @@ import com.github.binarywang.wxpay.bean.invoice.InviteMerchantQuery;
 import com.github.binarywang.wxpay.bean.invoice.InviteMerchantResult;
 import com.github.binarywang.wxpay.bean.invoice.InviteUrlRequest;
 import com.github.binarywang.wxpay.bean.invoice.InviteUrlResult;
+import com.github.binarywang.wxpay.bean.invoice.InvoiceFileUploadRequest;
 import com.github.binarywang.wxpay.bean.invoice.PassengerTransportInvoiceRequest;
 import com.github.binarywang.wxpay.bean.invoice.ReverseInvoiceRequest;
 import com.github.binarywang.wxpay.bean.invoice.TitleUrlRequest;
@@ -41,6 +42,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -121,6 +123,17 @@ public class PartnerInvoiceV3AuditTest {
     assertFalse(inviteReq.toString().contains("91440300TESTTAX01"));
     String encOp = uriRef.get().split("operate_user=")[1].split("&")[0];
     assertEquals(RsaCryptoUtil.decryptOAEP(URLDecoder.decode(encOp, "UTF-8"), wechatPayPair.getPrivate()), "张三操作员");
+
+    // #24 过滤 fapiaoAbilityTypeList 中的空白与 null 元素；全空白时跳过参数拼接
+    InviteUrlRequest filterReq = new InviteUrlRequest();
+    filterReq.setOperationType("AUTH_BINDING");
+    filterReq.setFapiaoAbilityTypeList(Arrays.asList("", "  ", "BASE_ABILITY", null, "SPECIAL_ABILITY"));
+    service.getPartnerInvoiceService().getInviteUrl(filterReq);
+    assertTrue(uriRef.get().contains("fapiao_ability_type_list=BASE_ABILITY%2CSPECIAL_ABILITY"));
+
+    filterReq.setFapiaoAbilityTypeList(Arrays.asList("", "   ", null));
+    service.getPartnerInvoiceService().getInviteUrl(filterReq);
+    assertFalse(uriRef.get().contains("fapiao_ability_type_list"));
 
     // #25 获取邀请商户信息：验证 links 对象的 next/prev/self 反序列化与 Merchant.taxId 脱敏
     InviteMerchantQuery merchantQuery = new InviteMerchantQuery();
@@ -229,6 +242,32 @@ public class PartnerInvoiceV3AuditTest {
       } catch (WxPayException expected) {
         assertTrue(expected.getMessage().contains("subMchId"));
       }
+    }
+
+    // 入口空参防护
+    try {
+      service.getPartnerInvoiceService().getUserTitleUrl(null);
+      fail("getUserTitleUrl null 参数应当被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      service.getPartnerInvoiceService().listInviteMerchants(null);
+      fail("listInviteMerchants null 参数应当被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      service.getPartnerInvoiceService().uploadInvoiceFile(null);
+      fail("uploadInvoiceFile null 参数应当被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("不能为空"));
+    }
+    try {
+      service.getPartnerInvoiceService().uploadInvoiceFile(new InvoiceFileUploadRequest());
+      fail("uploadInvoiceFile 缺失 file 应当被拒绝");
+    } catch (WxPayException expected) {
+      assertTrue(expected.getMessage().contains("文件"));
     }
 
     // 日志脱敏

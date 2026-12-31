@@ -17,7 +17,10 @@ import java.util.List;
  * 文档地址:https://pay.weixin.qq.com/wiki/doc/apiv3/wxpay/pages/e-combine.shtml
  * </pre>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"combinePayerInfo", "sceneInfo"})
 @NoArgsConstructor
 @Deprecated
 public class CombineTransactionsRequest implements Serializable {
@@ -298,7 +301,10 @@ public class CombineTransactionsRequest implements Serializable {
 
   }
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"openid"})
   @NoArgsConstructor
   public static class CombinePayerInfo implements Serializable {
     /**

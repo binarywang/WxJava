@@ -346,6 +346,9 @@ public class PartnerPayScoreServiceImpl implements PartnerPayScoreService {
 
   @Override
   public WxPartnerPayScoreResult applyServiceAccount(WxPartnerPayScoreRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     String url = String.format("%s/v3/payscore/partner/service-account-applications", this.payService.getPayBaseUrl());
     Map<String, String> params = Maps.newHashMap();
     params.put("service_id", request.getServiceId());
