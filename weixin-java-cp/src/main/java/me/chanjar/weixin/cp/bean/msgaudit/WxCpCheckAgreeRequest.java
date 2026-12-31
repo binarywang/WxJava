@@ -13,11 +13,14 @@ import java.util.List;
  *
  * @author Wang_Wong  created on  2022-01-21
  */
-@Data
+@Getter
+@Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
+@EqualsAndHashCode
+@ToString(exclude = "info")
 public class WxCpCheckAgreeRequest implements Serializable {
   private static final long serialVersionUID = -4960239393895754138L;
 
@@ -48,6 +51,8 @@ public class WxCpCheckAgreeRequest implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userid", "exteranalOpenId"})
   public static class Info implements Serializable {
     private static final long serialVersionUID = -4960239393895754138L;
 

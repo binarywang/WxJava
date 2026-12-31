@@ -6,7 +6,9 @@ import com.tencent.wework.Finance;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import me.chanjar.weixin.cp.api.WxCpMsgAuditService;
@@ -19,6 +21,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -249,8 +252,9 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
         try (FileOutputStream outputStream = new FileOutputStream(targetFile, true)) {
           outputStream.write(i);
         }
-      } catch (Exception e) {
+      } catch (IOException e) {
         log.error("写入媒体文件分片失败，targetFilePath={}", targetFilePath, e);
+        throw new WxRuntimeException("写入媒体文件分片失败", e);
       }
     });
   }
@@ -280,7 +284,9 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
         // 大于512k的文件会分片拉取，此处需要使用追加写，避免后面的分片覆盖之前的数据。
         action.accept(Finance.GetData(mediaData));
       } catch (Exception e) {
+        Finance.FreeMediaData(mediaData);
         log.error("处理媒体文件分片失败，sdkfileid={}", sdkfileid, e);
+        throw new WxErrorException(WxError.builder().errorCode(-1).errorMsg("处理媒体文件分片失败").build(), e);
       }
 
       if (Finance.IsMediaDataFinish(mediaData) == 1) {
@@ -297,31 +303,63 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
 
   @Override
   public List<String> getPermitUserList(Integer type) throws WxErrorException {
-    final String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_PERMIT_USER_LIST);
     JsonObject jsonObject = new JsonObject();
     if (type != null) {
       jsonObject.addProperty("type", type);
     }
-    String responseContent = this.cpService.postForMsgAudit(apiUrl, jsonObject.toString());
-    return WxCpGsonBuilder.create().fromJson(GsonParser.parse(responseContent).getAsJsonArray("ids"),
+    String responseContent = postMsgAuditAndSanitize(GET_PERMIT_USER_LIST, jsonObject.toString());
+    JsonObject parsed = GsonParser.parse(responseContent);
+    if (!parsed.has("ids") || parsed.get("ids").isJsonNull()) {
+      return java.util.Collections.emptyList();
+    }
+    return WxCpGsonBuilder.create().fromJson(parsed.getAsJsonArray("ids"),
       new TypeToken<List<String>>() {
       }.getType());
   }
 
   @Override
   public WxCpGroupChat getGroupChat(@NonNull String roomid) throws WxErrorException {
-    final String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(GET_GROUP_CHAT);
+    if (StringUtils.isBlank(roomid)) {
+      throw new IllegalArgumentException("roomid 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("roomid", roomid);
-    String responseContent = this.cpService.postForMsgAudit(apiUrl, jsonObject.toString());
+    String responseContent = postMsgAuditAndSanitize(GET_GROUP_CHAT, jsonObject.toString());
     return WxCpGroupChat.fromJson(responseContent);
   }
 
   @Override
   public WxCpAgreeInfo checkSingleAgree(@NonNull WxCpCheckAgreeRequest checkAgreeRequest) throws WxErrorException {
-    String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(CHECK_SINGLE_AGREE);
-    String responseContent = this.cpService.postForMsgAudit(apiUrl, checkAgreeRequest.toJson());
+    if (checkAgreeRequest.getInfo() == null || checkAgreeRequest.getInfo().isEmpty()) {
+      throw new IllegalArgumentException("checkAgreeRequest.info 不能为空");
+    }
+    if (checkAgreeRequest.getInfo().size() > 100) {
+      throw new IllegalArgumentException("单聊会话同意情况每次最多查询 100 个条目");
+    }
+    String responseContent = postMsgAuditAndSanitize(CHECK_SINGLE_AGREE, checkAgreeRequest.toJson());
     return WxCpAgreeInfo.fromJson(responseContent);
+  }
+
+  @Override
+  public WxCpAgreeInfo checkRoomAgree(String roomId) throws WxErrorException {
+    if (StringUtils.isBlank(roomId)) {
+      throw new IllegalArgumentException("roomId 不能为空");
+    }
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("roomid", roomId);
+    String responseContent = postMsgAuditAndSanitize(CHECK_ROOM_AGREE, jsonObject.toString());
+    return WxCpAgreeInfo.fromJson(responseContent);
+  }
+
+  private String postMsgAuditAndSanitize(String path, String requestJson) throws WxErrorException {
+    try {
+      String apiUrl = this.cpService.getWxCpConfigStorage().getApiUrl(path);
+      return this.cpService.postForMsgAudit(apiUrl, requestJson);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

@@ -26,6 +26,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainTaskResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupAppShareInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupSessionResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupTokenResult;
@@ -34,6 +35,7 @@ import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
 import java.util.List;
 import org.apache.commons.lang3.StringUtils;
 
@@ -71,20 +73,31 @@ public class WxCpCorpGroupServiceImpl implements WxCpCorpGroupService {
   @Override
   public List<WxCpCorpGroupCorp> listAppShareInfo(Long agentId, Integer businessType, String corpId,
                                                   Integer limit, String cursor) throws WxErrorException {
-    final String url = this.cpService.getWxCpConfigStorage().getApiUrl(LIST_SHARE_APP_INFO);
+    WxCpCorpGroupAppShareInfoResult result = listAppShareInfoResult(agentId, businessType, corpId, limit, cursor);
+    return result != null && result.getCorpList() != null ? result.getCorpList() : Collections.emptyList();
+  }
+
+  @Override
+  public WxCpCorpGroupAppShareInfoResult listAppShareInfoResult(Long agentId, Integer businessType, String corpId,
+                                                                Integer limit, String cursor) throws WxErrorException {
+    if (agentId == null) {
+      throw new IllegalArgumentException("agentId 不能为空");
+    }
     JsonObject jsonObject = new JsonObject();
     jsonObject.addProperty("agentid", agentId);
-    jsonObject.addProperty("corpid", corpId);
-    jsonObject.addProperty("business_type", businessType);
-    jsonObject.addProperty("limit", limit);
-    jsonObject.addProperty("cursor", cursor);
-    String responseContent = this.cpService.post(url, jsonObject);
-    JsonObject tmpJson = GsonParser.parse(responseContent);
-
-    return WxCpGsonBuilder.create().fromJson(tmpJson.get("corp_list"),
-      new TypeToken<List<WxCpCorpGroupCorp>>() {
-      }.getType()
-    );
+    if (StringUtils.isNotBlank(corpId)) {
+      jsonObject.addProperty("corpid", corpId);
+    }
+    if (businessType != null) {
+      jsonObject.addProperty("business_type", businessType);
+    }
+    if (limit != null) {
+      jsonObject.addProperty("limit", limit);
+    }
+    if (StringUtils.isNotBlank(cursor)) {
+      jsonObject.addProperty("cursor", cursor);
+    }
+    return executeChainRequest(LIST_SHARE_APP_INFO, jsonObject, WxCpCorpGroupAppShareInfoResult.class);
   }
 
   @Override

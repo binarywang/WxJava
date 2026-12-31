@@ -848,7 +848,7 @@ public interface WxCpApiPathConsts {
     /**
      * The constant MEETINGROOM_BOOK_BY_MEETING.
      */
-    String MEETINGROOM_BOOK_BY_MEETING = "/cgi-bin/oa/meetingroom//book_by_meeting";
+    String MEETINGROOM_BOOK_BY_MEETING = "/cgi-bin/oa/meetingroom/book_by_meeting";
     /**
      * The constant MEETINGROOM_CANCEL_BOOK.
      */
@@ -1527,6 +1527,10 @@ public interface WxCpApiPathConsts {
      * The constant CHECK_SINGLE_AGREE.
      */
     String CHECK_SINGLE_AGREE = "/cgi-bin/msgaudit/check_single_agree";
+    /**
+     * 获取群聊会话同意情况（91782）.
+     */
+    String CHECK_ROOM_AGREE = "/cgi-bin/msgaudit/check_room_agree";
     /**
      * 获取机器人信息（91774）.
      */

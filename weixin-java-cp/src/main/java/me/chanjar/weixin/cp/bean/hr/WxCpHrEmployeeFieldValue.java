@@ -1,8 +1,11 @@
 package me.chanjar.weixin.cp.bean.hr;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -12,8 +15,11 @@ import java.util.List;
  *
  * @author <a href="https://github.com/leejoker">leejoker</a> created on  2024-01-01
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"textValue", "optionValue", "optionValueList", "dateValue", "attachmentValue"})
 public class WxCpHrEmployeeFieldValue implements Serializable {
   private static final long serialVersionUID = 3593693598671765396L;
 
@@ -50,8 +56,11 @@ public class WxCpHrEmployeeFieldValue implements Serializable {
   /**
    * 单选/多选选项值.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString
   public static class OptionValue implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -65,8 +74,11 @@ public class WxCpHrEmployeeFieldValue implements Serializable {
   /**
    * 日期值.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString
   public static class DateValue implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -80,8 +92,11 @@ public class WxCpHrEmployeeFieldValue implements Serializable {
   /**
    * 附件值.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString
   public static class AttachmentValue implements Serializable {
     private static final long serialVersionUID = 1L;
 

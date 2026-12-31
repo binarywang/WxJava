@@ -17,6 +17,7 @@ import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleIdsResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainRuleInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainTaskResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpChainUserIdResult;
+import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupAppShareInfoResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupCorp;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupSessionResult;
 import me.chanjar.weixin.cp.bean.corpgroup.WxCpCorpGroupTokenResult;
@@ -31,17 +32,35 @@ import java.util.List;
  */
 public interface WxCpCorpGroupService {
   /**
-   * List app share info list.
+   * 获取应用共享信息（仅返回企业列表）.
+   * <p>官方文档：<a href="https://developer.work.weixin.qq.com/document/path/93403">获取应用共享信息</a></p>
    *
-   * @param agentId      the agent id
-   * @param businessType the business type
-   * @param corpId       the corp id
-   * @param limit        the limit
-   * @param cursor       the cursor
-   * @return the list
+   * @param agentId      上级/上游企业应用 agentid（必填）
+   * @param businessType 0-企业互联/局校互联，1-上下游企业
+   * @param corpId       下级/下游企业 corpid
+   * @param limit        返回的最大记录数（最大 100）
+   * @param cursor       分页游标
+   * @return 应用共享企业列表
    * @throws WxErrorException the wx error exception
    */
   List<WxCpCorpGroupCorp> listAppShareInfo(Long agentId, Integer businessType, String corpId, Integer limit, String cursor) throws WxErrorException;
+
+  /**
+   * 获取应用共享信息（含 ending 与 next_cursor 分页结果）.
+   * <p>官方文档：<a href="https://developer.work.weixin.qq.com/document/path/93403">获取应用共享信息</a></p>
+   *
+   * @param agentId      上级/上游企业应用 agentid（必填）
+   * @param businessType 0-企业互联/局校互联，1-上下游企业
+   * @param corpId       下级/下游企业 corpid
+   * @param limit        返回的最大记录数（最大 100）
+   * @param cursor       分页游标
+   * @return 应用共享信息分页结果
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpCorpGroupAppShareInfoResult listAppShareInfoResult(Long agentId, Integer businessType, String corpId,
+                                                                 Integer limit, String cursor) throws WxErrorException {
+    throw new UnsupportedOperationException("当前实现不支持获取应用共享信息分页结果");
+  }
 
   /**
    * <a href="https://developer.work.weixin.qq.com/document/path/95820">获取上下游列表</a>。

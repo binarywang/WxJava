@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.msgaudit;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -14,7 +15,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = "agreeInfo")
 public class WxCpAgreeInfo implements Serializable {
   private static final long serialVersionUID = -5028321625140879571L;
 
@@ -32,6 +36,8 @@ public class WxCpAgreeInfo implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userid", "exteranalOpenId"})
   public static class AgreeInfo implements Serializable {
     private static final long serialVersionUID = -5696099236344075582L;
 

@@ -1,9 +1,10 @@
 package me.chanjar.weixin.cp.bean.msgaudit;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -14,7 +15,10 @@ import java.util.List;
  *
  * @author Wang_Wong
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"creator", "notice", "members"})
 public class WxCpGroupChat implements Serializable {
 
   private static final long serialVersionUID = -5028321625140879571L;
@@ -38,6 +42,8 @@ public class WxCpGroupChat implements Serializable {
    */
   @Getter
   @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "memberId")
   public static class Member implements Serializable {
     private static final long serialVersionUID = -5028321625140879571L;
 

@@ -1,26 +1,33 @@
 package me.chanjar.weixin.cp.bean.hr;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
 
 /**
  * 人事助手-员工档案字段信息.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/99131
  *
  * @author <a href="https://github.com/leejoker">leejoker</a> created on  2024-01-01
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = "optionList")
 public class WxCpHrEmployeeFieldInfo implements Serializable {
   private static final long serialVersionUID = 2593693598671765396L;
 
   /**
-   * 字段ID.
+   * 字段ID（兼容官方示例 fieldid 与参数说明 field_id）.
    */
-  @SerializedName("fieldid")
+  @SerializedName(value = "fieldid", alternate = {"field_id"})
   private Integer fieldId;
 
   /**
@@ -31,9 +38,12 @@ public class WxCpHrEmployeeFieldInfo implements Serializable {
 
   /**
    * 字段类型.
-   * 1: 文本
-   * 2: 单选/多选
-   * 3: 日期
+   * 1: 文本类型
+   * 2: 选项类型
+   * 3: 时间类型
+   * 4: 图片类型
+   * 5: 单个文件类型
+   * 6: 多个文件类型
    */
   @SerializedName("field_type")
   private Integer fieldType;
@@ -47,10 +57,11 @@ public class WxCpHrEmployeeFieldInfo implements Serializable {
   /**
    * 值类型.
    * 1: 字符串
-   * 2: uint64
-   * 3: uint32
-   * 4: int64
-   * 5: mobile
+   * 2: 64位非负整数
+   * 3: 32位非负整数
+   * 4: 64位整数
+   * 5: 电话号码
+   * 6: 文件
    */
   @SerializedName("value_type")
   private Integer valueType;
@@ -73,8 +84,11 @@ public class WxCpHrEmployeeFieldInfo implements Serializable {
   /**
    * 选项.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString
   public static class Option implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -138,8 +152,11 @@ public class WxCpHrEmployeeFieldInfo implements Serializable {
    * @deprecated 使用 optionList 代替
    */
   @Deprecated
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = "optionList")
   public static class FieldDetail implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -155,8 +172,11 @@ public class WxCpHrEmployeeFieldInfo implements Serializable {
    * @deprecated 使用 Option 代替
    */
   @Deprecated
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString
   public static class OldOption implements Serializable {
     private static final long serialVersionUID = 1L;
 

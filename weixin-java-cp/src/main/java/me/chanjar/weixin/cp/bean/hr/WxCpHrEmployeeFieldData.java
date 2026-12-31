@@ -1,18 +1,26 @@
 package me.chanjar.weixin.cp.bean.hr;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 人事助手-员工档案数据（单个字段）.
+ * 官方文档：https://developer.work.weixin.qq.com/document/path/99132
  *
  * @author <a href="https://github.com/leejoker">leejoker</a> created on  2024-01-01
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
+@EqualsAndHashCode
+@ToString(exclude = {"valueString", "valueMobile", "valueFile", "userid", "fieldList"})
 public class WxCpHrEmployeeFieldData implements Serializable {
   private static final long serialVersionUID = 4593693598671765396L;
 
@@ -29,13 +37,13 @@ public class WxCpHrEmployeeFieldData implements Serializable {
   private Integer subIdx;
 
   /**
-   * 结果状态，1表示成功.
+   * 结果状态：1-成功，2-失败，3-字段未找到，5-不支持获取的字段类型.
    */
   @SerializedName("result")
   private Integer result;
 
   /**
-   * 值类型：1-字符串，2-uint64，3-uint32，4-int64，5-mobile.
+   * 值类型：1-字符串，2-uint64，3-uint32，4-int64，5-mobile，6-file.
    */
   @SerializedName("value_type")
   private Integer valueType;
@@ -71,17 +79,26 @@ public class WxCpHrEmployeeFieldData implements Serializable {
   private MobileValue valueMobile;
 
   /**
+   * 文件值（value_type=6时使用）.
+   */
+  @SerializedName("value_file")
+  private FileValue valueFile;
+
+  /**
    * 手机号值.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"valueCountryCode", "valueMobile"})
   public static class MobileValue implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
      * 国家代码.
      */
-    @SerializedName("value_country_code")
+    @SerializedName(value = "value_country_code", alternate = {"value_mobile_country_code"})
     private String valueCountryCode;
 
     /**
@@ -89,6 +106,24 @@ public class WxCpHrEmployeeFieldData implements Serializable {
      */
     @SerializedName("value_mobile")
     private String valueMobile;
+  }
+
+  /**
+   * 文件类型值（value_type=6时使用）.
+   */
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = "mediaIds")
+  public static class FileValue implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 临时素材 media_id 列表.
+     */
+    @SerializedName("media_id")
+    private List<String> mediaIds;
   }
 
   /**
@@ -110,8 +145,11 @@ public class WxCpHrEmployeeFieldData implements Serializable {
   /**
    * 字段数据项（用于更新员工档案）.
    */
-  @Data
+  @Getter
+  @Setter
   @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = {"fieldValue", "valueString", "valueMobile"})
   public static class FieldItem implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -122,15 +160,45 @@ public class WxCpHrEmployeeFieldData implements Serializable {
     private Integer fieldId;
 
     /**
-     * 字段值对象（推荐使用，支持多种类型）.
+     * 可重复组中的字段下标，非可重复组填 0.
+     */
+    @SerializedName("sub_idx")
+    private Integer subIdx;
+
+    /**
+     * 字段值对象（兼容旧版本，推荐使用扁平 value_* 字段）.
      */
     @SerializedName("field_value")
     private WxCpHrEmployeeFieldValue fieldValue;
 
     /**
-     * 字符串值（简化用法，适用于文本类型字段）.
+     * 字符串值（适用于文本类型字段）.
      */
     @SerializedName("value_string")
     private String valueString;
+
+    /**
+     * 64 位非负整数值.
+     */
+    @SerializedName("value_uint64")
+    private Long valueUint64;
+
+    /**
+     * 32 位非负整数值.
+     */
+    @SerializedName("value_uint32")
+    private Long valueUint32;
+
+    /**
+     * 64 位整数值.
+     */
+    @SerializedName("value_int64")
+    private Long valueInt64;
+
+    /**
+     * 电话号码值.
+     */
+    @SerializedName("value_mobile")
+    private MobileValue valueMobile;
   }
 }

@@ -1,8 +1,11 @@
 package me.chanjar.weixin.cp.bean.corpgroup;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
 import java.io.Serializable;
@@ -11,7 +14,10 @@ import java.io.Serializable;
  * @author libo
  */
 @NoArgsConstructor
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"corpid", "corpName"})
 public class WxCpCorpGroupCorp implements Serializable {
 
   private static final long serialVersionUID = 6842919838272832415L;

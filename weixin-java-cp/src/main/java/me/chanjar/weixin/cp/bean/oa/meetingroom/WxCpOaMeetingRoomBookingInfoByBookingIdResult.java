@@ -1,7 +1,11 @@
 package me.chanjar.weixin.cp.bean.oa.meetingroom;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -13,14 +17,13 @@ import java.io.Serializable;
  * @author <a href="https://github.com/llw5181">小梁</a>
  * @version 1.0  Create by 2024/10/28
  */
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "schedule")
 public class WxCpOaMeetingRoomBookingInfoByBookingIdResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -4993287594652231097L;
-
-  @Override
-  public String toString() {
-    return WxCpGsonBuilder.create().toJson(this);
-  }
 
   public static WxCpOaMeetingRoomBookingInfoByBookingIdResult fromJson(String json) {
     return WxCpGsonBuilder.create().fromJson(json, WxCpOaMeetingRoomBookingInfoByBookingIdResult.class);
@@ -38,13 +41,23 @@ public class WxCpOaMeetingRoomBookingInfoByBookingIdResult extends WxCpBaseResp 
   private Schedule schedule;
 
 
-  @Data
-  public static class Schedule {
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = "booker")
+  public static class Schedule implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 会议室的预定id
      */
     @SerializedName("booking_id")
     private String bookingId;
+    /**
+     * 如果该预定是某个周期性预定的一部分，则返回对应周期性预定的 booking_id
+     */
+    @SerializedName("master_booking_id")
+    private String masterBookingId;
     /**
      * 会议关联日程的id，若会议室已取消预定（未保留日历），则schedule_id将无法再获取到日程详情
      */
@@ -66,7 +79,7 @@ public class WxCpOaMeetingRoomBookingInfoByBookingIdResult extends WxCpBaseResp 
     @SerializedName("booker")
     private String booker;
     /**
-     * 会议室的预定状态，0：已预定 、2：申请中、3：审批中
+     * 会议室的预定状态，0：已预定 、1：已取消、2：申请中、3：审批中
      */
     @SerializedName("status")
     private Integer status;

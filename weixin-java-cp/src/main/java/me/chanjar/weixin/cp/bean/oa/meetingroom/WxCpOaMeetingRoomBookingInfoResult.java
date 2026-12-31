@@ -1,7 +1,11 @@
 package me.chanjar.weixin.cp.bean.oa.meetingroom;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.util.json.WxCpGsonBuilder;
 
@@ -14,14 +18,13 @@ import java.util.List;
  * @author  <a href="https://github.com/llw5181">小梁</a>
  * @version 1.0  Create by 2024/10/28
  */
-@Data
+@Getter
+@Setter
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@ToString(callSuper = true, exclude = "bookingList")
 public class WxCpOaMeetingRoomBookingInfoResult extends WxCpBaseResp implements Serializable {
   private static final long serialVersionUID = -4993287594652231095L;
-
-  @Override
-  public String toString() {
-    return WxCpGsonBuilder.create().toJson(this);
-  }
 
   public static WxCpOaMeetingRoomBookingInfoResult fromJson(String json) {
     return WxCpGsonBuilder.create().fromJson(json, WxCpOaMeetingRoomBookingInfoResult.class);
@@ -33,8 +36,13 @@ public class WxCpOaMeetingRoomBookingInfoResult extends WxCpBaseResp implements 
   @SerializedName("booking_list")
   private List<Booking> bookingList;
 
-  @Data
-  public static class Booking {
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = "schedule")
+  public static class Booking implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 会议室ID
      */
@@ -48,8 +56,13 @@ public class WxCpOaMeetingRoomBookingInfoResult extends WxCpBaseResp implements 
 
   }
 
-  @Data
-  public static class Schedule {
+  @Getter
+  @Setter
+  @NoArgsConstructor
+  @EqualsAndHashCode
+  @ToString(exclude = "booker")
+  public static class Schedule implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 会议室的预定id
      */

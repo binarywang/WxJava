@@ -206,6 +206,7 @@ public interface WxCpMsgAuditService {
    * 企业可通过下述接口，获取会话中外部成员的同意情况
    * <p>
    * 单聊请求地址：https://qyapi.weixin.qq.com/cgi-bin/msgaudit/check_single_agree?access_token=ACCESS_TOKEN
+   * 官方文档：<a href="https://developer.work.weixin.qq.com/document/path/91782">获取会话同意情况</a>
    * <p>
    * 请求方式：POST（HTTPS）
    *
@@ -214,6 +215,18 @@ public interface WxCpMsgAuditService {
    * @throws WxErrorException the wx error exception
    */
   WxCpAgreeInfo checkSingleAgree(@NonNull WxCpCheckAgreeRequest checkAgreeRequest) throws WxErrorException;
+
+  /**
+   * 获取群聊会话同意情况（仅可使用会话存档 access_token 调用，限流 1500 次/分钟）.
+   * <p>官方文档：<a href="https://developer.work.weixin.qq.com/document/path/91782">获取会话同意情况</a></p>
+   *
+   * @param roomId 待查询的群聊 roomid，不能为空
+   * @return 群聊外部成员同意情况
+   * @throws WxErrorException 企业微信接口调用失败
+   */
+  default WxCpAgreeInfo checkRoomAgree(String roomId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务未实现获取群聊会话同意情况");
+  }
 
   /**
    * 获取机器人信息（仅可使用会话存档 access_token 调用，限流 600 次/分钟）.
