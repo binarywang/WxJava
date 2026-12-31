@@ -45,7 +45,9 @@ public class WxMaVodDramaInfo implements Serializable {
   private List<DramaMediaInfo> mediaList;
 
   @Data
-  public static class DramaAuditDetail {
+  public static class DramaAuditDetail implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("status")
     private Integer status;
@@ -58,7 +60,9 @@ public class WxMaVodDramaInfo implements Serializable {
   }
 
   @Data
-  public static class DramaMediaInfo {
+  public static class DramaMediaInfo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("media_id")
     private Integer mediaId;

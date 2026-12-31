@@ -24,7 +24,9 @@ public class WxMaVodGetTaskResponse extends WxMaBaseResponse implements Serializ
   }
 
   @Data
-  public static class TaskInfo {
+  public static class TaskInfo implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("task_type")
     private Integer taskType;

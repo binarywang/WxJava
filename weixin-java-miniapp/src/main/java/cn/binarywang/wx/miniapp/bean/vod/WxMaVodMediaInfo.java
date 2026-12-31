@@ -4,7 +4,11 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -27,7 +31,10 @@ import java.util.List;
  * hls_url 	string 	hls格式临时链接。
  * audit_detail 	MediaAuditDetail 	审核信息。
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"originalUrl", "mp4Url", "hlsUrl"})
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
@@ -60,7 +67,9 @@ public class WxMaVodMediaInfo implements Serializable {
   private MediaAuditDetail auditDetail;
 
   @Data
-  public static class MediaAuditDetail {
+  public static class MediaAuditDetail implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("status")
     private Integer status;

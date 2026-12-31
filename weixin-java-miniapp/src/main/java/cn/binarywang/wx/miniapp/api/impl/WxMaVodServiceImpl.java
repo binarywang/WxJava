@@ -16,6 +16,7 @@ import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
 import java.util.Collections;
@@ -48,201 +49,175 @@ public class WxMaVodServiceImpl implements WxMaVodService {
 
   @Override
   public List<WxMaVodMediaInfo> listMedia(WxMaVodListMediaRequest mediaRequest) throws WxErrorException {
-    String responseContent = this.service.post(LIST_MEDIA_URL, mediaRequest.toJson());
-
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    boolean hasMediaInfoList = jsonObject.has("media_info_list");
-    if (hasMediaInfoList) {
-      return WxMaGsonBuilder.create().fromJson(jsonObject.getAsJsonArray("media_info_list"),
-        new TypeToken<List<WxMaVodMediaInfo>>() {
-        }.getType());
-    } else {
-      return null;
+    if (mediaRequest == null) {
+      throw new WxErrorException("mediaRequest cannot be null");
+    }
+    try {
+      String responseContent = this.service.post(LIST_MEDIA_URL, mediaRequest.toJson());
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      boolean hasMediaInfoList = jsonObject.has("media_info_list") && jsonObject.get("media_info_list").isJsonArray();
+      if (hasMediaInfoList) {
+        return WxMaGsonBuilder.create().fromJson(jsonObject.getAsJsonArray("media_info_list"),
+          new TypeToken<List<WxMaVodMediaInfo>>() {
+          }.getType());
+      } else {
+        return null;
+      }
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
 
   @Override
   public List<WxMaVodDramaInfo> listDrama(WxMaVodListDramaRequest mediaRequest) throws WxErrorException {
-    String responseContent = this.service.post(LIST_DRAMAS_URL, mediaRequest.toJson());
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    boolean hasMediaInfoList = jsonObject.has("drama_info_list");
-    if (hasMediaInfoList) {
-      return WxMaGsonBuilder.create().fromJson(jsonObject.getAsJsonArray("drama_info_list"),
-        new TypeToken<List<WxMaVodDramaInfo>>() {
-        }.getType());
-    } else {
-      return null;
+    if (mediaRequest == null) {
+      throw new WxErrorException("mediaRequest cannot be null");
+    }
+    try {
+      String responseContent = this.service.post(LIST_DRAMAS_URL, mediaRequest.toJson());
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      boolean hasMediaInfoList = jsonObject.has("drama_info_list") && jsonObject.get("drama_info_list").isJsonArray();
+      if (hasMediaInfoList) {
+        return WxMaGsonBuilder.create().fromJson(jsonObject.getAsJsonArray("drama_info_list"),
+          new TypeToken<List<WxMaVodDramaInfo>>() {
+          }.getType());
+      } else {
+        return null;
+      }
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
     }
   }
 
 
   @Override
   public WxMaVodMediaPlaybackInfo getMediaLink(WxMaVodGetMediaLinkRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_MEDIA_LINK_URL, request.toJson());
-    WxMaVodGetMediaLinkResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetMediaLinkResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return getDetailResponse.getMediaInfo();
+    return postVod(GET_MEDIA_LINK_URL, request, WxMaVodGetMediaLinkResponse.class).getMediaInfo();
   }
 
 
   @Override
   public WxMaVodMediaInfo getMedia(WxMaVodGetMediaRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_MEDIA_URL, request.toJson());
-    WxMaVodGetMediaResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetMediaResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-    return getDetailResponse.getMediaInfo();
+    return postVod(GET_MEDIA_URL, request, WxMaVodGetMediaResponse.class).getMediaInfo();
   }
 
   @Override
   public boolean deleteMedia(WxMaVodDeleteMediaRequest request) throws WxErrorException {
-    String responseContent = this.service.post(DELETE_MEDIA_URL, request.toJson());
-    WxMaBaseResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaBaseResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
+    postVod(DELETE_MEDIA_URL, request, WxMaBaseResponse.class);
     return true;
   }
 
   @Override
   public WxMaVodDramaInfo getDrama(WxMaVodGetDramaRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_DRAMA_URL, request.toJson());
-    WxMaVodGetDramaResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetDramaResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse.getDramaInfo();
-
+    return postVod(GET_DRAMA_URL, request, WxMaVodGetDramaResponse.class).getDramaInfo();
   }
 
   @Override
   public Integer auditDrama(WxMaVodAuditDramaRequest request) throws WxErrorException {
-    String responseContent = this.service.post(AUDIT_DRAMA_URL, request.toJson());
-    WxMaVodAuditDramaResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodAuditDramaResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(
-        new WxError(getDetailResponse.getErrcode(), getDetailResponse.getErrmsg()));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse.getDramaId();
-
+    return postVod(AUDIT_DRAMA_URL, request, WxMaVodAuditDramaResponse.class).getDramaId();
   }
 
   @Override
   public WxMaVodGetCdnUsageResponse getCdnUsageData(WxMaVodGetCdnUsageRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_CDN_USAGE_DATA_URL, request.toJson());
-    WxMaVodGetCdnUsageResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetCdnUsageResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(GET_CDN_USAGE_DATA_URL, request, WxMaVodGetCdnUsageResponse.class);
   }
 
   @Override
   public WxMaVodGetCdnLogResponse getCdnLogs(WxMaVodGetCdnLogRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_CDN_LOGS_URL, request.toJson());
-    WxMaVodGetCdnLogResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetCdnLogResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(GET_CDN_LOGS_URL, request, WxMaVodGetCdnLogResponse.class);
   }
 
   @Override
   public WxMaVodGetTaskResponse getTask(WxMaVodGetTaskRequest request) throws WxErrorException {
-    String responseContent = this.service.post(GET_TASK_URL, request.toJson());
-    WxMaVodGetTaskResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodGetTaskResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(GET_TASK_URL, request, WxMaVodGetTaskResponse.class);
   }
 
   @Override
   public WxMaVodPullUploadResponse pullUpload(WxMaVodPullUploadRequest request) throws WxErrorException {
-    String responseContent = this.service.post(PULL_UPLOAD_URL, request.toJson());
-    WxMaVodPullUploadResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodPullUploadResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(PULL_UPLOAD_URL, request, WxMaVodPullUploadResponse.class);
   }
 
   @Override
   public WxMaVodSingleFileUploadResult uploadSingleFile(File file, String mediaName, String mediaType) throws WxErrorException {
-    WxMaVodSingleFileUploadResult result = this.service.execute(
-      VodSingleUploadRequestExecutor.create(this.service.getRequestHttp(), mediaName, mediaType, null, null, null), SINGLE_FILE_UPLOAD_URL, file);
-    return result;
+    return uploadSingleFile(file, mediaName, mediaType, null, null, null);
   }
 
   @Override
   public WxMaVodSingleFileUploadResult uploadSingleFile(File file, String mediaName, String mediaType, String coverType, File coverData, String sourceContext) throws WxErrorException {
-    WxMaVodSingleFileUploadResult result = this.service.execute(
-      VodSingleUploadRequestExecutor.create(this.service.getRequestHttp(), mediaName, mediaType, coverType, coverData, sourceContext), SINGLE_FILE_UPLOAD_URL, file);
-    return result;
+    if (file == null || StringUtils.isAnyBlank(mediaName, mediaType)) {
+      throw new WxErrorException("file, mediaName and mediaType cannot be null or blank");
+    }
+    try {
+      return this.service.execute(
+        VodSingleUploadRequestExecutor.create(this.service.getRequestHttp(), mediaName, mediaType, coverType, coverData, sourceContext), SINGLE_FILE_UPLOAD_URL, file);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaVodApplyUploadResponse applyUpload(WxMaVodApplyUploadRequest request) throws WxErrorException {
-    String responseContent = this.service.post(APPLY_UPLOAD_URL, request.toJson());
-    WxMaVodApplyUploadResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodApplyUploadResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(APPLY_UPLOAD_URL, request, WxMaVodApplyUploadResponse.class);
   }
 
   @Override
   public WxMaVodCommitUploadResponse commitUpload(WxMaVodCommitUploadRequest request) throws WxErrorException {
-    String responseContent = this.service.post(COMMIT_UPLOAD_URL, request.toJson());
-    WxMaVodCommitUploadResponse getDetailResponse = WxMaGsonBuilder.create()
-      .fromJson(responseContent, WxMaVodCommitUploadResponse.class);
-
-    if (getDetailResponse.getErrcode() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (request == null) {
+      throw new WxErrorException("request cannot be null");
     }
-
-    return getDetailResponse;
+    return postVod(COMMIT_UPLOAD_URL, request, WxMaVodCommitUploadResponse.class);
   }
 
   @Override
   public WxMaVodUploadPartResult uploadPart(File file, String uploadId, Integer partNumber, Integer resourceType) throws WxErrorException {
-    WxMaVodUploadPartResult result = this.service.execute(
-      VodUploadPartRequestExecutor.create(this.service.getRequestHttp(), uploadId, partNumber, resourceType), UPLOAD_PART_URL, file);
-    return result;
+    if (file == null || StringUtils.isBlank(uploadId) || partNumber == null || resourceType == null) {
+      throw new WxErrorException("file, uploadId, partNumber and resourceType cannot be null or blank");
+    }
+    try {
+      return this.service.execute(
+        VodUploadPartRequestExecutor.create(this.service.getRequestHttp(), uploadId, partNumber, resourceType), UPLOAD_PART_URL, file);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

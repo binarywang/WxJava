@@ -25,7 +25,9 @@ public class WxMaVodGetCdnUsageResponse extends WxMaBaseResponse implements Seri
   private List<DataItem> itemList;
 
   @Data
-  public static class DataItem {
+  public static class DataItem implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("value")
     private Long value;
