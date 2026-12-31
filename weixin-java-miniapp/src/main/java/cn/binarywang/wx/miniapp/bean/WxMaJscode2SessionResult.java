@@ -2,8 +2,10 @@ package cn.binarywang.wx.miniapp.bean;
 
 import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 
@@ -16,8 +18,10 @@ import java.io.Serializable;
  * </pre>
  * @author <a href="https://github.com/binarywang">Binary Wang</a>
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = false)
+@ToString(exclude = {"sessionKey", "openid", "unionid"})
 public class WxMaJscode2SessionResult implements Serializable {
   private static final long serialVersionUID = -1060216618475607933L;
 

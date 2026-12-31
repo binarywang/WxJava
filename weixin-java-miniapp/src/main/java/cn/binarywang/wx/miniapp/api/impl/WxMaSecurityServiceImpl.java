@@ -17,6 +17,7 @@ import me.chanjar.weixin.common.enums.WxType;
 import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.MediaUploadRequestExecutor;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
 import org.apache.commons.io.FileUtils;
 
@@ -96,12 +97,22 @@ public class WxMaSecurityServiceImpl implements WxMaSecurityService {
 
   @Override
   public WxMaUserSafetyRiskRankResponse getUserRiskRank(WxMaUserSafetyRiskRankRequest wxMaUserSafetyRiskRankRequest) throws WxErrorException {
-    String responseContent = this.service.post(GET_USER_RISK_RANK, wxMaUserSafetyRiskRankRequest.toJson());
-    JsonObject jsonObject = GsonParser.parse(responseContent);
-    if (jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
-      throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+    if (wxMaUserSafetyRiskRankRequest == null) {
+      throw new WxErrorException("wxMaUserSafetyRiskRankRequest cannot be null");
     }
-    return WxMaUserSafetyRiskRankResponse.fromJson(responseContent);
+    try {
+      String responseContent = this.service.post(GET_USER_RISK_RANK, wxMaUserSafetyRiskRankRequest.toJson());
+      JsonObject jsonObject = GsonParser.parse(responseContent);
+      if (jsonObject != null && jsonObject.has(WxConsts.ERR_CODE) && !jsonObject.get(WxConsts.ERR_CODE).isJsonNull()
+          && jsonObject.get(WxConsts.ERR_CODE).getAsInt() != 0) {
+        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+      }
+      return WxMaUserSafetyRiskRankResponse.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   private void parseErrorResponse(String response) throws WxErrorException {

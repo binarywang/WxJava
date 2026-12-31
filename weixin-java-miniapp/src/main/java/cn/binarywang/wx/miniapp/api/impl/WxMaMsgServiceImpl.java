@@ -80,8 +80,14 @@ public class WxMaMsgServiceImpl implements WxMaMsgService {
 
   @Override
   public JsonObject createUpdatableMessageActivityId() throws WxErrorException {
-    final String responseContent = this.service.get(ACTIVITY_ID_CREATE_URL, null);
-    return GsonParser.parse(responseContent);
+    try {
+      final String responseContent = this.service.get(ACTIVITY_ID_CREATE_URL, null);
+      return GsonParser.parse(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

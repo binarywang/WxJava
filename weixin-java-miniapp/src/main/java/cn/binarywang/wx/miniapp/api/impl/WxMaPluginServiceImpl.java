@@ -5,13 +5,11 @@ import cn.binarywang.wx.miniapp.api.WxMaService;
 import cn.binarywang.wx.miniapp.bean.WxMaBaseResponse;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginApplicationListResult;
 import cn.binarywang.wx.miniapp.bean.WxMaPluginListResult;
-import cn.binarywang.wx.miniapp.json.WxMaGsonBuilder;
-import com.google.common.collect.ImmutableMap;
 import com.google.gson.JsonObject;
 import lombok.AllArgsConstructor;
 import me.chanjar.weixin.common.error.WxErrorException;
-
-import java.util.Map;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Plugin.DEV_PLUGIN_URL;
 import static cn.binarywang.wx.miniapp.constant.WxMaApiUrlConstants.Plugin.PLUGIN_URL;
@@ -22,34 +20,74 @@ public class WxMaPluginServiceImpl implements WxMaPluginService {
 
   @Override
   public void applyPlugin(String pluginAppId, String reason) throws WxErrorException {
-    Map<String, String> params = ImmutableMap.of("action", "apply",
-      "plugin_appid", pluginAppId,
-      "reason", reason);
+    if (StringUtils.isBlank(pluginAppId)) {
+      throw new WxErrorException("pluginAppId cannot be blank");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("action", "apply");
+    params.addProperty("plugin_appid", pluginAppId);
+    if (reason != null) {
+      params.addProperty("reason", reason);
+    }
 
-    this.service.post(PLUGIN_URL, WxMaGsonBuilder.create().toJson(params));
+    try {
+      this.service.post(PLUGIN_URL, params.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public WxMaPluginListResult getPluginList() throws WxErrorException {
-    Map<String, String> params = ImmutableMap.of("action", "list");
+    JsonObject params = new JsonObject();
+    params.addProperty("action", "list");
 
-    String responseContent = this.service.post(PLUGIN_URL, WxMaGsonBuilder.create().toJson(params));
-    return WxMaPluginListResult.fromJson(responseContent);
+    try {
+      String responseContent = this.service.post(PLUGIN_URL, params.toString());
+      return WxMaPluginListResult.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public void unbindPlugin(String pluginAppId) throws WxErrorException {
-    Map<String, String> params = ImmutableMap.of("action", "unbind", "plugin_appid", pluginAppId);
-    this.service.post(PLUGIN_URL, WxMaGsonBuilder.create().toJson(params));
+    if (StringUtils.isBlank(pluginAppId)) {
+      throw new WxErrorException("pluginAppId cannot be blank");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("action", "unbind");
+    params.addProperty("plugin_appid", pluginAppId);
+    try {
+      this.service.post(PLUGIN_URL, params.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public void updatePlugin(String pluginAppId, String userVersion) throws WxErrorException {
-    Map<String, String> params = ImmutableMap.of("action", "update",
-      "plugin_appid", pluginAppId,
-      "user_version", userVersion);
+    if (StringUtils.isAnyBlank(pluginAppId, userVersion)) {
+      throw new WxErrorException("pluginAppId and userVersion cannot be blank");
+    }
+    JsonObject params = new JsonObject();
+    params.addProperty("action", "update");
+    params.addProperty("plugin_appid", pluginAppId);
+    params.addProperty("user_version", userVersion);
 
-    this.service.post(PLUGIN_URL, WxMaGsonBuilder.create().toJson(params));
+    try {
+      this.service.post(PLUGIN_URL, params.toString());
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

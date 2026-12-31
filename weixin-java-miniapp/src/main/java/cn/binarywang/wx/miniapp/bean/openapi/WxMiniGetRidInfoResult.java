@@ -1,15 +1,24 @@
 package cn.binarywang.wx.miniapp.bean.openapi;
 
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
+
+import java.io.Serializable;
 
 /**
  * 查询rid信息 返回数据
  * @author shuiyihan12
  * @since 2023/7/10 16:53
  */
-@Data
-public class WxMiniGetRidInfoResult {
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"requestUrl", "requestBody", "responseBody", "clientIp"})
+public class WxMiniGetRidInfoResult implements Serializable {
+  private static final long serialVersionUID = 1L;
 
   /**
    * 发起请求的时间戳

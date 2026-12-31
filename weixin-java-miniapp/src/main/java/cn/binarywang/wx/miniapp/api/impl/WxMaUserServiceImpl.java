@@ -123,10 +123,19 @@ public class WxMaUserServiceImpl implements WxMaUserService {
 
   @Override
   public boolean checkSessionKey(String openid, String sessionKey) throws WxErrorException {
+    if (StringUtils.isAnyBlank(openid, sessionKey)) {
+      throw new WxErrorException("openid and sessionKey cannot be blank");
+    }
     String signature = SignUtils.createHmacSha256Sign("", sessionKey).toLowerCase();
-    String url = String.format(CHECK_SESSION_KEY_URL, openid, signature);
-    this.service.get(url, null);
-    return true;
+    String url = String.format(CHECK_SESSION_KEY_URL, SensitiveRequestUtils.encodeQueryValue(openid), signature);
+    try {
+      this.service.get(url, null);
+      return true;
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

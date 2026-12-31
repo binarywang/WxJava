@@ -19,7 +19,8 @@ public class WxMaPluginListResult implements Serializable {
   }
 
   @Data
-  public static class PluginInfo {
+  public static class PluginInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     @SerializedName("appid")
     private String appId;

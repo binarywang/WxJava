@@ -3,6 +3,8 @@ package cn.binarywang.wx.miniapp.bean.openapi;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
 
+import java.io.Serializable;
+
 /**
  * 查询API调用额度 返回数据
  *
@@ -10,7 +12,8 @@ import lombok.Data;
  * @since 2023/7/10 16:52
  */
 @Data
-public class WxMiniGetApiQuotaResult {
+public class WxMiniGetApiQuotaResult implements Serializable {
+  private static final long serialVersionUID = 1L;
 
 
   /**
@@ -31,7 +34,8 @@ public class WxMiniGetApiQuotaResult {
    * quota详情
    */
   @Data
-  private static class WxMiniGetApiQuotaDetail {
+  private static class WxMiniGetApiQuotaDetail implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 当天该账号可调用该接口的次数
      */
@@ -51,7 +55,8 @@ public class WxMiniGetApiQuotaResult {
    * 普通调用频率限制
    */
   @Data
-  private static class WxMiniGetApiQuotaRateLimit {
+  private static class WxMiniGetApiQuotaRateLimit implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 周期内可调用数量，单位 次
      */
@@ -68,7 +73,8 @@ public class WxMiniGetApiQuotaResult {
    * 代调用频率限制
    */
   @Data
-  private static class WxMiniGetApiQuotaComponentRateLimit {
+  private static class WxMiniGetApiQuotaComponentRateLimit implements Serializable {
+    private static final long serialVersionUID = 1L;
     /**
      * 周期内可调用数量，单位 次
      */

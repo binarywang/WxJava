@@ -235,6 +235,9 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
 
   @Override
   public WxMaJscode2SessionResult jsCode2SessionInfo(String jsCode) throws WxErrorException {
+    if (StringUtils.isBlank(jsCode)) {
+      throw new WxErrorException("jsCode cannot be blank");
+    }
     try {
       final WxMaConfig config = getWxMaConfig();
       Map<String, String> params = new HashMap<>(8);
@@ -303,8 +306,11 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
         response = doGetAccessTokenRequest();
       }
       return extractAccessToken(response);
-    } catch (IOException | InterruptedException e) {
-      throw new WxRuntimeException(e);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw SensitiveRequestUtils.sanitize(new WxRuntimeException(e));
+    } catch (IOException e) {
+      throw SensitiveRequestUtils.sanitize(new WxRuntimeException(e));
     } finally {
       if (locked) {
         lock.unlock();
@@ -580,7 +586,18 @@ public abstract class BaseWxMaServiceImpl<H, P> implements WxMaService, RequestH
       || uri.contains("/cgi-bin/message/wxopen/employeerelationmsg/send")
       || uri.contains("/wxaapi/broadcast/")
       || path.endsWith("/wxa/business/getliveinfo")
-      || path.endsWith("/wxa/business/getgoodswarehouse");
+      || path.endsWith("/wxa/business/getgoodswarehouse")
+      || path.endsWith("/wxa/business/unbinduserb2cauthinfo")
+      || path.endsWith("/cgi-bin/token")
+      || path.endsWith("/cgi-bin/stable_token")
+      || uri.contains("/cgi-bin/clear_quota")
+      || path.endsWith("/cgi-bin/openapi/rid/get")
+      || path.endsWith("/wxa/plugin")
+      || path.endsWith("/wxa/getuserriskrank")
+      || path.endsWith("/sns/jscode2session")
+      || path.endsWith("/wxa/checksession")
+      || uri.contains("/marketing/user_action_sets/")
+      || uri.contains("/marketing/user_actions/");
   }
 
   private <R, T> R executeInternal(

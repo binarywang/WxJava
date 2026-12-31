@@ -8,7 +8,9 @@ import com.google.gson.JsonObject;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.common.util.http.SensitiveRequestUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
+import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
@@ -27,18 +29,45 @@ public class WxMaMarketingServiceImpl implements WxMaMarketingService {
 
   @Override
   public long addUserActionSets(String type, String name, String description) throws WxErrorException {
+    if (StringUtils.isBlank(type)) {
+      throw new WxErrorException("type cannot be blank");
+    }
     JsonObject json = new JsonObject();
     json.addProperty("type", type);
-    json.addProperty("name", name);
-    json.addProperty("description", description);
-    String responseContent = wxMaService.post(USER_ACTION_SETS_ADD, json.toString());
-    JsonObject tmpJson = GsonParser.parse(responseContent);
-    return tmpJson.get("data").getAsJsonObject().get("user_action_set_id").getAsLong();
+    if (name != null) {
+      json.addProperty("name", name);
+    }
+    if (description != null) {
+      json.addProperty("description", description);
+    }
+    try {
+      String responseContent = wxMaService.post(USER_ACTION_SETS_ADD, json.toString());
+      JsonObject tmpJson = GsonParser.parse(responseContent);
+      if (tmpJson == null || !tmpJson.has("data") || !tmpJson.get("data").isJsonObject()
+          || !tmpJson.getAsJsonObject("data").has("user_action_set_id")
+          || tmpJson.getAsJsonObject("data").get("user_action_set_id").isJsonNull()) {
+        throw new WxErrorException("invalid user_action_set_id response");
+      }
+      return tmpJson.get("data").getAsJsonObject().get("user_action_set_id").getAsLong();
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
   public String addUserAction(List<WxMaUserAction> actions, Long userActionSetId) throws WxErrorException {
-    return wxMaService.post(USER_ACTIONS_ADD, WxMaUserAction.listToJson(actions, userActionSetId));
+    if (actions == null || actions.isEmpty() || userActionSetId == null) {
+      throw new WxErrorException("actions and userActionSetId cannot be empty or null");
+    }
+    try {
+      return wxMaService.post(USER_ACTIONS_ADD, WxMaUserAction.listToJson(actions, userActionSetId));
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override
@@ -46,7 +75,13 @@ public class WxMaMarketingServiceImpl implements WxMaMarketingService {
     String query = userActionSetId == null
         ? "version=v1.0"
         : "version=v1.0&user_action_set_id=" + userActionSetId;
-    String responseContent = wxMaService.get(USER_ACTION_SETS_GET, query);
-    return WxMaUserActionSet.fromJson(responseContent);
+    try {
+      String responseContent = wxMaService.get(USER_ACTION_SETS_GET, query);
+      return WxMaUserActionSet.fromJson(responseContent);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 }

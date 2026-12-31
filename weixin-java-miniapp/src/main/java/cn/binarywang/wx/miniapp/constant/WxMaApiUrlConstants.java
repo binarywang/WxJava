@@ -32,6 +32,9 @@ public class WxMaApiUrlConstants {
     /** 使用AppSecret重置 API 调用次数 */
     String CLEAR_QUOTA_BY_APP_SECRET =
         "https://api.weixin.qq.com/cgi-bin/clear_quota/v2?appid=%s&appsecret=%s";
+
+    /** 使用AppSecret重置 API 调用次数（JSON 请求体地址，避免在 URL 参数中泄露 appsecret） */
+    String CLEAR_QUOTA_BY_APP_SECRET_URL = "https://api.weixin.qq.com/cgi-bin/clear_quota/v2";
   }
 
   public interface Analysis {
