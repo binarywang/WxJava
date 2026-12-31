@@ -66,6 +66,15 @@ class IntegrationTests(unittest.TestCase):
       (tests / "AppTest.java").write_text("import org.junit.jupiter.api.Test;")
       command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"),
                  "plan", "小程序登录", "--project", str(root), "--patch"]
+      gateway = java / "Existing.java"
+      gateway.write_text("import cn.binarywang.wx.miniapp.api.WxMaService;\n"
+                         "class Existing { WxMaService client; void login() { client.getUserService().getSessionInfo(null); } }")
+      conflict = subprocess.run(command, capture_output=True)
+      self.assertEqual(conflict.returncode, 2)
+      self.assertIn("reuseEvidence", conflict.stderr.decode())
+      self.assertFalse(conflict.stdout)
+      (module / "benchmark").mkdir()
+      gateway.rename(module / "benchmark/Fixture.java")
       patch = subprocess.check_output(command)
       self.assertIn(b"org.junit.jupiter.api.Test", patch)
       self.assertNotIn(b"application-wxjava.yaml", patch)
@@ -3640,8 +3649,8 @@ class Helper { @GetMapping("/wechat/pay/notify") void fake() {} }
           \"\"\";
         }
       """)
-      for folder in ("test", "target", "another"):
-        (project / folder).mkdir()
+      for folder in ("test", "target", "another", "benchmark", "benchmarks", "src/testFixtures", "src/jmh"):
+        (project / folder).mkdir(parents=True)
         (project / folder / "Hidden.java").write_text(source)
       (project / "another/pom.xml").write_text("<project/>")
       (project / "Mirror.java").symlink_to(project / "Gateway.java")

@@ -676,6 +676,10 @@ def project_patch(root, project, result, local=None):
   templates = [step["template"] for step in steps]
   if any(item.get("routeChecks") or item.get("mergeChecks") for item in templates):
     raise ValueError("发现已有路由或同名文件，请查看 plan 并手动合并")
+  existing = [step["scenario"] for step in steps
+              if any(hit["kind"] == "call" for hit in step.get("reuseEvidence", []))]
+  if existing:
+    raise ValueError("发现已有 SDK 调用，请先核对 reuseEvidence 并复用现有实现，单独生成缺少的场景：" + ", ".join(existing))
   module = Path(result["project"]["build"]).parent
   scenarios = [step["scenario"] for step in steps]
   selection = compose(root, scenarios, local=local, java_package=package, test_framework=framework,

@@ -33,6 +33,12 @@ def files(root, exclude=()):
         yield path
 
 
+def auxiliary_source(parts):
+  """Recognize benchmark and fixture roots relative to the owning build, never Java package names."""
+  return (parts[0] in ("benchmark", "benchmarks")
+          or parts[:2] in (("src", "testFixtures"), ("src", "jmh")))
+
+
 def owner_build(file, builds):
   """Choose the closest selected build for project-relative source paths."""
   return next(builds[parent] for parent in Path(file).parents if parent in builds)
@@ -422,7 +428,8 @@ def diagnose(root, index_root=ROOT):
   for path in candidates:
     for parent in path.parents:
       if parent in folders:
-        sources.setdefault(parent, []).append(path)
+        if not auxiliary_source(path.relative_to(parent).parts):
+          sources.setdefault(parent, []).append(path)
         break
   if not builds:
     raise ValueError("未找到 Maven 或 Gradle 构建文件")

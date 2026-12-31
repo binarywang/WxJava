@@ -6,7 +6,7 @@ import re
 if __package__:
   from .acceptance import acceptance, compare_snapshots, snapshot
   from .compiled_injection import CompiledInjections
-  from .doctor import diagnose, files, guide_placeholders, index_version
+  from .doctor import auxiliary_source, diagnose, files, guide_placeholders, index_version
   from .http_clients import check_client
   from .business import RULES
   from .call_paths import CallGraph
@@ -24,7 +24,7 @@ if __package__:
 else:
   from acceptance import acceptance, compare_snapshots, snapshot
   from compiled_injection import CompiledInjections
-  from doctor import diagnose, files, guide_placeholders, index_version
+  from doctor import auxiliary_source, diagnose, files, guide_placeholders, index_version
   from http_clients import check_client
   from business import RULES
   from call_paths import CallGraph
@@ -96,6 +96,8 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
     relative = path.relative_to(project)
     startup = module == evidence["startupModule"]
     parts = relative.relative_to(module).parts
+    if auxiliary_source(parts):
+      continue
     is_test = parts[:2] != ("src", "main") and "test" in parts
     if path.name in TEMPLATE_FILES and parts[:3] in (("src", "main", "java"), ("src", "test", "java")):
       evidence["templateFiles"].setdefault((parts[1], path.name), []).append(relative)
