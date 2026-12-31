@@ -40,7 +40,7 @@ public class MaQrCodeOkhttpRequestExecutor extends MaQrCodeRequestExecutor<OkHtt
       String contentTypeHeader = response.header("Content-Type");
       if (isErrorContentType(contentTypeHeader)) {
         String responseContent = response.body() != null ? response.body().string() : "";
-        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+        throw new WxErrorException(WxError.fromJson(responseContent, wxType != null ? wxType : WxType.MiniApp));
       }
 
       if (response.body() == null) {

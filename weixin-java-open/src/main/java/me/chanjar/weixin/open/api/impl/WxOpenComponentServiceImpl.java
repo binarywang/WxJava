@@ -1587,8 +1587,17 @@ public class WxOpenComponentServiceImpl implements WxOpenComponentService {
 
   @Override
   public ShareCloudBaseEnvResponse shareCloudBaseEnv(ShareCloudBaseEnvRequest request) throws WxErrorException {
-    String response = post(BATCH_SHARE_ENV, DEFAULT_GSON.toJson(request));
-    return WxOpenGsonBuilder.create().fromJson(response, ShareCloudBaseEnvResponse.class);
+    if (request == null) {
+      throw new IllegalArgumentException("请提供有效的环境共享请求参数");
+    }
+    try {
+      String response = post(BATCH_SHARE_ENV, DEFAULT_GSON.toJson(request));
+      return WxOpenGsonBuilder.create().fromJson(response, ShareCloudBaseEnvResponse.class);
+    } catch (WxErrorException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    } catch (RuntimeException e) {
+      throw SensitiveRequestUtils.sanitize(e);
+    }
   }
 
   @Override

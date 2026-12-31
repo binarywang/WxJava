@@ -183,7 +183,7 @@ public class WxOpenMaBasicServiceImpl implements WxOpenMaBasicService {
   }
 
   @Override
-  public WxOpenGetAllCategoriesByTypeResult getAllCategoriesByType(Integer verifyType) throws WxErrorException {
+  public WxOpenGetAllCategoriesByTypeResult getAllCategoriesByVerifyType(Integer verifyType) throws WxErrorException {
     JsonObject params = new JsonObject();
     if (verifyType != null) {
       params.addProperty("verify_type", verifyType);

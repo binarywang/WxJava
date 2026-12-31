@@ -212,7 +212,7 @@ public interface WxOpenMaBasicService {
    * @return 可设置类目信息
    * @throws WxErrorException 微信接口调用失败
    */
-  default WxOpenGetAllCategoriesByTypeResult getAllCategoriesByType(Integer verifyType) throws WxErrorException {
+  default WxOpenGetAllCategoriesByTypeResult getAllCategoriesByVerifyType(Integer verifyType) throws WxErrorException {
     throw new UnsupportedOperationException("当前服务实现不支持按整数 verifyType 获取可设置类目");
   }
 

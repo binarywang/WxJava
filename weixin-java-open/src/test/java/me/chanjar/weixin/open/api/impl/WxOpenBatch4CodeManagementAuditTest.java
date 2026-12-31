@@ -1,6 +1,11 @@
 package me.chanjar.weixin.open.api.impl;
 
+import com.sun.net.httpserver.HttpServer;
+import jodd.http.HttpConnectionProvider;
+import jodd.http.ProxyInfo;
+import jodd.http.net.SocketHttpConnectionProvider;
 import me.chanjar.weixin.common.enums.WxType;
+import me.chanjar.weixin.common.error.WxError;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.http.RequestHttp;
 import me.chanjar.weixin.open.api.WxOpenMaService;
@@ -13,6 +18,7 @@ import me.chanjar.weixin.open.bean.result.WxOpenMaQueryQuotaResult;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
 import me.chanjar.weixin.open.executor.MaQrCodeApacheHttpRequestExecutor;
 import me.chanjar.weixin.open.executor.MaQrCodeHttpComponentsRequestExecutor;
+import me.chanjar.weixin.open.executor.MaQrCodeJoddHttpRequestExecutor;
 import me.chanjar.weixin.open.executor.MaQrCodeOkhttpRequestExecutor;
 import okhttp3.Call;
 import okhttp3.MediaType;
@@ -32,6 +38,8 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -41,6 +49,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNotNull;
 import static org.testng.Assert.assertTrue;
 import static org.testng.Assert.fail;
@@ -117,8 +126,11 @@ public class WxOpenBatch4CodeManagementAuditTest {
     assertEquals(roundTripSerialize(param).getRequestPath(), "pages/index?scene=1&k=v");
 
     String errJson = "{\"errcode\":40001,\"errmsg\":\"invalid credential\"}";
+    WxError expectedOpenErr = WxError.fromJson(errJson, WxType.Open);
+    WxError expectedMaErr = WxError.fromJson(errJson, WxType.MiniApp);
+    assertNotEquals(expectedOpenErr.getErrorMsg(), expectedMaErr.getErrorMsg());
 
-    // OkHttp executor: verifies JSON/charset error handling and response closure
+    // OkHttp executor: verifies JSON/charset error handling, wxType propagation and response closure
     RequestHttp<OkHttpClient, me.chanjar.weixin.common.util.http.okhttp.OkHttpProxyInfo> okHttpReq = mock(RequestHttp.class);
     OkHttpClient okClient = mock(OkHttpClient.class);
     Call okCall = mock(Call.class);
@@ -134,13 +146,14 @@ public class WxOpenBatch4CodeManagementAuditTest {
     when(okClient.newCall(any(Request.class))).thenReturn(okCall);
     when(okCall.execute()).thenReturn(okResp);
     try {
-      new MaQrCodeOkhttpRequestExecutor(okHttpReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, WxType.MiniApp);
+      new MaQrCodeOkhttpRequestExecutor(okHttpReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, WxType.Open);
       fail("预期 OkHttp 执行器抛出 WxErrorException");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40001);
+      assertEquals(e.getError().getErrorMsg(), expectedOpenErr.getErrorMsg());
     }
 
-    // Apache HttpClient executor
+    // Apache HttpClient executor (wxType=null 回退到 MiniApp)
     RequestHttp<org.apache.http.impl.client.CloseableHttpClient, org.apache.http.HttpHost> apacheReq = mock(RequestHttp.class);
     org.apache.http.impl.client.CloseableHttpClient apacheClient = mock(org.apache.http.impl.client.CloseableHttpClient.class);
     org.apache.http.client.methods.CloseableHttpResponse apacheResp = mock(org.apache.http.client.methods.CloseableHttpResponse.class);
@@ -154,10 +167,11 @@ public class WxOpenBatch4CodeManagementAuditTest {
     when(apacheResp.getHeaders("Content-Type"))
       .thenReturn(new org.apache.http.Header[]{new org.apache.http.message.BasicHeader("Content-Type", "text/plain; charset=utf-8")});
     try {
-      new MaQrCodeApacheHttpRequestExecutor(apacheReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, WxType.MiniApp);
+      new MaQrCodeApacheHttpRequestExecutor(apacheReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, null);
       fail("预期 Apache HttpClient 执行器抛出 WxErrorException");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40001);
+      assertEquals(e.getError().getErrorMsg(), expectedMaErr.getErrorMsg());
     }
 
     // HttpComponents 5 executor
@@ -173,10 +187,37 @@ public class WxOpenBatch4CodeManagementAuditTest {
     when(hcReq.getRequestHttpClient()).thenReturn(hcClient);
     when(hcClient.execute(any(HttpGet.class))).thenReturn(hcResp);
     try {
-      new MaQrCodeHttpComponentsRequestExecutor(hcReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, WxType.MiniApp);
+      new MaQrCodeHttpComponentsRequestExecutor(hcReq).execute("https://api.weixin.qq.com/wxa/get_qrcode", param, WxType.Open);
       fail("预期 HttpComponents 5 执行器抛出 WxErrorException");
     } catch (WxErrorException e) {
       assertEquals(e.getError().getErrorCode(), 40001);
+      assertEquals(e.getError().getErrorMsg(), expectedOpenErr.getErrorMsg());
+    }
+
+    // JoddHttp executor: 本地 Mock HTTP 验证 WxType.Open 与带 charset 的 Content-Type 错误处理
+    HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+    server.createContext("/wxa/get_qrcode", exchange -> {
+      byte[] bytes = errJson.getBytes(StandardCharsets.UTF_8);
+      exchange.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
+      exchange.sendResponseHeaders(200, bytes.length);
+      try (OutputStream os = exchange.getResponseBody()) {
+        os.write(bytes);
+      }
+    });
+    server.start();
+    try {
+      String localUrl = "http://127.0.0.1:" + server.getAddress().getPort() + "/wxa/get_qrcode";
+      RequestHttp<HttpConnectionProvider, ProxyInfo> joddReq = mock(RequestHttp.class);
+      when(joddReq.getRequestHttpClient()).thenReturn(new SocketHttpConnectionProvider());
+      try {
+        new MaQrCodeJoddHttpRequestExecutor(joddReq).execute(localUrl, param, WxType.Open);
+        fail("预期 JoddHttp 执行器抛出 WxErrorException");
+      } catch (WxErrorException e) {
+        assertEquals(e.getError().getErrorCode(), 40001);
+        assertEquals(e.getError().getErrorMsg(), expectedOpenErr.getErrorMsg());
+      }
+    } finally {
+      server.stop(0);
     }
     assertNotNull(WxOpenMaService.API_TEST_QRCODE);
   }

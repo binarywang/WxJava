@@ -15,6 +15,7 @@ import me.chanjar.weixin.open.bean.result.WxOpenMaVerifyBetaWeappResult;
 import me.chanjar.weixin.open.bean.result.WxOpenRegisterBetaWeappResult;
 import me.chanjar.weixin.open.bean.result.WxOpenRegisterPersonalWeappResult;
 import me.chanjar.weixin.open.bean.result.WxOpenResult;
+import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvRequest;
 import me.chanjar.weixin.open.bean.tcb.ShareCloudBaseEnvResponse;
 import me.chanjar.weixin.open.bean.tcbComponent.GetShareCloudBaseEnvResponse;
 import me.chanjar.weixin.open.bean.tcbComponent.GetTcbEnvListResponse;
@@ -121,6 +122,46 @@ public class WxOpenBatch2RegisterTcbAuditTest {
       "{\"errcode\":0,\"errmsg\":\"ok\",\"info_list\":[{\"env\":\"env-1\",\"alias\":\"a1\"}]}",
       GetTcbEnvListResponse.class);
     assertEquals(roundTripSerialize(tcbList).getInfoList().get(0).getEnv(), "env-1");
+
+    assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(WxOpenComponentService.BATCH_SHARE_ENV));
+    assertTrue(WxOpenServiceAbstractImpl.isSensitiveRequest(WxOpenComponentService.BATCH_SHARE_ENV + "?component_access_token=abc"));
+
+    ShareCloudBaseEnvRequest shareReq = new ShareCloudBaseEnvRequest();
+    shareReq.setSourceType(1);
+    String shareUrl = WxOpenComponentService.BATCH_SHARE_ENV + "?component_access_token=" + COMP_TOKEN;
+    when(openService.post(eq(shareUrl), anyString()))
+      .thenThrow(new WxErrorException(new WxError(61099, "bad secret-confirm-token")));
+    try {
+      component.shareCloudBaseEnv(shareReq);
+      fail("预期 BATCH_SHARE_ENV 抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 61099);
+      assertFalse(e.getMessage().contains("secret-confirm-token"));
+      assertNull(e.getCause());
+    }
+
+    when(openService.post(eq(shareUrl), anyString()))
+      .thenThrow(new RuntimeException("share error token=secret-confirm-token"));
+    try {
+      component.shareCloudBaseEnv(shareReq);
+      fail("预期 BATCH_SHARE_ENV 抛出脱敏后的 RuntimeException");
+    } catch (RuntimeException e) {
+      assertFalse(e.getMessage().contains("secret-confirm-token"));
+      assertNull(e.getCause());
+    }
+
+    CapturingOpenService capService = createService();
+    when(capService.executor.execute(eq(shareUrl), anyString(), eq(WxType.Open)))
+      .thenThrow(new WxErrorException(new WxError(61098, "confirm url secret-confirm-token")));
+    try {
+      capService.getWxOpenComponentService().shareCloudBaseEnv(shareReq);
+      fail("预期敏感执行路径抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 61098);
+      assertFalse(e.getMessage().contains("secret-confirm-token"));
+      assertFalse(e.getMessage().contains(COMP_TOKEN));
+      assertNull(e.getCause());
+    }
   }
 
   @Test(expectedExceptions = IllegalArgumentException.class)

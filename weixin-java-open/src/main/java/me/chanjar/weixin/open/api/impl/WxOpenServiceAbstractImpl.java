@@ -124,6 +124,7 @@ public abstract class WxOpenServiceAbstractImpl<H, P> implements WxOpenService, 
       || matchesEndpoint(uri, WxOpenComponentTcbFileService.API_BATCH_DOWNLOAD_FILE)
       || matchesEndpoint(uri, WxOpenComponentTcbStaticStoreService.API_STATIC_UPLOAD_FILE)
       || matchesEndpoint(uri, WxOpenComponentService.API_OPENAPI_RID_GET)
+      || matchesEndpoint(uri, WxOpenComponentService.BATCH_SHARE_ENV)
       || matchesEndpoint(uri, WxOpenComponentService.OPEN_APPLY_SET_ORDER_PATH_INFO)
       || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_TRANSACTION_WEAPP_URL)
       || matchesEndpoint(uri, WxOpenComponentService.FAST_REGISTER_WEAPP_URL)

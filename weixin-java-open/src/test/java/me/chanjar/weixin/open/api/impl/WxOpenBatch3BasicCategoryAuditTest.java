@@ -172,14 +172,21 @@ public class WxOpenBatch3BasicCategoryAuditTest {
 
     when(maService.post(eq(WxOpenMaBasicService.OPEN_GET_ALL_CATEGORIES_BY_TYPE), any(JsonObject.class)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"categories_list\":{\"categories\":[]}}");
-    WxOpenGetAllCategoriesByTypeResult catRes = basic.getAllCategoriesByType(Integer.valueOf(1));
+    // 源码向后兼容验证：直接传入 null 不做强转时不得产生重载编译歧义
+    WxOpenMaBasicService serviceRef = basic;
+    WxOpenGetAllCategoriesByTypeResult legacyNullRes = serviceRef.getAllCategoriesByType(null);
+    assertTrue(legacyNullRes.isSuccess());
+
+    WxOpenGetAllCategoriesByTypeResult catRes = basic.getAllCategoriesByVerifyType(1);
     assertTrue(catRes.isSuccess());
     ArgumentCaptor<JsonObject> catBody = ArgumentCaptor.forClass(JsonObject.class);
-    verify(maService).post(eq(WxOpenMaBasicService.OPEN_GET_ALL_CATEGORIES_BY_TYPE), catBody.capture());
-    assertEquals(catBody.getValue().get("verify_type").getAsInt(), 1);
+    verify(maService, org.mockito.Mockito.times(2)).post(eq(WxOpenMaBasicService.OPEN_GET_ALL_CATEGORIES_BY_TYPE), catBody.capture());
+    assertFalse(catBody.getAllValues().get(0).has("verify_type"));
+    assertEquals(catBody.getAllValues().get(1).get("verify_type").getAsInt(), 1);
 
-    WxOpenGetAllCategoriesByTypeResult defaultCatRes = basic.getAllCategoriesByType((Integer) null);
+    WxOpenGetAllCategoriesByTypeResult defaultCatRes = basic.getAllCategoriesByVerifyType(null);
     assertTrue(defaultCatRes.isSuccess());
+    assertTrue(WxOpenMaBasicService.class.getMethod("getAllCategoriesByVerifyType", Integer.class).isDefault());
 
     WxFastMaBeenSetCategoryResult beenSet = WxOpenGsonBuilder.create().fromJson(
       "{\"errcode\":0,\"errmsg\":\"ok\",\"categories\":[{\"first\":8,\"first_name\":\"教育\",\"second\":39,\"second_name\":\"出国移民\",\"audit_status\":3}]}",

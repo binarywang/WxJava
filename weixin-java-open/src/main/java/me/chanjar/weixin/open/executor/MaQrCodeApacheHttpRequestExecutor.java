@@ -49,7 +49,7 @@ public class MaQrCodeApacheHttpRequestExecutor extends MaQrCodeRequestExecutor<C
       if (contentTypeHeader != null && contentTypeHeader.length > 0
         && isErrorContentType(contentTypeHeader[0].getValue())) {
         String responseContent = readUtf8(inputStream);
-        throw new WxErrorException(WxError.fromJson(responseContent, WxType.MiniApp));
+        throw new WxErrorException(WxError.fromJson(responseContent, wxType != null ? wxType : WxType.MiniApp));
       }
       return FileUtils.createTmpFile(inputStream, UUID.randomUUID().toString(), "jpg");
     }
