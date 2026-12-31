@@ -5,6 +5,10 @@ import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxRuntimeException;
@@ -611,8 +615,34 @@ public class WxCpXmlMessage implements Serializable {
   /**
    * 扩展属性.
    */
+  @ToString.Exclude
   @WxXmlAlias("ExtAttr")
   private ExtAttr extAttrs = new ExtAttr();
+
+  /**
+   * 成员别名（通讯录成员变更事件）.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("Alias")
+  @WxXmlCData
+  private String alias;
+
+  /**
+   * 直属上级 UserID 列表，逗号分隔（通讯录成员变更事件）.
+   */
+  @ToString.Exclude
+  @WxXmlAlias("DirectLeader")
+  @WxXmlCData
+  private String directLeader;
+
+  /**
+   * 异步导入/导出任务完成通知结果（batch_job_result 事件）.
+   * <p>
+   * 文档地址：<a href="https://developer.work.weixin.qq.com/document/path/96298">导出任务完成通知</a> /
+   * <a href="https://developer.work.weixin.qq.com/document/path/96305">异步任务完成通知</a>
+   */
+  @WxXmlAlias("BatchJob")
+  private BatchJob batchJob;
 
   /**
    * 部门Id.
@@ -850,17 +880,27 @@ public class WxCpXmlMessage implements Serializable {
   public String toString() {
     boolean hasChatKey = chatKey != null || (allFieldsMap != null && allFieldsMap.containsKey("ChatKey"));
     boolean hasApplyReason = applyReason != null || (allFieldsMap != null && allFieldsMap.containsKey("ApplyReason"));
-    if (!hasChatKey && !hasApplyReason) {
+    boolean hasSensitiveContactFields = alias != null || directLeader != null
+      || (extAttrs != null && extAttrs.getItems() != null && !extAttrs.getItems().isEmpty())
+      || (allFieldsMap != null && (allFieldsMap.containsKey("Alias")
+        || allFieldsMap.containsKey("DirectLeader") || allFieldsMap.containsKey("ExtAttr")));
+    if (!hasChatKey && !hasApplyReason && !hasSensitiveContactFields) {
       return WxCpGsonBuilder.create().toJson(this);
     }
     JsonObject copy = WxCpGsonBuilder.create().toJsonTree(this).getAsJsonObject();
     copy.remove("chatKey");
     copy.remove("applyReason");
+    copy.remove("alias");
+    copy.remove("directLeader");
+    copy.remove("extAttrs");
 
     if (copy.has("allFieldsMap")) {
       JsonObject allFields = copy.getAsJsonObject("allFieldsMap");
       allFields.remove("ChatKey");
       allFields.remove("ApplyReason");
+      allFields.remove("Alias");
+      allFields.remove("DirectLeader");
+      allFields.remove("ExtAttr");
     }
     return copy.toString();
   }
@@ -905,7 +945,10 @@ public class WxCpXmlMessage implements Serializable {
      * The type Item.
      */
     @WxXmlAlias("Item")
-    @Data
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = {"value", "text", "web"})
     public static class Item implements Serializable {
       private static final long serialVersionUID = -3418685294606228837L;
 
@@ -916,7 +959,100 @@ public class WxCpXmlMessage implements Serializable {
       @WxXmlAlias("Value")
       @WxXmlCData
       private String value;
+
+      /**
+       * 扩展属性类型（0-文本，1-网页）.
+       */
+      @WxXmlAlias("Type")
+      private Integer type;
+
+      /**
+       * 文本类型扩展属性.
+       */
+      @WxXmlAlias("Text")
+      private Text text;
+
+      /**
+       * 网页类型扩展属性.
+       */
+      @WxXmlAlias("Web")
+      private Web web;
     }
+
+    /**
+     * 文本类型扩展属性.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString(exclude = "value")
+    @WxXmlAlias("Text")
+    public static class Text implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      @WxXmlAlias("Value")
+      @WxXmlCData
+      private String value;
+    }
+
+    /**
+     * 网页类型扩展属性.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @ToString
+    @WxXmlAlias("Web")
+    public static class Web implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      @WxXmlAlias("Title")
+      @WxXmlCData
+      private String title;
+
+      @WxXmlAlias("Url")
+      @WxXmlCData
+      private String url;
+    }
+  }
+
+  /**
+   * 异步导入/导出任务执行结果.
+   */
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString
+  @WxXmlAlias("BatchJob")
+  public static class BatchJob implements Serializable {
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 异步任务 id，最大长度为 64 字符.
+     */
+    @WxXmlAlias("JobId")
+    @WxXmlCData
+    private String jobId;
+
+    /**
+     * 操作类型（如 export_user、export_simple_user、export_department、export_tag、sync_user、replace_user 等）.
+     */
+    @WxXmlAlias("JobType")
+    @WxXmlCData
+    private String jobType;
+
+    /**
+     * 返回码.
+     */
+    @WxXmlAlias("ErrCode")
+    private Integer errCode;
+
+    /**
+     * 对返回码的文本描述内容.
+     */
+    @WxXmlAlias("ErrMsg")
+    @WxXmlCData
+    private String errMsg;
   }
 
   /**

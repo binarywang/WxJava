@@ -619,4 +619,57 @@ public class WxCpXmlMessageTest {
     // 多个<Item>元素应被解析为逗号分隔字符串
     assertEquals(wxMessage5.getMemChangeList(), "wmEJiCwAAA9KG2qlSq6rKwASSgAAAA,wmEJiCwAAA9KG2qlSq6rKwBBBBBBB");
   }
+
+  /**
+   * 测试代开发导出任务完成通知与成员变更通知（含 Alias、DirectLeader、ExtAttr Type/Text/Web）解析及脱敏.
+   */
+  public void testBatchJobAndContactChangeExtAttr() {
+    String batchJobXml = "<xml>"
+      + "<ToUserName><![CDATA[wx28dbb14e3720FAKE]]></ToUserName>"
+      + "<FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>1425284517</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[batch_job_result]]></Event>"
+      + "<BatchJob>"
+      + "<JobId><![CDATA[jobid_export_001]]></JobId>"
+      + "<JobType><![CDATA[export_user]]></JobType>"
+      + "<ErrCode>0</ErrCode>"
+      + "<ErrMsg><![CDATA[ok]]></ErrMsg>"
+      + "</BatchJob>"
+      + "</xml>";
+    WxCpXmlMessage batchMsg = WxCpXmlMessage.fromXml(batchJobXml);
+    assertEquals(batchMsg.getEvent(), WxCpConsts.EventType.BATCH_JOB_RESULT);
+    assertThat(batchMsg.getBatchJob()).isNotNull();
+    assertEquals(batchMsg.getBatchJob().getJobId(), "jobid_export_001");
+    assertEquals(batchMsg.getBatchJob().getJobType(), "export_user");
+    assertEquals(batchMsg.getBatchJob().getErrCode(), Integer.valueOf(0));
+    assertEquals(batchMsg.getBatchJob().getErrMsg(), "ok");
+
+    String contactXml = "<xml>"
+      + "<ToUserName><![CDATA[toUser]]></ToUserName>"
+      + "<FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>1403610513</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[change_contact]]></Event>"
+      + "<ChangeType>create_user</ChangeType>"
+      + "<UserID><![CDATA[zhangsan]]></UserID>"
+      + "<DirectLeader><![CDATA[lisi,wangwu]]></DirectLeader>"
+      + "<Alias><![CDATA[SECRET_ALIAS_VAL]]></Alias>"
+      + "<ExtAttr>"
+      + "<Item><Name><![CDATA[爱好]]></Name><Type>0</Type><Text><Value><![CDATA[SECRET_TEXT_VAL]]></Value></Text></Item>"
+      + "<Item><Name><![CDATA[卡号]]></Name><Type>1</Type><Web><Title><![CDATA[企业微信]]></Title><Url><![CDATA[https://work.weixin.qq.com]]></Url></Web></Item>"
+      + "</ExtAttr>"
+      + "</xml>";
+    WxCpXmlMessage contactMsg = WxCpXmlMessage.fromXml(contactXml);
+    assertEquals(contactMsg.getAlias(), "SECRET_ALIAS_VAL");
+    assertEquals(contactMsg.getDirectLeader(), "lisi,wangwu");
+    assertEquals(contactMsg.getExtAttrs().getItems().size(), 2);
+    assertEquals(contactMsg.getExtAttrs().getItems().get(0).getType(), Integer.valueOf(0));
+    assertEquals(contactMsg.getExtAttrs().getItems().get(0).getText().getValue(), "SECRET_TEXT_VAL");
+    assertEquals(contactMsg.getExtAttrs().getItems().get(1).getType(), Integer.valueOf(1));
+    assertEquals(contactMsg.getExtAttrs().getItems().get(1).getWeb().getTitle(), "企业微信");
+    assertEquals(contactMsg.getExtAttrs().getItems().get(1).getWeb().getUrl(), "https://work.weixin.qq.com");
+    assertThat(contactMsg.toString()).doesNotContain("SECRET_ALIAS_VAL", "SECRET_TEXT_VAL", "lisi,wangwu");
+    assertThat(contactMsg.getExtAttrs().getItems().get(0).toString()).doesNotContain("SECRET_TEXT_VAL");
+  }
 }
