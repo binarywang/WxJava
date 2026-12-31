@@ -25,6 +25,8 @@ import com.github.binarywang.wxpay.bean.invoice.InvoiceStatusNotifyResult;
 import com.github.binarywang.wxpay.bean.invoice.InvoiceUserAppliedNotifyResult;
 import com.github.binarywang.wxpay.bean.notify.SignatureHeader;
 import com.github.binarywang.wxpay.v3.WechatPayUploadHttpPost;
+import com.github.binarywang.wxpay.v3.auth.Verifier;
+import com.github.binarywang.wxpay.v3.util.RsaCryptoUtil;
 import com.github.binarywang.wxpay.exception.WxPayException;
 import com.github.binarywang.wxpay.service.PartnerInvoiceService;
 import com.github.binarywang.wxpay.service.WxPayService;
@@ -37,6 +39,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.io.UnsupportedEncodingException;
+import java.security.cert.X509Certificate;
 import me.chanjar.weixin.common.util.json.WxGsonBuilder;
 
 /**
@@ -63,19 +66,27 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public InviteUrlResult getInviteUrl(InviteUrlRequest request) throws WxPayException {
+    if (request == null) {
+      throw new WxPayException("请求参数不能为空");
+    }
     String url = this.payService.getPayBaseUrl() + INVITE_URL_PATH;
-    if (StringUtils.isNotBlank(request.getSubMchid())) {
-      url += "?" + query("sub_mchid", request.getSubMchid());
+    boolean hasOperateUser = StringUtils.isNotBlank(request.getOperateUser());
+    InviteUrlRequest payload = request;
+    if (hasOperateUser) {
+      payload = GSON.fromJson(GSON.toJsonTree(request), InviteUrlRequest.class);
+      RsaCryptoUtil.encryptFields(payload, requireValidCertificate());
     }
-    url = appendQuery(url, "operation_type", request.getOperationType());
-    url = appendQuery(url, "fapiao_mode", request.getFapiaoMode());
-    if (request.getFapiaoAbilityTypeList() != null && !request.getFapiaoAbilityTypeList().isEmpty()) {
-      url = appendQuery(url, "fapiao_ability_type_list", String.join(",", request.getFapiaoAbilityTypeList()));
+    url = appendQueryIfNotBlank(url, "sub_mchid", payload.getSubMchid());
+    url = appendQueryIfNotBlank(url, "taxpayer_id", payload.getTaxpayerId());
+    url = appendQueryIfNotBlank(url, "operation_type", payload.getOperationType());
+    url = appendQueryIfNotBlank(url, "fapiao_mode", payload.getFapiaoMode());
+    if (payload.getFapiaoAbilityTypeList() != null && !payload.getFapiaoAbilityTypeList().isEmpty()) {
+      url = appendQuery(url, "fapiao_ability_type_list", String.join(",", payload.getFapiaoAbilityTypeList()));
     }
-    url = appendQuery(url, "invite_channel", request.getInviteChannel());
-    url = appendQuery(url, "operate_user", request.getOperateUser());
-    url = appendQuery(url, "invite_code", request.getInviteCode());
-    String response = this.payService.getV3(url);
+    url = appendQueryIfNotBlank(url, "invite_channel", payload.getInviteChannel());
+    url = appendQueryIfNotBlank(url, "operate_user", payload.getOperateUser());
+    url = appendQueryIfNotBlank(url, "invite_code", payload.getInviteCode());
+    String response = hasOperateUser ? this.payService.getV3WithWechatPaySerial(url) : this.payService.getV3(url);
     return GSON.fromJson(response, InviteUrlResult.class);
   }
 
@@ -93,7 +104,8 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public InvoiceResult getInvoice(String fapiaoApplyId, String subMchId, String fapiaoId) throws WxPayException {
-    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encode(fapiaoApplyId) + "?sub_mchid=" + encode(subMchId);
+    validatePathSegment(fapiaoApplyId, "fapiaoApplyId");
+    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encodePathSegment(fapiaoApplyId) + "?sub_mchid=" + encode(subMchId);
     if (StringUtils.isNotBlank(fapiaoId)) {
       url += "&fapiao_id=" + encode(fapiaoId);
     }
@@ -102,7 +114,9 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public void reverseInvoice(ReverseInvoiceRequest request) throws WxPayException {
-    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encode(request.getFapiaoApplyId()) + "/reverse";
+    String fapiaoApplyId = request == null ? null : request.getFapiaoApplyId();
+    validatePathSegment(fapiaoApplyId, "fapiaoApplyId");
+    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encodePathSegment(fapiaoApplyId) + "/reverse";
     JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
     body.remove("fapiao_apply_id");
     this.payService.postV3(url, GSON.toJson(body));
@@ -110,7 +124,8 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public InvoiceFileResult getInvoiceFileDownloadInfo(String fapiaoApplyId, String subMchId, String fapiaoId) throws WxPayException {
-    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encode(fapiaoApplyId) + "/fapiao-files?sub_mchid=" + encode(subMchId);
+    validatePathSegment(fapiaoApplyId, "fapiaoApplyId");
+    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encodePathSegment(fapiaoApplyId) + "/fapiao-files?sub_mchid=" + encode(subMchId);
     if (StringUtils.isNotBlank(fapiaoId)) {
       url += "&fapiao_id=" + encode(fapiaoId);
     }
@@ -119,7 +134,8 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public SubMerchantInvoiceStatus getSubMerchantInvoiceStatus(String subMchId) throws WxPayException {
-    String url = this.payService.getPayBaseUrl() + "/v3/new-tax-control-fapiao/merchant/" + encode(subMchId) + "/check-status";
+    validatePathSegment(subMchId, "subMchId");
+    String url = this.payService.getPayBaseUrl() + "/v3/new-tax-control-fapiao/merchant/" + encodePathSegment(subMchId) + "/check-status";
     return GSON.fromJson(this.payService.getV3(url), SubMerchantInvoiceStatus.class);
   }
 
@@ -168,7 +184,9 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
 
   @Override
   public void insertCards(InsertCardRequest request) throws WxPayException {
-    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encode(request.getFapiaoApplyId()) + "/insert-cards";
+    String fapiaoApplyId = request == null ? null : request.getFapiaoApplyId();
+    validatePathSegment(fapiaoApplyId, "fapiaoApplyId");
+    String url = this.payService.getPayBaseUrl() + FAPIAO_APPLICATIONS_PATH + encodePathSegment(fapiaoApplyId) + "/insert-cards";
     JsonObject body = GSON.toJsonTree(request).getAsJsonObject();
     body.remove("fapiao_apply_id");
     this.payService.postV3(url, GSON.toJson(body));
@@ -213,6 +231,29 @@ public class PartnerInvoiceServiceImpl implements PartnerInvoiceService {
     throws WxPayException {
     return this.payService.baseParseOrderNotifyV3Result(notifyData, header,
       InvoiceStatusNotifyResult.class, InvoiceStatusNotifyResult.DecryptNotifyResult.class);
+  }
+
+  private X509Certificate requireValidCertificate() throws WxPayException {
+    Verifier verifier = this.payService.getConfig().getVerifier();
+    X509Certificate certificate = verifier == null ? null : verifier.getValidCertificate();
+    if (certificate == null) {
+      throw new WxPayException("未配置微信支付公钥或平台证书，无法加密敏感字段");
+    }
+    return certificate;
+  }
+
+  private static void validatePathSegment(String value, String fieldName) throws WxPayException {
+    if (StringUtils.isBlank(value) || ".".equals(value) || "..".equals(value) || value.contains("/")) {
+      throw new WxPayException(fieldName + "不能为空或包含非法路径字符");
+    }
+  }
+
+  private static String encodePathSegment(String value) {
+    return encode(value).replace("+", "%20");
+  }
+
+  private static String appendQueryIfNotBlank(String url, String key, String value) {
+    return StringUtils.isBlank(value) ? url : appendQuery(url, key, value);
   }
 
   private static String query(String key, Object value) {

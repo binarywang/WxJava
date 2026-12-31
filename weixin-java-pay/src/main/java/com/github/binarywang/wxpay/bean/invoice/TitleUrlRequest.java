@@ -1,9 +1,20 @@
 package com.github.binarywang.wxpay.bean.invoice;
 import com.google.gson.annotations.SerializedName;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import java.io.Serializable;
-/** 获取用户抬头填写链接请求。 */
-@Data public class TitleUrlRequest implements Serializable {
+/**
+ * 获取用户抬头填写链接请求。
+ *
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/partner/4015770776">获取用户抬头填写链接</a>
+ */
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"openid"})
+public class TitleUrlRequest implements Serializable {
   private static final long serialVersionUID = 1L;
   @SerializedName("sub_mchid") private String subMchid;
   @SerializedName("fapiao_apply_id") private String fapiaoApplyId;

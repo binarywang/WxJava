@@ -2,6 +2,10 @@ package com.github.binarywang.wxpay.bean.invoice;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -45,7 +49,10 @@ public class PassengerTransportInvoiceRequest implements Serializable {
   /**
    * 需要开具的旅客运输行业数电发票信息。
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"billingPersonId", "billingPerson"})
   public static class FapiaoInformation implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -112,6 +119,12 @@ public class PassengerTransportInvoiceRequest implements Serializable {
      * 发票备注。
      */
     private String remark;
+
+    /**
+     * 减按征税类型代码（PRIOR_3_PERCENT_INVOICE_CORRECTION / WAIVE_1_PERCENT_REDUCED_RATE）.
+     */
+    @SerializedName("subtract_tax_levy_code")
+    private String subtractTaxLevyCode;
   }
 
   /**
@@ -189,7 +202,10 @@ public class PassengerTransportInvoiceRequest implements Serializable {
   /**
    * 出行人额外信息。证件号码由调用方按微信支付文档加密。
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"name", "certificateNumber"})
   public static class PassengerInformation implements Serializable {
     private static final long serialVersionUID = 1L;
 

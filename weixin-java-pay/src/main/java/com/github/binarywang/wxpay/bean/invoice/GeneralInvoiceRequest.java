@@ -2,6 +2,10 @@ package com.github.binarywang.wxpay.bean.invoice;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -24,7 +28,10 @@ public class GeneralInvoiceRequest implements Serializable {
   @SerializedName("fapiao_information")
   private FapiaoInformation fapiaoInformation;
 
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"billingPersonId", "billingPerson"})
   public static class FapiaoInformation implements Serializable {
     private static final long serialVersionUID = 1L;
     @SerializedName("fapiao_id")
@@ -45,6 +52,11 @@ public class GeneralInvoiceRequest implements Serializable {
     @SerializedName("transaction_information")
     private List<TransactionInformation> transactionInformation;
     private String remark;
+    /**
+     * 减按征税类型代码（SELL_USED_FIXED_ASSETS / OLD_GOODS_SELL / PRIOR_3_PERCENT_INVOICE_CORRECTION / WAIVE_1_PERCENT_REDUCED_RATE）.
+     */
+    @SerializedName("subtract_tax_levy_code")
+    private String subtractTaxLevyCode;
   }
 
   @Data
