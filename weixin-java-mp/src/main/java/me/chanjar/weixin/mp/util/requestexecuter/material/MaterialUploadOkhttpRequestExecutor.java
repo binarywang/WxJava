@@ -51,13 +51,17 @@ public class MaterialUploadOkhttpRequestExecutor extends MaterialUploadRequestEx
     }
 
     Request request = new Request.Builder().url(uri).post(bodyBuilder.build()).build();
-    Response response = client.newCall(request).execute();
-    String responseContent = response.body().string();
-    WxError error = WxError.fromJson(responseContent, WxType.MP);
-    if (error.getErrorCode() != 0) {
-      throw new WxErrorException(error);
-    } else {
-      return WxMpMaterialUploadResult.fromJson(responseContent);
+    try (Response response = client.newCall(request).execute()) {
+      if (response.body() == null) {
+        throw new IOException("响应体为空");
+      }
+      String responseContent = response.body().string();
+      WxError error = WxError.fromJson(responseContent, WxType.MP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      } else {
+        return WxMpMaterialUploadResult.fromJson(responseContent);
+      }
     }
   }
 

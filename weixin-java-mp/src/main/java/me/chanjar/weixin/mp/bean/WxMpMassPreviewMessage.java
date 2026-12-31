@@ -1,6 +1,9 @@
 package me.chanjar.weixin.mp.bean;
 
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 
@@ -9,7 +12,10 @@ import java.io.Serializable;
 /**
  * @author miller
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"toWxUserName", "toWxUserOpenid", "content"})
 public class WxMpMassPreviewMessage implements Serializable {
   private static final long serialVersionUID = 9095211638358424020L;
 

@@ -40,13 +40,17 @@ public class MaterialDeleteOkhttpRequestExecutor extends MaterialDeleteRequestEx
     RequestBody requestBody = RequestBody.create(MediaType.parse("application/json"),
       WxGsonBuilder.create().toJson(ImmutableMap.of("media_id", materialId)));
     Request request = new Request.Builder().url(uri).post(requestBody).build();
-    Response response = requestHttp.getRequestHttpClient().newCall(request).execute();
-    String responseContent = response.body().string();
-    WxError error = WxError.fromJson(responseContent, WxType.MP);
-    if (error.getErrorCode() != 0) {
-      throw new WxErrorException(error);
-    }
+    try (Response response = requestHttp.getRequestHttpClient().newCall(request).execute()) {
+      if (response.body() == null) {
+        throw new IOException("响应体为空");
+      }
+      String responseContent = response.body().string();
+      WxError error = WxError.fromJson(responseContent, WxType.MP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
 
-    return true;
+      return true;
+    }
   }
 }

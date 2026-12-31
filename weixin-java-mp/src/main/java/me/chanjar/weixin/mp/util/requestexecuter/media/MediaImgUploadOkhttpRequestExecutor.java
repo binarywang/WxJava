@@ -39,13 +39,17 @@ public class MediaImgUploadOkhttpRequestExecutor extends MediaImgUploadRequestEx
       .build();
 
     Request request = new Request.Builder().url(uri).post(body).build();
-    Response response = client.newCall(request).execute();
-    String responseContent = response.body().string();
-    WxError error = WxError.fromJson(responseContent, WxType.MP);
-    if (error.getErrorCode() != 0) {
-      throw new WxErrorException(error);
-    }
+    try (Response response = client.newCall(request).execute()) {
+      if (response.body() == null) {
+        throw new IOException("响应体为空");
+      }
+      String responseContent = response.body().string();
+      WxError error = WxError.fromJson(responseContent, WxType.MP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      }
 
-    return WxMediaImgUploadResult.fromJson(responseContent);
+      return WxMediaImgUploadResult.fromJson(responseContent);
+    }
   }
 }

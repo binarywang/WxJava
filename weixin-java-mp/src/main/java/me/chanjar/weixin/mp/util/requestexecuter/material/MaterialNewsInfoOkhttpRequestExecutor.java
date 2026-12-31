@@ -32,15 +32,19 @@ public class MaterialNewsInfoOkhttpRequestExecutor extends MaterialNewsInfoReque
       WxGsonBuilder.create().toJson(ImmutableMap.of("media_id", materialId)));
     Request request = new Request.Builder().url(uri).post(requestBody).build();
 
-    Response response = requestHttp.getRequestHttpClient().newCall(request).execute();
-    String responseContent = response.body().string();
-    log.debug("响应原始数据：{}", responseContent);
+    try (Response response = requestHttp.getRequestHttpClient().newCall(request).execute()) {
+      if (response.body() == null) {
+        throw new IOException("响应体为空");
+      }
+      String responseContent = response.body().string();
+      log.debug("响应原始数据长度：{}", responseContent != null ? responseContent.length() : 0);
 
-    WxError error = WxError.fromJson(responseContent, WxType.MP);
-    if (error.getErrorCode() != 0) {
-      throw new WxErrorException(error);
-    } else {
-      return WxMpGsonBuilder.create().fromJson(responseContent, WxMpMaterialNews.class);
+      WxError error = WxError.fromJson(responseContent, WxType.MP);
+      if (error.getErrorCode() != 0) {
+        throw new WxErrorException(error);
+      } else {
+        return WxMpGsonBuilder.create().fromJson(responseContent, WxMpMaterialNews.class);
+      }
     }
   }
 }
