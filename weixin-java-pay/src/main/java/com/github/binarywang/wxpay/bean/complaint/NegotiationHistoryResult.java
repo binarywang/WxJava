@@ -3,6 +3,11 @@ package com.github.binarywang.wxpay.bean.complaint;
 
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -13,6 +18,7 @@ import java.util.List;
  *
  * @author <a href="https://gitee.com/jeequan/jeepay">jmdhappy</a>
  * created on  2022-3-19
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012533439">查询投诉单协商历史</a>
  */
 @Data
 public class NegotiationHistoryResult implements Serializable {
@@ -166,6 +172,7 @@ public class NegotiationHistoryResult implements Serializable {
      * USER_APPLY_PLATFORM_SERVICE: 用户申请平台协助
      * USER_CANCEL_PLATFORM_SERVICE: 用户取消平台协助
      * PLATFORM_SERVICE_FINISHED: 客服结束平台协助
+     * USER_CLICK_RESPONSE: 用户点击回复
      * </pre>
      */
     @SerializedName("operate_type")
@@ -214,6 +221,56 @@ public class NegotiationHistoryResult implements Serializable {
      */
     @SerializedName("user_appy_platform_service_reason_description")
     private String userApplyPlatformServiceReasonDescription;
+
+    /**
+     * <pre>
+     * 字段名：普通消息内容
+     * 是否必填：否
+     * 描述：当 operate_type 为 MERCHANT_RESPONSE 且商户使用即时服务回复接口发送商户回复时返回，结构与发送消息一致。
+     * </pre>
+     */
+    @SerializedName("normal_message")
+    private ResponseImmediateServiceRequest.NormalMessage normalMessage;
+
+    /**
+     * <pre>
+     * 字段名：用户点击回复消息
+     * 是否必填：否
+     * 描述：当 operate_type 为 USER_CLICK_RESPONSE 时返回。
+     * </pre>
+     */
+    @SerializedName("click_message")
+    private ClickMessage clickMessage;
+
+    /**
+     * 用户点击回复消息内容.
+     */
+    @Getter
+    @Setter
+    @EqualsAndHashCode
+    @NoArgsConstructor
+    @ToString(exclude = {"messageContent", "actionId"})
+    public static class ClickMessage implements Serializable {
+      private static final long serialVersionUID = 1L;
+
+      /**
+       * 回复的消息内容.
+       */
+      @SerializedName("message_content")
+      private String messageContent;
+
+      /**
+       * 自定义透传数据（动作 ID）.
+       */
+      @SerializedName("action_id")
+      private String actionId;
+
+      /**
+       * 被点击的操作流水号.
+       */
+      @SerializedName("clicked_log_id")
+      private String clickedLogId;
+    }
 
   }
 

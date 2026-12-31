@@ -4,6 +4,11 @@ package com.github.binarywang.wxpay.bean.complaint;
 import com.github.binarywang.wxpay.v3.SpecEncrypt;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.io.Serializable;
 import java.util.List;
@@ -14,8 +19,14 @@ import java.util.List;
  *
  * @author <a href="https://gitee.com/jeequan/jeepay">jmdhappy</a>
  * created on  2022-3-19
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012533431">查询投诉单列表</a>
+ * @see <a href="https://pay.weixin.qq.com/doc/v3/merchant/4012533436">查询投诉单详情</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"payerPhone", "payerOpenid"})
+@NoArgsConstructor
 public class ComplaintDetailResult implements Serializable {
   private static final long serialVersionUID = -6201692411535927503L;
 
@@ -463,5 +474,15 @@ public class ComplaintDetailResult implements Serializable {
   @SerializedName("need_immediate_service")
   private Boolean needImmediateService;
 
+  /**
+   * <pre>
+   * 字段名：是否是智能体投诉
+   * 是否必填：否
+   * 描述：对接商家智能体的商户，用户针对某笔订单下的智能服务质量产生投诉，
+   *      商户需要结合投诉内容，在智能体服务内更加及时、妥善地服务用户。
+   * </pre>
+   */
+  @SerializedName("is_agent_mode")
+  private Boolean isAgentMode;
 
 }
