@@ -124,8 +124,8 @@ public interface EntPayService {
   /**
    * 企业发送微信红包给个人用户
    * <pre>
-   *   文档地址：https://work.weixin.qq.com/api/doc
-   *   接口地址： https://api.mch.weixin.qq.com/mmpaymkttransfers/sendworkwxredpack
+   *   文档地址：https://developer.work.weixin.qq.com/document/path/90275
+   *   接口地址：https://api.mch.weixin.qq.com/mmpaymkttransfers/sendworkwxredpack
    * </pre>
    * @param request 请求对象
    * @return the wx pay send redpack result
@@ -147,8 +147,11 @@ public interface EntPayService {
 
   /**
    * 向员工付款
-   * 文档详见 https://work.weixin.qq.com/api/doc/90000/90135/90278
-   * 接口链接 https://api.mch.weixin.qq.com/mmpaymkttransfers/promotion/paywwsptrans2pocket
+   * <pre>
+   *   官方说明：「向员工付款」功能暂不支持新增，已开通商户的功能使用不受影响。
+   *   文档详见：https://developer.work.weixin.qq.com/document/path/90278
+   *   接口链接：https://api.mch.weixin.qq.com/mmpaymkttransfers/promotion/paywwsptrans2pocket
+   * </pre>
    *
    * @param request 请求对象
    * @return EntPayResult the ent pay result

@@ -2,9 +2,11 @@ package com.github.binarywang.wxpay.bean.entpay;
 
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.result.BaseWxPayResult;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import org.w3c.dom.Document;
 
 import java.io.Serializable;
@@ -12,11 +14,14 @@ import java.io.Serializable;
 /**
  * 企业微信红包返回
  *
+ * @see <a href="https://developer.work.weixin.qq.com/document/path/90275">发放企业红包</a>
  * @author wuyong
  * created on  2019-12-01 11:31
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"reOpenid"})
 @NoArgsConstructor
 @WxXmlAlias("xml")
 public class EntPayRedpackResult extends BaseWxPayResult implements Serializable {

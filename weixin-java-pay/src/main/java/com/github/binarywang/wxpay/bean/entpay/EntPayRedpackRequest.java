@@ -3,7 +3,13 @@ package com.github.binarywang.wxpay.bean.entpay;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import com.github.binarywang.wxpay.bean.request.BaseWxPayRequest;
 import com.github.binarywang.wxpay.exception.WxPayException;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import me.chanjar.weixin.common.annotation.Required;
 
 import java.util.Map;
@@ -11,11 +17,14 @@ import java.util.Map;
 /**
  * 发送企业红包
  *
+ * @see <a href="https://developer.work.weixin.qq.com/document/path/90275">发放企业红包</a>
  * @author wuyong
  * created on  2019-12-1
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"reOpenid"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -161,7 +170,7 @@ public class EntPayRedpackRequest extends BaseWxPayRequest {
     map.put("agentid", agentId);
     map.put("sender_header_media_id", senderHeaderMediaId);
     map.put("re_openid", reOpenid);
-    map.put("total_amount", totalAmount.toString());
+    map.put("total_amount", totalAmount == null ? null : totalAmount.toString());
     map.put("wishing", wishing);
     map.put("act_name", actName);
     map.put("remark", remark);

@@ -11,10 +11,14 @@ import java.util.Map;
 /**
  * Created on 2020/11/29.
  * 向员工付款请求对象
+ *
+ * @see <a href="https://developer.work.weixin.qq.com/document/path/90278">向员工付款</a>
  * @author 拎小壶冲
  */
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"openid", "reUserName", "spbillCreateIp"})
 @Builder(builderMethodName = "newBuilder")
 @NoArgsConstructor
 @AllArgsConstructor
@@ -218,14 +222,14 @@ public class EntWxEmpPayRequest extends BaseWxPayRequest {
     map.put("openid", openid);
     map.put("check_name", checkName);
     map.put("re_user_name", reUserName);
-    map.put("amount", amount.toString());
+    map.put("amount", amount == null ? null : amount.toString());
     map.put("desc", description);
     map.put("spbill_create_ip", spbillCreateIp);
     map.put("act_name", actName);
     map.put("ww_msg_type", wwMsgType);
     map.put("approval_number", approvalNumber);
-    map.put("approval_type", approvalType.toString());
-    map.put("agentid", agentId.toString());
+    map.put("approval_type", approvalType == null ? null : approvalType.toString());
+    map.put("agentid", agentId == null ? null : agentId.toString());
   }
 
   @Override
