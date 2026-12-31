@@ -36,6 +36,9 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
    */
   @Override
   public void addEmbedded(String embeddedAppId, String applyReason) throws WxErrorException {
+    if (StringUtils.isBlank(embeddedAppId)) {
+      throw new IllegalArgumentException("embeddedAppId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("appid", embeddedAppId);
     if (StringUtils.isNotBlank(applyReason)) {
@@ -57,6 +60,9 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
    */
   @Override
   public void deleteEmbedded(String embeddedAppId) throws WxErrorException {
+    if (StringUtils.isBlank(embeddedAppId)) {
+      throw new IllegalArgumentException("embeddedAppId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("appid", embeddedAppId);
     String response = wxMaService.post(API_DELETE_EMBEDDED, params);
@@ -82,6 +88,18 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
     return WxMaGsonBuilder.create().fromJson(response, WxOpenMaEmbeddedListResult.class);
   }
 
+  @Override
+  public WxOpenMaEmbeddedListResult getEmbeddedList(Integer start, Integer num) throws WxErrorException {
+    int safeStart = start == null || start < 0 ? 0 : start;
+    int safeNum = num == null || num < 1 ? 10 : Math.min(num, 1000);
+    String response = wxMaService.get(API_GET_EMBEDDED_LIST + "?start=" + safeStart + "&num=" + safeNum, null);
+    WxError wxError = WxError.fromJson(response, WxType.MiniApp);
+    if (wxError.getErrorCode() != 0) {
+      throw new WxErrorException(wxError);
+    }
+    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaEmbeddedListResult.class);
+  }
+
   /**
    * 取消授权小程序
    *
@@ -91,6 +109,9 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
    */
   @Override
   public void deleteAuthorizedEmbedded(String embeddedAppId) throws WxErrorException {
+    if (StringUtils.isBlank(embeddedAppId)) {
+      throw new IllegalArgumentException("embeddedAppId 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("appid", embeddedAppId);
     String response = wxMaService.post(API_DELETE_AUTHORIZED_EMBEDDED, params);
@@ -128,16 +149,9 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
    */
   @Override
   public WxOpenMaEmbeddedListResult getOwnList(Integer start, Integer num) throws WxErrorException {
-    if (null == start) {
-      start = 0;
-    }
-    if (null == num) {
-      num = 10;
-    }
-    if (num > 1000) {
-      num = 1000;
-    }
-    String response = wxMaService.get(API_GET_OWN_LIST + "?start=" + start + "&num=" + num, null);
+    int safeStart = start == null || start < 0 ? 0 : start;
+    int safeNum = num == null || num < 1 ? 10 : Math.min(num, 1000);
+    String response = wxMaService.get(API_GET_OWN_LIST + "?start=" + safeStart + "&num=" + safeNum, null);
     WxError wxError = WxError.fromJson(response, WxType.MiniApp);
     if (wxError.getErrorCode() != 0) {
       throw new WxErrorException(wxError);
@@ -154,6 +168,9 @@ public class WxOpenMaEmbeddedServiceImpl implements WxOpenMaEmbeddedService {
    */
   @Override
   public void setAuthorizedEmbedded(Integer flag) throws WxErrorException {
+    if (flag == null || flag < 0 || flag > 2) {
+      throw new IllegalArgumentException("flag 只能为 0、1 或 2");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("flag", flag);
     String response = wxMaService.post(API_SET_AUTHORIZED_EMBEDDED, params);

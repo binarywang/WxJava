@@ -210,34 +210,39 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenMaBindTesterResult bindTester(String wechatId) throws WxErrorException {
+    if (StringUtils.isBlank(wechatId)) {
+      throw new IllegalArgumentException("wechatId 不能为空");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty("wechatid", wechatId);
-    String response = post(API_BIND_TESTER, GSON.toJson(paramJson));
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaBindTesterResult.class);
+    return postSensitive(API_BIND_TESTER, paramJson, WxOpenMaBindTesterResult.class);
   }
 
   @Override
   public WxOpenResult unbindTester(String wechatId) throws WxErrorException {
+    if (StringUtils.isBlank(wechatId)) {
+      throw new IllegalArgumentException("wechatId 不能为空");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty("wechatid", wechatId);
-    String response = post(API_UNBIND_TESTER, GSON.toJson(paramJson));
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    return postSensitive(API_UNBIND_TESTER, paramJson, WxOpenResult.class);
   }
 
   @Override
   public WxOpenResult unbindTesterByUserStr(String userStr) throws WxErrorException {
+    if (StringUtils.isBlank(userStr)) {
+      throw new IllegalArgumentException("userStr 不能为空");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty("userstr", userStr);
-    String response = post(API_UNBIND_TESTER, GSON.toJson(paramJson));
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
+    return postSensitive(API_UNBIND_TESTER, paramJson, WxOpenResult.class);
   }
 
   @Override
   public WxOpenMaTesterListResult getTesterList() throws WxErrorException {
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty(ACTION, "get_experiencer");
-    String response = post(API_GET_TESTERLIST, GSON.toJson(paramJson));
-    return WxMaGsonBuilder.create().fromJson(response, WxOpenMaTesterListResult.class);
+    return postSensitive(API_GET_TESTERLIST, paramJson, WxOpenMaTesterListResult.class);
   }
 
   @Override
@@ -265,9 +270,17 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult updateShowWxaItem(Integer flag, String mpAppId) throws WxErrorException {
+    if (flag == null || (flag != 0 && flag != 1)) {
+      throw new IllegalArgumentException("wxa_subscribe_biz_flag 只能为 0（关闭）或 1（开启）");
+    }
+    if (flag == 1 && StringUtils.isBlank(mpAppId)) {
+      throw new IllegalArgumentException("开启扫码关注组件时 mpAppId 不能为空");
+    }
     JsonObject paramJson = new JsonObject();
     paramJson.addProperty("wxa_subscribe_biz_flag", flag);
-    paramJson.addProperty("appid", mpAppId);
+    if (StringUtils.isNotBlank(mpAppId)) {
+      paramJson.addProperty("appid", mpAppId);
+    }
     String response = post(API_UPDATE_SHOW_WXA_ITEM, GSON.toJson(paramJson));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
@@ -492,6 +505,9 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
 
   @Override
   public WxOpenResult addQrcodeJump(WxQrcodeJumpRule wxQrcodeJumpRule) throws WxErrorException {
+    if (wxQrcodeJumpRule == null) {
+      throw new IllegalArgumentException("wxQrcodeJumpRule 不能为空");
+    }
     String response = post(API_QRCODE_JUMP_ADD, GSON.toJson(wxQrcodeJumpRule));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
@@ -503,21 +519,60 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
   }
 
   @Override
+  public WxGetQrcodeJumpResult getQrcodeJump(String appId, Integer getType, List<String> prefixList,
+                                             Integer pageNum, Integer pageSize) throws WxErrorException {
+    JsonObject params = new JsonObject();
+    if (StringUtils.isNotBlank(appId)) {
+      params.addProperty("appid", appId);
+    }
+    if (getType != null) {
+      params.addProperty("get_type", getType);
+    }
+    if (prefixList != null && !prefixList.isEmpty()) {
+      if (prefixList.size() > 200) {
+        throw new IllegalArgumentException("prefix_list 最多传 200 个前缀");
+      }
+      params.add("prefix_list", toJsonArray(prefixList));
+    }
+    if (pageNum != null) {
+      params.addProperty("page_num", pageNum);
+    }
+    if (pageSize != null) {
+      params.addProperty("page_size", pageSize);
+    }
+    String response = post(API_QRCODE_JUMP_GET, GSON.toJson(params));
+    return WxMaGsonBuilder.create().fromJson(response, WxGetQrcodeJumpResult.class);
+  }
+
+  @Override
   public WxDownlooadQrcodeJumpResult downloadQrcodeJump() throws WxErrorException {
-    String response = post(API_QRCODE_JUMP_DOWNLOAD, "{}");
-    return WxMaGsonBuilder.create().fromJson(response, WxDownlooadQrcodeJumpResult.class);
+    return postSensitive(API_QRCODE_JUMP_DOWNLOAD, new JsonObject(), WxDownlooadQrcodeJumpResult.class);
   }
 
   @Override
   public WxOpenResult deleteQrcodeJump(String prefix) throws WxErrorException {
+    return deleteQrcodeJump(prefix, null);
+  }
+
+  @Override
+  public WxOpenResult deleteQrcodeJump(String prefix, String appId) throws WxErrorException {
+    if (StringUtils.isBlank(prefix)) {
+      throw new IllegalArgumentException("prefix 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("prefix", prefix);
+    if (StringUtils.isNotBlank(appId)) {
+      params.addProperty("appid", appId);
+    }
     String response = post(API_QRCODE_JUMP_DELETE, GSON.toJson(params));
     return WxMaGsonBuilder.create().fromJson(response, WxOpenResult.class);
   }
 
   @Override
   public WxOpenResult publishQrcodeJump(String prefix) throws WxErrorException {
+    if (StringUtils.isBlank(prefix)) {
+      throw new IllegalArgumentException("prefix 不能为空");
+    }
     JsonObject params = new JsonObject();
     params.addProperty("prefix", prefix);
     String response = post(API_QRCODE_JUMP_PUBLISH, GSON.toJson(params));
@@ -652,6 +707,10 @@ public class WxOpenMaServiceImpl extends WxMaServiceImpl implements WxOpenMaServ
       || uri.startsWith(WxOpenMaBasicService.OPEN_SET_NICKNAME + "?")
       || WxOpenMaBasicService.OPEN_GET_ORDER_PATH_INFO.equals(uri)
       || uri.startsWith(WxOpenMaBasicService.OPEN_GET_ORDER_PATH_INFO + "?")
+      || API_BIND_TESTER.equals(uri) || uri.startsWith(API_BIND_TESTER + "?")
+      || API_GET_TESTERLIST.equals(uri) || uri.startsWith(API_GET_TESTERLIST + "?")
+      || API_UNBIND_TESTER.equals(uri) || uri.startsWith(API_UNBIND_TESTER + "?")
+      || API_QRCODE_JUMP_DOWNLOAD.equals(uri) || uri.startsWith(API_QRCODE_JUMP_DOWNLOAD + "?")
       || WxOpenMaTcbService.API_CHECK_MOBILE.equals(uri)
       || uri.startsWith(WxOpenMaTcbService.API_CHECK_MOBILE + "?")
       || WxOpenMaTcbService.API_SET_CALLBACK_CONFIG.equals(uri)

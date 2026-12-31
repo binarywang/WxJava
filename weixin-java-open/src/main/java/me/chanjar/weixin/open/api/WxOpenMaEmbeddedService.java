@@ -93,6 +93,18 @@ public interface WxOpenMaEmbeddedService {
   WxOpenMaEmbeddedListResult getEmbeddedList() throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/embedded-management/api_getembeddedlist.html">分页获取半屏小程序调用列表</a>.
+   *
+   * @param start 分页起始值，默认 0
+   * @param num   一次拉取最大值，默认 10，最大 1000
+   * @return 半屏小程序调用列表
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenMaEmbeddedListResult getEmbeddedList(Integer start, Integer num) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持分页获取半屏小程序调用列表");
+  }
+
+  /**
    * 取消授权小程序
    *
    * @param embeddedAppId 半屏小程序appId

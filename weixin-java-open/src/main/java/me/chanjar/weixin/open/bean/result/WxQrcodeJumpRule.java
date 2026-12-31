@@ -22,6 +22,12 @@ public class WxQrcodeJumpRule implements Serializable {
   private String prefix;
 
   /**
+   * 扫服务号二维码之后要跳转的小程序 appid（增加或修改“扫服务号二维码打开小程序”规则时使用）
+   */
+  @SerializedName("appid")
+  private String appId;
+
+  /**
    * 是否独占符合二维码前缀匹配规则的所有子规则：1为不占用，2为占用
    * 详细说明：https://mp.weixin.qq.com/debug/wxadoc/introduction/qrcode.html#前缀占用规则
    */

@@ -10,7 +10,8 @@ import lombok.EqualsAndHashCode;
  */
 @EqualsAndHashCode(callSuper = true)
 @Data
-public class WxOpenMaApplyLiveInfoResult extends WxOpenResult{
+public class WxOpenMaApplyLiveInfoResult extends WxOpenResult {
+  private static final long serialVersionUID = 8134901726451930412L;
 
   @SerializedName("action")
   private String action;

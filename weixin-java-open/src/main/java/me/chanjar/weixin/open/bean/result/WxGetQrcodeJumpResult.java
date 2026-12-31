@@ -15,6 +15,7 @@ import java.util.List;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class WxGetQrcodeJumpResult extends WxOpenResult {
+    private static final long serialVersionUID = -3540202658610474636L;
 
     //二维码规则详情，数组形式
     @SerializedName("rule_list")
@@ -31,6 +32,10 @@ public class WxGetQrcodeJumpResult extends WxOpenResult {
     //二维码规则数量
     @SerializedName("list_size")
     private Integer listSize;
+
+    //二维码规则总数据量，用于分页查询
+    @SerializedName("total_count")
+    private Integer totalCount;
 
     @Override
     public String toString() {

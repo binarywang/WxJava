@@ -841,6 +841,22 @@ public interface WxOpenMaService extends WxMaService {
   WxGetQrcodeJumpResult getQrcodeJump() throws WxErrorException;
 
   /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/jumpqrcode-config/api_qrcodejumpget.html">获取已设置的二维码规则（支持扫服务号二维码打开小程序参数）</a>.
+   *
+   * @param appId      小程序的 appid（获取“扫服务号二维码打开小程序”规则时必填）
+   * @param getType    查询类型：0 最近新增 10000 条，1 按 prefix 查询，2 分页查询
+   * @param prefixList 前缀列表（getType=1 时必传，最多 200 个）
+   * @param pageNum    页码（getType=2 时必传，从 1 开始）
+   * @param pageSize   每页数量（getType=2 时必传，最大 200）
+   * @return 已设置的二维码规则信息
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxGetQrcodeJumpResult getQrcodeJump(String appId, Integer getType, List<String> prefixList,
+                                              Integer pageNum, Integer pageSize) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持带查询条件的二维码规则获取");
+  }
+
+  /**
    * (3)获取校验文件名称及内容
    *
    * @return the wx downlooad qrcode jump result
@@ -856,6 +872,18 @@ public interface WxOpenMaService extends WxMaService {
    * @throws WxErrorException the wx error exception
    */
   WxOpenResult deleteQrcodeJump(String prefix) throws WxErrorException;
+
+  /**
+   * <a href="https://developers.weixin.qq.com/doc/oplatform/openApi/miniprogram-management/jumpqrcode-config/api_qrcodejumpdelete.html">删除已设置的二维码规则（支持服务号规则传 appid）</a>.
+   *
+   * @param prefix 二维码规则
+   * @param appId  小程序 appid（删除“扫服务号二维码打开小程序”规则时必传）
+   * @return 操作结果
+   * @throws WxErrorException 微信接口调用失败
+   */
+  default WxOpenResult deleteQrcodeJump(String prefix, String appId) throws WxErrorException {
+    throw new UnsupportedOperationException("当前服务实现不支持指定 appId 删除二维码规则");
+  }
 
   /**
    * (5)发布已设置的二维码规则
