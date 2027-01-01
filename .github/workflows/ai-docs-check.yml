@@ -80,7 +80,7 @@ jobs:
           verify_exports cases-17-junit5 --java-target 17 --test-framework junit5 \
             --case miniapp-login --case shared-redis
           exit "$failed"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && hashFiles('target/isolated/*.jsonl') != ''
         with:
           name: wxjava-isolated-evaluation
@@ -90,7 +90,7 @@ jobs:
           if-no-files-found: error
       - name: Verify all reference integrations and scenario coverage
         run: python3 -B scripts/ai-docs/evaluate.py baseline --all --report-dir target
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always() && hashFiles('target/wxjava-reference*.json') != ''
         with:
           name: wxjava-reference-evaluation
@@ -100,7 +100,7 @@ jobs:
         run: |
           python -m pip install setuptools wheel -r scripts/ai-docs/mcp-requirements.txt
           python -B scripts/ai-docs/test_mcp.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: wxjava-api-index
           path: target/ai-reference/
@@ -113,7 +113,7 @@ jobs:
           python -B scripts/ai-docs/build_wheel.py --tag "$RELEASE_TAG"
           python -m pip install --no-deps target/wxjava_mcp-*.whl
           WXJAVA_MCP_COMMAND="$(command -v wxjava-mcp)" python -B scripts/ai-docs/test_mcp.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: wxjava-ai-docs
           path: |
@@ -128,7 +128,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: wxjava-ai-docs
           path: bundle
