@@ -2,6 +2,7 @@ package example;
 
 import example.Departments.Row;
 import me.chanjar.weixin.common.error.WxErrorException;
+import me.chanjar.weixin.cp.api.WxCpDepartmentService;
 import me.chanjar.weixin.cp.api.WxCpService;
 import me.chanjar.weixin.cp.api.impl.WxCpDepartmentServiceImpl;
 
@@ -128,6 +129,12 @@ public final class DirectoryAcceptance {
     new DirectoryAcceptance().reject(list(FIRST, CHILD), list(row(8, 77, " 研发 ")));
     new DirectoryAcceptance().reject(list(FIRST), list(CHILD, row(9, ROOT, "其他")));
     new DirectoryAcceptance().reject(list(row(ROOT, 8, "x")), list(CHILD));
+    // SDK 会将缺少 department 的 JSON 转为空列表，单独模拟服务返回 null。
+    DirectoryAcceptance missing = new DirectoryAcceptance();
+    WxCpDepartmentService departments = missing.wx.getDepartmentService();
+    doReturn(null).when(departments).list(ROOT);
+    assertFalse(missing.sync());
+    assertEquals(missing.store.writes, 0);
     DirectoryAcceptance failed = new DirectoryAcceptance();
     failed.second = null;
     assertSame(expectThrows(WxErrorException.class, failed::sync), failed.sdk.failure());
