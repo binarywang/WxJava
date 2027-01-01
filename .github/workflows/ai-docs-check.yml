@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Check agent onboarding before SDK build results are available
@@ -48,21 +48,23 @@ jobs:
           distribution: temurin
           java-version: '8'
           cache: maven
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
       - name: Check service catalog before building the SDK
         run: python3 -B scripts/ai-docs/check.py --catalog-only
       - name: Verify examples, templates and review tools
-        run: scripts/ai-docs/check.sh
+        # 避免 Java 8 激活 ZXing 的 Android 构建配置。
+        run: env -u ANDROID_HOME scripts/ai-docs/check.sh
       - name: Check guides against released SDKs
-        run: python3 -B scripts/ai-docs/check_releases.py
+        run: env -u ANDROID_HOME python3 -B scripts/ai-docs/check_releases.py
       - name: Run exported MockMvc projects on Spring Boot 2 and 3
-        run: python3 -B scripts/ai-docs/check_standalone.py
+        run: env -u ANDROID_HOME python3 -B scripts/ai-docs/check_standalone.py
       - name: Verify isolated exports and audit their build inputs
         shell: bash
         run: |
           set -euo pipefail
+          unset ANDROID_HOME
           mkdir -p target/isolated
           failed=0
           verify_exports() {
