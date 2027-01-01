@@ -664,6 +664,25 @@ def export_template(result, destination):
   return {**{key: value for key, value in result.items() if key != "files"}, "paths": paths}
 
 
+def patch_conflicts(steps):
+  """Report one example per conflict group without including source text."""
+  def location(hit):
+    path = hit["file"]
+    if not path.isprintable():
+      path = repr(path)
+    return path + (f":{hit['line']}" if "line" in hit else "")
+
+  for step in steps:
+    name = step["scenario"]
+    for key in ("routeChecks", "mergeChecks"):
+      for group in step["template"].get(key, []):
+        label = group["role"] if key == "mergeChecks" else f"{group['method']} {group['path']}"
+        yield f"{name} {key} {label} → {location(group['matches'][0])}（共 {group['count']} 处）"
+    for hit in step.get("reuseEvidence", []):
+      if hit["kind"] == "call":
+        yield f"{name} reuseEvidence {hit['method']} → {location(hit)}"
+
+
 def project_patch(root, project, result, local=None):
   """Render an add-only Java patch relative to the project. Never modify the application."""
   package = result.get("packageSelection", {}).get("javaPackage")
@@ -674,12 +693,10 @@ def project_patch(root, project, result, local=None):
   if not steps or any(not step.get("template") for step in steps):
     raise ValueError("需要所有步骤均有可用模板")
   templates = [step["template"] for step in steps]
-  if any(item.get("routeChecks") or item.get("mergeChecks") for item in templates):
-    raise ValueError("发现已有路由或同名文件，请查看 plan 并手动合并")
-  existing = [step["scenario"] for step in steps
-              if any(hit["kind"] == "call" for hit in step.get("reuseEvidence", []))]
-  if existing:
-    raise ValueError("发现已有 SDK 调用，请先核对 reuseEvidence 并复用现有实现，单独生成缺少的场景：" + ", ".join(existing))
+  conflicts = list(patch_conflicts(steps))
+  if conflicts:
+    raise ValueError("检测到已有实现，请核对并复用或手动合并，仅为缺少的场景生成补丁。"
+                     "去掉 --patch 查看完整计划。\n" + "\n".join(conflicts))
   module = Path(result["project"]["build"]).parent
   scenarios = [step["scenario"] for step in steps]
   selection = compose(root, scenarios, local=local, java_package=package, test_framework=framework,

@@ -71,7 +71,13 @@ class IntegrationTests(unittest.TestCase):
                          "class Existing { WxMaService client; void login() { client.getUserService().getSessionInfo(null); } }")
       conflict = subprocess.run(command, capture_output=True)
       self.assertEqual(conflict.returncode, 2)
-      self.assertIn("reuseEvidence", conflict.stderr.decode())
+      message = conflict.stderr.decode()
+      self.assertIn("reuseEvidence", message)
+      self.assertIn("miniapp-login", message)
+      self.assertIn("Existing.java:2", message)
+      self.assertIn("getSessionInfo", message)
+      self.assertNotIn(str(root), message)
+      self.assertNotIn("client.", message)
       self.assertFalse(conflict.stdout)
       (module / "benchmark").mkdir()
       gateway.rename(module / "benchmark/Fixture.java")
@@ -85,6 +91,12 @@ class IntegrationTests(unittest.TestCase):
       refused = subprocess.run(command, capture_output=True)
       self.assertEqual(refused.returncode, 2)
       self.assertFalse(refused.stdout)
+      message = refused.stderr.decode()
+      self.assertIn("mergeChecks", message)
+      self.assertIn("wechat/MiniappLoginService.java", message)
+      self.assertIn("routeChecks", message)
+      self.assertIn("MiniappLoginController.java:", message)
+      self.assertIn("reuseEvidence", message)
 
   def test_project_stack(self):
     with tempfile.TemporaryDirectory() as tmp:
