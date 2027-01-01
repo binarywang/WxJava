@@ -1,5 +1,7 @@
 package me.chanjar.weixin.cp.bean.message;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
@@ -934,7 +936,7 @@ public class WxCpXmlMessage implements Serializable {
 
   private static final String[] SENSITIVE_JSON_FIELDS = new String[]{
     "userId", "newUserId", "externalUserId", "name", "mobile", "email", "bizMail",
-    "telephone", "address", "avatar", "welcomeCode", "content", "token",
+    "telephone", "address", "avatar", "welcomeCode", "content", "token", "openKfId",
     "authAddOpenKfId", "authAddOpenKfIds", "authDelOpenKfId", "authDelOpenKfIds",
     "addUserItems", "delUserItems", "memChangeList", "linkId", "fromUserName",
     "toUserName", "fromUserTmpOpenId", "approvalInfo", "scanCodeInfo",
@@ -944,11 +946,15 @@ public class WxCpXmlMessage implements Serializable {
 
   private static final String[] SENSITIVE_ALL_FIELDS_KEYS = new String[]{
     "UserID", "NewUserID", "ExternalUserID", "Name", "Mobile", "Email", "BizMail",
-    "Telephone", "Address", "Avatar", "WelcomeCode", "Content", "Token",
+    "Telephone", "Address", "Avatar", "WelcomeCode", "Content", "Token", "OpenKfId",
     "AuthAddOpenKfId", "AuthDelOpenKfId", "AddUserItems", "DelUserItems",
     "MemChangeList", "LinkId", "FromUserName", "ToUserName", "FromUserTmpOpenId",
     "ApprovalInfo", "ScanCodeInfo", "SendLocationInfo", "OperatedUser",
     "ChatKey", "ApplyReason", "Alias", "DirectLeader", "ExtAttr"
+  };
+
+  private static final String[] SENSITIVE_NESTED_KEYS = new String[]{
+    "errMsg", "dialString", "errorMsg", "ErrMsg", "DialString", "ErrorMsg"
   };
 
   @Override
@@ -963,7 +969,28 @@ public class WxCpXmlMessage implements Serializable {
         allFields.remove(key);
       }
     }
+    redactNestedKeys(copy);
     return copy.toString();
+  }
+
+  private static void redactNestedKeys(JsonElement element) {
+    if (element == null || element.isJsonNull()) {
+      return;
+    }
+    if (element.isJsonObject()) {
+      JsonObject obj = element.getAsJsonObject();
+      for (String key : SENSITIVE_NESTED_KEYS) {
+        obj.remove(key);
+      }
+      for (Map.Entry<String, JsonElement> entry : obj.entrySet()) {
+        redactNestedKeys(entry.getValue());
+      }
+    } else if (element.isJsonArray()) {
+      JsonArray array = element.getAsJsonArray();
+      for (JsonElement item : array) {
+        redactNestedKeys(item);
+      }
+    }
   }
 
   /**

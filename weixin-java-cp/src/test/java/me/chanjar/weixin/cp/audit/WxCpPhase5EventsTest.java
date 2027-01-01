@@ -41,7 +41,7 @@ public class WxCpPhase5EventsTest {
     WxCpXmlMessage chainMsg = WxCpXmlMessage.fromXml(chainJobXml, "1");
     assertThat(chainMsg.getEvent()).isEqualTo(WxCpConsts.EventType.BATCH_JOB_RESULT);
     assertThat(chainMsg.getBatchJob().getJobType()).isEqualTo(WxCpConsts.BatchJobType.IMPORT_CHAIN_CONTACT);
-    assertThat(chainMsg.toString()).doesNotContain("SECRET_CORP_CHAIN");
+    assertThat(chainMsg.toString()).doesNotContain("SECRET_CORP_CHAIN", "SECRET_CHAIN_ERR");
     assertThat(chainMsg.getBatchJob().toString()).doesNotContain("SECRET_CHAIN_ERR");
 
     // 94956 / 91135 第三方导出/异步任务完成通知
@@ -311,5 +311,55 @@ public class WxCpPhase5EventsTest {
     assertThat(tpTag.getTagId()).isEqualTo(1);
     assertThat(tpTag.getAddUserItems()).containsExactly("SECRET_ADD_U1", "SECRET_ADD_U2");
     assertThat(tpTag.toString()).doesNotContain("SECRET_ADD_U1", "SECRET_DEL_U1");
+  }
+
+  @Test
+  public void testNestedSubFieldsAndOpenKfIdOuterToStringRedaction() {
+    String meetingNestedXml = "<xml>"
+      + "<ToUserName><![CDATA[SECRET_MEET_CORP]]></ToUserName>"
+      + "<FromUserName><![CDATA[sys]]></FromUserName>"
+      + "<CreateTime>1700000000</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[meeting_change]]></Event>"
+      + "<MeetingId><![CDATA[meet_1]]></MeetingId>"
+      + "<MraAddress><Protocol>1</Protocol><DialString><![CDATA[SECRET_SIP_DIAL]]></DialString></MraAddress>"
+      + "<WarmUpInfo><WarmUpPicture>pic1</WarmUpPicture><UploadStatus>0</UploadStatus>"
+      + "<ErrorMsg><![CDATA[SECRET_WARMUP_ERR]]></ErrorMsg></WarmUpInfo>"
+      + "<UploadInfo><MediumUrl>url1</MediumUrl><MediumType>1</MediumType><UploadStatus>0</UploadStatus>"
+      + "<ErrorMsg><![CDATA[SECRET_UPLOAD_ERR_1]]></ErrorMsg></UploadInfo>"
+      + "<UploadInfo><MediumUrl>url2</MediumUrl><MediumType>2</MediumType><UploadStatus>0</UploadStatus>"
+      + "<ErrorMsg><![CDATA[SECRET_UPLOAD_ERR_2]]></ErrorMsg></UploadInfo>"
+      + "<BatchJob><JobId>job_1</JobId><JobType>export_user</JobType><ErrCode>1</ErrCode>"
+      + "<ErrMsg><![CDATA[SECRET_JOB_ERR]]></ErrMsg></BatchJob>"
+      + "</xml>";
+    WxCpXmlMessage nestedMsg = WxCpXmlMessage.fromXml(meetingNestedXml, "1");
+    assertThat(nestedMsg.getMraAddress().getDialString()).isEqualTo("SECRET_SIP_DIAL");
+    assertThat(nestedMsg.getWarmUpInfo().getErrorMsg()).isEqualTo("SECRET_WARMUP_ERR");
+    assertThat(nestedMsg.getUploadInfo()).hasSize(2);
+    assertThat(nestedMsg.getUploadInfo().get(0).getErrorMsg()).isEqualTo("SECRET_UPLOAD_ERR_1");
+    assertThat(nestedMsg.getBatchJob().getErrMsg()).isEqualTo("SECRET_JOB_ERR");
+
+    String outerStr = nestedMsg.toString();
+    assertThat(outerStr)
+      .doesNotContain("SECRET_MEET_CORP", "SECRET_SIP_DIAL", "SECRET_WARMUP_ERR",
+        "SECRET_UPLOAD_ERR_1", "SECRET_UPLOAD_ERR_2", "SECRET_JOB_ERR")
+      .contains("meet_1", "job_1", "pic1", "url1");
+
+    // 确认未修改原对象字段与 allFieldsMap
+    assertThat(nestedMsg.getMraAddress().getDialString()).isEqualTo("SECRET_SIP_DIAL");
+    assertThat(nestedMsg.getAllFieldsMap().get("BatchJob")).isNotNull();
+
+    // P2: OpenKfId 外层 toString() 与 allFieldsMap 同步脱敏
+    String kfMsgXml = "<xml>"
+      + "<ToUserName><![CDATA[SECRET_KF_TO]]></ToUserName>"
+      + "<CreateTime>1348831860</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[kf_msg_or_event]]></Event>"
+      + "<Token><![CDATA[SECRET_KF_TOKEN]]></Token>"
+      + "<OpenKfId><![CDATA[SECRET_OPEN_KF_ID]]></OpenKfId>"
+      + "</xml>";
+    WxCpXmlMessage kfMsg = WxCpXmlMessage.fromXml(kfMsgXml, "1");
+    assertThat(kfMsg.getOpenKfId()).isEqualTo("SECRET_OPEN_KF_ID");
+    assertThat(kfMsg.toString()).doesNotContain("SECRET_KF_TO", "SECRET_KF_TOKEN", "SECRET_OPEN_KF_ID");
   }
 }
