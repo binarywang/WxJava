@@ -39,7 +39,6 @@ public class ApiTestModule implements Module {
       WxQidianService mpService = new WxQidianServiceHttpClientImpl();
 
       mpService.setWxMpConfigStorage(config);
-      mpService.addConfigStorage("another", config);
 
       binder.bind(WxQidianConfigStorage.class).toInstance(config);
       binder.bind(WxQidianService.class).toInstance(mpService);

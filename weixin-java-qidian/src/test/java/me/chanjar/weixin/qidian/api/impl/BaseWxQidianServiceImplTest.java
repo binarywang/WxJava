@@ -41,11 +41,13 @@ public class BaseWxQidianServiceImplTest {
   public void testSwitchover() {
     String prev = WxQidianConfigStorageHolder.get();
     try {
+      this.wxService.addConfigStorage("another", this.wxService.getWxMpConfigStorage());
       assertTrue(this.wxService.switchover("another"));
       assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
       assertFalse(this.wxService.switchover("whatever"));
       assertFalse(this.wxService.switchover("default"));
     } finally {
+      this.wxService.removeConfigStorage("another");
       if (prev == null) {
         WxQidianConfigStorageHolder.remove();
       } else {
@@ -58,9 +60,11 @@ public class BaseWxQidianServiceImplTest {
   public void testSwitchoverTo() throws WxErrorException {
     String prev = WxQidianConfigStorageHolder.get();
     try {
+      this.wxService.addConfigStorage("another", this.wxService.getWxMpConfigStorage());
       assertThat(this.wxService.switchoverTo("another").getAccessToken()).isNotEmpty();
       assertThat(WxQidianConfigStorageHolder.get()).isEqualTo("another");
     } finally {
+      this.wxService.removeConfigStorage("another");
       if (prev == null) {
         WxQidianConfigStorageHolder.remove();
       } else {
