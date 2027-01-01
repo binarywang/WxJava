@@ -20,10 +20,13 @@ import com.binarywang.wxjava.store.bean.message.product.CategoryAuditMessage;
 import com.binarywang.wxjava.store.bean.message.product.SpuAuditMessage;
 import com.binarywang.wxjava.store.bean.message.store.CloseStoreMessage;
 import com.binarywang.wxjava.store.bean.message.store.NicknameUpdateMessage;
+import com.binarywang.wxjava.store.bean.message.voucher.VoucherInfo;
+import com.binarywang.wxjava.store.bean.message.voucher.VoucherMessage;
 import com.binarywang.wxjava.store.config.impl.WxStoreDefaultConfigImpl;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 import com.binarywang.wxjava.store.message.WxStoreMessageRouter;
 import com.binarywang.wxjava.store.util.JsonUtils;
+import com.binarywang.wxjava.store.util.XmlUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -464,6 +467,62 @@ public class WxStoreCore29EventsAuditTest {
       assertFalse(complaintRef.get().getInfo().toString().contains("SEC_CMP_1"));
     } finally {
       router.shutDownExecutorService();
+    }
+  }
+
+  @Test
+  public void testVoucherMessageXmlJsonAndRedaction() {
+    String json = "{\"MsgType\":\"event\",\"Event\":\"channels_ec_voucher_send_succ\","
+      + "\"voucher_list\":["
+      + "{\"code\":\"SEC_V_CODE_1\",\"code_type\":1,\"status\":1,\"telphone_no\":\"13800138001\","
+      + "\"product_id\":\"P_V_1\",\"sku_id\":\"S_V_1\",\"order_id\":\"SEC_V_ORD_1\",\"openid\":\"SEC_V_OID_1\"},"
+      + "{\"code\":\"SEC_V_CODE_2\",\"code_type\":2,\"status\":2,\"telphone_no\":\"13800138002\","
+      + "\"product_id\":\"P_V_2\",\"sku_id\":\"S_V_2\",\"order_id\":\"SEC_V_ORD_2\",\"openid\":\"SEC_V_OID_2\"}"
+      + "]}";
+    VoucherMessage jsonMsg = JsonUtils.decode(json, VoucherMessage.class);
+    assertNotNull(jsonMsg);
+    assertNotNull(jsonMsg.getVoucherInfo());
+    assertEquals(jsonMsg.getVoucherInfo().size(), 2);
+    assertEquals(jsonMsg.getVoucherInfo().get(0).getCode(), "SEC_V_CODE_1");
+    assertEquals(jsonMsg.getVoucherInfo().get(1).getProductId(), "P_V_2");
+
+    String xml = "<xml>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[channels_ec_voucher_send_succ]]></Event>"
+      + "<voucher_list>"
+      + "<code><![CDATA[SEC_V_CODE_1]]></code><code_type>1</code_type><status>1</status>"
+      + "<telphone_no><![CDATA[13800138001]]></telphone_no><product_id><![CDATA[P_V_1]]></product_id>"
+      + "<sku_id><![CDATA[S_V_1]]></sku_id><order_id><![CDATA[SEC_V_ORD_1]]></order_id>"
+      + "<openid><![CDATA[SEC_V_OID_1]]></openid>"
+      + "</voucher_list>"
+      + "<voucher_list>"
+      + "<code><![CDATA[SEC_V_CODE_2]]></code><code_type>2</code_type><status>2</status>"
+      + "<telphone_no><![CDATA[13800138002]]></telphone_no><product_id><![CDATA[P_V_2]]></product_id>"
+      + "<sku_id><![CDATA[S_V_2]]></sku_id><order_id><![CDATA[SEC_V_ORD_2]]></order_id>"
+      + "<openid><![CDATA[SEC_V_OID_2]]></openid>"
+      + "</voucher_list>"
+      + "</xml>";
+    VoucherMessage xmlMsg = XmlUtils.decode(xml, VoucherMessage.class);
+    assertNotNull(xmlMsg);
+    assertNotNull(xmlMsg.getVoucherInfo());
+    assertEquals(xmlMsg.getVoucherInfo().size(), 2);
+    assertEquals(xmlMsg.getVoucherInfo().get(0).getCode(), "SEC_V_CODE_1");
+    assertEquals(xmlMsg.getVoucherInfo().get(1).getOrderId(), "SEC_V_ORD_2");
+
+    for (VoucherMessage msg : new VoucherMessage[]{jsonMsg, xmlMsg}) {
+      String msgStr = msg.toString();
+      assertFalse(msgStr.contains("SEC_V_CODE_"));
+      assertFalse(msgStr.contains("1380013800"));
+      assertFalse(msgStr.contains("SEC_V_ORD_"));
+      assertFalse(msgStr.contains("SEC_V_OID_"));
+      for (VoucherInfo info : msg.getVoucherInfo()) {
+        String infoStr = info.toString();
+        assertFalse(infoStr.contains("SEC_V_CODE_"));
+        assertFalse(infoStr.contains("1380013800"));
+        assertFalse(infoStr.contains("SEC_V_ORD_"));
+        assertFalse(infoStr.contains("SEC_V_OID_"));
+        assertTrue(infoStr.contains("P_V_"));
+      }
     }
   }
 }
