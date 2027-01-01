@@ -35,6 +35,7 @@ import me.chanjar.weixin.mp.bean.nontax.WxMpNontaxUnifiedOrderResult;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
 import me.chanjar.weixin.mp.enums.WxMpApiUrl;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import me.chanjar.weixin.mp.util.requestexecuter.nontax.NontaxDownloadBillRequestExecutor;
 import okhttp3.OkHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
@@ -278,6 +279,7 @@ public class WxMpNontaxPayServiceImplTest {
         os.write(respBytes);
       }
     });
+    String previous = WxMpConfigStorageHolder.get();
     server.start();
 
     try {
@@ -389,6 +391,7 @@ public class WxMpNontaxPayServiceImplTest {
         assertFalse(e.getMessage().contains("SECRET_TOKEN"));
       }
     } finally {
+      WxMpConfigStorageHolder.set(previous);
       server.stop(0);
     }
   }

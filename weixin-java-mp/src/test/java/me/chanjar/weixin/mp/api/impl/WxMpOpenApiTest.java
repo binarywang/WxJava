@@ -8,6 +8,7 @@ import me.chanjar.weixin.mp.bean.result.WxMpApiQuotaResult;
 import me.chanjar.weixin.mp.bean.result.WxMpRidInfoResult;
 import me.chanjar.weixin.mp.config.WxMpHostConfig;
 import me.chanjar.weixin.mp.config.impl.WxMpDefaultConfigImpl;
+import me.chanjar.weixin.mp.util.WxMpConfigStorageHolder;
 import org.testng.annotations.Test;
 
 import java.io.OutputStream;
@@ -38,9 +39,18 @@ public class WxMpOpenApiTest {
     hostConfig.setApiHost(apiHostUrl);
     config.setHostConfig(hostConfig);
 
-    WxMpServiceHttpClientImpl service = new WxMpServiceHttpClientImpl();
-    service.setWxMpConfigStorage(config);
-    return service;
+    return buildService(config);
+  }
+
+  private WxMpServiceHttpClientImpl buildService(WxMpDefaultConfigImpl config) {
+    String previous = WxMpConfigStorageHolder.get();
+    try {
+      WxMpServiceHttpClientImpl service = new WxMpServiceHttpClientImpl();
+      service.setWxMpConfigStorage(config);
+      return service;
+    } finally {
+      WxMpConfigStorageHolder.set(previous);
+    }
   }
 
   private String readBody(com.sun.net.httpserver.HttpExchange exchange) throws Exception {
@@ -174,8 +184,7 @@ public class WxMpOpenApiTest {
       WxMpHostConfig hostConfig = new WxMpHostConfig();
       hostConfig.setApiHost("http://127.0.0.1:" + server.getAddress().getPort());
       config.setHostConfig(hostConfig);
-      WxMpServiceHttpClientImpl service = new WxMpServiceHttpClientImpl();
-      service.setWxMpConfigStorage(config);
+      WxMpServiceHttpClientImpl service = buildService(config);
 
       service.clearQuotaByAppSecret();
 
