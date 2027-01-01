@@ -683,7 +683,32 @@ def patch_conflicts(steps):
         yield f"{name} reuseEvidence {hit['method']} → {location(hit)}"
 
 
-def project_patch(root, project, result, local=None):
+def missing_patch_steps(root, steps):
+  """Skip only direct call candidates; keep template variants and remaining conflict checks."""
+  pending, skipped = [], []
+  for step in steps:
+    if any(hit["kind"] == "call" for hit in step.get("reuseEvidence", [])):
+      skipped.append(step)
+    else:
+      pending.append(step)
+  if not skipped:
+    return steps, []
+  flows = {path.name for _, path, _ in selected_flows(root, [step["scenario"] for step in pending])}
+  remaining = []
+  for step in pending:
+    template = dict(step["template"])
+    if template.get("mergeChecks"):
+      # A combined test is not exported when one of its required steps is skipped.
+      template["mergeChecks"] = [
+        group for group in template["mergeChecks"]
+        if group["role"] in JAVA_ROLES or Path(group["matches"][0]["file"]).name in flows]
+    if step["scenario"] == "miniapp-phone" and template["path"] == "templates/" + TENANT_PHONE.folder:
+      template["miniappMode"] = "multi"
+    remaining.append({**step, "template": template})
+  return remaining, list(patch_conflicts(skipped))
+
+
+def project_patch(root, project, result, local=None, *, missing_only=False, profile=None, report=None):
   """Render an add-only Java patch relative to the project. Never modify the application."""
   package = result.get("packageSelection", {}).get("javaPackage")
   framework = result.get("stack", {}).get("testFramework")
@@ -692,6 +717,14 @@ def project_patch(root, project, result, local=None):
   steps = result["steps"]
   if not steps or any(not step.get("template") for step in steps):
     raise ValueError("需要所有步骤均有可用模板")
+  if profile is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?: *& *!?[A-Za-z0-9][A-Za-z0-9_.-]*)*", profile):
+    raise ValueError("--patch-profile 仅支持单个名称或形如 wechat & !offline 的条件")
+  if missing_only:
+    steps, skipped = missing_patch_steps(root, steps)
+    if skipped and report:
+      report("跳过已有 SDK 调用候选，请人工核对业务逻辑和跨场景测试。\n" + "\n".join(skipped))
+    if not steps:
+      return ""
   templates = [step["template"] for step in steps]
   conflicts = list(patch_conflicts(steps))
   if conflicts:
@@ -713,10 +746,19 @@ def project_patch(root, project, result, local=None):
     if target.exists() or any((project / part).is_symlink() for part in (path, *path.parents)):
       raise ValueError("补丁目标已存在或经过符号链接，请手动合并")
     name = path.as_posix()
-    content = row["content"].splitlines()
+    source = row["content"]
+    if profile is not None and row["path"].startswith("src/main/java/"):
+      annotation = f'@org.springframework.context.annotation.Profile("{profile}")'
+      source, count = re.subn(r"(?m)^@(Service|RestController)$", lambda m: annotation + "\n" + m[0], source)
+      if count != 1:
+        raise ValueError("--patch-profile 仅适用于具有明确组件注解的 Spring MVC 模板")
+    content = source.splitlines()
     lines.extend([f"diff --git a/{name} b/{name}", "new file mode 100644", "--- /dev/null",
                   f"+++ b/{name}", f"@@ -0,0 +1,{len(content)} @@"])
     lines.extend("+" + line for line in content)
   if not lines:
     raise ValueError("模板缺少 Java 文件")
+  if missing_only and report:
+    for step in steps:
+      report(f"{step['scenario']} 接入要求：{step['template']['integration']}")
   return "\n".join(lines) + "\n"

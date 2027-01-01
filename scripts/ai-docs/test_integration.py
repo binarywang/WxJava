@@ -98,6 +98,69 @@ class IntegrationTests(unittest.TestCase):
       self.assertIn("MiniappLoginController.java:", message)
       self.assertIn("reuseEvidence", message)
 
+  def test_missing_only_patch(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      root = Path(tmp)
+      java = root / "src/main/java/shop"
+      java.mkdir(parents=True)
+      (root / "pom.xml").write_text("<project/>")
+      (java / "App.java").write_text("package shop; @org.springframework.boot.autoconfigure.SpringBootApplication class App {}")
+      tests = root / "src/test/java"
+      tests.mkdir(parents=True)
+      (tests / "AppTest.java").write_text("import org.junit.jupiter.api.Test;")
+      command = [sys.executable, "-B", str(ROOT / "scripts/ai-docs/wxjava.py"), "plan"]
+
+      def run(topic="小程序登录后绑定手机号", *flags):
+        return subprocess.run(command + [topic, "--project", str(root), "--missing-only", *flags], capture_output=True)
+
+      self.assertEqual(run().returncode, 2)
+      full = run("小程序登录后绑定手机号", "--patch")
+      self.assertEqual(full.returncode, 0, full.stderr)
+      self.assertIn(b"MiniappLoginPhoneTest.java", full.stdout)
+      invalid = run("小程序登录", "--patch", "--patch-profile", 'wechat")\n@Service')
+      self.assertEqual(invalid.returncode, 2)
+      self.assertFalse(invalid.stdout)
+      existing = java / "Login.java"
+      existing.write_text("import cn.binarywang.wx.miniapp.api.WxMaService;\n"
+                          "class Login { WxMaService wx; void login() { wx.getUserService().getSessionInfo(null); } }")
+      original = existing.read_bytes()
+      multi = run("多个小程序登录并绑定手机号", "--patch")
+      self.assertEqual(multi.returncode, 0, multi.stderr)
+      self.assertIn(b"MultiTenantPhoneService.java", multi.stdout)
+      self.assertNotIn(b"MultiTenantLogin", multi.stdout)
+      conflict = java / "MiniappPhoneController.java"
+      conflict.write_text("class MiniappPhoneController {}")
+      blocked = run("小程序登录后绑定手机号", "--patch")
+      self.assertEqual(blocked.returncode, 2)
+      self.assertIn(b"mergeChecks", blocked.stderr)
+      self.assertFalse(blocked.stdout)
+      conflict.unlink()
+      result = run("小程序登录后绑定手机号", "--patch", "--patch-profile", "wechat & !offline")
+      self.assertEqual(result.stdout.count(b'@org.springframework.context.annotation.Profile("wechat & !offline")'),
+                       2, result.stderr)
+      self.assertEqual(result.returncode, 0, result.stderr)
+      self.assertIn(b"miniapp-login", result.stderr)
+      self.assertIn(b"Login.java:2", result.stderr)
+      self.assertIn(b"Phones", result.stderr)
+      self.assertIn(b"MiniappPhoneService.java", result.stdout)
+      self.assertIn(b"MiniappPhoneTest.java", result.stdout)
+      self.assertNotIn(b"MiniappLogin", result.stdout)
+      self.assertFalse((java / "wechat").exists())
+      subprocess.run(["git", "apply", "--check"], cwd=root, input=result.stdout, check=True)
+      subprocess.run(["git", "apply"], cwd=root, input=result.stdout, check=True)
+      repeated = run("小程序登录后绑定手机号", "--patch")
+      self.assertEqual(repeated.returncode, 0, repeated.stderr)
+      self.assertFalse(repeated.stdout)
+      self.assertIn(b"miniapp-phone", repeated.stderr)
+      self.assertEqual(existing.read_bytes(), original)
+      existing.unlink()
+      (tests / "MiniappLoginPhoneTest.java").write_text("class MiniappLoginPhoneTest {}")
+      reverse = run("小程序登录后绑定手机号", "--patch")
+      self.assertEqual(reverse.returncode, 0, reverse.stderr)
+      self.assertIn(b"MiniappLoginService.java", reverse.stdout)
+      self.assertNotIn(b"MiniappLoginPhoneTest.java", reverse.stdout)
+      self.assertNotIn(b"MiniappPhoneService.java", reverse.stdout)
+
   def test_project_stack(self):
     with tempfile.TemporaryDirectory() as tmp:
       root = Path(tmp)

@@ -90,4 +90,20 @@ python3 -B scripts/ai-docs/wxjava.py plan "小程序登录" --project /path/to/a
 
 去掉 `--patch` 可查看完整计划。先核对文件、行号和调用用途，复用现有实现，再单独为缺少的场景生成补丁。仅声明 Service 类型不会阻止生成。静态扫描可能遗漏动态调用，也可能匹配到其他用途的同名操作。
 
+### 已有登录，只补齐手机号绑定
+
+先检查普通计划的 `reuseEvidence`。确认已有登录可复用后，再加 `--patch --missing-only`。例如，某项目仅在启用 `wechat` 且未启用 `offline` 时提供 `WxMaService`，新增组件应沿用这个条件。
+
+```shell
+patch_file=$(mktemp)
+python3 -B scripts/ai-docs/wxjava.py plan "小程序登录后绑定手机号" --project /path/to/app \
+  --patch --missing-only --patch-profile 'wechat & !offline' > "$patch_file" &&
+  if test -s "$patch_file"; then git -C /path/to/app apply --check "$patch_file"; fi
+```
+
+- 仅跳过发现 SDK 调用的场景。标准错误列出跳过的候选位置，标准输出只写补丁。全部跳过时退出码为 0，补丁为空。未跳过的场景遇到同名文件或路由冲突仍会中止。
+- 只生成缺少的组件和测试，保留多账号手机号模板。跨越已跳过步骤的组合测试需要按实际业务补写。识别到调用不能证明业务已完成，也不能证明账号隔离正确。
+- `--patch-profile` 可单独配合 `--patch` 使用，给新增的 Spring MVC 控制器和服务加上 `@Profile`，不改变测试或项目配置。支持单个名称或以 `&` 连接的条件，首项必须为正。按项目实际条件填写，无条件限制时省略。
+- 应用前核对依赖和启动条件。单账号示例仍需实现 `MiniappPhoneService.Phones`，从当前登录会话取得用户身份，再验证绑定冲突和用户隔离。加载完整 Spring 上下文的测试也需要提供该接口的实现或 Mock。离线测试通过后，还需在实际启用的 Profile 下验证组件装配。
+
 诊断和方案生成会忽略所属构建模块下的 `benchmark/`、`benchmarks/`、`src/testFixtures/` 和 `src/jmh/`，避免把演练样例当作业务实现。若自定义构建把这些目录作为生产源码，需另行核对。

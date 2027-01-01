@@ -1254,6 +1254,8 @@ def main():
   planner.add_argument("--baseline", type=Path, help="与之前保存的同范围 review 快照比较")
   planner.add_argument("--fail-on-gaps", action="store_true", help="完整 review 未通过离线验收时返回 1")
   planner.add_argument("--fail-on-regression", action="store_true", help="配合 --baseline 在指标退步时返回 1")
+  planner.add_argument("--patch-profile", help="为补丁中的 Spring MVC 组件指定 Profile 条件")
+  planner.add_argument("--missing-only", action="store_true", help="配合 --patch 跳过已发现 SDK 调用的场景")
   planner.add_argument("--patch", action="store_true", help="仅输出新增 Java 源码与测试的 Git 补丁")
   planner.add_argument("--handoff", action="store_true", help="以 Markdown 输出配置清单、验收和上线注意事项")
   planner.add_argument("--env-checklist", action="store_true", help="配合 --handoff 列出指南示例的环境变量名和配置键")
@@ -1373,6 +1375,10 @@ def main():
     from launch import sdk_version, select_root
     from plan import plan
     try:
+      if args.patch_profile is not None and not args.patch:
+        parser.error("--patch-profile 需要 --patch")
+      if args.missing_only and not args.patch:
+        parser.error("--missing-only 需要 --patch")
       if args.fail_on_gaps and (not args.review or args.injection_summary or args.injection_detail is not None or args.handoff):
         parser.error("--fail-on-gaps 需要完整的 JSON review")
       if args.fail_on_regression and not args.baseline:
@@ -1393,7 +1399,8 @@ def main():
         if args.handoff or args.save_snapshot or args.baseline or args.review or args.injection_summary or args.injection_detail:
           parser.error("--patch 仅用于生成初始接入方案，不可与交付、验收或快照模式组合")
         from templates import project_patch
-        print(project_patch(root, project, result, sdk), end="")
+        print(project_patch(root, project, result, sdk, missing_only=args.missing_only, profile=args.patch_profile,
+                            report=lambda message: print(message, file=sys.stderr)), end="")
         return
       if (args.save_snapshot or args.baseline) and "snapshot" not in result:
         parser.error("需先完成场景选择、指定构建模块并取得完整方案")
