@@ -2,7 +2,6 @@ package me.chanjar.weixin.cp.api;
 
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import lombok.var;
 import me.chanjar.weixin.cp.api.impl.WxCpServiceImpl;
 import me.chanjar.weixin.cp.bean.WxCpBaseResp;
 import me.chanjar.weixin.cp.bean.oa.wedrive.*;
@@ -89,7 +88,7 @@ public class WxCpOaWeDriveServiceTest {
     WxCpFileAclAddRequest fileAclAdd = new WxCpFileAclAddRequest();
     fileAclAdd.setUserId(uId);
     fileAclAdd.setFileId(fileId2);
-    var authInfoData = new WxCpFileAclAddRequest.AuthInfo();
+    WxCpFileAclAddRequest.AuthInfo authInfoData = new WxCpFileAclAddRequest.AuthInfo();
     authInfoData.setType(1);
     authInfoData.setAuth(1);
     authInfoData.setUserId(uId);

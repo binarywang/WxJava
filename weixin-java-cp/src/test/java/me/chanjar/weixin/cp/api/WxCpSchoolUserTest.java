@@ -2,7 +2,6 @@ package me.chanjar.weixin.cp.api;
 
 import com.google.common.collect.Lists;
 import lombok.extern.slf4j.Slf4j;
-import lombok.var;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.common.util.XmlUtils;
 import me.chanjar.weixin.common.util.json.GsonParser;
@@ -259,19 +258,19 @@ public class WxCpSchoolUserTest {
      *
      * https://developer.work.weixin.qq.com/document/path/92334
      */
-    var child1 = WxCpBatchCreateParentRequest.Children.builder()
+    WxCpBatchCreateParentRequest.Children child1 = WxCpBatchCreateParentRequest.Children.builder()
       .relation("爸爸")
       .studentUserId("zhangsan")
       .build();
-    var child2 = WxCpBatchCreateParentRequest.Children.builder()
+    WxCpBatchCreateParentRequest.Children child2 = WxCpBatchCreateParentRequest.Children.builder()
       .relation("伯父")
       .studentUserId("lisi")
       .build();
-    var child3 = WxCpBatchCreateParentRequest.Children.builder()
+    WxCpBatchCreateParentRequest.Children child3 = WxCpBatchCreateParentRequest.Children.builder()
       .relation("爸爸")
       .studentUserId("lisi")
       .build();
-    var child4 = WxCpBatchCreateParentRequest.Children.builder()
+    WxCpBatchCreateParentRequest.Children child4 = WxCpBatchCreateParentRequest.Children.builder()
       .relation("伯父")
       .studentUserId("zhangsan")
       .build();
@@ -284,13 +283,13 @@ public class WxCpSchoolUserTest {
     childrenList2.add(child3);
     childrenList2.add(child4);
 
-    var zhangsanParent = WxCpBatchCreateParentRequest.Parent.builder()
+    WxCpBatchCreateParentRequest.Parent zhangsanParent = WxCpBatchCreateParentRequest.Parent.builder()
       .parentUserId("zhangsan_parent_userid")
       .mobile("18000000000")
       .toInvite(false)
       .children(childrenList1)
       .build();
-    var lisiParent = WxCpBatchCreateParentRequest.Parent.builder()
+    WxCpBatchCreateParentRequest.Parent lisiParent = WxCpBatchCreateParentRequest.Parent.builder()
       .parentUserId("lisi_parent_userid")
       .mobile("18000000001")
       .children(childrenList2)
@@ -690,7 +689,7 @@ public class WxCpSchoolUserTest {
     createDepartmentRequest.setStandardGrade(1);
     createDepartmentRequest.setOrder(1);
 
-    var departmentAdmin = new WxCpCreateDepartmentRequest.DepartmentAdmin();
+    WxCpCreateDepartmentRequest.DepartmentAdmin departmentAdmin = new WxCpCreateDepartmentRequest.DepartmentAdmin();
     departmentAdmin.setUserId(userId);
     departmentAdmin.setType(4);
     departmentAdmin.setSubject("英语");
@@ -716,7 +715,7 @@ public class WxCpSchoolUserTest {
     updateParentRequest.setMobile("17324399999");
     updateParentRequest.setNewParentUserId("wangkai");
 
-    var child = new WxCpUpdateParentRequest.Children();
+    WxCpUpdateParentRequest.Children child = new WxCpUpdateParentRequest.Children();
     child.setStudentUserId("zhangguiyuan");
     child.setRelation("伯父");
 
@@ -749,7 +748,7 @@ public class WxCpSchoolUserTest {
     createParentRequest.setMobile("17324398888");
     createParentRequest.setToInvite(false);
 
-    var children1 = new WxCpCreateParentRequest.Children();
+    WxCpCreateParentRequest.Children children1 = new WxCpCreateParentRequest.Children();
     children1.setStudentUserId("zhangguiyuan");
     children1.setRelation("伯父");
 
