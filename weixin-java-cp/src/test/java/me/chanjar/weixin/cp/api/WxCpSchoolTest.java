@@ -120,7 +120,7 @@ public class WxCpSchoolTest {
     WxCpPaymentResult cpPaymentResult = WxCpPaymentResult.fromJson(paymentResultStr);
     log.info("cpPaymentResult:{}", cpPaymentResult.toJson());
 
-    WxCpPaymentResult paymentResult = cpService.getSchoolService().getPaymentResult("");
+    WxCpPaymentResult paymentResult = cpService.getSchoolService().getPaymentResult("mock_payment_id");
     log.info("paymentResult:{}", paymentResult.toJson());
 
     /**
@@ -136,7 +136,7 @@ public class WxCpSchoolTest {
     WxCpTrade wxCpTrade = WxCpTrade.fromJson(tradeStr);
     log.info("wxCpTrade:{}", wxCpTrade.toJson());
 
-    WxCpTrade trade = cpService.getSchoolService().getTrade("", "");
+    WxCpTrade trade = cpService.getSchoolService().getTrade("mock_payment_id", "mock_trade_no");
     log.info("trade:{}", trade.toJson());
 
 

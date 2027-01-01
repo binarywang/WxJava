@@ -53,8 +53,8 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   private final Set<Long> managedSdks = ConcurrentHashMap.newKeySet();
 
   @Override
-  public WxCpChatDatas getChatDatas(long seq, @NonNull long limit, String proxy, String passwd,
-                                    @NonNull long timeout) throws Exception {
+  public WxCpChatDatas getChatDatas(long seq, long limit, String proxy, String passwd,
+                                    long timeout) throws Exception {
     // 旧版 API：每次调用创建新 SDK，由调用方负责通过 Finance.DestroySdk(chatDatas.getSdk()) 释放
     long sdk = this.createSdk();
 
@@ -184,7 +184,7 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public WxCpChatModel getDecryptData(@NonNull long sdk, @NonNull WxCpChatDatas.WxCpChatData chatData,
+  public WxCpChatModel getDecryptData(long sdk, @NonNull WxCpChatDatas.WxCpChatData chatData,
                                       @NonNull Integer pkcs1) throws Exception {
     String plainText = this.decryptChatData(sdk, chatData, pkcs1);
     return WxCpChatModel.fromJson(plainText);
@@ -227,14 +227,14 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public String getChatPlainText(@NonNull long sdk, WxCpChatDatas.@NonNull WxCpChatData chatData,
+  public String getChatPlainText(long sdk, WxCpChatDatas.@NonNull WxCpChatData chatData,
                                  @NonNull Integer pkcs1) throws Exception {
     return this.decryptChatData(sdk, chatData, pkcs1);
   }
 
   @Override
-  public void getMediaFile(@NonNull long sdk, @NonNull String sdkfileid, String proxy, String passwd,
-                           @NonNull long timeout, @NonNull String targetFilePath) throws WxErrorException {
+  public void getMediaFile(long sdk, @NonNull String sdkfileid, String proxy, String passwd,
+                           long timeout, @NonNull String targetFilePath) throws WxErrorException {
     /**
      * 1、媒体文件每次拉取的最大size为512k，因此超过512k的文件需要分片拉取。
      * 2、若该文件未拉取完整，sdk的IsMediaDataFinish接口会返回0，同时通过GetOutIndexBuf接口返回下次拉取需要传入GetMediaData的indexbuf。
@@ -260,7 +260,7 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public void getMediaFile(@NonNull long sdk, @NonNull String sdkfileid, String proxy, String passwd, @NonNull long timeout, @NonNull Consumer<byte[]> action) throws WxErrorException {
+  public void getMediaFile(long sdk, @NonNull String sdkfileid, String proxy, String passwd, long timeout, @NonNull Consumer<byte[]> action) throws WxErrorException {
     /**
      * 1、媒体文件每次拉取的最大size为512k，因此超过512k的文件需要分片拉取。
      * 2、若该文件未拉取完整，sdk的IsMediaDataFinish接口会返回0，同时通过GetOutIndexBuf接口返回下次拉取需要传入GetMediaData的indexbuf。
@@ -385,8 +385,8 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public List<WxCpChatDatas.WxCpChatData> getChatRecords(long seq, @NonNull long limit, String proxy, String passwd,
-                                                         @NonNull long timeout) throws Exception {
+  public List<WxCpChatDatas.WxCpChatData> getChatRecords(long seq, long limit, String proxy, String passwd,
+                                                         long timeout) throws Exception {
     long sdk = this.getOrInitThreadLocalSdk();
 
     long slice = Finance.NewSlice();
@@ -424,7 +424,7 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public void downloadMediaFile(@NonNull String sdkfileid, String proxy, String passwd, @NonNull long timeout,
+  public void downloadMediaFile(@NonNull String sdkfileid, String proxy, String passwd, long timeout,
                                 @NonNull String targetFilePath) throws WxErrorException {
     long sdk;
     try {
@@ -464,7 +464,7 @@ public class WxCpMsgAuditServiceImpl implements WxCpMsgAuditService {
   }
 
   @Override
-  public void downloadMediaFile(@NonNull String sdkfileid, String proxy, String passwd, @NonNull long timeout,
+  public void downloadMediaFile(@NonNull String sdkfileid, String proxy, String passwd, long timeout,
                                 @NonNull Consumer<byte[]> action) throws WxErrorException {
     long sdk;
     try {

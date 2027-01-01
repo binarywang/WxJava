@@ -38,6 +38,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * 指定发送对象，0表示发送给家长，1表示发送给学生，2表示发送给家长和学生，默认为0。
    */
   @SerializedName("recv_scope")
+  @Builder.Default
   private Integer recvScope = 0;
 
   /**
@@ -62,6 +63,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * 1表示字段生效，0表示字段无效。recv_scope为0表示发送给学校的所有家长，recv_scope为1表示发送给学校的所有学生，recv_scope为2表示发送给学校的所有学生和家长，默认为0
    */
   @SerializedName("toall")
+  @Builder.Default
   private Boolean toAll = false;
 
   /**
@@ -95,6 +97,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * 表示是否开启id转译，0表示否，1表示是，默认0
    */
   @SerializedName("enable_id_trans")
+  @Builder.Default
   private Boolean enableIdTrans = false;
 
   /**
@@ -102,6 +105,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * 表示是否开启重复消息检查，0表示否，1表示是，默认0
    */
   @SerializedName("enable_duplicate_check")
+  @Builder.Default
   private Boolean enableDuplicateCheck = false;
 
   /**
@@ -151,6 +155,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * 图文消息
    * https://developer.work.weixin.qq.com/document/path/92321#%E5%9B%BE%E6%96%87%E6%B6%88%E6%81%AF
    */
+  @Builder.Default
   private List<NewArticle> articles = new ArrayList<>();
 
   /**
@@ -161,6 +166,7 @@ public class WxCpSchoolContactMessage implements Serializable {
    * mpnews类型的图文消息，跟普通的图文消息一致，唯一的差异是图文内容存储在企业微信。
    * 多次发送mpnews，会被认为是不同的图文，阅读、点赞的统计会被分开计算。
    */
+  @Builder.Default
   private List<MpnewsArticle> mpNewsArticles = new ArrayList<>();
 
   /**

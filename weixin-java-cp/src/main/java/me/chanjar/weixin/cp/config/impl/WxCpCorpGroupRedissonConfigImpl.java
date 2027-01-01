@@ -45,6 +45,7 @@ public class WxCpCorpGroupRedissonConfigImpl implements WxCpCorpGroupConfigStora
    * redis里面key的统一前缀
    */
   @Setter
+  @Builder.Default
   private String keyPrefix = "";
 
   private volatile String httpProxyHost;

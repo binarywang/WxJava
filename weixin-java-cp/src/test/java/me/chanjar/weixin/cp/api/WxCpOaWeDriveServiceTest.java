@@ -135,7 +135,7 @@ public class WxCpOaWeDriveServiceTest {
     /*
       下载文件
      */
-    WxCpFileDownload fileDownload = cpService.getOaWeDriveService().fileDownload(uId, fileId);
+    WxCpFileDownload fileDownload = cpService.getOaWeDriveService().fileDownload(fileId, null);
     log.info("下载文件为：{}", fileDownload.toJson());
 
     /*

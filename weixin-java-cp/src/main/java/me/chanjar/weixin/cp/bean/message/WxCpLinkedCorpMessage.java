@@ -83,7 +83,9 @@ public class WxCpLinkedCorpMessage implements Serializable {
   private Boolean isSafe;
   private String url;
   private String btnTxt;
+  @Builder.Default
   private List<NewArticle> articles = new ArrayList<>();
+  @Builder.Default
   private List<MpnewsArticle> mpNewsArticles = new ArrayList<>();
   private String appId;
   private String page;

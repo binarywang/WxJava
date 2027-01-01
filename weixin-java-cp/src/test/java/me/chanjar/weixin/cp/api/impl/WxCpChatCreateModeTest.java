@@ -30,7 +30,7 @@ public class WxCpChatCreateModeTest {
   }
 
   @Test
-  public void sendsNumericModeAndPreservesWechatErrors() throws Exception {
+  public void sendsNumericModeAndSanitizesWechatErrors() throws Exception {
     String url = "https://api.test/cgi-bin/school/set_chat_create_mode";
     when(cp.post(url, "{\"create_mode\":1}")).thenReturn("{\"errcode\":0,\"errmsg\":\"ok\"}");
     WxErrorException failure = new WxErrorException("permission denied");
@@ -41,7 +41,9 @@ public class WxCpChatCreateModeTest {
       school.setChatCreateMode(0);
       fail("Expected WeChat error");
     } catch (WxErrorException e) {
-      assertSame(e, failure);
+      assertEquals(e.getError().getErrorCode(), failure.getError().getErrorCode());
+      assertEquals(e.getError().getErrorMsg(), "Sensitive request failed");
+      assertNull(e.getCause());
     }
   }
 }

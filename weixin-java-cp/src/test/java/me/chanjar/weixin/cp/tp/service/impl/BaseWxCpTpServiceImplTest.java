@@ -243,7 +243,7 @@ public class BaseWxCpTpServiceImplTest {
     tpService.setWxCpTpConfigStorage(configStorage);
 
     JsonObject jsonObject = new JsonObject();
-    String authCode = "";
+    String authCode = "mock_auth_code";
     jsonObject.addProperty("auth_code", authCode);
     Mockito.doReturn(returnJson).when(tpService).post(configStorage.getApiUrl(GET_PERMANENT_CODE),
       jsonObject.toString());
@@ -343,7 +343,7 @@ public class BaseWxCpTpServiceImplTest {
     final WxCpTpConfigStorage configStorage = new WxCpTpDefaultConfigImpl();
     tpService.setWxCpTpConfigStorage(configStorage);
     JsonObject jsonObject = new JsonObject();
-    String authCode = "";
+    String authCode = "mock_auth_code";
     jsonObject.addProperty("auth_code", authCode);
     Mockito.doReturn(returnJson).when(tpService).post(configStorage.getApiUrl(GET_PERMANENT_CODE),
       jsonObject.toString());

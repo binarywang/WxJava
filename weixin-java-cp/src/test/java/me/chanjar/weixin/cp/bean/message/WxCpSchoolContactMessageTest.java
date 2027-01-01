@@ -32,6 +32,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Slf4j
 public class WxCpSchoolContactMessageTest {
 
+  @Test
+  public void testBuilderDefaults() {
+    WxCpSchoolContactMessage message = WxCpSchoolContactMessage.builder().build();
+    assertThat(message.getRecvScope()).isZero();
+    assertThat(message.getToAll()).isFalse();
+    assertThat(message.getEnableIdTrans()).isFalse();
+    assertThat(message.getEnableDuplicateCheck()).isFalse();
+    assertThat(message.getArticles()).isEmpty();
+    assertThat(message.getMpNewsArticles()).isEmpty();
+  }
+
   private static WxCpConfigStorage wxCpConfigStorage;
   private static WxCpService cpService;
 

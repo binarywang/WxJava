@@ -17,6 +17,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 public class WxCpLinkedCorpMessageTest {
 
+  @Test
+  public void testBuilderDefaults() {
+    WxCpLinkedCorpMessage message = WxCpLinkedCorpMessage.builder().build();
+    assertThat(message.getArticles()).isEmpty();
+    assertThat(message.getMpNewsArticles()).isEmpty();
+  }
+
   /**
    * Test to json text.
    */
