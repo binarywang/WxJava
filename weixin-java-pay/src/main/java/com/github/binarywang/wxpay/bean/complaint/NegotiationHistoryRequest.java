@@ -42,6 +42,7 @@ public class NegotiationHistoryRequest implements Serializable {
    * </pre>
    */
   @SerializedName("limit")
+  @Builder.Default
   private Integer limit = 10;
 
   /**
@@ -52,6 +53,7 @@ public class NegotiationHistoryRequest implements Serializable {
    * </pre>
    */
   @SerializedName("offset")
+  @Builder.Default
   private Integer offset = 0;
 
 }

@@ -102,7 +102,7 @@ public class PayScoreServiceImplTest {
       "total_amount":100
     }
 */
-    this.payService.getPayScoreService().completeServiceOrder(WxPayScoreRequest.builder().build());
+    this.payService.getPayScoreService().completeServiceOrder(WxPayScoreRequest.builder().outOrderNo("mockOrder001").build());
   }
 
   @Test

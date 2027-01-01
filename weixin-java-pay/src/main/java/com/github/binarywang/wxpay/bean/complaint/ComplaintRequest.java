@@ -32,6 +32,7 @@ public class ComplaintRequest implements Serializable {
    * </pre>
    */
   @SerializedName("limit")
+  @Builder.Default
   private Integer limit = 10;
 
   /**
@@ -42,6 +43,7 @@ public class ComplaintRequest implements Serializable {
    * </pre>
    */
   @SerializedName("offset")
+  @Builder.Default
   private Integer offset = 0;
 
   /**

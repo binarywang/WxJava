@@ -91,6 +91,7 @@ public class WxPaySendMiniProgramRedpackRequest extends BaseWxPayRequest {
    * 通过JSAPI方式领取红包,小程序红包固定传MINI_PROGRAM_JSAPI
    */
   @WxXmlAlias("notify_way")
+  @Builder.Default
   private String notifyWay = "MINI_PROGRAM_JSAPI";
 
   /**

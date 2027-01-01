@@ -114,26 +114,24 @@ public class EcommerceServiceImplTest {
   public void testQueryPartnerTransactions() throws WxPayException {
     WxPayPartnerOrderQueryV3Request request = new WxPayPartnerOrderQueryV3Request();
     //服务商商户号
-    request.setSpMchId("");
+    request.setSpMchId("1900000001");
     //二级商户号
-    request.setSubMchId("");
+    request.setSubMchId("1900000002");
     //商户订单号
-    request.setOutTradeNo("");
-    //微信订单号
-    request.setTransactionId("");
+    request.setOutTradeNo("mockOrder001");
     WxPayPartnerOrderQueryV3Result result = wxPayService.getEcommerceService().queryPartnerOrder(request);
     System.out.println("result = " + result);
   }
 
   @Test
   public void testSubNowBalance() throws WxPayException {
-    String subMchid = "";
+    String subMchid = "1900000002";
     wxPayService.getEcommerceService().subNowBalance(subMchid);
   }
 
   @Test
   public void testSubNowBalanceWithAccountType() throws WxPayException {
-    String subMchid = "";
+    String subMchid = "1900000002";
     wxPayService.getEcommerceService().subNowBalance(subMchid, SpAccountTypeEnum.BASIC);
   }
 
@@ -152,8 +150,8 @@ public class EcommerceServiceImplTest {
 
   @Test
   public void testSubDayEndBalance() throws WxPayException {
-    String subMchid = "";
-    String date = "";
+    String subMchid = "1900000002";
+    String date = "2020-05-20";
     wxPayService.getEcommerceService().subDayEndBalance(subMchid, date);
   }
 

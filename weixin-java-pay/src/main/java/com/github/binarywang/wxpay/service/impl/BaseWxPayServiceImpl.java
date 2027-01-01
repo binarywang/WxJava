@@ -123,13 +123,10 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   @Getter
   private final PayrollService payrollService = new PayrollServiceImpl(this);
 
-  @Getter
   private final ComplaintService complaintsService = new ComplaintServiceImpl(this);
 
-  @Getter
   private final BankService bankService = new BankServiceImpl(this);
 
-  @Getter
   private final TransferService transferService = new TransferServiceImpl(this);
 
   @Getter
@@ -204,7 +201,6 @@ public abstract class BaseWxPayServiceImpl implements WxPayService {
   @Getter
   private final SubscriptionBillingService subscriptionBillingService = new SubscriptionBillingServiceImpl(this);
 
-  @Getter
   private final BusinessOperationTransferService businessOperationTransferService = new BusinessOperationTransferServiceImpl(this);
 
   @Getter
