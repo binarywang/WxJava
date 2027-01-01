@@ -366,6 +366,18 @@ public class WxMaAuthOpenApiPluginSecBatch3AuditTest {
       assertTrue(e.getMessage().contains("openid"));
     }
     try {
+      userService.resetUserSessionKey(null, "sk-1");
+      fail("Expected null openid rejection for resetUserSessionKey");
+    } catch (WxErrorException e) {
+      assertTrue(e.getMessage().contains("openid"));
+    }
+    try {
+      userService.resetUserSessionKey("o-1", " ");
+      fail("Expected blank sessionKey rejection for resetUserSessionKey");
+    } catch (WxErrorException e) {
+      assertTrue(e.getMessage().contains("sessionKey"));
+    }
+    try {
       userService.checkSessionKey("o-1", "sk-1");
       fail("Expected sanitized checkSessionKey exception");
     } catch (WxErrorException e) {

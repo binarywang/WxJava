@@ -140,6 +140,9 @@ public class WxMaUserServiceImpl implements WxMaUserService {
 
   @Override
   public WxMaJscode2SessionResult resetUserSessionKey(String openid, String sessionKey) throws WxErrorException {
+    if (StringUtils.isAnyBlank(openid, sessionKey)) {
+      throw new WxErrorException("openid and sessionKey cannot be blank");
+    }
     String signature = SignUtils.createHmacSha256Sign("", sessionKey).toLowerCase();
     String url = String.format(RESET_USER_SESSION_KEY_URL, SensitiveRequestUtils.encodeQueryValue(openid), signature);
     try {
