@@ -15,6 +15,7 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class CustomerLinksAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private static final String VALID = "{\"external_userid\":[\"shared\",\"X\",\"shared\",\"x\"]}";
   private final WxCpService wx = mock(WxCpService.class, RETURNS_DEEP_STUBS);
   private final Relations store = new Relations();
@@ -25,7 +26,7 @@ public final class CustomerLinksAcceptance {
   private int calls;
 
   private CustomerLinksAcceptance() throws WxErrorException {
-    when(wx.getExternalContactService()).thenReturn(new WxCpExternalContactServiceImpl(wx));
+    when(wx.getExternalContactService()).thenReturn(sdk.observe(new WxCpExternalContactServiceImpl(wx)));
     when(wx.getWxCpConfigStorage().getApiUrl(anyString())).thenAnswer(call -> call.getArgument(0));
     when(wx.get(anyString(), isNull())).thenAnswer(call -> {
       calls++;
@@ -98,7 +99,7 @@ public final class CustomerLinksAcceptance {
     unchanged(null, true);
     failure = new WxErrorException(WxError.builder().errorCode(48002).build());
     Set<List<String>> expected = new HashSet<>(store.links);
-    assertSame(expectThrows(WxErrorException.class, () -> refresh("north", "admin", "alice", null)), failure);
+    assertSame(expectThrows(WxErrorException.class, () -> refresh("north", "admin", "alice", null)), sdk.failure());
     assertEquals(calls, 1);
     assertEquals(store.merges, 0);
     failure = null;

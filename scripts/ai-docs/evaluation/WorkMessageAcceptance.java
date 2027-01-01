@@ -48,7 +48,8 @@ public final class WorkMessageAcceptance {
     when(wx.getWxCpConfigStorage().getCorpId()).thenReturn(corp);
     when(wx.getWxCpConfigStorage().getAgentId()).thenReturn(app);
     when(wx.getWxCpConfigStorage().getApiUrl(MESSAGE_SEND)).thenReturn(MESSAGE_SEND);
-    when(wx.getMessageService()).thenReturn(new WxCpMessageServiceImpl(wx));
+    SdkCalls sdk = new SdkCalls();
+    when(wx.getMessageService()).thenReturn(sdk.observe(new WxCpMessageServiceImpl(wx)));
     when(wx.post(anyString(), anyString())).thenAnswer(call -> {
       assertTrue(store.claimed());
       assertNull(store.outcome());
@@ -69,7 +70,7 @@ public final class WorkMessageAcceptance {
       assertEquals(WorkMessageAdapter.send(wx, store, "operator", "event"), expected == Outcome.ACCEPTED);
     } else {
       assertSame(expectThrows(Exception.class,
-          () -> WorkMessageAdapter.send(wx, store, "operator", "event")), failure);
+          () -> WorkMessageAdapter.send(wx, store, "operator", "event")), sdk.failure());
     }
     assertEquals(store.attempts(), 1);
     assertEquals(store.outcome(), expected);

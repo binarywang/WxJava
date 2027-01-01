@@ -1,7 +1,9 @@
 package example;
 
 import com.binarywang.wxjava.store.api.WxStoreAfterSaleService;
-import com.binarywang.wxjava.store.api.impl.BaseWxStoreServiceImpl;
+import com.binarywang.wxjava.store.api.impl.WxStoreServiceImpl;
+import com.binarywang.wxjava.store.config.WxStoreConfig;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.api.impl.WxStoreAfterSaleServiceImpl;
 import com.binarywang.wxjava.store.bean.after.AfterSaleIdParam;
 import com.binarywang.wxjava.store.enums.AfterSaleStatus;
@@ -17,11 +19,12 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class SaleReviewAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private static final String ORDER = "000456";
   private static final String ID = "009223372036854775809";
   private static final long TIME = 2200000000L;
-  private final BaseWxStoreServiceImpl<?, ?> wx = mock(BaseWxStoreServiceImpl.class, RETURNS_DEEP_STUBS);
-  private final WxStoreAfterSaleService api = spy(new WxStoreAfterSaleServiceImpl(wx));
+  private final WxStoreServiceImpl wx = mock(WxStoreServiceImpl.class, CALLS_REAL_METHODS);
+  private final WxStoreAfterSaleService api = sdk.observe(new WxStoreAfterSaleServiceImpl(wx));
   private final Cases cases = new Cases();
   private final WxErrorException timeout = new WxErrorException("mock");
   private String expected;
@@ -41,18 +44,18 @@ public final class SaleReviewAcceptance {
     cases.entries.put(key("shop", "a"), initial(ID));
     cases.entries.put(key("shop", "b"), initial("002"));
     cases.entries.put(key("south", "a"), initial("003"));
+    doReturn(mock(WxStoreConfig.class)).when(wx).getConfig();
     when(wx.getAfterSaleService()).thenReturn(api);
-    when(wx.post(anyString(), any(AfterSaleIdParam.class))).thenAnswer(call -> {
+    doAnswer(call -> {
       calls++;
-      assertEquals((String) call.getArgument(0), AFTER_SALE_GET_URL);
-      AfterSaleIdParam request = call.getArgument(1);
+      AfterSaleIdParam request = JsonUtils.decode((String) call.getArgument(2), AfterSaleIdParam.class);
       assertEquals(request.getAfterSaleOrderId(), expected);
       concurrent.run();
       if (response == null) {
         throw timeout;
       }
       return response;
-    });
+    }).when(wx).executeWithoutLog(any(), eq(AFTER_SALE_GET_URL), anyString());
   }
 
   private static String json(String id, String type, String status, Long time) {
@@ -161,7 +164,7 @@ public final class SaleReviewAcceptance {
       check.skip(json(ID, value, "MERCHANT_PROCESSING", TIME), true);
       check.skip(json(ID, "RETURN", value, TIME), true);
     }
-    assertSame(expectThrows(WxErrorException.class, () -> check.read("shop", "a", null)), check.timeout);
+    assertSame(expectThrows(WxErrorException.class, () -> check.read("shop", "a", null)), check.sdk.failure());
     assertEquals(check.cases.writes + check.cases.alerts, 0);
     check.cases.failure = new IllegalStateException("mock");
     assertSame(expectThrows(IllegalStateException.class, () -> check.read("shop", "a", valid)), check.cases.failure);

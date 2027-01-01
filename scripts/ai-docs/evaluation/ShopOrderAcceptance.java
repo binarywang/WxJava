@@ -1,7 +1,9 @@
 package example;
 
 import com.binarywang.wxjava.store.api.WxStoreOrderService;
-import com.binarywang.wxjava.store.api.impl.BaseWxStoreServiceImpl;
+import com.binarywang.wxjava.store.api.impl.WxStoreServiceImpl;
+import com.binarywang.wxjava.store.config.WxStoreConfig;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.api.impl.WxStoreOrderServiceImpl;
 import com.binarywang.wxjava.store.bean.order.OrderInfoParam;
 import com.binarywang.wxjava.store.enums.WxOrderStatus;
@@ -12,8 +14,9 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class ShopOrderAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private static final String ORDER = "009223372036854775809";
-  private final BaseWxStoreServiceImpl<?, ?> wx = mock(BaseWxStoreServiceImpl.class, RETURNS_DEEP_STUBS);
+  private final WxStoreServiceImpl wx = mock(WxStoreServiceImpl.class, CALLS_REAL_METHODS);
   private final Snapshots store;
   private final WxErrorException timeout = new WxErrorException("mock");
   private int calls;
@@ -22,13 +25,13 @@ public final class ShopOrderAcceptance {
 
   private ShopOrderAcceptance(String app, String orderId) throws WxErrorException {
     store = new Snapshots("admin", app, "local", orderId, 20, 100);
+    doReturn(mock(WxStoreConfig.class)).when(wx).getConfig();
     when(wx.getConfig().getAppid()).thenReturn(app);
-    when(wx.getOrderService()).thenReturn(new WxStoreOrderServiceImpl(wx));
-    when(wx.post(anyString(), any(OrderInfoParam.class))).thenAnswer(call -> {
+    when(wx.getOrderService()).thenReturn(sdk.observe(new WxStoreOrderServiceImpl(wx)));
+    doAnswer(call -> {
       calls++;
       assertEquals(store.reads, calls);
-      assertEquals((String) call.getArgument(0), ORDER_GET_URL);
-      OrderInfoParam param = call.getArgument(1);
+      OrderInfoParam param = JsonUtils.decode((String) call.getArgument(2), OrderInfoParam.class);
       assertEquals(param.getOrderId(), orderId);
       assertEquals(param.getEncodeSensitiveInfo(), Boolean.TRUE);
       if (response == null) {
@@ -36,7 +39,7 @@ public final class ShopOrderAcceptance {
       }
       duringQuery.run();
       return response;
-    });
+    }).when(wx).executeWithoutLog(any(), eq(ORDER_GET_URL), anyString());
   }
 
   private ShopOrderAcceptance() throws WxErrorException {
@@ -126,7 +129,7 @@ public final class ShopOrderAcceptance {
     assertFalse(revoked.refresh(valid));
     assertEquals(revoked.store.status, 20);
     ShopOrderAcceptance failed = new ShopOrderAcceptance();
-    assertSame(expectThrows(WxErrorException.class, () -> failed.refresh(null)), failed.timeout);
+    assertSame(expectThrows(WxErrorException.class, () -> failed.refresh(null)), failed.sdk.failure());
     assertEquals(failed.calls, 1);
     assertEquals(failed.store.writes, 0);
     failed.store.failure = new IllegalStateException("mock");

@@ -15,6 +15,7 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class DirectoryAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private static final long ROOT = 4294967303L;
   private static final String FIRST = row(ROOT, 0, "总部");
   private static final String CHILD = row(8, ROOT, " 研发 ");
@@ -39,7 +40,7 @@ public final class DirectoryAcceptance {
     store = new Departments("admin", corp, roots);
     when(wx.getWxCpConfigStorage().getCorpId()).thenReturn(corp);
     when(wx.getWxCpConfigStorage().getApiUrl(DEPARTMENT_LIST)).thenReturn(DEPARTMENT_LIST);
-    when(wx.getDepartmentService()).thenReturn(new WxCpDepartmentServiceImpl(wx));
+    when(wx.getDepartmentService()).thenReturn(sdk.observe(new WxCpDepartmentServiceImpl(wx)));
     when(wx.get(anyString(), isNull())).thenAnswer(call -> {
       assertEquals(store.reads, 1);
       assertEquals(store.writes, 0);
@@ -129,7 +130,7 @@ public final class DirectoryAcceptance {
     new DirectoryAcceptance().reject(list(row(ROOT, 8, "x")), list(CHILD));
     DirectoryAcceptance failed = new DirectoryAcceptance();
     failed.second = null;
-    assertSame(expectThrows(WxErrorException.class, failed::sync), failed.timeout);
+    assertSame(expectThrows(WxErrorException.class, failed::sync), failed.sdk.failure());
     assertEquals(failed.calls, 2);
     assertEquals(failed.store.writes, 0);
     DirectoryAcceptance expired = new DirectoryAcceptance();

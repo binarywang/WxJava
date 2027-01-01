@@ -12,6 +12,7 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class WorkLoginAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private final WorkSessions sessions = new WorkSessions();
   private final WxCpService wx = mock(WxCpService.class, RETURNS_DEEP_STUBS);
   private final WxErrorException failure = new WxErrorException("mock");
@@ -21,7 +22,7 @@ public final class WorkLoginAcceptance {
   private int requests;
 
   private WorkLoginAcceptance() throws WxErrorException {
-    when(wx.getOauth2Service()).thenReturn(new WxCpOAuth2ServiceImpl(wx));
+    when(wx.getOauth2Service()).thenReturn(sdk.observe(new WxCpOAuth2ServiceImpl(wx)));
     when(wx.getWxCpConfigStorage().getApiUrl(GET_USER_INFO)).thenReturn(GET_USER_INFO);
     when(wx.get(anyString(), isNull())).thenAnswer(call -> {
       requests++;
@@ -86,7 +87,7 @@ public final class WorkLoginAcceptance {
     response = body;
     if (body == null) {
       assertSame(expectThrows(WxErrorException.class,
-          () -> WorkLoginAdapter.complete(wx, sessions, browser, state, code)), failure);
+          () -> WorkLoginAdapter.complete(wx, sessions, browser, state, code)), sdk.failure());
     } else {
       assertEquals(WorkLoginAdapter.complete(wx, sessions, browser, state, code), accepted);
     }

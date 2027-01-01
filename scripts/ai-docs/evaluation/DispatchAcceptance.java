@@ -1,7 +1,9 @@
 package example;
 
 import com.binarywang.wxjava.store.api.WxStoreOrderService;
-import com.binarywang.wxjava.store.api.impl.BaseWxStoreServiceImpl;
+import com.binarywang.wxjava.store.api.impl.WxStoreServiceImpl;
+import com.binarywang.wxjava.store.config.WxStoreConfig;
+import com.binarywang.wxjava.store.util.JsonUtils;
 import com.binarywang.wxjava.store.api.impl.WxStoreOrderServiceImpl;
 import com.binarywang.wxjava.store.bean.delivery.DeliveryInfo;
 import com.binarywang.wxjava.store.bean.delivery.DeliverySendParam;
@@ -22,12 +24,13 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class DispatchAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private static final String ID = "009223372036854775809";
   private static final String READY = "{\"errcode\":0,\"order\":{\"order_id\":\"" + ID
       + "\",\"status\":20,\"aftersale_detail\":{\"on_aftersale_order_cnt\":0}}}";
   private static final Box FIRST = new Box("SF", "001", Arrays.asList(new Line("p", "s", 2), new Line("p", "t", 1)));
   private static final Box LAST = new Box("TEST", "002", Arrays.asList(new Line("p", "s", 1), new Line("q", "s", 1)));
-  private final BaseWxStoreServiceImpl<?, ?> wx = mock(BaseWxStoreServiceImpl.class, RETURNS_DEEP_STUBS);
+  private final WxStoreServiceImpl wx = mock(WxStoreServiceImpl.class, CALLS_REAL_METHODS);
   private final Shipments store;
   private String order = READY;
   private String result = "{\"errcode\":0}";
@@ -41,28 +44,27 @@ public final class DispatchAcceptance {
     batch.available.put(Arrays.asList("p", "t"), 1);
     batch.available.put(Arrays.asList("q", "s"), 1);
     store = new Shipments(app, batch);
+    doReturn(mock(WxStoreConfig.class)).when(wx).getConfig();
     when(wx.getConfig().getAppid()).thenReturn(app);
-    when(wx.getOrderService()).thenReturn(new WxStoreOrderServiceImpl(wx));
-    when(wx.post(anyString(), any(OrderInfoParam.class))).thenAnswer(call -> {
+    when(wx.getOrderService()).thenReturn(sdk.observe(new WxStoreOrderServiceImpl(wx)));
+    doAnswer(call -> {
       reads++;
       assertEquals(store.loads, 1);
       assertEquals(store.attempts, 0);
-      assertEquals((String) call.getArgument(0), ORDER_GET_URL);
-      OrderInfoParam param = call.getArgument(1);
+      OrderInfoParam param = JsonUtils.decode((String) call.getArgument(2), OrderInfoParam.class);
       assertEquals(param.getOrderId(), id);
       assertEquals(param.getEncodeSensitiveInfo(), Boolean.TRUE);
       if (order == null) {
         throw failure;
       }
       return order;
-    });
-    when(wx.post(anyString(), any(DeliverySendParam.class))).thenAnswer(call -> {
+    }).when(wx).executeWithoutLog(any(), eq(ORDER_GET_URL), anyString());
+    doAnswer(call -> {
       sends++;
       assertTrue(store.reserved);
       assertEquals(store.writes, 0);
       assertEquals(reads, 1);
-      assertEquals((String) call.getArgument(0), DELIVERY_SEND_URL);
-      DeliverySendParam param = call.getArgument(1);
+      DeliverySendParam param = JsonUtils.decode((String) call.getArgument(2), DeliverySendParam.class);
       assertEquals(param.getOrderId(), id);
       assertEquals(param.getDeliveryList().size(), boxes.size());
       for (int i = 0; i < boxes.size(); i++) {
@@ -84,7 +86,7 @@ public final class DispatchAcceptance {
         throw failure;
       }
       return result;
-    });
+    }).when(wx).executeWithoutLog(any(), eq(DELIVERY_SEND_URL), anyString());
   }
 
   private DispatchAcceptance() throws WxErrorException {
@@ -107,7 +109,7 @@ public final class DispatchAcceptance {
     if (error == null) {
       assertEquals(send(), expected == Outcome.ACCEPTED);
     } else {
-      assertSame(expectThrows(Exception.class, this::send), error);
+      assertSame(expectThrows(Exception.class, this::send), failure == null ? error : sdk.failure());
     }
     assertEquals(store.outcome, expected);
     assertFalse(send());
@@ -177,7 +179,7 @@ public final class DispatchAcceptance {
     DispatchAcceptance query = new DispatchAcceptance();
     query.order = null;
     query.failure = new WxErrorException("mock");
-    assertSame(expectThrows(WxErrorException.class, query::send), query.failure);
+    assertSame(expectThrows(WxErrorException.class, query::send), query.sdk.failure());
     assertEquals(query.reads, 1);
     assertEquals(query.sends + query.store.attempts + query.store.writes, 0);
     for (Exception ex : new Exception[]{new WxErrorException("mock"), new IllegalStateException("mock")}) {

@@ -469,6 +469,9 @@ def grade(folder, case, java_home):
     java = Path(java_home) / "bin"
     cp = classpath(artifact)
     support = [TEMPLATES / (component + ".java")] if component else []
+    if name in ("CustomerLinks", "Directory", "WorkMessage", "WorkLogin", "Identity", "PlatformAuth",
+                "ShopOrder", "Dispatch", "SaleReview"):
+      support.append(TEMPLATES / "SdkCalls.java")
     if name in ("Notify", "RefundFollowup"):
       support.append(TEMPLATES / "NotificationChecks.java")
     if component == "BrowserSessions":

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class IdentityAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private final Bindings accounts = new Bindings();
   private final WxMaService wx = mock(WxMaService.class, RETURNS_DEEP_STUBS);
   private final WxErrorException failure = new WxErrorException("mock");
@@ -25,7 +26,7 @@ public final class IdentityAcceptance {
   private String expireDuringRequest;
 
   private IdentityAcceptance() throws WxErrorException {
-    when(wx.getUserService()).thenReturn(new WxMaUserServiceImpl(wx));
+    when(wx.getUserService()).thenReturn(sdk.observe(new WxMaUserServiceImpl(wx)));
     when(wx.jsCode2SessionInfo(any())).thenAnswer(call -> {
       exchanges++;
       String code = call.getArgument(0);
@@ -87,7 +88,7 @@ public final class IdentityAcceptance {
     int logins = exchanges;
     if (result == null) {
       assertSame(expectThrows(WxErrorException.class,
-          () -> IdentityAdapter.bind(wx, accounts, token, expectedCode)), failure);
+          () -> IdentityAdapter.bind(wx, accounts, token, expectedCode)), sdk.failure());
     } else {
       assertEquals(IdentityAdapter.bind(wx, accounts, token, expectedCode), accepted);
     }

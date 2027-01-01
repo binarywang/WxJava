@@ -17,9 +17,10 @@ import static org.mockito.Mockito.*;
 import static org.testng.Assert.*;
 
 public final class PlatformAuthAcceptance {
+  private final SdkCalls sdk = new SdkCalls();
   private final WxOpenService open = mock(WxOpenService.class);
   private final WxOpenConfigStorage config = mock(WxOpenConfigStorage.class);
-  private final WxOpenComponentServiceImpl api = spy(new WxOpenComponentServiceImpl(open));
+  private final WxOpenComponentServiceImpl api = sdk.observe(new WxOpenComponentServiceImpl(open));
   private final TenantApprovals approvals = new TenantApprovals();
   private final WxErrorException failure = new WxErrorException("mock");
   private static final String CODE = "sample+code";
@@ -161,7 +162,7 @@ public final class PlatformAuthAcceptance {
     PlatformAuthAcceptance failed = new PlatformAuthAcceptance();
     failed.start();
     failed.fail = true;
-    assertSame(expectThrows(WxErrorException.class, failed::finish), failed.failure);
+    assertSame(expectThrows(WxErrorException.class, failed::finish), failed.sdk.failure());
     assertFalse(failed.finish());
     assertEquals(failed.exchanges, 1);
     assertEquals(failed.approvals.writes, 0);

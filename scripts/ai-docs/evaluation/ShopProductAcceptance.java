@@ -25,7 +25,9 @@ public final class ShopProductAcceptance {
       calls++;
       assertEquals(items.reads, calls);
       assertEquals((String) call.getArgument(0), SPU_GET_URL);
-      assertEquals((String) call.getArgument(1), "{\"product_id\":" + id + ",\"data_type\":3}");
+      // 超出 long 范围的商品 ID 用字符串传输，普通 ID 仍用数字。
+      String expectedId = ID.equals(id) ? "\"" + id + "\"" : id;
+      assertEquals((String) call.getArgument(1), "{\"product_id\":" + expectedId + ",\"data_type\":3}");
       if (response == null) {
         throw timeout;
       }
