@@ -71,9 +71,18 @@ public class WxLeagueWindowServiceImplTest {
   }
 
   @Test
+  public void testRejectBlankFinderId() {
+    WxLeagueWindowService service = channelService.getLeagueWindowService();
+    for (String id : new String[]{null, "", "  "}) {
+      expectThrows(IllegalArgumentException.class, () -> service.getWindowAuthInfo(id));
+      expectThrows(IllegalArgumentException.class, () -> service.getWindowAuthStatus(id));
+    }
+  }
+
+  @Test
   public void testGetWindowAuthInfo() throws WxErrorException {
     WxLeagueWindowService leagueWindowService = channelService.getLeagueWindowService();
-    String finderId = "";
+    String finderId = "test-finder";
     AuthInfoResponse response = leagueWindowService.getWindowAuthInfo(finderId);
     assertNotNull(response);
     assertTrue(response.isSuccess());
@@ -82,7 +91,7 @@ public class WxLeagueWindowServiceImplTest {
   @Test
   public void testGetWindowAuthStatus() throws WxErrorException {
     WxLeagueWindowService leagueWindowService = channelService.getLeagueWindowService();
-    String finderId = "";
+    String finderId = "test-finder";
     AuthStatusResponse response = leagueWindowService.getWindowAuthStatus(finderId);
     assertNotNull(response);
     assertTrue(response.isSuccess());
