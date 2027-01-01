@@ -67,5 +67,13 @@ public class WxStoreProductAndStockAudit3Test extends WxStoreJsonRequestTestSupp
 
     SkuStockBatchParam invalid = new SkuStockBatchParam(Collections.singletonList("10001"), 1, " ", null);
     assertThrows(IllegalArgumentException.class, () -> service.getProductStockService().batchGetSkuStock(invalid));
+
+    // P2: 非0/1库存类型必须传stockTypeId
+    SkuStockBatchParam invalidType2 = new SkuStockBatchParam(Collections.singletonList("10001"), 2, null, " ");
+    assertThrows(IllegalArgumentException.class, () -> service.getProductStockService().batchGetSkuStock(invalidType2));
+    SkuStockBatchParam validType2 = new SkuStockBatchParam(Collections.singletonList("10001"), 2, null, "type_id_02");
+    assertTrue(service.getProductStockService().batchGetSkuStock(validType2).isSuccess());
+    verifyPost("/channels/ec/product/stock/batchget",
+      "{\"product_id\":[\"10001\"],\"stock_type\":2,\"stock_type_id\":\"type_id_02\"}");
   }
 }

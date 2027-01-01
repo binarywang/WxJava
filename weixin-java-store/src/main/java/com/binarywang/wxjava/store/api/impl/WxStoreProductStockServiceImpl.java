@@ -108,6 +108,10 @@ public class WxStoreProductStockServiceImpl implements WxStoreProductStockServic
     if (Integer.valueOf(1).equals(param.getStockType()) && StringUtils.isBlank(param.getFinderId())) {
       throw new IllegalArgumentException("stockType为1时finderId不能为空");
     }
+    if (param.getStockType() != null && param.getStockType() != 0 && param.getStockType() != 1
+      && StringUtils.isBlank(param.getStockTypeId())) {
+      throw new IllegalArgumentException("stockType为非0/1类型时stockTypeId不能为空");
+    }
     String reqJson = JsonUtils.encode(param);
     String resJson = shopService.post(SPU_GET_STOCK_BATCH_URL, reqJson);
     return ResponseUtils.decode(resJson, SkuStockBatchResponse.class);
