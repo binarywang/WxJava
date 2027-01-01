@@ -502,15 +502,13 @@ public class WxCpOaServiceImpl implements WxCpOaService {
   @Override
   public void addCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
     validateCheckinOptionRequest(request, false);
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(ADD_CHECKIN_OPTION);
-    this.mainService.post(url, request.toJson());
+    postAndSanitize(ADD_CHECKIN_OPTION, request.toJson());
   }
 
   @Override
   public void updateCheckinOption(WxCpCheckinOptionRequest request) throws WxErrorException {
     validateCheckinOptionRequest(request, true);
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(UPDATE_CHECKIN_OPTION);
-    this.mainService.post(url, request.toJson());
+    postAndSanitize(UPDATE_CHECKIN_OPTION, request.toJson());
   }
 
   @Override
@@ -538,8 +536,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     if (effectiveNow != null) {
       body.addProperty("effective_now", effectiveNow);
     }
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(CLEAR_CHECKIN_OPTION_ARRAY_FIELD);
-    this.mainService.post(url, body.toString());
+    postAndSanitize(CLEAR_CHECKIN_OPTION_ARRAY_FIELD, body.toString());
   }
 
   @Override
@@ -552,8 +549,7 @@ public class WxCpOaServiceImpl implements WxCpOaService {
     if (effectiveNow != null) {
       body.addProperty("effective_now", effectiveNow);
     }
-    String url = this.mainService.getWxCpConfigStorage().getApiUrl(DEL_CHECKIN_OPTION);
-    this.mainService.post(url, body.toString());
+    postAndSanitize(DEL_CHECKIN_OPTION, body.toString());
   }
 
   @Override

@@ -450,7 +450,6 @@ public abstract class BaseWxCpServiceImpl<H, P> implements WxCpService, RequestH
     }
     return uri.contains("/cgi-bin/wedoc/smartsheet/") || uri.contains("/cgi-bin/wedoc/smartdoc/")
       || uri.contains("/cgi-bin/externalcontact/groupchat/statistic_group_by_day")
-      || uri.contains("/cgi-bin/agent/get_workbench_data")
       || uri.contains("/cgi-bin/agent/set_app_migrate_flag")
       || uri.contains("/cgi-bin/agent/get_app_migrate_flag")
       || uri.contains("/cgi-bin/corpgroup/")

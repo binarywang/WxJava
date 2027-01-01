@@ -194,4 +194,23 @@ public class WxCpOaCheckinOptionTest {
       verifyNoInteractions(cpService);
     }
   }
+
+  @Test
+  public void reporterToStringRedactsUseridAndCheckinOptionSanitizesErrors() throws Exception {
+    me.chanjar.weixin.cp.bean.oa.WxCpCropCheckinOption.Reporter reporter =
+      new me.chanjar.weixin.cp.bean.oa.WxCpCropCheckinOption.Reporter();
+    reporter.setUserid("SECRET_REPORTER_USERID");
+    org.testng.Assert.assertFalse(reporter.toString().contains("SECRET_REPORTER_USERID"));
+
+    when(cpService.post(eq(HOST + "/cgi-bin/checkin/del_checkin_option"), anyString()))
+      .thenThrow(new me.chanjar.weixin.common.error.WxErrorException(
+        me.chanjar.weixin.common.error.WxError.builder().errorCode(48002).errorMsg("SECRET_CHECKIN_ERR").build()));
+    try {
+      oaService.delCheckinOption(1L, true);
+      org.testng.Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (me.chanjar.weixin.common.error.WxErrorException e) {
+      assertEquals(e.getError().getErrorCode(), 48002);
+      org.testng.Assert.assertFalse(e.getMessage().contains("SECRET_CHECKIN_ERR"));
+    }
+  }
 }

@@ -33,18 +33,20 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
 
   @Override
   public WxCpTpUnionidToExternalUseridResult unionidToExternalUserid(String cropId, String unionid, String openid, Integer subjectType) throws WxErrorException {
+    if (StringUtils.isBlank(unionid) || StringUtils.isBlank(openid)) {
+      throw new IllegalArgumentException("unionid 和 openid 不能为空");
+    }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID, cropId);
     JsonObject json = new JsonObject();
     json.addProperty("unionid", unionid);
     json.addProperty("openid", openid);
     if (subjectType != null) {
       json.addProperty("subject_type", subjectType);
     }
-    WxCpTpConfigStorage wxCpTpConfigStorage = mainService.getWxCpTpConfigStorage();
-    String accessToken = wxCpTpConfigStorage.getAccessToken(cropId);
-    String url = wxCpTpConfigStorage.getApiUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID);
-    url += "?access_token=" + accessToken;
-    String responseContent = this.mainService.post(url, json.toString());
-    return WxCpTpUnionidToExternalUseridResult.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = this.mainService.post(url, json.toString(), true);
+      return WxCpTpUnionidToExternalUseridResult.fromJson(responseContent);
+    });
   }
 
   @Override
@@ -97,18 +99,25 @@ public class WxCpTpIdConvertServiceImpl implements WxCpTpIdConvertService {
 
   @Override
   public WxCpTpConvertTmpExternalUserIdResult convertTmpExternalUserId(String corpId, int businessType, int userType, String... tmpExternalUserIdList) throws WxErrorException {
-    WxCpTpConfigStorage wxCpTpConfigStorage = mainService.getWxCpTpConfigStorage();
-    String url = wxCpTpConfigStorage.getApiUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID + "?access_token=" + mainService.getWxCpTpConfigStorage().getAccessToken(corpId));
-    JsonObject jsonObject = new JsonObject();
+    if (tmpExternalUserIdList == null || tmpExternalUserIdList.length == 0) {
+      throw new IllegalArgumentException("tmpExternalUserIdList 不能为空");
+    }
     JsonArray jsonArray = new JsonArray();
-    jsonObject.addProperty("business_type", businessType);
-    jsonObject.addProperty("user_type", userType);
     for (String userId : tmpExternalUserIdList) {
+      if (StringUtils.isBlank(userId)) {
+        throw new IllegalArgumentException("tmpExternalUserIdList 中不能包含空用户ID");
+      }
       jsonArray.add(new JsonPrimitive(userId));
     }
+    String url = buildCorpUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID, corpId);
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.addProperty("business_type", businessType);
+    jsonObject.addProperty("user_type", userType);
     jsonObject.add("tmp_external_userid_list", jsonArray);
-    String responseContent = mainService.post(url, jsonObject.toString());
-    return WxCpTpConvertTmpExternalUserIdResult.fromJson(responseContent);
+    return executeSensitive(() -> {
+      String responseContent = mainService.post(url, jsonObject.toString(), true);
+      return WxCpTpConvertTmpExternalUserIdResult.fromJson(responseContent);
+    });
   }
 
   private String buildCorpUrl(String path, String corpId) throws WxErrorException {

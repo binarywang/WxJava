@@ -166,7 +166,7 @@ public class WxCpCropCheckinOption extends WxCpCheckinGroupBase implements Seria
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "userid")
   public static class Reporter implements Serializable {
 
     private static final long serialVersionUID = 4925417850482005397L;

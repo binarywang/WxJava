@@ -173,10 +173,10 @@ public class WxCpTpIdConvertExtendedServiceTest {
 
   @Test
   public void testConvertTmpExternalUserIdDeserializationAndRedaction() throws WxErrorException {
-    String url = configStorage.getApiUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID
-      + "?access_token=corp_tok");
+    String url = corpUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID);
     Mockito.when(tpService.post(eq(url),
-      eq("{\"business_type\":3,\"user_type\":1,\"tmp_external_userid_list\":[\"SECRET_TMP_1\",\"SECRET_TMP_BAD\"]}")))
+      eq("{\"business_type\":3,\"user_type\":1,\"tmp_external_userid_list\":[\"SECRET_TMP_1\",\"SECRET_TMP_BAD\"]}"),
+      eq(true)))
       .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\","
         + "\"results\":[{\"tmp_external_userid\":\"SECRET_TMP_1\",\"external_userid\":\"SECRET_EXT_1\","
         + "\"corpid\":\"SECRET_CORP_1\",\"userid\":\"SECRET_USER_1\"}],"
@@ -250,5 +250,57 @@ public class WxCpTpIdConvertExtendedServiceTest {
     String[] tooMany = new String[1001];
     Arrays.fill(tooMany, "ext_1");
     idConvertService.getNewExternalUserId("ww1", tooMany);
+  }
+
+  @Test
+  public void testUnionidToExternalUserid4ArgsAndTmpValidationAndSanitize() throws WxErrorException {
+    String unionUrl = corpUrl(WxCpApiPathConsts.IdConvert.UNION_ID_TO_EXTERNAL_USER_ID);
+    Mockito.when(tpService.post(eq(unionUrl),
+      eq("{\"unionid\":\"u_4\",\"openid\":\"o_4\",\"subject_type\":0}"), eq(true)))
+      .thenReturn("{\"errcode\":0,\"errmsg\":\"ok\",\"external_userid\":\"ext_4\"}");
+    WxCpTpUnionidToExternalUseridResult fourArgRes = idConvertService.unionidToExternalUserid(
+      "ww1", "u_4", "o_4", 0);
+    Assert.assertEquals(fourArgRes.getExternalUserid(), "ext_4");
+
+    Mockito.when(tpService.post(eq(unionUrl),
+      eq("{\"unionid\":\"u_err\",\"openid\":\"o_err\"}"), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(48002).errorMsg("SECRET_UNION_ERR").build()));
+    try {
+      idConvertService.unionidToExternalUserid("ww1", "u_err", "o_err", null);
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 48002);
+      Assert.assertFalse(e.getMessage().contains("SECRET_UNION_ERR"));
+    }
+
+    try {
+      idConvertService.unionidToExternalUserid("ww1", " ", "o_4", 0);
+      Assert.fail("预期应拒绝空 unionid");
+    } catch (IllegalArgumentException expected) {
+    }
+
+    try {
+      idConvertService.convertTmpExternalUserId("ww1", 3, 1);
+      Assert.fail("预期应拒绝空 tmpExternalUserIdList");
+    } catch (IllegalArgumentException expected) {
+    }
+
+    try {
+      idConvertService.convertTmpExternalUserId("ww1", 3, 1, "tmp_1", " ");
+      Assert.fail("预期应拒绝包含空元素的 tmpExternalUserIdList");
+    } catch (IllegalArgumentException expected) {
+    }
+
+    String tmpUrl = corpUrl(WxCpApiPathConsts.IdConvert.CONVERT_TMP_EXTERNAL_USER_ID);
+    Mockito.when(tpService.post(eq(tmpUrl),
+      eq("{\"business_type\":3,\"user_type\":1,\"tmp_external_userid_list\":[\"tmp_err\"]}"), eq(true)))
+      .thenThrow(new WxErrorException(WxError.builder().errorCode(48002).errorMsg("SECRET_TMP_ERR").build()));
+    try {
+      idConvertService.convertTmpExternalUserId("ww1", 3, 1, "tmp_err");
+      Assert.fail("预期应抛出脱敏后的 WxErrorException");
+    } catch (WxErrorException e) {
+      Assert.assertEquals(e.getError().getErrorCode(), 48002);
+      Assert.assertFalse(e.getMessage().contains("SECRET_TMP_ERR"));
+    }
   }
 }
