@@ -7,9 +7,11 @@ package com.binarywang.wxjava.store.bean.message.store;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 import com.binarywang.wxjava.store.message.WxStoreMessage;
 
 /**
@@ -17,9 +19,11 @@ import com.binarywang.wxjava.store.message.WxStoreMessage;
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
+@ToString(exclude = {"appid", "oldNickname", "newNickname"})
 @JacksonXmlRootElement(localName = "xml")
 public class NicknameUpdateMessage extends WxStoreMessage {
 

@@ -3,15 +3,21 @@ package com.binarywang.wxjava.store.bean.message.coupon;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * 用户优惠券操作消息
  *
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"couponId", "userCouponId", "orderId"})
 @NoArgsConstructor
 public class UserCouponActionInfo implements Serializable {
 
@@ -41,5 +47,8 @@ public class UserCouponActionInfo implements Serializable {
   @JacksonXmlProperty(localName = "unuse_time")
   private String unuseTime;
 
-
+  /** 关联订单ID（核销/返还场景） */
+  @JsonProperty("order_id")
+  @JacksonXmlProperty(localName = "order_id")
+  private String orderId;
 }

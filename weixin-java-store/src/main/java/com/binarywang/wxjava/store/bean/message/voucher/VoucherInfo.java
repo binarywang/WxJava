@@ -3,13 +3,19 @@ package com.binarywang.wxjava.store.bean.message.voucher;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import java.io.Serializable;
-import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 /**
  * @author <a href="https://github.com/lixize">Zeyes</a>
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
+@ToString(exclude = {"code", "telPhoneNo", "orderId", "openId"})
 @NoArgsConstructor
 public class VoucherInfo implements Serializable {
   private static final long serialVersionUID = 6007964849358969438L;
