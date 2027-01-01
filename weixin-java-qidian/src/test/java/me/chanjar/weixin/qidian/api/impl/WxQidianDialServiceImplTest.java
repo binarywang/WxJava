@@ -30,7 +30,7 @@ public class WxQidianDialServiceImplTest {
   public void dial() throws WxErrorException {
     // ivr
     IVRListResponse iVRListResponse = this.wxService.getDialService().getIVRList();
-    Assert.assertEquals(iVRListResponse.getErrcode(), new Integer(0));
+    Assert.assertEquals(iVRListResponse.getErrcode(), Integer.valueOf(0));
     log.info("ivr size:" + iVRListResponse.getNode().size());
     Optional<Ivr> optional = iVRListResponse.getNode().stream().filter(o -> o.getIvr_name().equals("自动接听需求测试"))
         .findFirst();
@@ -41,7 +41,7 @@ public class WxQidianDialServiceImplTest {
 
     // switch
     GetSwitchBoardListResponse getSwitchBoardListResponse = this.wxService.getCallDataService().getSwitchBoardList();
-    Assert.assertEquals(getSwitchBoardListResponse.getErrcode(), new Integer(0));
+    Assert.assertEquals(getSwitchBoardListResponse.getErrcode(), Integer.valueOf(0));
     log.info("switch size:" + getSwitchBoardListResponse.getData().switchBoards().size());
     List<String> switchBoards = getSwitchBoardListResponse.getData().switchBoards();
 
@@ -52,7 +52,7 @@ public class WxQidianDialServiceImplTest {
     ivrDial.setIvr_id(ivr_id);
     ivrDial.setCorp_phone_list(switchBoards);
     IVRDialResponse ivrDialResponse = this.wxService.getDialService().ivrDial(ivrDial);
-    Assert.assertEquals(ivrDialResponse.getCode(), new Integer(0));
+    Assert.assertEquals(ivrDialResponse.getCode(), Integer.valueOf(0));
     log.info(ivrDialResponse.getCallid());
   }
 }
