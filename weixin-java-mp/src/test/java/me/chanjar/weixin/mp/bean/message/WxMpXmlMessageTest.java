@@ -73,10 +73,10 @@ public class WxMpXmlMessageTest {
     WxMpXmlMessage wxMessage = WxMpXmlMessage.fromXml(xml);
     assertEquals(wxMessage.getToUser(), "toUser");
     assertEquals(wxMessage.getFromUser(), "fromUser");
-    assertEquals(wxMessage.getCreateTime(), new Long(1348831860L));
+    assertEquals(wxMessage.getCreateTime(), Long.valueOf(1348831860L));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.TEXT);
     assertEquals(wxMessage.getContent(), "this is a test");
-    assertEquals(wxMessage.getMsgId(), new Long(1234567890123456L));
+    assertEquals(wxMessage.getMsgId(), Long.valueOf(1234567890123456L));
     assertEquals(wxMessage.getPicUrl(), "this is a url");
     assertEquals(wxMessage.getMediaId(), "media_id");
     assertEquals(wxMessage.getFormat(), "Format");
@@ -96,7 +96,7 @@ public class WxMpXmlMessageTest {
     assertEquals(wxMessage.getPrecision().doubleValue(), 119.385040);
     assertEquals(wxMessage.getScanCodeInfo().getScanType(), "qrcode");
     assertEquals(wxMessage.getScanCodeInfo().getScanResult(), "1");
-    assertEquals(wxMessage.getSendPicsInfo().getCount(), new Long(1L));
+    assertEquals(wxMessage.getSendPicsInfo().getCount(), Long.valueOf(1L));
     assertEquals(wxMessage.getSendPicsInfo().getPicList().get(0).getPicMd5Sum(), "1b5f7c23b5bf75682a53e7b6d163e185");
     assertEquals(wxMessage.getSendLocationInfo().getLocationX(), "23");
     assertEquals(wxMessage.getSendLocationInfo().getLocationY(), "113");
@@ -164,10 +164,10 @@ public class WxMpXmlMessageTest {
     WxMpXmlMessage wxMessage = WxMpXmlMessage.fromXml(xml);
     assertEquals(wxMessage.getToUser(), "toUser");
     assertEquals(wxMessage.getFromUser(), "fromUser");
-    assertEquals(wxMessage.getCreateTime(), new Long(1348831860L));
+    assertEquals(wxMessage.getCreateTime(), Long.valueOf(1348831860L));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.TEXT);
     assertEquals(wxMessage.getContent(), "this is a test");
-    assertEquals(wxMessage.getMsgId(), new Long(1234567890123456L));
+    assertEquals(wxMessage.getMsgId(), Long.valueOf(1234567890123456L));
     assertEquals(wxMessage.getPicUrl(), "this is a url");
     assertEquals(wxMessage.getMediaId(), "media_id");
     assertEquals(wxMessage.getFormat(), "Format");
@@ -187,7 +187,7 @@ public class WxMpXmlMessageTest {
     assertEquals(wxMessage.getPrecision().doubleValue(), 119.385040);
     assertEquals(wxMessage.getScanCodeInfo().getScanType(), "qrcode");
     assertEquals(wxMessage.getScanCodeInfo().getScanResult(), "1");
-    assertEquals(wxMessage.getSendPicsInfo().getCount(), new Long(1L));
+    assertEquals(wxMessage.getSendPicsInfo().getCount(), Long.valueOf(1L));
     assertEquals(wxMessage.getSendPicsInfo().getPicList().get(0).getPicMd5Sum(), "1b5f7c23b5bf75682a53e7b6d163e185");
     assertEquals(wxMessage.getSendLocationInfo().getLocationX(), "23");
     assertEquals(wxMessage.getSendLocationInfo().getLocationY(), "113");
@@ -240,15 +240,15 @@ public class WxMpXmlMessageTest {
     WxMpXmlMessage wxMessage = WxMpXmlMessage.fromXml(xml);
     assertEquals(wxMessage.getToUser(), "gh_4d00ed8d6399");
     assertEquals(wxMessage.getFromUser(), "oV5CrjpxgaGXNHIQigzNlgLTnwic");
-    assertEquals(wxMessage.getCreateTime(), new Long(1481013459));
+    assertEquals(wxMessage.getCreateTime(), Long.valueOf(1481013459));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(wxMessage.getEvent(), "MASSSENDJOBFINISH");
-    assertEquals(wxMessage.getMsgId(), new Long(1000001625L));
+    assertEquals(wxMessage.getMsgId(), Long.valueOf(1000001625L));
     assertEquals(wxMessage.getStatus(), "err(30003)");
-    assertEquals(wxMessage.getTotalCount(), new Integer(0));
-    assertEquals(wxMessage.getFilterCount(), new Integer(0));
-    assertEquals(wxMessage.getSentCount(), new Integer(0));
-    assertEquals(wxMessage.getErrorCount(), new Integer(0));
+    assertEquals(wxMessage.getTotalCount(), Integer.valueOf(0));
+    assertEquals(wxMessage.getFilterCount(), Integer.valueOf(0));
+    assertEquals(wxMessage.getSentCount(), Integer.valueOf(0));
+    assertEquals(wxMessage.getErrorCount(), Integer.valueOf(0));
 
     final Map<String, Object> allFields = wxMessage.getAllFieldsMap();
     assertThat(allFields).isNotNull();

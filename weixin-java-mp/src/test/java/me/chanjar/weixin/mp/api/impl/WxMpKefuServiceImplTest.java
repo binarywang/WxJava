@@ -112,7 +112,7 @@ public class WxMpKefuServiceImplTest {
     "testKfAccountAdd"}, dataProvider = "getKfAccount")
   public void testKfAccountInviteWorker(String kfAccount) throws WxErrorException {
     WxMpKfAccountRequest request = WxMpKfAccountRequest.builder()
-      .kfAccount(kfAccount).inviteWx("    ").build();
+      .kfAccount(kfAccount).inviteWx("mock_worker").build();
     assertThat(this.wxService.getKefuService().kfAccountInviteWorker(request)).isTrue();
   }
 

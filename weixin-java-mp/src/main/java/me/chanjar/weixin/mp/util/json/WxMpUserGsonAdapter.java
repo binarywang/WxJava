@@ -18,7 +18,7 @@ public class WxMpUserGsonAdapter implements JsonDeserializer<WxMpUser> {
     WxMpUser user = new WxMpUser();
     Integer subscribe = GsonHelper.getInteger(o, "subscribe");
     if (subscribe != null) {
-      user.setSubscribe(!new Integer(0).equals(subscribe));
+      user.setSubscribe(!Integer.valueOf(0).equals(subscribe));
     }
     user.setHeadImgUrl(GsonHelper.getString(o, "headimgurl"));
     user.setLanguage(GsonHelper.getString(o, "language"));

@@ -91,6 +91,10 @@ public class ApiTestModule implements Module {
     mockServer.stubHandler("/cgi-bin/stable_token", req -> MockWeixinServer.MockResponse.json(200,
       "{\"access_token\":\"mock_mp_stable_token_" + tokenSeq.incrementAndGet() + "\",\"expires_in\":7200}"));
 
+    mockServer.stubJson("/sns/oauth2/access_token",
+      "{\"access_token\":\"mock_oauth_token\",\"openid\":\"mock_openid\",\"expires_in\":7200}");
+    mockServer.stubJson("/sns/userinfo", "{\"openid\":\"mock_openid\",\"nickname\":\"mock_user\"}");
+
     byte[] mockPng = new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A};
     mockServer.stubJson("/cgi-bin/callback/check",
       "{\"dns\":[{\"ip\":\"127.0.0.1\",\"real_operator\":\"MOCK\"}],\"ping\":[{\"ip\":\"127.0.0.1\",\"from_operator\":\"MOCK\",\"package_loss\":\"0%\",\"time\":\"1ms\"}]}");

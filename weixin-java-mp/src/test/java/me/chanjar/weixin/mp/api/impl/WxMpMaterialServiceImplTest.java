@@ -226,7 +226,7 @@ public class WxMpMaterialServiceImplTest {
     assertNotNull(wxMpMaterialNewsBatchGetResult);
   }
 
-  @Test//(dependsOnMethods = {"testMaterialNewsList"})
+  @Test(dependsOnMethods = {"testMaterialNewsList", "testDownloadMaterial"})
   public void testMaterialFileList() throws WxErrorException {
     WxMpMaterialFileBatchGetResult wxMpMaterialVoiceBatchGetResult = this.wxService.getMaterialService().materialFileBatchGet(WxConsts.MaterialType.VOICE, 0, 20);
     WxMpMaterialFileBatchGetResult wxMpMaterialVideoBatchGetResult = this.wxService.getMaterialService().materialFileBatchGet(WxConsts.MaterialType.VIDEO, 0, 20);
