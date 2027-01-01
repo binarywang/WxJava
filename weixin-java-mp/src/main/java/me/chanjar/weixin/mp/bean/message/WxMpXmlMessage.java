@@ -5,12 +5,16 @@ import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlCData;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
-import lombok.Data;
+import com.google.gson.JsonObject;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.error.WxRuntimeException;
 import me.chanjar.weixin.common.util.XmlUtils;
 import me.chanjar.weixin.mp.config.WxMpConfigStorage;
+import me.chanjar.weixin.mp.constant.WxMpEventConstants;
 import me.chanjar.weixin.mp.util.crypto.WxMpCryptUtil;
 import me.chanjar.weixin.mp.util.json.WxMpGsonBuilder;
 import me.chanjar.weixin.mp.util.xml.XStreamTransformer;
@@ -32,7 +36,9 @@ import java.util.Map;
  *
  * @author chanjarster
  */
-@Data
+@Getter
+@Setter
+@EqualsAndHashCode
 @Slf4j
 @WxXmlAlias("xml")
 @JacksonXmlRootElement(localName = "xml")
@@ -553,6 +559,16 @@ public class WxMpXmlMessage implements Serializable {
   @JacksonXmlProperty(localName = "ReceiptInfo")
   private String receiptInfo;
 
+  /**
+   * 微信礼品卡货架的 ID（礼品卡事件推送 {@code giftcard_pay_done}/{@code giftcard_send_to_friend}/{@code giftcard_user_accept}）.
+   * <p>官方文档：<a href="https://developers.weixin.qq.com/doc/subscription/guide/product/card/Coupons_Vouchers_and_Cards_Event_Push_Messages.html">卡券事件推送</a>
+   */
+  @WxXmlAlias("PageId")
+  @WxXmlCData
+  @JacksonXmlProperty(localName = "PageId")
+  @JacksonXmlCData
+  private String pageId;
+
   ///////////////////////////////////////
   // 门店审核事件推送
   ///////////////////////////////////////
@@ -936,7 +952,7 @@ public class WxMpXmlMessage implements Serializable {
                                                 String timestamp, String nonce, String msgSignature) {
     WxMpCryptUtil cryptUtil = new WxMpCryptUtil(wxMpConfigStorage);
     String plainText = cryptUtil.decryptXml(msgSignature, timestamp, nonce, encryptedXml);
-    log.debug("解密后的原始xml消息内容：{}", plainText);
+    log.debug("解密后的xml消息长度：{}", plainText == null ? 0 : plainText.length());
     return fromXml(plainText);
   }
 
@@ -953,7 +969,7 @@ public class WxMpXmlMessage implements Serializable {
                                      String timestamp, String nonce, String msgSignature) {
     WxMpCryptUtil cryptUtil = new WxMpCryptUtil(wxMpConfigStorage);
     String plainText = cryptUtil.decryptContent(msgSignature, timestamp, nonce, this.encrypt);
-    log.debug("解密后的原始xml消息内容：{}", plainText);
+    log.debug("解密后的xml消息长度：{}", plainText == null ? 0 : plainText.length());
     return fromXml(plainText);
   }
 
@@ -994,7 +1010,56 @@ public class WxMpXmlMessage implements Serializable {
 
   @Override
   public String toString() {
-    return WxMpGsonBuilder.create().toJson(this);
+    boolean isSensitiveCardOrAuth =
+      this.cardId != null || this.userCardCode != null || this.oldUserCardCode != null
+        || this.friendUserName != null || this.staffOpenId != null || this.verifyCode != null
+        || this.transId != null || this.pageId != null || this.receiptInfo != null
+        || this.expiredTime != null || this.failTime != null || this.refillTime != null
+        || WxMpEventConstants.Card.GIFTCARD_PAY_DONE.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Card.GIFTCARD_SEND_TO_FRIEND.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Card.GIFTCARD_USER_ACCEPT.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.QUALIFICATION_VERIFY_SUCCESS.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.QUALIFICATION_VERIFY_FAIL.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.NAMING_VERIFY_SUCCESS.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.NAMING_VERIFY_FAIL.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.ANNUAL_RENEW.equalsIgnoreCase(this.event)
+        || WxMpEventConstants.Qualification.VERIFY_EXPIRED.equalsIgnoreCase(this.event);
+    if (!isSensitiveCardOrAuth) {
+      return WxMpGsonBuilder.create().toJson(this);
+    }
+    JsonObject obj = WxMpGsonBuilder.create().toJsonTree(this).getAsJsonObject();
+    removeSensitiveKeys(obj);
+    if (obj.has("allFieldsMap") && obj.get("allFieldsMap").isJsonObject()) {
+      removeSensitiveKeys(obj.getAsJsonObject("allFieldsMap"));
+    }
+    return obj.toString();
+  }
+
+  private static void removeSensitiveKeys(JsonObject target) {
+    target.remove("fromUser");
+    target.remove("FromUserName");
+    target.remove("openId");
+    target.remove("OpenID");
+    target.remove("unionId");
+    target.remove("UnionId");
+    target.remove("friendUserName");
+    target.remove("FriendUserName");
+    target.remove("userCardCode");
+    target.remove("UserCardCode");
+    target.remove("oldUserCardCode");
+    target.remove("OldUserCardCode");
+    target.remove("staffOpenId");
+    target.remove("StaffOpenId");
+    target.remove("verifyCode");
+    target.remove("VerifyCode");
+    target.remove("transId");
+    target.remove("TransId");
+    target.remove("orderId");
+    target.remove("OrderId");
+    target.remove("receiptInfo");
+    target.remove("ReceiptInfo");
+    target.remove("encrypt");
+    target.remove("Encrypt");
   }
 
 }

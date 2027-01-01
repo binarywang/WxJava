@@ -1,6 +1,7 @@
 package me.chanjar.weixin.mp.bean.message;
 
 import me.chanjar.weixin.common.api.WxConsts;
+import me.chanjar.weixin.mp.constant.WxMpEventConstants;
 import org.testng.annotations.Test;
 
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 
 @Test
 public class WxMpXmlMessageTest {
@@ -450,5 +452,142 @@ public class WxMpXmlMessageTest {
     assertEquals(sentEvent.getMsgId(), "1700827132819554304");
     assertEquals(sentEvent.getErrorCode(), "0");
     assertEquals(sentEvent.getErrorStatus(), "success");
+  }
+
+  public void testReceivingBasicEventsFromXml() {
+    String unsubscribeXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[openid_user1]]></FromUserName><CreateTime>1700000001</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[unsubscribe]]></Event></xml>";
+    WxMpXmlMessage unsubscribeMsg = WxMpXmlMessage.fromXml(unsubscribeXml);
+    assertEquals(unsubscribeMsg.getEvent(), WxConsts.EventType.UNSUBSCRIBE);
+
+    String scanXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[openid_user2]]></FromUserName><CreateTime>1700000002</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[SCAN]]></Event>"
+      + "<EventKey><![CDATA[SCENE_VALUE]]></EventKey><Ticket><![CDATA[TICKET_SCAN]]></Ticket></xml>";
+    WxMpXmlMessage scanMsg = WxMpXmlMessage.fromXml(scanXml);
+    assertEquals(scanMsg.getEvent(), WxConsts.EventType.SCAN);
+    assertEquals(scanMsg.getEventKey(), "SCENE_VALUE");
+    assertEquals(scanMsg.getTicket(), "TICKET_SCAN");
+
+    String locationXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[openid_user3]]></FromUserName><CreateTime>1700000003</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[LOCATION]]></Event>"
+      + "<Latitude>23.137466</Latitude><Longitude>113.352425</Longitude><Precision>119.385040</Precision></xml>";
+    WxMpXmlMessage locationMsg = WxMpXmlMessage.fromXml(locationXml);
+    assertEquals(locationMsg.getEvent(), WxConsts.EventType.LOCATION);
+    assertEquals(locationMsg.getLatitude(), Double.valueOf(23.137466));
+    assertEquals(locationMsg.getLongitude(), Double.valueOf(113.352425));
+    assertEquals(locationMsg.getPrecision(), Double.valueOf(119.385040));
+  }
+
+  public void testAccreditationEventsFromXmlAndDesensitization() {
+    String successXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_MP_OPENID]]></FromUserName><CreateTime>1442401156</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[qualification_verify_success]]></Event>"
+      + "<ExpiredTime>1473937156</ExpiredTime></xml>";
+    WxMpXmlMessage successMsg = WxMpXmlMessage.fromXml(successXml);
+    assertEquals(successMsg.getEvent(), WxMpEventConstants.Qualification.QUALIFICATION_VERIFY_SUCCESS);
+    assertEquals(successMsg.getExpiredTime(), Long.valueOf(1473937156L));
+    assertFalse(successMsg.toString().contains("SECRET_MP_OPENID"));
+
+    String failXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_MP_OPENID]]></FromUserName><CreateTime>1442401156</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType>"
+      + "<Event><![CDATA[qualification_verify_fail]]></Event>"
+      + "<FailTime>1442401122</FailTime><FailReason><![CDATA[资料不全]]></FailReason></xml>";
+    WxMpXmlMessage failMsg = WxMpXmlMessage.fromXml(failXml);
+    assertEquals(failMsg.getEvent(), WxMpEventConstants.Qualification.QUALIFICATION_VERIFY_FAIL);
+    assertEquals(failMsg.getFailTime(), Long.valueOf(1442401122L));
+    assertEquals(failMsg.getFailReason(), "资料不全");
+    assertFalse(failMsg.toString().contains("SECRET_MP_OPENID"));
+
+    String namingSuccessXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[o1]]></FromUserName><CreateTime>1442401093</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[naming_verify_success]]></Event>"
+      + "<ExpiredTime>1473937093</ExpiredTime></xml>";
+    assertEquals(WxMpXmlMessage.fromXml(namingSuccessXml).getEvent(),
+      WxMpEventConstants.Qualification.NAMING_VERIFY_SUCCESS);
+
+    String namingFailXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[o1]]></FromUserName><CreateTime>1442401061</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[naming_verify_fail]]></Event>"
+      + "<FailTime>1442401061</FailTime><FailReason><![CDATA[名称侵权]]></FailReason></xml>";
+    assertEquals(WxMpXmlMessage.fromXml(namingFailXml).getFailReason(), "名称侵权");
+
+    String renewXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[o1]]></FromUserName><CreateTime>1442401004</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[annual_renew]]></Event>"
+      + "<ExpiredTime>1442401004</ExpiredTime></xml>";
+    assertEquals(WxMpXmlMessage.fromXml(renewXml).getEvent(), WxMpEventConstants.Qualification.ANNUAL_RENEW);
+
+    String expiredXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[o1]]></FromUserName><CreateTime>1442400900</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[verify_expired]]></Event>"
+      + "<ExpiredTime>1442400900</ExpiredTime></xml>";
+    assertEquals(WxMpXmlMessage.fromXml(expiredXml).getEvent(), WxMpEventConstants.Qualification.VERIFY_EXPIRED);
+  }
+
+  public void testCardAndGiftCardEventsFromXmlAndDesensitization() {
+    String notPassXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_CARD_USER]]></FromUserName><CreateTime>123456789</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[card_not_pass_check]]></Event>"
+      + "<CardId><![CDATA[card_id_1]]></CardId><RefuseReason><![CDATA[不符合规范]]></RefuseReason></xml>";
+    WxMpXmlMessage notPassMsg = WxMpXmlMessage.fromXml(notPassXml);
+    assertEquals(notPassMsg.getEvent(), WxMpEventConstants.Card.CARD_NOT_PASS_CHECK);
+    assertEquals(notPassMsg.getCardId(), "card_id_1");
+    assertEquals(notPassMsg.getRefuseReason(), "不符合规范");
+    assertFalse(notPassMsg.toString().contains("SECRET_CARD_USER"));
+
+    String getCardXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_CARD_USER]]></FromUserName>"
+      + "<FriendUserName><![CDATA[SECRET_FRIEND_USER]]></FriendUserName><CreateTime>1408622107</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[user_get_card]]></Event>"
+      + "<CardId><![CDATA[card_id_2]]></CardId><IsGiveByFriend>1</IsGiveByFriend>"
+      + "<UserCardCode><![CDATA[SECRET_CARD_CODE]]></UserCardCode>"
+      + "<OuterStr><![CDATA[12b]]></OuterStr><IsRestoreMemberCard>0</IsRestoreMemberCard>"
+      + "<IsRecommendByFriend>1</IsRecommendByFriend>"
+      + "<UnionId><![CDATA[SECRET_UNIONID]]></UnionId></xml>";
+    WxMpXmlMessage getCardMsg = WxMpXmlMessage.fromXml(getCardXml);
+    assertEquals(getCardMsg.getEvent(), WxMpEventConstants.Card.USER_GET_CARD);
+    assertEquals(getCardMsg.getUserCardCode(), "SECRET_CARD_CODE");
+    assertEquals(getCardMsg.getIsGiveByFriend(), Integer.valueOf(1));
+    assertEquals(getCardMsg.getOuterStr(), "12b");
+    assertEquals(getCardMsg.getUnionId(), "SECRET_UNIONID");
+    assertFalse(getCardMsg.toString().contains("SECRET_CARD_USER"));
+    assertFalse(getCardMsg.toString().contains("SECRET_FRIEND_USER"));
+    assertFalse(getCardMsg.toString().contains("SECRET_CARD_CODE"));
+    assertFalse(getCardMsg.toString().contains("SECRET_UNIONID"));
+
+    String consumeXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_CARD_USER]]></FromUserName><CreateTime>1408622107</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[user_consume_card]]></Event>"
+      + "<CardId><![CDATA[card_id_2]]></CardId><UserCardCode><![CDATA[SECRET_CARD_CODE]]></UserCardCode>"
+      + "<ConsumeSource><![CDATA[FROM_API]]></ConsumeSource>"
+      + "<LocationName><![CDATA[中关村店]]></LocationName>"
+      + "<StaffOpenId><![CDATA[SECRET_STAFF_OPENID]]></StaffOpenId>"
+      + "<VerifyCode><![CDATA[SECRET_VERIFY_CODE]]></VerifyCode>"
+      + "<RemarkAmount><![CDATA[100]]></RemarkAmount></xml>";
+    WxMpXmlMessage consumeMsg = WxMpXmlMessage.fromXml(consumeXml);
+    assertEquals(consumeMsg.getEvent(), WxMpEventConstants.Card.USER_CONSUME_CARD);
+    assertEquals(consumeMsg.getStaffOpenId(), "SECRET_STAFF_OPENID");
+    assertEquals(consumeMsg.getVerifyCode(), "SECRET_VERIFY_CODE");
+    assertFalse(consumeMsg.toString().contains("SECRET_STAFF_OPENID"));
+    assertFalse(consumeMsg.toString().contains("SECRET_VERIFY_CODE"));
+
+    String giftPayXml = "<xml><ToUserName><![CDATA[gh_mp]]></ToUserName>"
+      + "<FromUserName><![CDATA[SECRET_GIFT_BUYER]]></FromUserName><CreateTime>1472631550</CreateTime>"
+      + "<MsgType><![CDATA[event]]></MsgType><Event><![CDATA[giftcard_pay_done]]></Event>"
+      + "<PageId><![CDATA[PAGE_SHELF_001]]></PageId>"
+      + "<OrderId><![CDATA[SECRET_GIFT_ORDER_001]]></OrderId>"
+      + "<IsChatRoom>true</IsChatRoom></xml>";
+    WxMpXmlMessage giftPayMsg = WxMpXmlMessage.fromXml(giftPayXml);
+    assertEquals(giftPayMsg.getEvent(), WxMpEventConstants.Card.GIFTCARD_PAY_DONE);
+    assertEquals(giftPayMsg.getPageId(), "PAGE_SHELF_001");
+    assertEquals(giftPayMsg.getOrderId(), "SECRET_GIFT_ORDER_001");
+    assertEquals(giftPayMsg.getIsChatRoom(), "true");
+    assertFalse(giftPayMsg.toString().contains("SECRET_GIFT_BUYER"));
+    assertFalse(giftPayMsg.toString().contains("SECRET_GIFT_ORDER_001"));
   }
 }
