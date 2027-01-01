@@ -336,7 +336,8 @@ public abstract class BaseWxChannelMessageServiceImpl implements BaseWxChannelMe
   @Override
   public void voucherSendSucc(VoucherMessage message, String content, String appId,
           Map<String, Object> context, WxSessionManager sessionManager) {
-    log.info("发放团购优惠成功:{}", JsonUtils.encode(message));
+    log.info("发放团购优惠成功, count={}",
+      message == null || message.getVoucherInfo() == null ? 0 : message.getVoucherInfo().size());
   }
 
   @Override
