@@ -4,7 +4,6 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 
 import java.io.Serializable;
 
@@ -17,11 +16,18 @@ import java.io.Serializable;
  */
 @Data
 @Builder(builderMethodName = "newBuilder")
-@NoArgsConstructor
 @AllArgsConstructor
 public class ComplaintRequest implements Serializable {
 
   private static final long serialVersionUID = 3244929701614280800L;
+
+  /**
+   * 无参构造沿用默认分页。使用构建器时，未指定的分页参数由微信端处理。
+   */
+  public ComplaintRequest() {
+    this.limit = 10;
+    this.offset = 0;
+  }
 
   /**
    * <pre>
@@ -32,8 +38,7 @@ public class ComplaintRequest implements Serializable {
    * </pre>
    */
   @SerializedName("limit")
-  @Builder.Default
-  private Integer limit = 10;
+  private Integer limit;
 
   /**
    * <pre>
@@ -43,8 +48,7 @@ public class ComplaintRequest implements Serializable {
    * </pre>
    */
   @SerializedName("offset")
-  @Builder.Default
-  private Integer offset = 0;
+  private Integer offset;
 
   /**
    * <pre>
