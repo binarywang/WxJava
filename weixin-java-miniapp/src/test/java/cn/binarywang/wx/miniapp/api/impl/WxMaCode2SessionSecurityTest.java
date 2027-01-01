@@ -103,7 +103,7 @@ public class WxMaCode2SessionSecurityTest {
             "{\"result\":\"POST:payload\"}");
           assertEquals(query.get(), "value=1");
           response.set(RESULT);
-          for (String code : new String[]{"NORMAL_CODE", "a b\n", "a+&=#?%2F", "中文\uD83D\uDE00", ""}) {
+          for (String code : new String[]{"NORMAL_CODE", "a b\n", "a+&=#?%2F", "中文\uD83D\uDE00"}) {
             assertEquals(service.jsCode2SessionInfo(code).getSessionKey(), SESSION);
             Map<String, String> params = decode(query.get());
             assertEquals(params.size(), 4);
@@ -182,11 +182,10 @@ public class WxMaCode2SessionSecurityTest {
       } catch (WxRuntimeException e) {
         assertSafe(e);
       }
-      try {
-        service.jsCode2SessionInfo(null);
-        fail("Expected null input failure");
-      } catch (NullPointerException e) {
-        assertSafe(e);
+      for (String code : new String[]{null, "", "  "}) {
+        WxErrorException error = expectThrows(WxErrorException.class, () -> service.jsCode2SessionInfo(code));
+        assertEquals(error.getError().getErrorMsg(), "jsCode cannot be blank");
+        assertSafe(error);
       }
       service.getWxMaConfig().expireAccessToken();
       service.failToken = true;
