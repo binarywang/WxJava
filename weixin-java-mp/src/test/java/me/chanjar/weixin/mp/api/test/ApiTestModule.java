@@ -69,7 +69,6 @@ public class ApiTestModule implements Module {
       }
 
       mpService.setWxMpConfigStorage(config);
-      mpService.addConfigStorage("another", config);
 
       binder.bind(WxMpConfigStorage.class).toInstance(config);
       binder.bind(WxMpService.class).toInstance(mpService);

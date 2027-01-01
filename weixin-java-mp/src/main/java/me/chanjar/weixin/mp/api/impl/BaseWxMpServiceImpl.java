@@ -127,8 +127,6 @@ public abstract class BaseWxMpServiceImpl<H, P> implements WxMpService, RequestH
   @Setter
   private WxMpMerchantInvoiceService merchantInvoiceService = new WxMpMerchantInvoiceServiceImpl(this, this.cardService);
 
-  @Getter
-  @Setter
   private WxMpGuideService guideService = new WxMpGuideServiceImpl(this);
   @Getter
   @Setter
