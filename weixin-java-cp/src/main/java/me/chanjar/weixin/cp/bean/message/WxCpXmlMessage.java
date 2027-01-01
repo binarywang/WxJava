@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import me.chanjar.weixin.common.util.xml.WxXmlAlias;
 import me.chanjar.weixin.common.util.xml.WxXmlCData;
 import me.chanjar.weixin.common.util.xml.WxXmlImplicit;
+import me.chanjar.weixin.common.util.xml.WxXmlOmitField;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -246,6 +247,14 @@ public class WxCpXmlMessage implements Serializable {
   @WxXmlAlias("Precision")
   private Double precision;
 
+  /**
+   * 应用类型（上报地理位置 LOCATION / 位置选择 location_select / 位置消息 location 时在企业微信固定返回 wxwork）.
+   * <p>文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90240">事件格式</a></p>
+   */
+  @WxXmlAlias("AppType")
+  @WxXmlCData
+  private String appType;
+
   @WxXmlAlias("Recognition")
   @WxXmlCData
   private String recognition;
@@ -288,18 +297,56 @@ public class WxCpXmlMessage implements Serializable {
   private String openKfId;
 
   /**
-   * 新增授权的客服账号列表，多个AuthAddOpenKfId节点表示多个新增账号
+   * 新增授权的客服账号（单节点文本或以逗号分隔的账号列表；向后兼容保留）.
+   * <p>多个 AuthAddOpenKfId 节点场景请优先使用 {@link #getAuthAddOpenKfIds()}</p>
    */
-  @WxXmlAlias("AuthAddOpenKfId")
-  @WxXmlCData
+  @WxXmlOmitField
   private String authAddOpenKfId;
 
   /**
-   * 取消授权的客服账号列表，多个AuthDelOpenKfId节点表示多个取消账号
+   * 新增授权的客服账号列表，支持多个同级 AuthAddOpenKfId 节点.
+   * <p>官方文档：<a href="https://developer.work.weixin.qq.com/document/path/97712">微信客服回调通知</a></p>
    */
-  @WxXmlAlias("AuthDelOpenKfId")
-  @WxXmlCData
+  @WxXmlImplicit(itemFieldName = "AuthAddOpenKfId")
+  private List<String> authAddOpenKfIds;
+
+  /**
+   * 取消授权的客服账号（单节点文本或以逗号分隔的账号列表；向后兼容保留）.
+   * <p>多个 AuthDelOpenKfId 节点场景请优先使用 {@link #getAuthDelOpenKfIds()}</p>
+   */
+  @WxXmlOmitField
   private String authDelOpenKfId;
+
+  /**
+   * 取消授权的客服账号列表，支持多个同级 AuthDelOpenKfId 节点.
+   * <p>官方文档：<a href="https://developer.work.weixin.qq.com/document/path/97712">微信客服回调通知</a></p>
+   */
+  @WxXmlImplicit(itemFieldName = "AuthDelOpenKfId")
+  private List<String> authDelOpenKfIds;
+
+  /**
+   * 获取新增授权的客服账号（多节点时返回逗号分隔字符串以兼容历史调用）.
+   *
+   * @return 新增授权客服账号
+   */
+  public String getAuthAddOpenKfId() {
+    if (this.authAddOpenKfId == null && this.authAddOpenKfIds != null && !this.authAddOpenKfIds.isEmpty()) {
+      return String.join(",", this.authAddOpenKfIds);
+    }
+    return this.authAddOpenKfId;
+  }
+
+  /**
+   * 获取取消授权的客服账号（多节点时返回逗号分隔字符串以兼容历史调用）.
+   *
+   * @return 取消授权客服账号
+   */
+  public String getAuthDelOpenKfId() {
+    if (this.authDelOpenKfId == null && this.authDelOpenKfIds != null && !this.authDelOpenKfIds.isEmpty()) {
+      return String.join(",", this.authDelOpenKfIds);
+    }
+    return this.authDelOpenKfId;
+  }
 
   /**
    * 获客助手事件关联的获客链接ID
@@ -885,31 +932,36 @@ public class WxCpXmlMessage implements Serializable {
     }
   }
 
+  private static final String[] SENSITIVE_JSON_FIELDS = new String[]{
+    "userId", "newUserId", "externalUserId", "name", "mobile", "email", "bizMail",
+    "telephone", "address", "avatar", "welcomeCode", "content", "token",
+    "authAddOpenKfId", "authAddOpenKfIds", "authDelOpenKfId", "authDelOpenKfIds",
+    "addUserItems", "delUserItems", "memChangeList", "linkId", "fromUserName",
+    "toUserName", "fromUserTmpOpenId", "approvalInfo", "scanCodeInfo",
+    "sendLocationInfo", "operatedUser", "chatKey", "applyReason", "alias",
+    "directLeader", "extAttrs"
+  };
+
+  private static final String[] SENSITIVE_ALL_FIELDS_KEYS = new String[]{
+    "UserID", "NewUserID", "ExternalUserID", "Name", "Mobile", "Email", "BizMail",
+    "Telephone", "Address", "Avatar", "WelcomeCode", "Content", "Token",
+    "AuthAddOpenKfId", "AuthDelOpenKfId", "AddUserItems", "DelUserItems",
+    "MemChangeList", "LinkId", "FromUserName", "ToUserName", "FromUserTmpOpenId",
+    "ApprovalInfo", "ScanCodeInfo", "SendLocationInfo", "OperatedUser",
+    "ChatKey", "ApplyReason", "Alias", "DirectLeader", "ExtAttr"
+  };
+
   @Override
   public String toString() {
-    boolean hasChatKey = chatKey != null || (allFieldsMap != null && allFieldsMap.containsKey("ChatKey"));
-    boolean hasApplyReason = applyReason != null || (allFieldsMap != null && allFieldsMap.containsKey("ApplyReason"));
-    boolean hasSensitiveContactFields = alias != null || directLeader != null
-      || (extAttrs != null && extAttrs.getItems() != null && !extAttrs.getItems().isEmpty())
-      || (allFieldsMap != null && (allFieldsMap.containsKey("Alias")
-        || allFieldsMap.containsKey("DirectLeader") || allFieldsMap.containsKey("ExtAttr")));
-    if (!hasChatKey && !hasApplyReason && !hasSensitiveContactFields) {
-      return WxCpGsonBuilder.create().toJson(this);
-    }
     JsonObject copy = WxCpGsonBuilder.create().toJsonTree(this).getAsJsonObject();
-    copy.remove("chatKey");
-    copy.remove("applyReason");
-    copy.remove("alias");
-    copy.remove("directLeader");
-    copy.remove("extAttrs");
-
-    if (copy.has("allFieldsMap")) {
+    for (String field : SENSITIVE_JSON_FIELDS) {
+      copy.remove(field);
+    }
+    if (copy.has("allFieldsMap") && copy.get("allFieldsMap").isJsonObject()) {
       JsonObject allFields = copy.getAsJsonObject("allFieldsMap");
-      allFields.remove("ChatKey");
-      allFields.remove("ApplyReason");
-      allFields.remove("Alias");
-      allFields.remove("DirectLeader");
-      allFields.remove("ExtAttr");
+      for (String key : SENSITIVE_ALL_FIELDS_KEYS) {
+        allFields.remove(key);
+      }
     }
     return copy.toString();
   }
@@ -917,7 +969,10 @@ public class WxCpXmlMessage implements Serializable {
   /**
    * The type Scan code info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "scanResult")
   @WxXmlAlias("ScanCodeInfo")
   public static class ScanCodeInfo implements Serializable {
     private static final long serialVersionUID = 7420078330239763395L;
@@ -940,7 +995,10 @@ public class WxCpXmlMessage implements Serializable {
   /**
    * The type Ext attr.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "items")
   public static class ExtAttr implements Serializable {
     private static final long serialVersionUID = -3418685294606228837L;
 
@@ -1098,7 +1156,10 @@ public class WxCpXmlMessage implements Serializable {
   /**
    * The type Send location info.
    */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"locationX", "locationY", "label", "poiName"})
   @WxXmlAlias("SendLocationInfo")
   public static class SendLocationInfo implements Serializable {
     private static final long serialVersionUID = 6319921071637597406L;
@@ -1143,7 +1204,10 @@ public class WxCpXmlMessage implements Serializable {
   }
 
   /** 会议室连接器设备的信令地址。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "dialString")
   public static class MraAddress implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -1157,7 +1221,10 @@ public class WxCpXmlMessage implements Serializable {
   }
 
   /** 会议中的被操作成员。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = {"userId", "tmpOpenId"})
   public static class MeetingOperatedUser implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -1176,7 +1243,10 @@ public class WxCpXmlMessage implements Serializable {
   }
 
   /** 网络研讨会暖场图片和视频信息。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "errorMsg")
   public static class WarmUpInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -1195,7 +1265,10 @@ public class WxCpXmlMessage implements Serializable {
   }
 
   /** 单项会议素材的上传结果。 */
-  @Data
+  @Getter
+  @Setter
+  @EqualsAndHashCode
+  @ToString(exclude = "errorMsg")
   public static class MeetingUploadInfo implements Serializable {
     private static final long serialVersionUID = 1L;
 

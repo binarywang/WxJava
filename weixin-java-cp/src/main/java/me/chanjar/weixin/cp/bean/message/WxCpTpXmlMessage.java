@@ -606,6 +606,7 @@ public class WxCpTpXmlMessage implements Serializable {
   /**
    * 授权事件额外信息（如微信客服组件授权的客服账号列表）.
    */
+  @ToString.Exclude
   @WxXmlAlias("ExtraInfo")
   private ExtraInfo extraInfo;
 
@@ -752,6 +753,8 @@ public class WxCpTpXmlMessage implements Serializable {
   @ToString(exclude = "userId")
   @WxXmlAlias("AuthUserInfo")
   public static class AuthUserInfo implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     /**
      * The User id.
      */
@@ -1080,7 +1083,7 @@ public class WxCpTpXmlMessage implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "authOpenKfIdList")
   @WxXmlAlias("ExtraInfo")
   public static class ExtraInfo implements Serializable {
     private static final long serialVersionUID = 1L;
@@ -1098,7 +1101,7 @@ public class WxCpTpXmlMessage implements Serializable {
   @Getter
   @Setter
   @EqualsAndHashCode
-  @ToString
+  @ToString(exclude = "openKfIdList")
   @WxXmlAlias("AuthOpenKfIdList")
   public static class AuthOpenKfIdList implements Serializable {
     private static final long serialVersionUID = 1L;

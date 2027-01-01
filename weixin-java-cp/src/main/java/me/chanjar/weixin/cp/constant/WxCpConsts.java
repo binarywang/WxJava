@@ -76,6 +76,12 @@ public class WxCpConsts {
     public static final String VIEW = "view";
 
     /**
+     * 点击菜单跳转小程序的事件推送.
+     * <p>文档地址：<a href="https://developer.work.weixin.qq.com/document/path/90240">接收事件格式</a>
+     */
+    public static final String VIEW_MINIPROGRAM = "view_miniprogram";
+
+    /**
      * 扫码推事件的事件推送.
      */
     public static final String SCANCODE_PUSH = "scancode_push";
@@ -1082,5 +1088,36 @@ public class WxCpConsts {
     public static final String DELETE_FILE = "delete_file";
     /** 移动文件。 */
     public static final String MOVE_FILE = "move_file";
+  }
+
+  /**
+   * 异步导入/导出任务完成通知（batch_job_result）的 JobType 取值常量.
+   * <p>官方文档: <a href="https://developer.work.weixin.qq.com/document/path/90973">异步任务完成通知</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/94946">自建导出任务完成通知</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/94956">第三方导出任务完成通知</a>、
+   * <a href="https://developer.work.weixin.qq.com/document/path/95797">上下游异步任务完成通知</a></p>
+   */
+  @UtilityClass
+  public static class BatchJobType {
+    /** 增量更新成员。 */
+    public static final String SYNC_USER = "sync_user";
+    /** 全量覆盖成员。 */
+    public static final String REPLACE_USER = "replace_user";
+    /** 邀请成员关注。 */
+    public static final String INVITE_USER = "invite_user";
+    /** 全量覆盖部门。 */
+    public static final String REPLACE_PARTY = "replace_party";
+    /** 导入上下游联系人。 */
+    public static final String IMPORT_CHAIN_CONTACT = "import_chain_contact";
+    /** 导出成员详情。 */
+    public static final String EXPORT_USER = "export_user";
+    /** 导出成员。 */
+    public static final String EXPORT_SIMPLE_USER = "export_simple_user";
+    /** 导出部门。 */
+    public static final String EXPORT_DEPARTMENT = "export_department";
+    /** 导出标签成员（自建应用）。 */
+    public static final String EXPORT_TAG = "export_tag";
+    /** 导出标签成员（第三方应用）。 */
+    public static final String EXPORT_TAGUSER = "export_taguser";
   }
 }
