@@ -8,7 +8,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
 
 import static cn.binarywang.wx.miniapp.constant.WxMaConstants.DEFAULT_ENV_VERSION;
 
@@ -21,18 +20,28 @@ import static cn.binarywang.wx.miniapp.constant.WxMaConstants.DEFAULT_ENV_VERSIO
 @Data
 @EqualsAndHashCode(callSuper = false)
 @Builder
-@NoArgsConstructor
 @AllArgsConstructor
 public class WxaCode extends AbstractWxMaQrcodeWrapper implements Serializable {
   private static final long serialVersionUID = 1287399621649210322L;
+  private static final int DEFAULT_WIDTH = 430;
+
+  /**
+   * 无参构造保留默认值，构建器未指定的可选字段仍由微信端处理。
+   */
+  public WxaCode() {
+    this.envVersion = DEFAULT_ENV_VERSION;
+    this.width = DEFAULT_WIDTH;
+    this.autoColor = true;
+    this.lineColor = new WxMaCodeLineColor();
+  }
 
   private String path;
 
   @SerializedName("env_version")
-  private String envVersion = DEFAULT_ENV_VERSION;
+  private String envVersion;
 
   @Builder.Default
-  private int width = 430;
+  private int width = DEFAULT_WIDTH;
 
   @SerializedName("auto_color")
   @Builder.Default
@@ -44,7 +53,7 @@ public class WxaCode extends AbstractWxMaQrcodeWrapper implements Serializable {
 
   @SerializedName("line_color")
   @Builder.Default
-  private WxMaCodeLineColor lineColor = new WxMaCodeLineColor("0", "0", "0");
+  private WxMaCodeLineColor lineColor = new WxMaCodeLineColor();
 
   public static WxaCode fromJson(String json) {
     return WxMaGsonBuilder.create().fromJson(json, WxaCode.class);

@@ -4,7 +4,6 @@ import com.google.gson.annotations.SerializedName;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.io.Serializable;
@@ -19,11 +18,17 @@ import java.io.Serializable;
 @Data
 @Builder
 @Accessors(chain = true)
-@NoArgsConstructor
 @AllArgsConstructor
 public class GenerateUrlLinkRequest implements Serializable {
 
   private static final long serialVersionUID = -2183685760797791910L;
+
+  /**
+   * 无参构造保留默认值，构建器未指定的可选字段仍由微信端处理。
+   */
+  public GenerateUrlLinkRequest() {
+    this.envVersion = "release";
+  }
 
   /**
    * 通过 URL Link 进入的小程序页面路径，必须是已经发布的小程序存在的页面，不可携带 query 。path 为空时会跳转小程序主页
@@ -48,7 +53,7 @@ public class GenerateUrlLinkRequest implements Serializable {
    * </pre>
    */
   @SerializedName("env_version")
-  private String envVersion = "release";
+  private String envVersion;
 
   /**
    * 生成的 URL Link 类型，到期失效：true，永久有效：false

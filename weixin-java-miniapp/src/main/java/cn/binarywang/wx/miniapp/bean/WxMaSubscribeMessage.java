@@ -19,12 +19,19 @@ import java.util.regex.Pattern;
  */
 @Getter
 @Setter
-@NoArgsConstructor
 @AllArgsConstructor
 @Builder
 @Accessors(chain = true)
 public class WxMaSubscribeMessage implements Serializable {
   private static final long serialVersionUID = 6846729898251286686L;
+
+  /**
+   * 无参构造保留默认值，构建器未指定的可选字段仍由微信端处理。
+   */
+  public WxMaSubscribeMessage() {
+    this.miniprogramState = WxMaConstants.MiniProgramState.FORMAL;
+    this.lang = WxMaConstants.MiniProgramLang.ZH_CN;
+  }
 
   /**
    * 预编译正则，避免每次调用 resetValue 时重复编译
@@ -82,12 +89,12 @@ public class WxMaSubscribeMessage implements Serializable {
   /**
    * 跳转小程序类型：developer为开发版；trial为体验版；formal为正式版；默认为正式版
    */
-  private String miniprogramState = WxMaConstants.MiniProgramState.FORMAL;
+  private String miniprogramState;
 
   /**
    * 进入小程序查看的语言类型，支持zh_CN(简体中文)、en_US(英文)、zh_HK(繁体中文)、zh_TW(繁体中文)，默认为zh_CN
    */
-  private String lang = WxMaConstants.MiniProgramLang.ZH_CN;
+  private String lang;
 
   public WxMaSubscribeMessage addData(MsgData datum) {
     if (datum == null) {

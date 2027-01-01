@@ -51,10 +51,10 @@ public class WxMaMessageTest {
     WxMaMessage wxMessage = WxMaMessage.fromXml(xml);
     assertEquals(wxMessage.getToUser(), "toUser");
     assertEquals(wxMessage.getFromUser(), "fromUser");
-    assertEquals(wxMessage.getCreateTime(), new Integer(1482048670));
+    assertEquals(wxMessage.getCreateTime(), Integer.valueOf(1482048670));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.TEXT);
     assertEquals(wxMessage.getContent(), "this is a test");
-    assertEquals(wxMessage.getMsgId(), new Long(1234567890123456L));
+    assertEquals(wxMessage.getMsgId(), Long.valueOf(1234567890123456L));
     assertEquals(wxMessage.getPicUrl(), "this is a url");
     assertEquals(wxMessage.getMediaId(), "media_id");
     assertEquals(wxMessage.getTitle(), "Title");
@@ -121,7 +121,7 @@ public class WxMaMessageTest {
   private void checkSubscribeMsgPopupEvent(WxMaMessage wxMessage) {
     assertEquals(wxMessage.getToUser(), "gh_123456789abc");
     assertEquals(wxMessage.getFromUser(), "otFpruAK8D-E6EfStSYonYSBZ8_4");
-    assertEquals(wxMessage.getCreateTime(), new Integer(1610969440));
+    assertEquals(wxMessage.getCreateTime(), Integer.valueOf(1610969440));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(wxMessage.getEvent(), "subscribe_msg_popup_event");
     assertEquals(wxMessage.getSubscribeMsgPopupEvent().getList().size(), 1);
@@ -183,7 +183,7 @@ public class WxMaMessageTest {
   private void checkSubscribeMsgChangeEvent(WxMaMessage wxMessage) {
     assertEquals(wxMessage.getToUser(), "gh_123456789abc");
     assertEquals(wxMessage.getFromUser(), "o7esq5OI1Uej6Xixw1lA2H7XDVbc");
-    assertEquals(wxMessage.getCreateTime(), new Integer(1610968440));
+    assertEquals(wxMessage.getCreateTime(), Integer.valueOf(1610968440));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(wxMessage.getEvent(), "subscribe_msg_change_event");
     assertEquals(wxMessage.getSubscribeMsgChangeEvent().getList().size(), 1);
@@ -234,7 +234,7 @@ public class WxMaMessageTest {
   private void checkSubscribeMsgSentEvent(WxMaMessage wxMessage) {
     assertEquals(wxMessage.getToUser(), "gh_123456789abc");
     assertEquals(wxMessage.getFromUser(), "o7esq5PHRGBQYmeNyfG064wEFVpQ");
-    assertEquals(wxMessage.getCreateTime(), new Integer(1620963428));
+    assertEquals(wxMessage.getCreateTime(), Integer.valueOf(1620963428));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(wxMessage.getEvent(), "subscribe_msg_sent_event");
     assertNotNull(wxMessage.getSubscribeMsgSentEvent());
@@ -379,26 +379,26 @@ public class WxMaMessageTest {
   private void checkXPayRefundNotifyMessage(WxMaMessage msg) {
     assertEquals(msg.getToUser(), "gh_abcdefg");
     assertEquals(msg.getFromUser(), "oABCDEFG");
-    assertEquals(msg.getCreateTime(), new Integer(1700000000));
+    assertEquals(msg.getCreateTime(), Integer.valueOf(1700000000));
     assertEquals(msg.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(msg.getEvent(), "xpay_refund_notify");
     assertEquals(msg.getWxRefundId(), "wx_refund_123");
     assertEquals(msg.getMchRefundId(), "mch_refund_456");
     assertEquals(msg.getWxOrderId(), "wx_order_789");
     assertEquals(msg.getMchOrderId(), "mch_order_101");
-    assertEquals(msg.getRefundFee(), new Integer(100));
-    assertEquals(msg.getRetCode(), new Integer(0));
+    assertEquals(msg.getRefundFee(), Integer.valueOf(100));
+    assertEquals(msg.getRetCode(), Integer.valueOf(0));
     assertEquals(msg.getRetMsg(), "success");
-    assertEquals(msg.getRefundStartTimestamp(), new Long(1700000000L));
-    assertEquals(msg.getRefundSuccTimestamp(), new Long(1700000010L));
+    assertEquals(msg.getRefundStartTimestamp(), Long.valueOf(1700000000L));
+    assertEquals(msg.getRefundSuccTimestamp(), Long.valueOf(1700000010L));
     assertEquals(msg.getWxpayRefundTransactionId(), "wxpay_refund_tx_202");
-    assertEquals(msg.getRetryTimes(), new Integer(0));
+    assertEquals(msg.getRetryTimes(), Integer.valueOf(0));
     WxMaXPayTeamInfo teamInfo = msg.getTeamInfo();
     assertNotNull(teamInfo);
     assertEquals(teamInfo.getActivityId(), "act_001");
     assertEquals(teamInfo.getTeamId(), "team_002");
-    assertEquals(teamInfo.getTeamType(), new Integer(1));
-    assertEquals(teamInfo.getTeamAction(), new Integer(0));
+    assertEquals(teamInfo.getTeamType(), Integer.valueOf(1));
+    assertEquals(teamInfo.getTeamAction(), Integer.valueOf(0));
   }
 
   /**
@@ -459,7 +459,7 @@ public class WxMaMessageTest {
   private void checkXPayGoodsDeliverNotifyMessage(WxMaMessage msg) {
     assertEquals(msg.getToUser(), "gh_abcdefg");
     assertEquals(msg.getFromUser(), "oABCDEFG");
-    assertEquals(msg.getCreateTime(), new Integer(1700000000));
+    assertEquals(msg.getCreateTime(), Integer.valueOf(1700000000));
     assertEquals(msg.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(msg.getEvent(), WxMaConstants.XPayNotifyEvent.GOODS_DELIVER);
     assertEquals(msg.getOpenId(), "oABCDEFG");
@@ -468,8 +468,8 @@ public class WxMaMessageTest {
     assertEquals(msg.getWeChatPayInfo().getMchOrderNo(), "wx_order_123");
     assertNotNull(msg.getGoodsInfo());
     assertEquals(msg.getGoodsInfo().getProductId(), "product_001");
-    assertEquals(msg.getGoodsInfo().getQuantity(), new Integer(2));
-    assertEquals(msg.getRetryTimes(), new Integer(0));
+    assertEquals(msg.getGoodsInfo().getQuantity(), Integer.valueOf(2));
+    assertEquals(msg.getRetryTimes(), Integer.valueOf(0));
   }
 
   /**
@@ -527,7 +527,7 @@ public class WxMaMessageTest {
   private void checkXPayComplaintNotifyMessage(WxMaMessage msg) {
     assertEquals(msg.getToUser(), "gh_abcdefg");
     assertEquals(msg.getFromUser(), "official_openid");
-    assertEquals(msg.getCreateTime(), new Integer(1700000100));
+    assertEquals(msg.getCreateTime(), Integer.valueOf(1700000100));
     assertEquals(msg.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(msg.getEvent(), "xpay_complaint_notify");
     assertEquals(msg.getOpenId(), "user_openid_abc");
@@ -536,8 +536,8 @@ public class WxMaMessageTest {
     assertEquals(msg.getComplaintTransactionId(), "transaction_cmp_003");
     assertEquals(msg.getComplaintId(), "complaint_004");
     assertEquals(msg.getComplaintDetail(), "商品未收到");
-    assertEquals(msg.getComplaintTime(), new Long(1700000050L));
-    assertEquals(msg.getRetryTimes(), new Integer(0));
+    assertEquals(msg.getComplaintTime(), Long.valueOf(1700000050L));
+    assertEquals(msg.getRetryTimes(), Integer.valueOf(0));
     assertEquals(msg.getRequestId(), "req_005");
   }
 
@@ -557,7 +557,7 @@ public class WxMaMessageTest {
 
     assertEquals(wxMessage.getToUser(), "gh_123456789abc");
     assertEquals(wxMessage.getFromUser(), "fromUser");
-    assertEquals(wxMessage.getCreateTime(), new Integer(1710000000));
+    assertEquals(wxMessage.getCreateTime(), Integer.valueOf(1710000000));
     assertEquals(wxMessage.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(wxMessage.getEvent(), "subscribe_msg_popup_event");
   }
@@ -636,7 +636,7 @@ public class WxMaMessageTest {
   private void checkXPaySubscribeIosRefundQueryNotifyMessage(WxMaMessage msg) {
     assertEquals(msg.getToUser(), "gh_abcdefg");
     assertEquals(msg.getFromUser(), "oABCDEFG");
-    assertEquals(msg.getCreateTime(), new Integer(1700001000));
+    assertEquals(msg.getCreateTime(), Integer.valueOf(1700001000));
     assertEquals(msg.getMsgType(), WxConsts.XmlMsgType.EVENT);
     assertEquals(msg.getEvent(), WxMaConstants.XPayNotifyEvent.IOS_REFUND_QUERY);
     assertEquals(msg.getRefundTime(), "1700000900");
