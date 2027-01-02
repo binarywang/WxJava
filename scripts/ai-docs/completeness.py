@@ -208,6 +208,8 @@ def collect(path, relative, scenarios, evidence, startup, is_test):
           # The startup module is visited before all included builds.
           if not startup and key in evidence["keys"]:
             continue
+          if startup:
+            evidence["startupScopes"].setdefault(key, set()).add(scope)
           evidence["keys"].setdefault(key, location)
           code = (configuration_issue(key, value, evidence["guideBindings"], evidence["agentIdType"],
                                       evidence["oppositeCallbackPaths"].get(key)) if startup else "includedOnly")

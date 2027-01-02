@@ -70,7 +70,7 @@ def candidates(root, version, project, builds, selected, steps, review, guide_bi
   scenarios = {step["scenario"]: targets(step["examples"]) for step in steps}
   ranked = {name: [] for name in scenarios}
   evidence = {"targets": scenarios, "tests": {name: [] for name in scenarios}, "exceptions": {}, "keys": {},
-              "startupConfigs": [], "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
+              "startupConfigs": [], "startupScopes": {}, "configurationChecks": {}, "guideBindings": guide_bindings, "reportInputs": set(),
               "agentIdType": agent_id_type, "authorizations": {}, "profitSharing": sharing,
               "classes": {}, "business": {}, "lombok": {}, "limitedTests": set(), "unreadable": 0}
   evidence["graph"] = CallGraph() if review and scenarios.keys() & RULES.keys() else None
@@ -771,8 +771,9 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
       inputs.update(builds[item].get("mavenParents", []))
       if "gradleCatalog" in builds[item]:
         inputs.add(builds[item]["gradleCatalog"])
-    attach_reports(project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
-                   flows=evidence.get("flows", ()), routes=routes, reports_after_ms=reports_after_ms)
+    startup_reports = attach_reports(
+      project, selected, steps, evidence["classes"], inputs, evidence.get("starterTest"),
+      flows=evidence.get("flows", ()), routes=routes, reports_after_ms=reports_after_ms)
     if reports_after_ms is not None:
       notes.append("仅采信测试起点之后更新的报告，同一毫秒或更早的报告按过期处理")
     notes.append("静态检查和历史测试报告仅提供线索，请逐项核实 review.pending")
@@ -813,6 +814,15 @@ def plan(root, project, local, topic, answers, build="", verify=False, review=Fa
   if reports_after_ms is not None:
     result["reportsAfterMs"] = reports_after_ms
   if review:
+    keys = [item for step in steps for item in step["review"]["configuration"]]
+    result["startupReview"] = {
+      "missingKeys": sorted({item["key"] for item in keys if not item["location"]}),
+      "conditionalKeys": sorted({item["key"] for item in keys
+                                 if evidence["startupScopes"].get(item["key"].replace("-", "")) == {"profile"}}),
+      "configurationIssues": sorted({item["key"] for step in steps
+                                     for item in step["review"].get("configurationChecks", [])}),
+      **startup_reports,
+    }
     result["acceptance"] = acceptance(result)
   if with_snapshot or baseline is not None:
     result["snapshot"] = snapshot(result, selected.values(), answers, verify, compare_qualifiers)

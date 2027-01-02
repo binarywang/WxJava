@@ -228,6 +228,7 @@ def create_server(project=None, previous=None, local=None, root=ROOT):
     若步骤提供 template.javaPackage，先核对业务组件扫描范围，再将该值作为 get_example 和 preflight_scenario 的 java_package。
     include_builds 可追加诊断结果中的业务模块一起分析，依赖与 classpath 仍以 build 指定的启动模块为准。
     完整 review 时可传测试前记录的 13 位 Unix 毫秒时间戳 reports_after_ms，只采信此后更新的报告。
+    startupReview 汇总配置缺项和条件配置，传入时间后可定位启动模块的 Spring 上下文失败。
     完整 review 时用 with_snapshot 获取验收快照，之后将 snapshot 对象传给 baseline 比较同范围的指标变化。
     handoff=true 仅返回 Markdown 交付清单，包含依赖、配置键、验收及联调建议。需完整方案时关闭此选项。
     同时启用 env_checklist 可附上指南示例变量名与配置键的对照表，不读取部署环境变量值。

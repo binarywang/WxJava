@@ -4055,6 +4055,81 @@ public class DeliveryTest {
       catalog.parent.symlink_to(moved, target_is_directory=True)
       check("unknown")
 
+  def test_startup_review_configuration_and_context_failures(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      (project / "build.gradle").write_text("plugins { id 'org.springframework.boot' version '3.5.16' }")
+      (project / "application-prod.yml").write_text("wx.miniapp.appid: private-value\n")
+      reports = project / "build/test-results/test"
+      reports.mkdir(parents=True)
+      report = reports / "TEST-Context.xml"
+      error = """<testsuite><testcase classname="private-context">
+        <error message="Failed to load ApplicationContext for private-value">
+        Caused by: org.springframework.beans.factory.UnsatisfiedDependencyException: private-value
+        Caused by: org.springframework.beans.factory.NoSuchBeanDefinitionException: private-value
+        </error><system-out>Could not resolve placeholder 'private-value'</system-out>
+        </testcase></testsuite>"""
+      report.write_text(error)
+      stamp = report.stat().st_mtime_ns // 1000000
+
+      def run(since=None):
+        result = plan(ROOT, project, None, "miniapp-login", {}, review=True, reports_after_ms=since)
+        text = json.dumps(result) + handoff(result)["markdown"]
+        for marker in ("private-context", "private-value", "NoSuchBeanDefinitionException"):
+          self.assertNotIn(marker, text)
+        return result
+
+      for since in (None, stamp):
+        unverified = run(since)["startupReview"]
+        self.assertFalse(unverified["failures"])
+        self.assertEqual(unverified["reportsScanned"], 0)
+      result = run(stamp - 1)
+      startup = result["startupReview"]
+      self.assertEqual(startup["reportsScanned"], 1)
+      self.assertEqual(startup["conditionalKeys"], ["wx.miniapp.appid"])
+      self.assertEqual(startup["missingKeys"], ["wx.miniapp.secret"])
+      self.assertEqual([x["code"] for x in startup["failures"]], ["missingBean"])
+      self.assertIn("missingBean", handoff(result)["markdown"])
+      self.assertTrue(any("missingBean" in issue["checks"] for issue in result["acceptance"]["issues"]))
+      (project / "application.properties").write_text("wx.miniapp.appid=private-value\nwx.miniapp.secret=\n")
+      report.write_text(error.replace("org.springframework.beans.factory.NoSuchBeanDefinitionException:",
+                                      "java.lang.IllegalArgumentException: Could not resolve placeholder"))
+      startup = run(stamp - 1)["startupReview"]
+      self.assertEqual(startup["conditionalKeys"], [])
+      self.assertEqual(startup["missingKeys"], [])
+      self.assertEqual(startup["configurationIssues"], ["wx.miniapp.secret"])
+      self.assertEqual([x["code"] for x in startup["failures"]], ["unresolvedPlaceholder"])
+
+  def test_startup_report_filters_and_scope(self):
+    with tempfile.TemporaryDirectory() as tmp:
+      project = Path(tmp)
+      for module in ("app", "lib"):
+        (project / module / "target/surefire-reports").mkdir(parents=True)
+        (project / module / "pom.xml").write_text("<project/>")
+      report = project / "app/target/surefire-reports/TEST-Context.xml"
+      other = project / "lib/target/surefire-reports/TEST-Context.xml"
+      error = """<testsuite><testcase classname="app.ContextTest">
+        <failure>Failed to load Applica<![CDATA[tionContext]]>
+        Caused by: org.springframework.beans.factory.NoUniqueBeanDefinitionException: private-value
+        <system-out>Could not resolve placeholder</system-out></failure></testcase></testsuite>"""
+      other.write_text(error)
+      def run():
+        result = plan(ROOT, project, None, "miniapp-login", {}, build="app/pom.xml", include_builds=["lib/pom.xml"],
+                      review=True, reports_after_ms=1700000000000)
+        return [item["code"] for item in result["startupReview"]["failures"]]
+
+      for ignored in (error + "<invalid", error.replace("failure", "system-err"),
+                      error.replace("Failed to load", "not loading")):
+        report.write_text(ignored)
+        self.assertEqual(run(), [])
+      report.write_text(error)
+      self.assertEqual(run(), ["ambiguousBean"])
+      report.write_text(error.replace("beans.factory.NoUniqueBeanDefinitionException",
+                                      "boot.context.properties.bind.BindException"))
+      self.assertEqual(run(), ["bindingFailed"])
+      report.write_text(error.replace("NoUniqueBeanDefinitionException", "UnknownException"))
+      self.assertEqual(run(), ["contextFailed"])
+
   def test_configuration_checks_use_the_startup_module_and_hide_values(self):
     with tempfile.TemporaryDirectory() as tmp:
       project = Path(tmp)

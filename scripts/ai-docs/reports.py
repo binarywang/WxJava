@@ -15,10 +15,34 @@ else:
 MAX_FILE = 8 * 1024 * 1024
 MAX_TOTAL = 32 * 1024 * 1024
 
+STARTUP_ADVICE = {
+  "missingBean": "核对组件扫描、@Profile 和业务接口实现，启动测试需提供对应实现或 Mock",
+  "ambiguousBean": "核对重复注册、@Qualifier 和 @Primary，确认注入目标唯一",
+  "unresolvedPlaceholder": "核对激活配置、占位符和启动环境的变量名，勿输出变量值",
+  "bindingFailed": "核对属性前缀、类型、配置层级和 Starter 版本",
+  "contextFailed": "在本地查看首次 Spring 上下文启动失败的根因，修复后重跑启动测试",
+}
+
+# Only fixed markers survive XML parsing. Keep a short overlap for split callbacks.
+STARTUP_MARKERS = {
+  "Failed to load ApplicationContext": "contextFailed",
+  "org.springframework.beans.factory.NoSuchBeanDefinitionException": "missingBean",
+  "org.springframework.beans.factory.NoUniqueBeanDefinitionException": "ambiguousBean",
+  "Could not resolve placeholder": "unresolvedPlaceholder",
+  "org.springframework.util.PlaceholderResolutionException": "unresolvedPlaceholder",
+  "org.springframework.boot.context.properties.bind.BindException": "bindingFailed",
+  "org.springframework.boot.context.properties.ConfigurationPropertiesBindException": "bindingFailed",
+}
+OVERLAP = max(map(len, STARTUP_MARKERS)) - 1
+
 
 class Counts:
-  """XML parser target. Discard all text, arguments, failure messages and properties."""
-  def __init__(self, names):
+  """Count test outcomes and optionally classify Spring failures without returning XML text."""
+  def __init__(self, names, startup=False):
+    self.in_log = False
+    self.startup = startup
+    self.failures = set()
+    self.markers = None
     self.names = names
     self.root = None
     self.rows = {}
@@ -33,6 +57,8 @@ class Counts:
       if tag not in ("testsuite", "testsuites"):
         raise ValueError("非 JUnit XML")
       self.root = tag
+    if tag in ("system-out", "system-err"):
+      self.in_log = True
     if tag == "testcase":
       self.active = attributes.get("classname")
       self.method = attributes.get("name", "")
@@ -42,12 +68,31 @@ class Counts:
     elif self.active:
       if tag in ("failure", "error", "rerunFailure", "rerunError"):
         self.outcome = "failed"
+        if self.startup:
+          self.markers = set()
+          self.tail = ""
+          self.data(attributes.get("message", ""))
+          self.tail = ""
       elif tag in ("flakyFailure", "flakyError") and self.outcome != "failed":
         self.outcome = "flaky"
       elif tag == "skipped" and self.outcome == "passed":
         self.outcome = "skipped"
 
+  def data(self, text):
+    if self.markers is not None and not self.in_log:
+      chunk = self.tail + text
+      self.markers.update(code for marker, code in STARTUP_MARKERS.items() if marker in chunk)
+      self.tail = chunk[-OVERLAP:]
+
   def end(self, tag):
+    if tag in ("system-out", "system-err"):
+      self.in_log = False
+      self.tail = ""
+    if self.markers is not None and tag in ("failure", "error", "rerunFailure", "rerunError"):
+      if "contextFailed" in self.markers:
+        self.failures.update(self.markers - {"contextFailed"} or {"contextFailed"})
+      self.markers = None
+      self.tail = ""
     if tag == "testcase":
       if self.active in self.names:
         counts, methods = self.rows.setdefault(self.active, (empty_counts(), {}))
@@ -69,15 +114,17 @@ def outcome(counts):
   return "partial" if status == "skipped" and counts["passed"] else status
 
 
-def read_reports(project, build, names, remaining):
+def read_reports(project, build, names, remaining, *, startup_since=None):
   module = project / Path(build).parent
   folders = ("target/surefire-reports", "target/failsafe-reports")
   if Path(build).name != "pom.xml":
     folders = ("build/test-results/test",)
   results = {}
   ignored = 0
-  if not names:
-    return results, ignored, remaining
+  failures = set()
+  scanned = 0
+  if not names and startup_since is None:
+    return results, ignored, remaining, failures, scanned
   for folder in folders:
     directory = module / folder
     if any((module / parent).is_symlink() for parent in [Path(folder), *Path(folder).parents]):
@@ -98,13 +145,17 @@ def read_reports(project, build, names, remaining):
         if remaining < 0 or len(data) > MAX_FILE:
           ignored += 1
           continue
-        rows = ET.fromstring(data, parser=ET.XMLParser(target=Counts(names)))
+        counts_target = Counts(names, startup_since is not None and stat.st_mtime_ns >= startup_since)
+        rows = ET.fromstring(data, parser=ET.XMLParser(target=counts_target))
+        if counts_target.startup:
+          scanned += 1
+          failures.update(counts_target.failures)
       except (ET.ParseError, ValueError, OSError, LookupError):
         ignored += 1
         continue
       for name, counts in rows.items():
         results.setdefault(name, []).append((stat.st_mtime_ns, folder, counts))
-  return results, ignored, remaining
+  return results, ignored, remaining, failures, scanned
 
 
 def business_sources(business):
@@ -249,17 +300,24 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
   for flow in flows:
     flow_build = owner_build(flow["file"], builds)
     names[flow_build].setdefault(flow["class"], set()).update(flow["methods"])
-  reports = {}
-  ignored, remaining = 0, MAX_TOTAL
-  for build, methods in names.items():
-    reports[build], skipped, remaining = read_reports(project, build, methods, remaining)
-    ignored += skipped
   selected = builds.values()
   inputs_to_check = {*selected, *shared_inputs, *gradle_inputs(project, selected), *maven_inputs(project, selected)}
   shared_timestamp = input_timestamp(project, inputs_to_check)
   if shared_timestamp is not None and reports_after_ms is not None:
     # Require a later millisecond, even if the filesystem provides finer precision.
     shared_timestamp = max(shared_timestamp, (reports_after_ms + 1) * 1_000_000)
+  reports = {}
+  ignored, remaining = 0, MAX_TOTAL
+  failures = set()
+  scanned = 0
+  startup_build = next(iter(selected), None)
+  for build, methods in names.items():
+    since = shared_timestamp if reports_after_ms is not None and build == startup_build else None
+    reports[build], skipped, remaining, found, count = read_reports(
+      project, build, methods, remaining, startup_since=since)
+    scanned += count
+    failures.update(found)
+    ignored += skipped
   reviews = {step["scenario"]: step["review"] for step in steps}
   for flow in flows:
     matches = reports[owner_build(flow["file"], builds)].get(flow["class"], [])
@@ -323,3 +381,5 @@ def attach_reports(project, builds, steps, classes, shared_inputs, starter=None,
         review["pending"].append(f"核对报告是否包含目标测试方法（{test['file']}）")
       if status != "passed":
         review["pending"].append(f"核对测试类报告并重跑隔离测试（{test['file']}，{status}）")
+  return {"reportsScanned": scanned,
+          "failures": [{"code": code, "next": STARTUP_ADVICE[code]} for code in sorted(failures)]}

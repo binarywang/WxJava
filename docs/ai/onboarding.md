@@ -1118,6 +1118,31 @@ python3 scripts/ai-docs/wxjava.py plan pay-refund --project /absolute/app --buil
 
 静态扫描无法确定实际分支、参数来源或断言是否足够。通过自定义断言、辅助方法、间接调用或其他测试注解覆盖的场景需另行跟踪。报告不回传源码、断言参数或方法名。
 
+### 核对启动配置和 Spring 上下文
+
+在业务项目测试前记录时间，测试失败时也运行接入检查。下面的命令在 WxJava 根目录运行，适用于已确认可信的 Maven 工程。最后保留测试命令的退出状态。
+
+```shell
+(
+  app=/absolute/path/to/shop
+  started=$(python3 -c 'import time; print(time.time_ns() // 1000000)')
+  status=0
+  mvn -f "$app/pom.xml" test || status=$?
+  python3 -B scripts/ai-docs/wxjava.py plan "小程序登录后绑定手机号" \
+    --project "$app" --review --reports-after-ms "$started" || exit $?
+  exit "$status"
+)
+```
+
+完整审查结果的 `startupReview` 汇总所选场景。MCP 使用 `plan_integration` 的 `review=true` 和 `reports_after_ms`。加 `--handoff` 可查看中文建议。
+
+- `missingKeys` 列出未定位的必需固定键，`configurationIssues` 列出已有检查提示的键。到每步的 `review.configurationChecks` 查看来源和修复建议。外部配置中心、动态账号和原生 SDK 的自定义配置需另行核实。
+- `conditionalKeys` 表示启动模块仅在条件配置文件中发现这些键。按文件名、Profile 声明或多文档分隔符保守判断，不推断运行时激活结果，不单独阻断验收。
+- `reportsScanned` 统计启动模块内符合本次时间窗口和共享输入时效的可解析报告。未传时间时为 0。即使 `failures` 为空，也不能据此判定启动成功。
+- `failures` 仅对含 `Failed to load ApplicationContext` 的失败记录给出分类。识别缺少 Bean、多个候选 Bean、未解析占位符、配置绑定失败及其他上下文失败。按模块提示，可能涉及其他业务组件。出现时 `--fail-on-gaps` 会要求复查。报告不返回异常原文或配置值。
+
+例如出现 `missingBean` 时，先核对服务与控制器的 Profile，再检查业务接口实现。手机号绑定的完整上下文测试需提供 `MiniappPhoneService.Phones` 实现或 Mock。修复后重新记录起点并运行测试。
+
 ### 核对测试执行记录
 
 使用 --review 或 review=true 后，查看每个测试候选的 execution。工具仅在测试源码所属模块内查找 Maven 的 target/surefire-reports、target/failsafe-reports 或 Gradle 的 build/test-results/test 下的 TEST-*.xml。按 Java 包名和同文件名的类名匹配 testcase 的 classname，支持多个类合并在同一份报告中。文件中有内部辅助类时，仅匹配唯一顶层类直接声明的测试方法。内部类方法和包含多个顶层类型的文件需要人工核对。

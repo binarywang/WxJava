@@ -154,6 +154,8 @@ def acceptance(result):
     if codes:
       issues.append({"scope": scope, "checks": sorted(codes), "action": action})
 
+  for failure in result.get("startupReview", {}).get("failures", []):
+    add("startup", [failure["code"]], failure["next"])
   if "reportsAfterMs" not in result:
     add("project", ["reportWindow"], "运行测试前记录 Unix 毫秒时间戳，再用 --reports-after-ms 核对本次报告")
   for project in [result["project"], *result.get("includedProjects", [])]:

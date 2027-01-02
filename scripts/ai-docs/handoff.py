@@ -128,6 +128,14 @@ def handoff(result, *, env_checklist=False):
       reason = {"ambiguous": "存在多个启动类候选", "customScan": "检测到自定义组件扫描",
                 "unreadable": "部分 Java 源码无法读取"}.get(status, "未能确认启动类包名")
       lines.append(f"- {reason}。请核对实际启动类和组件扫描范围后指定 `--java-package`。")
+  startup = result.get("startupReview")
+  if startup:
+    for field, label in (("missingKeys", "未定位配置"), ("conditionalKeys", "仅在条件配置中发现，请确认激活范围"),
+                         ("configurationIssues", "需要核对绑定")):
+      if startup[field]:
+        lines.append(f"- {label} " + "、".join(f"`{key}`" for key in startup[field]))
+    for failure in startup["failures"]:
+      lines.append(f"- 启动测试 `{failure['code']}` {failure['next']}。")
   if env_checklist:
     templates = [step["template"] for step in result["steps"] if step.get("template", {}).get("configurationExample")]
     lines.extend(environment_table(result["dependencies"] + templates, {step["scenario"] for step in result["steps"]}))
